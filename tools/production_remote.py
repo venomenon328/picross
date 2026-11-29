@@ -238,7 +238,10 @@ def retire(root, req, auth, token):
     prs.associated(req, pr, req['product'], owner(req['product']), merged=True)
     ws.git(db, 'merge-base', '--is-ancestor', pr['merge_commit_sha'], req['main'])
     require(git.remote_head(db, 'refs/heads/main') == req['main'], 'Refresh confirmed main before retirement')
-    data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
+    with ws.writer(io.safe(base, 'administration.lock'), wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+        require(git.remote_head(db, 'refs/heads/content/pw/' + req['job']) in (req['expected'], None),
+                'Work changed before retirement')
+        data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
     return pw.finish(data, req['job'], req['expected'], auth=auth, token=token)
 
 

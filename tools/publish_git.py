@@ -25,6 +25,10 @@ class RefConflict(ValueError):
     """The expected ref generation lost a compare-and-swap race."""
 
 
+class RefAccessDenied(ValueError):
+    """Git rejected the authenticated operation."""
+
+
 class PushUnconfirmed(ValueError):
     """The Git push may have reached the remote."""
 
@@ -100,9 +104,9 @@ def git(root, *args, data=None):
         error = (exc.stderr or b'').lower()
         operation = next((word for word in args if word in ('ls-remote', 'fetch', 'push')), 'remote')
         if b'401' in error or b'authentication failed' in error:
-            detail = 'authentication failed; verify the selected GitHub credential'
+            raise RefAccessDenied(f'Git {operation}: authentication failed; verify the selected GitHub credential') from None
         elif any(marker in error for marker in (b'403', b'permission', b'not found', b'denied')):
-            detail = 'access refused; check the concrete Git ref operation in the selected context'
+            raise RefAccessDenied(f'Git {operation}: access refused; check the concrete Git ref operation in the selected context') from None
         elif operation == 'push' and rejected_generation(error):
             raise RefConflict('Git push: expected ref generation changed') from None
         elif any(marker in error for marker in (b'rejected', b'non-fast-forward')):

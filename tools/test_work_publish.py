@@ -1336,6 +1336,7 @@ except BuildError:
                     self.fail('unconfirmed ownership')
                 sleep.assert_not_called()
             self.assertIsNone(guard.remote_head(self.root, ref))
+            self.assertEqual((state / pub.CATALOG_OWNER).exists(), isinstance(failure, guard.PushUnconfirmed))
             with pub.catalog_writer(self.root, self.main):
                 self.assertIsNotNone(guard.remote_head(self.root, ref))
         self.assertFalse((state / pub.CATALOG_OWNER).exists())

@@ -336,6 +336,12 @@ def catalog_writer(root, main, *, owner=None):
             nonce = claim['nonce']
             try:
                 transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
+            except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
+                # A failed readback may follow a successful push. Keep the claim
+                # unless we can independently exclude our nonce at the remote.
+                if transport.remote_head(root, ref) != nonce and catalog_claim(state, owner) == claim:
+                    pending.unlink()
+                raise
             except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
                 require(catalog_claim(state, owner) == claim, 'Local catalog claim changed during acquisition')
                 actual = transport.remote_head(root, ref)
