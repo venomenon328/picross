@@ -1,7 +1,7 @@
 """Bounded production transport regressions, using a private Git remote and synthetic pixels."""
 import base64
 from copy import deepcopy
-from hashlib import sha1
+from hashlib import sha1, sha256
 from io import BytesIO
 import json
 import os
@@ -308,6 +308,104 @@ op.finish(target)
         fixtures.git(product, 'push', self.remote, commit + ':refs/heads/main')
         self.assertEqual(pub.finish(self.root, job, completed), 'closed')
         self.assertEqual(pub.finish(self.root, job, completed), 'no-op')
+
+    def test_local_resume_finishes_owned_asset_cleanup_after_ref_push(self):
+        from tools import production_git_workspace as space, production_worktree_publish as follow
+
+        paths, open_job = self.managed()
+        f = self.fixture
+        job = 'pz-current'
+        branch = 'content/pw/' + job
+        ref = 'refs/heads/' + branch
+        tag = 'work-prod-' + job
+        lock = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        state = space.gitdir(self.root)
+        journal = state / follow.JOURNAL
+        receipt = state / follow.RECEIPT
+        real_publish = guard.publish
+
+        # An earlier interrupted upload left an owned release before the first work ref.
+        self.api('releases', 'POST', {'tag_name': tag, 'target_commitish': self.main,
+                 'body': 'Picross production job ' + job, 'draft': False, 'prerelease': True, 'make_latest': 'false'})
+        foreign_bytes = b'foreign original'
+        self.upload(tag, 'original-' + sha256(foreign_bytes).hexdigest(), foreign_bytes)
+        foreign = self.next_id
+        self.release['assets'][-1]['label'] = 'External owner'
+        f.job.update(state='reveal_review', assets=[f.asset('reveal-a', 'reveal')])
+        f.publish()
+
+        def interrupt_after_push(root, name, head, expected, **kwargs):
+            actual = real_publish(root, name, head, expected, **kwargs)
+            if name == branch:
+                raise ConnectionError('interrupted after work ref push')
+            return actual
+
+        previous = retained_id = None
+        for payload in (b'abandoned first upload', b'abandoned later upload'):
+            self.upload(tag, 'original-' + sha256(payload).hexdigest(), payload)
+            orphan = self.next_id
+            with patch.object(guard, 'publish', interrupt_after_push), self.assertRaisesRegex(
+                    ConnectionError, 'interrupted after work ref push'):
+                pub.push_job(self.root, job, previous)
+
+            target = guard.remote_head(self.root, ref)
+            self.assertNotEqual(target, previous)
+            record = pub.bound_record(pub.remote_record(target, job), job)
+            retained, = current.references(record)
+            asset_id = retained['asset']['asset_id']
+            if retained_id is not None:
+                self.assertEqual(asset_id, retained_id)
+            retained_bytes = self.assets[asset_id]
+            pending = journal.read_bytes()
+            self.assertFalse(json.loads(pending)['confirmed'])
+            head_before = previous or self.main
+            index_before = space.git(self.root, 'write-tree')
+            self.assertEqual(space.git(self.root, 'rev-parse', 'HEAD'), head_before)
+            draft = (self.root / current.path(job)).read_bytes()
+            previous_receipt = receipt.read_bytes() if receipt.exists() else None
+
+            def deny_delete(path, method='GET', value=None):
+                if method == 'DELETE' and path == f'releases/assets/{orphan}':
+                    nonce = guard.remote_head(self.root, lock)
+                    claim = json.loads((state / 'work-production-catalog-owner').read_bytes())
+                    self.assertIsNotNone(nonce)
+                    self.assertEqual(nonce, claim['nonce'])
+                    self.assertEqual(claim['owner'], {'operation': 'publish', 'job': job,
+                                                      'expected': previous, 'draft': current.io.checksum(draft)})
+                    raise github_rest.Failure('access', 'synthetic deletion denied', 403)
+                return self.api(path, method, value)
+
+            with (patch.object(pub, 'upload', side_effect=AssertionError('unexpected reupload')),
+                  patch.object(guard, 'publish', wraps=real_publish) as pushes):
+                with patch.object(pub, 'api', side_effect=deny_delete), self.assertRaises(github_rest.Failure) as denied:
+                    open_job(target, originals=True)
+                self.assertIn(f'Confirmed work commit {target}; asset cleanup open for [{orphan}]', str(denied.exception))
+                self.assertEqual((denied.exception.kind, denied.exception.status), ('access', 403))
+                self.assertEqual(journal.read_bytes(), pending)
+                self.assertEqual(receipt.read_bytes() if receipt.exists() else None, previous_receipt)
+                self.assertEqual(space.git(self.root, 'rev-parse', 'HEAD'), head_before)
+                self.assertEqual(space.git(self.root, 'write-tree'), index_before)
+                self.assertEqual((self.root / current.path(job)).read_bytes(), draft)
+                self.assertEqual(self.assets, {orphan: payload, foreign: foreign_bytes, asset_id: retained_bytes})
+
+                self.assertEqual(open_job(target, originals=True), paths | {'data_commit': target})
+                self.assertEqual(open_job(target, originals=True)['data_commit'], target)
+                self.assertNotIn(branch, [call.args[1] for call in pushes.call_args_list])
+
+            self.assertEqual(guard.remote_head(self.root, ref), target)
+            self.assertIsNone(guard.remote_head(self.root, lock))
+            self.assertEqual(space.git(self.root, 'rev-parse', 'HEAD'), target)
+            self.assertEqual(space.git(self.root, 'write-tree'), space.git(self.root, 'rev-parse', target + '^{tree}'))
+            self.assertEqual(self.assets, {foreign: foreign_bytes, asset_id: retained_bytes})
+            self.assertEqual(current.io.file_hash(self.root, retained['file'], retained['bytes']), retained['sha256'])
+            self.assertFalse(journal.exists())
+            saved = json.loads(receipt.read_bytes())
+            self.assertEqual((saved['target'], saved['confirmed']), (target, True))
+            if previous is None:
+                f.job = json.loads((self.root / current.path(job)).read_bytes())
+                f.job['brief'] += ' Synthetic successor.'
+                f.publish()
+            previous, retained_id = target, asset_id
 
     def test_external_successors_resume_in_the_same_worktree(self):
         from tools import production_git_workspace as space, production_worktree_resume as resume

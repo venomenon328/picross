@@ -376,7 +376,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         if recover_pushed:
             owner = {'operation': 'publish', 'job': job, 'expected': expected, 'draft': operation.value['draft']}
             with catalog_writer(root, main, owner=owner):
-                finish_pushed_request(root, job, expected, main, operation.target)
+                finish_pushed_request(root, job, expected, main, operation.target, remote_request=True)
             return operation.finish(operation.target)
     name = current.path(job)
     raw = io.read(root, name, MIB)
@@ -527,7 +527,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     return actual
 
 
-def finish_pushed_request(root, job, parent, main, actual):
+def finish_pushed_request(root, job, parent, main, actual, *, remote_request):
     """Complete the transport of the exact successor already verified before push."""
     ref = 'refs/heads/content/pw/' + job
     tag_ref = 'refs/tags/work-prod-' + job
@@ -543,7 +543,7 @@ def finish_pushed_request(root, job, parent, main, actual):
     require(retained <= {a['id'] for a in release['assets']}, 'Missing bound assets after publication')
     require(transport.remote_head(root, ref) == actual and transport.remote_head(root, 'refs/heads/main') == main,
             'Work ref or Main changed during publication recovery')
-    cleanup_obsolete(root, job, actual, release, binding, release['assets'], retained, previous_ids, remote_request=True)
+    cleanup_obsolete(root, job, actual, release, binding, release['assets'], retained, previous_ids, remote_request)
 
 
 def cleanup_obsolete(root, job, actual, release, binding, attachments, retained, previous_ids, remote_request):

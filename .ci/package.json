@@ -11,7 +11,7 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Synthetische Worktrees mit echter Git-Historie sichern Nachzug, bytegebundene Konfliktprüfung, unterbrochene lokale Transaktionen und den gebundenen Anschluss."
+      "reason": "Synthetische Worktrees mit echter Git-Historie sichern Nachzug, Konfliktprüfung und Recovery. PW-RESUME-B02 prüft Erst- und Folgepublikation nach Ref-Push, begrenzten Assetabbau, eine Löschblockade und den Wiederanlauf ohne Upload."
     },
     {
       "path": "tools/test_production_inbox.py",
