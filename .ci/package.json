@@ -17,6 +17,11 @@
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
       "reason": "Stale Inbox-Aufträge und frische Bindung an den bestätigten Nachfolger im eigenen Writer prüfen."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Die bestehende Frozen-Prüfung bindet den neuen Wiederaufnahmehelfer an PW und bestätigt seinen Ausschluss aus PE."
     }
   ],
   "core_change": null,

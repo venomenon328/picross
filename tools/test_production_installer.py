@@ -744,6 +744,7 @@ class AppReleaseTests(unittest.TestCase):
         from tools.production_workspace import build_windows
         expected = {
             'tools.production_git_workspace', 'tools.production_worktree_publish',
+            'tools.production_worktree_resume',
             'tools.publish_git', 'tools.work_publish', 'tools.production_remote',
             'tools.production_remote_pr', 'tools.production_remote_steps',
         }
