@@ -328,6 +328,14 @@ gezeichnete Ausarbeitung beurteilt der sichtig arbeitende Akteur am Original.
 
 ## IMPORT-07 · Wiederaufnahme und begrenzte Bereinigung
 
+Ein neu aktivierter Auftrag am bestätigten Nachfolger öffnet den eigenen
+Import-Arbeitsbaum über [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Gesicherter
+Vorgängerstand wird dort nachgezogen und benötigte Originale werden geladen.
+Wurde ein konkret gebundener unveröffentlichter Build als stale bestätigt
+und widerrufen, bleiben seine Arbeits- und Eingangsbytes erhalten. Dafür
+steht bei ungesicherten Arbeitsbytes ein separater Sparse-Arbeitsbaum desselben
+Writers bereit.
+
 Vor Mutationen aktuellen Operationszustand sichern: Auftrag und Lieferhash,
 gebundene Eingänge, Publikationsabsicht sowie erwartete/beobachtete Ref- und
 Assetbindungen. Keine zweite Produktionshistorie. Nach Antwortverlust zunächst

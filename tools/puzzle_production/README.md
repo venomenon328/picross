@@ -206,6 +206,9 @@ Releases erfordern eindeutig deaktivierte Unveränderlichkeit.
 Nach dem Preflight richtet der Akteur den [PW-LOCAL-Arbeitsplatz](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md)
 mit `python -B -m tools.production_git_workspace ID --root WURZEL --tools TOOL_SHA --main MAIN_SHA --expected new` ein.
 Bei Wiederaufnahme die aktuelle Arbeits-SHA und `--originals` angeben.
+Ein gesicherter älterer Jobworktree wird im selben Pfad nachgezogen.
+Nach einer Unterbrechung den gebundenen Einstieg erneut verwenden. Bei einem
+offenen Publisherjournal den gemeldeten zugehörigen Auftrag fortsetzen.
 Alle Fachbefehle aus dem ausgegebenen Werkzeugstand mit explizitem Datenpfad starten.
 Für die Integration liefert `--integration content/BRANCH` den eigenen Produktworktree.
 

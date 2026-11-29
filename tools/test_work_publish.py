@@ -213,7 +213,7 @@ assert code == 0 and not calls, (code, calls)
             if step == 'readback':
                 raise InterruptedError('confirmed')
         with patch.object(follow, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
-            pub.push_job(self.root, job, first)
+            open_job(second, originals=True)
 
         # A new OS process dies at each local write boundary. Its pending state
         # and detached HEAD/index survive and the public publisher finishes it.
@@ -310,13 +310,20 @@ op.finish(target)
         self.assertEqual(pub.finish(self.root, job, completed), 'no-op')
 
     def test_external_successors_resume_in_the_same_worktree(self):
-        from tools import production_git_workspace as space
+        from tools import production_git_workspace as space, production_worktree_resume as resume
+        from tools.puzzle_production.authoring_builder import writer
+
         paths, open_job = self.managed()
         f = self.fixture
         job = 'pz-current'
         name = current.path(job)
+        record_path = self.root / name
+        branch = 'refs/heads/content/pw/' + job
         f.publish()
         first = pub.push_job(self.root, job, None)
+        first_bytes = record_path.read_bytes()
+        first_tree = space.git(self.root, 'write-tree')
+        first_patterns = space.sparse_path(self.root).read_bytes()
         other_area = f.work / 'external writer'
         other_area.mkdir()
         other = space.prepare(other_area, job, self.tool, self.main, first, originals=True)
@@ -338,17 +345,114 @@ op.finish(target)
         f.publish = advance
         f.raster_ready()
         expected = heads[-1]
+        self.assertGreater(len(heads), 1)
         published = pub.remote_record(expected, job)
+        published_record = json.loads(published)
+
+        def unchanged(local):
+            self.assertEqual(record_path.read_bytes(), local)
+            self.assertEqual(space.git(self.root, 'rev-parse', 'HEAD'), first)
+            self.assertEqual(space.git(self.root, 'write-tree'), first_tree)
+            self.assertEqual(space.sparse_path(self.root).read_bytes(), first_patterns)
+
+        draft = pub.local_record(json.loads(first_bytes))
+        changed = current.encoded({**draft, 'brief': draft['brief'] + ' Unpublished decision.'})
+        record_path.write_bytes(changed)
+        with self.assertRaisesRegex(ValueError, 'Unsecured local record'):
+            open_job(expected, originals=True)
+        unchanged(changed)
+        record_path.write_bytes(first_bytes)
+
+        foreign = self.root / 'foreign.txt'
+        foreign.write_bytes(b'unpublished')
+        with self.assertRaisesRegex(ValueError, 'Unsecured local path foreign.txt'):
+            open_job(expected, originals=True)
+        fixtures.git(self.root, 'add', '--sparse', 'foreign.txt')
+        with self.assertRaisesRegex(ValueError, 'Unsecured staged path foreign.txt'):
+            open_job(expected, originals=True)
+        self.assertEqual(fixtures.git(self.root, 'show', ':foreign.txt'), 'unpublished')
+        fixtures.git(self.root, 'rm', '--sparse', '--cached', 'foreign.txt')
+        self.assertEqual(foreign.read_bytes(), b'unpublished')
+        foreign.unlink()
+        ignored = record_path.parent.parent / 'unknown.png'
+        ignored.write_bytes(b'unknown ignored original')
+        with self.assertRaisesRegex(ValueError, 'Unsecured local path .*unknown.png'):
+            open_job(expected, originals=True)
+        self.assertEqual(ignored.read_bytes(), b'unknown ignored original')
+        ignored.unlink()
+
+        with writer(Path(paths['store']) / 'authoring-builder.lock'):
+            with self.assertRaisesRegex(ValueError, 'Another authoring writer'):
+                open_job(expected, originals=True)
+        pinned_release = deepcopy(self.release)
+        self.release['target_commitish'] = expected
+        try:
+            with self.assertRaisesRegex(ValueError, 'Unexpected work release generation'):
+                open_job(expected, originals=True)
+        finally:
+            self.release = pinned_release
+        unchanged(first_bytes)
+
+        # The old local record is the same published draft in transport-free form,
+        # prepared before the other Store continued.
+        local = (json.dumps(draft, indent=2) + '\n').encode()
+        record_path.write_bytes(local)
+
+        def move_ref(step):
+            if step == 'journal':
+                fixtures.git(self.remote, 'update-ref', branch, first, expected)
+        with patch.object(resume, 'checkpoint', move_ref), self.assertRaisesRegex(ValueError, 'work ref changed'):
+            open_job(expected, originals=True)
+        unchanged(local)
+        fixtures.git(self.remote, 'update-ref', branch, expected, first)
+
+        journal = space.gitdir(self.root) / resume.JOURNAL
+        for boundary in ('head', 'index', 'record', 'originals', 'profile'):
+            def interrupt(step):
+                if step == boundary:
+                    raise InterruptedError(boundary)
+            with patch.object(resume, 'checkpoint', interrupt), self.assertRaisesRegex(InterruptedError, boundary):
+                open_job(expected, originals=True)
+            self.assertTrue(journal.is_file())
+
+        before_assets = deepcopy(self.assets)
         result = open_job(expected, originals=True)
         self.assertEqual(result['job'], paths['job'])
         self.assertEqual(result['store'], paths['store'])
         self.assertEqual(space.git(self.root, 'rev-parse', 'HEAD'), expected)
         self.assertEqual(space.git(self.root, 'write-tree'), space.git(self.root, 'rev-parse', expected + '^{tree}'))
-        local = (self.root / name).read_bytes()
-        self.assertEqual(local, current.encoded(pub.local_record(json.loads(published))))
-        for ref in current.references(json.loads(published)):
+        self.assertEqual(record_path.read_bytes(), current.encoded(pub.local_record(published_record)))
+        for ref in current.references(published_record):
             self.assertEqual(current.io.file_hash(self.root, ref['file'], ref['bytes']), ref['sha256'])
+        self.assertFalse(journal.exists())
+        self.assertFalse((self.root / 'game/art/unused/unselected.bin').exists())
         self.assertEqual(open_job(expected, originals=True), result)
+        self.assertEqual(self.assets, before_assets)
+        self.assertEqual(space.git(Path(other['job']), 'rev-parse', 'HEAD'), expected)
+
+        f.root = self.root
+        f.publish = build
+        f.job = json.loads(record_path.read_bytes())
+        f.job['selected']['raster'] = 'raster-a'
+        fixtures.decide(f.job, 'raster')
+        f.job['state'] = 'background_review'
+        f.publish()
+        picked = pub.push_job(self.root, job, expected)
+        open_job(picked, originals=True)
+        f.job = json.loads(record_path.read_bytes())
+        f.job['selected']['background'] = 'none'
+        fixtures.decide(f.job, 'background')
+        f.job['state'] = 'content_ready'
+        f.publish()
+        following = pub.push_job(self.root, job, picked)
+        confirmed = json.loads(pub.remote_record(following, job))
+        self.assertEqual(guard.remote_head(self.root, branch), following)
+        self.assertEqual(confirmed['state'], 'content_ready')
+        self.assertEqual(confirmed['selected']['raster'], 'raster-a')
+        self.assertEqual(confirmed['selected']['background'], 'none')
+        self.assertEqual(confirmed['decisions'][:len(published_record['decisions'])], published_record['decisions'])
+        self.assertEqual(confirmed['budgets'], published_record['budgets'])
+        self.assertEqual(self.assets, before_assets)
 
     def test_test_only_input_requires_bound_synthetic_catalog(self):
         from tests.puzzle_production.current_fixtures import fingerprints

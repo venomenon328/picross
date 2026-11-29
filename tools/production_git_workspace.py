@@ -18,6 +18,11 @@ from .production_workspace.sources import GitSource, check_commit
 from .work_refs import REPOSITORY as REPO
 OWNER = 'pw-local-owner.json'
 BINDING = 'pw-local-worktree.json'
+RESUME_JOURNAL = 'pw-local-resume.json'
+GIT_PATH_OVERRIDES = frozenset({
+    'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE', 'GIT_SHALLOW_FILE',
+})
 NORMS = ('AGENTS.md', *authoring_rulebook.PATHS, 'docs/tools/PW_B_CONTRACT.md',
          'docs/tools/PRODUCTION_GIT_WORKSPACE.md', 'docs/production/ZA1_ADAPTER.md',
          'docs/production/PUZZLE_INTEGRATION.md', 'docs/production/PUZZLE_PRODUCTION.md',
@@ -63,13 +68,16 @@ def store_for(root, repository):
 
 
 def read_binding(root):
-    if (root / '.git').is_dir():
+    if io.safe(root, '.git').is_dir():
         return None  # Managed worktrees always have a gitfile.
     state = gitdir(root)
     raw = io.read(state, BINDING, current.LIMIT, missing=True)
     if raw is None:
         return None
     value = io.json_bytes(raw, current.LIMIT)
+    require(isinstance(value, dict) and set(value) == {'path', 'repository', 'store', 'role', 'job', 'branch', 'patterns'}
+            and value['role'] in ('job', 'tools', 'integration') and isinstance(value['patterns'], list),
+            'Unexpected worktree binding; inspect the owned workspace')
     store = io.external(value['store'])
     require(value['path'] == str(root) and value['repository'] == REPO
             and git_root(root) == store and state.parent == store / 'worktrees', 'Worktree ownership differs')
@@ -140,16 +148,19 @@ def profile(db, commit, job, role):
 
 
 def changes(root):
-    rows = transport.git(root, '--no-optional-locks', 'status', '--porcelain=v1', '-z', '--no-renames',
+    rows = transport.git(root, '--no-optional-locks', '-c', 'core.fsmonitor=false', 'status', '--porcelain=v1', '-z', '--no-renames',
                          '--untracked-files=all', '--ignored=traditional').split(b'\0')
     return [(row[:2], row[3:].decode()) for row in rows if row]
 
 
+def check_resume_complete(root):
+    require(not io.safe(gitdir(root), RESUME_JOURNAL).exists(),
+            'Local resume interrupted; rerun the bound PW-LOCAL entry before editing or publishing')
+
+
 def check_work(root, job, *, resumed=False):
     """Every exceptional local byte belongs to the current draft or its named originals."""
-    from .production_worktree_resume import JOURNAL
-    require(not io.safe(gitdir(root), JOURNAL).exists(),
-            'Local resume interrupted; rerun the bound PW-LOCAL entry before editing or publishing')
+    check_resume_complete(root)
     name = current.path(job)
     raw = io.read(root, name, current.LIMIT, missing=True)
     refs = {}
@@ -278,14 +289,23 @@ def inbox_job_leaf(base, db, job, parent):
         head = git(path, 'rev-parse', 'HEAD')
         if head == parent:
             return path.name
+        try:
+            git(path, 'merge-base', '--is-ancestor', head, parent)
+        except subprocess.CalledProcessError:
+            continue
         distance = int(git(path, 'rev-list', '--count', head + '..' + parent))
-        if git(path, 'merge-base', head, parent) == head:
-            candidates.append((distance, path.name))
+        candidates.append((distance, path.name))
+    require(candidates or canonical.exists() or not any(base.glob(prefix + '*')),
+            'No owned Import worktree on the published lineage; preserve the existing worktrees')
     return min(candidates)[1] if candidates else canonical.name
+
 
 def prepare(root, job, tools_commit, main, expected, *, integration=None, integration_head=None,
             originals=False, repository=REPO, inbox=False, abandoned=None):
     current.path(job)
+    require(not GIT_PATH_OVERRIDES.intersection(os.environ),
+            'Git workspace overrides are active; clear the Git path overrides and retry')
+    require(not originals or expected, 'Originals require an exact published work commit')
     for oid in (tools_commit, main, expected, integration_head):
         if oid is not None:
             check_commit(oid)
@@ -317,14 +337,15 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             git(db, 'merge-base', '--is-ancestor', main, integration_head)
         from . import production_worktree_publish as publication, production_worktree_resume as resume
         from .production_workspace.release_catalog import LOCK_BRANCH
-        require(not originals or expected, 'Originals require an exact published work commit')
         leaf = inbox_job_leaf(base, db, job, expected or main) if inbox else 'job-' + job
         data = io.safe(base, leaf)
+
         def check_resume_refs():
             check_refs()
             require(transport.remote_head(db, 'refs/heads/' + LOCK_BRANCH) is None and
                     not io.safe(gitdir(data), 'work-production-catalog-owner').exists(),
                     'A production catalog writer is active; finish its owning operation and retry')
+
         if data.exists():
             owner = read_binding(data)
             require(owner and owner['store'] == str(db) and owner['role'] == 'job' and owner['job'] == job and
@@ -335,7 +356,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
                 require(not inbox, 'Open Inbox publication; retry its original activated order')
                 publication.recover(data, job, expected, main, check_refs)
             head = git(data, 'rev-parse', 'HEAD')
-            pending = io.safe(state, resume.JOURNAL).exists()
+            pending = io.safe(state, RESUME_JOURNAL).exists()
             if expected is not None and (originals or head != expected or pending):
                 try:
                     resume.resume(data, job, expected, originals=originals, check_refs=check_resume_refs)

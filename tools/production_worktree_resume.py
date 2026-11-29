@@ -1,6 +1,8 @@
 """Advance an owned job worktree to the exact published successor."""
 import os
+import re
 import subprocess
+from uuid import uuid4
 
 from . import production_git_workspace as ws, publish_git as transport, work_publish as publisher
 from .production_workspace.sources import GitSource, check_commit
@@ -9,8 +11,7 @@ from .puzzle_production.authoring_builder import index_value, publish_directory,
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import exact_keys
 
-JOURNAL = 'pw-local-resume.json'
-STAGE = 'pw-local-resume.stage'
+JOURNAL = ws.RESUME_JOURNAL
 LIMITS = {current.INDEX: 8 * current.LIMIT}
 ORIGINAL_LIMIT = 64 * current.LIMIT
 
@@ -38,7 +39,11 @@ def checked_profile(root):
             ws.git(root, 'config', '--worktree', '--bool', 'core.sparseCheckoutCone') == 'false',
             'Unsafe sparse configuration; inspect the owned worktree')
     raw = io.read(ws.gitdir(root), 'info/sparse-checkout', 8 * current.LIMIT)
-    return raw.decode().splitlines()
+    require(ws.sparse_path(root) == io.safe(ws.gitdir(root), 'info/sparse-checkout'),
+            'Sparse profile is outside the owned Git directory')
+    lines = raw.decode().splitlines()
+    require(lines == sorted(set(lines)), 'Unsafe sparse patterns; inspect the owned worktree')
+    return lines
 
 
 def published_history(root, job, start, target):
@@ -90,7 +95,10 @@ def same_draft(raw, published, record):
     if raw is None:
         return False
     draft = publisher.local_record(record)
-    local = current.validate(io.json_bytes(raw, current.LIMIT))
+    try:
+        local = current.validate(io.json_bytes(raw, current.LIMIT))
+    except ValueError:
+        return False
     if 'qualification' not in local:
         draft.pop('qualification', None)
     return local == draft
@@ -159,7 +167,7 @@ def original_plan(root, job, target, record, history, tracking, releases, hydrat
             continue
         unsecured(status in (b'??', b'!!') and (name in own or name in active and 'asset' not in active[name]),
                   'Unsecured local path ' + name + '; preserve and resolve the local change')
-    add, remove = {}, {}
+    add, remove, verified = {}, {}, {}
     source = GitSource(root)
     for name in sorted(set(active) | set(own)):
         raw = io.read(root, name, ORIGINAL_LIMIT, missing=True)
@@ -169,24 +177,27 @@ def original_plan(root, job, target, record, history, tracking, releases, hydrat
             require(is_original(git_bytes, ref) and name in tracking and
                     (raw == git_bytes or raw is None and tracking[name] == b'S'),
                     'Changed or missing tracked original: ' + name + '; inspect the pinned worktree')
+            verified[name] = git_bytes
             if raw is None:
                 add[name] = (None, git_bytes)
         elif ref is not None:
             require(name not in tracking and (raw is None or any(is_original(raw, old) for old in own[name])),
                     'Changed or colliding local original: ' + name + '; preserve its bytes')
-            if not is_original(raw, ref):
-                if hydrate:
-                    add[name] = (raw, work_assets.read(ref, ORIGINAL_LIMIT, releases=releases))
-                elif raw is not None:
-                    remove[name] = raw
+            if is_original(raw, ref):
+                verified[name] = raw
+            elif hydrate:
+                verified[name] = work_assets.read(ref, ORIGINAL_LIMIT, releases=releases)
+                add[name] = (raw, verified[name])
+            elif raw is not None:
+                remove[name] = raw
         elif raw is not None:
             require(name not in tracking and any(is_original(raw, old) for old in own[name]),
                     'Unsecured older original: ' + name + '; preserve its bytes')
             remove[name] = raw
-    return add, remove
+    return add, remove, verified
 
 
-def atomic_file(state, root, name, before, after, limit):
+def atomic_file(state, stage, root, name, before, after, limit):
     """Stage beside Git administration, never in the sparse data tree."""
     if before == after:
         return
@@ -195,12 +206,12 @@ def atomic_file(state, root, name, before, after, limit):
     if after is None:
         target.unlink()
         return
-    stage = io.safe(state, STAGE)
+    stage = io.safe(state, stage.name)
     if stage.exists():
-        stage.unlink()  # A private incomplete write from this bound transaction.
+        stage.unlink()  # The journal reserves this staging path for this transaction.
     target.parent.mkdir(parents=True, exist_ok=True)
     write_new(stage, after)
-    require(io.read(state, STAGE, limit) == after, 'Incomplete resume staging')
+    require(io.read(state, stage.name, limit) == after, 'Incomplete resume staging')
     require(io.read(root, name, limit, missing=True) == before, 'Local bytes changed during resume: ' + name)
     if before is None:
         publish_directory(stage, target)
@@ -220,16 +231,19 @@ def resume(root, job, expected, *, originals, check_refs):
     pending = io.read(state, JOURNAL, current.LIMIT, missing=True)
     journal = io.json_bytes(pending, current.LIMIT) if pending is not None else None
     start = head
+    token = uuid4().hex
     if journal is not None:
-        exact_keys(journal, {'owner', 'start', 'targets', 'patterns'})
+        exact_keys(journal, {'owner', 'start', 'targets', 'patterns', 'stage'})
+        token = journal['stage']
+        require(isinstance(token, str) and re.fullmatch(r'[0-9a-f]{32}', token), 'Invalid resume staging identity')
         require(journal['owner'] == {k: v for k, v in owner.items() if k != 'patterns'},
                 'Foreign resume journal; preserve the worktree for inspection')
         start = check_commit(journal['start'])
         require(isinstance(journal['targets'], list) and journal['targets'], 'Invalid local resume targets')
         for oid in journal['targets']:
             check_commit(oid)
-    else:
-        require(not io.safe(state, STAGE).exists(), 'Unowned resume staging file; inspect the worktree administration')
+    stage = io.safe(state, 'pw-local-resume-' + token + '.stage')
+    require(journal is not None or not stage.exists(), 'Occupied resume staging path')
     history, index_forms = published_history(root, job, start, expected)
     require(head == start or head in history, 'Local HEAD changed during resume; inspect the owned journal')
     targets = journal['targets'] if journal else []
@@ -241,9 +255,11 @@ def resume(root, job, expected, *, originals, check_refs):
     index_bytes = source.read(expected, current.INDEX, LIMITS[current.INDEX])
     old_record = io.read(root, name, current.LIMIT, missing=True)
     old_index = io.read(root, current.INDEX, LIMITS[current.INDEX])
+
     def secured(raw):
         return (raw is None and start not in history or
                 any(same_draft(raw, data, job_record) for data, job_record in history.values()))
+
     unsecured(secured(old_record), 'Unsecured local record; preserve the draft and reconcile it with the published work')
     if old_index not in index_forms:
         local_index_value = index_value(old_index)
@@ -266,27 +282,41 @@ def resume(root, job, expected, *, originals, check_refs):
     for oid in targets:
         expanded = sorted(set(expanded) | set(ws.sparse_lines(root, oid, job, 'job')))
         permitted.append(expanded)
-    require(sorted(active) in permitted and owner['patterns'] in permitted,
+    require(active in permitted and owner['patterns'] in permitted,
             'Sparse profile changed outside this workspace; preserve the local worktree')
     if not targets or targets[-1] != expected:
         expanded = sorted(set(expanded) | set(ws.sparse_lines(root, expected, job, 'job')))
         targets = [*targets, expected]
     releases = release_snapshot(root, job, record)
-    add, remove = original_plan(root, job, expected, record, history, tracking, releases, originals)
-    wanted_record = current.encoded(publisher.local_record(record)) if originals else published
-    if head == expected and not originals and old_record is not None:
-        wanted_record = old_record
+    add, remove, verified = original_plan(root, job, expected, record, history, tracking, releases, originals)
+    draft = publisher.local_record(record)
+    if originals:
+        def read(name, limit):
+            if name in verified:
+                require(len(verified[name]) <= limit, 'Original exceeds its declared validation budget: ' + name)
+                return verified[name]
+            return source.read(expected, name, limit)
+
+        with current.qualification.operation():
+            current.qualification._published(record)
+            current.Checked(draft, read, technical=False)
+    tracked = [ref['file'] for ref in current.references(record)
+               if 'asset' not in ref and tracking.get(ref['file']) == b'S']
+    wanted_record = current.encoded(draft) if originals else published
     check_refs()
-    if (pending is None and head == expected and not add and not remove and old_record == wanted_record and
-            old_index == index_bytes and sorted(active) == expanded and
+    if (pending is None and head == expected and not add and not remove and not tracked and old_record == wanted_record and
+            old_index == index_bytes and active == expanded and
             ws.git(root, 'write-tree') == ws.git(root, 'rev-parse', expected + '^{tree}')):
         return
     value = {'owner': {k: v for k, v in owner.items() if k != 'patterns'},
-             'start': start, 'targets': targets, 'patterns': original_patterns}
+             'start': start, 'targets': targets, 'patterns': original_patterns, 'stage': token}
     journal_bytes = current.encoded(value)
     if pending != journal_bytes:
         current._atomic(state, JOURNAL, journal_bytes)
     checkpoint('journal')
+    check_refs()
+    require(transport.remote_head(root, 'refs/tags/work-prod-' + job) == record['work_release']['anchor'],
+            'Work release tag changed during resume; read back the pinned generation')
 
     # The only Git tree delta is the job record and its index row. Do not run
     # a checkout, which could refresh files beyond those proven here.
@@ -296,21 +326,20 @@ def resume(root, job, expected, *, originals, check_refs):
     local_index(root, expected, allowed, entries)
     transport.git(root, 'update-index', '-z', '--index-info', data=b'\0'.join(entries.values()) + b'\0')
     checkpoint('index')
-    atomic_file(state, root, name, old_record, wanted_record, current.LIMIT)
+    atomic_file(state, stage, root, name, old_record, wanted_record, current.LIMIT)
     checkpoint('record')
-    atomic_file(state, root, current.INDEX, old_index, index_bytes, LIMITS[current.INDEX])
+    atomic_file(state, stage, root, current.INDEX, old_index, index_bytes, LIMITS[current.INDEX])
     checkpoint('authoring-index')
     for name_added, (before, after) in add.items():
-        atomic_file(state, root, name_added, before, after, ORIGINAL_LIMIT)
-    tracked_add = [name for name in add if name in tracking]
-    if tracked_add:
-        ws.git(root, 'update-index', '--no-skip-worktree', '--', *tracked_add)
+        atomic_file(state, stage, root, name_added, before, after, ORIGINAL_LIMIT)
+    if tracked:
+        ws.git(root, 'update-index', '--no-skip-worktree', '--', *tracked)
     for obsolete, raw in remove.items():
-        atomic_file(state, root, obsolete, raw, None, ORIGINAL_LIMIT)
+        atomic_file(state, stage, root, obsolete, raw, None, ORIGINAL_LIMIT)
     checkpoint('originals')
     sparse = 'info/sparse-checkout'
     raw = io.read(state, sparse, 8 * current.LIMIT)
-    atomic_file(state, state, sparse, raw, ('\n'.join(expanded) + '\n').encode(), 8 * current.LIMIT)
+    atomic_file(state, stage, state, sparse, raw, ('\n'.join(expanded) + '\n').encode(), 8 * current.LIMIT)
     if owner['patterns'] != expanded:
         current._atomic(state, ws.BINDING, current.encoded({**owner, 'patterns': expanded}))
     checkpoint('profile')
@@ -327,5 +356,5 @@ def resume(root, job, expected, *, originals, check_refs):
     release_snapshot(root, job, record)
     check_refs()
     require(io.read(state, JOURNAL, current.LIMIT) == journal_bytes, 'Local resume owner changed')
-    io.safe(state, STAGE).unlink(missing_ok=True)
+    io.safe(state, stage.name).unlink(missing_ok=True)
     io.safe(state, JOURNAL).unlink()

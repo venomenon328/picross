@@ -501,7 +501,7 @@ class InboxTests(unittest.TestCase):
         from tests.puzzle_production.current_fixtures import checkout
         from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
         from tools.production_worktree_publish import JOURNAL
-        from tools.puzzle_production import catalog_io as io
+        from tools.puzzle_production import catalog_io as io, work_assets
 
         remote = checkout(self.root / 'remote')
         def commit(message):
@@ -512,13 +512,20 @@ class InboxTests(unittest.TestCase):
         ws.git(remote, 'init', '-q', '-b', 'main')
         ws.git(remote, 'config', 'core.autocrlf', 'false')
         main = commit('main')
+        tag = 'work-prod-' + self.order['puzzle_id']
+        ws.git(remote, 'tag', tag, main)
+        release = {'id': 1, 'tag_name': tag, 'target_commitish': main, 'prerelease': True, 'draft': False,
+                   'immutable': False, 'body': 'Picross production job ' + self.order['puzzle_id'], 'assets': []}
         job = self.order['puzzle_id']
         ws.git(remote, 'switch', '-qc', 'content/pw/' + job)
         path = remote / current.path(job)
         path.parent.mkdir(parents=True)
         record = current.upgrade(brief_job(job, main))
-        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main})
+        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main}, test_only=False)
         path.write_bytes(current.encoded(record))
+        index = {'format': 'picross-authoring-index-v1',
+                 'entries': [{'puzzle_id': job, 'revision': 'current', 'record': current.path(job)}]}
+        (remote / current.INDEX).write_bytes(current.encoded(index))
         expected = commit('prior work')
         self.order['source'].update(main_commit=main, work_head=expected, record_sha256=io.checksum(path.read_bytes()))
         self.value['request']['expected'] = self.order['source']['record_sha256']
@@ -539,12 +546,14 @@ class InboxTests(unittest.TestCase):
         self.service.acquire_operation = self.service.operation.acquire
         binding = {k: self.order[k] for k in ('puzzle_id', 'request_id')}
         with patch.object(git, 'git', side_effect=local_git), patch.object(publisher, 'publisher_auth', return_value=nullcontext()), \
-             patch.object(publisher, 'remote_record', side_effect=read_record), patch.object(publisher, 'push_job') as push:
+             patch.object(publisher, 'remote_record', side_effect=read_record), \
+             patch.object(work_assets, 'get', return_value=current.encoded(release)), \
+             patch.object(publisher, 'push_job') as push:
             paths = ws.prepare(self.inbox.writer.root, job, main, main, expected, inbox=True)
             work = Path(paths['job'])
             foreign = work / 'unsaved.txt'
             foreign.write_text('local changes')
-            record.update(brief=record['brief'] + ' changed elsewhere', test_only=False)
+            record.update(brief=record['brief'] + ' changed elsewhere')
             path.write_bytes(current.encoded(record))
             successor = commit('competing work')
             # A publish receipt with an uncertain response stays resumable only.
@@ -593,13 +602,27 @@ class InboxTests(unittest.TestCase):
             replacement = resumed.data['orders'][job]
             self.assertNotEqual(replacement['request_id'], order['request_id'])
             self.assertEqual(replacement['source']['work_head'], successor)
-            next_paths = ws.prepare(resumed.writer.root, job, main, main, replacement['source']['work_head'], inbox=True)
+            self.assertEqual(replacement['abandoned_work'], {'leaf': work.name, 'parent': expected})
+            next_paths = ws.prepare(resumed.writer.root, job, main, main, replacement['source']['work_head'],
+                                    inbox=True, abandoned=replacement['abandoned_work'])
             new_work = Path(next_paths['job'])
             self.assertNotEqual(work, new_work)
             self.assertEqual(ws.git(new_work, 'rev-parse', 'HEAD'), successor)
             self.assertEqual(foreign.read_text(), 'local changes')
             self.assertEqual((resumed.stage(order) / self.filename).read_bytes(), self.png)
             self.assertEqual((self.folder / self.filename).read_bytes(), self.png)
+
+            # A new, explicitly bound successor reuses the clean active writer.
+            record['brief'] += ' And one more remote revision.'
+            path.write_bytes(current.encoded(record))
+            latest = commit('next external revision')
+            latest_paths = ws.prepare(resumed.writer.root, job, main, main, latest, originals=True, inbox=True)
+            self.assertEqual(latest_paths['job'], str(new_work))
+            self.assertEqual(latest_paths['store'], paths['store'])
+            self.assertEqual(ws.git(new_work, 'rev-parse', 'HEAD'), latest)
+            self.assertEqual(ws.git(new_work, 'write-tree'), ws.git(new_work, 'rev-parse', latest + '^{tree}'))
+            self.assertEqual((new_work / current.path(job)).read_bytes(), current.encoded(publisher.local_record(record)))
+            self.assertEqual(foreign.read_bytes(), b'local changes')
             push.assert_not_called()
 
     def test_duplicate_delivery_and_manifest_mutation(self):

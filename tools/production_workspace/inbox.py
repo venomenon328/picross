@@ -134,7 +134,11 @@ class Inbox:
                         require(source.get('remote_confirmed') and (matched or registered),
                                 'Bestätigten Arbeitsstand zuerst aus den Gitquellen laden.')
                     if order['step'] == 'stale':
-                        self.data['abandoned_work'][order['puzzle_id']] = order['superseded_work']
+                        superseded = order.get('superseded_work')
+                        if superseded is None and 'work_leaf' in order and 'build_parent' in order:
+                            superseded = {'leaf': order['work_leaf'], 'parent': order['build_parent']}
+                        if superseded is not None:
+                            self.data['abandoned_work'][order['puzzle_id']] = superseded
                     else:
                         self.discard_stage(order)
                         if action == 'acknowledge':

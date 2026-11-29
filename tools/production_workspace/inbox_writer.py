@@ -46,7 +46,8 @@ class Writer:
             check_commit(leaf[len(prefix):])
         work = io.safe(self.root, 'picross-production/' + leaf)
         owner = ws.read_binding(work)
-        require(owner and owner['job'] == job and owner['role'] == 'job' and owner['store'] == str(db),
+        require(owner and owner['job'] == job and owner['role'] == 'job' and owner['store'] == str(db) and
+                owner['branch'] is None and ws.git(work, 'rev-parse', '--abbrev-ref', 'HEAD') == 'HEAD',
                 'Eigener Writer-Arbeitsstand fehlt.')
         return work
 

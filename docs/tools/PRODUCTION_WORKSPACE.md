@@ -498,6 +498,12 @@ Dieselbe Zuordnung steuert Auftragskopf, Ausführungspräferenz, Vorschau und
 Bildempfang; der globale Jobzustand ersetzt sie bei einem Rücksprung nicht.
 Wiederaufnahme bleibt in der offenen Phase; nur Fortsetzen beziehungsweise
 eine neue Auswahl darf den Folgeschritt beauftragen.
+
+Beim Wechsel zurück zur lokalen Ausführung liest der Akteur den beauftragten
+Arbeitsref und öffnet dessen bestätigten Stand über [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md).
+Der Nachzug eines gesicherten Vorgängers läuft im selben Jobpfad. Bei einem
+gemeldeten lokalen Konflikt bleiben die Daten erhalten und der Folgeauftrag
+wartet auf die Klärung.
 Neue Eingaben der jeweiligen Auftragsart bleiben im gekürzten Prompt erhalten. Allgemeine
 Mono-/Farbregeln, Bildvorgaben, Publikationsbefehle, Prüf- und Abschlussverfahren
 gehören ausschließlich in die Pflichtquellen. Auch passende Regeln werden nicht
