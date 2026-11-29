@@ -14,7 +14,7 @@ from time import monotonic
 from . import work_refs, production_remote_delivery as delivery
 from . import production_git_workspace as ws, production_remote_pr as prs, publish_git as git, work_publish as pw
 from .production_workspace.sources import check_commit
-from .puzzle_production import catalog_io as io, current_authoring as current, github_rest
+from .puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
 from .puzzle_production.authoring_package import require, sha
 from .puzzle_production.contract import digest, exact_keys, integer
 
@@ -164,7 +164,7 @@ def preflight(root, req, auth):
         return {'request': digest(req), 'work_head': expected, 'main': req['main'], 'operation': op}
     require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
-    observed = pw.observe(root, operation, job, expected, pw.REPO, auth)
+    observed = pw.observe(root, operation, job, expected, pw.REPO, auth, result_delivery='delivery' in req)
     require(observed['main'] == req['main'], 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
@@ -222,10 +222,12 @@ def preflight(root, req, auth):
 @contextmanager
 def measured(timings, key):
     start = monotonic()
+    prior_wait = timings['wait'] or 0
     try:
         yield
     finally:
-        timings[key] = round((timings[key] or 0) + monotonic() - start, 3)
+        waited = (timings['wait'] or 0) - prior_wait
+        timings[key] = round((timings[key] or 0) + max(0, monotonic() - start - waited), 3)
 
 
 def retire(root, req, auth, token):
@@ -247,7 +249,13 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
     require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
             'Execute from the clean, explicitly pinned trusted tool checkout')
     times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
-    with pw.publisher_auth(auth, token), current.qualification.operation():
+    def check_source():
+        check_invocation()
+        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
+                'Tool checkout changed during acquisition')
+        require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
+
+    with pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
             report = preflight(root, req, auth)
         if diagnose:
@@ -302,9 +310,6 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                                 and (op == 'step5' or intent['product'] is None), 'Different private operation intent')
         require(not recover_delivery or replay_delivery and intent,
                 'Resume the pushed successor with its original private intent and pending publisher journal')
-        local_owner = intent and (ws.gitdir(data) / 'work-production-catalog-owner').is_file()
-        require(report['catalog_lease'] == 'free' or local_owner,
-                'Catalog lease occupied. Owning operator must resume with the original private worktree and journal.')
         if intent:
             product = intent['product']
             if product is not None:
@@ -504,9 +509,6 @@ def main():
                 require(req['operation'] not in (*delivery.READS, 'continue'), 'Reader request sent to the product writer')
                 result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation)
                 if args.action == 'worker-preflight':
-                    if mode == 'execute' and req['operation'] != 'status':
-                        require(result['catalog_lease'] == 'free',
-                                'Catalog lease occupied. Resume from the owning private journal before starting a new runner.')
                     images = (mode == 'execute' and req['operation'] != 'status'
                               and not (('delivery' in req or req['operation'] == 'step5'
                                         and req['format'] == delivery.WIRE_V2)

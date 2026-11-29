@@ -11,7 +11,7 @@ from tools import production_remote as remote, production_remote_pr as prs, publ
 from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
 from tools import test_work_publish as publication
 from tools.production_workspace.sources import GitSource
-from tools.puzzle_production import catalog_io as io, current_authoring as current
+from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tests.puzzle_production import test_current_authoring as fixtures
 
 
@@ -455,7 +455,7 @@ class RemoteTests(unittest.TestCase):
         retire = {**status, 'main': product, 'tools': product, 'operation': 'retire'}
         lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
         fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
-        with self.assertRaisesRegex(ValueError, 'owns the catalog'):
+        with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
             self.execute(retire, fresh)
         self.assertEqual(git.remote_head(self.repo, lock), self.main)
         fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
@@ -541,7 +541,12 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(git.remote_head(self.repo, workref), after)
         old_bytes, new_bytes = (self.read_record(oid, self.job) for oid in (head, after))
         self.fixture.repository['id'] = delivery.REPOSITORIES[pw.REPO]
-        raw, successor, result = inspect.result_publication(self.repo, req)
+        # A different producer may acquire the catalog immediately after our push.
+        lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
+        fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
+        with patch.object(pw, 'catalog', side_effect=AssertionError('unrelated catalog scan')):
+            self.assertEqual(self.execute(req, fresh)['work'], after)
+            raw, successor, result = inspect.result_publication(self.repo, req)
         old, new, _ = delivery.publication(req, result['input_commit'], result['commit'], old_bytes, new_bytes)
         self.assertEqual(raw, old_bytes)
         self.assertEqual(old['parameters'], new['parameters'])
@@ -549,6 +554,7 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(new['budgets']['used']['repair_rounds'], old['budgets']['used']['repair_rounds'])
         self.assertEqual(next(d for d in new['decisions'] if d['scope'] == 'motif')['crop_protection'],
                          {binding['definition_sha256']: mask})
+        self.assertEqual(git.remote_head(self.repo, lock), self.main)
         ctx = delivery.context(req, 'b' * 40, 42, 2, 40, 1, successor)
         _, _, release = inspect.bound(self.repo, req, publication=result)
         staged = f.work / 'result-delivery'
@@ -618,7 +624,7 @@ class RemoteTests(unittest.TestCase):
                 patch.object(current, 'Checked', side_effect=AssertionError('unexpected recertification')):
             with self.assertRaisesRegex(ValueError, 'Original private request directory'):
                 self.execute(req, fresh, recover_delivery=True)
-            with self.assertRaisesRegex(ValueError, 'Catalog lease occupied'):
+            with self.assertRaisesRegex(ValueError, 'asset cleanup open'):
                 self.execute(req, fresh)
             self.assertEqual(git.remote_head(self.repo, lockref), lease)
 

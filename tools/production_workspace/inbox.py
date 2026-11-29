@@ -9,7 +9,7 @@ import threading
 import unicodedata
 from uuid import uuid4
 
-from tools.puzzle_production import catalog_io as io, current_authoring as current
+from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import exact_keys
 from . import inbox_contract as contract, inbox_files as files
@@ -18,6 +18,10 @@ from .repository import github_identity
 
 STATE = 'inbox-v1.json'
 ACTIVE = {'scan', 'stage', 'build', 'publish', 'cleanup'}
+
+
+class OrderChanged(ValueError):
+    """Another persisted activation won while this writer waited."""
 
 
 class Inbox:
@@ -430,7 +434,22 @@ class Inbox:
                     require(io.checksum(raw) == order['manifest_hash'], 'Gesicherte Lieferbytes verändert.')
                     value = contract.envelope(raw, order['manifest'], order)
                 self.message(order, 'Übernahme läuft. Arbeitsstand und Originale werden geprüft und veröffentlicht.')
-                result = self.writer.publish(order, value['request'], self.stage(order), self.save)
+                def check_order():
+                    require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
+                    saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
+                    if saved['orders'].get(order['puzzle_id']) != order:
+                        self.data = saved
+                        self.update_view()
+                        raise OrderChanged('Empfangsauftrag verändert oder widerrufen.')
+
+                def waiting(message):
+                    with self.view_lock:
+                        for row in self.view['orders']:
+                            if row['request_id'] == order['request_id']:
+                                row['status'] = message
+
+                with writer_wait.observe(status=waiting, check=check_order):
+                    result = self.writer.publish(order, value['request'], self.stage(order), self.save)
                 order.update(step='cleanup', result=result, remaining=list(order['files']),
                              status='GitHub-Veröffentlichung bestätigt. Eingangsbereinigung läuft.')
                 self.save()
@@ -444,8 +463,13 @@ class Inbox:
             order.update(step='done', status='Veröffentlicht. Lokaler Eingang bereinigt. Drive synchronisiert separat.')
             order.pop('files')
             self.save()
+        except OrderChanged:
+            return False
         except StaleBuild as exc:
             order.update(step='stale', paused=True)
+            self.message(order, str(exc))
+        except writer_wait.BusyTimeout as exc:
+            order['paused'] = True
             self.message(order, str(exc))
         except files.Waiting as exc:
             self.message(order, str(exc) or 'Wartet auf vollständige Dateien.')
@@ -453,7 +477,8 @@ class Inbox:
             if order['step'] == 'cleanup':
                 message = 'Veröffentlicht. Bereinigungsrest: ' + ', '.join(order['remaining'])
             elif order['step'] in ('build', 'publish'):
-                message = 'Writer unterbrochen. Identischen Auftrag nach Quellenprüfung fortsetzen.'
+                detail = str(exc)[:240] if isinstance(exc, ValueError) else type(exc).__name__
+                message = f'Writer unterbrochen ({detail}). Identischen Auftrag nach Quellenprüfung fortsetzen.'
             elif isinstance(exc, (OSError, subprocess.SubprocessError)):
                 message = 'Eingang oder Quelle nicht erreichbar. Verbindung prüfen und fortsetzen.'
             else:

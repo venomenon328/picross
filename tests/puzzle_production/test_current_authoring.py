@@ -3,6 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -515,6 +516,39 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job=deepcopy(original);(self.root/self.job['assets'][0]['file']['file']).unlink()
         self.payload.pop('reveal-b.png')
         with self.assertRaises(InvalidInput):self.publish()
+
+    def test_current_builder_waits_for_another_process(self):
+        from tools.puzzle_production import writer_wait
+        lock = authoring_builder.git_root(self.root) / 'authoring-builder.lock'
+        program = """from pathlib import Path
+import sys
+from tools.puzzle_production.authoring_builder import writer
+with writer(Path(sys.argv[1])):
+    print('held', flush=True)
+    sys.stdin.readline()
+"""
+        with subprocess.Popen([sys.executable, '-B', '-c', program, str(lock)],
+                              cwd=Path(__file__).resolve().parents[2], text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE) as holder:
+            try:
+                self.assertEqual(holder.stdout.readline().strip(), 'held')
+                with patch.object(writer_wait, 'LIMIT', 0.05), self.assertRaises(writer_wait.BusyTimeout):
+                    current.build(self.request(), self.sources, self.root)
+                with patch.object(writer_wait, 'sleep', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                    current.build(self.request(), self.sources, self.root)
+                self.assertFalse((self.root / current.path(self.job['puzzle_id'])).exists())
+                messages = []
+                def release(message):
+                    messages.append(message)
+                    if message.startswith('Wartet'):
+                        holder.stdin.close()
+                with writer_wait.observe(status=release):
+                    current.build(self.request(), self.sources, self.root)
+                self.assertTrue(messages[0].startswith('Wartet auf lokalen Schreibzugriff'))
+                self.assertEqual(holder.wait(timeout=10), 0)
+            finally:
+                if holder.poll() is None:
+                    holder.terminate()
 
     def test_safe_publication_conflict_recovery_and_idempotence(self):
         self.job['assets']=[self.asset('reveal-a','reveal')];self.job['state']='reveal_review';request=self.request()

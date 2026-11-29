@@ -21,6 +21,19 @@ REMOTE = GITHUB_REMOTE
 _remote_token = ContextVar('git_remote_token', default=None)
 
 
+class RefConflict(ValueError):
+    """The expected ref generation lost a compare-and-swap race."""
+
+
+class PushUnconfirmed(ValueError):
+    """The Git push may have reached the remote."""
+
+
+def rejected_generation(error):
+    return (b'stale info' in error or b'cannot lock ref' in error and
+            (b'reference already exists' in error or b'but expected' in error))
+
+
 @contextmanager
 def use_remote_token(token):
     scope = _remote_token.set(token)
@@ -47,7 +60,14 @@ def git(root, *args, data=None):
     command = ['git', '--no-replace-objects', '--no-lazy-fetch', '-C', str(root)]
     token = _remote_token.get()
     if not token or REMOTE not in args:
-        return subprocess.check_output([*command, *args], input=data)
+        if 'push' not in args:
+            return subprocess.check_output([*command, *args], input=data)
+        try:
+            return subprocess.check_output([*command, *args], input=data, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as exc:
+            if rejected_generation(exc.stderr.lower()):
+                raise RefConflict('Git push: expected ref generation changed') from None
+            raise
     # Resolve rewrites without giving Git any publisher credential. The fixed
     # URL is the only destination allowed to receive it.
     env = {k: v for k, v in os.environ.items()
@@ -83,14 +103,22 @@ def git(root, *args, data=None):
             detail = 'authentication failed; verify the selected GitHub credential'
         elif any(marker in error for marker in (b'403', b'permission', b'not found', b'denied')):
             detail = 'access refused; check the concrete Git ref operation in the selected context'
-        elif any(marker in error for marker in (b'stale info', b'rejected', b'non-fast-forward')):
+        elif operation == 'push' and rejected_generation(error):
+            raise RefConflict('Git push: expected ref generation changed') from None
+        elif any(marker in error for marker in (b'rejected', b'non-fast-forward')):
             detail = 'ref update refused; read back the ref and check its expected generation'
         elif b'429' in error or b'rate limit' in error:
             detail = 'rate limited; wait before retrying after checking the ref'
+        elif operation == 'push':
+            raise PushUnconfirmed('Git push: transport failed; read back the expected ref') from None
         else:
             detail = 'transport failed; check the connection and read back the ref before retrying'
         raise ValueError(f'Git {operation}: {detail}') from None
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        if 'push' in args:
+            raise PushUnconfirmed('Git push: transport timed out; read back the expected ref') from None
+        raise ValueError('Git transport timed out') from None
+    except OSError:
         raise ValueError('Git transport unavailable or timed out; check the connection and read back the ref') from None
 
 
@@ -153,7 +181,9 @@ def publish(root, branch, head, expected, *, api=False):
         raise ValueError('Expected an owned work branch')
     main = remote_head(root, 'refs/heads/main')
     actual = remote_head(root, ref)
-    if actual != expected or not main:
+    if actual != expected:
+        raise RefConflict('Remote changed; refresh before publishing')
+    if not main:
         raise ValueError('Remote changed; refresh before publishing')
     bases = [main] + ([actual] if actual else [])
     git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', REMOTE, *bases)
@@ -197,7 +227,7 @@ def publish(root, branch, head, expected, *, api=False):
             '--force-with-lease=' + ref + ':' + (expected or ''), '--', REMOTE, head + ':' + ref)
         result = head
     if remote_head(root, ref) != result:
-        raise ValueError('Remote publication not confirmed')
+        raise PushUnconfirmed('Remote publication not confirmed')
     print(json.dumps(report))
     return result
 

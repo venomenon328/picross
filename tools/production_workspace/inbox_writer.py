@@ -3,7 +3,7 @@ from pathlib import Path
 
 from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
 from tools.production_worktree_publish import previous_operation
-from tools.puzzle_production import catalog_io as io, current_authoring as current
+from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from . import deliveries
 from .inbox_contract import REPOSITORY, delta
@@ -56,7 +56,7 @@ class Writer:
         job = order['puzzle_id']
         expected = order['source']['work_head']
         parent = order.get('build_parent', expected or order['source']['main_commit'])
-        with writer(db / 'authoring-builder.lock'):
+        with writer(db / 'authoring-builder.lock', wait=True):
             work = self.bound_work(db, order)
             require(ws.git(work, 'rev-parse', 'HEAD') == parent and not previous_operation(work, job, expected),
                     'Publikationsausgang zuerst anhand des lokalen Journals klären.')
@@ -127,10 +127,15 @@ class Writer:
                 # Hydration strips release locators. Translate the verified remote
                 # hash to the canonical local predecessor before the builder CAS.
                 local_hash = io.checksum(current.encoded(previous)) if previous else None
-                current.build({**request, 'expected': local_hash}, stage, work)
+                def check_build():
+                    require(git.remote_head(db, 'refs/heads/main') == main and
+                            git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
+                            'Main oder Arbeitsbranch während des Wartens verändert.')
+                with writer_wait.checking(check_build):
+                    current.build({**request, 'expected': local_hash}, stage, work)
                 order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
                 save()
-            context = {'main': main, 'id': order['request_id']}
+            context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
             head = publisher.push_job(work, job, expected, auth='gh', remote_request=context)
             raw = publisher.remote_record(head, job)
             result = publisher.bound_record(raw, job)

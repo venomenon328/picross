@@ -48,6 +48,8 @@ def recover(root, job, expected, main, check_refs):
             owner = {'operation': 'publish', 'job': job, 'expected': prior, 'draft': value['draft']}
             publisher.check_catalog_owner(root, owner)
             with publisher.catalog_writer(root, main, owner=owner):
+                check_refs()
+                operation.verify()
                 publisher.finish_pushed_request(root, job, prior, main, target, remote_request=False)
         check_refs()
         return operation.finish(target)

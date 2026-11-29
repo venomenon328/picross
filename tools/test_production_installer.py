@@ -758,6 +758,7 @@ class AppReleaseTests(unittest.TestCase):
                     for name in payload.PW_WRITER_MODULES:
                         self.assertTrue(payload.selected(name.replace('.', '/') + '.py', app=app))
                 self.assertTrue(payload.selected('tools/work_refs.py', app=app))
+                self.assertTrue(payload.selected('tools/puzzle_production/writer_wait.py', app=app))
                 for name in excluded:
                     self.assertFalse(payload.selected(name.replace('.', '/') + '.py', app=app))
                     with self.assertRaisesRegex(RuntimeError, 'Produktionswriter'):

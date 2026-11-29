@@ -54,13 +54,12 @@ def result_publication(root, req):
     expected = req['expected']
     work = publish_git.remote_head(root, 'refs/heads/content/pw/' + req['job'])
     require(work and work != expected, 'Expected the published result on the live work ref')
-    require(publish_git.remote_head(root, 'refs/heads/' + pw.release_catalog.LOCK_BRANCH) is None,
-            'Catalog lease occupied during result delivery')
     raw = pw.remote_record(expected, req['job'])
     result = {'input_commit': pw.api('git/commits/' + expected), 'commit': pw.api('git/commits/' + work),
               'record': pw.remote_record(work, req['job'])}
     before, after, successor = delivery.publication(req, result['input_commit'], result['commit'], raw, result['record'])
     require(delivery.result_available(req, before, after), 'No requested result was published')
+    pw.verify_published_assets(root, req['job'], expected, work, result['record'])
     return raw, successor, result
 
 

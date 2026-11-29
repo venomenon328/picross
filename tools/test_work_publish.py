@@ -15,7 +15,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from tools import publish_git as guard, work_publish as pub
-from tools.puzzle_production import current_authoring as current, github_rest, work_assets
+from tools.puzzle_production import current_authoring as current, github_rest, work_assets, writer_wait
 from tools.production_workspace import presentation
 from tools.production_workspace.sources import GitSource
 from tests.puzzle_production import test_current_authoring as fixtures
@@ -480,7 +480,7 @@ op.finish(target)
         ignored.unlink()
 
         with writer(Path(paths['store']) / 'authoring-builder.lock'):
-            with self.assertRaisesRegex(ValueError, 'Another authoring writer'):
+            with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
                 open_job(expected, originals=True)
         pinned_release = deepcopy(self.release)
         self.release['target_commitish'] = expected
@@ -600,24 +600,27 @@ except BuildError:
             child = subprocess.run([sys.executable, '-B', '-c', code, str(lock)],
                                    cwd=Path(__file__).resolve().parents[1])
             self.assertEqual(child.returncode, 0)
-            with self.assertRaisesRegex(ValueError, 'writer owns'):
+            with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
                 open_job()
-        # Losing the response to lease creation preserves the local nonce.
+        # Both lost responses are resolved against the exact original nonce.
         owner = {'operation': 'retire', 'job': 'pz-current', 'expected': self.main}
-        real_publish = guard.publish
-        def lost_lease(*args, **kwargs):
-            real_publish(*args, **kwargs)
+        real_publish, real_delete = guard.publish, pub.delete_ref
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        def lost_lease(*args):
+            real_publish(*args)
             raise ConnectionError('lost lease response')
-        with patch.object(guard, 'publish', lost_lease), self.assertRaises(ConnectionError):
+        def lost_release(*args):
+            real_delete(*args)
+            raise ConnectionError('lost release response')
+        with patch.object(guard, 'publish', lost_lease), patch.object(pub, 'delete_ref', lost_release):
             with pub.catalog_writer(self.root, self.main, owner=owner):
-                self.fail('lost response reached mutation')
-        nonce = guard.remote_head(self.root, 'refs/heads/' + pub.release_catalog.LOCK_BRANCH)
-        self.assertIsNotNone(nonce)
-        with self.assertRaisesRegex(ValueError, 'Different operation owns'):
-            with pub.catalog_writer(self.root, self.main, owner={**owner, 'operation': 'publish'}):
-                self.fail('foreign nonce admitted')
-        with pub.catalog_writer(self.root, self.main, owner=owner):
-            self.assertEqual(guard.remote_head(self.root, 'refs/heads/' + pub.release_catalog.LOCK_BRANCH), nonce)
+                claim = pub.catalog_claim(pub.workspace.gitdir(self.root), owner)
+                self.assertEqual(claim['state'], 'acquired')
+                self.assertEqual(guard.remote_head(self.root, ref), claim['nonce'])
+                with self.assertRaisesRegex(ValueError, 'Different operation owns'):
+                    pub.check_catalog_owner(self.root, {**owner, 'operation': 'publish'})
+        self.assertIsNone(guard.remote_head(self.root, ref))
+        self.assertIsNone(pub.catalog_claim(pub.workspace.gitdir(self.root), owner))
         foreign = self.root / 'unknown'
         foreign.write_bytes(b'preserve')
         with self.assertRaisesRegex(ValueError, 'Unknown staged'):
@@ -1276,10 +1279,66 @@ except BuildError:
                         with channel.app_catalog_writer(api, self.main):
                             self.fail('App entered occupied lease')
             with channel.app_catalog_writer(api, self.main):
-                with self.assertRaisesRegex(ValueError, 'owns the catalog'):
+                with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
                     with pub.catalog_writer(self.root, self.main):
                         self.fail('Work publisher entered occupied lease')
             self.assertIsNone(guard.remote_head(self.root, ref))
+            self.assertFalse((pub.workspace.gitdir(self.root) / pub.CATALOG_OWNER).exists())
+            from contextlib import ExitStack
+            with ExitStack() as held:
+                held.enter_context(channel.app_catalog_writer(api, self.main))
+                with patch.object(writer_wait, 'sleep', side_effect=lambda _: held.close()):
+                    with pub.catalog_writer(self.root, self.main):
+                        self.assertNotEqual(guard.remote_head(self.root, ref), self.main)
+            with ExitStack() as held:
+                held.enter_context(pub.catalog_writer(self.root, self.main))
+                with patch.object(channel.time, 'sleep', side_effect=lambda _: held.close()):
+                    with channel.app_catalog_writer(api, self.main):
+                        self.assertEqual(guard.remote_head(self.root, ref), self.main)
+            self.assertIsNone(guard.remote_head(self.root, ref))
+
+    def test_nested_acquisition_has_one_deadline(self):
+        now = [0]
+        def advance(seconds):
+            now[0] += seconds
+        with patch.object(writer_wait, 'monotonic', side_effect=lambda: now[0]), patch.object(writer_wait, 'sleep', advance):
+            with writer_wait.acquisition(writer_wait.LOCAL) as (local_busy, entered):
+                local_busy()
+                entered()
+                now[0] = 297
+                with writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
+                    busy()
+                    with self.assertRaises(writer_wait.BusyTimeout):
+                        busy()
+            self.assertEqual(now[0], 300)
+
+    def test_competing_creation_and_ambiguous_or_failed_transport(self):
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        state = pub.workspace.gitdir(self.root)
+        original = guard.publish
+        calls = []
+        def race(*args):
+            calls.append(args[2])
+            if len(calls) == 1:
+                fixtures.git(self.remote, 'update-ref', ref, self.main, '0' * 40)
+                raise guard.RefConflict('expected-new race')
+            return original(*args)
+        def release(_):
+            self.assertFalse((state / pub.CATALOG_OWNER).exists())
+            fixtures.git(self.remote, 'update-ref', '-d', ref, self.main)
+        with patch.object(guard, 'publish', race), patch.object(writer_wait, 'sleep', release):
+            with pub.catalog_writer(self.root, self.main):
+                self.assertEqual(guard.remote_head(self.root, ref), calls[-1])
+        self.assertEqual(len(set(calls)), 2)
+        for failure in (guard.PushUnconfirmed('unknown outcome'), PermissionError('access denied')):
+            with patch.object(guard, 'publish', side_effect=failure), patch.object(writer_wait, 'sleep') as sleep:
+                with self.assertRaises(type(failure)), pub.catalog_writer(self.root, self.main):
+                    self.fail('unconfirmed ownership')
+                sleep.assert_not_called()
+            self.assertIsNone(guard.remote_head(self.root, ref))
+            with pub.catalog_writer(self.root, self.main):
+                self.assertIsNotNone(guard.remote_head(self.root, ref))
+        self.assertFalse((state / pub.CATALOG_OWNER).exists())
 
 
 class PublisherTransportTests(unittest.TestCase):

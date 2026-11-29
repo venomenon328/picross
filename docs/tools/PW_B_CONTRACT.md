@@ -186,8 +186,15 @@ Arbeitswriter reserviert zusätzlich drei Releases mit je sieben Assets für die
 Appkanäle. Alle Writer prüfen Seitenzahl, Metadatenumfang
 und Abrufdauer innerhalb der Lease. Ein Appwriter prüft den vollständigen Draft
 erneut vor der Sichtbarschaltung. Nach Abbruch eines Arbeitswriters dieselbe
-Operation im selben Checkout wiederholen. Ein Appwriter wartet bis zu fünf
-Minuten auf die Lease. Bei hart beendetem Actions-Runner den beendeten Lauf und
+Operation im selben Checkout fortsetzen. Arbeits- und Appwriter warten bis zu fünf
+Minuten auf die Lease. Bei PW teilen verschachtelte Erwerbe eine monotone Frist.
+Der Arbeitswriter persistiert seine Nonce vor dem bedingten Push und bestätigt
+den Besitz durch Ref-Readback. Erst dann beginnt der gesamte Mutationsabschnitt
+mit frischer Kapazitätsprüfung, Upload, Record-CAS und eigenem Assetabbau.
+Der private Beleg `pw-catalog-claim-v2` unterscheidet Erwerbsversuch,
+bestätigten Besitz und Freigabe. Bei Antwortverlust zählen die private Bindung
+und der tatsächlich gelesene Ref. Ältere Belege verlangen denselben
+Operationskontext und einen bestätigten Erwerb. Bei hart beendetem Actions-Runner den beendeten Lauf und
 seinen Maincommit vor einer manuellen bedingten Freigabe der Lease abgleichen.
 Einen aktiven oder unklaren Besitzer niemals überschreiben.
 

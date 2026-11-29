@@ -544,7 +544,7 @@ auf stdin an `python -B -m tools.production_remote recover --auth gh --root PRIV
 ursprüngliche private Wurzel verwenden. Für Step5-v2 stattdessen denselben
 unveränderten Request mit `execute` im eigenen privaten Ordner fortsetzen.
 Der jeweilige Einstieg verlangt das passende
-Journal. Eine noch belegte Lease erfordert den dazugehörigen lokalen Besitzbeleg.
+Journal. Eigene Lease-Recovery erfordert einen zum Auftrag und zum Remote-Ref passenden Besitzbeleg.
 Die Wiederaufnahme bestätigt den vorhandenen Arbeitscommit, bereinigt seine
 gebundenen Vorgängerreste und führt das Journal nach. Fachrechnung, Zähler und
 Arbeitscommit bleiben dabei erhalten. Für eine noch fehlende Zustellung den bestätigten Nachfolger nach dem
@@ -552,8 +552,11 @@ Arbeitscommit bleiben dabei erhalten. Für eine noch fehlende Zustellung den bes
 
 Nach Verlust eines Runners kann ein
 neuer Prozess bestätigte Ergebnisse aus Git und gebundenen Originalen wiederfinden.
-Eine noch belegte Lease ohne den ursprünglichen privaten Besitzbeleg blockiert.
-Der ursprüngliche Akteur muss die geschützte Arbeitswurzel wiederherstellen
-oder die konkrete Transaktion separat klären. Eine abgelaufene Uhr überträgt
+Ein fremder Writer darf während Preflight, Fachrechnung und lesender Zustellung
+publizieren. Der eigene Publisher wartet bei Konkurrenz innerhalb der gemeinsamen
+Erwerbsfrist. Der Ergebnisleser prüft den Assetbestand der gebundenen Release-ID,
+den unmittelbaren Nachfolger und die Originalbytes erneut. Offene Vorgängerreste
+oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transaktion
+erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
 keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten
 entsprechend dem Auftrag entfernen. Es entsteht kein Recovery-Download.

@@ -264,6 +264,9 @@ bestehenden Builder gehören zur Implementierung; die ausführbare Hüllenprüfu
    und der aktuelle Record/Index werden veröffentlicht. Originalbytes bleiben
    außerhalb der Git-Historie. Vorabobjektprüfung, gemeinsame Locks, atomare
    erwartete Headbindung und separate Readbacks bleiben verbindlich.
+   Bei belegtem Schreibzugriff zeigt PW den Warteschritt an. Nach Freigabe prüft
+   der installierte Writer den aktivierten Auftrag erneut. Bei Timeout bleiben
+   Eingangskopie, Draft und erreichter Schritt für denselben Auftrag erhalten.
 7. Erfolg verlangt zurückgelesenen Arbeitscommit, aktuellen Record und
    byte-/identitätsgebundene Releaseassets. PW übernimmt die veröffentlichte
    Ansicht mit sichtbarem Aktualisierungshinweis; bestehende ungesendete
