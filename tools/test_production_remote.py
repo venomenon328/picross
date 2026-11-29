@@ -538,6 +538,7 @@ class RemoteTests(unittest.TestCase):
         with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
             replay = self.execute(req, fresh)
         self.assertEqual((replay['work'], replay['deliver'], replay['seconds']['computation']), (after, True, None))
+        self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
         old_bytes, new_bytes = (self.read_record(oid, self.job) for oid in (head, after))
         self.fixture.repository['id'] = delivery.REPOSITORIES[pw.REPO]
@@ -547,6 +548,12 @@ class RemoteTests(unittest.TestCase):
         with patch.object(pw, 'catalog', side_effect=AssertionError('unrelated catalog scan')):
             self.assertEqual(self.execute(req, fresh)['work'], after)
             raw, successor, result = inspect.result_publication(self.repo, req)
+        fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
+        with pw.catalog_writer(self.f.root, self.main, owner={'operation': 'publish', 'job': self.job,
+                                                            'expected': head, 'draft': io.checksum(new_bytes)}):
+            with self.assertRaisesRegex(ValueError, 'Own publication still holds'):
+                inspect.result_publication(self.repo, req)
+        fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
         old, new, _ = delivery.publication(req, result['input_commit'], result['commit'], old_bytes, new_bytes)
         self.assertEqual(raw, old_bytes)
         self.assertEqual(old['parameters'], new['parameters'])
@@ -653,6 +660,7 @@ class RemoteTests(unittest.TestCase):
             with patch.object(pw, 'push_job', side_effect=AssertionError('unexpected publication')):
                 replay = self.execute(req, fresh)
         self.assertEqual((replay['work'], replay['deliver'], replay['seconds']['computation']), (after, True, None))
+        self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
         self.assertEqual(self.read_record(after, self.job), raw)
 

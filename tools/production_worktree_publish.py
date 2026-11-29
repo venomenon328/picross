@@ -95,6 +95,8 @@ class Publication:
         return self.value['target']
 
     def verify(self):
+        require(io.json_bytes(io.read(self.state, JOURNAL, 8192), 8192) == self.value,
+                'Local publication journal changed')
         parent = self.value['parent']
         heads = {parent}
         drafts = {self.value['draft']}

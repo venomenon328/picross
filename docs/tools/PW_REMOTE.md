@@ -555,7 +555,10 @@ neuer Prozess bestätigte Ergebnisse aus Git und gebundenen Originalen wiederfin
 Ein fremder Writer darf während Preflight, Fachrechnung und lesender Zustellung
 publizieren. Der eigene Publisher wartet bei Konkurrenz innerhalb der gemeinsamen
 Erwerbsfrist. Der Ergebnisleser prüft den Assetbestand der gebundenen Release-ID,
-den unmittelbaren Nachfolger und die Originalbytes erneut. Offene Vorgängerreste
+den unmittelbaren Nachfolger und die Originalbytes erneut. Trägt die aktuell belegte
+Lease dieselbe Job-/Vorgängerbindung im öffentlichen Committext, ist der eigene
+Publisher noch offen. Ein zwischenzeitlicher Besitzerwechsel bei einem anderen Job
+berührt die Zustellung nicht. Offene Vorgängerreste
 oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transaktion
 erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
 keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten

@@ -193,7 +193,8 @@ den Besitz durch Ref-Readback. Erst dann beginnt der gesamte Mutationsabschnitt
 mit frischer Kapazitätsprüfung, Upload, Record-CAS und eigenem Assetabbau.
 Der private Beleg `pw-catalog-claim-v2` unterscheidet Erwerbsversuch,
 bestätigten Besitz und Freigabe. Bei Antwortverlust zählen die private Bindung
-und der tatsächlich gelesene Ref. Ältere Belege verlangen denselben
+und der tatsächlich gelesene Ref. Der Leasecommit eines Publishers nennt Job und
+Vorgänger für die lesende Abschlussprüfung. Ältere Belege verlangen denselben
 Operationskontext und einen bestätigten Erwerb. Bei hart beendetem Actions-Runner den beendeten Lauf und
 seinen Maincommit vor einer manuellen bedingten Freigabe der Lease abgleichen.
 Einen aktiven oder unklaren Besitzer niemals überschreiben.

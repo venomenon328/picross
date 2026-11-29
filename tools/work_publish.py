@@ -330,8 +330,13 @@ def catalog_writer(root, main, *, owner=None):
             require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before catalog acquisition')
             if not claim or claim['state'] == 'releasing':
                 tree = transport.git(root, 'rev-parse', main + '^{tree}').decode().strip()
-                nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m',
-                                      'Production catalog lease ' + uuid4().hex).decode().strip()
+                message = 'Production catalog lease ' + uuid4().hex
+                if owner and owner.get('operation') == 'publish':
+                    current.path(owner['job'])
+                    parent = owner['expected'] or 'new'
+                    require(parent == 'new' or transport.SHA.fullmatch(parent), 'Invalid catalog parent')
+                    message += f"\n\nPW-Catalog-Publish: {owner['job']} {parent}"
+                nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
                 claim = save(nonce, 'claiming')
             nonce = claim['nonce']
             try:
@@ -365,6 +370,7 @@ def catalog_writer(root, main, *, owner=None):
         try:
             acquired()
             check_request()
+            require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
             yield
         finally:
             require(catalog_claim(state, owner) == held and transport.remote_head(root, ref) == nonce,
@@ -689,6 +695,15 @@ def verify_published_assets(root, job, parent, head, raw):
     require(not extra, f'Confirmed work {head}; release {release["id"]} asset cleanup open. '
             f'Predecessor IDs {sorted(extra & identities(previous))}, unbound IDs {sorted(extra - identities(previous))}. '
             'Inspect unbound IDs separately. Resume the identical request from the original private publication journal.')
+    lease = transport.remote_head(root, 'refs/heads/' + release_catalog.LOCK_BRANCH)
+    if lease:
+        # Read the immutable occupant once. A foreign handover during the read
+        # does not invalidate the fully bound result of this job.
+        commit = api('git/commits/' + lease)
+        require(isinstance(commit, dict) and commit.get('sha') == lease and isinstance(commit.get('message'), str),
+                'Cannot identify active catalog transaction')
+        require(f'PW-Catalog-Publish: {job} {parent}' not in commit['message'].splitlines(),
+                'Own publication still holds the catalog lease. Resume the original private publication journal.')
 
 
 def finish(root, job, expected, *, confirmed=False, repository=REPO, auth='env', token=None):

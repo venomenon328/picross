@@ -276,7 +276,8 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
         area = io.safe(root, 'pw-' + req_id[:16])
-        if not recover_delivery:
+        replay_delivery = 'delivery' in req and report['work_head'] != expected
+        if not recover_delivery and not replay_delivery:
             try:
                 area.mkdir(mode=0o700)
             except FileExistsError:
@@ -284,15 +285,15 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             else:
                 from .puzzle_production.authoring_builder import write_new
                 write_new(area / 'request-id', req_id.encode())
-        require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
-                'Original private request directory required')
+        if area.exists() or recover_delivery or not replay_delivery:
+            require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
+                    'Original private request directory required')
         if op == 'retire':
             with measured(times, 'publication'):
                 check_invocation()
                 status = retire(area, req, auth, token)
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
-        replay_delivery = 'delivery' in req and work != expected
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
         replay = replay_delivery or replay_step5
         intent = None

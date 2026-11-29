@@ -712,6 +712,53 @@ except BuildError:
         raw=source.read(commit,current.path('pz-current'))
         return source,raw,json.loads(raw)
 
+    def test_publish_rechecks_own_sources_after_catalog_wait(self):
+        job = 'pz-current'
+        self.fixture.approved()
+        first = pub.push_job(self.root, job, None)
+        self.fixture.job['title'] = 'Second decision'
+        fixtures.decide(self.fixture.job, 'final')
+        fixtures.decide(self.fixture.job, 'integration')
+        self.fixture.publish()
+        record = self.root / current.path(job)
+        draft = record.read_bytes()
+        generation = deepcopy(self.release)
+        lock = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        work = 'refs/heads/content/pw/' + job
+        tag = 'refs/tags/work-prod-' + job
+        def update(ref, target, expected):
+            fixtures.git(self.remote, 'update-ref', ref, target, expected)
+        cases = {
+            'main': (lambda: update('refs/heads/main', first, self.main), 'Main changed'),
+            'work': (lambda: update(work, self.main, first), 'Work ref changed'),
+            'record': (lambda: record.write_bytes(draft + b' '), 'Local draft changed'),
+            'tag': (lambda: update(tag, first, generation['target_commitish']), 'anchor|generation'),
+            'release': (lambda: self.release.update(id=12), 'generation'),
+            'assets': (lambda: self.upload(generation['tag_name'], 'foreign', b'unrelated'), 'assets changed'),
+        }
+        for name, (change, error) in cases.items():
+            with self.subTest(name=name):
+                update(lock, self.main, '0' * 40)
+                def change_and_release(_):
+                    change()
+                    fixtures.git(self.remote, 'update-ref', '-d', lock, self.main)
+                with (patch.object(writer_wait, 'sleep', side_effect=change_and_release) as wait,
+                      patch.object(pub, 'upload', side_effect=AssertionError('unexpected upload')),
+                      self.assertRaisesRegex(ValueError, error)):
+                    pub.push_job(self.root, job, first)
+                wait.assert_called_once()
+                self.assertIsNone(guard.remote_head(self.root, lock))
+                self.assertFalse((pub.workspace.gitdir(self.root) / pub.CATALOG_OWNER).exists())
+                self.assertEqual(guard.remote_head(self.root, work), self.main if name == 'work' else first)
+                if name == 'main':
+                    update('refs/heads/main', self.main, first)
+                elif name == 'work':
+                    update(work, first, self.main)
+                elif name == 'tag':
+                    update(tag, generation['target_commitish'], first)
+                record.write_bytes(draft)
+                self.release = deepcopy(generation)
+
     def test_upload_readback_conflict_resume_selection_and_retirement(self):
         f=self.fixture
         f.approved()
@@ -1296,6 +1343,40 @@ except BuildError:
                     with channel.app_catalog_writer(api, self.main):
                         self.assertEqual(guard.remote_head(self.root, ref), self.main)
             self.assertIsNone(guard.remote_head(self.root, ref))
+
+    def test_simultaneous_git_creates_serialize_both_publishers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, Event, Lock
+        other = self.fixture.work / 'other-writer'
+        fixtures.git(self.root, 'worktree', 'add', '--detach', str(other), self.main)
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        barrier, lost, mutex = Barrier(2, timeout=30), Event(), Lock()
+        first_push, entered = set(), []
+        git = guard.git
+
+        def simultaneous(root, *args, **kwargs):
+            if 'push' in args and '--force-with-lease=' + ref + ':' in args:
+                with mutex:
+                    first = root not in first_push
+                    first_push.add(root)
+                if first:
+                    barrier.wait()
+            return git(root, *args, **kwargs)
+
+        def publish(root):
+            with writer_wait.observe(status=lambda message: lost.set() if message.startswith('Wartet') else None):
+                with pub.catalog_writer(root, self.main):
+                    nonce = pub.catalog_claim(pub.workspace.gitdir(root), None)['nonce']
+                    self.assertEqual(guard.remote_head(root, ref), nonce)
+                    self.assertTrue(lost.wait(30), 'The losing writer must observe actual contention')
+                    entered.append(nonce)
+                    self.assertEqual(guard.remote_head(root, ref), nonce)
+            self.assertIsNone(pub.catalog_claim(pub.workspace.gitdir(root), None))
+
+        with patch.object(guard, 'git', simultaneous), ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(publish, (self.root, other)))
+        self.assertEqual(len(set(entered)), 2)
+        self.assertIsNone(guard.remote_head(self.root, ref))
 
     def test_nested_acquisition_has_one_deadline(self):
         now = [0]
