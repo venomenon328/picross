@@ -110,6 +110,12 @@ Kein Ergebnisflag ersetzt die jeweilige Prüfung.
 
 ## Bau, Auswahl und sichere Fortschreibung
 
+Der gebundene PW-LOCAL-Einstieg kann den eigenen älteren Arbeitsbaum auf den
+ausdrücklich beauftragten veröffentlichten Nachfolger nachziehen. Der
+Nachfolger liefert die unveränderten fachlichen Befunde, Wahlen und Budgets.
+Der technische Draftvergleich umfasst den vollständigen Inhalt einschließlich
+Entscheidungen und Originalreferenzen.
+
 Builderrequest `picross-authoring-current-request-v1`: exakt
 `format,record,expected,files`. record ist obige Form; expected ist null für
 Neuanlage oder SHA-256 der erwarteten Recordbytes; files enthält ausschließlich

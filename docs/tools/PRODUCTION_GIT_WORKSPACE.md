@@ -33,6 +33,21 @@ python -B -m tools.production_git_workspace ID --root WURZEL --tools TOOL_SHA --
 
 Der erste Aufruf setzt einen freien Arbeitsref voraus. Der zweite prüft
 `content/pw/ID` und lädt dessen größen-, hash- und eigentumsgebundene Originale.
+
+Ein extern fortgeschriebener, beauftragter Nachfolger wird im eigenen
+detached Jobworktree nachgezogen. Der Helfer prüft den tatsächlichen Ref,
+die lineare jobbezogene Gitfolge, Index, Sparse-Profil, Releasegeneration
+und Originalbindungen vor dem Nachzug. Er übernimmt am Zielcommit vollständig
+belegte Record- und Indexdaten. Ein technisch normalisierter lokaler Draft
+darf nur durch nachweislich veröffentlichte Daten ersetzt werden. Bereits
+passende Originalbytes bleiben in Verwendung. Mit --originals werden fehlende
+aktive Originale vor dem lokalen Abgleich geprüft und ergänzt.
+
+Bei fremder Bindung, Divergenz, belegtem Pfad oder ungesicherten Änderungen
+bleiben die vorhandenen Daten erhalten. Den gemeldeten Pfad bzw. die offene
+Operation prüfen und den tatsächlichen Remote-Stand erneut binden. Ein veralteter
+Auftrag wird durch einen frischen Auftrag ersetzt. Ein unterbrochener lokaler
+Nachzug wird im selben Jobpfad mit der aktuell bestätigten SHA fortgesetzt.
 Für private Originale kann der Akteur mit `--auth env` oder einer expliziten
 Tokenquelle denselben Lesezugang für Git und REST wählen. Ein lokaler
 Credentialhelper ist für Git ebenfalls möglich. Reine Berechnung benötigt Git,
@@ -49,6 +64,11 @@ Nach unterbrochenem Publish zuerst denselben Publisheraufruf im vorhandenen
 Jobordner mit der ursprünglichen erwarteten SHA wiederholen. Das persistierte
 Journal bindet Entwurf, Index und Kandidatencommit. Der Publisher gleicht den
 Remote-Ref, den lokalen detached HEAD, den Gitindex und beide Metadateien ab.
+
+Ist der Kandidat einer normalen lokalen Publikation am beauftragten Remote-Ref
+bereits bestätigt, kann auch der gebundene PW-LOCAL-Einstieg das eigene Journal
+nachführen. Bei einer Remote- oder Inbox-Publikation gilt der ursprüngliche
+Auftrag.
 
 In Schritt 5 ergänzt `--integration content/BRANCH` einen separaten
 Produktworktree auf der frisch geprüften Mainbasis. Für einen schon publizierten

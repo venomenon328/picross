@@ -517,6 +517,12 @@ Import und Ansichten erscheinen im Staging-Ergebnis.
 
 ## Antwortverlust und Wiederaufnahme
 
+Bei regulärem Wechsel zum lokalen Writer bindet der Folgeauftrag die aktuell
+bestätigte Arbeits-SHA. [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) prüft und
+materialisiert ihren gesicherten Nachfolger im eigenen Jobarbeitsbaum. Die
+fachliche Operation und laufende Remote-Requests behalten ihre jeweils
+ursprüngliche Revisions- und Originalbindung.
+
 Vor einer Erfolgsmeldung und der Produkt-PR-Anlage prüft der Remote-Einstieg
 den tatsächlichen Assetbestand der gebundenen Releasegeneration. Meldet er
 offene Rest-IDs aus dem Vorgänger, führt der Besitzer denselben Auftrag im
