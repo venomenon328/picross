@@ -188,6 +188,11 @@ und Abrufdauer innerhalb der Lease. Ein Appwriter prüft den vollständigen Draf
 erneut vor der Sichtbarschaltung. Nach Abbruch eines Arbeitswriters dieselbe
 Operation im selben Checkout fortsetzen. Arbeits- und Appwriter warten bis zu fünf
 Minuten auf die Lease. Bei PW teilen verschachtelte Erwerbe eine monotone Frist.
+Git-Abfragen, bedingter Erwerb und Besitzbestätigung verwenden deren Restzeit.
+Der letzte Quellenabgleich muss vor Fristende abgeschlossen sein. Bei verspäteter
+Bestätigung entfernt der Writer ausschließlich die eigene, frisch nachgewiesene
+Nonce bedingt. Ein unklarer Ausgang bleibt im privaten Besitzbeleg erhalten.
+Eine rechtzeitig begonnene Publikation kann regulär zu Ende laufen.
 Der Arbeitswriter persistiert seine Nonce vor dem bedingten Push und bestätigt
 den Besitz durch Ref-Readback. Erst dann beginnt der gesamte Mutationsabschnitt
 mit frischer Kapazitätsprüfung, Upload, Record-CAS und eigenem Assetabbau.

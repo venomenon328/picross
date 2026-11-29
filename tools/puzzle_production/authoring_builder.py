@@ -89,8 +89,8 @@ def writer(lock, *, wait=False):
             busy()
         try:
             if acquired:
-                acquired()
                 writer_wait.validate()
+                acquired()
             yield
         finally:
             _file_lock(stream, False)

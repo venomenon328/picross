@@ -18,7 +18,8 @@ from .production_worktree_publish import Publication, JOURNAL, previous_operatio
 from .app_products import PRODUCTS
 from . import work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
-from .puzzle_production.writer_wait import acquisition, REMOTE, validate as check_request
+from .puzzle_production.contract import digest
+from .puzzle_production.writer_wait import acquisition, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
 from .puzzle_production.authoring_builder import git_root, index_value, writer
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource
@@ -68,7 +69,7 @@ def request(endpoint, method, *, value=None, data=None, upload=False):
         data = json.dumps(value).encode()
     url += '/' + endpoint if endpoint else ''
     try:
-        with github_rest.open_api(url, headers, timeout=90 if upload else 15, token=token,
+        with github_rest.open_api(url, headers, timeout=io_timeout(90 if upload else 15), token=token,
                                   data=data, method=method, upload=upload) as response:
             raw = response.read(4 * MIB + 1)
         require(len(raw) <= 4 * MIB, 'GitHub response exceeds the publisher byte limit')
@@ -77,6 +78,8 @@ def request(endpoint, method, *, value=None, data=None, upload=False):
         except ValueError:
             raise ValueError(f'{method} {endpoint or REPO}: invalid GitHub JSON; check the operation before retrying') from None
     except github_rest.Failure as exc:
+        if exc.kind == 'network':
+            io_timeout()
         if exc.kind == 'rate_limit':
             detail = str(exc)
         elif exc.kind == 'auth':
@@ -317,62 +320,9 @@ def catalog_writer(root, main, *, owner=None):
 
     with writer(state / 'work-production.lock', wait=True), acquisition(REMOTE) as (busy, acquired):
         claim = catalog_claim(state, owner)
-        while True:
-            actual = transport.remote_head(root, ref)
-            if claim and actual == claim['nonce']:
-                break
-            if claim and claim['state'] == 'acquired':
-                raise ValueError('Owned catalog lease changed; inspect the original publication journal')
-            if actual is not None:
-                busy()
-                continue
-            check_request()
-            require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before catalog acquisition')
-            if not claim or claim['state'] == 'releasing':
-                tree = transport.git(root, 'rev-parse', main + '^{tree}').decode().strip()
-                message = 'Production catalog lease ' + uuid4().hex
-                if owner and owner.get('operation') == 'publish':
-                    current.path(owner['job'])
-                    parent = owner['expected'] or 'new'
-                    require(parent == 'new' or transport.SHA.fullmatch(parent), 'Invalid catalog parent')
-                    message += f"\n\nPW-Catalog-Publish: {owner['job']} {parent}"
-                nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
-                claim = save(nonce, 'claiming')
-            nonce = claim['nonce']
-            try:
-                transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
-            except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
-                # A failed readback may follow a successful push. Keep the claim
-                # unless we can independently exclude our nonce at the remote.
-                if transport.remote_head(root, ref) != nonce and catalog_claim(state, owner) == claim:
-                    pending.unlink()
-                raise
-            except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
-                require(catalog_claim(state, owner) == claim, 'Local catalog claim changed during acquisition')
-                actual = transport.remote_head(root, ref)
-                if actual == nonce:
-                    break
-                if actual is None and not isinstance(exc, transport.RefConflict):
-                    raise
-                # A foreign ref plus an explicit CAS rejection proves we lost.
-                # After an interrupted response require two matching foreign observations.
-                if not isinstance(exc, transport.RefConflict):
-                    require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
-                pending.unlink()
-                claim = None
-                busy()
-                continue
-            require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
-            break
-        require(catalog_claim(state, owner) == claim, 'Local catalog claim changed')
-        nonce = claim['nonce']
-        held = save(nonce, 'acquired')
-        try:
-            acquired()
-            check_request()
-            require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
-            yield
-        finally:
+
+        def release(held):
+            nonce = held['nonce']
             require(catalog_claim(state, owner) == held and transport.remote_head(root, ref) == nonce,
                     'Owned catalog lease changed before release; inspect own journal')
             releasing = save(nonce, 'releasing')
@@ -383,6 +333,78 @@ def catalog_writer(root, main, *, owner=None):
                     raise
             require(catalog_claim(state, owner) == releasing, 'Local catalog claim changed before release readback')
             pending.unlink()
+
+        try:
+            while True:
+                actual = transport.remote_head(root, ref)
+                if claim and actual == claim['nonce']:
+                    break
+                if claim and claim['state'] == 'acquired':
+                    raise ValueError('Owned catalog lease changed; inspect the original publication journal')
+                if actual is not None:
+                    busy()
+                    continue
+                io_timeout()
+                check_request()
+                require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before catalog acquisition')
+                if not claim or claim['state'] == 'releasing':
+                    tree = transport.git(root, 'rev-parse', main + '^{tree}').decode().strip()
+                    message = 'Production catalog lease ' + uuid4().hex
+                    if owner and owner.get('operation') == 'publish':
+                        current.path(owner['job'])
+                        parent = owner['expected'] or 'new'
+                        require(parent == 'new' or transport.SHA.fullmatch(parent), 'Invalid catalog parent')
+                        message += f"\n\nPW-Catalog-Publish: {owner['job']} {parent}"
+                    nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
+                    claim = save(nonce, 'claiming')
+                nonce = claim['nonce']
+                try:
+                    transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
+                except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
+                    # A failed readback may follow a successful push. Keep the claim
+                    # unless we can independently exclude our nonce at the remote.
+                    if transport.remote_head(root, ref) != nonce and catalog_claim(state, owner) == claim:
+                        pending.unlink()
+                    raise
+                except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
+                    require(catalog_claim(state, owner) == claim, 'Local catalog claim changed during acquisition')
+                    actual = transport.remote_head(root, ref)
+                    if actual == nonce:
+                        break
+                    if actual is None and not isinstance(exc, transport.RefConflict):
+                        raise
+                    # A foreign ref plus an explicit CAS rejection proves we lost.
+                    # After an interrupted response require two matching foreign observations.
+                    if not isinstance(exc, transport.RefConflict):
+                        require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
+                    pending.unlink()
+                    claim = None
+                    busy()
+                    continue
+                require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
+                break
+            require(catalog_claim(state, owner) == claim, 'Local catalog claim changed')
+            held = save(claim['nonce'], 'acquired')
+        except BusyTimeout:
+            # A timed-out push or readback can already have created our ref.
+            with resolving_claim():
+                if claim:
+                    require(catalog_claim(state, owner) == claim, 'Local catalog claim changed')
+                    actual = transport.remote_head(root, ref)
+                    if actual == claim['nonce']:
+                        release(save(claim['nonce'], 'acquired'))
+                    else:
+                        raise ValueError('Catalog acquisition timed out with an unresolved private claim; '
+                                         'inspect the original publication journal before retrying') from None
+            raise
+        try:
+            check_request()
+            require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
+            acquired()
+            yield
+        finally:
+            with resolving_claim():
+                release(held)
 
 
 def metadata_commit(root, parent, files, message):
@@ -444,6 +466,8 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     main = report['main']
     if remote_request:
         require(main == remote_request['main'], 'Main changed before publication')
+        if 'release_sha256' in remote_request:
+            require(digest(snapshot['release']) == remote_request['release_sha256'], 'Release changed since worker preflight')
     recover_pushed = remote_request and remote_request.get('recover_pushed')
     if recover_pushed:
         require(prior and expected and report['work_head'] != expected and prior['target'] == report['work_head'],

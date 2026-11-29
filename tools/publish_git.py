@@ -10,9 +10,11 @@ import subprocess
 from pathlib import Path
 
 try:
+    from .puzzle_production import writer_wait
     from .ci_growth import forbidden, SHA
     from .work_refs import CLEAN_MAIN, REPOSITORY
 except ImportError:
+    from puzzle_production import writer_wait
     from ci_growth import forbidden, SHA
     from work_refs import CLEAN_MAIN, REPOSITORY
 
@@ -50,8 +52,9 @@ def use_remote_token(token):
 def check_push_url(command, env):
     try:
         values = subprocess.run([*command, 'config', '-z', '--get-regexp', r'^url\..*\.pushinsteadof$'],
-                                env=env, capture_output=True, timeout=15)
+                                env=env, capture_output=True, timeout=writer_wait.io_timeout(15))
     except (OSError, subprocess.SubprocessError):
+        writer_wait.io_timeout()
         raise ValueError('Git push destination could not be verified; inspect the Git configuration') from None
     if values.returncode not in (0, 1):
         raise ValueError('Git push destination could not be verified; inspect the Git configuration')
@@ -64,12 +67,14 @@ def git(root, *args, data=None):
     command = ['git', '--no-replace-objects', '--no-lazy-fetch', '-C', str(root)]
     token = _remote_token.get()
     if not token or REMOTE not in args:
-        if 'push' not in args:
-            return subprocess.check_output([*command, *args], input=data)
         try:
-            return subprocess.check_output([*command, *args], input=data, stderr=subprocess.PIPE)
+            return subprocess.check_output([*command, *args], input=data, timeout=writer_wait.io_timeout(),
+                                           stderr=subprocess.PIPE if 'push' in args else None)
+        except subprocess.TimeoutExpired:
+            writer_wait.io_timeout()
+            raise
         except subprocess.CalledProcessError as exc:
-            if rejected_generation(exc.stderr.lower()):
+            if 'push' in args and rejected_generation(exc.stderr.lower()):
                 raise RefConflict('Git push: expected ref generation changed') from None
             raise
     # Resolve rewrites without giving Git any publisher credential. The fixed
@@ -80,8 +85,9 @@ def git(root, *args, data=None):
         check_push_url(command, env)
     try:
         target = subprocess.check_output([*command, 'ls-remote', '--get-url', REMOTE],
-                                         env=env, stderr=subprocess.PIPE, timeout=15).decode().strip()
+                                         env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(15)).decode().strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
+        writer_wait.io_timeout()
         raise ValueError('Git destination could not be verified; inspect the Git configuration') from None
     if target != REMOTE:
         raise ValueError('Git destination differs from the configured publisher repository; inspect URL rewrites')
@@ -97,7 +103,7 @@ def git(root, *args, data=None):
         env[f'GIT_CONFIG_KEY_{idx}'] = key
         env[f'GIT_CONFIG_VALUE_{idx}'] = value
     try:
-        return subprocess.check_output([*command, *args], input=data, env=env, stderr=subprocess.PIPE, timeout=180)
+        return subprocess.check_output([*command, *args], input=data, env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(180))
     except subprocess.CalledProcessError as exc:
         # Git, helpers and remote hooks may return sensitive text. Classify it
         # locally and only report the operation and a fixed recovery message.
@@ -119,6 +125,7 @@ def git(root, *args, data=None):
             detail = 'transport failed; check the connection and read back the ref before retrying'
         raise ValueError(f'Git {operation}: {detail}') from None
     except subprocess.TimeoutExpired:
+        writer_wait.io_timeout()
         if 'push' in args:
             raise PushUnconfirmed('Git push: transport timed out; read back the expected ref') from None
         raise ValueError('Git transport timed out') from None
@@ -130,9 +137,13 @@ def check_range(root, head, bases, *, anchor=None):
     anchor = anchor or CLEAN_MAIN
     if git(root, 'rev-parse', '--is-shallow-repository').strip() != b'false':
         raise ValueError('Complete Git history required')
-    partial = subprocess.run(['git', '-C', str(root), 'config', '--get-regexp',
-                              r'^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$'],
-                             capture_output=True)
+    try:
+        partial = subprocess.run(['git', '-C', str(root), 'config', '--get-regexp',
+                                  r'^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$'],
+                                 capture_output=True, timeout=writer_wait.io_timeout())
+    except subprocess.TimeoutExpired:
+        writer_wait.io_timeout()
+        raise
     if partial.returncode != 1:
         raise ValueError('Full object database required for pre-publication verification')
     if not bases or not all(SHA.fullmatch(x) for x in [head, anchor, *bases]):

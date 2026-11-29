@@ -12,12 +12,12 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Katalog-CAS, verlorene Antworten, App-Interoperabilität und lokale Wiederaufnahme."
+      "reason": "Katalog-CAS, verbleibende Erwerbsfrist bei langsamen Git-Antworten, App-Interoperabilität und lokale Wiederaufnahme."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Gebundene Zustellung bei Fremdlease und Sperre bei offenen eigenen Assetresten."
+      "reason": "Gebundene Zustellung, sichere Draftübernahme nach Timeout im frischen Worker und Sperre bei offenen eigenen Assetresten."
     },
     {
       "path": "tools/test_production_inbox.py",

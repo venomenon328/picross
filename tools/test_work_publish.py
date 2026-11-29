@@ -1393,6 +1393,68 @@ except BuildError:
                         busy()
             self.assertEqual(now[0], 300)
 
+    def test_slow_catalog_read_and_late_push_never_admit_a_writer(self):
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        read, push = guard.remote_head, guard.publish
+        for scenario in ('free-read', 'confirmed-push', 'lost-push', 'final-read'):
+            with self.subTest(scenario=scenario):
+                clock = [0]
+                calls = []
+                def delayed_read(root, name):
+                    result = read(root, name)
+                    if name == ref and not calls and scenario == 'free-read':
+                        calls.append('poll')
+                        clock[0] = 305
+                    if name == 'refs/heads/main' and calls == ['push'] and scenario == 'final-read':
+                        clock[0] = 305
+                    return result
+                def delayed_push(*args):
+                    self.assertNotEqual(scenario, 'free-read')
+                    result = push(*args)
+                    calls.append('push')
+                    if scenario != 'final-read':
+                        clock[0] = 305
+                    if scenario == 'lost-push':
+                        raise guard.PushUnconfirmed('lost acquisition response')
+                    return result
+                with (patch.object(writer_wait, 'monotonic', lambda: clock[0]),
+                      patch.object(guard, 'remote_head', delayed_read),
+                      patch.object(guard, 'publish', delayed_push),
+                      self.assertRaises(writer_wait.BusyTimeout)):
+                    with pub.catalog_writer(self.root, self.main):
+                        self.fail('Late acquisition admitted a mutation')
+                self.assertEqual(len(calls), 1)
+                self.assertIsNone(read(self.root, ref))
+                self.assertIsNone(pub.catalog_claim(pub.workspace.gitdir(self.root), None))
+
+    def test_late_unconfirmed_claim_preserves_foreign_ref_and_private_receipt(self):
+        clock = [0]
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        def lost(*args):
+            fixtures.git(self.remote, 'update-ref', ref, self.main, '0' * 40)
+            clock[0] = 305
+            raise guard.PushUnconfirmed('Unknown acquisition outcome')
+        with (patch.object(writer_wait, 'monotonic', lambda: clock[0]),
+              patch.object(guard, 'publish', lost), self.assertRaisesRegex(ValueError, 'unresolved private claim')):
+            with pub.catalog_writer(self.root, self.main):
+                self.fail('Unconfirmed claim admitted a mutation')
+        claim = pub.catalog_claim(pub.workspace.gitdir(self.root), None)
+        self.assertEqual(claim['state'], 'claiming')
+        self.assertNotEqual(claim['nonce'], self.main)
+        self.assertEqual(guard.remote_head(self.root, ref), self.main)
+
+    def test_network_uses_remaining_budget_until_admission(self):
+        now = [0]
+        with patch.object(writer_wait, 'monotonic', lambda: now[0]):
+            with writer_wait.acquisition(writer_wait.REMOTE) as (_, acquired):
+                now[0] = 299.75
+                with patch.object(guard.subprocess, 'check_output', return_value=b'') as command:
+                    guard.remote_head(self.root, 'refs/heads/main')
+                    self.assertEqual(command.call_args.kwargs['timeout'], 0.25)
+                acquired()
+                now[0] = 450
+                self.assertEqual(writer_wait.io_timeout(180), 180)
+
     def test_competing_creation_and_ambiguous_or_failed_transport(self):
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
         state = pub.workspace.gitdir(self.root)
