@@ -338,7 +338,7 @@ def abandon(db, device, body):
     saved = db.execute(
         f"""UPDATE {table} SET last_request_seq=%s,request_hash=%s,response_status=409,response_body=%s
            WHERE {where} RETURNING *""",
-        (body.request_seq, bytes.fromhex(body.request_hash), receipt.model_dump_json(), *identity),
+        (body.request_seq, bytes.fromhex(body.request_hash), receipt.model_dump_json(exclude_unset=True), *identity),
     ).fetchone()
     return checkpoint({**device, **saved})
 

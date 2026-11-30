@@ -88,7 +88,8 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 		if key.is_empty(): continue
 		var record: Dictionary = records[id]
 		var revision: int = int(profile.status().revisions.get(id,{}).get("server",0))
-		if not _refused_records.has(id) or revision > record.get("server_revision",revision):
+		var observed: Variant = record.get("server_revision")
+		if not _refused_records.has(id) or (Protocol.count(observed) and revision > int(observed)):
 			var answer := await _send(transport,server,profile.api_path("/puzzles/"+id),HTTPClient.METHOD_GET,"",credentials)
 			if answer.status != 200 or answer.generation != gen: return "pending"
 			record = answer.body
