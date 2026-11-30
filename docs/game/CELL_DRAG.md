@@ -1,9 +1,10 @@
-# ZR · Zellstriche am Rasterrand und Cursorzähler
+# ZR · Zellstriche am Rasterrand, Cursorzähler und Lineal
 
 ## Geltung und Zuständigkeit
 
 Dieser Vertrag besitzt Randfortsetzung einer begonnenen Zellgeste, finale
-Releaseposition und den cursorgebundenen Längenzähler. Die Regeln im aktuellen
+Releaseposition, den cursorgebundenen Längenzähler und das transiente Lineal.
+Die Regeln im aktuellen
 Git-Stand sind der Fachvertrag. Technische Lieferung, echte Windowszustellung
 und persönliche Sichtabnahme werden getrennt am konkreten Head nachgewiesen.
 
@@ -17,8 +18,8 @@ und persönliche Sichtabnahme werden getrennt am konkreten Head nachgewiesen.
 
 ## ZR-D01: Bedeutung und Darstellung des Zählers
 
-Nur aktive linke und rechte Zellgesten mit geometrischer Länge mindestens 2 zeigen
-eine Zahl. Die vorhandenen Setz-, Umwandlungs-, Rücknahme- und Radiermodi bleiben
+Der Zellgestenzähler zeigt nur bei aktiven linken und rechten Zellgesten mit
+geometrischer Länge mindestens 2 eine Zahl. Die vorhandenen Setz-, Umwandlungs-, Rücknahme- und Radiermodi bleiben
 Zellgesten; Hover und Links-Hinweisnavigation gemäß [HN](CLUE_INTERACTION.md) zeigen keinen Zähler. Die Länge umfasst
 Start- und Endfeld sowie alle Zwischenfelder des aktuellen geraden Abschnitts.
 Vorbelegungen, geschützte Felder und ausgelassene Mausabtastpositionen zählen mit.
@@ -134,6 +135,63 @@ oder Erfassung. Rückkehr nach außen losgelassener Taste startet keine neue Ges
 
 Ein sicherer Abbruch bei verlorener Eingabe ist kein bestandener Nachweis für das
 geforderte fokussierte Außenloslassen. Beides muss getrennt berichtet werden.
+
+## LI · Temporäres Lineal im Rätselraster
+
+**Freigegebenes Soll, noch nicht als geliefert nachgewiesen:** [#929 / LI-A](https://github.com/venomenon328/picross/issues/929#li-a).
+Das Lineal misst ausschließlich Geometrie, unabhängig von Lösung, Farben und
+Zellzuständen. Kein dauerhaft gewähltes Werkzeug und kein zusätzlicher Button.
+
+### LI-D01: Eingabebesitz und Messgeometrie
+
+Mittlere Maustaste (Mausrad drücken) oder Umschalt+Linkszug auf einer gültigen
+editierbaren Rasterzelle starten eine Messung; die Eingangstaste und der Modus
+bleiben bis zum Ende fest. Ein Modifierwechsel konvertiert keine Geste.
+Hinweisbereich, Sidebar, ungültiges Layout und Abschlussansicht starten keine
+Messung. Mausradrotation und normale Hinweis-/Zellbedienung bleiben erhalten.
+
+Die erste eindeutige Zellbewegung wählt horizontal oder vertikal, aus der
+unbegrenzten relativen Rasterposition; bei Gleichstand bleibt die Messung am
+Start. Die gewählte Achse bleibt während dieser Messung fest, auch bei Rückkehr
+zur Startzelle. Die Projektion begrenzt das Ende auf das äußerste Rasterfeld.
+Rückzug verkürzt, Überqueren des Starts wechselt die Richtung auf derselben
+Achse. Gezählt werden Start und Ende einschließlich aller Zwischenzellen;
+Länge 1 ist sichtbar. Keine Auswahl nach Zelleninhalt oder Einzelereignissen.
+
+Loslassen der auslösenden Taste oder Escape beendet die Messung ohne Übernahme.
+Bei gehaltenem Button und gültigem Fokus wird die Randfortsetzung wie in
+ZR-D03/D05 geometrisch ausgewertet; auch fokussiertes Außenloslassen beendet
+die Messung. Fokusverlust, unzuverlässige Eingabefolge, Blatt-/Ansichts-/
+Layoutwechsel, Abschluss, Reset und Restore verwerfen sie sicher. Keine
+parallele Zell-/Hinweisgeste, kein Zoom, keine durchfallende Buttonaktion
+während der Messung; frische gültige Eingabe erst nach Freigabe der gehaltenen
+Tasten. Die vorhandene Buch-Releasebarriere und Zellgestenregeln bleiben
+unverändert. Kein Eingriff in Farbwahl und keine neue Farbaufnahme.
+
+### LI-D02: Darstellung
+
+Flüchtige schmale handgezeichnet wirkende Maßklammer an der oberen Zellkante
+(horizontal) bzw. linken Zellkante (vertikal), mit kurzen Endstrichen an den
+äußeren Grenzen der Strecke. Geometrisch an die tatsächlichen Zellkanten
+gebunden; auch auf hellen/dunklen belegten Feldern und kleinen Zellen erkennbar,
+ohne Zellmarkierungen oder Raster zu verdecken. Eine einzige Zahl am Cursor
+nutzt Zahlenressource, UI-Skalierung, Kontrast und Randplatzierung aus
+ZR-D01/D02. Sie bleibt auch bei Länge 1 sichtbar. Keine zweite Zahl im Raster,
+kein permanentes Overlay, keine neue Einstellung.
+
+### LI-D03: Zustandsneutralität und Abnahme
+
+Messung ist rein transient und darf keine Zell-/Lösungsdaten, Zellgesten,
+History/Redo, undo_used, Save-/AutoSave-/Recovery-/Sync- oder Abschlusszustände,
+Werkzeug/Farbe, Hinweiszustände/-anker, Miniatur, Reveal, Wertung oder
+Zellanimationen verändern. Keine H1-Neuanalyse oder Neuberechnung der
+Zell-/Vorschau-/Hinweisgeometrie pro Messbewegung. Ende und Abbruch entfernen
+Klammer und Zahl restlos. Normale Zellgesten behalten ihre separate
+ZR-Zählung ab zwei Zellen und ihre G1-Achsenneuwahl.
+
+Akzeptanz, risikobasierte CI-Auswahl und getrennte tatsächliche Windows-/
+Reviewer-/Eigentümernachweise stehen in [#929 / LI-A](https://github.com/venomenon328/picross/issues/929#li-a).
+Synthetische Ereignisse ersetzen weder reale native Zustellung noch Sichtung.
 
 ## Verifikation, Paketgrenze und Abnahme
 
