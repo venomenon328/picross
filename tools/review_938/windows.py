@@ -42,7 +42,7 @@ with (originals / 'windows.log').open('wb') as log:
         '--version', version, '--compare-build')
     # A local, non-publishing candidate. The same sealer verifies all manifest and MSI bytes.
     inputs = payload.fingerprint(root, app=app)
-    base = '88394e5bb37a6ebfa8befa4bde3b71a6aa5c3daa'
+    base = '5505401a6bb4175cb9e668de61f705e68cb111f0'
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=root)
     if subprocess.run(['git', 'cat-file', '-e', base+'^{commit}'],cwd=root,stderr=subprocess.DEVNULL).returncode:
