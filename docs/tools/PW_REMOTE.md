@@ -535,6 +535,27 @@ Produktref und die PR-Zuordnung. Die getrennten Zeitfelder sind Sekunden für
 tatsächlich gemessene Abschnitte. Unbeobachtete Queue-, CI- und Wartezeiten
 sind offen; die Dauer eines API-Abrufs misst nur diesen Abruf.
 
+**Kontrollierter Timeout nach der Fachrechnung im Main-Worker.** Wenn die
+Publikationsfrist vor Beginn der Mutation endet, behält der Worker den
+Requestref und sichert den geprüften Draft für einen Tag als Actions-Artefakt
+in `venomenon328/picross`. Personen mit Lesezugriff auf die Actions-Artefakte können
+diese Daten lesen. Die Sicherung enthält den lokalen Record, neue oder
+veränderte referenzierte Originalbytes und bei Schritt 5 die geprüften
+Dateien des vorbereiteten Produktcommits. Bereits veröffentlichte Originale
+bezieht der nächste Worker aus der gebundenen Releasegeneration. Private
+Journale, Besitzbelege, Git-Konfiguration und Zugangsdaten bleiben im Worker.
+
+Nach Freigabe der Lease innerhalb der Aufbewahrungsfrist **die fehlgeschlagenen
+Jobs desselben PW-remote-Laufs erneut ausführen**. Der neue Worker prüft
+Requestcommit und Digest, Main, Vorgänger, betroffene Releasegeneration,
+Ursprung und SHA-256 des Artefakts sowie die einzelnen Nutzdaten. Aus
+diesen Daten erzeugt er seinen eigenen lokalen Publikationsstand. Der
+ursprüngliche Schritt und seine Entscheidungen werden damit weiterverwendet.
+Fehlt die erforderliche Sicherung, ist sie abgelaufen oder weichen Bindungen
+ab, endet die Wiederaufnahme mit Klärungsbedarf. Ein unklarer Mutationsausgang
+oder harter Runnerverlust begründet keine übertragbare Lease oder Zusage zur
+Wiederherstellung unveröffentlichter Bytes.
+
 Der eigene private Operationsordner enthält die Publish-Absicht und gegebenenfalls
 das PW-LOCAL-Journal sowie den Besitzbeleg für die Kataloglease. Dieselbe Operation
 mit derselben privaten Wurzel fortsetzen. Für einen bereits gepushten
@@ -544,7 +565,7 @@ auf stdin an `python -B -m tools.production_remote recover --auth gh --root PRIV
 ursprüngliche private Wurzel verwenden. Für Step5-v2 stattdessen denselben
 unveränderten Request mit `execute` im eigenen privaten Ordner fortsetzen.
 Der jeweilige Einstieg verlangt das passende
-Journal. Eine noch belegte Lease erfordert den dazugehörigen lokalen Besitzbeleg.
+Journal. Eigene Lease-Recovery erfordert einen zum Auftrag und zum Remote-Ref passenden Besitzbeleg.
 Die Wiederaufnahme bestätigt den vorhandenen Arbeitscommit, bereinigt seine
 gebundenen Vorgängerreste und führt das Journal nach. Fachrechnung, Zähler und
 Arbeitscommit bleiben dabei erhalten. Für eine noch fehlende Zustellung den bestätigten Nachfolger nach dem
@@ -552,8 +573,14 @@ Arbeitscommit bleiben dabei erhalten. Für eine noch fehlende Zustellung den bes
 
 Nach Verlust eines Runners kann ein
 neuer Prozess bestätigte Ergebnisse aus Git und gebundenen Originalen wiederfinden.
-Eine noch belegte Lease ohne den ursprünglichen privaten Besitzbeleg blockiert.
-Der ursprüngliche Akteur muss die geschützte Arbeitswurzel wiederherstellen
-oder die konkrete Transaktion separat klären. Eine abgelaufene Uhr überträgt
+Ein fremder Writer darf während Preflight, Fachrechnung und lesender Zustellung
+publizieren. Der eigene Publisher wartet bei Konkurrenz innerhalb der gemeinsamen
+Erwerbsfrist. Der Ergebnisleser prüft den Assetbestand der gebundenen Release-ID,
+den unmittelbaren Nachfolger und die Originalbytes erneut. Trägt die aktuell belegte
+Lease dieselbe Job-/Vorgängerbindung im öffentlichen Committext, ist der eigene
+Publisher noch offen. Ein zwischenzeitlicher Besitzerwechsel bei einem anderen Job
+berührt die Zustellung nicht. Offene Vorgängerreste
+oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transaktion
+erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
 keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten
 entsprechend dem Auftrag entfernen. Es entsteht kein Recovery-Download.

@@ -59,7 +59,10 @@ def store_for(root, repository):
             git(db, 'config', 'core.autocrlf', 'false')
             git(db, 'remote', 'add', 'origin', transport.REMOTE)
             (stage / 'tmp').mkdir()
-            publish_directory(stage, base)
+            try:
+                publish_directory(stage, base)
+            except FileExistsError:
+                pass  # A concurrent bootstrap won; validate its complete store below.
     require(io.read(base, OWNER, 4096) == current.encoded(owner), 'Foreign production workspace')
     db = io.safe(base, 'objects.git')
     require(gitdir(db) == db and git(db, 'rev-parse', '--is-bare-repository') == 'true'
@@ -314,7 +317,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         require(integration.startswith('content/') and not integration.startswith('content/pw/'),
                 'Expected separate content integration branch')
     base, db = store_for(root, repository)
-    with writer(io.safe(base, 'administration.lock')), writer(db / 'authoring-builder.lock'):
+    with writer(io.safe(base, 'administration.lock'), wait=True), writer(db / 'authoring-builder.lock', wait=True):
         def check_refs():
             require(transport.remote_head(db, 'refs/heads/main') == main and
                     transport.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
@@ -336,15 +339,13 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         if integration_head:
             git(db, 'merge-base', '--is-ancestor', main, integration_head)
         from . import production_worktree_publish as publication, production_worktree_resume as resume
-        from .production_workspace.release_catalog import LOCK_BRANCH
         leaf = inbox_job_leaf(base, db, job, expected or main) if inbox else 'job-' + job
         data = io.safe(base, leaf)
 
         def check_resume_refs():
             check_refs()
-            require(transport.remote_head(db, 'refs/heads/' + LOCK_BRANCH) is None and
-                    not io.safe(gitdir(data), 'work-production-catalog-owner').exists(),
-                    'A production catalog writer is active; finish its owning operation and retry')
+            require(not io.safe(gitdir(data), 'work-production-catalog-owner').exists(),
+                    'Own catalog operation pending; resume its original publisher')
 
         if data.exists():
             owner = read_binding(data)

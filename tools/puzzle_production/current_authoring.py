@@ -781,10 +781,17 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
-@io.bounded
 def build(request, source_root, root):
+    from .authoring_builder import git_root, writer
+    root = io.external(root)
+    with writer(git_root(root) / 'authoring-builder.lock', wait=True):
+        return _build_locked(request, source_root, root)
+
+
+@io.bounded
+def _build_locked(request, source_root, root):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
-    from .authoring_builder import writer, git_root, index_value, write_new
+    from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
     ap.require(request['format']==REQUEST, 'Current publication request required')
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.
@@ -813,7 +820,7 @@ def build(request, source_root, root):
         ap.require(content.ref(item['path'],raw)==ref, 'Changed current payload')
         payload[item['path']]=raw; observed[item['source']]=raw
     from tools import production_git_workspace as workspace
-    with writer(git_root(root)/'authoring-builder.lock'), workspace.qualification(root, job['puzzle_id']):
+    with workspace.qualification(root, job['puzzle_id'], verify_parent=True):
         from tools.production_worktree_publish import JOURNAL
         worktree = workspace.read_binding(root)
         if worktree is not None:
@@ -1293,7 +1300,6 @@ def _complete(root, record_path, commit, current_input, raw, job, source):
     return build(request,root,root)
 
 
-@io.bounded
 def retire(root, ids, integrated_commit, *, source_commits=None):
     """Close selected work at its own work ref; require only final product in main."""
     from tools.production_workspace.sources import git, check_commit
@@ -1302,12 +1308,12 @@ def retire(root, ids, integrated_commit, *, source_commits=None):
     root=io.external(root); check_commit(integrated_commit)
     ap.require(ids and len(ids)==len(set(ids)), 'Select unique current jobs')
     git(root,'merge-base','--is-ancestor',integrated_commit,'origin/main')
-    main=git(root,'rev-parse','origin/main').decode().strip()
-    index_raw=io.read(root,INDEX,8*LIMIT); index=index_value(index_raw)
     removals={}; selected=[]
     source_commits=source_commits or {}
     ap.require(set(source_commits)<=set(ids), 'Foreign work source')
-    with writer(git_root(root)/'authoring-builder.lock'):
+    with writer(git_root(root)/'authoring-builder.lock', wait=True), io.budget():
+        main=git(root,'rev-parse','origin/main').decode().strip()
+        index_raw=io.read(root,INDEX,8*LIMIT); index=index_value(index_raw)
         for identity_id in ids:
             record_path=path(identity_id)
             rows=[r for r in index['entries'] if r['puzzle_id']==identity_id]

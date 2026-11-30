@@ -14,7 +14,7 @@ from time import monotonic
 from . import work_refs, production_remote_delivery as delivery
 from . import production_git_workspace as ws, production_remote_pr as prs, publish_git as git, work_publish as pw
 from .production_workspace.sources import check_commit
-from .puzzle_production import catalog_io as io, current_authoring as current, github_rest
+from .puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
 from .puzzle_production.authoring_package import require, sha
 from .puzzle_production.contract import digest, exact_keys, integer
 
@@ -156,7 +156,7 @@ def owner(commit, *, parent=None):
     return match[1]
 
 
-def preflight(root, req, auth):
+def preflight(root, req, auth, *, publication_snapshot=None):
     op, job, expected = req['operation'], req['job'], req['expected']
     if op in delivery.READS:
         from .production_remote_inspect import bound
@@ -164,7 +164,8 @@ def preflight(root, req, auth):
         return {'request': digest(req), 'work_head': expected, 'main': req['main'], 'operation': op}
     require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
-    observed = pw.observe(root, operation, job, expected, pw.REPO, auth)
+    observed = pw.observe(root, operation, job, expected, pw.REPO, auth, result_delivery='delivery' in req,
+                          publication_snapshot=publication_snapshot)
     require(observed['main'] == req['main'], 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
@@ -222,10 +223,12 @@ def preflight(root, req, auth):
 @contextmanager
 def measured(timings, key):
     start = monotonic()
+    prior_wait = timings['wait'] or 0
     try:
         yield
     finally:
-        timings[key] = round((timings[key] or 0) + monotonic() - start, 3)
+        waited = (timings['wait'] or 0) - prior_wait
+        timings[key] = round((timings[key] or 0) + max(0, monotonic() - start - waited), 3)
 
 
 def retire(root, req, auth, token):
@@ -236,20 +239,30 @@ def retire(root, req, auth, token):
     prs.associated(req, pr, req['product'], owner(req['product']), merged=True)
     ws.git(db, 'merge-base', '--is-ancestor', pr['merge_commit_sha'], req['main'])
     require(git.remote_head(db, 'refs/heads/main') == req['main'], 'Refresh confirmed main before retirement')
-    data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
+    with ws.writer(io.safe(base, 'administration.lock'), wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+        require(git.remote_head(db, 'refs/heads/content/pw/' + req['job']) in (req['expected'], None),
+                'Work changed before retirement')
+        data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
     return pw.finish(data, req['job'], req['expected'], auth=auth, token=token)
 
 
-def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check_invocation=lambda: None):
+def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check_invocation=lambda: None, checkpoint=None):
     request(req)
     require(req['operation'] != 'continue', 'Send the continuation to the Actions reader')
     require(not recover_delivery or 'delivery' in req, 'Recovery requires the original v2 request with delivery')
     require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
             'Execute from the clean, explicitly pinned trusted tool checkout')
     times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
-    with pw.publisher_auth(auth, token), current.qualification.operation():
+    def check_source():
+        check_invocation()
+        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
+                'Tool checkout changed during acquisition')
+        require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
+
+    with pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
-            report = preflight(root, req, auth)
+            snapshot = {} if checkpoint else None
+            report = preflight(root, req, auth, publication_snapshot=snapshot)
         if diagnose:
             return {**report, 'seconds': times}
         require(req['operation'] not in delivery.READS, 'Submit a bound Actions request for binary delivery')
@@ -265,7 +278,8 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
         area = io.safe(root, 'pw-' + req_id[:16])
-        if not recover_delivery:
+        replay_delivery = 'delivery' in req and report['work_head'] != expected
+        if not recover_delivery and not replay_delivery:
             try:
                 area.mkdir(mode=0o700)
             except FileExistsError:
@@ -273,15 +287,15 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             else:
                 from .puzzle_production.authoring_builder import write_new
                 write_new(area / 'request-id', req_id.encode())
-        require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
-                'Original private request directory required')
+        if area.exists() or recover_delivery or not replay_delivery:
+            require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
+                    'Original private request directory required')
         if op == 'retire':
             with measured(times, 'publication'):
                 check_invocation()
                 status = retire(area, req, auth, token)
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
-        replay_delivery = 'delivery' in req and work != expected
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
         replay = replay_delivery or replay_step5
         intent = None
@@ -302,9 +316,6 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                                 and (op == 'step5' or intent['product'] is None), 'Different private operation intent')
         require(not recover_delivery or replay_delivery and intent,
                 'Resume the pushed successor with its original private intent and pending publisher journal')
-        local_owner = intent and (ws.gitdir(data) / 'work-production-catalog-owner').is_file()
-        require(report['catalog_lease'] == 'free' or local_owner,
-                'Catalog lease occupied. Owning operator must resume with the original private worktree and journal.')
         if intent:
             product = intent['product']
             if product is not None:
@@ -321,14 +332,19 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             with measured(times, 'fetch_originals'):
                 pw.resume(data, job, expected, auth=auth, token=token)
             original = io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT)
-            from . import production_remote_steps as steps
-            with measured(times, 'computation'), tempfile.TemporaryDirectory(dir=paths['temporary']) as tmp:
-                if op == 'step3':
-                    result.update(steps.step3(req, original, data, Path(tmp)))
-                elif op == 'step4':
-                    result.update(steps.step4(req, original, data, Path(tmp)))
-                else:
-                    product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp))
+            saved = checkpoint.previous() if checkpoint else None
+            if saved:
+                check_source()
+                product = checkpoint.restore(saved, data, paths, original)
+            else:
+                from . import production_remote_steps as steps
+                with measured(times, 'computation'), tempfile.TemporaryDirectory(dir=paths['temporary']) as tmp:
+                    if op == 'step3':
+                        result.update(steps.step3(req, original, data, Path(tmp)))
+                    elif op == 'step4':
+                        result.update(steps.step4(req, original, data, Path(tmp)))
+                    else:
+                        product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp))
             if result.get('status') in ('no-op', 'diagnosed'):
                 check_invocation()
                 require(preflight(root, req, auth)['work_head'] == expected, 'Read-only raster source changed')
@@ -337,7 +353,18 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                 check_invocation()
                 intent = {'id': req_id, 'main': req['main'], 'product': product if op == 'step5' else None}
                 current._atomic(ws.gitdir(data), 'pw-remote-intent.json', current.encoded(intent))
-                work = pw.push_job(data, job, expected, auth=auth, token=token, remote_request=intent)
+                publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
+                try:
+                    work = pw.push_job(data, job, expected, auth=auth, token=token, remote_request=publication)
+                except writer_wait.BusyTimeout:
+                    if checkpoint is None:
+                        raise
+                    checkpoint.mark_required()
+                    check_source()
+                    name = checkpoint.save(data, intent, publication['release_sha256'])
+                    check_source()
+                    return {**result, 'status': 'timeout', 'checkpoint': name,
+                            'next': 'After retention, rerun the failed worker jobs of this same Actions run.'}
         require(git.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 owner(work, parent=expected) == req_id, 'Work publication not confirmed')
         published = pw.remote_record(work, job)
@@ -502,16 +529,23 @@ def main():
                     print(json.dumps(result, sort_keys=True))
                     return
                 require(req['operation'] not in (*delivery.READS, 'continue'), 'Reader request sent to the product writer')
-                result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation)
+                checkpoint = None
+                if (args.action == 'worker' and not diagnose and pw.REPO == 'venomenon328/picross'
+                        and req['operation'] in ('step3', 'step4', 'step5')):
+                    from .production_remote_checkpoint import Checkpoint
+                    checkpoint = Checkpoint(root, req, source, int(os.environ['GITHUB_RUN_ID']),
+                                            int(os.environ['GITHUB_RUN_ATTEMPT']),
+                                            mark_required=lambda: outputs({'timeout_required': 'true'}))
+                result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation,
+                             checkpoint=checkpoint)
                 if args.action == 'worker-preflight':
-                    if mode == 'execute' and req['operation'] != 'status':
-                        require(result['catalog_lease'] == 'free',
-                                'Catalog lease occupied. Resume from the owning private journal before starting a new runner.')
                     images = (mode == 'execute' and req['operation'] != 'status'
                               and not (('delivery' in req or req['operation'] == 'step5'
                                         and req['format'] == delivery.WIRE_V2)
                                        and result['work_head'] != req['expected']))
                     outputs({'images': str(images).lower()})
+                elif result.get('status') == 'timeout':
+                    outputs({'checkpoint': result['checkpoint']})
                 else:
                     handoff = result.get('deliver', False)
                     if handoff:

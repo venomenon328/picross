@@ -198,6 +198,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/analysis_rules.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/analysis_verifier.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/authoring_build_contract.py': ('solver', 'images', 'adapter', 'catalog'),
+ 'tools/puzzle_production/writer_wait.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/authoring_builder.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/authoring_finalization.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/authoring_inspection.py': ('solver', 'images', 'adapter', 'catalog'),

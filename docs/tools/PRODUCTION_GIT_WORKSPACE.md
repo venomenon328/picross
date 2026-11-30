@@ -210,8 +210,12 @@ Stash oder pauschales Clean. Unzuordenbare Abweichungen bleiben als konkreter
 Konflikt erhalten.
 
 Gemeinsame Gitverwaltung, Jobwriter und Remote-Katalogtransaktion brauchen
-passende Sperren und eine feste Reihenfolge. Vorhandene geeignete Locks
-wiederverwenden. Der lokale Katalogbesitz und seine Nonce müssen einen Abbruch
+die Reihenfolge Administration → gemeinsamer Authoring-Builder → worktreespezifischer
+Publisher-OS-Lock → Remote-Kataloglease. Jeder Einstieg erwirbt nur die benötigten Sperren.
+Die aktuelle PW-Produktion wartet bei bestätigter Belegung innerhalb derselben
+monotonen Erwerbsfrist von 300 Sekunden. Nach Ablauf bleiben Auftrag, Draft und
+Journal für die gebundene Wiederaufnahme erhalten. Ein fremder Katalogwriter
+hindert den lokalen Nachzug und die Hydrierung unveränderter eigener Originale nicht. Der lokale Katalogbesitz und seine Nonce müssen einen Abbruch
 überstehen; ein anderer Job oder eine nicht zugeordnete Operation darf sie
 nicht übernehmen. Ein neuer Prozess darf ausschließlich die nachweislich
 zugeordnete unterbrochene Operation mit derselben Besitzbindung fortsetzen.

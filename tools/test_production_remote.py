@@ -1,17 +1,20 @@
 """Synthetic PW-REMOTE-A transport. Git, asset bytes, proof and registration are real locally."""
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from tools import production_remote as remote, production_remote_pr as prs, publish_git as git, work_publish as pw
 from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
 from tools import test_work_publish as publication
 from tools.production_workspace.sources import GitSource
-from tools.puzzle_production import catalog_io as io, current_authoring as current
+from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tests.puzzle_production import test_current_authoring as fixtures
 
 
@@ -165,6 +168,7 @@ class RemoteTests(unittest.TestCase):
         if path.startswith('git/commits/'):
             commit = path.split('/')[-1]
             return {'sha': commit, 'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
+                    'tree': {'sha': fixtures.git(self.repo, 'rev-parse', commit + '^{tree}')},
                     'message': fixtures.git(self.repo, 'show', '-s', '--format=%B', commit)}
         if path.startswith('pulls?'):
             return [deepcopy(self.pr)] if self.pr else []
@@ -200,6 +204,88 @@ class RemoteTests(unittest.TestCase):
 
     def execute(self, req, area=None, **kwargs):
         return remote.run(area or self.area, req, 'env', 'synthetic-token', **kwargs)
+
+    def timeout_attempts(self, req):
+        """Run the real writer to timeout, transport only its checked artifact, then use a new root."""
+        from tools.production_remote_checkpoint import Checkpoint, PAUSE_STEP, UPLOAD_STEP
+        originals = deepcopy(self.fixture.assets)
+        invocation = remote.submit(self.toolbox, req, 'execute')
+        first = Checkpoint(self.area, req, invocation['commit'], 74, 1)
+        lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
+        fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
+        clock = [0]
+        with (patch.object(writer_wait, 'monotonic', lambda: clock[0]),
+              patch.object(writer_wait, 'sleep', side_effect=lambda _: clock.__setitem__(0, 300))):
+            paused = self.execute(req, checkpoint=first)
+        self.assertEqual(paused['status'], 'timeout')
+        self.assertEqual(self.fixture.assets, originals)
+        self.assertEqual(git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job), req['expected'])
+        self.assertEqual(git.remote_head(self.repo, lock), self.main)
+        fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
+        folder = self.area / 'pw-timeout-output'
+        names = {path.name for path in folder.iterdir()}
+        self.assertTrue(all(name in ('binding.json', 'record.json', 'product.commit') or
+                            re.fullmatch('[0-9a-f]{64}', name) for name in names))
+        archive = self.f.work / 'retained.zip'
+        with ZipFile(archive, 'w') as bundle:
+            for path in folder.iterdir():
+                bundle.write(path, path.name)
+        binding = json.loads((folder/'binding.json').read_bytes())
+        now = datetime.now(timezone.utc)
+        row = {'id': 81, 'name': paused['checkpoint'], 'workflow_run': {'id': 74, 'head_sha': self.main,
+               'head_branch': 'main', 'repository_id': binding['context']['repository_id'],
+               'head_repository_id': binding['context']['repository_id']}, 'expired': False,
+               'created_at': now.isoformat(), 'expires_at': (now + timedelta(days=1)).isoformat(),
+               'size_in_bytes': archive.stat().st_size, 'digest': 'sha256:' + io.checksum(archive.read_bytes())}
+        def api(path, *args):
+            if path == 'actions/runs/74/attempts/1/jobs?per_page=100':
+                return {'total_count': 1, 'jobs': [{'name': 'worker', 'run_id': 74, 'head_sha': self.main,
+                        'steps': [{'name': UPLOAD_STEP, 'conclusion': 'success',
+                                   'started_at': (now - timedelta(seconds=1)).isoformat(),
+                                   'completed_at': (now + timedelta(seconds=1)).isoformat()},
+                                  {'name': PAUSE_STEP, 'conclusion': 'failure'}]}]}
+            if path == 'actions/runs/74/artifacts?name=' + row['name']:
+                return {'total_count': 1, 'artifacts': [row]}
+            return self.api(path, *args)
+        def download(oid, dest, *, size):
+            self.assertEqual((oid, size), (row['id'], archive.stat().st_size))
+            dest.write_bytes(archive.read_bytes())
+        fresh = self.f.work / 'fresh-timeout-worker'
+        fresh.mkdir()
+        self.enterContext(patch.object(pw, 'api', side_effect=api))
+        self.enterContext(patch.object(inspect, 'download_uploaded', download))
+        return fresh, Checkpoint(fresh, req, invocation['commit'], 74, 2), json.loads((folder/'record.json').read_bytes())
+
+    def test_controlled_timeout_resumes_exact_draft_on_fresh_worker(self):
+        from tools import production_remote_steps as steps
+        self.f.job['test_only'] = False  # Production-shaped wire against the synthetic bare remote.
+        _, source, _, _, _ = self.color_session()
+        expected = git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job)
+        req = self.req('step3', expected, {'profile_check': {
+            'source': source('clasp'), 'profile': 'paired', 'rationale': 'Synthetic timeout recovery'}},
+            format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
+        with patch.object(steps, 'step3', wraps=steps.step3) as compute:
+            fresh, checkpoint, draft = self.timeout_attempts(req)
+            api = pw.api.side_effect
+            def changed_row(path, *args):
+                response = api(path, *args)
+                if path.startswith('actions/runs/74/artifacts?'):
+                    return {**response, 'artifacts': [{**response['artifacts'][0], **change}]}
+                return response
+            for change, error in (({'expired': True}, 'expired'), ({'digest': 'sha256:' + '0' * 64}, 'digest'),
+                                  ({'created_at': '2000-01-01T00:00:00Z'}, 'retention')):
+                with (self.subTest(error=error), patch.object(pw, 'api', side_effect=changed_row),
+                      self.assertRaisesRegex(ValueError, error)):
+                    checkpoint.previous()
+            done = self.execute(req, fresh, checkpoint=checkpoint)
+            self.assertEqual(compute.call_count, 1)
+        self.assertTrue(done['deliver'])
+        self.assertIsNone(done['seconds']['computation'])
+        actual = pw.bound_record(self.read_record(done['work'], self.job), self.job)
+        self.assertEqual(pw.local_record(actual), draft)
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', done['work'] + '^'), expected)
+        _, successor, _ = inspect.result_publication(self.repo, req)
+        self.assertEqual(successor['work'], done['work'])
 
     def test_v3_background_and_incomplete_asset_cleanup(self):
         f = self.f
@@ -413,8 +499,15 @@ class RemoteTests(unittest.TestCase):
             original_push(*args)
             raise ConnectionError('lost atomic response')
 
-        with patch.object(git, 'publish_completion', lost), self.assertRaises(ConnectionError):
-            self.execute(req)
+        if v2:
+            timeout_root, checkpoint, prepared = self.timeout_attempts(req)
+            self.assertEqual(prepared['state'], 'registered')
+            with (patch.object(git, 'publish_completion', lost), self.assertRaises(ConnectionError),
+                  patch('tools.production_remote_steps.step5', side_effect=AssertionError('Repeated registration'))):
+                self.execute(req, timeout_root, checkpoint=checkpoint)
+        else:
+            with patch.object(git, 'publish_completion', lost), self.assertRaises(ConnectionError):
+                self.execute(req)
         fresh = f.work / 'fresh'
         fresh.mkdir()
         result = self.execute(req, fresh)
@@ -455,7 +548,7 @@ class RemoteTests(unittest.TestCase):
         retire = {**status, 'main': product, 'tools': product, 'operation': 'retire'}
         lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
         fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
-        with self.assertRaisesRegex(ValueError, 'owns the catalog'):
+        with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
             self.execute(retire, fresh)
         self.assertEqual(git.remote_head(self.repo, lock), self.main)
         fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
@@ -538,10 +631,22 @@ class RemoteTests(unittest.TestCase):
         with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
             replay = self.execute(req, fresh)
         self.assertEqual((replay['work'], replay['deliver'], replay['seconds']['computation']), (after, True, None))
+        self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
         old_bytes, new_bytes = (self.read_record(oid, self.job) for oid in (head, after))
         self.fixture.repository['id'] = delivery.REPOSITORIES[pw.REPO]
-        raw, successor, result = inspect.result_publication(self.repo, req)
+        # A different producer may acquire the catalog immediately after our push.
+        lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
+        fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
+        with patch.object(pw, 'catalog', side_effect=AssertionError('unrelated catalog scan')):
+            self.assertEqual(self.execute(req, fresh)['work'], after)
+            raw, successor, result = inspect.result_publication(self.repo, req)
+        fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
+        with pw.catalog_writer(self.f.root, self.main, owner={'operation': 'publish', 'job': self.job,
+                                                            'expected': head, 'draft': io.checksum(new_bytes)}):
+            with self.assertRaisesRegex(ValueError, 'Own publication still holds'):
+                inspect.result_publication(self.repo, req)
+        fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
         old, new, _ = delivery.publication(req, result['input_commit'], result['commit'], old_bytes, new_bytes)
         self.assertEqual(raw, old_bytes)
         self.assertEqual(old['parameters'], new['parameters'])
@@ -549,6 +654,7 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(new['budgets']['used']['repair_rounds'], old['budgets']['used']['repair_rounds'])
         self.assertEqual(next(d for d in new['decisions'] if d['scope'] == 'motif')['crop_protection'],
                          {binding['definition_sha256']: mask})
+        self.assertEqual(git.remote_head(self.repo, lock), self.main)
         ctx = delivery.context(req, 'b' * 40, 42, 2, 40, 1, successor)
         _, _, release = inspect.bound(self.repo, req, publication=result)
         staged = f.work / 'result-delivery'
@@ -618,7 +724,7 @@ class RemoteTests(unittest.TestCase):
                 patch.object(current, 'Checked', side_effect=AssertionError('unexpected recertification')):
             with self.assertRaisesRegex(ValueError, 'Original private request directory'):
                 self.execute(req, fresh, recover_delivery=True)
-            with self.assertRaisesRegex(ValueError, 'Catalog lease occupied'):
+            with self.assertRaisesRegex(ValueError, 'asset cleanup open'):
                 self.execute(req, fresh)
             self.assertEqual(git.remote_head(self.repo, lockref), lease)
 
@@ -647,6 +753,7 @@ class RemoteTests(unittest.TestCase):
             with patch.object(pw, 'push_job', side_effect=AssertionError('unexpected publication')):
                 replay = self.execute(req, fresh)
         self.assertEqual((replay['work'], replay['deliver'], replay['seconds']['computation']), (after, True, None))
+        self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
         self.assertEqual(self.read_record(after, self.job), raw)
 
