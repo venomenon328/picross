@@ -11,7 +11,9 @@ Spieler-Lesekompatibilität in [RI-ONE §2.1–2.2](../production/PUZZLE_INTEGRA
 ## 1. Fachliche Bedeutung
 
 Kategorien gruppieren Motive. Sie sind weder Kapitel noch Schwierigkeit oder
-Freischaltbedingung. Alle sichtbaren registrierten Rätsel bleiben spielbar.
+Freischaltbedingung. Die heutige Prä-Kampagnenfassung bietet alle sichtbaren
+registrierten Rätsel an. Die spätere Zugänglichkeit und die davon getrennte
+Kapitelzuordnung bestimmt [CAMPAIGN](CAMPAIGN.md), ohne Kategorie-IDs umzudeuten.
 Ausgewogene Mengen sind ein Planungsziel ohne Quote.
 
 Der prägende Hauptgegenstand bestimmt genau eine Kategorie; Nebenobjekte erzeugen

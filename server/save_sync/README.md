@@ -6,11 +6,25 @@ Der Dienst prüft die Struktur des Rätselfortschritts. Die geprüfte Eigenschaf
 `progress_structure_checked`. Sein vollständiges Schema und die Endpunkte liefert
 `GET /openapi.json`.
 
-Start und `sync.admin migrate` aktualisieren Datenbankstand 1 atomar auf 2.
-Alle gespeicherten Snapshot- und Kandidatenfassungen erhalten die acht Felder von
-`picross-progress/v1`. Ein fehlerhafter Altbestand bricht die gesamte Transaktion
-ab. Backup und Restore unterstützen Stand 2. Alte Archive werden beim Restore
-vor der Veröffentlichung zurückgewiesen.
+Start und `sync.admin migrate` aktualisieren eine bestehende Datenbank in
+einer Transaktion auf Stand 3. Der Schritt 1 → 2 projiziert frühere Saves auf
+`picross-progress/v1`. Der Schritt 2 → 3 bindet die vorhandenen Zeilen an den
+reservierten v1-Raum. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
+erhalten. Neue Raumgeräte haben eigene Wasserstände und Receipts. Das Schema
+schlüsselt Rätsel und Revisionen über Konto, Fortschrittsraum und Rätsel-ID.
+Leistungs- und Versuchshöchststände liegen außerhalb der Versionsrotation.
+Im Fortschrittsraum erhöht nur ein gemeldeter Abschluss die Bestwertung.
+Dessen Wertung berücksichtigt die bereits bekannten Hilfen derselben
+Versuchs-ID. Die unveränderliche Snapshotquittung meldet die dabei ermittelte
+Bestwertung und die wirksamen Hilfezähler auch bei einem gespeicherten Konflikt.
+
+Backup und direkter Restore verlangen Stand 3. Zur Übernahme eines älteren
+Archivs den dazu passenden Dienststand in einer leeren isolierten Datenbank
+verwenden, das Archiv mit dessen Restorewerkzeug zurücksichern, den Dienst
+anhalten und die Datenbank dort mit dem neuen Dienst migrieren. Nach Kontrolle
+eine Sicherung im aktuellen Format erstellen. Das ursprüngliche Archiv erhalten.
+Nach Restore müssen Geräte jeden Raum separat inventarisieren. Der kompatible
+Server wird vor einer späteren Clientaktivierung bereitgestellt.
 
 ## Lokaler Betrieb
 
