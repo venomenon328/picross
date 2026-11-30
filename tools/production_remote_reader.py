@@ -606,7 +606,8 @@ def fresh_values(data, result):
     if pr:
         state['pr'] = ':'.join(atom(x) for x in (pr['number'], pr['state'], atom(pr['draft']),
             atom(pr['mergeable']), pr.get('mergeable_state'), pr.get('merge_commit_sha'),
-            pr['base']['sha'], pr['head']['sha'], result['request']))
+            pr['base']['sha'], pr['head']['sha'], next(line.split()[-2] for line in pr['body'].splitlines()
+                                                      if line.startswith('<!-- picross-production '))))
     if 'ci' in data:
         ci = data['ci']
         state['ci'] = (str(ci['run']['workflow_id']) + ':' + attempt(ci['run'])) if 'run' in ci else 'missing'

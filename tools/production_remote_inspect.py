@@ -36,7 +36,8 @@ def bound(root, req, *, publication=None):
         from .production_remote import owner
         product = req['product']
         owner_id = owner(product, parent=req['main'])
-        require(owner(req['expected']) == owner_id and publish_git.remote_head(
+        require(record['state'] == 'registered' and record['integration']['commit'] == product
+                and owner(req['expected']) == owner_id and publish_git.remote_head(
             root, 'refs/heads/' + prs.product_branch(job)) == product, 'Different product or work owner')
         prs.associated(req, pw.api('pulls/' + str(req['pr'])), product, prs.pr_owner(req))
     for spec in delivery.sources(req, record):

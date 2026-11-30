@@ -88,7 +88,8 @@ def project_registration(snapshot, record, changes):
     runtime = deepcopy(snapshot.runtime)
     runtime["entries"].append(puzzle_record.runtime_row(record))
     runtime["entries"].sort(key=lambda row: row["id"])
-    changes[puzzle_record.path(identifier)] = puzzle_record.encode(record)
+    if puzzle_record.path(identifier) not in changes:
+        changes[puzzle_record.path(identifier)] = puzzle_record.encode(record)
     changes[content.RUNTIME] = content.encoded(runtime)
     return transaction.prepare(snapshot, changes)
 

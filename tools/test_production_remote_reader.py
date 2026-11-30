@@ -129,6 +129,28 @@ def connector_observation():
     return data
 
 class ReaderTests(unittest.TestCase):
+    def test_recovery_binds_predecessors_and_keeps_original_pr_marker(self):
+        data, initial = observation()
+        original = reader.digest(initial)
+        product = deepcopy(data['product_commit'])
+        product['message'] = 'Integrate ' + JOB + '\n\nPW-Remote: ' + original
+        req = dict(initial, format=reader.RECOVERY, operation='recover-step5', main='2'*40, tools='2'*40,
+                   expected=WORK, input=dict(origin_request=REQUEST, product=HEAD, pr=3))
+        prior = reader.parse(b64decode(data['completion_record']['content']))
+        originals = dict(origin=data['request_commit'], origin_main=data['main_commit'], work=data['work_commit'],
+                         product=product)
+        self.assertEqual(reader.recovery_predecessor(req, prior, originals), original)
+        with self.assertRaisesRegex(ValueError, 'predecessor'):
+            reader.recovery_predecessor(req, dict(prior, integration=dict(commit=WORK)), originals)
+        originals['work'] = dict(originals['work'], message='Publish\n\nPW-Remote: ' + '0'*64)
+        with self.assertRaisesRegex(ValueError, 'predecessor'):
+            reader.recovery_predecessor(req, prior, originals)
+        snapshot = connector_observation()
+        snapshot['release_asset_pages'] = [[]]
+        snapshot['workflow_file'] = {'sha': '8'*40}
+        result = dict(main=req['main'], work=WORK, head=HEAD, request=reader.digest(req))
+        self.assertEqual(reader.fresh_values(snapshot, result)['pr'].split(':')[-1], original)
+
     def test_connector_resume_and_optional_metadata(self):
         data, req = observation()
         self.assertEqual(reader.evaluate(data)['status'], 'pr-bound')

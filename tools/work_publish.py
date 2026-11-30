@@ -698,7 +698,7 @@ def cleanup_obsolete(root, job, actual, release, binding, attachments, retained,
             raise ValueError(detail) from None
 
 
-def verify_published_assets(root, job, parent, head, raw):
+def verify_published_assets(root, job, parent, head, raw, *, private_claim=None):
     """A committed successor alone does not acknowledge post-push cleanup."""
     previous = bound_record(remote_record(parent, job), job)
     current_record = bound_record(raw, job)
@@ -726,7 +726,8 @@ def verify_published_assets(root, job, parent, head, raw):
         commit = api('git/commits/' + lease)
         require(isinstance(commit, dict) and commit.get('sha') == lease and isinstance(commit.get('message'), str),
                 'Cannot identify active catalog transaction')
-        require(f'PW-Catalog-Publish: {job} {parent}' not in commit['message'].splitlines(),
+        require(f'PW-Catalog-Publish: {job} {parent}' not in commit['message'].splitlines()
+                or private_claim is not None and private_claim(lease),
                 'Own publication still holds the catalog lease. Resume the original private publication journal.')
 
 

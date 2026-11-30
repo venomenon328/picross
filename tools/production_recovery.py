@@ -12,6 +12,27 @@ from .puzzle_production.authoring_package import require
 JOURNAL = 'pw-step5-recovery.json'
 
 
+def journal(state):
+    raw = io.read(state, JOURNAL, 8192, missing=True)
+    if raw is None:
+        return None
+    saved = io.json_bytes(raw, 8192)
+    reader.closed(saved, {'format', 'request', 'expected', 'previous_product', 'main', 'work', 'head'},
+                  'Unexpected recovery journal')
+    require(saved['format'] == 'pw-recovery-journal-v1' and reader.DIGEST.fullmatch(saved['request'])
+            and all(reader.SHA.fullmatch(saved[k]) for k in ('expected', 'previous_product', 'main', 'work', 'head')),
+            'Invalid private recovery journal')
+    return saved
+
+
+def claim_owner(job, saved):
+    return dict(operation='publish', job=job, expected=saved['expected'], draft=saved['request'])
+
+
+def owned_pair(saved, work, product):
+    return (work, product) in ((saved['expected'], saved['previous_product']), (saved['work'], saved['head']))
+
+
 def predecessor_originals(api, req):
     def commit(oid):
         return api('git/commits/' + oid)
@@ -28,10 +49,12 @@ def inspect(root, req, auth):
     identity = pw.api('')
     require(identity['id'] == reader.REPOSITORIES[req['repository']]
             and identity['full_name'] == req['repository'], 'Different recovery repository')
-    report = pw.observe(root, 'publish', job, expected, req['repository'], auth)
+    snapshot = {}
+    report = pw.observe(root, 'publish', job, expected, req['repository'], auth, publication_snapshot=snapshot)
     require(report['main'] == req['main'], 'Main advanced; bind a fresh recovery request')
     raw = pw.remote_record(expected, job)
     prior = pw.bound_record(raw, job)
+    check_assets(prior, snapshot, job)
     require(io.checksum(raw) == req['record_sha256'] and prior['operation'] == 'production'
             and prior['test_only'] is work_refs.FIXTURE and prior.get('qualification')
             and all(current.qualification.documented(row) for row in prior['qualification']['facts'].values()),
@@ -70,21 +93,40 @@ def inspect(root, req, auth):
     else:
         require(options['pr'] is None, 'Bound PR is missing')
     parent = expected if replay else original['work']['parents'][0]['sha']
-    pw.verify_published_assets(root, job, parent, work, pw.remote_record(work, job))
+
+    def private_claim(lease):
+        base = io.safe(root, 'picross-production')
+        data = io.safe(base, 'job-' + job)
+        if not data.is_dir():
+            return False
+        binding = ws.read_binding(data)
+        require(binding and binding['role'] == 'job' and binding['job'] == job and binding['branch'] is None
+                and binding['store'] == str(io.safe(base, 'objects.git')), 'Foreign recovery worktree')
+        state = ws.gitdir(data)
+        saved = journal(state)
+        if not saved or not owned_pair(saved, work, product):
+            return False
+        claim = pw.catalog_claim(state, claim_owner(job, saved))
+        return claim and claim['nonce'] == lease
+
+    pw.verify_published_assets(root, job, parent, work, pw.remote_record(work, job), private_claim=private_claim)
     return {**report, 'request': reader.digest(req), 'record_sha256': req['record_sha256'],
-            'tool_commit': req['tools'], 'product': product, 'marker': marker,
+            'tool_commit': req['tools'], 'product': product, 'product_ref_head': head, 'marker': marker,
             'previous_base': original['product']['parents'][0]['sha'], 'pr': pr['number'] if pr else None,
+            'origin_format': reader.parse(original['origin']['message'].split('\n\n', 1)[1])['request']['format'],
             'merge_commit': pr['merge_commit_sha'] if merged else None,
             'worker': workflow('pw-remote.yml'), 'package_ci': workflow(prs.WORKFLOW)}
 
 
-def product_diff(root, job, parent, product, *, initial=False):
+def product_diff(root, job, parent, product, *, legacy_request=None):
     require(ws.git(root, 'show', '-s', '--format=%P', product) == parent, 'Different integration basis')
     def read(name, *, old=False, raw=False):
         data = git.git(root, 'show', (parent if old else product) + ':' + name)
         return data if raw else io.json_bytes(data, current.LIMIT * 8)
     plan = read(plans.PLAN_PATH)
-    if initial and plan.get('format') == 'development-ci-plan/v1':
+    if legacy_request is not None:
+        from .production_remote_steps import package
+        require(plan == package(legacy_request), 'Different original Step 5 plan')
         # Older Step 5 writers supplied an issue plan. The delivery diff must
         # still satisfy today's closed production path and projection checks.
         plan = plans.package(job)
@@ -119,7 +161,6 @@ def candidates(data, target, req, report, record):
     expected, job = req['expected'], req['job']
     old = req['input']['product']
     source = GitSource(data)
-    product_diff(data, job, report['previous_base'], old, initial=True)
     result = record['integration']['result']
     changes = catalog_integration.confirmed_registration(target, source, old, record, result)
     changes[plans.PLAN_PATH] = current.encoded(plans.package(job))
@@ -132,6 +173,7 @@ def candidates(data, target, req, report, record):
 
 
 def execute(root, req, report, auth, check):
+    from .production_worktree_resume import resume
     job, expected, main = req['job'], req['expected'], req['main']
     base, db = ws.store_for(root, pw.REPO)
     old = req['input']['product']
@@ -144,7 +186,11 @@ def execute(root, req, report, auth, check):
     current.Checked(record, lambda name, limit: source.read(expected, name, limit))
     delivery = current_delivery.from_source(source, old, job)
     require(current_delivery.same(delivery, record['integration']['result']), 'Different confirmed product')
-    if job in source.puzzle_ids(main):
+    legacy = dict(req, format='pw-remote-v1') if report['origin_format'] == 'pw-remote-v1' and (
+        ws.git(db, 'show', '-s', '--format=%s', old) == 'Integrate ' + job) else None
+    product_diff(db, job, report['previous_base'], old, legacy_request=legacy)
+    integrated = job in source.puzzle_ids(main)
+    if integrated:
         require(current_delivery.same(current_delivery.from_source(source, main, job), delivery),
                 'Different delivery occupies the same ID on Main')
         merge = report['merge_commit']
@@ -152,23 +198,28 @@ def execute(root, req, report, auth, check):
             ws.git(db, 'merge-base', '--is-ancestor', merge, main)
             require(current_delivery.same(current_delivery.from_source(source, merge, job), delivery),
                     'Different merged delivery')
+    else:
+        require(not report['merge_commit'], 'Merged PR delivery missing on Main')
+    remote_product = report['product_ref_head']
+
+    def recheck():
         check()
-        return dict(status='integrated', main=main, head=head, work=work, pr=report['pr'], merge_commit=merge,
-                    next='Verify the owning merged PR and existing retirement authority.')
-    require(not report['merge_commit'], 'Merged PR delivery missing on Main')
+        require(git.remote_head(db, 'refs/heads/content/pw/' + job) == work and
+                git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) == remote_product,
+                'Recovery generation changed during local readback')
+
     with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
         data = io.safe(base, 'job-' + job)
         if data.exists():
             binding = ws.read_binding(data)
-            require(binding and binding['role'] == 'job' and binding['job'] == job and binding['branch'] is None,
+            require(binding and binding['role'] == 'job' and binding['job'] == job and binding['branch'] is None
+                    and binding['store'] == str(db) and ws.git(data, 'rev-parse', '--abbrev-ref', 'HEAD') == 'HEAD',
                     'Foreign job worktree')
             state = ws.gitdir(data)
             require(not (state / pw.JOURNAL).exists(), 'Resume the original private publication journal')
             local = ws.git(data, 'rev-parse', 'HEAD')
-            require(local in (expected, work) or not ws.changes(data), 'Unsecured local job work')
-            if local not in (expected, work):
-                from .production_worktree_resume import resume
-                resume(data, job, work, originals=False, check_refs=check)
+            if local not in (expected, work) or (state / ws.RESUME_JOURNAL).exists():
+                resume(data, job, work, originals=False, check_refs=recheck)
         else:
             data = ws.open_tree(base, db, 'job-' + job, work, job, 'job')
         ws.check_work(data, job)
@@ -178,30 +229,43 @@ def execute(root, req, report, auth, check):
         state = ws.gitdir(data)
         intent = {'format': 'pw-recovery-journal-v1', 'request': reader.digest(req),
                   'expected': expected, 'previous_product': old, 'main': main}
-        pending = io.read(state, JOURNAL, 8192, missing=True)
-        if pending:
-            saved = io.json_bytes(pending, 8192)
-            reader.closed(saved, set(intent) | {'work', 'head'}, 'Unexpected recovery journal')
-            require(reader.matching_fields(saved, intent), 'Resume the owning recovery request')
-        lease_owner = dict(operation='publish', job=job, expected=expected, draft=intent['request'])
+        saved = journal(state)
+        if saved and not reader.matching_fields(saved, intent):
+            require(saved['main'] != main and owned_pair(saved, work, head),
+                    'Resume the owning recovery request')
+            ws.git(db, 'merge-base', '--is-ancestor', saved['main'], main)
+            def recheck_old():
+                recheck()
+                require(journal(state) == saved, 'Previous recovery journal changed')
+            if (state / pw.CATALOG_OWNER).exists():
+                with pw.catalog_writer(data, main, owner=claim_owner(job, saved)):
+                    recheck_old()
+            recheck_old()
+            (state / JOURNAL).unlink()
+            saved = None
+        lease_owner = claim_owner(job, intent)
         pw.check_catalog_owner(data, lease_owner)
+        if integrated:
+            recheck()
+            return dict(status='integrated', main=main, head=head, work=work, pr=report['pr'], merge_commit=merge,
+                        next='Verify the owning merged PR and existing retirement authority.')
         if work == expected:
             # A detached integration view of Main shares the job's object store.
             # The user's existing product checkout and its index are never reset.
             target = ws.recovery_target(base, db, job, main)
-            if pending:
+            if saved:
                 work, head = saved['work'], saved['head']
             else:
                 work, head = candidates(data, target, req, report, record)
             verify_candidates(data, req, report, record, work, head)
-            if not pending:
+            if not saved:
                 current._atomic(state, JOURNAL, current.encoded({**intent, 'work': work, 'head': head}))
             with pw.catalog_writer(data, main, owner=lease_owner):
                 check()
                 fresh = inspect_locked(data, req, report)
                 require(fresh == expected, 'Published predecessor changed under lease')
                 git.publish_completion(data, job, work, expected, head, main, previous_product=old)
-        elif pending:
+        elif saved:
             require((work, head) == (saved['work'], saved['head']), 'Different published recovery')
             if (state / pw.CATALOG_OWNER).exists():
                 with pw.catalog_writer(data, main, owner=lease_owner):
@@ -211,12 +275,7 @@ def execute(root, req, report, auth, check):
         check()
         verified = inspect(root, req, auth)
         require((verified['work_head'], verified['product']) == (work, head), 'Recovery readback changed')
-        from .production_worktree_resume import resume
-        def recheck():
-            check()
-            require(git.remote_head(data, 'refs/heads/content/pw/' + job) == work and
-                    git.remote_head(data, 'refs/heads/' + prs.product_branch(job)) == head,
-                    'Recovery generation changed during local readback')
+        remote_product = head
         resume(data, job, work, originals=False, check_refs=recheck)
         if (state / JOURNAL).exists():
             (state / JOURNAL).unlink()
@@ -236,15 +295,20 @@ def inspect_locked(root, req, report):
             and git.remote_head(root, 'refs/heads/' + prs.product_branch(req['job'])) == req['input']['product'],
             'Recovery predecessor changed under lease')
     prior = pw.bound_record(pw.remote_record(req['expected'], req['job']), req['job'])
-    expected_assets = {(r['asset']['asset_id'], 'original-' + r['sha256'], r['bytes'])
-                       for r in current.references(prior) if 'asset' in r}
-    require({tuple(a[:3]) for a in snapshot['release'][1]} == expected_assets and
-            all(a[3] == 'uploaded' and a[4] == 'picross-original:work-prod-' + req['job']
-                and a[5] in (None, 'sha256:' + a[1].removeprefix('original-')) for a in snapshot['release'][1]),
-            'Published original generation changed')
+    check_assets(prior, snapshot, req['job'])
     slot = prs.lookup(req['job'])
     require((slot['number'] if slot else None) == report['pr'], 'Product PR slot changed')
     if slot:
         reader.associated(req, pw.api('pulls/' + str(slot['number'])), req['input']['product'], report['marker'],
                           repository_id=reader.REPOSITORIES[pw.REPO])
     return observed['work_head']
+
+
+def check_assets(record, snapshot, job):
+    assets = snapshot['release'][1]
+    required = {(r['asset']['asset_id'], 'original-' + r['sha256'], r['bytes'])
+                for r in current.references(record) if 'asset' in r}
+    require(len(assets) == len(required) and {tuple(a[:3]) for a in assets} == required and
+            all(a[3] == 'uploaded' and a[4] == 'picross-original:work-prod-' + job
+                and a[5] in (None, 'sha256:' + a[1].removeprefix('original-')) for a in assets),
+            'Published original generation changed')

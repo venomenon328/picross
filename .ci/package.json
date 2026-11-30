@@ -12,6 +12,16 @@
   "core_change": "Gemeinsame vollständige Git-Diff-Metadatenprüfung für die reguläre Lieferung.",
   "test_changes": [
     {
+      "path": "tests/puzzle_production/test_current_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Bytegleiche Übernahme, neue Runtimeprojektion und Kollisionen direkt im Katalogkern prüfen."
+    },
+    {
+      "path": "tools/test_production_remote_reader.py",
+      "disposition": "change-scoped",
+      "reason": "Herkunftsmarker, zugehörige Vorgänger und frische PR-Beobachtung bei Recovery prüfen."
+    },
+    {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
       "reason": "Echte Konkurrenz an beiden belegten Refs und verlorene Pushantwort im vorhandenen Gittest prüfen."
