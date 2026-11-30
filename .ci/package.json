@@ -22,6 +22,11 @@
       "path": "game/tests/hc92_metrics.gd",
       "disposition": "change-scoped",
       "reason": "Unabhängiges VS2-Geometrieorakel erhält die nativen Zell- und Schutzbitmaps."
+    },
+    {
+      "path": "tools/test_ci_modular.py",
+      "disposition": "core",
+      "reason": "Die befristete Webzustellung darf weder die Exportlogs noch andere Arbeitsdateien in das Downloadarchiv aufnehmen."
     }
   ],
   "core_change": "Der bestehende befristete Reviewkanal kann explizit ausgewählte HS-Originale und einmalig einen Webprüfbau des Produkt-Heads zustellen. Standardläufe erhalten keine weitere Arbeit und kein weiteres Modul.",

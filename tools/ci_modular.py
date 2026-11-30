@@ -312,7 +312,7 @@ def build_review_web(source_head, work, cache, rows):
     """Export the product head for manual review, independent of the CI test merge."""
     checkout = work / 'web-source'
     delivery = work / 'web-download'
-    site = delivery / 'site'
+    site = work / 'web-site'
     git('worktree', 'add', '--detach', str(checkout), source_head)
     try:
         if git('rev-parse', 'HEAD', root=checkout) != source_head:
@@ -322,6 +322,10 @@ def build_review_web(source_head, work, cache, rows):
         manifest = strict_json((site / 'build-manifest.json').read_text(encoding='utf-8'))
         if manifest['source_commit'] != source_head or manifest['kind'] != 'player':
             raise ValueError('Wrong web review build identity')
+        delivery.mkdir()
+        # The exporter writes its logs next to the site. Stage the validated
+        # site itself in the download along with the local serving instructions.
+        site.rename(delivery / 'site')
         shutil.copyfile(checkout / 'tools/web_tests/serve.py', delivery / 'serve.py')
         (delivery / 'README.txt').write_text(
             'Picross - manueller Web-Pruefbau\n'
