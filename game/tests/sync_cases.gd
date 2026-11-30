@@ -367,7 +367,63 @@ static func interruption(t: SceneTree, session: Session) -> bool:
 	t.check(not blocked.open(host,ACCOUNT,DEVICE,EPOCH) and not blocked.reconciliation().state.intent.is_empty() and not blocked.reconciliation().state.request.is_empty(),"B1 interrupted rotation retains intent and previous request")
 	return true
 
+static func profile_binding(t: SceneTree) -> void:
+	var guest := Profile.new()
+	var account := Profile.new()
+	var other_account := Profile.new()
+	var other_server := Profile.new()
+	var adapter := Deferred.new()
+	var other_adapter := Deferred.new()
+	const SPACE = "profile-binding"
+	if not (guest.open_guest(SPACE,true,adapter) and account.open_space(SPACE,HOST,ACCOUNT,DEVICE,EPOCH,true,other_adapter)
+			and other_account.open_space(SPACE,HOST,OTHER,DEVICE,EPOCH,true)
+			and other_server.open_space(SPACE,HOST+"/other",ACCOUNT,DEVICE,EPOCH,true)):
+		t.check(false,"profile binding setup")
+		return
+	var profiles: Array[Profile] = [guest,account,other_account,other_server]
+	var sessions: Array[Session] = []
+	for profile: Profile in profiles:
+		sessions.append(profile.new_session(t.fixture))
+	for i: int in profiles.size():
+		var target := profiles[i]
+		var foreign := sessions[(i+1)%sessions.size()]
+		var slot := target._store.key_for_definition(t.fixture.id)
+		var state := target.status()
+		var journal_hash := FileAccess.get_sha256(target._journal.path)
+		var slot_hashes := target._slot_hashes(slot)
+		var attempt := foreign.attempt_id
+		var record := {"puzzle_id":t.fixture.id,"definition_revision":t.fixture.revision,"server_revision":1,
+			"kind":"reset","save":null,"validation":null,"progress_space":SPACE,"device_id":DEVICE,
+			"device_name":"test","updated_at":"test","performance":{"ever_solved":false,"best_stars":0}}
+		t.check(target.save(foreign,foreign.view_state) == 0 and target.new_attempt(foreign) == 0
+			and target.consume_help(foreign) == 0 and not target.update_recent(foreign)
+			and not target.accept_record(foreign,record),"reject another profile's session and record delivery")
+		t.check(target.status() == state and FileAccess.get_sha256(target._journal.path) == journal_hash
+			and target._slot_hashes(slot) == slot_hashes and target.recent_record().is_empty()
+			and foreign.attempt_id == attempt and foreign.help_count == 0 and foreign.slot_generation == 0,
+			"foreign operations preserve both profile bytes and session")
+	var reopened := Profile.new()
+	t.check(reopened.open_space(SPACE,HOST,ACCOUNT,DEVICE,EPOCH) and reopened.save(sessions[1],sessions[1].view_state) == 0,
+		"matching account and slot do not authorize a different open profile")
+	var left := guest.consume_help(sessions[0])
+	var right := account.consume_help(sessions[1])
+	if left <= 0 or right <= 0:
+		t.check(false,"own help operations reach confirmation")
+		return
+	var first: Array = adapter.deliveries[0]
+	var second: Array = other_adapter.deliveries[0]
+	first[1].call(second[0],true)
+	second[1].call(first[0],true)
+	t.check(left == right and not guest.locally_confirmed(left) and not account.locally_confirmed(right)
+		and sessions[0].help_count == 0 and sessions[1].help_count == 0,"cross-profile callbacks cannot release matching slot versions")
+	first[1].call(first[0],true)
+	second[1].call(second[0],true)
+	t.check(guest.locally_confirmed(left) and account.locally_confirmed(right)
+		and sessions[0].help_count == 1 and sessions[1].help_count == 1,"own callbacks release their help")
+
+
 static func campaign(t: SceneTree) -> void:
+	profile_binding(t)
 	var p := Profile.new()
 	t.check(p.open_guest("core-test",true),"isolated progress space")
 	var session := p.new_session(t.fixture)

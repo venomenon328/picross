@@ -8,6 +8,7 @@ const Session = preload("res://model/session.gd")
 const Definition = preload("res://model/definition.gd")
 const ROOT = "user://p1/accounts"
 var _space := ""
+var _session_binding := RefCounted.new()
 var _guest := false
 var _checkpoint_seen := false
 var _pending_help := {}
@@ -266,7 +267,7 @@ func recent_record() -> Dictionary:
 	return _recent.record.duplicate()
 
 func update_recent(session: Session) -> bool:
-	if not _begin(): return false
+	if not _current_session(session) or not _begin(): return false
 	_recent.load_record()
 	var ok := _recent.edited(session)
 	_journal.release()
@@ -280,9 +281,20 @@ func clear_recent(id: String) -> bool:
 	return ok
 
 
+func _owns_session(session: Session) -> bool:
+	return session != null and session.progress_space == _space and (_space.is_empty() or session._profile_binding == _session_binding)
+
+
+func _slot_generation(session: Session) -> int:
+	return int(_state.slots.get(session.definition.id,{}).get("local",0))
+
+
+func _current_session(session: Session) -> bool:
+	return _owns_session(session) and (_space.is_empty() or session.slot_generation == _slot_generation(session))
+
+
 func save(session: Session, view: Dictionary) -> int:
-	if _store == null or session.progress_space != _space or not _pending_help.is_empty(): return 0
-	if not _space.is_empty() and session.slot_generation != _state.slots.get(session.definition.id,{}).get("local",0): return 0
+	if _store == null or not _current_session(session) or not _pending_help.is_empty(): return 0
 	var candidate := _store.slot_snapshot(session,view)
 	var key := _store.key_for_definition(str(session.definition.id)) if _store else ""
 	if key.is_empty() or not _store.validate_slot(candidate, Definition.load_fixture(key)).is_empty() or not _begin(): return 0
@@ -308,6 +320,7 @@ func reset(id: String) -> int:
 ## Apply only at a safe UI boundary, after validating against the bundled definition.
 ## A remote observation never changes a dirty entry's edit basis.
 func confirm_equal(session: Session, record: Dictionary) -> bool:
+	if not _current_session(session): return false
 	if not _space.is_empty() and (not valid_space_record(record,session.definition.id) or record.kind != "snapshot" or record.server_revision < _state.revisions.get(session.definition.id,{}).get("server",0)): return false
 	var id: String = session.definition.id
 	if not flush_confirmed() or not _begin(): return false
@@ -331,6 +344,7 @@ func confirm_equal(session: Session, record: Dictionary) -> bool:
 	return ok
 
 func accept_record(session: Session, record: Dictionary) -> bool:
+	if not _current_session(session): return false
 	var id: String = session.definition.id
 	if record.get("puzzle_id") != id or record.get("definition_revision") != session.definition.revision or not Protocol.count(record.get("server_revision"),1): return false
 	var reset: bool = record.get("kind") == "reset"
@@ -598,6 +612,8 @@ func retry_local() -> void:
 		_confirm_stage(_barrier.stage,int(_barrier.local))
 	for key: String in _durable.keys():
 		if not _durable[key] and not _awaiting.has(key): _confirm(int(key))
+	if not _pending_help.is_empty() and locally_confirmed(_pending_help.version):
+		_release_help(_pending_help.version)
 
 func local_failed() -> bool:
 	return _barrier_error or (_awaiting.is_empty() and _durable.values().has(false))
@@ -716,14 +732,16 @@ func new_session(definition: Dictionary) -> Session:
 	elif slot.status in ["loaded","recovered","backup_invalid"]:
 		Store.apply(slot.data,session)
 	else: return null
-	session.slot_generation = int(_state.slots.get(definition.id,{}).get("local",0))
+	session._profile_binding = _session_binding
+	session.slot_generation = _slot_generation(session)
 	return session
 
 func new_attempt(session: Session) -> int:
-	if _space.is_empty() or session.progress_space != _space or not flush_confirmed(): return 0
+	if _space.is_empty() or not _current_session(session) or not flush_confirmed(): return 0
 	var fresh := Session.new(session.definition)
 	fresh.start_attempt(_space)
 	fresh.best_stars = session.best_stars
+	fresh._profile_binding = _session_binding
 	fresh.slot_generation = session.slot_generation
 	var version := save(fresh,fresh.view_state)
 	if version > 0:
@@ -734,25 +752,32 @@ func new_attempt(session: Session) -> int:
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
-	if _space.is_empty() or session.progress_space != _space or not flush_confirmed() or session.gesture.active or session.help_count >= Protocol.MAX_INTEGER: return 0
+	if _space.is_empty() or not _current_session(session) or not flush_confirmed() or session.gesture.active or session.help_count >= Protocol.MAX_INTEGER: return 0
 	var changed := Session.new(session.definition)
 	Store.apply(_store.slot_snapshot(session,session.view_state),changed)
 	if not changes.is_empty() and not changed.player.commit(changes): return 0
+	changed._profile_binding = _session_binding
 	changed.slot_generation = session.slot_generation
 	changed.help_count += 1
 	changed.evaluate()
 	var version := save(changed,changed.view_state)
 	if version > 0:
-		_pending_help = {"version":version,"session":session,"data":_store.slot_snapshot(changed,changed.view_state),"confirmed":confirmed}
+		_pending_help = {"version":version,"session":session,"prior_slot":session.slot_generation,
+			"data":_store.slot_snapshot(changed,changed.view_state),"confirmed":confirmed}
 		if locally_confirmed(version): _release_help(version)
 	return version
 
 func _release_help(version: int) -> void:
 	if _pending_help.get("version") != version: return
 	var delivery := _pending_help
-	_pending_help = {}
 	var session: Session = delivery.session
+	if not _owns_session(session) or session.slot_generation != delivery.prior_slot or _slot_generation(session) != version:
+		_pending_help = {}
+		return
+	if not _begin(): return
+	_pending_help = {}
 	Store.apply(delivery.data,session)
 	session.slot_generation = version
+	_journal.release()
 	var confirmed: Callable = delivery.confirmed
 	if confirmed.is_valid(): confirmed.call(version)

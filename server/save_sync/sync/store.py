@@ -52,16 +52,22 @@ def candidate(db, key, cid):
 
 
 def remember(db, key, save):
+    known = db.execute(
+        """INSERT INTO attempt_highs(account_id,progress_space,puzzle_id,attempt_id,help_count)
+           VALUES (%s,%s,%s,%s,%s) ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id)
+           DO UPDATE SET help_count=greatest(attempt_highs.help_count,excluded.help_count)
+           RETURNING help_count""",
+        (*key, save.attempt.id, save.attempt.help_count),
+    ).fetchone()
+    stars = save.performance.best_stars
+    if known["help_count"] > save.attempt.help_count:
+        # A stale snapshot can establish only the score supported by this
+        # completion and the already known assistance. Prior bests stay earned.
+        stars = min(stars, max(1, 3 - known["help_count"])) if save.completed else 0
     db.execute(
         """UPDATE puzzles SET best_stars=greatest(best_stars,%s)
            WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s""",
-        (save.performance.best_stars, *key),
-    )
-    db.execute(
-        """INSERT INTO attempt_highs(account_id,progress_space,puzzle_id,attempt_id,help_count)
-           VALUES (%s,%s,%s,%s,%s) ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id)
-           DO UPDATE SET help_count=greatest(attempt_highs.help_count,excluded.help_count)""",
-        (*key, save.attempt.id, save.attempt.help_count),
+        (stars, *key),
     )
 
 

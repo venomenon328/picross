@@ -9,6 +9,7 @@ var gesture: Gesture = Gesture.new()
 var completed: bool = false
 var view_state: Dictionary = {}
 var progress_space := ""
+var _profile_binding: RefCounted
 var slot_generation := 0
 var attempt_id := ""
 var help_count := 0

@@ -578,6 +578,51 @@ def scoped_sync(a, b):
             other + "/puzzles/private", other + "/device/checkpoint"]
 
 
+def stale_completion(a, b):
+    space = "stale-completion"
+    path = f"/v2/spaces/{space}/puzzles/stars"
+    attempt_id = str(uuid4())
+
+    def progress(help_count, stars, *, completed=False, attempt=attempt_id):
+        return dict(save("stars"), format="picross-progress/v2", progress_space=space,
+                    cells=[91, 0] if completed else [91, -1], completed=completed,
+                    attempt={"id": attempt, "help_count": help_count},
+                    performance={"ever_solved": stars > 0, "best_stars": stars})
+
+    def send(client, seq, revision, operation, status=200, **fields):
+        body = dict(mutation(seq, revision, operation, **fields), format="picross-sync/v2", progress_space=space)
+        return client.http("POST", path + "/mutations", body, status)
+
+    send(a, 1, 0, "snapshot", save=progress(0, 0))
+    offline_basis = b.http("GET", path).body
+    send(a, 2, 1, "snapshot", save=progress(1, 0))
+    assert offline_basis["server_revision"] == 1 and offline_basis["save"] == progress(0, 0)
+
+    stale = progress(0, 3, completed=True)
+    response = send(b, 1, 1, "snapshot", 409, save=stale)
+    assert response.raw == send(b, 1, 1, "snapshot", 409, save=stale).raw
+    assert response.body["code"] == "conflict_saved"
+    candidate_id = response.body["candidate_id"]
+    candidate_path = path + "/conflicts/" + candidate_id
+    current = a.http("GET", path).body
+    assert current["server_revision"] == 2 and current["save"] == progress(1, 2)
+    assert a.http("GET", candidate_path).body["save"] == progress(1, 2, completed=True)
+    send(a, 3, 2, "resolve", candidate_id=candidate_id)
+    assert a.http("GET", path).body["save"] == progress(1, 2, completed=True)
+    send(a, 4, 3, "restore", history_revision=1)
+    assert a.http("GET", path).body["save"] == progress(1, 2)
+
+    # A genuinely better completion in a different attempt survives both
+    # another stale submission and selection of an old assisted raster.
+    earned = progress(0, 3, completed=True, attempt=str(uuid4()))
+    send(a, 5, 4, "snapshot", save=earned)
+    conflict = send(b, 2, 1, "snapshot", 409, save=stale).body
+    assert a.http("GET", path).body["save"] == earned
+    send(a, 6, 5, "restore", history_revision=3)
+    assert a.http("GET", path).body["save"] == progress(1, 3, completed=True)
+    return [path, path + "/history/1", path + "/conflicts/" + conflict["candidate_id"]]
+
+
 def campaign_roundtrip(p, work, cache):
     # Both processes use the production transport against this job's private API.
     root = HERE.parents[1]
@@ -623,12 +668,38 @@ def campaign_roundtrip(p, work, cache):
             assert not record["completed"] and set(record["cells"]) == {-1}
     assert legacy_device.get("puzzles/T-01")["save"] == save("T-01")
 
+    space = "/v2/spaces/test-trip/puzzles/"
+    path = space + "T-01"
+    current = writer.http("GET", path).body
+    conflict = dict(mutation(1, 0, "snapshot", save=current["save"]),
+                    format="picross-sync/v2", progress_space="test-trip")
+    receipt = legacy_device.http("POST", path + "/mutations", conflict, 409).body
+    assert receipt["code"] == "conflict_saved"
+    conflicts = writer.http("GET", path + "/conflicts").body
+    independent = writer.http("GET", space + "T-02").body["save"]
+    assert independent["attempt"]["help_count"] == 1
+
+    next_device = Client(p, writer.name)
+    next_device.password = writer.password
+    next_device.login()
+    env = tool.isolated_environment(work / "conflict-reader", host)
+    credentials = dict(next_device.get("account"), token=next_device.token, generation=next_device.generation)
+    env.update(KAMP_TEST_SESSION=json.dumps(credentials), KAMP_TEST_HOST=f"http://127.0.0.1:{p.port}")
+    result = tool.run_command("isolated conflict reader", [str(editor), "--headless", "--path", str(project),
+                              "--script", "res://tests/campaign_roundtrip.gd", "--", "--conflict-reader"], env, 90)
+    tool.require_success(result, "KAMP_A_R01_B03_OK")
+    independent["attempt"]["help_count"] = 2
+    assert writer.http("GET", space + "T-02").body["save"] == independent
+    assert writer.http("GET", path).body == current
+    assert writer.http("GET", path + "/conflicts").body == conflicts
+
 
 def archive(a, b, restored, work):
     p = a.project
     p.env.update(SYNC_PUZZLES="2000", SYNC_DEVICES="100")
     p.up()
-    scoped = {path: a.http("GET", path).body for path in scoped_sync(a,b)}
+    paths = scoped_sync(a, b) + stale_completion(a, b)
+    scoped = {path: a.http("GET", path).body for path in paths}
     saved = {
         path: a.get(path)
         for path in (

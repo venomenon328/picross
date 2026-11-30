@@ -16,7 +16,9 @@ Protokoll und Kontopfade stehen in [SAVE_SYNC](SAVE_SYNC.md).
 
 Der normale Einstieg öffnet weiterhin die bisherigen Gast- und Kontoslots.
 Ein ausdrücklich geöffneter Raum speichert unter `p1/accounts/<Serverhash>/<Konto>/spaces/<Raum>`
-oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum.
+oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum. Schreibvorgänge und
+Empfangsoperationen binden die Sitzungen eines solchen Raums an genau das geöffnete
+Profil und die aktuelle lokale Slotgeneration.
 Das lokale Format heißt `picross-account-save/v2` bzw. `picross-save/v2`.
 Beide besitzen genau die zwölf Felder des obigen Kontosaves und zusätzlich
 `progress_space`, `attempt` und `performance`. Die Empfangsbasis eines neuen

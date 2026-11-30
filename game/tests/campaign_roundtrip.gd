@@ -30,6 +30,9 @@ func run() -> void:
 		return
 	var collector := Collector.new()
 	collector.schedule.connected()
+	if OS.get_cmdline_user_args().has("--conflict-reader"):
+		await conflict_reader(profile,collector,transport,credentials)
+		return
 	if await collector.poll(profile,transport,credentials) != "ok":
 		quit(4)
 		return
@@ -68,6 +71,10 @@ func run() -> void:
 		if profile.receive(request,receipt.generation,receipt.status,receipt.body) or not profile.status().entries.has(str(solved)):
 			quit(11)
 			return
+		var second := profile.new_session(Profile.Definition.load_fixture("t02"))
+		if second == null or not profile.locally_confirmed(profile.consume_help(second)):
+			quit(16)
+			return
 	else:
 		if not session.completed or session.best_stars != 2 or session.help_count != 1:
 			quit(12)
@@ -88,4 +95,32 @@ func run() -> void:
 		return
 	offline_probe.free()
 	print("KAMP_A_T02_", "WRITER" if writer else "READER", "_OK")
+	quit(0)
+
+
+func conflict_reader(profile: Profile, collector: Collector, transport: Transport, credentials: Dictionary) -> void:
+	if await collector.poll(profile,transport,credentials) != "conflict":
+		quit(17)
+		return
+	var protected := profile.new_session(Profile.Definition.load_fixture("t01"))
+	var independent := profile.new_session(Profile.Definition.load_fixture("t02"))
+	if protected == null or protected.slot_generation != 0 or independent == null or independent.help_count != 1:
+		quit(18)
+		return
+	if not profile.locally_confirmed(profile.consume_help(independent)):
+		quit(19)
+		return
+	collector.schedule.leave()
+	collector.schedule.clock = func() -> int: return ceili(collector.schedule.due * 1000)
+	if await collector.poll(profile,transport,credentials) != "conflict" or not profile.status().entries.is_empty():
+		quit(20)
+		return
+	var offline_probe := OfflineProbe.new()
+	var status := await collector.collect(profile,offline_probe,credentials)
+	var calls := offline_probe.calls
+	offline_probe.free()
+	if status != "conflict" or calls != 0:
+		quit(21)
+		return
+	print("KAMP_A_R01_B03_OK")
 	quit(0)

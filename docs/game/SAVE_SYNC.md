@@ -617,6 +617,8 @@ Ein neues Gerät liest seinen raumgebundenen Checkpoint und das Inventar. Der
 Hash umfasst Methode, adressierten v2-Pfad und Originalbody. Der v1-Wasserstand
 der Authantwort, alte Sequenzen und unveränderliche Offlineaufträge verbleiben in
 ihrem Kontext. Ein fehlender v2-Endpunkt lässt die Arbeit lokal ausstehend.
+Ein ungelöster Konflikt schützt das betroffene Rätsel und bleibt als Status
+sichtbar. Der Startabgleich übernimmt unabhängige konfliktfreie Rätsel auch dann.
 Nach dem Startabgleich bearbeitet der gebundene Sender bei Sammelanlässen nur
 ausstehende Arbeit. Ein unveränderter Zwischenabgleich erzeugt keinen HTTP-Aufruf.
 Die bestehende D04-Uhr bündelt Anlässe und berücksichtigt Backoff und Retry-After.
@@ -625,8 +627,12 @@ zusammengefasst. Ein ausstehender Stand eines vorigen Versuchs behält seinen
 Platz, damit dessen Hilfenhöchststand vor einer späteren Wiederherstellung ankommt.
 Die Prüfung gegen Lösung, Palette und History erfolgt im Client. Der Dienst
 prüft die Struktur und verwaltet pro Rätsel die höchste bekannte Wertung sowie
-pro Versuchs-ID den höchsten bekannten Hilfenverbrauch. Auswahl, Wiederholung
-und Rücksicherung einer Rasterfassung führen diese Höchststände mit.
+pro Versuchs-ID den höchsten bekannten Hilfenverbrauch. Meldet eine Fassung
+weniger als die bereits bekannten Hilfen desselben Versuchs, kann sie die
+Bestleistung nur mit einem gemeldeten Abschluss und dessen Wertung unter
+Berücksichtigung dieser Hilfen verbessern. Eine zuvor gespeicherte Bestleistung
+bleibt erhalten. Auswahl, Wiederholung und Rücksicherung einer Rasterfassung
+führen diese Höchststände mit.
 
 Das lokale Journal `picross-local-sync/v4` verwendet dieselbe Prüfsummenhülle
 wie v3. Der gebundene Kontext enthält zusätzlich `progress_space`. Der Payload

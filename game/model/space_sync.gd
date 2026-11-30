@@ -9,6 +9,7 @@ var busy := false
 var _profile: WeakRef
 var _session_token := ""
 var _inventoried := false
+var _inventory_conflicts := {}
 var _retry_after := 0
 
 ## Bind one scheduler to the currently opened profile and authenticated session.
@@ -25,6 +26,7 @@ func collect(profile: Profile, transport: Transport, credentials: Dictionary) ->
 		_profile = weakref(profile)
 		_session_token = credentials.get("token","")
 		_inventoried = false
+		_inventory_conflicts.clear()
 		schedule.auth_paused = false
 		schedule.success()
 	if schedule.auth_paused or schedule.now() < schedule.retry_at: return "pending"
@@ -33,7 +35,7 @@ func collect(profile: Profile, transport: Transport, credentials: Dictionary) ->
 	var result := await _collect(profile,transport,credentials)
 	busy = false
 	if result in ["pending","unsupported"]: schedule.transient(_retry_after)
-	elif result == "ok":
+	elif result in ["ok","conflict"]:
 		_inventoried = true
 		schedule.success()
 	return result
@@ -45,39 +47,53 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 	if not _inventoried:
 		var result := await _inventory(profile,transport,credentials,inventory)
 		if result != "ok": return result
+		_inventory_conflicts.clear()
+		for id: String in inventory:
+			if inventory[id].conflict_count > 0: _inventory_conflicts[id] = true
 	var order: Dictionary = profile.status().get("abandon",{})
 	if not order.is_empty():
 		var answer := await _send(transport,server,order.path,HTTPClient.METHOD_POST,order.body,credentials)
 		if answer.status != 200 or not profile.bind_checkpoint(answer.body,answer.generation): return "reconciliation"
-		return "conflict"
+	# Settle the one immutable request before considering any queued changes.
+	var request := profile.resume_request()
+	if not request.is_empty():
+		if await _upload(profile,transport,credentials,request) == "pending": return "pending"
 	# Dirty rows keep their original edit base. A conflicting grid stays a candidate.
 	if not profile.compact_confirmed(): return "pending"
+	var conflicts := _inventory_conflicts.duplicate()
 	var pending: Array = profile.status().entries.values()
 	pending.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.local < b.local)
 	for entry: Dictionary in pending:
-		if entry.status != "pending": continue
-		var request := profile.resume_request()
-		if request.is_empty():
-			var live: Dictionary = profile.status().entries.get(str(int(entry.local)),{})
-			if live.is_empty(): continue
-			request = profile.prepare(int(live.local),int(live.base_server_revision))
+		if entry.status != "pending": conflicts[entry.id] = true
+	for entry: Dictionary in pending:
+		if entry.status != "pending" or (entry.operation == "snapshot" and conflicts.has(entry.id)): continue
+		var live: Dictionary = profile.status().entries.get(str(int(entry.local)),{})
+		if live.is_empty(): continue
+		request = profile.prepare(int(live.local),int(live.base_server_revision))
 		if request.is_empty(): return "pending"
-		var response := await _send(transport,server,request.path,HTTPClient.METHOD_POST,request.body,credentials)
-		if not profile.receive(request,response.generation,int(response.status),response.body): return "pending"
-		if response.body.code != "ok": return "conflict"
+		var result := await _upload(profile,transport,credentials,request)
+		if result == "pending": return result
+		if result == "conflict": conflicts[entry.id] = true
 	for id: String in inventory:
+		if conflicts.has(id): continue
 		var row: Dictionary = inventory[id]
-		if row.conflict_count > 0: return "conflict"
 		if row.server_revision < profile.status().revisions.get(id,{}).get("server",0): continue
 		var key := profile._store.key_for_definition(id)
 		if key.is_empty() or row.server_revision == 0: continue
 		var record := await _send(transport,server,profile.api_path("/puzzles/"+id),HTTPClient.METHOD_GET,"",credentials)
 		if record.status != 200 or record.generation != gen: return "pending"
+		if not profile.flush_confirmed(): return "pending"
 		var session := profile.new_session(Profile.Definition.load_fixture(key))
-		if session == null or not profile.accept_record(session,record.body): return "conflict"
-	for entry: Dictionary in profile.status().get("entries",{}).values():
-		if entry.status != "pending": return "conflict"
-	return "ok" if profile.flush_confirmed() else "pending"
+		if session == null or not profile.accept_record(session,record.body): conflicts[id] = true
+	if not profile.flush_confirmed(): return "pending"
+	return "ok" if conflicts.is_empty() else "conflict"
+
+
+func _upload(profile: Profile, transport: Transport, credentials: Dictionary, request: Dictionary) -> String:
+	var response := await _send(transport,profile._context.server,request.path,HTTPClient.METHOD_POST,request.body,credentials)
+	if not profile.receive(request,response.generation,int(response.status),response.body): return "pending"
+	if not profile.flush_confirmed(): return "pending"
+	return "ok" if response.body.code == "ok" else "conflict"
 
 func _send(transport: Transport, server: String, path: String, method: int, body: String, credentials: Dictionary) -> Dictionary:
 	var response := await transport.send(server,path,method,body,credentials)

@@ -14,7 +14,7 @@
     {
       "path": "game/tests/sync_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Versuchsgrenze, geschlossene Fortschrittsform und Hilfe-/Sternhöchststände."
+      "reason": "Versuchsgrenze, Profilbindung einschließlich verzögerter Quittungen, geschlossene Fortschrittsform und Hilfe-/Sternhöchststände."
     },
     {
       "path": "game/tests/p14_integration.gd",
@@ -34,12 +34,12 @@
     {
       "path": "server/save_sync/test_integration.py",
       "disposition": "change-scoped",
-      "reason": "Echte Migration, raumgebundener Checkpoint, Replay, Konflikte, Restore und Altclientgrenze. Einmaliger Godot-Durchstich endet mit R01."
+      "reason": "Echte Migration, raumgebundener Checkpoint, Replay, Konflikte, Restore und Altclientgrenze. Mehrgeräte-Gegenfall zur Wertung bei bereits bekannten Hilfen."
     },
     {
       "path": "game/tests/campaign_roundtrip.gd",
       "disposition": "temporary",
-      "reason": "Zwei echte Godot-Prozesse gegen FastAPI/PostgreSQL für KAMP-A-T02 bis R01."
+      "reason": "Echte Godot-Profile gegen FastAPI/PostgreSQL für KAMP-A-T02 bis R01 einschließlich unabhängiger Rätsel bei gespeichertem Konflikt."
     },
     {
       "path": "tools/ci_modular.py",
