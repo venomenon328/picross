@@ -66,8 +66,8 @@ static func cross_strokes(text: String, fs: int, identity: String, face: Font = 
 	var strokes: Array[PackedVector2Array] = []
 	if not text.is_valid_int(): return strokes
 	var box: Rect2 = ink(text, fs, face, colored)
-	# Centerlines inset by the largest stroke/C1 radius: the visible X reaches
-	# the whole token's edges without avoidable new slot/font reserves.
+	# The centerlines span the token and the measured envelope reserves
+	# their full pencil and AA extents.
 	box = box.grow(-cross_inset(box, fs, ui, colored))
 	# FNV-1a over the original puzzle/axis/line/token identity. No screen, status,
 	# clock or font-size input: zoom, tooltip wrapping and restore retain the form.

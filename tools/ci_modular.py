@@ -322,11 +322,12 @@ def build_review_web(source_head, work, cache, rows):
         manifest = strict_json((site / 'build-manifest.json').read_text(encoding='utf-8'))
         if manifest['source_commit'] != source_head or manifest['kind'] != 'player':
             raise ValueError('Wrong web review build identity')
+        shutil.copyfile(checkout / 'tools/web_tests/serve.py', delivery / 'serve.py')
         (delivery / 'README.txt').write_text(
             'Picross - manueller Web-Pruefbau\n'
             f'Produkt-Head: {source_head}\n'
             'ZIP entpacken und im entpackten Ordner ausfuehren:\n'
-            '  python -m http.server 8765 --bind 127.0.0.1 --directory site\n'
+            '  python serve.py --build site --port 8765\n'
             'Im Testbrowser http://127.0.0.1:8765/ aufrufen.\n'
             'Ein separates Browserprofil fuer die Abnahme verwenden.\n'
             'Datei-Hashes und Toolchain stehen in site/build-manifest.json.\n',

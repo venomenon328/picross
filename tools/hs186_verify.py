@@ -195,12 +195,20 @@ def negative_controls(images, samples):
     controls = []
     halo = images['underlay'].crop(bounds)
     def replace_slot(image):
-        image.paste(images['background'].crop(bounds), bounds[:2])
+        # Preserve the actual white fill while removing its light/dark layers.
+        fill = pixels(images['fill'].crop(bounds))
+        color = (255,255,255)
+        crop = images['background'].crop(bounds)
+        crop.putdata([mix(color, base, coverage(pixel, color)) for pixel, base in zip(fill, pixels(crop))])
+        image.paste(crop, bounds[:2])
     def translucent(image):
         image.paste(Image.blend(halo, Image.new('RGB', halo.size, ALTERNATE), 0.06), bounds[:2])
     variants = (
         ('missing protection outside old slots', 'open', replace_slot, 'native board uses original fill over protection'),
         ('translucent underlay', 'underlay-alternate', translucent, 'opaque native underlay'),
+        ('unfaded CLOSED number', 'closed-number', lambda image: image.paste(images['open']),
+         'identical FILLED and CLOSED'),
+        ('missing CLOSED cross', 'closed', lambda image: image.paste(images['filled']), 'separately visible CLOSED cross'),
         ('protection outside measured hull', 'underlay', lambda image: image.putpixel((3,3), (255,249,235)),
          'native protection escapes'),
     )
