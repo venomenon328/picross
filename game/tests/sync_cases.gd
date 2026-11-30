@@ -375,9 +375,10 @@ static func profile_binding(t: SceneTree) -> void:
 	var adapter := Deferred.new()
 	var other_adapter := Deferred.new()
 	const SPACE = "profile-binding"
-	if not (guest.open_guest(SPACE,true,adapter) and account.open_space(SPACE,HOST,ACCOUNT,DEVICE,EPOCH,true,other_adapter)
-			and other_account.open_space(SPACE,HOST,OTHER,DEVICE,EPOCH,true)
-			and other_server.open_space(SPACE,HOST+"/other",ACCOUNT,DEVICE,EPOCH,true)):
+	const SERVER = HOST + "/binding-test"
+	if not (guest.open_guest(SPACE,true,adapter) and account.open_space(SPACE,SERVER,ACCOUNT,DEVICE,EPOCH,true,other_adapter)
+			and other_account.open_space(SPACE,SERVER,OTHER,DEVICE,EPOCH,true)
+			and other_server.open_space(SPACE,SERVER+"/other",ACCOUNT,DEVICE,EPOCH,true)):
 		t.check(false,"profile binding setup")
 		return
 	var profiles: Array[Profile] = [guest,account,other_account,other_server]
@@ -403,7 +404,7 @@ static func profile_binding(t: SceneTree) -> void:
 			and foreign.attempt_id == attempt and foreign.help_count == 0 and foreign.slot_generation == 0,
 			"foreign operations preserve both profile bytes and session")
 	var reopened := Profile.new()
-	t.check(reopened.open_space(SPACE,HOST,ACCOUNT,DEVICE,EPOCH) and reopened.save(sessions[1],sessions[1].view_state) == 0,
+	t.check(reopened.open_space(SPACE,SERVER,ACCOUNT,DEVICE,EPOCH) and reopened.save(sessions[1],sessions[1].view_state) == 0,
 		"matching account and slot do not authorize a different open profile")
 	var left := guest.consume_help(sessions[0])
 	var right := account.consume_help(sessions[1])
