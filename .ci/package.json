@@ -1,1 +1,56 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-reisterrassen","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-reisterrassen","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-A",
+  "modules": [
+    "native.core",
+    "native.history",
+    "sync.server",
+    "tools"
+  ],
+  "purpose": "Versuch, Hilfen und dauerhafte Bestleistung lokal und über HTTP/PostgreSQL getrennt und monoton speichern. Windowsbau, echte Prozesse, Migration, Restore und beide Protokollversionen prüfen.",
+  "omitted": "Der normale Spielstart bleibt bei v1. Katalog, Buchdarstellung, Bildproduktion, Exportdiagnose, Delivery, Preflight und Chromium sind außerhalb dieses Datenpakets.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Versuchsgrenze, Profilbindung einschließlich verzögerter Quittungen, geschlossene Fortschrittsform und Hilfe-/Sternhöchststände."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Raumgebundenen Originalrequest und Hilfen über Prozessneustart und Undo/Redo prüfen."
+    },
+    {
+      "path": "tools/p14_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Unabhängiger Reader vergleicht Versuch, Hilfen und Originalbytes beider Prozesse."
+    },
+    {
+      "path": "tools/test_p14_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Negativkontrolle des erweiterten Readers."
+    },
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Echte Migration, raumgebundener Checkpoint, Replay, Konflikte, Restore und Altclientgrenze. Mehrgeräte-Gegenfall zur Wertung bei bereits bekannten Hilfen und Schutz vor unverdientem Bestwert in einem ungelösten Versuch."
+    },
+    {
+      "path": "game/tests/campaign_roundtrip.gd",
+      "disposition": "temporary",
+      "reason": "Echte Godot-Profile gegen FastAPI/PostgreSQL für KAMP-A-T02 bis R01 einschließlich unabhängigem Rätsel bei abgelehnter Rasterrevision sowie Offlineabschluss, Quittung, Konfliktwahl, Backup und neuem Versuch auf dem überholten Profil."
+    },
+    {
+      "path": "tools/ci_modular.py",
+      "disposition": "change-scoped",
+      "reason": "Der Reader verlangt im Paket den an Head, Basis und Testmerge gebundenen T02-Erfolg."
+    }
+  ],
+  "core_change": "Der gemeinsame CI-Runner bindet den einmaligen Durchstich ausschließlich für KAMP-A an sync.server und dessen Ergebnisreader. Der obligatorische Kern erhält keine zusätzliche Testausführung.",
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

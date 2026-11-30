@@ -12,6 +12,42 @@ eines anderen Fortschritts setzt den Cursor auf null und die History auf
 eine leere Liste. Der Gastpfad verwendet weiterhin das geschlossene Schema 1.
 Protokoll und Kontopfade stehen in [SAVE_SYNC](SAVE_SYNC.md).
 
+## Isolierter Fortschrittsraum (KAMP-A)
+
+Der normale Einstieg öffnet weiterhin die bisherigen Gast- und Kontoslots.
+Ein ausdrücklich geöffneter Raum speichert unter `p1/accounts/<Serverhash>/<Konto>/spaces/<Raum>`
+oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum. Schreibvorgänge und
+Empfangsoperationen binden die Sitzungen eines solchen Raums an genau das geöffnete
+Profil und die aktuelle lokale Slotgeneration.
+Das lokale Format heißt `picross-account-save/v2` bzw. `picross-save/v2`.
+Beide besitzen genau die zwölf Felder des obigen Kontosaves und zusätzlich
+`progress_space`, `attempt` und `performance`. Die Empfangsbasis eines neuen
+Versuchs enthält das leere Raster. History und Ansicht bleiben lokal.
+
+`attempt` enthält die UUIDv4 `id` und die ganzzahlige `help_count`
+von 0 bis 9007199254740991. Wenn ein Abschluss erfasst wurde, belegt das
+zusätzliche `completion_help_count` den Hilfenzähler bei diesem Abschluss.
+Der Wert bleibt bei Undo erhalten und darf `help_count` nicht überschreiten.
+Ältere Fassungen mit beiden Pflichtfeldern liefern Abschlussbelege aus
+`completed=true` und `help_count`. `performance` enthält genau
+`ever_solved` und `best_stars` (0 bis 3). Gelöst entspricht einer positiven
+Bestwertung. Eine gegen die Definition geprüfte Lösung verdient bei null,
+einer oder mehr Hilfen drei, zwei bzw. einen Stern.
+
+Ein neuer Versuch bekommt eine neue UUID, einen leeren History-/Redo-Verlauf
+und null Hilfen. Verdiente Bestleistungen und bereits verdiente Bilder bleiben
+erhalten. Im Kontoprofil bleibt die lokale Wertung eines noch nicht abgeglichenen
+Abschlusses dem Versuch zugeordnet. Eine Serverquittung kann dessen Wertung
+aufgrund bereits bekannter Hilfen korrigieren. Wiederaufnahme, Backup und
+neue Versuche verwenden den abgeglichenen Wert und erhalten gültige
+Bestleistungen aus anderen Versuchen.
+
+`consume_help` sichert eine Hilfe und die optionalen Zelländerungen in derselben
+Slottransaktion. Erst `locally_confirmed(ticket)` gibt den Inhalt zur Anzeige frei.
+Ein Schreibfehler liefert 0. Bei ausstehender Browserbestätigung gehört ein
+Retry zum vorhandenen Ticket. Die Netzübertragung folgt den Sammelanlässen.
+Der Normalstart erzeugt weder einen Fortschrittsraum noch eine Wertung aus Altsaves.
+
 ## 1. Geltung, Auftrag und Quellen
 
 Dieses Dokument besitzt logische Zellbearbeitung, Undo/Redo, lösungsunabhängige
@@ -22,6 +58,7 @@ Abnahme werden separat am konkreten Head im zuständigen Issue/PR nachgewiesen.
 | Fachbereich | Maßgebliche Quelle |
 | --- | --- |
 | Aktueller Produktumfang | [PRODUCT_DEFINITION](../project/PRODUCT_DEFINITION.md) |
+| Geplante Kampagne, Hilfen, Sterne und dauerhafter Fortschritt | [CAMPAIGN](CAMPAIGN.md) |
 | Registrierte Inhalte, Runtime und Adapter | [CATEGORIES](CATEGORIES.md), [ZA1_ADAPTER](../production/ZA1_ADAPTER.md) |
 | Fenster-/UI-Auswahl | [DISPLAY_SETTINGS](DISPLAY_SETTINGS.md) |
 | Vollsichtstrategie / Hinweisgeometrie | [VS1_DECISION](VS1_DECISION.md), [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md) |
@@ -81,11 +118,12 @@ und Ergebnisbild frei. Katalog- und Produktumfang haben die Quellen aus §1.
 
 ### 3.2 Nicht enthalten
 
-P1 leitet aus Bedienung keine Sterne, Perfektion, Fehlerstatistik, Rangliste,
-Freischaltung, Live-Fehlerhilfe oder Hypothesen ab. Die spätere Perfektionsregel
-„ohne Fehler und ohne Undo“ bleibt Produktarbeit. Ob Neutralisieren oder Radieren
-später wertungsrelevante Rücknahmen sind, ist durch diesen Eingabevertrag nicht
-entschieden. Produktionswerkzeuge und Plattformbetrieb haben eigene Verträge.
+Der hier beschriebene P1-Stand enthält noch keine verdienten Sterne, dauerhafte
+Bestleistung, Kampagnenfreischaltungen oder lösungsbezogenen Hilfsaktionen.
+Das beschlossene Soll für diese Funktionen steht ausschließlich in
+[CAMPAIGN](CAMPAIGN.md); seine Spezifikation behauptet keine bereits erfolgte
+Umsetzung. Fehlerstatistik, Rangliste und Hypothesen sind ebenfalls nicht
+enthalten. Produktionswerkzeuge und Plattformbetrieb haben eigene Verträge.
 
 ### 3.3 Gestaltung und Spoilergrenze
 

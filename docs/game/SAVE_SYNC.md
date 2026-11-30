@@ -17,6 +17,10 @@ Das bestehende lokale Saveformat und seine vollständige Validierung bleiben in
 in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergänzt
 eine äußere Konten-/Übertragungsschicht.
 
+Der normale Spielstart verwendet v1. Der in KAMP-A ausdrücklich geöffnete
+Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Die spätere
+Aktivierung und fachliche Wertung regelt [CAMPAIGN](CAMPAIGN.md).
+
 ## 2. Produktgarantien
 
 ### SYNC-G01: vollständiger Betrieb ohne Konto
@@ -591,3 +595,63 @@ Fachliche Implementierungsquellen: [FastAPI zu pwdlib/Argon2](https://fastapi.ti
 Die gewählte Bibliothek ersetzt nicht den hier festgelegten Zugriffs-, Konkurrenz-
 und Wiederholungsvertrag. Versionsbindung und tatsächlich ausgeführte Tests
 stehen im Serverbereich und im zugehörigen Implementierungs-PR.
+
+## KAMP-A · Raumgebundene Fortschrittssynchronisierung
+
+Das Schema in `GET /openapi.json` beschreibt beide geschlossenen Versionen.
+Der neue Pfad lautet `/v2/spaces/{space}` mit einem kleingeschriebenen
+ASCII-Buchstaben und bis zu 47 weiteren Kleinbuchstaben, Ziffern oder Bindestrichen.
+Darunter stehen die v1-Suffixe für Inventar, Rätsel, Historie, Konflikte,
+Mutationen, Gerätecheckpoint und Abandon zur Verfügung. Authentifizierung,
+Konto, Gerät und Generationsheader verwenden die bestehenden Identitäten.
+
+| Objekt | Geschlossene v2-Form |
+| --- | --- |
+| Snapshot | `picross-progress/v2`, die sieben bisherigen Fortschrittsfelder sowie `progress_space`, `attempt` und `performance` gemäß [P1](PROTOTYPE_P1.md). |
+| Mutation und Receipt | `picross-sync/v2`, jeweilige operationsspezifische v1-Felder plus `progress_space`. Bei einem Snapshot stimmen Raum und Rätsel mit dem Pfad überein. Eine angewandte oder als Konflikt gespeicherte Snapshotmutation quittiert zusätzlich `achievement` mit `performance`, `help_count` und `completion_help_count` (ohne Abschluss `null`). Ältere Originalquittungen bleiben in ihrer gespeicherten Form lesbar. |
+| Inventar-, Historien- und Kandidatenseite | `progress_space`, `items`, `next_cursor`. Der Cursor bindet Konto, Raum, Listenart und gegebenenfalls Rätsel. |
+| Vollständige Fassung | Bisherige Metadaten plus `progress_space` und `performance`. Ein Reset behält die bekannte Leistung. Bei einem Snapshot stimmt die äußere Leistung mit der im Snapshot überein. |
+| Checkpoint / Abandon | Jeweilige v1-Felder mit Format `picross-device-checkpoint/v2` bzw. `picross-request-abandon/v2` und zusätzlichem `progress_space`. |
+
+Ein neues Gerät liest seinen raumgebundenen Checkpoint und das Inventar. Der
+Hash umfasst Methode, adressierten v2-Pfad und Originalbody. Der v1-Wasserstand
+der Authantwort, alte Sequenzen und unveränderliche Offlineaufträge verbleiben in
+ihrem Kontext. Ein fehlender v2-Endpunkt lässt die Arbeit lokal ausstehend.
+Ein ungelöster Konflikt schützt das betroffene Rätsel und bleibt als Status
+sichtbar. Der Startabgleich übernimmt unabhängige konfliktfreie Rätsel auch dann.
+Eine lokal abgelehnte Serverfassung, etwa bei einer älteren Rasterrevision,
+bleibt für die Profil-/Sitzungsbindung im Sammler sichtbar, bis sie übernommen
+oder beim erneuten Bestandsabgleich geklärt werden kann. Nach dem Startabgleich
+bearbeitet der gebundene Sender bei Sammelanlässen nur ausstehende Arbeit.
+Ein unveränderter Zwischenabgleich erzeugt keinen HTTP-Aufruf.
+Die bestehende D04-Uhr bündelt Anlässe und berücksichtigt Backoff und Retry-After.
+Bestätigte Offlinefassungen desselben Versuchs mit identischer Editbasis werden
+zusammengefasst. Ein ausstehender Stand eines vorigen Versuchs behält seinen
+Platz, damit dessen Hilfenhöchststand vor einer späteren Wiederherstellung ankommt.
+Die Prüfung gegen Lösung, Palette und History erfolgt im Client. Der Dienst
+prüft die Struktur und verwaltet pro Rätsel die höchste akzeptierte Wertung
+sowie pro Versuchs-ID den höchsten bekannten Hilfenverbrauch. Nur ein gemeldeter
+Abschluss kann die Bestleistung erhöhen. Für dessen Wertung zählen mindestens die
+vor der Mutation bekannten Hilfen des Versuchs. Eine bereits akzeptierte Leistung
+bleibt erhalten. Auswahl, Wiederholung und Rücksicherung einer Rasterfassung
+führen diese Höchststände mit. Die Quittung enthält die bei der Mutation
+ermittelten Werte und wird bei identischen Originalbytes unverändert wiederholt.
+Kandidaten behalten ihre ursprüngliche Rasterfassung.
+
+Das lokale Journal `picross-local-sync/v4` verwendet dieselbe Prüfsummenhülle
+wie v3. Der gebundene Kontext enthält zusätzlich `progress_space`. Der Payload
+enthält zusätzlich `highs` je Rätsel mit `best_stars` und `attempts` (UUID auf
+Hilfenhöchststand). Kontoeinträge führen die serverbestätigten Beststerne und
+zusätzlich die lokalen Abschlusswertungen (`completions`) und servergemeldete
+Korrekturen (`corrections`) je Versuchs-ID. Alte Kontoeinträge mit reinem Aggregat
+behalten ihre Hilfenhöchststände. Ihre Wertungsbelege kommen aus erhaltenen
+Abschlüssen und bestätigten Serverfassungen.
+
+Das Schreiben von Intent, Slot und abgeschlossenem Journal folgt dem
+bestehenden Recoveryweg. Die Quittungskorrektur wird mit dem Originalbeleg im
+selben Journal veröffentlicht. Der Restoreabgleich verlangt den Checkpoint des
+betroffenen Geräts und Raums sowie ein vollständiges Inventar mit derselben Raum-
+und Generationsbindung. Er sichert ursprüngliche Journal- und Slotbytes. Beim
+Laden aus Primary oder Backup gelten die bekannten Korrekturen auch für ältere
+Slotbytes. Ein anderer Raum besitzt einen eigenen Slot-, Journal- und
+Fortsetzenpfad. Die alten Journalbytes verbleiben im alten Profil.

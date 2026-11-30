@@ -37,6 +37,7 @@ static func write(path: String, raw: String) -> void:
 
 static func run(t: SceneTree) -> void:
 	var start: int = t.failures
+	campaign(t)
 	var checkpoint := {"format":"picross-device-checkpoint/v1","account_id":ACCOUNT,"device_id":DEVICE,
 		"last_request_seq":1,"last_request_hash":"0".repeat(64),"response_status":200,"response_body":"{}"}
 	t.check(Protocol.valid_checkpoint(JSON.parse_string(JSON.stringify(checkpoint)),ACCOUNT,DEVICE),"B2 accepts the actual JSON-number receipt after browser restart")
@@ -365,3 +366,140 @@ static func interruption(t: SceneTree, session: Session) -> bool:
 	var blocked := Profile.new()
 	t.check(not blocked.open(host,ACCOUNT,DEVICE,EPOCH) and not blocked.reconciliation().state.intent.is_empty() and not blocked.reconciliation().state.request.is_empty(),"B1 interrupted rotation retains intent and previous request")
 	return true
+
+static func profile_binding(t: SceneTree) -> void:
+	var guest := Profile.new()
+	var account := Profile.new()
+	var other_account := Profile.new()
+	var other_server := Profile.new()
+	var adapter := Deferred.new()
+	var other_adapter := Deferred.new()
+	const SPACE = "profile-binding"
+	const SERVER = HOST + "/binding-test"
+	if not (guest.open_guest(SPACE,true,adapter) and account.open_space(SPACE,SERVER,ACCOUNT,DEVICE,EPOCH,true,other_adapter)
+			and other_account.open_space(SPACE,SERVER,OTHER,DEVICE,EPOCH,true)
+			and other_server.open_space(SPACE,SERVER+"/other",ACCOUNT,DEVICE,EPOCH,true)):
+		t.check(false,"profile binding setup")
+		return
+	var profiles: Array[Profile] = [guest,account,other_account,other_server]
+	var sessions: Array[Session] = []
+	for profile: Profile in profiles:
+		sessions.append(profile.new_session(t.fixture))
+	for i: int in profiles.size():
+		var target := profiles[i]
+		var foreign := sessions[(i+1)%sessions.size()]
+		var slot := target._store.key_for_definition(t.fixture.id)
+		var state := target.status()
+		var journal_hash := FileAccess.get_sha256(target._journal.path)
+		var slot_hashes := target._slot_hashes(slot)
+		var attempt := foreign.attempt_id
+		var record := {"puzzle_id":t.fixture.id,"definition_revision":t.fixture.revision,"server_revision":1,
+			"kind":"reset","save":null,"validation":null,"progress_space":SPACE,"device_id":DEVICE,
+			"device_name":"test","updated_at":"test","performance":{"ever_solved":false,"best_stars":0}}
+		t.check(target.save(foreign,foreign.view_state) == 0 and target.new_attempt(foreign) == 0
+			and target.consume_help(foreign) == 0 and not target.update_recent(foreign)
+			and not target.accept_record(foreign,record),"reject another profile's session and record delivery")
+		t.check(target.status() == state and FileAccess.get_sha256(target._journal.path) == journal_hash
+			and target._slot_hashes(slot) == slot_hashes and target.recent_record().is_empty()
+			and foreign.attempt_id == attempt and foreign.help_count == 0 and foreign.slot_generation == 0,
+			"foreign operations preserve both profile bytes and session")
+	var reopened := Profile.new()
+	t.check(reopened.open_space(SPACE,SERVER,ACCOUNT,DEVICE,EPOCH) and reopened.save(sessions[1],sessions[1].view_state) == 0,
+		"matching account and slot do not authorize a different open profile")
+	var left := guest.consume_help(sessions[0])
+	var right := account.consume_help(sessions[1])
+	if left <= 0 or right <= 0:
+		t.check(false,"own help operations reach confirmation")
+		return
+	var first: Array = adapter.deliveries[0]
+	var second: Array = other_adapter.deliveries[0]
+	first[1].call(second[0],true)
+	second[1].call(first[0],true)
+	t.check(left == right and not guest.locally_confirmed(left) and not account.locally_confirmed(right)
+		and sessions[0].help_count == 0 and sessions[1].help_count == 0,"cross-profile callbacks cannot release matching slot versions")
+	first[1].call(first[0],true)
+	second[1].call(second[0],true)
+	t.check(guest.locally_confirmed(left) and account.locally_confirmed(right)
+		and sessions[0].help_count == 1 and sessions[1].help_count == 1,"own callbacks release their help")
+
+
+static func campaign(t: SceneTree) -> void:
+	profile_binding(t)
+	var p := Profile.new()
+	t.check(p.open_guest("core-test",true),"isolated progress space")
+	var session := p.new_session(t.fixture)
+	if session == null:
+		t.check(false,"fresh attempt")
+		return
+	var adapter := Deferred.new()
+	var waiting := Profile.new()
+	t.check(waiting.open_guest("delayed-help",true,adapter),"isolated deferred profile")
+	var staged := waiting.new_session(t.fixture)
+	var charge := waiting.consume_help(staged,[{"index":0,"before":-1,"after":0}])
+	t.check(charge > 0 and staged.help_count == 0 and staged.player.cells[0] == -1,"hidden until matching durable publication")
+	var delivery: Array = adapter.deliveries[0]
+	var other: Dictionary = delivery[0].duplicate(true)
+	other.local += 1
+	delivery[1].call(other,true)
+	delivery[1].call(delivery[0],false)
+	t.check(staged.help_count == 0 and not waiting.locally_confirmed(charge),"foreign or failed callback cannot release help")
+	waiting.retry_local()
+	var retry_delivery: Array = adapter.deliveries.back()
+	retry_delivery[1].call(retry_delivery[0],true)
+	t.check(waiting.locally_confirmed(charge) and staged.help_count == 1 and staged.player.cells[0] == 0,"retry releases one transaction")
+	var offline := Profile.new()
+	t.check(offline.open_space("offline-highs",HOST,ACCOUNT,DEVICE,EPOCH,true),"isolated offline account")
+	var prior := offline.new_session(t.fixture)
+	var charge1 := offline.consume_help(prior)
+	var next_attempt := offline.new_attempt(prior)
+	t.check(offline.locally_confirmed(charge1) and offline.locally_confirmed(next_attempt) and offline.compact_confirmed(),"offline attempt boundary")
+	t.check(offline.status().entries.size() == 2 and offline.status().entries[str(charge1)].value.attempt.help_count == 1,"unsent prior attempt high remains queued")
+	var isolated := Profile.new()
+	t.check(isolated.open_guest("another-space",true),"second namespace for the same guest")
+	var isolated_session := isolated.new_session(t.fixture)
+	var initial := session.attempt_id
+	for helps: int in [4,0,1,2]:
+		for i: int in helps:
+			var version := p.consume_help(session)
+			t.check(p.locally_confirmed(version) and session.help_count == i+1,"full local help count")
+		var cells := []
+		for y: int in session.player.height:
+			for x: int in session.player.width:
+				var value := int(session.definition.solution[y][x])
+				if value > 0: cells.append({"index":y*session.player.width+x, "before":-1, "after":value})
+		t.check(session.player.commit(cells),"synthetic solution")
+		session.evaluate()
+		t.check(session.completed and session.best_stars == (1 if helps == 4 else 3),"best stars")
+		session.undo()
+		t.check(not session.completed and session.help_count == helps and not session.reveal().is_empty(),"undo preserves help and reveal")
+		session.redo()
+		var saved := p.save(session,session.view_state)
+		t.check(p.locally_confirmed(saved),"scoped save")
+		var data: Dictionary = p.load_slot(t.fixture).data
+		var progress := Protocol.progress(data,"core-test")
+		t.check(Protocol.valid_progress(progress,t.fixture.id,"core-test") and not Protocol.valid_progress(progress,t.fixture.id) and not Protocol.valid_progress(progress,t.fixture.id,"foreign"),"closed progress and space")
+		var retry := p.new_attempt(session)
+		t.check(p.locally_confirmed(retry) and session.attempt_id != initial and not session.completed and session.help_count == 0 and session.player.history.is_empty(),"fresh attempt with durable achievement")
+		initial = session.attempt_id
+	t.check(isolated_session != null and isolated_session.best_stars == 0 and isolated.recent_record().is_empty(),"other namespace remains fresh")
+	var reopened := Profile.new()
+	t.check(reopened.open_guest("core-test"),"open confirmed attempt after restart")
+	var identical := reopened.new_session(t.fixture)
+	t.check(identical != null and identical.attempt_id == initial and identical.best_stars == 3,"stable attempt and achievement on restart")
+	for i: int in 2:
+		var version := reopened.consume_help(identical)
+		t.check(reopened.locally_confirmed(version),"backup setup")
+	var primary := reopened._store.path_for(reopened._store.key_for_definition(t.fixture.id))
+	write(primary,"broken primary")
+	var recovered := reopened.load_slot(t.fixture)
+	t.check(recovered.status == "recovered" and recovered.data.attempt.help_count == 2,"validated backup retains known assistance")
+	var repaired := reopened.repair_from_backup(t.fixture)
+	var repaired_session := reopened.new_session(t.fixture)
+	t.check(reopened.locally_confirmed(repaired) and repaired_session != null and repaired_session.help_count == 2 and repaired_session.best_stars == 3,"repair preserves confirmed attempt and performance highs")
+	for suffix: String in [".json",".bak"]:
+		var path := reopened._store.path_for(reopened._store.key_for_definition(t.fixture.id),suffix)
+		var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		old.definition_revision = int(t.fixture.revision)-1
+		write(path,JSON.stringify(old,"",true,true)+"\n")
+	var revised := reopened.new_session(t.fixture)
+	t.check(revised != null and revised.attempt_id != initial and revised.help_count == 0 and revised.best_stars == 3 and not reopened.status().archive.is_empty(),"revision restart archives original and retains earned access")
