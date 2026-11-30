@@ -13,6 +13,10 @@ reservierten v1-Raum. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
 erhalten. Neue Raumgeräte haben eigene Wasserstände und Receipts. Das Schema
 schlüsselt Rätsel und Revisionen über Konto, Fortschrittsraum und Rätsel-ID.
 Leistungs- und Versuchshöchststände liegen außerhalb der Versionsrotation.
+Im Fortschrittsraum erhöht nur ein gemeldeter Abschluss die Bestwertung.
+Dessen Wertung berücksichtigt die bereits bekannten Hilfen derselben
+Versuchs-ID. Die unveränderliche Snapshotquittung meldet die dabei ermittelte
+Bestwertung und die wirksamen Hilfezähler auch bei einem gespeicherten Konflikt.
 
 Backup und direkter Restore verlangen Stand 3. Zur Übernahme eines älteren
 Archivs den dazu passenden Dienststand in einer leeren isolierten Datenbank

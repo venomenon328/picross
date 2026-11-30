@@ -13,6 +13,7 @@ var _profile_binding: RefCounted
 var slot_generation := 0
 var attempt_id := ""
 var help_count := 0
+var completion_help_count := -1
 var best_stars := 0
 var account_baseline: Dictionary = {}
 
@@ -38,6 +39,7 @@ func start_attempt(space: String) -> void:
 	attempt_id = "%s-%s-%s-%s-%s" % [hex.left(8),hex.substr(8,4),hex.substr(12,4),hex.substr(16,4),hex.substr(20)]
 	progress_space = space
 	help_count = 0
+	completion_help_count = -1
 	gesture.cancel()
 	player = Player.new(int(definition.width), int(definition.height))
 	completed = false
@@ -46,7 +48,8 @@ func start_attempt(space: String) -> void:
 func evaluate() -> void:
 	completed = is_solution()
 	if completed and not attempt_id.is_empty():
-		best_stars = maxi(best_stars, maxi(1, 3 - help_count))
+		if completion_help_count < 0: completion_help_count = help_count
+		best_stars = maxi(best_stars, maxi(1, 3 - completion_help_count))
 
 func is_solution() -> bool:
 	for y: int in range(player.height):

@@ -244,6 +244,15 @@ Stars = Annotated[int, Field(ge=0, le=3)]
 class Attempt(Shape):
     id: Uuid
     help_count: Natural
+    completion_help_count: Natural | None = None
+
+    @model_validator(mode="after")
+    def check_completion(self):
+        if "completion_help_count" in self.model_fields_set and (
+            self.completion_help_count is None or self.completion_help_count > self.help_count
+        ):
+            raise ValueError("invalid completion help count")
+        return self
 
 
 class Performance(Shape):
@@ -265,9 +274,15 @@ class SpaceSave(Save):
 
     @model_validator(mode="after")
     def completed_score(self):
-        if self.completed and self.performance.best_stars < max(1, 3 - self.attempt.help_count):
+        completion = self.completion_help()
+        if completion is not None and self.performance.best_stars < max(1, 3 - completion):
             raise ValueError("missing completed attempt score")
         return self
+
+    def completion_help(self):
+        if self.attempt.completion_help_count is not None:
+            return self.attempt.completion_help_count
+        return self.attempt.help_count if self.completed else None
 
 
 class SpaceRequest(RequestBase):
@@ -298,9 +313,33 @@ class SpaceRestore(SpaceRequest):
 SpaceMutationRequest = Annotated[SpaceSnapshot | SpaceReset | SpaceChoose | SpaceRestore, Field(discriminator="operation")]
 
 
+class Achievement(Shape):
+    performance: Performance
+    help_count: Natural
+    completion_help_count: Natural | None
+
+    @model_validator(mode="after")
+    def check_completion(self):
+        if self.completion_help_count is not None and (
+            self.completion_help_count > self.help_count
+            or self.performance.best_stars < max(1, 3 - self.completion_help_count)
+        ):
+            raise ValueError("invalid effective completion help count")
+        return self
+
+
 class SpaceMutation(Mutation):
     format: Literal["picross-sync/v2"]
     progress_space: Space
+    achievement: Achievement | None = None
+
+    @model_validator(mode="after")
+    def check_achievement(self):
+        if "achievement" in self.model_fields_set and (
+            self.achievement is None or self.code not in ("ok", "conflict_saved")
+        ):
+            raise ValueError("invalid achievement receipt")
+        return self
 
 
 class SpaceCheckpoint(Checkpoint):

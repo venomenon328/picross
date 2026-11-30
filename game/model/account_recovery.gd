@@ -128,6 +128,11 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		if not Store.valid_highs(image.get("highs",{})): return false
 		next.highs = image.get("highs",{}).duplicate(true)
 		store.highs = next.highs
+		if not original.is_empty() and not old_epoch and not old_device and cp.last_request_seq == original.seq:
+			var receipt: Dictionary = JSON.parse_string(cp.response_body)
+			if receipt.has("achievement"):
+				var request: Dictionary = JSON.parse_string(original.body)
+				Store.reconcile(next.highs,request.save,receipt.achievement)
 	next.archive["recovery"] = {"original_sha256":source_hash,"checkpoint":cp.duplicate(true),"effect":effect,"prior_request":original.duplicate(true)}
 	for key: String in store.registered_ids():
 		var definition := Definition.load_fixture(key)
@@ -137,7 +142,7 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 			if FileAccess.file_exists(path):
 				var existing := store._parse(path,definition)
 				if existing.status != "valid": return false
-				if not space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,existing.data)
+				if not space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,existing.data,false)
 		var primary := store._parse(store.path_for(key),definition)
 		if primary.status == "missing":
 			if FileAccess.file_exists(store.path_for(key,".bak")) or FileAccess.file_exists(store.path_for(key,".tmp")): return false

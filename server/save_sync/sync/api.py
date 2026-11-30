@@ -330,7 +330,7 @@ def space_puzzles(space: m.Space, request: Request):
         return store.page(db, store.scoped_device(db, auth.session(db, request), space), request)
 
 
-@scoped.get("/puzzles/{puzzle}", response_model=m.SpaceRecord)
+@scoped.get("/puzzles/{puzzle}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_current(space: m.Space, request: Request, puzzle: m.PuzzleId):
     with connect() as db:
         return store.version(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle))
@@ -344,7 +344,7 @@ def space_history(space: m.Space, request: Request, puzzle: m.PuzzleId):
         return store.page(db, store.scoped_device(db, auth.session(db, request), space), request, puzzle, "history")
 
 
-@scoped.get("/puzzles/{puzzle}/history/{revision}", response_model=m.SpaceRecord)
+@scoped.get("/puzzles/{puzzle}/history/{revision}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_previous(space: m.Space, request: Request, puzzle: m.PuzzleId, revision: Annotated[int, Path(ge=1, le=m.MAX_INT)]):
     with connect() as db:
         return store.version(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle), revision)
@@ -360,7 +360,7 @@ def space_conflicts(space: m.Space, request: Request, puzzle: m.PuzzleId):
         return store.page(db, store.scoped_device(db, auth.session(db, request), space), request, puzzle, "conflicts")
 
 
-@scoped.get("/puzzles/{puzzle}/conflicts/{candidate_id}", response_model=m.SpaceCandidate)
+@scoped.get("/puzzles/{puzzle}/conflicts/{candidate_id}", response_model=m.SpaceCandidate, response_model_exclude_unset=True)
 def space_conflict(space: m.Space, request: Request, puzzle: m.PuzzleId, candidate_id: m.Uuid):
     with connect() as db:
         return store.candidate(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle), candidate_id)

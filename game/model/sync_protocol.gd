@@ -14,7 +14,15 @@ static func performance(value: Variant) -> bool:
 	return value is Dictionary and value.size() == 2 and count(value.get("best_stars")) and value.best_stars <= 3 and value.get("ever_solved") is bool and value.ever_solved == (value.best_stars > 0)
 
 static func attempt(value: Variant) -> bool:
-	return value is Dictionary and value.size() == 2 and uuid(value.get("id")) and count(value.get("help_count"))
+	if not value is Dictionary or not uuid(value.get("id")) or not count(value.get("help_count")): return false
+	if value.size() == 2: return true
+	return value.size() == 3 and count(value.get("completion_help_count")) and value.completion_help_count <= value.help_count
+
+static func completion_help(snapshot: Dictionary) -> int:
+	return int(snapshot.attempt.get("completion_help_count", snapshot.attempt.help_count if snapshot.get("completed") == true else -1))
+
+static func stars_for(help_count: int) -> int:
+	return maxi(1, 3 - help_count) if help_count >= 0 else 0
 
 static func matches(value: Variant, pattern: String) -> bool:
 	if not value is String:
@@ -46,6 +54,8 @@ static func progress(snapshot: Dictionary, space: String = "") -> Dictionary:
 		result.format = "picross-progress/v2"
 		result.progress_space = space
 		result.attempt = {"id":snapshot.attempt.id, "help_count":int(snapshot.attempt.help_count)}
+		if snapshot.attempt.has("completion_help_count"):
+			result.attempt.completion_help_count = int(snapshot.attempt.completion_help_count)
 		result.performance = {"ever_solved":snapshot.performance.ever_solved, "best_stars":int(snapshot.performance.best_stars)}
 	return result
 
@@ -57,7 +67,7 @@ static func valid_progress(value: Variant, id: String, space: String = "") -> bo
 	else:
 		if value.size() != 11 or value.get("format") != "picross-progress/v2" or value.get("progress_space") != space: return false
 		if not attempt(value.get("attempt")) or not performance(value.get("performance")): return false
-		if value.get("completed") == true and value.performance.best_stars < maxi(1,3-int(value.attempt.help_count)): return false
+		if value.performance.best_stars < stars_for(completion_help(value)): return false
 	if value.definition_id != id or not count(value.definition_revision,1):
 		return false
 	if not count(value.width,1) or value.width > 50 or not count(value.height,1) or value.height > 50:
@@ -116,7 +126,8 @@ static func valid_checkpoint(value: Dictionary, account: String, device: String,
 
 static func valid_reply(request: Dictionary, status: int, reply: Dictionary, space: String = "") -> bool:
 	var body: Dictionary = JSON.parse_string(request.body)
-	if reply.size() != (7 if space.is_empty() else 8) or not reply.has_all(["format","request_seq","outcome","server_revision","candidate_id","code","sequence_consumed"]):
+	var has_achievement := not space.is_empty() and reply.has("achievement")
+	if reply.size() != (7 if space.is_empty() else 8) + int(has_achievement) or not reply.has_all(["format","request_seq","outcome","server_revision","candidate_id","code","sequence_consumed"]):
 		return false
 	if reply.get("progress_space","") != space or reply.format != (FORMAT if space.is_empty() else "picross-sync/v2") or not count(reply.request_seq, 1) or reply.request_seq != body.request_seq or not count(reply.server_revision) or not reply.sequence_consumed is bool:
 		return false
@@ -124,6 +135,14 @@ static func valid_reply(request: Dictionary, status: int, reply: Dictionary, spa
 		return false
 	if reply.sequence_consumed == (reply.code in SEQUENCE_ERRORS):
 		return false
+	if has_achievement:
+		var score: Variant = reply.achievement
+		if body.operation != "snapshot" or reply.code not in ["ok","conflict_saved"] or not score is Dictionary or score.size() != 3: return false
+		if not performance(score.get("performance")) or not count(score.get("help_count"),int(body.save.attempt.help_count)): return false
+		var completion := completion_help(body.save)
+		if completion < 0:
+			if not score.has("completion_help_count") or score.completion_help_count != null: return false
+		elif not count(score.get("completion_help_count"),completion) or score.completion_help_count > score.help_count or score.performance.best_stars < stars_for(int(score.completion_help_count)): return false
 	match reply.code:
 		"ok":
 			var candidate: Variant = body.get("candidate_id")

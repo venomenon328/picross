@@ -537,6 +537,7 @@ def scoped_sync(a, b):
     path = prefix + "/puzzles/private"
     attempt = str(uuid4())
     base = dict(save("private"), format="picross-progress/v2", progress_space="test-ledger",
+                cells=[91, 0], completed=True,
                 attempt={"id": attempt, "help_count": 1}, performance={"ever_solved": True, "best_stars": 2})
     def send(seq, revision, operation, status=200, **fields):
         body = dict(mutation(seq, revision, operation, **fields), format="picross-sync/v2", progress_space="test-ledger")
@@ -550,7 +551,8 @@ def scoped_sync(a, b):
     other = "/v2/spaces/other"
     b.http("GET", other + "/puzzles/private", status=404)
     a.http("GET", other + "/puzzles")
-    alt = dict(base, progress_space="other", attempt={"id": str(uuid4()), "help_count": 0},
+    alt = dict(base, progress_space="other", cells=[91, -1], completed=False,
+               attempt={"id": str(uuid4()), "help_count": 0},
                performance={"ever_solved": False, "best_stars": 0})
     alt_body = dict(mutation(1, 0, "snapshot", save=alt), format="picross-sync/v2", progress_space="other")
     a.http("POST", other + "/puzzles/private/mutations", alt_body)
@@ -561,7 +563,8 @@ def scoped_sync(a, b):
     send(2, 1, "snapshot", save=extra)
     send(3, 2, "restore", history_revision=1)
     assert a.http("GET", path).body["save"] == extra
-    stale = dict(base, attempt={"id": str(uuid4()), "help_count": 0}, performance={"ever_solved": False, "best_stars": 0})
+    stale = dict(base, cells=[91, -1], completed=False, attempt={"id": str(uuid4()), "help_count": 0},
+                 performance={"ever_solved": False, "best_stars": 0})
     conflict = send(4, 0, "snapshot", status=409, save=stale).body
     assert conflict["code"] == "conflict_saved"
     assert a.http("GET", path + "/conflicts/" + conflict["candidate_id"]).body["save"]["performance"] == base["performance"]
@@ -604,6 +607,9 @@ def stale_completion(a, b):
     response = send(b, 1, 1, "snapshot", 409, save=stale)
     assert response.raw == send(b, 1, 1, "snapshot", 409, save=stale).raw
     assert response.body["code"] == "conflict_saved"
+    assert response.body["achievement"] == {
+        "help_count": 1, "completion_help_count": 1, "performance": {"ever_solved": True, "best_stars": 2}
+    }
     candidate_id = response.body["candidate_id"]
     candidate_path = path + "/conflicts/" + candidate_id
     current = a.http("GET", path).body
@@ -616,11 +622,15 @@ def stale_completion(a, b):
 
     # A genuinely better completion in a different attempt survives both
     # another stale submission and selection of an old assisted raster.
-    earned = progress(0, 3, completed=True, attempt=str(uuid4()))
-    send(a, 5, 4, "snapshot", save=earned)
-    conflict = send(b, 2, 1, "snapshot", 409, save=stale).body
+    # A new attempt cannot turn an inherited high into a completion.
+    inherited = progress(0, 3, attempt=str(uuid4()))
+    send(b, 2, 4, "snapshot", save=inherited)
+    assert a.http("GET", path).body["save"]["performance"]["best_stars"] == 2
+    earned = progress(0, 3, completed=True, attempt=inherited["attempt"]["id"])
+    send(a, 5, 5, "snapshot", save=earned)
+    conflict = send(b, 3, 1, "snapshot", 409, save=stale).body
     assert a.http("GET", path).body["save"] == earned
-    send(a, 6, 5, "restore", history_revision=3)
+    send(a, 6, 6, "restore", history_revision=3)
     assert a.http("GET", path).body["save"] == progress(1, 3, completed=True)
     return [path, path + "/history/1", path + "/conflicts/" + conflict["candidate_id"]]
 
@@ -695,6 +705,46 @@ def campaign_roundtrip(p, work, cache):
     assert writer.http("GET", space + "T-02").body["save"] == independent
     assert writer.http("GET", path).body == current
     assert writer.http("GET", path + "/conflicts").body == conflicts
+    campaign_conflict_regressions(p, work, host, tool, editor, project, writer, independent)
+
+
+def campaign_conflict_regressions(p, work, host, tool, editor, project, writer, independent):
+    def run(client, profile, space, mode, marker):
+        env = tool.isolated_environment(work / profile, host)
+        credentials = dict(client.get("account"), token=client.token, generation=client.generation)
+        env.update(KAMP_TEST_SESSION=json.dumps(credentials), KAMP_TEST_HOST=f"http://127.0.0.1:{p.port}",
+                   KAMP_TEST_SPACE=space)
+        result = tool.run_command("isolated " + mode, [str(editor), "--headless", "--path", str(project),
+                                  "--script", "res://tests/campaign_roundtrip.gd", "--", "--" + mode], env, 90)
+        tool.require_success(result, marker)
+
+    offline = Client(p, writer.name)
+    offline.password = writer.password
+    offline.login()
+    space = "offline-score"
+    for client, profile, mode in ((writer, "stale-a", "stale-seed"), (offline, "stale-b", "stale-local"),
+                                  (writer, "stale-a", "stale-help"), (offline, "stale-b", "stale-send"),
+                                  (offline, "stale-b", "stale-resume")):
+        run(client, profile, space, mode, "KAMP_A_R01_B01_OK")
+    first = offline.http("GET", f"/v2/spaces/{space}/puzzles/T-01").body["save"]
+    second = offline.http("GET", f"/v2/spaces/{space}/puzzles/T-02").body["save"]
+    assert first["performance"]["best_stars"] == 2 and not first["completed"] and first["attempt"]["help_count"] == 0
+    assert second["performance"]["best_stars"] == 3
+
+    space = "old-raster"
+    prefix = f"/v2/spaces/{space}/puzzles"
+    assert writer.http("GET", prefix).body["items"] == []
+    bad = dict(first, progress_space=space, definition_revision=first["definition_revision"] + 1)
+    good = dict(independent, progress_space=space)
+    for seq, snapshot in enumerate((bad, good), 1):
+        body = dict(mutation(seq, 0, "snapshot", save=snapshot), format="picross-sync/v2", progress_space=space)
+        writer.http("POST", f"{prefix}/{snapshot['definition_id']}/mutations", body)
+    assert all(row["conflict_count"] == 0 for row in writer.http("GET", prefix).body["items"])
+    protected = writer.http("GET", prefix + "/T-01").body
+    run(offline, "revision-reader", space, "revision-reader", "KAMP_A_R01_B04_OK")
+    assert writer.http("GET", prefix + "/T-01").body == protected
+    good["attempt"]["help_count"] = 2
+    assert writer.http("GET", prefix + "/T-02").body["save"] == good
 
 
 def archive(a, b, restored, work):

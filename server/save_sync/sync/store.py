@@ -52,23 +52,35 @@ def candidate(db, key, cid):
 
 
 def remember(db, key, save):
+    attempt_key = (*key, save.attempt.id)
+    prior = db.execute(
+        """SELECT help_count FROM attempt_highs WHERE account_id=%s AND progress_space=%s
+           AND puzzle_id=%s AND attempt_id=%s""", attempt_key,
+    ).fetchone()
+    previously_known = prior["help_count"] if prior else 0
     known = db.execute(
         """INSERT INTO attempt_highs(account_id,progress_space,puzzle_id,attempt_id,help_count)
            VALUES (%s,%s,%s,%s,%s) ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id)
            DO UPDATE SET help_count=greatest(attempt_highs.help_count,excluded.help_count)
            RETURNING help_count""",
-        (*key, save.attempt.id, save.attempt.help_count),
+        (*attempt_key, save.attempt.help_count),
     ).fetchone()
-    stars = save.performance.best_stars
-    if known["help_count"] > save.attempt.help_count:
-        # A stale snapshot can establish only the score supported by this
-        # completion and the already known assistance. Prior bests stay earned.
-        stars = min(stars, max(1, 3 - known["help_count"])) if save.completed else 0
-    db.execute(
+    # An inherited best is display metadata. Only this attempt's reported
+    # completion can establish more stars, subject to already known assistance.
+    completion = save.completion_help()
+    if completion is not None:
+        completion = max(completion, previously_known)
+    stars = max(1, 3 - completion) if completion is not None else 0
+    best = db.execute(
         """UPDATE puzzles SET best_stars=greatest(best_stars,%s)
-           WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s""",
+           WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s RETURNING best_stars""",
         (stars, *key),
-    )
+    ).fetchone()["best_stars"]
+    return {
+        "performance": {"best_stars": best, "ever_solved": best > 0},
+        "help_count": known["help_count"],
+        "completion_help_count": completion,
+    }
 
 
 def apply_highs(db, key, save):
@@ -82,6 +94,8 @@ def apply_highs(db, key, save):
                AND puzzle_id=%s AND attempt_id=%s""", (*key, save["attempt"]["id"]),
         ).fetchone()
         save["attempt"]["help_count"] = high["help_count"]
+        if "completion_help_count" in save["attempt"]:
+            save["attempt"]["completion_help_count"] = high["help_count"]
         save["performance"] = performance
     return performance
 
@@ -188,13 +202,14 @@ def apply(db, device, key, current, body):
     revision = current["server_revision"] if current else 0
     op = body.operation
     cid = None
+    achievement = None
     if op in ("snapshot", "reset"):
-        save = body.save.model_dump_json(by_alias=True) if op == "snapshot" else None
+        save = body.save.model_dump_json(by_alias=True, exclude_unset=True) if op == "snapshot" else None
         definition = body.save.definition_revision if save else body.definition_revision
         if not current:
             db.execute("INSERT INTO puzzles(account_id,progress_space,puzzle_id) VALUES (%s,%s,%s)", key)
         if key[1] and save:
-            remember(db, key, body.save)
+            achievement = remember(db, key, body.save)
         if revision != body.base_server_revision or (
             revision and current["definition_revision"] != definition
         ):
@@ -215,7 +230,7 @@ def apply(db, device, key, current, body):
                 ),
             ).fetchone()
             check_quota(db, key[0])
-            return "conflict_saved", revision, str(row["candidate_id"])
+            return "conflict_saved", revision, str(row["candidate_id"]), achievement
     else:
         if body.base_server_revision != revision:
             raise Rejected("revision_conflict")
@@ -242,7 +257,7 @@ def apply(db, device, key, current, body):
                                (SELECT 1 FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)""",
                         (*key, *key),
                     )
-                return "ok", revision, cid
+                return "ok", revision, cid, None
         save, definition = source["save"], source["definition_revision"]
     if save and key[1]:
         data = json.loads(save)
@@ -257,7 +272,7 @@ def apply(db, device, key, current, body):
     db.execute("UPDATE puzzles SET server_revision=%s WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", (revision, *key))
     db.execute("DELETE" + VERSION + " AND server_revision<%s", (*key, revision - 10))
     check_quota(db, key[0])
-    return "ok", revision, cid
+    return "ok", revision, cid, achievement
 
 
 def checkpoint(device):
@@ -350,10 +365,11 @@ def mutate(db, device, puzzle, body, request):
     revision = current["server_revision"] if current else 0
     consumed = seq == last + 1
     cid = None
+    achievement = None
     if consumed:
         try:
             with db.transaction():  # savepoint: a rejected quota check retains only its receipt
-                code, revision, cid = apply(db, device, key, current, body)
+                code, revision, cid, achievement = apply(db, device, key, current, body)
         except Rejected as error:
             code = error.args[0]
     elif seq == last:
@@ -369,6 +385,7 @@ def mutate(db, device, puzzle, body, request):
         {
             "format": body.format,
             **({"progress_space": key[1]} if key[1] else {}),
+            **({"achievement": achievement} if achievement is not None else {}),
             "request_seq": seq,
             "outcome": outcome,
             "server_revision": revision,

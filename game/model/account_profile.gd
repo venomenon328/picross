@@ -170,6 +170,9 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 				fields.append("primary_sha256")
 				if not Protocol.matches(entry.get("primary_sha256"),"\\A[0-9a-f]{64}\\z"): return false
 			if entry.has("received_revision"): fields.append("received_revision")
+			if entry.has("received_stars"):
+				if not entry.has("received_revision") or not Protocol.count(entry.received_stars) or entry.received_stars > 3: return false
+				fields.append("received_stars")
 		elif entry.status not in ["pending","recovery_choice"]:
 			fields.append("response")
 			var response: Variant = entry.get("response")
@@ -257,7 +260,7 @@ func _preserve_old(key: String, definition: Dictionary) -> bool:
 			var encoded := Marshalls.raw_to_base64(bytes)
 			if bytes.is_empty() or encoded.is_empty() or digest != bytes.get_string_from_utf8().sha256_text(): return false
 			next.archive[digest] = {"id":definition.id,"suffix":suffix,"bytes":encoded}
-			if not _space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,previous.data)
+			if not _space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,previous.data,_guest)
 	return next == _state or _publish(next)
 
 func recent_record() -> Dictionary:
@@ -302,7 +305,11 @@ func save(session: Session, view: Dictionary) -> int:
 	var version := _change_slot(key, {"id":session.definition.id,"operation":"snapshot","value":candidate},
 		func() -> String: return _store._write_slot(session,view,verified), verified)
 	_journal.release()
-	if version > 0 and not _space.is_empty(): session.slot_generation = version
+	if version > 0 and not _space.is_empty():
+		session.slot_generation = version
+		session.help_count = int(candidate.attempt.help_count)
+		session.completion_help_count = Protocol.completion_help(candidate)
+		session.best_stars = int(candidate.performance.best_stars)
 	return _confirm(version)
 
 func reset(id: String) -> int:
@@ -338,6 +345,7 @@ func confirm_equal(session: Session, record: Dictionary) -> bool:
 			next.entries.erase(key)
 	if ok:
 		next.revisions[id] = {"server":record.server_revision,"confirmed_local":next.slots[id].local}
+		if not _space.is_empty(): Store.remember(next.highs,record.save,_guest,int(record.performance.best_stars))
 		ok = _publish(next)
 	_journal.release()
 	if ok: _confirm_stage("comparison",int(next.slots[id].local))
@@ -357,6 +365,7 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 		copy_session.best_stars = int(record.performance.best_stars)
 		if reset:
 			candidate = _store.slot_snapshot(copy_session,copy_session.view_state)
+			_store.with_highs(candidate,int(record.performance.best_stars))
 			reset = false
 	if reset:
 		if record.get("save") != null or record.get("validation") != null: return false
@@ -364,8 +373,6 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 		if record.get("kind") != "snapshot" or record.get("validation") != "progress_structure_checked": return false
 		candidate = _store.received(record.get("save"),session)
 		if candidate.is_empty(): return false
-		Store.apply(candidate,copy_session)
-		candidate = _store.slot_snapshot(copy_session,copy_session.view_state)
 	if not flush_confirmed() or not _begin(): return false
 	var key := _store.key_for_definition(id)
 	var ok := false
@@ -381,10 +388,12 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 		if same:
 			var next := _state.duplicate(true)
 			next.revisions[id] = {"server":record.server_revision,"confirmed_local":next.slots.get(id,{}).get("local",0)}
+			if not _space.is_empty(): Store.remember(next.highs,candidate,_guest,int(record.performance.best_stars))
 			ok = next == _state or _publish(next)
 		else:
 			var intent := {"id":id,"operation":"reset" if reset else "snapshot","value":session.definition.revision if reset else candidate,"received_revision":record.server_revision}
-			version = _change_slot(key,intent,func() -> String: return _store._reset_slot(key) if reset else _store._write_slot(copy_session,copy_session.view_state))
+			if not _space.is_empty(): intent.received_stars = record.performance.best_stars
+			version = _change_slot(key,intent,func() -> String: return _store._reset_slot(key) if reset else _store._write_snapshot(candidate,session.definition))
 			ok = version > 0
 	_journal.release()
 	if version > 0:
@@ -485,8 +494,8 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 		entry = entry.duplicate(true)
 		entry.erase("primary_sha256")
 		if not _space.is_empty():
-			Store.remember(next.highs,entry.value)
-			_store.with_highs(entry.value)
+			Store.remember(next.highs,entry.value,_guest,int(entry.get("received_stars",-1)))
+			if not entry.has("received_revision"): _store.with_highs(entry.value)
 		entry.value = Protocol.progress(entry.value,_space)
 		var digest := JSON.stringify(entry.value,"",true,true).sha256_text()
 		var unchanged: bool = next.slots.get(entry.id,{}).get("digest") == digest
@@ -664,6 +673,7 @@ func receive(original: Dictionary, generation: String, http_status: int, reply: 
 		var entry: Dictionary = next.entries[key]
 		next.receipt = {"request":original.duplicate(true),"status":http_status,"reply":reply.duplicate(true)}
 		if reply.sequence_consumed:
+			if reply.has("achievement"): Store.reconcile(next.highs,entry.value,reply.achievement)
 			next.sequence = original.seq
 			if reply.code == "ok" and not entry.get("imported",false):
 				next.revisions[entry.id] = {"server":reply.server_revision,"confirmed_local":entry.local if reply.code == "ok" and entry.operation in ["snapshot","reset"] else next.revisions.get(entry.id,{}).get("confirmed_local",0)}
@@ -728,7 +738,7 @@ func new_session(definition: Dictionary) -> Session:
 	var session := Session.new(definition)
 	if slot.status == "fresh":
 		session.start_attempt(_space)
-		session.best_stars = int(_state.highs.get(definition.id,{}).get("best_stars",0))
+		session.best_stars = Store.best(_state.highs.get(definition.id,{}),_guest)
 	elif slot.status in ["loaded","recovered","backup_invalid"]:
 		Store.apply(slot.data,session)
 	else: return null

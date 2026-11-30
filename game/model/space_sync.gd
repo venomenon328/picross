@@ -10,6 +10,7 @@ var _profile: WeakRef
 var _session_token := ""
 var _inventoried := false
 var _inventory_conflicts := {}
+var _refused_records := {}
 var _retry_after := 0
 
 ## Bind one scheduler to the currently opened profile and authenticated session.
@@ -27,6 +28,7 @@ func collect(profile: Profile, transport: Transport, credentials: Dictionary) ->
 		_session_token = credentials.get("token","")
 		_inventoried = false
 		_inventory_conflicts.clear()
+		_refused_records.clear()
 		schedule.auth_paused = false
 		schedule.success()
 	if schedule.auth_paused or schedule.now() < schedule.retry_at: return "pending"
@@ -48,6 +50,7 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 		var result := await _inventory(profile,transport,credentials,inventory)
 		if result != "ok": return result
 		_inventory_conflicts.clear()
+		_refused_records.clear()
 		for id: String in inventory:
 			if inventory[id].conflict_count > 0: _inventory_conflicts[id] = true
 	var order: Dictionary = profile.status().get("abandon",{})
@@ -66,7 +69,7 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 	for entry: Dictionary in pending:
 		if entry.status != "pending": conflicts[entry.id] = true
 	for entry: Dictionary in pending:
-		if entry.status != "pending" or (entry.operation == "snapshot" and conflicts.has(entry.id)): continue
+		if entry.status != "pending" or (entry.operation == "snapshot" and (conflicts.has(entry.id) or _refused_records.has(entry.id))): continue
 		var live: Dictionary = profile.status().entries.get(str(int(entry.local)),{})
 		if live.is_empty(): continue
 		request = profile.prepare(int(live.local),int(live.base_server_revision))
@@ -74,19 +77,32 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 		var result := await _upload(profile,transport,credentials,request)
 		if result == "pending": return result
 		if result == "conflict": conflicts[entry.id] = true
+	var records := _refused_records.duplicate()
 	for id: String in inventory:
+		var revision: int = int(inventory[id].server_revision)
+		if revision > 0 and revision >= profile.status().revisions.get(id,{}).get("server",0):
+			records[id] = {}
+	for id: String in records:
 		if conflicts.has(id): continue
-		var row: Dictionary = inventory[id]
-		if row.server_revision < profile.status().revisions.get(id,{}).get("server",0): continue
 		var key := profile._store.key_for_definition(id)
-		if key.is_empty() or row.server_revision == 0: continue
-		var record := await _send(transport,server,profile.api_path("/puzzles/"+id),HTTPClient.METHOD_GET,"",credentials)
-		if record.status != 200 or record.generation != gen: return "pending"
+		if key.is_empty(): continue
+		var record: Dictionary = records[id]
+		var revision: int = int(profile.status().revisions.get(id,{}).get("server",0))
+		if not _refused_records.has(id) or revision > record.get("server_revision",revision):
+			var answer := await _send(transport,server,profile.api_path("/puzzles/"+id),HTTPClient.METHOD_GET,"",credentials)
+			if answer.status != 200 or answer.generation != gen: return "pending"
+			record = answer.body
 		if not profile.flush_confirmed(): return "pending"
-		var session := profile.new_session(Profile.Definition.load_fixture(key))
-		if session == null or not profile.accept_record(session,record.body): conflicts[id] = true
+		if _accept(profile,key,record): _refused_records.erase(id)
+		else: _refused_records[id] = record
 	if not profile.flush_confirmed(): return "pending"
-	return "ok" if conflicts.is_empty() else "conflict"
+	return "ok" if conflicts.is_empty() and _refused_records.is_empty() else "conflict"
+
+func _accept(profile: Profile, key: String, record: Dictionary) -> bool:
+	var definition := Profile.Definition.load_fixture(key)
+	if definition.is_empty() or record.get("definition_revision") != definition.revision: return false
+	var session := profile.new_session(definition)
+	return session != null and profile.accept_record(session,record)
 
 
 func _upload(profile: Profile, transport: Transport, credentials: Dictionary, request: Dictionary) -> String:

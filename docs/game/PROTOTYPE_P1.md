@@ -24,14 +24,23 @@ Beide besitzen genau die zwölf Felder des obigen Kontosaves und zusätzlich
 `progress_space`, `attempt` und `performance`. Die Empfangsbasis eines neuen
 Versuchs enthält das leere Raster. History und Ansicht bleiben lokal.
 
-`attempt` enthält genau eine UUIDv4 `id` und die ganzzahlige `help_count`
-von 0 bis 9007199254740991. `performance` enthält genau `ever_solved` und
-`best_stars` (0 bis 3). Gelöst entspricht einer positiven Bestwertung.
-Eine gegen die Definition geprüfte Lösung verdient bei null, einer oder mehr
-Hilfen drei, zwei bzw. einen Stern. Der beste Wert bleibt auch bei Undo, einem
-neuen Versuch oder einer neuen Rasterrevision gespeichert. Der neue Versuch
-bekommt eine neue UUID, einen leeren History-/Redo-Verlauf und null Hilfen.
-Ein bereits verdientes Bild lässt sich weiter öffnen.
+`attempt` enthält die UUIDv4 `id` und die ganzzahlige `help_count`
+von 0 bis 9007199254740991. Wenn ein Abschluss erfasst wurde, belegt das
+zusätzliche `completion_help_count` den Hilfenzähler bei diesem Abschluss.
+Der Wert bleibt bei Undo erhalten und darf `help_count` nicht überschreiten.
+Ältere Fassungen mit beiden Pflichtfeldern liefern Abschlussbelege aus
+`completed=true` und `help_count`. `performance` enthält genau
+`ever_solved` und `best_stars` (0 bis 3). Gelöst entspricht einer positiven
+Bestwertung. Eine gegen die Definition geprüfte Lösung verdient bei null,
+einer oder mehr Hilfen drei, zwei bzw. einen Stern.
+
+Ein neuer Versuch bekommt eine neue UUID, einen leeren History-/Redo-Verlauf
+und null Hilfen. Verdiente Bestleistungen und bereits verdiente Bilder bleiben
+erhalten. Im Kontoprofil bleibt die lokale Wertung eines noch nicht abgeglichenen
+Abschlusses dem Versuch zugeordnet. Eine Serverquittung kann dessen Wertung
+aufgrund bereits bekannter Hilfen korrigieren. Wiederaufnahme, Backup und
+neue Versuche verwenden den abgeglichenen Wert und erhalten gültige
+Bestleistungen aus anderen Versuchen.
 
 `consume_help` sichert eine Hilfe und die optionalen Zelländerungen in derselben
 Slottransaktion. Erst `locally_confirmed(ticket)` gibt den Inhalt zur Anzeige frei.

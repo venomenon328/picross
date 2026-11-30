@@ -168,6 +168,7 @@ static func apply(data: Dictionary, session: Session) -> void:
 		session.progress_space = data.progress_space
 		session.attempt_id = data.attempt.id
 		session.help_count = int(data.attempt.help_count)
+		session.completion_help_count = int(data.attempt.get("completion_help_count", session.help_count if data.completed else -1))
 		session.best_stars = int(data.performance.best_stars)
 	session.account_baseline = data.get("baseline", {}).duplicate(true)
 	session.player.cells.clear()
@@ -251,20 +252,23 @@ func write_slot(session: Session, view: Dictionary) -> String:
 	return error
 
 func _write_slot(session: Session, view: Dictionary, verified: Dictionary = {}) -> String:
-	var id: String = key_for_definition(str(session.definition.id))
+	var candidate := slot_snapshot(session, view)
+	if session.progress_space != candidate.get("progress_space",""): return "Fortschrittsraum passt nicht zum Slot."
+	return _write_snapshot(candidate, session.definition, verified)
+
+func _write_snapshot(candidate: Dictionary, definition: Dictionary, verified: Dictionary = {}) -> String:
+	var id: String = key_for_definition(str(definition.id))
 	if not id in registered_ids():
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
-	var candidate: Dictionary = slot_snapshot(session, view)
-	if session.progress_space != candidate.get("progress_space",""): return "Fortschrittsraum passt nicht zum Slot."
-	var error: String = validate_slot(candidate, session.definition)
+	var error: String = validate_slot(candidate, definition)
 	if not error.is_empty():
 		return error
 	var primary_path: String = path_for(id)
 	var backup_path: String = path_for(id, ".bak")
 	var temp_path: String = path_for(id, ".tmp")
-	var previous: Dictionary = _parse(primary_path, session.definition)
-	var backup: Dictionary = _parse(backup_path, session.definition)
+	var previous: Dictionary = _parse(primary_path, definition)
+	var backup: Dictionary = _parse(backup_path, definition)
 	if previous.status in ["missing","older"] and backup.status == "valid":
 		return "Gültiges Backup muss vor weiterem Speichern bewusst übernommen werden."
 	if previous.status == "invalid" or backup.status == "invalid":
@@ -274,7 +278,7 @@ func _write_slot(session: Session, view: Dictionary, verified: Dictionary = {}) 
 	if DirAccess.make_dir_recursive_absolute(_absolute(root)) != OK:
 		return "Speicherverzeichnis nicht erstellbar."
 	if OS.get_name() == "Windows":
-		return _write_windows_slot(candidate, session.definition, temp_path, primary_path, backup_path,
+		return _write_windows_slot(candidate, definition, temp_path, primary_path, backup_path,
 			previous.status == "valid", verified)
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -285,7 +289,7 @@ func _write_slot(session: Session, view: Dictionary, verified: Dictionary = {}) 
 	file.close()
 	if write_error != OK:
 		return "Temporäre Datei nicht vollständig geschrieben."
-	if _parse(temp_path, session.definition).status != "valid":
+	if _parse(temp_path, definition).status != "valid":
 		return "Temporäre Datei besteht Validierung nicht."
 	return _rotate_slot(temp_path, primary_path, backup_path, previous.status == "valid")
 
