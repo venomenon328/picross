@@ -61,9 +61,8 @@ with (originals / 'windows.log').open('wb') as log:
     for path, dest in [(build/'inputs.json','inputs.json'),(build/'input-audit.json','input-audit.json'),
                        (build/'delivery.json','delivery.json'),(inspection/'result.json','inspection.json')]:
         shutil.copyfile(path, originals/dest)
-    for path in review.glob('*.json'):
-        shutil.copyfile(path, originals/('diagnostic-' + path.name))
-    assert list(originals.glob('diagnostic-*.json'))
+    report = review / ('frozen-methods.json' if kind == 'pw' else 'result.json')
+    shutil.copyfile(report, originals/('diagnostic-' + report.name))
     line('All selected diagnostic boundaries passed.')
 for p in sorted(originals.iterdir()):
     print(p.name, p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest())
