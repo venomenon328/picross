@@ -11,7 +11,7 @@ import sys
 root = Path(os.environ['RECOVERY_SOURCE']).resolve()
 out = Path(os.environ['RECOVERY_OUTPUT']).resolve()
 kind = sys.argv[1]
-module, version = {'pw': ('production_workspace', '0.1.0'), 'pe': ('puzzle_editor', '0.2.1')}[kind]
+module, version = {'pw': ('production_workspace', '0.1.1'), 'pe': ('puzzle_editor', '0.2.1')}[kind]
 sys.path.insert(0, str(root))
 from tools.app_products import PW, PE
 from tools.production_workspace import payload, release_channel
@@ -42,6 +42,16 @@ with (originals / 'windows.log').open('wb') as log:
         '--version', version, '--compare-build')
     # A local, non-publishing candidate. The same sealer verifies all manifest and MSI bytes.
     inputs = payload.fingerprint(root, app=app)
+    base = '88394e5bb37a6ebfa8befa4bde3b71a6aa5c3daa'
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=root)
+    if subprocess.run(['git', 'cat-file', '-e', base+'^{commit}'],cwd=root,stderr=subprocess.DEVNULL).returncode:
+        git('fetch','--no-tags','--depth=1','origin',base)
+    touched = set(git('diff','--name-only',base,commit).decode().splitlines())
+    frozen = set(json.loads((build/'input-audit.json').read_bytes())['repository_inputs'])
+    dependency = dict(base=base, head=commit, fingerprint=inputs['sha256'], changed_inputs=[
+        {**r,'observed_in_analysis':r['file'] in frozen} for r in inputs['files'] if r['file'] in touched])
+    (originals/'changed-inputs.json').write_text(json.dumps(dependency,indent=2),encoding='utf-8')
     release_channel.seal(build, inspection/'result.json', dict(source_commit=commit, version=version,
                          payload_fingerprint=inputs['sha256']), app=app)
     if kind == 'pw':
