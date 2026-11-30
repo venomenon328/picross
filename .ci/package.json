@@ -1,27 +1,38 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/921",
-  "package": "PW-RESUME",
+  "issue": "https://github.com/venomenon328/picross/issues/923",
+  "package": "PW-CONCURRENT-A",
   "modules": [
-    "tools"
+    "tools",
+    "production.adapter"
   ],
-  "purpose": "Gesicherte lokale PW-Jobworktrees auf den exakt beauftragten veröffentlichten Nachfolger nachziehen. Git, Draft, Index, Sparse-Profil, Originale, Publisher-Recovery und Inbox-Auftragsgrenzen prüfen.",
-  "omitted": "Solver, Bilder, Adapter, Katalog, native Gruppen, Preflight, Delivery, Sync und Chromium bleiben ungewählt. Werkzeugcode löst den regulären Windows-x64-Playerbau aus. Der einmalige isolierte Windows- und Frozen-Payload-Nachweis erfolgt getrennt gemäß PW-RESUME-T02.",
+  "purpose": "Konkurrierende PW-Aufträge in getrennten und gemeinsamen Arbeitswurzeln über begrenzte Wartephasen, Erwerbsrennen, Publisher-Recovery und gebundene Ergebniszustellung prüfen.",
+  "omitted": "Solver, Bilder, Spielkatalog, native Gruppen, Preflight, Delivery, Sync und Chromium bleiben ungewählt. Der Werkzeugdiff verlangt den regulären Windows-x64-Spieler. Einmalige Mehrprozess- und Frozen-Windows-Nachweise gemäß #923 erfolgen getrennt.",
   "test_changes": [
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Synthetische Worktrees mit echter Git-Historie sichern Nachzug, Konfliktprüfung und Recovery. PW-RESUME-B02 prüft Erst- und Folgepublikation nach Ref-Push, begrenzten Assetabbau, eine Löschblockade und den Wiederanlauf ohne Upload."
+      "reason": "Katalog-CAS, verbleibende Erwerbsfrist bei langsamen Git-Antworten, App-Interoperabilität und lokale Wiederaufnahme."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Gebundene Zustellung, sichere Draftübernahme nach Timeout im frischen Worker und Sperre bei offenen eigenen Assetresten."
     },
     {
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
-      "reason": "Stale Inbox-Aufträge und frische Bindung an den bestätigten Nachfolger im eigenen Writer prüfen."
+      "reason": "Gebundener Empfang und Auftragsprüfung über die Wartegrenze."
     },
     {
       "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
-      "reason": "Die bestehende Frozen-Prüfung bindet den neuen Wiederaufnahmehelfer an PW und bestätigt seinen Ausschluss aus PE."
+      "reason": "Der installierte Helfer gehört zum gebundenen Payloadinventar."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Reale Prozesssperre mit Timeout, Abbruch und erfolgreichem Einstieg in den aktuellen Builder."
     }
   ],
   "core_change": null,

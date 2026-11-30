@@ -91,6 +91,35 @@ class InboxTests(unittest.TestCase):
         self.assertTrue(current.Checked(stored, lambda name, limit: contract.io.read(root, name, limit))
                         .qualified(original['id']))
 
+    def test_wait_preserves_staged_order_and_rechecks_authority(self):
+        from tools.puzzle_production import writer_wait
+        self.deliver()
+        (self.folder / self.filename).write_bytes(self.png)
+        def waiting(order, request, stage, save):
+            with writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
+                busy()
+        self.inbox.writer.publish = waiting
+        with patch.object(writer_wait, 'LIMIT', 0):
+            self.inbox.advance(self.order)
+        self.assertIn('belegt/Timeout', self.order['status'])
+        self.assertEqual((self.inbox.stage(self.order) / self.filename).read_bytes(), self.png)
+        self.assertEqual(self.order['source'], self.value['source'])
+        self.assertTrue(self.order['paused'])
+
+        def revoked(order, request, stage, save):
+            from tools.production_workspace.inbox import STATE
+            path = self.inbox.root / STATE
+            state = json.loads(path.read_bytes())
+            state['orders'].pop(order['puzzle_id'])
+            path.write_bytes(current.encoded(state))
+            writer_wait.validate()
+            self.fail('revoked order admitted')
+        self.inbox.writer.publish = revoked
+        self.order['paused'] = False
+        self.inbox.advance(self.order)
+        self.assertNotIn(self.order['puzzle_id'], Inbox(self.service).data['orders'])
+        self.assertEqual((self.inbox.stage(self.order) / self.filename).read_bytes(), self.png)
+
     def test_arrival_restart_and_exact_snapshot(self):
         self.deliver()
         with self.assertRaises(files.Waiting):

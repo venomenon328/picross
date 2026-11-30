@@ -189,6 +189,25 @@ jobs:
           GH_TOKEN: ${{ steps.installation.outputs.token || github.token }}
           PW_REMOTE_AUTH_KIND: ${{ steps.installation.outputs.token && 'installation' || 'workflow-token' }}
         run: python3 -B -m tools.production_remote worker --root "$RUNNER_TEMP" --auth GH_TOKEN
+      - name: Retain checked draft after acquisition timeout
+        id: retain
+        if: steps.work.outputs.checkpoint != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ steps.work.outputs.checkpoint }}
+          path: ${{ runner.temp }}/pw-timeout-output/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Pause until the bound worker is retried
+        if: "!cancelled() && steps.work.outputs.timeout_required == 'true'"
+        run: |
+          if [ "${{ steps.retain.outcome }}" = success ]; then
+            echo 'Draft gesichert. Nach Freigabe innerhalb eines Tages die fehlgeschlagenen Jobs dieses Laufs erneut ausführen.'
+          else
+            echo 'Draft-Sicherung unbestätigt. Request erhalten und ursprünglichen Lauf prüfen.'
+          fi
+          exit 1
   result:
     needs: worker
     if: needs.worker.outputs.deliver == 'true'
