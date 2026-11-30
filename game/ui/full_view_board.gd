@@ -14,6 +14,7 @@ var type_tokens: Dictionary = {}
 var type_cache: Dictionary = {}
 const Scribble = preload("res://ui/scribble.gd")
 const FRAME_MARGIN: float = 1.0 # 0.28 deviation + 0.82 half-width + 1 AA - 1.10 inward
+const FIT_EPSILON: float = 0.00001 # Rect2 uses float32 even though the fit cell is scalar.
 var composition_shift: Vector2 = Vector2.ZERO
 var untranslated_occupied: Rect2
 var untranslated_grid: Rect2
@@ -79,11 +80,11 @@ func _layout() -> void:
 		var width_fit: float = (size.x-slots.x*slot_pitch.x-14)/session.player.width
 		var height_fit: float = (size.y-slots.y*slot_pitch.y-14)/session.player.height
 		var fit: float = floorf(minf(candidate,minf(width_fit,height_fit))*100+0.000001)/100
-		if fit >= type_minimum-0.000001:
+		if fit >= type_minimum - FIT_EPSILON:
 			fit_ceiling = maxf(1,fit)
 			break
 		if type_size == 1: break
-		candidate = (ceili(type_minimum*100)-1)/100.0
+		candidate = (ceili((type_minimum - FIT_EPSILON)*100)-1)/100.0
 	raw_fit = fit_ceiling
 	configure_typography(fit_ceiling+0.01)
 	next_fit_pitch = slot_pitch
@@ -99,7 +100,7 @@ func _layout() -> void:
 	book_inset = Vector2(minimum_slots) * slot_pitch + Vector2(6, 6)
 	var frame_space: Vector2 = Vector2.ONE * 2.0 * FRAME_MARGIN
 	var available: Vector2 = size - book_inset - Vector2(6, 6) - frame_space
-	layout_valid = view.cell_size > 4.0 and view.cell_size >= type_minimum and available.x+0.0001 >= session.player.width*view.cell_size and available.y+0.0001 >= session.player.height*view.cell_size
+	layout_valid = view.cell_size > 4.0 and view.cell_size >= type_minimum - FIT_EPSILON and available.x+0.0001 >= session.player.width*view.cell_size and available.y+0.0001 >= session.player.height*view.cell_size
 	book_grid_size = Vector2(session.player.width, session.player.height) * view.cell_size
 	# One-way allocation: the displayed capacity never feeds back into fit.
 	horizontal_budget = maxf(0.0, available.x - book_grid_size.x)
@@ -478,7 +479,8 @@ func clue_geometry_key() -> String:
 	return Typography.geometry_key(ui_scale, uses_colored_clues())
 
 func within_cell(box: Rect2, axis: String, limit: float) -> bool:
-	return 2.0 * maxf(-box.position.y, box.end.y) <= limit and (axis == "row" or 2.0 * maxf(-box.position.x, box.end.x) <= limit)
+	var tolerance: float = limit + FIT_EPSILON
+	return 2.0 * maxf(-box.position.y, box.end.y) <= tolerance and (axis == "row" or 2.0 * maxf(-box.position.x, box.end.x) <= tolerance)
 
 func configure_typography(cell: float) -> void:
 	var key: String = "%s/%s/%s" % [type_tokens, cell, clue_geometry_key()]
