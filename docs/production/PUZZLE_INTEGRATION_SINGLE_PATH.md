@@ -269,3 +269,5 @@ Die konkrete Modulauswahl folgt dem aktuellen CI-Vertrag und dem Änderungsumfan
 Der einmalige Aufwandvergleich verwendet gleiche aktuelle Eingänge und Umgebung;
 weniger Zweige oder Testfälle sind allein keine gemessene Zeitverbesserung.
 Es entsteht keine neue allgemeine Benchmark-/Auditplattform.
+
+Bei Wiederaufnahme einer veröffentlichten Completion übernimmt der Registrierungskern die bestätigten eigenen Lieferbytes einschließlich Einzelrecord und beider UI-Profile. Die Projektion entsteht aus dem aktuellen Zielkatalog. Liefervergleich und Diffprüfung binden die neue Commitzuordnung. [Recoverybedienung](../tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)

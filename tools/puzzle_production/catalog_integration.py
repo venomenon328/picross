@@ -72,6 +72,53 @@ class Registration:
         return _register(self, root, **options)
 
 
+def check_new_target(snapshot, entry, method):
+    method_record = catalog_method.from_bytes(snapshot.raw[catalog_method.PATH])
+    require(method == catalog_method.current(method_record)["method"], "New input requires current difficulty method")
+    for old in snapshot.runtime["entries"]:
+        for key in ("save_slot", "definition", "reveal"):
+            require(old[key].rsplit(".", 1)[0].casefold() != entry[key].rsplit(".", 1)[0].casefold(),
+                    "Occupied current " + key)
+
+
+def project_registration(snapshot, record, changes):
+    identifier = record["id"]
+    definition = changes[record["definition"]["file"]]
+    puzzle_record.validate(record, identifier, definition, category_catalog=snapshot.catalog)
+    runtime = deepcopy(snapshot.runtime)
+    runtime["entries"].append(puzzle_record.runtime_row(record))
+    runtime["entries"].sort(key=lambda row: row["id"])
+    changes[puzzle_record.path(identifier)] = puzzle_record.encode(record)
+    changes[content.RUNTIME] = content.encoded(runtime)
+    return transaction.prepare(snapshot, changes)
+
+
+def confirmed_registration(root, source, commit, job, result):
+    """Replan the committed, selected delivery on this clean integration basis."""
+    from . import current_delivery
+    from .catalog_background import capability, image_profile
+    identifier = job["puzzle_id"]
+    if job["test_only"]:
+        check_test_catalog(root)
+    require(current_delivery.same(current_delivery.from_source(source, commit, identifier), result),
+            "Published product differs from Completion")
+    snapshot = transaction.Snapshot(root, identifier)
+    require(snapshot.existing is None, "Registration ID already exists on the new basis")
+    files = {}
+    for path, ref in result["files"].items():
+        require(ref and snapshot.read(path, missing=True) is None, "Missing original or occupied path: " + path)
+        raw = source.read(commit, path, ref["bytes"])
+        require(content.ref(path, raw) == ref, "Confirmed file changed: " + path)
+        files[path] = raw
+    record = puzzle_record.decode(files[puzzle_record.path(identifier)], identifier)
+    bg = record["background"]
+    capability(root, snapshot.raw, required=bg["status"] in ("none", "selected"),
+               profile_id=image_profile(files[bg["asset"]["file"]]) if bg["asset"] else None)
+    check_new_target(snapshot, puzzle_record.entry(record), result["runtime"]["difficulty"]["method"])
+    project_registration(snapshot, record, files)
+    return files
+
+
 def _register(operation, root, *, apply=False, fail_step=None, publication_seconds=None, recovery_seconds=None):
     diagnostic.seconds(publication_seconds); diagnostic.seconds(recovery_seconds)
     require(apply or publication_seconds is None and recovery_seconds is None, "Publication budgets require writing")
@@ -94,12 +141,7 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
         if binding is not None:
             require(binding['role'] == 'integration' and binding['job'] == entry['id'] and
                     not workspace.changes(snapshot.root), 'Registration requires a clean bound integration worktree')
-    method_record = catalog_method.from_bytes(snapshot.raw[catalog_method.PATH])
-    require(rating.method(incoming.checked) == catalog_method.current(method_record)["method"], "New input requires current difficulty method")
-    for old in snapshot.runtime["entries"]:
-        for key in ("save_slot","definition","reveal"):
-            require(old[key].rsplit(".",1)[0].casefold() != entry[key].rsplit(".",1)[0].casefold(),
-                    "Occupied current " + key)
+    check_new_target(snapshot, entry, rating.method(incoming.checked))
     raw = incoming.definition_raw
     original = content.ref("game/"+entry["reveal"], incoming.reveal["asset"])
     bg = {"image_revision":1, "status":incoming.value["background"]["status"],
@@ -133,15 +175,9 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
               "added":{k:date[k] for k in ("added_at","provenance")},
               "difficulty":puzzle_catalog.difficulty_fields(active), "background":bg,
               "reveal":{"image_revision":1,"asset":original,"catalog":{k:v for k,v in catalog.items() if k != "source_sha256"}}}
-    puzzle_record.validate(record,entry["id"],raw,category_catalog=snapshot.catalog)
-    runtime = deepcopy(snapshot.runtime)
-    runtime["entries"].append(puzzle_record.runtime_row(record))
-    runtime["entries"].sort(key=lambda e:e["id"])
     changes.update(profiles)
-    changes[record_name] = puzzle_record.encode(record)
-    changes[content.RUNTIME] = content.encoded(runtime)
     incoming.recheck(); snapshot.recheck()
-    journal = transaction.prepare(snapshot, changes)
+    journal = project_registration(snapshot, record, changes)
     incoming.recheck()
     result = transaction.execute(snapshot, journal, publication_seconds=publication_seconds,
                                  recovery_seconds=recovery_seconds, fail_step=fail_step, source_check=incoming.recheck)

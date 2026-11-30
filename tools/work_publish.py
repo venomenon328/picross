@@ -193,7 +193,7 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
         operation == 'publish' and expected is None or isinstance(expected, str) and transport.SHA.fullmatch(expected)),
         'Operation requires the expected full work commit (new only for first publication)')
     repository_check(repository)
-    require(not work_refs.FIXTURE or job == work_refs.TEST_JOB, 'Isolated fixture job required')
+    require(not work_refs.FIXTURE or work_refs.fixture_job(job), 'Isolated fixture job required')
     main = transport.remote_head(root, 'refs/heads/main')
     require(main is not None, 'Remote main missing; check the Git repository and selected credential')
     api_main = api('git/ref/heads/main')

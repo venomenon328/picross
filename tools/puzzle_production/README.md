@@ -1880,3 +1880,5 @@ Keine Kandidatenintegration vor geprüftem Mainmerge oder neue WIP-Migration.
 ## Katalogprofile für Abschlussbilder
 
 Nach der Originalwahl erzeugt die Integrationsplanung beide Profile nach [Revealtechnik](../../docs/production/REVEAL_TRANSPARENCY.md). Die private Umgebung benötigt Pillow 12.3.0 und resvg_py 0.5.0. Ein identischer registrierter Eingang bewahrt Bildbytes und Dateizeiten. Änderungen am gewählten Original gehören in den Bestandseditor.
+
+Für einen qualifizierten, bereits veröffentlichten Schritt-5-Job mit fortgeschrittenem Main gilt lokal `python -B -m tools.production_remote execute --auth gh --root PRIVAT`. [Requestform, erwartete Refs und Fortsetzung](../../docs/tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)

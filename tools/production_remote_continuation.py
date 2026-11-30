@@ -40,8 +40,8 @@ def invocation(commit):
     require(separator, 'Expected a bound Step 5 invocation')
     envelope = reader.parse(payload)
     req = remote.request(envelope['request'])
-    require(envelope['mode'] == 'execute' and req['format'] == 'pw-remote-v2'
-            and req['operation'] == 'step5', 'Expected an executed v2 Step 5 invocation')
+    require(envelope['mode'] == 'execute' and (req['format'], req['operation']) in
+            (('pw-remote-v2', 'step5'), (reader.RECOVERY, 'recover-step5')), 'Expected a Step 5 publication')
     return req
 
 
@@ -192,7 +192,7 @@ def ci_originals(api, job, pr, workflow_id):
 
 def collect(api, repository, main, job, run_id, attempt, *, source=None, control=None, read_log=original_log):
     require(reader.SHA.fullmatch(main) and reader.JOB.fullmatch(job), 'Unbound collection source')
-    require(not remote.work_refs.FIXTURE or job == remote.work_refs.TEST_JOB, 'Different isolated fixture job')
+    require(not remote.work_refs.FIXTURE or remote.work_refs.fixture_job(job), 'Different isolated fixture job')
     repo = api('')
     require(repo['full_name'] == repository and repo['id'] == reader.REPOSITORIES[repository],
             'Different collection repository')
@@ -244,6 +244,9 @@ def collect(api, repository, main, job, run_id, attempt, *, source=None, control
                 pulls=pulls, active_workflow=active,
                 workflow_file=api('contents/' + reader.WORKFLOW_PATH + '?ref=' + main))
     pr = reader.pr_slot(pulls)
+    if req['format'] == reader.RECOVERY:
+        from .production_recovery import predecessor_originals
+        data['recovery_predecessor'] = predecessor_originals(api, req)
     if pr:
         data['pr'] = api(f'pulls/{pr["number"]}')
     if kind == 'ci':
@@ -260,7 +263,8 @@ def stage(output, context, data, code, now):
     # Actions reports its retention deadline at second precision and can
     # timestamp it just before the runner's staging clock.
     expires = now.replace(microsecond=0) + timedelta(hours=23, minutes=59)
-    manifest = dict(format=reader.FORMAT, purpose=reader.PURPOSE, context=context,
+    version = reader.RECOVERED_FORMAT if 'recovery_predecessor' in data else reader.FORMAT
+    manifest = dict(format=version, purpose=reader.PURPOSE, context=context,
                     expires=expires.isoformat(),
                     files={name: {'bytes': len(raw), 'sha256': reader.sha256(raw).hexdigest()}
                            for name, raw in files.items()})

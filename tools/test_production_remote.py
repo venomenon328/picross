@@ -1237,3 +1237,29 @@ class RequestRefTests(unittest.TestCase):
                 git.publish_completion(local, job, successor, work, product, main)
             self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), work)
             self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), main)
+
+            # With both refs already present, either stale lease must abort both.
+            for ref, before in ((product_ref, main), (work_ref, work)):
+                def advance_one(root, *args, **kwargs):
+                    if '--atomic' in args:
+                        fixtures.git(target, 'update-ref', ref, work if ref == product_ref else main, before)
+                    return original(root, *args, **kwargs)
+                with (self.subTest(ref=ref), patch.object(git, 'REMOTE', str(target)),
+                      patch.object(git, 'CLEAN_MAIN', main), patch.object(git, 'git', side_effect=advance_one),
+                      self.assertRaises((ValueError, subprocess.CalledProcessError))):
+                    git.publish_completion(local, job, successor, work, product, main, previous_product=main)
+                self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), main if ref == work_ref else work)
+                self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), work if ref == product_ref else main)
+                fixtures.git(target, 'update-ref', ref, before, work if ref == product_ref else main)
+
+            def lost(root, *args, **kwargs):
+                result = original(root, *args, **kwargs)
+                if '--atomic' in args:
+                    raise git.PushUnconfirmed('Synthetic lost response')
+                return result
+            with (patch.object(git, 'REMOTE', str(target)), patch.object(git, 'CLEAN_MAIN', main),
+                  patch.object(git, 'git', side_effect=lost)):
+                self.assertEqual(git.publish_completion(local, job, successor, work, product, main,
+                                                       previous_product=main), successor)
+            self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), successor)
+            self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), product)

@@ -247,7 +247,7 @@ def publish(root, branch, head, expected, *, api=False):
     return result
 
 
-def publish_completion(root, job, work, expected, product, main):
+def publish_completion(root, job, work, expected, product, main, *, previous_product=None):
     """Both refs become visible together, including after a lost push response."""
     from .puzzle_production.current_authoring import path
     path(job)
@@ -257,16 +257,24 @@ def publish_completion(root, job, work, expected, product, main):
             or git(root, 'show', '-s', '--format=%P', work).decode().strip() != expected
             or git(root, 'show', '-s', '--format=%P', product).decode().strip() != main):
         raise ValueError('Completion requires one bound work commit and one product commit on main')
+    if previous_product is not None and (not SHA.fullmatch(previous_product) or previous_product == product):
+        raise ValueError('Recovery requires a distinct expected product generation')
     check_range(root, work, [main, expected])
     check_range(root, product, [main])
     if (remote_head(root, 'refs/heads/main') != main or remote_head(root, work_ref) != expected
-            or remote_head(root, product_ref) is not None):
+            or remote_head(root, product_ref) != previous_product):
         raise ValueError('Completion refs changed before atomic publication')
-    git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
-        '--force-with-lease=' + work_ref + ':' + expected, '--force-with-lease=' + product_ref + ':',
-        '--', REMOTE, work + ':' + work_ref, product + ':' + product_ref)
-    if remote_head(root, work_ref) != work or remote_head(root, product_ref) != product:
-        raise ValueError('Read back both completion refs before retrying')
+    try:
+        git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
+            '--force-with-lease=' + work_ref + ':' + expected,
+            '--force-with-lease=' + product_ref + ':' + (previous_product or ''),
+            '--', REMOTE, work + ':' + work_ref, product + ':' + product_ref)
+    except (PushUnconfirmed, subprocess.SubprocessError, ConnectionError, TimeoutError):
+        if (remote_head(root, work_ref), remote_head(root, product_ref)) != (work, product):
+            raise
+        return work
+    if (remote_head(root, work_ref), remote_head(root, product_ref)) != (work, product):
+        raise PushUnconfirmed('Read back both completion refs before retrying')
     return work
 
 

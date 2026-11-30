@@ -131,3 +131,5 @@ tatsächliche Profilbytes, PNG, Maße, Pfade und Hashes sowie die Identität
 mit dem Produktcommit. Bei vollständigem Nachweis ist die Profilprüfung
 erledigt. Eine weitere Untersuchung folgt nur aus einem konkreten technischen
 Befund oder einem gesonderten Bild-/UI-Auftrag.
+
+Bei Mainfortschritt nach bestätigtem Doppelpush den [Recoveryrequest](../../tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) mit den aktuellen Refs verwenden. Die Freigaben bleiben gebunden. Vor dem autorisierten Merge die bestehende PR-Zuordnung und die neue tatsächliche PR-CI prüfen. Ein erneuter Mainfortschritt erfordert eine frische Basisbindung.

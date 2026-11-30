@@ -584,3 +584,49 @@ oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transak
 erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
 keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten
 entsprechend dem Auftrag entfernen. Es entsteht kein Recovery-Download.
+
+## Veröffentlichte Schritt-5-Lieferung auf aktuellem Main fortsetzen
+
+Für einen qualifizierten, veröffentlichten `registered`-Job gilt die Operation
+`recover-step5`. Der Akteur liest die beiden Refs, den SHA-256 der exakten
+Recordbytes und den PR-Slot. Der Commit des ursprünglichen Schritt-5-Requests
+steht im Push-Trigger als `head_sha`. Eine ältere rote Worker-Conclusion nach
+dem Doppelpush ist zulässig. Einen offenen Publisher zuerst aus seinem
+ursprünglichen privaten Journal abschließen.
+
+```json
+{
+  "format": "pw-step5-recovery-v1",
+  "operation": "recover-step5",
+  "repository": "venomenon328/picross",
+  "job": "pz-beispiel",
+  "expected": "<aktueller Arbeitshead>",
+  "record_sha256": "<SHA-256 seiner Recordbytes>",
+  "main": "<frisch gelesene Integrationsbasis>",
+  "tools": "<sauber ausgecheckte aktuelle Main-SHA>",
+  "issue": null,
+  "input": {
+    "origin_request": "<ursprünglicher Schritt-5-Requestcommit>",
+    "product": "<bisheriger Produkthead>",
+    "pr": null
+  }
+}
+```
+
+`issue` entspricht dem ursprünglichen Auftrag. Bei belegtem Slot steht in
+`input.pr` die tatsächliche Nummer. Lokal den Request auf stdin an
+`python -B -m tools.production_remote execute --auth gh --root PRIVAT` geben.
+In Actions denselben Request über den vorhandenen Requestref oder `submit`
+einsenden. Die Werkzeuge stammen aus dem aktuell gebundenen Main.
+Der Produktcommit der Wiederaufnahme trägt den ursprünglichen PR-Besitzmarker
+und den Digest des neuen Requests. Das Continuation-Original v2 enthält den
+Vorgänger, den ursprünglichen Request und den aktuellen Worker.
+
+Bei `pr-ready` den freien Slot über den bestehenden Akteur als Draft belegen,
+bei Antwortverlust zuerst den Slot nachlesen. Bei `pr-bound` dieselbe Nummer
+weiterverwenden. Der lesende `continue`-Request mit `kind=ci` bestätigt den
+aktuellen PR-Head, Main, Testmerge und Attempt. Bei erneutem Basiswechsel
+dieselben Schritte mit aktuellen Refs und demselben `origin_request` ausführen.
+`integrated` enthält den nachgelesenen Integrationsstand und bei bestätigtem
+PR-Merge dessen SHA. Retirement erfordert den gebundenen Merge und seine
+bestehende Befugnis.

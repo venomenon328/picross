@@ -18,6 +18,7 @@ PUBLISH_STEP = 'Execute and acknowledge bound operation'
 SHA = re.compile('[0-9a-f]{40}')
 DIGEST = re.compile('[0-9a-f]{64}')
 JOB = re.compile(r'pz-[a-z0-9][a-z0-9-]{0,59}')
+RECOVERY = 'pw-step5-recovery-v1'
 
 
 def require(ok, message):
@@ -93,6 +94,62 @@ def owner(row, sha, parent):
     return match[1]
 
 
+def product_origin(row, job):
+    """Keep the original PR marker across independently owned recovery operations."""
+    title = row['message'].split('\n', 1)[0]
+    recovery = re.fullmatch(r'Recover ' + re.escape(job) + r' ([0-9a-f]{40}) ([0-9a-f]{64})', title)
+    if recovery:
+        return recovery.groups()
+    require(title == 'Integrate ' + job, 'Unknown product generation')
+    return None, owner(row, row['sha'], row['parents'][0]['sha'])
+
+
+def recovery_input(req):
+    closed(req, {'format', 'operation', 'repository', 'job', 'expected', 'record_sha256',
+                 'main', 'tools', 'issue', 'input'}, 'Unexpected recovery request')
+    options = req['input']
+    closed(options, {'origin_request', 'product', 'pr'}, 'Unexpected recovery input')
+    require(req['format'] == RECOVERY and req['operation'] == 'recover-step5'
+            and req['repository'] in REPOSITORIES and JOB.fullmatch(req['job'])
+            and req['main'] == req['tools'] and DIGEST.fullmatch(req['record_sha256'])
+            and all(SHA.fullmatch(oid) for oid in (req['expected'], req['main'], options['product'],
+                                                   options['origin_request']))
+            and all(n is None or type(n) is int and 0 < n < 2**53 for n in (req['issue'], options['pr'])),
+            'Invalid recovery binding')
+    return req
+
+
+def recovery_predecessor(req, prior, originals):
+    recovery_input(req)
+    closed(originals, {'origin', 'origin_main', 'work', 'product'}, 'Unexpected recovery originals')
+    options = req['input']
+    invocation = originals['origin']
+    title, _, body = invocation['message'].rstrip('\n').partition('\n\n')
+    envelope = parse(body)
+    origin = envelope['request']
+    require(title == 'PW remote request v1' and envelope == {'mode': 'execute', 'request': origin}
+            and canonical(envelope) == body and origin['operation'] == 'step5'
+            and origin['format'] in ('pw-remote-v1', 'pw-remote-v2')
+            and origin['main'] == origin['tools'] == originals['origin_main']['sha']
+            and invocation['tree']['sha'] == originals['origin_main']['tree']['sha']
+            and matching_fields(origin, {k: req[k] for k in ('repository', 'job', 'issue')}),
+            'Different original Step 5 decision source')
+    commit_parents(invocation, options['origin_request'], [origin['main']])
+    product, work = originals['product'], originals['work']
+    base = product['parents'][0]['sha']
+    parent = work['parents'][0]['sha']
+    generation = owner(product, options['product'], base)
+    require(owner(work, req['expected'], parent) == generation and prior['state'] == 'registered'
+            and prior['puzzle_id'] == req['job'] and prior['integration']['commit'] == options['product'],
+            'Different published predecessor')
+    original_request, marker_id = product_origin(product, req['job'])
+    require(marker_id == digest(origin) and (
+        original_request == options['origin_request'] and work['message'] == product['message']
+        or original_request is None and base == origin['main'] and parent == origin['expected']),
+        'Different previous recovery or original publication')
+    return marker_id
+
+
 def ref(row, name):
     require(row['ref'] == 'refs/' + name and row['object']['type'] == 'commit'
             and SHA.fullmatch(row['object']['sha']), 'Different Git reference: ' + name)
@@ -147,7 +204,8 @@ def binding(data):
     request_id = digest(req)
     require(prefix == 'PW remote request v1' and sep and set(envelope) == {'mode', 'request'}
             and envelope['mode'] == 'execute' and canonical(envelope) == body
-            and req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2')
+            and ((req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2'))
+                 or (req['operation'] == 'recover-step5' and req['format'] == RECOVERY))
             and req['main'] == req['tools'] == main and req['repository'] == repository
             and JOB.fullmatch(job), 'Different Step 5 request or main')
     commit_parents(invocation, data['request_sha'], [main])
@@ -166,6 +224,15 @@ def binding(data):
             and prior['puzzle_id'] == record['puzzle_id'] == job
             and record['state'] == 'registered' and record['integration']['commit'] == head
             and prior['work_release'] == record['work_release'], 'Different Completion or Step 5 owner')
+    marker_id = request_id
+    recovered = req['format'] == RECOVERY
+    require(('recovery_predecessor' in data) == recovered, 'Missing or unexpected recovery originals')
+    if recovered:
+        marker_id = recovery_predecessor(req, prior, data['recovery_predecessor'])
+        require(record == {**prior, 'integration': {**prior['integration'], 'commit': head}}
+                and data['work_commit']['message'] == data['product_commit']['message']
+                and product_origin(data['product_commit'], job) == (req['input']['origin_request'], marker_id),
+                'Recovery modified approved production data')
     release = data['release']
     tag = 'work-prod-' + job
     anchor = ref(data['work_tag'], 'tags/' + tag)
@@ -215,11 +282,13 @@ def binding(data):
         require(pr is None, 'Unexpected PR readback')
     else:
         require(pr and row['number'] == pr['number'], 'Missing exact PR readback')
-        associated(req, pr, head, request_id, repository_id=repository_id)
+        associated(req, pr, head, marker_id, repository_id=repository_id)
+    if recovered and req['input']['pr'] is not None:
+        require(pr and pr['number'] == req['input']['pr'], 'Different recovered PR')
     result = {'status': 'pr-bound' if pr else 'pr-ready', 'repository': repository, 'main': main,
               'head': head, 'work': work, 'published_record_sha256': sha256(completed).hexdigest(),
               'request': request_id, 'request_ref': f'work-prod-control/remote/{job}/{digest(envelope)}',
-              'draft_pr': draft_metadata(req, request_id), 'pr': pr['number'] if pr else None,
+              'draft_pr': draft_metadata(req, marker_id), 'pr': pr['number'] if pr else None,
               'draft': pr['draft'] if pr else None}
     return req, pr, result
 
@@ -315,7 +384,7 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
                                       'worker': run['workflow_id']})
             and type(checked['package_ci']) is int and checked['package_ci'] > 0,
             'Different active Package CI workflow or Step 5 preflight')
-    require(matching_fields(published, {**binding, 'tools': main, 'operation': 'step5',
+    require(matching_fields(published, {**binding, 'tools': main, 'operation': req['operation'],
                 'head': result['head'], 'work': result['work'],
                 'published_record_sha256': result['published_record_sha256']})
             and published['status'] in ('pr-ready', 'pr-bound'), 'Different Step 5 publication result')
@@ -413,6 +482,7 @@ def evaluate(data, *, collection=None):
 
 
 FORMAT = 'pw-remote-continuation-v1'
+RECOVERED_FORMAT = 'pw-remote-continuation-v2'
 PURPOSE = 'step5-pr-ci'
 READER_FILE = 'production_remote_reader.py'
 ORIGINALS_FILE = 'originals.json'
@@ -482,14 +552,14 @@ def delivery_metadata(context, artifact, collection, now):
 
 
 def evaluate_originals(data, context):
-    optional = {'pr', 'ci'} & data.keys()
+    optional = {'pr', 'ci', 'recovery_predecessor'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
     closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'},
            'Unexpected Step 5 worker originals')
     require(len(evidence['log'].splitlines()) == 2, 'Expected only the two original worker evidence lines')
     req, pr, _ = binding(data)
-    require(req['format'] == 'pw-remote-v2' and req['job'] == context['job']
+    require(req['format'] in ('pw-remote-v2', RECOVERY) and req['job'] == context['job']
             and req['main'] == context['tools'] and data['request_sha'] == context['request_sha']
             and REPOSITORIES[req['repository']] == context['repository_id']
             and ('ci' in data) == (context['kind'] == 'ci'), 'Different continuation scope')
@@ -551,7 +621,7 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
     context = manifest['context']
     closed(context, {'repository_id', 'tools', 'job', 'request_sha', 'kind', 'run', 'attempt'},
            'Unexpected continuation context')
-    require(manifest['format'] == FORMAT and manifest['purpose'] == PURPOSE
+    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT) and manifest['purpose'] == PURPOSE
             and context['tools'] == tools and SHA.fullmatch(tools)
             and SHA.fullmatch(context['request_sha']) and JOB.fullmatch(context['job'])
             and context['kind'] in ('publication', 'ci')
@@ -569,6 +639,8 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
                       for name in (ORIGINALS_FILE, READER_FILE)}
     require(manifest['files'] == expected_files, 'Different continuation member bytes')
     data = parse(raw[ORIGINALS_FILE])
+    require((manifest['format'] == RECOVERED_FORMAT) == ('recovery_predecessor' in data),
+            'Different recovery originals version')
     result = evaluate_originals(data, context)
     return {'context': context, 'artifact': artifact['id'], 'digest': artifact['digest'],
             'result': result, 'expected_fresh': fresh_values(data, result)}
