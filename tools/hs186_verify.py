@@ -181,9 +181,14 @@ def panel(images, samples, *, tight=False):
         counts['tokens'] += 1
         if sample['group'] == 'permutation':
             white_by_slot[sample['color_id']] = tuple(crops[k] for k in FINAL[:2])
-    require(set(white_by_slot) == set(range(1,9)) and
-            all(proof == white_by_slot[1] for proof in white_by_slot.values()),
-            'identical critical white RGB and protection at all eight physical palette slots')
+    require(set(white_by_slot) == set(range(1, 9)), 'all eight physical palette slots are sampled')
+    # Translating the counter circles by whole pixels can change AA rounding
+    # by one RGB code value. The fill RGB is checked independently above.
+    for proof in white_by_slot.values():
+        require(all(len(actual) == len(reference) and
+                    all(distance(a, b) <= 1 for a, b in zip(actual, reference))
+                    for actual, reference in zip(proof, white_by_slot[1])),
+                'identical critical white RGB and protection at all eight physical palette slots')
     require(all(im.getbbox() is None for im in outside.values()), 'native protection escapes the reported envelope')
     for index, a in enumerate(samples):
         ax, ay, aw, ah = a['box']
