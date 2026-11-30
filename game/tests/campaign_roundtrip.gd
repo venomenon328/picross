@@ -111,7 +111,8 @@ func conflict_reader(profile: Profile, collector: Collector, transport: Transpor
 		quit(19)
 		return
 	collector.schedule.leave()
-	collector.schedule.clock = func() -> int: return ceili(collector.schedule.due * 1000)
+	var due_ms := ceili(collector.schedule.due * 1000) + 1
+	collector.schedule.clock = func() -> int: return due_ms
 	if await collector.poll(profile,transport,credentials) != "conflict" or not profile.status().entries.is_empty():
 		quit(20)
 		return

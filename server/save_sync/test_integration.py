@@ -593,6 +593,8 @@ def stale_completion(a, b):
         body = dict(mutation(seq, revision, operation, **fields), format="picross-sync/v2", progress_space=space)
         return client.http("POST", path + "/mutations", body, status)
 
+    for client in (a, b):
+        assert client.http("GET", f"/v2/spaces/{space}/puzzles").body["items"] == []
     send(a, 1, 0, "snapshot", save=progress(0, 0))
     offline_basis = b.http("GET", path).body
     send(a, 2, 1, "snapshot", save=progress(1, 0))
@@ -673,6 +675,7 @@ def campaign_roundtrip(p, work, cache):
     current = writer.http("GET", path).body
     conflict = dict(mutation(1, 0, "snapshot", save=current["save"]),
                     format="picross-sync/v2", progress_space="test-trip")
+    legacy_device.http("GET", space.rstrip("/"))
     receipt = legacy_device.http("POST", path + "/mutations", conflict, 409).body
     assert receipt["code"] == "conflict_saved"
     conflicts = writer.http("GET", path + "/conflicts").body
