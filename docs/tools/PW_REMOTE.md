@@ -8,6 +8,10 @@ Aufruf. Das Ergebnis nennt den gesicherten Arbeitsstand und den nächsten Schrit
 
 Der Worker hält den qualifizierten Eingang und die Katalogprofile für Plan und Registrierung in einem Aufruf. Bei getrennter lokaler Ausführung bindet der Adapter dieselbe Auswahl über den [Jobworktree](PRODUCTION_GIT_WORKSPACE.md#einstieg-und-wiederaufnahme).
 
+Das freigegebene Ziel der Asset-/Schreibbereichstrennung steht in
+[PW-ISOLATION](PRODUCTION_ISOLATION.md). Der aktuelle Worker verwendet bis zum
+nachgewiesenen Paketabschluss weiterhin die hier beschriebene Repositorybindung.
+
 [PW-IMPORT](PW_IMPORT.md) beschreibt den gebundenen
 Weg für neue native Originale im automatisch gebundenen Rätselordner. Nach einem
 Hintergrundimport verwendet die Wiederaufnahme den veröffentlichten Record für

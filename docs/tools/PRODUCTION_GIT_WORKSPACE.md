@@ -6,6 +6,10 @@ Entscheidung: 23.11.2026 · [#859 / PW-LOCAL-A](https://github.com/venomenon328/
 Zuständigkeit: lokale Objektablage, Produktionsworktrees, Sparse-Materialisierung
 und ihre Anbindung an die sichere Publikation.
 
+[PW-ISOLATION](PRODUCTION_ISOLATION.md) beschreibt die freigegebene künftige
+Trennung der Assetherkunft und Schreibbereiche. Sie ist noch nicht geliefert;
+die gemeinsame Gitbasis und die folgenden aktuellen Schutzregeln bleiben gültig.
+
 Der Builder sichert neue Kandidatenbefunde im aktuellen Record des Jobworktrees. Getrennte Publikation und Wiederaufnahme verwenden diese Befunde. Bei der Erstintegration übergibt der Akteur genau diesen Jobworktree mit `--pw-worktree` an Plan und Register. Der separate Integrationsworktree ist das Ziel. Die Befehlsfolge steht in [Authoring Schritt 5](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren).
 
 Für eine Wiederaufnahme den Arbeitsref und den erwarteten Commit lesen, Releasegeneration und Originale abgleichen und die dort gebundenen Kandidatenergebnisse verwenden. Ein Pfadwechsel bei bytegleichem Inhalt erfordert keine neue Bildentscheidung.

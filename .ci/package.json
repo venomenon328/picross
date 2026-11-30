@@ -1,70 +1,15 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/925",
-  "package": "HK-A",
-  "modules": [
-    "native.graphics"
-  ],
-  "purpose": "HK-A-Zeichenpfad mit zustandsfestem Kontrast und gemeinsamer Hülle nachweisen. Regulärer Windows-x64-Bau, unabhängige native Raster- und Geometrieprüfung sowie ein befristeter Web-Prüfbau für HK-M02.",
-  "omitted": "Keine weiteren Fach- oder nativen Module, da Paletten, Rätseldaten, Solver, Speicher, Katalog und Gameplay unverändert sind. Kein automatischer Browserlauf, keine SSH-/Live-Bereitstellung. Die persönliche Windows- und Websichtung und das unabhängige Review bleiben gesonderte Vor-Merge-Gates.",
-  "test_changes": [
-    {
-      "path": "game/tests/hs186_capture.gd",
-      "disposition": "change-scoped",
-      "reason": "Native HS-Stichprobe für acht Farben, Weiß-Permutation, Schutzschichten in den kleinsten Fit-Schriftgraden, Zifferninnenräume, zwei X-Züge und den Hilfepfad."
-    },
-    {
-      "path": "game/tests/hs186_cases.gd",
-      "disposition": "change-scoped",
-      "reason": "Bestehende Hüllen-, Status- und Identitätsprüfungen an das gemeinsame Modell binden."
-    },
-    {
-      "path": "game/tests/hc92_metrics.gd",
-      "disposition": "change-scoped",
-      "reason": "Unabhängiges VS2-Geometrieorakel erhält die nativen Zell- und Schutzbitmaps."
-    },
-    {
-      "path": "tools/test_ci_modular.py",
-      "disposition": "core",
-      "reason": "Die befristete Webzustellung darf weder die Exportlogs noch andere Arbeitsdateien in das Downloadarchiv aufnehmen."
-    }
-  ],
-  "core_change": "Der bestehende befristete Reviewkanal kann explizit ausgewählte HS-Originale und einmalig einen Webprüfbau des Produkt-Heads zustellen. Standardläufe erhalten keine weitere Arbeit und kein weiteres Modul.",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-A",
+  "modules": [],
+  "purpose": "A vorbereiten: freigegebene Zielarchitektur und Fachrouting versionieren. Aktueller Diff enthält nur normative Dokumente und diesen Plan, keine Produktimplementierung.",
+  "omitted": "Keine Zusatzmodule und kein Windows-Playerbau für den reinen Dokumentdiff. Keine Transport-, Parallelitäts-, Windows- oder Betriebsabnahme behauptet. Bei Umsetzung von A muss der Plan vor Codeprüfungen gemäß Issue #931 auf tools und production.adapter sowie die tatsächlichen Test-/Artefaktentscheidungen umgestellt werden; Werkzeugcode verlangt dann den regulären Windowsbau.",
+  "test_changes": [],
+  "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "HK-R01 und Auftraggeber: Zifferninnenräume im kleinen Raster, getrennte Schutzschichten in den kleinsten Fit-Schriftgraden und gebundener Webprüfbau für HK-M02.",
-    "expires": "2026-12-06",
-    "files": {
-      "native.graphics": [
-        "native/groups/graphics/hs186/hs-native.json",
-        "native/groups/graphics/hs186/hs-acceptance.json",
-        "native/groups/graphics/hs186/hk-minimum-open.png",
-        "native/groups/graphics/hs186/hk-minimum-filled.png",
-        "native/groups/graphics/hs186/hk-minimum-underlay.png",
-        "native/groups/graphics/hs186/hk-minimum-underlay-alternate.png",
-        "native/groups/graphics/hs186/hk-minimum-protection-open.png",
-        "native/groups/graphics/hs186/hk-minimum-protection-filled.png",
-        "native/groups/graphics/hs186/hk-minimum-fill.png",
-        "native/groups/graphics/hs186/hk-narrow-open.png",
-        "native/groups/graphics/hs186/hk-narrow-filled.png",
-        "native/groups/graphics/hs186/hk-narrow-underlay.png",
-        "native/groups/graphics/hs186/hk-narrow-underlay-alternate.png",
-        "native/groups/graphics/hs186/hk-narrow-protection-open.png",
-        "native/groups/graphics/hs186/hk-narrow-protection-filled.png",
-        "native/groups/graphics/hs186/hk-narrow-fill.png",
-        "native/groups/graphics/hs186/hk-small-background.png",
-        "native/groups/graphics/hs186/hk-small-open.png",
-        "native/groups/graphics/hs186/hk-small-filled.png",
-        "native/groups/graphics/hs186/hk-small-closed.png",
-        "native/groups/graphics/hs186/hk-small-underlay.png",
-        "native/groups/graphics/hs186/hk-small-underlay-alternate.png",
-        "native/groups/graphics/hs186/hk-small-protection-open.png",
-        "native/groups/graphics/hs186/hk-small-protection-filled.png",
-        "native/groups/graphics/hs186/hk-small-fill.png",
-        "native/groups/graphics/hs186/hk-usual-open.png",
-        "native/groups/graphics/hs186/hk-usual-closed.png",
-        "web-review.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }
