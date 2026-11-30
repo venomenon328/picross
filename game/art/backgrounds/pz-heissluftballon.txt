@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung, veranlasst durch Codex im Nutzerauftrag
+changes: Original unveraendert; Ableitung mit dem gebundenen HP-W2-Profil.
+source: Native Bildgenerierung in dieser Codex-Sitzung
+usage_basis: Im Auftrag erzeugte Bilddatei fuer dieses Picross-Raetsel
