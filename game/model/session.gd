@@ -8,6 +8,11 @@ var player: Player
 var gesture: Gesture = Gesture.new()
 var completed: bool = false
 var view_state: Dictionary = {}
+var progress_space := ""
+var slot_generation := 0
+var attempt_id := ""
+var help_count := 0
+var best_stars := 0
 var account_baseline: Dictionary = {}
 
 func _init(data: Dictionary) -> void:
@@ -23,6 +28,25 @@ func _init(data: Dictionary) -> void:
 		"zoom": 24, "overview": false, "active_color": 1, "tool": "fill",
 		"row_clue_reads": rows, "column_clue_reads": columns}
 
+func start_attempt(space: String) -> void:
+	if not progress_space.is_empty() and progress_space != space: return
+	var bytes := Crypto.new().generate_random_bytes(16)
+	bytes[6] = (bytes[6] & 15) | 64
+	bytes[8] = (bytes[8] & 63) | 128
+	var hex := bytes.hex_encode()
+	attempt_id = "%s-%s-%s-%s-%s" % [hex.left(8),hex.substr(8,4),hex.substr(12,4),hex.substr(16,4),hex.substr(20)]
+	progress_space = space
+	help_count = 0
+	gesture.cancel()
+	player = Player.new(int(definition.width), int(definition.height))
+	completed = false
+	account_baseline = {}
+
+func evaluate() -> void:
+	completed = is_solution()
+	if completed and not attempt_id.is_empty():
+		best_stars = maxi(best_stars, maxi(1, 3 - help_count))
+
 func is_solution() -> bool:
 	for y: int in range(player.height):
 		for x: int in range(player.width):
@@ -35,18 +59,18 @@ func is_solution() -> bool:
 func finish() -> bool:
 	var changed: bool = gesture.finish(player)
 	if changed:
-		completed = is_solution()
+		evaluate()
 	return changed
 
 func undo() -> void:
 	gesture.cancel()
 	if player.undo():
-		completed = is_solution()
+		evaluate()
 
 func redo() -> void:
 	gesture.cancel()
 	if player.redo():
-		completed = is_solution()
+		evaluate()
 
 func visible_cells() -> Array[int]:
 	var result: Array[int] = player.cells.duplicate()
@@ -59,7 +83,7 @@ func neutral_title() -> String:
 	return "Blatt %s · %d × %d" % [number, player.width, player.height]
 
 func album_title() -> String:
-	return str(definition.reveal.name) if completed else neutral_title()
+	return str(definition.reveal.name) if completed or best_stars > 0 else neutral_title()
 
 func reveal() -> Dictionary:
-	return definition.reveal.duplicate(true) if completed else {}
+	return definition.reveal.duplicate(true) if completed or best_stars > 0 else {}

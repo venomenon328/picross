@@ -1,11 +1,52 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/935",
-  "package": "KAMP-A-SPEC",
-  "modules": [],
-  "purpose": "Die beschlossene Kampagne in einem eigenen Fachvertrag festhalten, widersprechende Produkt-/Designregeln ersetzen und Quellenrouting sowie heutige Spiel-/Syncgrenzen konsistent halten. Dieser erste Stand des KAMP-A-Arbeitsbranches enthält ausschließlich Dokumentation und Paketplan.",
-  "omitted": "Reiner Dokumentationsdiff: keine Produktimplementierung, kein Savewechsel und kein Nutzerreset. Daher keine Zusatzmodule oder Player-Buildpflicht. UTF-8/LF, lokale Dateilinks, neue Anker, Zahlenkonsistenz und fachlicher Diff werden gezielt geprüft. Der spätere KAMP-A-Implementierungscommit muss diesen Plan durch die im Issue vorbereitete Auswahl ersetzen; diese CI bestätigt kein Kampagnenspielverhalten.",
-  "test_changes": [],
+  "package": "KAMP-A",
+  "modules": [
+    "native.core",
+    "native.history",
+    "sync.server",
+    "tools"
+  ],
+  "purpose": "Versuch, Hilfen und dauerhafte Bestleistung lokal und über HTTP/PostgreSQL getrennt und monoton speichern. Windowsbau, echte Prozesse, Migration, Restore und beide Protokollversionen prüfen.",
+  "omitted": "Der normale Spielstart bleibt bei v1. Katalog, Buchdarstellung, Bildproduktion, Exportdiagnose, Delivery, Preflight und Chromium sind außerhalb dieses Datenpakets.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Versuchsgrenze, geschlossene Fortschrittsform und Hilfe-/Sternhöchststände."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Raumgebundenen Originalrequest und Hilfen über Prozessneustart und Undo/Redo prüfen."
+    },
+    {
+      "path": "tools/p14_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Unabhängiger Reader vergleicht Versuch, Hilfen und Originalbytes beider Prozesse."
+    },
+    {
+      "path": "tools/test_p14_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Negativkontrolle des erweiterten Readers."
+    },
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Echte Migration, raumgebundener Checkpoint, Replay, Konflikte, Restore und Altclientgrenze. Einmaliger Godot-Durchstich endet mit R01."
+    },
+    {
+      "path": "game/tests/campaign_roundtrip.gd",
+      "disposition": "temporary",
+      "reason": "Zwei echte Godot-Prozesse gegen FastAPI/PostgreSQL für KAMP-A-T02 bis R01."
+    },
+    {
+      "path": "tools/ci_modular.py",
+      "disposition": "change-scoped",
+      "reason": "Der Reader verlangt im Paket den an Head, Basis und Testmerge gebundenen T02-Erfolg."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

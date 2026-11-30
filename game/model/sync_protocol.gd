@@ -7,6 +7,15 @@ const SEQUENCE_ERRORS = ["sequence_reused", "sequence_stale", "sequence_gap"]
 const PROGRESS_FORMAT = "picross-progress/v1"
 const PROGRESS_FIELDS = ["definition_id","definition_revision","width","height","cells","undo_used","completed"]
 
+static func space_id(value: Variant) -> bool:
+	return matches(value, "\\A[a-z][a-z0-9-]{0,47}\\z")
+
+static func performance(value: Variant) -> bool:
+	return value is Dictionary and value.size() == 2 and count(value.get("best_stars")) and value.best_stars <= 3 and value.get("ever_solved") is bool and value.ever_solved == (value.best_stars > 0)
+
+static func attempt(value: Variant) -> bool:
+	return value is Dictionary and value.size() == 2 and uuid(value.get("id")) and count(value.get("help_count"))
+
 static func matches(value: Variant, pattern: String) -> bool:
 	if not value is String:
 		return false
@@ -21,7 +30,8 @@ static func count(value: Variant, minimum: int = 0) -> bool:
 	return (value is int or value is float) and value >= minimum and value <= MAX_INTEGER and floor(value) == value
 
 ## Called only after SaveStore has validated the full local snapshot.
-static func progress(snapshot: Dictionary) -> Dictionary:
+static func progress(snapshot: Dictionary, space: String = "") -> Dictionary:
+	if snapshot.get("progress_space","") != space: return {}
 	var result := {"format":PROGRESS_FORMAT}
 	for key: String in PROGRESS_FIELDS:
 		result[key] = snapshot[key]
@@ -32,11 +42,23 @@ static func progress(snapshot: Dictionary) -> Dictionary:
 	for cell: Variant in snapshot.cells:
 		cells.append(int(cell))
 	result.cells = cells
+	if not space.is_empty():
+		if snapshot.get("progress_space") != space: return {}
+		result.format = "picross-progress/v2"
+		result.progress_space = space
+		result.attempt = {"id":snapshot.attempt.id, "help_count":int(snapshot.attempt.help_count)}
+		result.performance = {"ever_solved":snapshot.performance.ever_solved, "best_stars":int(snapshot.performance.best_stars)}
 	return result
 
-static func valid_progress(value: Variant, id: String) -> bool:
-	if not value is Dictionary or value.size() != 8 or not value.has_all(PROGRESS_FIELDS) or value.get("format") != PROGRESS_FORMAT:
+static func valid_progress(value: Variant, id: String, space: String = "") -> bool:
+	if not value is Dictionary or not value.has_all(PROGRESS_FIELDS):
 		return false
+	if space.is_empty():
+		if value.size() != 8 or value.get("format") != PROGRESS_FORMAT: return false
+	else:
+		if value.size() != 11 or value.get("format") != "picross-progress/v2" or value.get("progress_space") != space: return false
+		if not attempt(value.get("attempt")) or not performance(value.get("performance")): return false
+		if value.get("completed") == true and value.performance.best_stars < maxi(1,3-int(value.attempt.help_count)): return false
 	if value.definition_id != id or not count(value.definition_revision,1):
 		return false
 	if not count(value.width,1) or value.width > 50 or not count(value.height,1) or value.height > 50:
@@ -49,13 +71,16 @@ static func valid_progress(value: Variant, id: String) -> bool:
 		if cell > 0: colors[int(cell)] = true
 	return colors.size() <= 8
 
-static func mutation(entry: Dictionary, sequence: int, base: int) -> Dictionary:
+static func mutation(entry: Dictionary, sequence: int, base: int, space: String = "") -> Dictionary:
 	if not count(sequence, 1) or not count(base):
 		return {}
 	var body := {"format":FORMAT, "request_seq":sequence, "base_server_revision":base, "operation":entry.operation}
+	if not space.is_empty():
+		body.format = "picross-sync/v2"
+		body.progress_space = space
 	match entry.operation:
 		"snapshot":
-			if not valid_progress(entry.value,entry.id): return {}
+			if not valid_progress(entry.value,entry.id,space): return {}
 			body.save = entry.value
 		"reset":
 			if not count(entry.value, 1): return {}
@@ -84,17 +109,17 @@ static func valid_saved_state(row: Dictionary, id: String) -> bool:
 	if row.kind == "reset": return row.save == null and row.validation == null
 	return row.kind == "snapshot" and row.validation == "progress_structure_checked" and valid_progress(row.save,id) and row.save.definition_revision == row.definition_revision
 
-static func valid_checkpoint(value: Dictionary, account: String, device: String) -> bool:
-	if value.size() != 7 or not value.has_all(["format","account_id","device_id","last_request_seq","last_request_hash","response_status","response_body"]): return false
-	if value.format != "picross-device-checkpoint/v1" or value.account_id != account or value.device_id != device or not count(value.last_request_seq): return false
+static func valid_checkpoint(value: Dictionary, account: String, device: String, space: String = "") -> bool:
+	if value.size() != (7 if space.is_empty() else 8) or not value.has_all(["format","account_id","device_id","last_request_seq","last_request_hash","response_status","response_body"]): return false
+	if value.get("progress_space","") != space or value.format != ("picross-device-checkpoint/v1" if space.is_empty() else "picross-device-checkpoint/v2") or value.account_id != account or value.device_id != device or not count(value.last_request_seq): return false
 	if value.last_request_seq == 0: return value.last_request_hash == null and value.response_status == null and value.response_body == null
 	return matches(value.last_request_hash,"\\A[0-9a-f]{64}\\z") and count(value.response_status) and int(value.response_status) in [200,409] and value.response_body is String
 
-static func valid_reply(request: Dictionary, status: int, reply: Dictionary) -> bool:
+static func valid_reply(request: Dictionary, status: int, reply: Dictionary, space: String = "") -> bool:
 	var body: Dictionary = JSON.parse_string(request.body)
-	if reply.size() != 7 or not reply.has_all(["format","request_seq","outcome","server_revision","candidate_id","code","sequence_consumed"]):
+	if reply.size() != (7 if space.is_empty() else 8) or not reply.has_all(["format","request_seq","outcome","server_revision","candidate_id","code","sequence_consumed"]):
 		return false
-	if reply.format != FORMAT or not count(reply.request_seq, 1) or reply.request_seq != body.request_seq or not count(reply.server_revision) or not reply.sequence_consumed is bool:
+	if reply.get("progress_space","") != space or reply.format != (FORMAT if space.is_empty() else "picross-sync/v2") or not count(reply.request_seq, 1) or reply.request_seq != body.request_seq or not count(reply.server_revision) or not reply.sequence_consumed is bool:
 		return false
 	if (status != 200 if reply.code == "ok" else status != 409):
 		return false

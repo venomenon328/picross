@@ -164,6 +164,11 @@ static func snapshot(session: Session, view: Dictionary) -> Dictionary:
 
 static func apply(data: Dictionary, session: Session) -> void:
 	session.gesture.cancel()
+	if data.has("progress_space"):
+		session.progress_space = data.progress_space
+		session.attempt_id = data.attempt.id
+		session.help_count = int(data.attempt.help_count)
+		session.best_stars = int(data.performance.best_stars)
 	session.account_baseline = data.get("baseline", {}).duplicate(true)
 	session.player.cells.clear()
 	for value: Variant in data.cells:
@@ -251,6 +256,7 @@ func _write_slot(session: Session, view: Dictionary, verified: Dictionary = {}) 
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
 	var candidate: Dictionary = slot_snapshot(session, view)
+	if session.progress_space != candidate.get("progress_space",""): return "Fortschrittsraum passt nicht zum Slot."
 	var error: String = validate_slot(candidate, session.definition)
 	if not error.is_empty():
 		return error

@@ -37,6 +37,7 @@ static func write(path: String, raw: String) -> void:
 
 static func run(t: SceneTree) -> void:
 	var start: int = t.failures
+	campaign(t)
 	var checkpoint := {"format":"picross-device-checkpoint/v1","account_id":ACCOUNT,"device_id":DEVICE,
 		"last_request_seq":1,"last_request_hash":"0".repeat(64),"response_status":200,"response_body":"{}"}
 	t.check(Protocol.valid_checkpoint(JSON.parse_string(JSON.stringify(checkpoint)),ACCOUNT,DEVICE),"B2 accepts the actual JSON-number receipt after browser restart")
@@ -365,3 +366,35 @@ static func interruption(t: SceneTree, session: Session) -> bool:
 	var blocked := Profile.new()
 	t.check(not blocked.open(host,ACCOUNT,DEVICE,EPOCH) and not blocked.reconciliation().state.intent.is_empty() and not blocked.reconciliation().state.request.is_empty(),"B1 interrupted rotation retains intent and previous request")
 	return true
+
+static func campaign(t: SceneTree) -> void:
+	var p := Profile.new()
+	t.check(p.open_guest("core-test",true),"isolated progress space")
+	var session := p.new_session(t.fixture)
+	if session == null:
+		t.check(false,"fresh attempt")
+		return
+	var initial := session.attempt_id
+	for helps: int in [4,0,1,2]:
+		for i: int in helps:
+			var version := p.consume_help(session)
+			t.check(p.locally_confirmed(version) and session.help_count == i+1,"full local help count")
+		var cells := []
+		for y: int in session.player.height:
+			for x: int in session.player.width:
+				var value := int(session.definition.solution[y][x])
+				if value > 0: cells.append({"index":y*session.player.width+x, "before":-1, "after":value})
+		t.check(session.player.commit(cells),"synthetic solution")
+		session.evaluate()
+		t.check(session.completed and session.best_stars == (1 if helps == 4 else 3),"best stars")
+		session.undo()
+		t.check(not session.completed and session.help_count == helps and not session.reveal().is_empty(),"undo preserves help and reveal")
+		session.redo()
+		var saved := p.save(session,session.view_state)
+		t.check(p.locally_confirmed(saved),"scoped save")
+		var data: Dictionary = p.load_slot(t.fixture).data
+		var progress := Protocol.progress(data,"core-test")
+		t.check(Protocol.valid_progress(progress,t.fixture.id,"core-test") and not Protocol.valid_progress(progress,t.fixture.id) and not Protocol.valid_progress(progress,t.fixture.id,"foreign"),"closed progress and space")
+		var retry := p.new_attempt(session)
+		t.check(p.locally_confirmed(retry) and session.attempt_id != initial and not session.completed and session.help_count == 0 and session.player.history.is_empty(),"fresh attempt with durable achievement")
+		initial = session.attempt_id

@@ -236,3 +236,94 @@ class Error(Shape):
 
 class Health(Shape):
     status: Literal["ok", "unavailable"]
+
+Space = Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,47}$")]
+Stars = Annotated[int, Field(ge=0, le=3)]
+
+
+class Attempt(Shape):
+    id: Uuid
+    help_count: Natural
+
+
+class Performance(Shape):
+    ever_solved: bool
+    best_stars: Stars
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.ever_solved != (self.best_stars > 0):
+            raise ValueError("inconsistent achievement")
+        return self
+
+
+class SpaceSave(Save):
+    format: Literal["picross-progress/v2"]
+    progress_space: Space
+    attempt: Attempt
+    performance: Performance
+
+    @model_validator(mode="after")
+    def completed_score(self):
+        if self.completed and self.performance.best_stars < max(1, 3 - self.attempt.help_count):
+            raise ValueError("missing completed attempt score")
+        return self
+
+
+class SpaceRequest(RequestBase):
+    format: Literal["picross-sync/v2"]
+    progress_space: Space
+
+
+class SpaceSnapshot(SpaceRequest):
+    operation: Literal["snapshot"]
+    save: SpaceSave
+
+
+class SpaceReset(SpaceRequest):
+    operation: Literal["reset"]
+    definition_revision: Positive
+
+
+class SpaceChoose(SpaceRequest):
+    operation: Literal["resolve", "discard"]
+    candidate_id: Uuid
+
+
+class SpaceRestore(SpaceRequest):
+    operation: Literal["restore"]
+    history_revision: Positive
+
+
+SpaceMutationRequest = Annotated[SpaceSnapshot | SpaceReset | SpaceChoose | SpaceRestore, Field(discriminator="operation")]
+
+
+class SpaceMutation(Mutation):
+    format: Literal["picross-sync/v2"]
+    progress_space: Space
+
+
+class SpaceCheckpoint(Checkpoint):
+    format: Literal["picross-device-checkpoint/v2"]
+    progress_space: Space
+
+
+class SpaceAbandon(Abandon):
+    format: Literal["picross-request-abandon/v2"]
+    progress_space: Space
+
+
+class SpaceRecord(Record):
+    progress_space: Space
+    performance: Performance
+    save: SpaceSave | None
+
+
+class SpaceCandidate(Candidate):
+    progress_space: Space
+    performance: Performance
+    save: SpaceSave | None
+
+
+class SpacePage(Page[T], Generic[T]):
+    progress_space: Space

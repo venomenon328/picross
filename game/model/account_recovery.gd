@@ -4,6 +4,7 @@ const Protocol = preload("res://model/sync_protocol.gd")
 const Store = preload("res://model/account_save_store.gd")
 const Journal = preload("res://model/sync_journal.gd")
 const Definition = preload("res://model/definition.gd")
+var space := ""
 var root: String
 var context: Dictionary
 var generation: String
@@ -18,15 +19,22 @@ var old_epoch := false
 var old_device := false
 var unknown_bytes := false
 
-func _init(server: String, account: String, device: String, gen: String) -> void:
+func _init(server: String, account: String, device: String, gen: String, progress_space: String = "") -> void:
 	context = {"server":server,"account":account,"device":device}
 	generation = gen
 	root = "user://p1/accounts".path_join(server.sha256_text()).path_join(account)
+	space = progress_space
+	if not space.is_empty():
+		if not Protocol.space_id(space): return
+		context.progress_space = space
+		root = root.path_join("spaces").path_join(space)
 	journal = Journal.new(root)
+	journal.space = space
 	store = Store.new(root.path_join("saves"))
+	store.space = space
 
 func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
-	if not Protocol.valid_checkpoint(checkpoint,context.account,context.device) or not journal.acquire(): return false
+	if journal == null or not Protocol.valid_checkpoint(checkpoint,context.account,context.device,space) or not journal.acquire(): return false
 	image = journal.read_image()
 	source_hash = FileAccess.get_sha256(journal.path) if FileAccess.file_exists(journal.path) else ""
 	journal.release()
@@ -35,7 +43,7 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 		effect = "Metadaten fehlen oder sind beschädigt. Frühere Serverwirkung unbekannt."
 		return true
 	var bound: Variant = image.get("context")
-	if not bound is Dictionary or bound.get("server") != context.server or bound.get("account") != context.account or not Protocol.uuid(bound.get("device")): return false
+	if not bound is Dictionary or bound.get("progress_space","") != space or bound.get("server") != context.server or bound.get("account") != context.account or not Protocol.uuid(bound.get("device")): return false
 	old_device = bound.device != context.device
 	old_epoch = image.get("generation") != generation
 	if not Protocol.uuid(image.get("generation")) or (old_device and not new_device): return false
@@ -45,9 +53,10 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 		effect = "Lokalen und aktuellen Serverbestand neu vergleichen."
 		return true
 	if not original.has_all(["seq","local","body","method","path","base","context","device","generation"]) or original.context != root or original.device != bound.device or original.generation != image.generation: return false
-	if original.method != "POST" or not Protocol.matches(original.path,"\\A/v1/puzzles/[A-Za-z0-9_-]{1,128}/mutations\\z") or not original.body is String or not Journal.Registry.unique_keys(original.body): return false
+	var prefix := "/v1" if space.is_empty() else "/v2/spaces/" + space
+	if original.method != "POST" or not Protocol.matches(original.path,"\\A" + prefix + "/puzzles/[A-Za-z0-9_-]{1,128}/mutations\\z") or not original.body is String or not Journal.Registry.unique_keys(original.body): return false
 	var body: Variant = JSON.parse_string(original.body)
-	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("format") != Protocol.FORMAT: return false
+	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("progress_space","") != space or body.get("format") != (Protocol.FORMAT if space.is_empty() else "picross-sync/v2"): return false
 	if old_epoch or old_device or original.seq < checkpoint.last_request_seq:
 		effect = "Ursprünglicher Auftrag nicht mehr ausführbar. Seine frühere Wirkung ist unbekannt."
 	elif original.seq == checkpoint.last_request_seq:
@@ -59,10 +68,10 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 	return true
 
 func verify_receipt(cp: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp, context.account,context.device) or original.is_empty() or cp.last_request_seq != original.seq or cp.last_request_hash != Protocol.request_hash(original): return false
+	if not Protocol.valid_checkpoint(cp, context.account,context.device,space) or original.is_empty() or cp.last_request_seq != original.seq or cp.last_request_hash != Protocol.request_hash(original): return false
 	if not Journal.Registry.unique_keys(cp.response_body): return false
 	var inner: Variant = JSON.parse_string(cp.response_body)
-	return inner is Dictionary and Protocol.valid_reply(original,int(cp.response_status),inner) and inner.sequence_consumed
+	return inner is Dictionary and Protocol.valid_reply(original,int(cp.response_status),inner,space) and inner.sequence_consumed
 
 func archive(path: String) -> bool:
 	if not Journal.Recent.safe_file(path): return false
@@ -87,12 +96,17 @@ func current_source() -> bool:
 
 func order() -> Dictionary:
 	var raw := {"format":"picross-request-abandon/v1","request_seq":int(original.seq),"expected_last_request_seq":int(original.seq)-1,
-		"request_hash":Protocol.request_hash(original),"puzzle_id":str(original.path).get_slice("/",3)}
+		"request_hash":Protocol.request_hash(original),"puzzle_id":str(original.path).get_base_dir().get_file()}
+	var prefix := "/v1"
+	if not space.is_empty():
+		prefix = "/v2/spaces/" + space
+		raw.format = "picross-request-abandon/v2"
+		raw.progress_space = space
 	return {"original":original.duplicate(true),"context":context.duplicate(),"generation":generation,
-		"source_hash":source_hash,"path":"/v1/device/abandon","method":"POST","body":JSON.stringify(raw,"",true,true)}
+		"source_hash":source_hash,"path":prefix+"/device/abandon","method":"POST","body":JSON.stringify(raw,"",true,true)}
 
 func finish(cp: Dictionary, listings: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp,context.account,context.device) or not journal.acquire(): return false
+	if not Protocol.valid_checkpoint(cp,context.account,context.device,space) or not journal.acquire(): return false
 	var ok := current_source() and archive(journal.path) and archive(journal.path+".tmp")
 	if ok: ok = publish_recovery(cp,listings)
 	journal.release()
@@ -103,6 +117,10 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		if original.seq > cp.last_request_seq or (original.seq == cp.last_request_seq and not verify_receipt(cp)): return false
 	var next := {"context":context.duplicate(),"generation":generation,"local":0,"sequence":cp.last_request_seq,
 		"slots":{},"entries":{},"request":{},"receipt":{},"intent":{},"revisions":{},"archive":{},"reconcile":"","abandon":{}}
+	if not space.is_empty():
+		if not image.get("highs",{}) is Dictionary: return false
+		next.highs = image.get("highs",{}).duplicate(true)
+		store.highs = next.highs
 	next.archive["recovery"] = {"original_sha256":source_hash,"checkpoint":cp.duplicate(true),"effect":effect,"prior_request":original.duplicate(true)}
 	for key: String in store.registered_ids():
 		var definition := Definition.load_fixture(key)
@@ -114,7 +132,7 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		if primary.status == "missing":
 			if FileAccess.file_exists(store.path_for(key,".bak")) or FileAccess.file_exists(store.path_for(key,".tmp")): return false
 			continue
-		var progress := Protocol.progress(primary.data)
+		var progress := Protocol.progress(store.with_highs(primary.data),space)
 		var version: int = int(next.local)+1
 		next.local = version
 		var digest := JSON.stringify(progress,"",true,true).sha256_text()

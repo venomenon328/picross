@@ -203,12 +203,26 @@ def verify_account(directory, states):
             assert saved[key] == value, "account redo/save "+key
         assert state["entries"][str(generation)]["base_server_revision"] == 7, "original editing basis"
     expected = {11:(2,1),14:(3,0),15:(3,0),16:(4,1)}
+    campaign_request = None
+    campaign_attempt = None
     for row in rows:
         number = row["action"]["number"]
         observation = {}
         if number in expected:
             generation, cursor = expected[number]
-            observation = dict(local=generation, cursor=cursor, seq=1, body_sha256=digest)
+            campaign = row["account"]["campaign"]
+            request = campaign["request"]
+            wire = json.loads(request["body"])
+            assert request["path"] == "/v2/spaces/history/puzzles/T-06/mutations" and request["seq"] == 1
+            assert wire["format"] == "picross-sync/v2" and wire["progress_space"] == "history"
+            progress = wire["save"]
+            assert progress["format"] == "picross-progress/v2" and progress["progress_space"] == "history"
+            assert progress["attempt"] == {"id": campaign["attempt"], "help_count": 1}
+            assert campaign["helps"] == 1 and campaign["cursor"] == cursor
+            if campaign_request is not None:
+                assert request == campaign_request and campaign["attempt"] == campaign_attempt, "scoped restart changed attempt or request"
+            campaign_request, campaign_attempt = request, campaign["attempt"]
+            observation = dict(local=generation, cursor=cursor, seq=1, body_sha256=digest, campaign=campaign)
         assert row.get("account") == observation, "missing or unbound account checkpoint"
     return digest
 

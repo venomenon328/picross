@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import copy
+import platform
 import hashlib
 import http.client
 import json
@@ -201,7 +202,18 @@ def save(puzzle, revision=1):
 
 def service(p, a):
     p.env["SYNC_ORIGINS"] = "https://picross.example"
+    # Start with the actual previous schema and a real legacy slot, then migrate in place.
+    p.compose("up", "-d", "--wait", "db")
+    p.sql((HERE / "migrations/001.sql").read_text())
+    legacy = str(uuid4())
+    p.sql(f"""UPDATE instance SET version=2;
+              INSERT INTO accounts(account_id,username,password_hash) VALUES ('{legacy}','migration-canary','unused');
+              INSERT INTO puzzles VALUES ('{legacy}','legacy-slot',1);
+              INSERT INTO versions(account_id,puzzle_id,server_revision,definition_revision,device_id,device_name,save)
+              VALUES ('{legacy}','legacy-slot',1,1,gen_random_uuid(),'fixture','{json.dumps(save("legacy-slot"))}');""")
     p.up("--build")
+    assert p.sql("SELECT version FROM instance") == "3"
+    assert json.loads(p.sql("SELECT save FROM versions WHERE progress_space='' AND puzzle_id='legacy-slot'")) == save("legacy-slot")
     assert p.compose("port", "api", "8000", capture=True).startswith("127.0.0.1:")
     ports = json.loads(p.compose("ps", "--format", "json", "db", capture=True))
     if isinstance(ports, list):
@@ -222,14 +234,14 @@ def service(p, a):
         "OPTIONS", "/v1/auth/login", status=400, headers=dict(cross_origin, Origin="https://other.example")
     )
     assert "access-control-allow-origin" not in denied.headers
-    p.sql("UPDATE instance SET version=3")
+    p.sql("UPDATE instance SET version=99")
     try:
         assert a.http("GET", "/health/ready", status=503).body == {"status": "unavailable"}
         assert a.http("GET", "/health/live").body == {"status": "ok"}
     finally:
-        p.sql("UPDATE instance SET version=2")
+        p.sql("UPDATE instance SET version=3")
     api = a.http("GET", "/openapi.json").body
-    assert len(api["paths"]) == 17 and api["components"]["schemas"]["Save"]["additionalProperties"] is False
+    assert len(api["paths"]) == 26 and api["components"]["schemas"]["Save"]["additionalProperties"] is False
     headers = api["paths"]["/v1/account"]["get"]["responses"]["200"]["headers"]
     assert (
         headers["X-Picross-Generation"]["required"]
@@ -520,8 +532,93 @@ def limits(a, b, foreign):
     assert a.get("puzzles/race")["server_revision"] == 16
 
 
+def scoped_sync(a, b):
+    prefix = "/v2/spaces/test-ledger"
+    path = prefix + "/puzzles/private"
+    attempt = str(uuid4())
+    base = dict(save("private"), format="picross-progress/v2", progress_space="test-ledger",
+                attempt={"id": attempt, "help_count": 1}, performance={"ever_solved": True, "best_stars": 2})
+    def send(seq, revision, operation, status=200, **fields):
+        body = dict(mutation(seq, revision, operation, **fields), format="picross-sync/v2", progress_space="test-ledger")
+        return a.http("POST", path + "/mutations", body, status)
+
+    legacy = a.get("puzzles/private")
+    assert a.http("GET", prefix + "/puzzles").body["items"] == []
+    receipt = send(1, 0, "snapshot", save=base)
+    assert send(1, 0, "snapshot", save=base).raw == receipt.raw
+    assert a.get("puzzles/private") == legacy
+    b.http("GET", "/v2/spaces/other/puzzles/private", status=404)
+    extra = dict(base, attempt={"id": attempt, "help_count": 4})
+    send(2, 1, "snapshot", save=extra)
+    send(3, 2, "restore", history_revision=1)
+    assert a.http("GET", path).body["save"] == extra
+    stale = dict(base, attempt={"id": str(uuid4()), "help_count": 0}, performance={"ever_solved": False, "best_stars": 0})
+    conflict = send(4, 0, "snapshot", status=409, save=stale).body
+    assert conflict["code"] == "conflict_saved"
+    assert a.http("GET", path + "/conflicts/" + conflict["candidate_id"]).body["save"]["performance"] == base["performance"]
+    send(5, 3, "reset", definition_revision=1)
+    assert a.http("GET", path).body["performance"] == base["performance"]
+    send(6, 4, "restore", history_revision=1)
+    assert a.http("GET", path).body["save"] == extra
+    cp = a.http("GET", prefix + "/device/checkpoint").body
+    assert cp["last_request_seq"] == 6 and cp["progress_space"] == "test-ledger"
+    old = compact(mutation(24, 0, "reset", definition_revision=1))
+    a.http("POST", path + "/mutations", old, 422)
+    assert a.http("GET", prefix + "/device/checkpoint").body == cp
+    return [path, path + "/conflicts", path + "/conflicts/" + conflict["candidate_id"], prefix + "/device/checkpoint"]
+
+
+def campaign_roundtrip(p, work, cache):
+    # Both processes use the production transport against this job's private API.
+    root = HERE.parents[1]
+    sys.path.insert(0, str(root))
+    sys.path.insert(0, str(root / "tools"))
+    import p1_preflight as tool
+    from product_fixtures import copy_regression_game
+
+    host = platform.system()
+    asset = tool.EDITORS[host]
+    archive = cache / asset.name
+    if not archive.exists():
+        urls = tool.official_asset_urls(tool.request_json(tool.RELEASE_API), (asset,))
+        tool.download_asset(urls[asset.name], archive, asset.sha256, 600)
+    tool.verify_sha256(archive, asset.sha256)
+    editor = tool.extract_editor(archive, work / "editor", host)
+    project = work / "synthetic-game"
+    copy_regression_game(root, project)
+    writer = Client(p, "campaign-trip")
+    writer.register()
+    reader = Client(p, writer.name)
+    reader.password = writer.password
+    reader.login()
+    legacy_device = Client(p, writer.name)
+    legacy_device.password = writer.password
+    legacy_device.login()
+    old = compact(mutation(1, 0, "snapshot", save=save("T-01")))
+    for name, client in (("writer", writer), ("reader", reader)):
+        env = tool.isolated_environment(work / name, host)
+        credentials = dict(client.get("account"), token=client.token, generation=client.generation)
+        env.update(KAMP_TEST_SESSION=json.dumps(credentials), KAMP_TEST_HOST=f"http://127.0.0.1:{p.port}")
+        result = tool.run_command("isolated " + name, [str(editor), "--headless", "--path", str(project),
+                                  "--script", "res://tests/campaign_roundtrip.gd", "--", "--" + name], env, 90)
+        tool.require_success(result, "KAMP_A_T02_" + name.upper() + "_OK")
+        record = client.http("GET", "/v2/spaces/test-trip/puzzles/T-01").body["save"]
+        assert record["performance"] == {"ever_solved": True, "best_stars": 2}
+        if name == "writer":
+            original = record["attempt"]
+            assert original["help_count"] == 1 and record["completed"]
+            legacy_device.http("POST", "/v1/puzzles/T-01/mutations", old)
+        else:
+            assert record["attempt"]["id"] != original["id"] and record["attempt"]["help_count"] == 0
+            assert not record["completed"] and set(record["cells"]) == {-1}
+    assert legacy_device.get("puzzles/T-01")["save"] == save("T-01")
+
+
 def archive(a, b, restored, work):
     p = a.project
+    p.env.update(SYNC_PUZZLES="2000", SYNC_DEVICES="100")
+    p.up()
+    scoped = {path: a.http("GET", path).body for path in scoped_sync(a,b)}
     saved = {
         path: a.get(path)
         for path in (
@@ -576,6 +673,14 @@ def archive(a, b, restored, work):
     client.http("POST", "/v1/auth/recover", change, 401)
     client.password = change["new_password"]
     client.login()
+    for path, state in scoped.items():
+        assert client.http("GET", path).body == state
+    cp = scoped["/v2/spaces/test-ledger/device/checkpoint"]
+    abandoned = dict(abandon_body("/v2/spaces/test-ledger/puzzles/private/mutations", b"unpublished", 7, "private"),
+                     format="picross-request-abandon/v2", progress_space="test-ledger")
+    assert client.http("POST","/v2/spaces/test-ledger/device/abandon",abandoned,409).body["code"] == "server_generation_changed"
+    client.http("GET","/v2/spaces/test-ledger/puzzles")
+    assert client.http("POST","/v2/spaces/test-ledger/device/abandon",abandoned).body["last_request_seq"] == cp["last_request_seq"] + 1
     assert client.get("account")["last_request_seq"] == 23
     assert (
         client.put("race", 24, 16, "reset", 409, definition_revision=1).body["code"]
@@ -632,6 +737,10 @@ def main():
             test(*args)
             rows[key] = "passed"
             print(key, test.__name__, "passed", flush=True)
+        if len(sys.argv) > 2:
+            assert sys.argv[2] == "--campaign-editor-cache"
+            campaign_roundtrip(p, report.parent, Path(sys.argv[3]).resolve())
+            rows["KAMP-A-T02"] = "passed"
     binding = {
         "source_head": os.environ["P1_PREFLIGHT_SOURCE_COMMIT"],
         "base_commit": os.environ["P1_BASE_COMMIT"],

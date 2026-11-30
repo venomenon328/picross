@@ -17,12 +17,9 @@ Das bestehende lokale Saveformat und seine vollständige Validierung bleiben in
 in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergänzt
 eine äußere Konten-/Übertragungsschicht.
 
-Die beschlossene Weiterentwicklung für Versuche, Hilfen, Bestleistungen und den
-einmaligen frischen Kampagnenstart steht in [CAMPAIGN](CAMPAIGN.md). Die dortigen
-Anforderungen erweitern dieses geschlossene Protokoll nicht stillschweigend:
-Formatänderung, Altclientisolation und tatsächliche Aktivierung benötigen ihre
-jeweiligen Umsetzungspakete. Bis dahin beschreibt dieser Vertrag den bestehenden
-SYNC-Umfang; insbesondere enthält `picross-progress/v1` keine Kampagnenwertung.
+Der normale Spielstart verwendet v1. Der in KAMP-A ausdrücklich geöffnete
+Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Die spätere
+Aktivierung und fachliche Wertung regelt [CAMPAIGN](CAMPAIGN.md).
 
 ## 2. Produktgarantien
 
@@ -598,3 +595,36 @@ Fachliche Implementierungsquellen: [FastAPI zu pwdlib/Argon2](https://fastapi.ti
 Die gewählte Bibliothek ersetzt nicht den hier festgelegten Zugriffs-, Konkurrenz-
 und Wiederholungsvertrag. Versionsbindung und tatsächlich ausgeführte Tests
 stehen im Serverbereich und im zugehörigen Implementierungs-PR.
+
+## KAMP-A · Raumgebundene Fortschrittssynchronisierung
+
+Das Schema in `GET /openapi.json` beschreibt beide geschlossenen Versionen.
+Der neue Pfad lautet `/v2/spaces/{space}` mit einem kleingeschriebenen
+ASCII-Buchstaben und bis zu 47 weiteren Kleinbuchstaben, Ziffern oder Bindestrichen.
+Darunter stehen die v1-Suffixe für Inventar, Rätsel, Historie, Konflikte,
+Mutationen, Gerätecheckpoint und Abandon zur Verfügung. Authentifizierung,
+Konto, Gerät und Generationsheader verwenden die bestehenden Identitäten.
+
+| Objekt | Geschlossene v2-Form |
+| --- | --- |
+| Snapshot | `picross-progress/v2`, die sieben bisherigen Fortschrittsfelder sowie `progress_space`, `attempt` und `performance` gemäß [P1](PROTOTYPE_P1.md). |
+| Mutation und Receipt | `picross-sync/v2`, jeweilige operationsspezifische v1-Felder plus `progress_space`. Bei einem Snapshot stimmen Raum und Rätsel mit dem Pfad überein. |
+| Inventar-, Historien- und Kandidatenseite | `progress_space`, `items`, `next_cursor`. Der Cursor bindet Konto, Raum, Listenart und gegebenenfalls Rätsel. |
+| Vollständige Fassung | Bisherige Metadaten plus `progress_space` und `performance`. Ein Reset behält die bekannte Leistung. Bei einem Snapshot stimmt die äußere Leistung mit der im Snapshot überein. |
+| Checkpoint / Abandon | Jeweilige v1-Felder mit Format `picross-device-checkpoint/v2` bzw. `picross-request-abandon/v2` und zusätzlichem `progress_space`. |
+
+Ein neues Gerät liest seinen raumgebundenen Checkpoint und das Inventar. Der
+Hash umfasst Methode, adressierten v2-Pfad und Originalbody. Der v1-Wasserstand
+der Authantwort, alte Sequenzen und unveränderliche Offlineaufträge verbleiben in
+ihrem Kontext. Ein fehlender v2-Endpunkt lässt die Arbeit lokal ausstehend.
+Die Prüfung gegen Lösung, Palette und History erfolgt im Client. Der Dienst
+prüft die Struktur und verwaltet pro Rätsel die höchste bekannte Wertung sowie
+pro Versuchs-ID den höchsten bekannten Hilfenverbrauch. Auswahl, Wiederholung
+und Rücksicherung einer Rasterfassung führen diese Höchststände mit.
+
+Das lokale Journal `picross-local-sync/v4` verwendet dieselbe Prüfsummenhülle
+wie v3. Der gebundene Kontext enthält zusätzlich `progress_space`. Der Payload
+enthält zusätzlich `highs` mit `best_stars` und `attempts` (UUID auf Höchststand)
+je Rätsel. Das Schreiben von Intent, Slot und abgeschlossenem Journal folgt dem
+bestehenden Recoveryweg. Ein anderer Raum besitzt einen eigenen Slot-, Journal-
+und Fortsetzenpfad. Die alten Journalbytes verbleiben im alten Profil.

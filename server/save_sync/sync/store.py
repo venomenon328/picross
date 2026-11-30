@@ -8,10 +8,10 @@ import json
 from fastapi.responses import Response
 
 from .db import Failure, quota, stamp
-from .models import Mutation
+from .models import Mutation, SpaceMutation
 
-VERSION = " FROM versions WHERE account_id=%s AND puzzle_id=%s"
-CANDIDATE = " FROM candidates WHERE account_id=%s AND puzzle_id=%s"
+VERSION = " FROM versions WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
+CANDIDATE = " FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
 META = "puzzle_id, definition_revision, device_id, device_name, CASE WHEN save IS NULL THEN 'reset' ELSE 'snapshot' END AS kind"
 VMETA = META + ", server_revision, updated_at"
 CMETA = META + ", base_server_revision, candidate_id, created_at"
@@ -38,16 +38,67 @@ def version(db, key, revision=None):
     if revision is None:
         suffix = " ORDER BY server_revision DESC LIMIT 1"
     else:
-        suffix = " AND server_revision=%s AND server_revision < (SELECT server_revision FROM puzzles WHERE account_id=%s AND puzzle_id=%s)"
+        suffix = " AND server_revision=%s AND server_revision < (SELECT server_revision FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)"
         key = (*key, revision, *key)
-    return export(db.execute("SELECT " + VMETA + ",save" + VERSION + suffix, key).fetchone(), full=True)
+    row = db.execute("SELECT " + VMETA + ",save" + VERSION + suffix, key).fetchone()
+    return scoped_record(db, key[:3], export(row, full=True))
 
 
 def candidate(db, key, cid):
-    return export(
+    return scoped_record(db, key, export(
         db.execute("SELECT " + CMETA + ",save" + CANDIDATE + " AND candidate_id=%s", (*key, cid)).fetchone(),
         full=True,
+    ))
+
+
+def remember(db, key, save):
+    db.execute(
+        """UPDATE puzzles SET best_stars=greatest(best_stars,%s)
+           WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s""",
+        (save.performance.best_stars, *key),
     )
+    db.execute(
+        """INSERT INTO attempt_highs(account_id,progress_space,puzzle_id,attempt_id,help_count)
+           VALUES (%s,%s,%s,%s,%s) ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id)
+           DO UPDATE SET help_count=greatest(attempt_highs.help_count,excluded.help_count)""",
+        (*key, save.attempt.id, save.attempt.help_count),
+    )
+
+
+def apply_highs(db, key, save):
+    row = db.execute(
+        "SELECT best_stars FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", key
+    ).fetchone()
+    performance = {"best_stars": row["best_stars"], "ever_solved": row["best_stars"] > 0}
+    if save is not None:
+        high = db.execute(
+            """SELECT help_count FROM attempt_highs WHERE account_id=%s AND progress_space=%s
+               AND puzzle_id=%s AND attempt_id=%s""", (*key, save["attempt"]["id"]),
+        ).fetchone()
+        save["attempt"]["help_count"] = high["help_count"]
+        save["performance"] = performance
+    return performance
+
+
+def scoped_record(db, key, record):
+    if key[1]:
+        record["progress_space"] = key[1]
+        record["performance"] = apply_highs(db, key, record["save"])
+    return record
+
+
+def device_key(device):
+    if "progress_space" in device:
+        return "space_devices", "device_id=%s AND progress_space=%s", (device["device_id"], device["progress_space"])
+    return "devices", "device_id=%s", (device["device_id"],)
+
+
+def scoped_device(db, device, space):
+    db.execute("INSERT INTO space_devices(device_id,progress_space) VALUES (%s,%s) ON CONFLICT DO NOTHING",
+               (device["device_id"], space))
+    row = db.execute("SELECT * FROM space_devices WHERE device_id=%s AND progress_space=%s",
+                     (device["device_id"], space)).fetchone()
+    return {**device, **row}
 
 
 def cursor_token(key, scope, position):
@@ -61,7 +112,10 @@ def page(db, device, request, puzzle=None, kind="inventory"):
     limit = int(params.get("limit", 100))
     token = params.get("cursor")
     account = device["account_id"]
+    space = device.get("progress_space", "")
     scope = f"{account}/{kind}/{puzzle or ''}/".encode()
+    if space:
+        scope = b"v2/" + space.encode() + b"/" + scope
     key = request.state.instance["cursor_key"]
     after = None
     if token is not None:
@@ -72,11 +126,11 @@ def page(db, device, request, puzzle=None, kind="inventory"):
                 raise ValueError()
         except (ValueError, UnicodeError, RecursionError):
             raise Failure(422, "invalid_request") from None
-    args = (account,) if puzzle is None else (account, puzzle)
+    args = (account, space) if puzzle is None else (account, space, puzzle)
     if kind == "inventory":
         sql = """SELECT puzzle_id,server_revision,(SELECT count(*) FROM candidates c
-                 WHERE c.account_id=p.account_id AND c.puzzle_id=p.puzzle_id) AS conflict_count
-                 FROM puzzles p WHERE account_id=%s"""
+                 WHERE c.account_id=p.account_id AND c.progress_space=p.progress_space AND c.puzzle_id=p.puzzle_id) AS conflict_count
+                 FROM puzzles p WHERE account_id=%s AND progress_space=%s"""
         seek, order = " AND puzzle_id>%s", "puzzle_id"
         fields = ("puzzle_id",)
     elif kind == "history":
@@ -84,7 +138,7 @@ def page(db, device, request, puzzle=None, kind="inventory"):
             "SELECT "
             + VMETA
             + VERSION
-            + " AND server_revision < (SELECT server_revision FROM puzzles WHERE account_id=%s AND puzzle_id=%s)"
+            + " AND server_revision < (SELECT server_revision FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)"
         )
         args += args
         seek, order = " AND server_revision<%s", "server_revision DESC"
@@ -102,8 +156,9 @@ def page(db, device, request, puzzle=None, kind="inventory"):
     if len(rows) > limit:
         next_cursor = cursor_token(key, scope, [items[-1][f] for f in fields])
     elif kind == "inventory" and device["needs_inventory"]:
-        db.execute("UPDATE devices SET needs_inventory=false WHERE device_id=%s", (device["device_id"],))
-    return {"items": items, "next_cursor": next_cursor}
+        table, where, identity = device_key(device)
+        db.execute(f"UPDATE {table} SET needs_inventory=false WHERE {where}", identity)
+    return {"items": items, "next_cursor": next_cursor, **({"progress_space": space} if space else {})}
 
 
 class Rejected(Exception):
@@ -131,7 +186,9 @@ def apply(db, device, key, current, body):
         save = body.save.model_dump_json(by_alias=True) if op == "snapshot" else None
         definition = body.save.definition_revision if save else body.definition_revision
         if not current:
-            db.execute("INSERT INTO puzzles(account_id,puzzle_id) VALUES (%s,%s)", key)
+            db.execute("INSERT INTO puzzles(account_id,progress_space,puzzle_id) VALUES (%s,%s,%s)", key)
+        if key[1] and save:
+            remember(db, key, body.save)
         if revision != body.base_server_revision or (
             revision and current["definition_revision"] != definition
         ):
@@ -139,8 +196,8 @@ def apply(db, device, key, current, body):
                 raise Rejected("conflict_limit")
             row = db.execute(
                 """
-                INSERT INTO candidates(account_id,puzzle_id,base_server_revision,definition_revision,save,device_id,device_name)
-                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING candidate_id
+                INSERT INTO candidates(account_id,progress_space,puzzle_id,base_server_revision,definition_revision,save,device_id,device_name)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING candidate_id
             """,
                 (
                     *key,
@@ -175,19 +232,23 @@ def apply(db, device, key, current, body):
             if op == "discard":
                 if not revision:
                     db.execute(
-                        """DELETE FROM puzzles WHERE account_id=%s AND puzzle_id=%s AND NOT EXISTS
-                               (SELECT 1 FROM candidates WHERE account_id=%s AND puzzle_id=%s)""",
+                        """DELETE FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s AND NOT EXISTS
+                               (SELECT 1 FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)""",
                         (*key, *key),
                     )
                 return "ok", revision, cid
         save, definition = source["save"], source["definition_revision"]
+    if save and key[1]:
+        data = json.loads(save)
+        apply_highs(db, key, data)
+        save = json.dumps(data, separators=(",", ":"))
     revision += 1
     db.execute(
-        """INSERT INTO versions(account_id,puzzle_id,server_revision,definition_revision,save,device_id,device_name)
-                  VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+        """INSERT INTO versions(account_id,progress_space,puzzle_id,server_revision,definition_revision,save,device_id,device_name)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
         (*key, revision, definition, save, device["device_id"], device["device_name"]),
     )
-    db.execute("UPDATE puzzles SET server_revision=%s WHERE account_id=%s AND puzzle_id=%s", (revision, *key))
+    db.execute("UPDATE puzzles SET server_revision=%s WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", (revision, *key))
     db.execute("DELETE" + VERSION + " AND server_revision<%s", (*key, revision - 10))
     check_quota(db, key[0])
     return "ok", revision, cid
@@ -203,7 +264,10 @@ def checkpoint(device):
         if signature is None or len(signature) != 32 or not isinstance(payload, str):
             raise Failure(503, "unavailable")
         try:
-            receipt = Mutation.model_validate_json(payload)
+            model = SpaceMutation if "progress_space" in device else Mutation
+            receipt = model.model_validate_json(payload)
+            if isinstance(receipt, SpaceMutation) and receipt.progress_space != device["progress_space"]:
+                raise ValueError("foreign receipt")
         except ValueError:
             raise Failure(503, "unavailable") from None
         if (receipt.request_seq != seq or not receipt.sequence_consumed
@@ -219,7 +283,8 @@ def checkpoint(device):
         if not valid:
             raise Failure(503, "unavailable")
     return {
-        "format": "picross-device-checkpoint/v1", "account_id": str(device["account_id"]),
+        **({"format": "picross-device-checkpoint/v2", "progress_space": device["progress_space"]}
+           if "progress_space" in device else {"format": "picross-device-checkpoint/v1"}), "account_id": str(device["account_id"]),
         "device_id": str(device["device_id"]), "last_request_seq": seq,
         "last_request_hash": signature.hex() if signature is not None else None,
         "response_status": status, "response_body": payload,
@@ -238,20 +303,23 @@ def abandon(db, device, body):
     if body.expected_last_request_seq != last:
         raise Failure(409, "sequence_stale" if body.request_seq < last else "sequence_gap")
     current = db.execute(
-        "SELECT server_revision FROM puzzles WHERE account_id=%s AND puzzle_id=%s",
-        (device["account_id"], body.puzzle_id),
+        "SELECT server_revision FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s",
+        (device["account_id"], device.get("progress_space", ""), body.puzzle_id),
     ).fetchone()
-    receipt = Mutation(
-        format="picross-sync/v1", request_seq=body.request_seq, outcome="rejected",
+    model = SpaceMutation if "progress_space" in device else Mutation
+    receipt = model(
+        **({"format": "picross-sync/v2", "progress_space": device["progress_space"]}
+           if "progress_space" in device else {"format": "picross-sync/v1"}), request_seq=body.request_seq, outcome="rejected",
         server_revision=current["server_revision"] if current else 0, candidate_id=None,
         code="request_abandoned", sequence_consumed=True,
     )
+    table, where, identity = device_key(device)
     saved = db.execute(
-        """UPDATE devices SET last_request_seq=%s,request_hash=%s,response_status=409,response_body=%s
-           WHERE device_id=%s RETURNING *""",
-        (body.request_seq, bytes.fromhex(body.request_hash), receipt.model_dump_json(), device["device_id"]),
+        f"""UPDATE {table} SET last_request_seq=%s,request_hash=%s,response_status=409,response_body=%s
+           WHERE {where} RETURNING *""",
+        (body.request_seq, bytes.fromhex(body.request_hash), receipt.model_dump_json(), *identity),
     ).fetchone()
-    return checkpoint(saved)
+    return checkpoint({**device, **saved})
 
 
 def mutate(db, device, puzzle, body, request):
@@ -259,18 +327,18 @@ def mutate(db, device, puzzle, body, request):
         raise Failure(422, "invalid_request")
     if device["needs_inventory"]:
         raise Failure(409, "server_generation_changed")
-    key = (device["account_id"], puzzle)
+    key = (device["account_id"], device.get("progress_space", ""), puzzle)
     seq = body.request_seq
     last = device["last_request_seq"]
     signature = hashlib.sha256(
-        f"POST\n/v1/puzzles/{puzzle}/mutations\n".encode() + request.state.raw
+        f"POST\n{request.url.path}\n".encode() + request.state.raw
     ).digest()
     if seq == last and signature == device["request_hash"]:
         return Response(device["response_body"], device["response_status"], media_type="application/json")
     current = db.execute(
         """SELECT p.server_revision,v.definition_revision FROM puzzles p
-                            LEFT JOIN versions v USING(account_id,puzzle_id,server_revision)
-                            WHERE p.account_id=%s AND p.puzzle_id=%s""",
+                            LEFT JOIN versions v USING(account_id,progress_space,puzzle_id,server_revision)
+                            WHERE p.account_id=%s AND p.progress_space=%s AND p.puzzle_id=%s""",
         key,
     ).fetchone()
     revision = current["server_revision"] if current else 0
@@ -294,6 +362,7 @@ def mutate(db, device, puzzle, body, request):
     payload = json.dumps(
         {
             "format": body.format,
+            **({"progress_space": key[1]} if key[1] else {}),
             "request_seq": seq,
             "outcome": outcome,
             "server_revision": revision,
@@ -304,9 +373,10 @@ def mutate(db, device, puzzle, body, request):
         separators=(",", ":"),
     )
     if consumed:
+        table, where, identity = device_key(device)
         db.execute(
-            """UPDATE devices SET last_request_seq=%s,request_hash=%s,response_status=%s,response_body=%s
-                      WHERE device_id=%s""",
-            (seq, signature, status, payload, device["device_id"]),
+            f"""UPDATE {table} SET last_request_seq=%s,request_hash=%s,response_status=%s,response_body=%s
+                      WHERE {where}""",
+            (seq, signature, status, payload, *identity),
         )
     return Response(payload, status, media_type="application/json")

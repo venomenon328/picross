@@ -12,6 +12,31 @@ eines anderen Fortschritts setzt den Cursor auf null und die History auf
 eine leere Liste. Der Gastpfad verwendet weiterhin das geschlossene Schema 1.
 Protokoll und Kontopfade stehen in [SAVE_SYNC](SAVE_SYNC.md).
 
+## Isolierter Fortschrittsraum (KAMP-A)
+
+Der normale Einstieg öffnet weiterhin die bisherigen Gast- und Kontoslots.
+Ein ausdrücklich geöffneter Raum speichert unter `p1/accounts/<Serverhash>/<Konto>/spaces/<Raum>`
+oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum.
+Das lokale Format heißt `picross-account-save/v2` bzw. `picross-save/v2`.
+Beide besitzen genau die zwölf Felder des obigen Kontosaves und zusätzlich
+`progress_space`, `attempt` und `performance`. Die Empfangsbasis eines neuen
+Versuchs enthält das leere Raster. History und Ansicht bleiben lokal.
+
+`attempt` enthält genau eine UUIDv4 `id` und die ganzzahlige `help_count`
+von 0 bis 9007199254740991. `performance` enthält genau `ever_solved` und
+`best_stars` (0 bis 3). Gelöst entspricht einer positiven Bestwertung.
+Eine gegen die Definition geprüfte Lösung verdient bei null, einer oder mehr
+Hilfen drei, zwei bzw. einen Stern. Der beste Wert bleibt auch bei Undo, einem
+neuen Versuch oder einer neuen Rasterrevision gespeichert. Der neue Versuch
+bekommt eine neue UUID, einen leeren History-/Redo-Verlauf und null Hilfen.
+Ein bereits verdientes Bild lässt sich weiter öffnen.
+
+`consume_help` sichert eine Hilfe und die optionalen Zelländerungen in derselben
+Slottransaktion. Erst `locally_confirmed(ticket)` gibt den Inhalt zur Anzeige frei.
+Ein Schreibfehler liefert 0. Bei ausstehender Browserbestätigung gehört ein
+Retry zum vorhandenen Ticket. Die Netzübertragung folgt den Sammelanlässen.
+Der Normalstart erzeugt weder einen Fortschrittsraum noch eine Wertung aus Altsaves.
+
 ## 1. Geltung, Auftrag und Quellen
 
 Dieses Dokument besitzt logische Zellbearbeitung, Undo/Redo, lösungsunabhängige
