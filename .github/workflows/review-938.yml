@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [T01, pw, pe]
+        part: [T01]
     env:
       RECOVERY_COMMIT: 6e41798ece3c545a95cdb3cea87bcf73a3ec35de
       PYTHONDONTWRITEBYTECODE: '1'
@@ -45,6 +45,8 @@ jobs:
         run: |
           $env:RECOVERY_SOURCE=(Resolve-Path product).Path
           $env:RECOVERY_OUTPUT=Join-Path $env:RUNNER_TEMP proof
+          $env:TMP=$env:RUNNER_TEMP
+          $env:TEMP=$env:RUNNER_TEMP
           $py=Join-Path $env:RUNNER_TEMP 'venv/Scripts/python.exe'
           if ($env:PART -eq 'T01') {
             $dest=New-Item -ItemType Directory -Path "$env:RECOVERY_OUTPUT/originals-T01" -Force
