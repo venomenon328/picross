@@ -15,6 +15,7 @@ const CROSS_SKIRT: float = 0.35
 const FULL_PROTECTION_GRADE: float = 6.0
 const MIN_PROTECTION_SCALE: float = 0.35
 const SMALL_COUNTER_GRADE: int = 8
+const MAX_REINFORCED_GRADE: int = 2
 const GLYPH_AA: float = 0.5
 const CROSS_AA: float = 1.0
 static var font: FontFile
@@ -191,13 +192,23 @@ static func protection_face(face: Font, fs: int, radius: float) -> FontVariation
 	return protection_faces[key]
 
 static func paint_underlay(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
-	paint_silhouette(canvas, face, origin, text, fs, UNDERLAY_RADIUS * protection_scale(fs), UNDERLAY)
+	# At grades 1/2 the whole silhouette can be antialiased. Reinforce
+	# coverage at the same native positions to keep its opaque light core.
+	var passes: int = 8 if fs <= MAX_REINFORCED_GRADE else 1
+	paint_silhouette(canvas, face, origin, text, fs, UNDERLAY_RADIUS * protection_scale(fs), UNDERLAY, passes)
 
 static func paint_contour(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, faded: bool) -> void:
-	paint_silhouette(canvas, face, origin, text, fs, CONTOUR_RADIUS * protection_scale(fs),
-		Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
-	if fs <= SMALL_COUNTER_GRADE:
-		paint_counters(canvas, face, origin, text, fs)
+	var radius: float = CONTOUR_RADIUS * protection_scale(fs)
+	if fs <= MAX_REINFORCED_GRADE:
+		# Repeat the effective tint over the light core. Compositing the 82%
+		# tint repeatedly would darken the full positive-state contour.
+		var tint: Color = UNDERLAY.lerp(CONTOUR, FILLED_CONTOUR_ALPHA) if faded else CONTOUR
+		paint_silhouette(canvas, face, origin, text, fs, radius, tint, 6)
+	else:
+		paint_silhouette(canvas, face, origin, text, fs, radius,
+			Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
+		if fs <= SMALL_COUNTER_GRADE:
+			paint_counters(canvas, face, origin, text, fs)
 
 static func paint_counters(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
 	var position: Vector2 = origin
@@ -255,11 +266,12 @@ static func measure_counters(digit: String, fs: int, codepoint: int) -> PackedVe
 		first = last + 1
 	return result
 
-static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, radius: float, tint: Color) -> void:
+static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, radius: float, tint: Color, passes: int = 1) -> void:
 	var silhouette: Font = protection_face(face, fs, radius)
 	var position: Vector2 = origin + protection_offset(radius)
 	for digit: String in text:
-		canvas.draw_char(silhouette, position, digit, fs, tint)
+		for pass_index: int in range(passes):
+			canvas.draw_char(silhouette, position, digit, fs, tint)
 		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 static func paint_number(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, colored: bool, face: Font) -> void:

@@ -147,10 +147,11 @@ func run() -> void:
 	board.help.position = Vector2(230,120)-board.help.custom_minimum_size/2
 	board.add_child(board.help)
 	board.help.hide()
-	# 12 is the smallest requested work zoom. Two-digit column hints
-	# force the scaled protection branch at this cell size.
+	# The 1280x720/UI125 VS2 matrix reaches grades 1 (V) and 2 (G).
+	# Use the same grades in the swatch with its wider set of two-digit clues.
 	for sample_size: Dictionary in [
-		{"name":"tight","ui":1.25,"cell":12.0},
+		{"name":"minimum","ui":1.25,"cell":9.04},
+		{"name":"narrow","ui":1.25,"cell":10.20},
 		{"name":"small","ui":1.25,"cell":16.0},
 		{"name":"usual","ui":1.0,"cell":24.0},
 	]:

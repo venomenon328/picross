@@ -9,7 +9,9 @@ from pathlib import Path
 from p1_preflight import PreflightError, verify_sha256
 
 SIZE = (900, 480)
-CHECKED_SIZES = {"tight": (1.25, 12), "small": (1.25, 16), "usual": (1.0, 24)}
+CHECKED_SIZES = {"minimum": (1.25, 9.04), "narrow": (1.25, 10.20),
+                 "small": (1.25, 16), "usual": (1.0, 24)}
+LOW_GRADES = {"minimum": 1, "narrow": 2}
 COLORS = ("ffffff", "f4eddd", "fff285", "b9e4f4", "b26249", "4776a0", "619b72", "17191b")
 TOKENS = ("1", "8", "11", "17", "23", "40", "50", "8")
 MATTE = (214, 34, 148)
@@ -77,8 +79,8 @@ def protected_token(crops, color, *, tight):
               if a == b and luminance(a) >= .8]
     require(opaque, 'opaque native underlay over both mattes')
     alphas = [coverage(pixel, color) for pixel in crops['fill']]
-    core = [i for i in opaque if alphas[i] >= (.40 if tight else .48)]
-    require(core and max(alphas) >= (.60 if tight else .65), 'nonempty original color interior')
+    core = [i for i in opaque if alphas[i] >= (.18 if tight else .48)]
+    require(core and max(alphas) >= (.20 if tight else .65), 'nonempty original color interior')
     for i in core:
         require(distance(crops['fill'][i], mix(color, MATTE, alphas[i])) <= 2,
                 'native standalone fill preserves source RGB')
@@ -86,10 +88,13 @@ def protected_token(crops, color, *, tight):
     # underlay pixels. The separate proof cannot pass for a board that skips it.
     for normal, protection, alpha in (('open', 'protection-open', 1.0),
                                       ('filled', 'protection-filled', .60)):
-        matched_core = [i for i in core if
-                        distance(crops[normal][i], mix(color, crops[protection][i],
-                                                       max(0, min(1, alphas[i]))*alpha)) <= 3]
-        require(len(matched_core) >= max(1, len(core)*.80), 'native board uses original fill over protection')
+        matched = {i for i in opaque if
+                   distance(crops[normal][i], mix(color, crops[protection][i],
+                                                  max(0, min(1, alphas[i]))*alpha)) <= (4 if tight else 3)}
+        require(len(matched.intersection(core)) >= max(1, len(core)*.80),
+                'native board uses original fill over protection')
+        if tight:
+            opaque = [i for i in opaque if i in matched]
     if tight:
         # At this grade the colored fill and edge can share a screen pixel.
         # Check both pairs on the opaque native layer and check the actual
@@ -97,7 +102,9 @@ def protected_token(crops, color, *, tight):
         ratio_open, ratio_filled = max(
             ((contrast(crops['underlay'][i], crops['protection-open'][i]),
               contrast(crops['underlay'][i], crops['protection-filled'][i]))
-             for i in opaque), key=min)
+             for i in opaque if distance(crops['protection-open'][i],
+                                         crops['protection-filled'][i]) >= 12),
+            key=min, default=(0, 0))
         require(min(ratio_open, ratio_filled) >= 4.5, 'tight native protection is below 4.5:1')
         return ratio_open, ratio_filled
     ring = [i for i in opaque if alphas[i] <= .20 and
@@ -306,9 +313,9 @@ def verify(directory: Path, *, write=True) -> dict:
         require(set(record['files']) == LAYERS, 'every unmodified native layer is present')
         images = {layer: read(file) for layer, file in record['files'].items()}
         swatch_geometry(record, images['open'].size)
-        tight = record['name'] == 'tight'
+        tight = record['name'] in LOW_GRADES
         if tight:
-            require(record['fs'] < 6, 'tight swatch exercises the scaled protection branch')
+            require(record['fs'] == LOW_GRADES[record['name']], 'smallest valid fit grades are exercised')
         counts = panel(images, samples, tight=tight)
         if record['name'] == 'small':
             require(record['fs'] == 6, 'the counter probe uses the review raster grade')

@@ -11,7 +11,7 @@
     {
       "path": "game/tests/hs186_capture.gd",
       "disposition": "change-scoped",
-      "reason": "Native HS-Stichprobe für acht Farben, Weiß-Permutation, echte Schichten bis zur engsten Zoomstufe, Zifferninnenräume, zwei X-Züge und den Hilfepfad."
+      "reason": "Native HS-Stichprobe für acht Farben, Weiß-Permutation, Schutzschichten in den kleinsten Fit-Schriftgraden, Zifferninnenräume, zwei X-Züge und den Hilfepfad."
     },
     {
       "path": "game/tests/hs186_cases.gd",
@@ -32,20 +32,26 @@
   "core_change": "Der bestehende befristete Reviewkanal kann explizit ausgewählte HS-Originale und einmalig einen Webprüfbau des Produkt-Heads zustellen. Standardläufe erhalten keine weitere Arbeit und kein weiteres Modul.",
   "evidence": {
     "mode": "review",
-    "purpose": "HK-R01 und Auftraggeber: Zifferninnenräume im kleinen Raster, getrennte Schutzschichten bis zur engsten Zoomstufe und gebundener Webprüfbau für HK-M02.",
+    "purpose": "HK-R01 und Auftraggeber: Zifferninnenräume im kleinen Raster, getrennte Schutzschichten in den kleinsten Fit-Schriftgraden und gebundener Webprüfbau für HK-M02.",
     "expires": "2026-12-06",
     "files": {
       "native.graphics": [
         "native/groups/graphics/hs186/hs-native.json",
         "native/groups/graphics/hs186/hs-acceptance.json",
-        "native/groups/graphics/hs186/hk-tight-open.png",
-        "native/groups/graphics/hs186/hk-tight-filled.png",
-        "native/groups/graphics/hs186/hk-tight-closed.png",
-        "native/groups/graphics/hs186/hk-tight-underlay.png",
-        "native/groups/graphics/hs186/hk-tight-underlay-alternate.png",
-        "native/groups/graphics/hs186/hk-tight-protection-open.png",
-        "native/groups/graphics/hs186/hk-tight-protection-filled.png",
-        "native/groups/graphics/hs186/hk-tight-fill.png",
+        "native/groups/graphics/hs186/hk-minimum-open.png",
+        "native/groups/graphics/hs186/hk-minimum-filled.png",
+        "native/groups/graphics/hs186/hk-minimum-underlay.png",
+        "native/groups/graphics/hs186/hk-minimum-underlay-alternate.png",
+        "native/groups/graphics/hs186/hk-minimum-protection-open.png",
+        "native/groups/graphics/hs186/hk-minimum-protection-filled.png",
+        "native/groups/graphics/hs186/hk-minimum-fill.png",
+        "native/groups/graphics/hs186/hk-narrow-open.png",
+        "native/groups/graphics/hs186/hk-narrow-filled.png",
+        "native/groups/graphics/hs186/hk-narrow-underlay.png",
+        "native/groups/graphics/hs186/hk-narrow-underlay-alternate.png",
+        "native/groups/graphics/hs186/hk-narrow-protection-open.png",
+        "native/groups/graphics/hs186/hk-narrow-protection-filled.png",
+        "native/groups/graphics/hs186/hk-narrow-fill.png",
         "native/groups/graphics/hs186/hk-small-background.png",
         "native/groups/graphics/hs186/hk-small-open.png",
         "native/groups/graphics/hs186/hk-small-filled.png",
