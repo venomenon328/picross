@@ -18,7 +18,7 @@ sind gesondert im Issue/PR nachzuweisen.
 | Zustand | Zahlenfüllung | Dunkle Kontur bei farbigen Hinweisen | Helle Unterlegung | Erledigtmarkierung |
 | --- | --- | --- | --- | --- |
 | OPEN | Normale Deckkraft, 100 % | Kräftiger Ausgangszustand | Opak | Keine |
-| FILLED: eindeutig vollständig gesetzt, noch nicht beidseitig abgegrenzt | Sichtbar abgeschwächt; 60 % als Ausarbeitungsstart | Sichtbar abgeschwächt, begrenzt durch mindestens 4,5:1 Kontrast zum hellen lokalen Schutz | Weiter opak | Keine |
+| FILLED: eindeutig vollständig gesetzt, noch nicht beidseitig abgegrenzt | Sichtbar abgeschwächt, 60 % | Sichtbar abgeschwächt, 82 % Deckkraft und mindestens 4,5:1 zum hellen lokalen Schutz | Weiter opak | Keine |
 | CLOSED: zusätzlich beidseitig abgegrenzt | Genau wie FILLED | Genau wie FILLED | Weiter opak | Handschriftliches X über der ganzen Zahl |
 
 FILLED und CLOSED verwenden dieselben Zahl-/Schutzparameter; beim Abgrenzen
@@ -29,7 +29,9 @@ Die Original-RGB-Werte der Rätselfarbe bleiben erhalten. Abschwächung bedeutet
 reduzierte Deckkraft, nicht Umwandlung aller Hinweise in dasselbe Grau oder
 Änderung der Palette.
 
-Die helle Unterlegung darf nicht mit der Zahl ausgeblendet werden. Die
+Die helle Unterlegung bleibt beim Statuswechsel opak. Bei der Überblendung zum
+Abschlussbild endet die Anzeige farbiger Hinweise, sobald die Arbeitsseite zu
+verblassen beginnt. Bis dahin wird ihr Schutz bei voller Eltern-Deckkraft gemalt. Die
 Konturabschwächung berücksichtigt das tatsächlich zusammengesetzte dunkle/helle
 Schutzpaar einschließlich Alpha und übergeordneter Modulation. Eine pauschale
 gemeinsame Deckkraft von 60 % ist dafür kein ausreichender Nachweis.
@@ -51,10 +53,10 @@ kontrastreicher als die blasse Zahl, ohne offene Hinweise optisch zu übertönen
 Bisherige Ausgangswerte: X-Deckkraft 76 %, Stiftbreiten
 `max(1, fs/18) × 1,08/0,96`. Zwei Vierpunktzüge verwenden FNV-1a über
 Rätsel-ID/Achse/Linie/Originaltokenindex für begrenzte Biegungs-/Endvarianten.
-Die X-Züge farbiger Hinweise erhalten bei Bedarf denselben lokalen
-Kontrastschutz; ihre Unterstützung darf nicht von den früheren Farb-IDs 2/4
-abhängen. Schutz und Feinabstimmung müssen die Zifferninnenräume erhalten und
-werden mit dem HK-A-Sichtbefund gebunden. Keine neue Warnfarbe oder zusätzliche
+Farbige Hinweise zeichnen beide X-Züge in dunkler Tinte mit einer hellen
+Schutzkante von 0,35 logischen Pixeln pro Seite. Beide hellen Züge liegen unter
+der dunklen Tinte. Die schmale Kante begrenzt die Überdeckung der Ziffern.
+Die Abnahme der Zifferninnenräume bleibt an den HK-A-Sichtbefund gebunden. Keine neue Warnfarbe oder zusätzliche
 Richtig-/Falsch-Semantik einführen.
 
 Das X erstreckt sich über Höhe und Breite des vollständigen Zahlentokens. `11`,

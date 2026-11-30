@@ -2,14 +2,50 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/925",
   "package": "HK-A",
-  "modules": [],
-  "purpose": "Freigegebenen HK-A-Kontrastschutz in den Fachverträgen für Hinweistypografie und Hinweisstatus nachführen und die spätere Umsetzung vorbereiten. Dieser Commit enthält ausschließlich Dokumentation und diesen Paketplan.",
-  "omitted": "Reine Dokumentationsvorbereitung: kein Windows-Playerbau und keine Zusatzmodule erforderlich. Für die spätere HK-A-Produktimplementierung sind der reguläre Windows-x64-Playerbau und native.graphics geplant; der Paketplan wird vor diesem Lauf aktualisiert. Spielverhalten und visuelle Abnahme sind hier nicht geprüft.",
-  "test_changes": [],
-  "core_change": null,
+  "modules": [
+    "native.graphics"
+  ],
+  "purpose": "HK-A-Zeichenpfad mit zustandsfestem Kontrast und gemeinsamer Hülle nachweisen. Regulärer Windows-x64-Bau, unabhängige native Raster- und Geometrieprüfung sowie ein befristeter Web-Prüfbau für HK-M02.",
+  "omitted": "Keine weiteren Fach- oder nativen Module, da Paletten, Rätseldaten, Solver, Speicher, Katalog und Gameplay unverändert sind. Kein automatischer Browserlauf, keine SSH-/Live-Bereitstellung. Die persönliche Windows- und Websichtung und das unabhängige Review bleiben gesonderte Vor-Merge-Gates.",
+  "test_changes": [
+    {
+      "path": "game/tests/hs186_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Native HS-Stichprobe für acht Farben, Weiß-Permutation, echte Schichten, zwei X-Züge und den Hilfepfad."
+    },
+    {
+      "path": "game/tests/hs186_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Bestehende Hüllen-, Status- und Identitätsprüfungen an das gemeinsame Modell binden."
+    },
+    {
+      "path": "game/tests/hc92_metrics.gd",
+      "disposition": "change-scoped",
+      "reason": "Unabhängiges VS2-Geometrieorakel erhält die nativen Zell- und Schutzbitmaps."
+    }
+  ],
+  "core_change": "Der bestehende befristete Reviewkanal kann explizit ausgewählte HS-Originale und einmalig einen Webprüfbau des Produkt-Heads zustellen. Standardläufe erhalten keine weitere Arbeit und kein weiteres Modul.",
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "HK-R01 und Auftraggeber: originale kleine/übliche Ziffern, getrennte Schutzschichten und kurzer gebundener Webprüfbau für HK-M02.",
+    "expires": "2026-12-06",
+    "files": {
+      "native.graphics": [
+        "native/groups/graphics/hs186/hs-native.json",
+        "native/groups/graphics/hs186/hs-acceptance.json",
+        "native/groups/graphics/hs186/hk-small-background.png",
+        "native/groups/graphics/hs186/hk-small-open.png",
+        "native/groups/graphics/hs186/hk-small-filled.png",
+        "native/groups/graphics/hs186/hk-small-closed.png",
+        "native/groups/graphics/hs186/hk-small-underlay.png",
+        "native/groups/graphics/hs186/hk-small-underlay-alternate.png",
+        "native/groups/graphics/hs186/hk-small-protection-open.png",
+        "native/groups/graphics/hs186/hk-small-protection-filled.png",
+        "native/groups/graphics/hs186/hk-small-fill.png",
+        "native/groups/graphics/hs186/hk-usual-open.png",
+        "native/groups/graphics/hs186/hk-usual-closed.png",
+        "web-review.zip"
+      ]
+    }
   }
 }

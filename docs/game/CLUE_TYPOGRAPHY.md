@@ -68,15 +68,15 @@ erläutert die ungerundete Schwelle und die Grenzen nominellen Kontrasts bei
 dünnen geglätteten Glyphen. Das Kriterium ist kein pauschaler
 WCAG-Konformitätsnachweis.
 
-Ein ungefähr ein sichtbares Pixel breiter dunkler Rand mit schmalem hellem
-Saum ist ein Ausarbeitungsstart, kein abgenommener fixer Radius.
-Konkrete Farben, Radien, Skalierung und Alphauntergrenze werden an tatsächlich
-gerenderten kleinen gültigen und üblichen Darstellungen bestimmt und im PR
-mit Hüllenmessung und Sichtbefund gebunden. Die alte vierfach skalierte
-C1-Ausarbeitung mit Außenradius 0,25 px bei UI100 beziehungsweise 0,3125 px
-bei UI125 ist kein aktiver Sollwert. Native und Web-Ausgabe müssen lesbar,
-nicht pixelidentisch sein. Abschwächung und X folgen
-[CLUE_STATUS](CLUE_STATUS.md).
+Beide Schutzlagen verwenden gefüllte Silhouetten der gleichen nativen
+Glyphen, auf der Originalbaseline und mit den Originalvorschüben. Die
+helle Lage `#fff9eb` hat einen nominalen Radius von 1,05 logischen Pixeln,
+die dunkle Lage `#202f2e` einen Radius von 0,70. Die kompakte Staffelung
+lässt Ziffernfüllung und Saum in kleinen Darstellungen sichtbar. Diese Radien
+sind bei UI100 und UI125 gleich. Die Messung liest die jeweiligen
+Glyphenbitmaps und berücksichtigt den transparenten Atlasrand sowie
+Antialiasing. Der PR bindet die tatsächlich gerenderten Maße und Sichtbelege.
+Abschwächung und X folgen [CLUE_STATUS](CLUE_STATUS.md).
 
 ## Zusammenhängende Geometrie
 
@@ -95,10 +95,10 @@ Für jede reale Zelle wählt `full_view_board.gd` den größten passenden ganzen
 Schriftgrad. Die Suchschranke wächst mit der Zelle (4× Zelle, oberhalb der nativen
 Glyphengröße dieser gebundenen Schrift); es gibt keine feste Fontobergrenze.
 Die gemeinsamen Hüllen schließen beide X-Züge mit größter Stärke, Variation,
-C1 einschließlich heller Unterlegung und AA ein. Die Zugmittellinien liegen
-um die tatsächlich größte wirksame Stift-/Schutzausdehnung plus AA-Reserve
-innerhalb des nativen Zahlentokens; Polyline-AA reserviert mindestens 1 Pixel,
-Glyphen-AA mindestens 0,5 Pixel. Gezeichnete und unabhängig geprüfte Hülle
+C1 einschließlich heller Unterlegung und AA ein. Die Zugmittellinien beginnen innerhalb der nativen Ziffernform. Bei schmalen
+farbigen Ziffern bleibt genügend Abstand der Diagonalen, und die Hülle nimmt
+ihre volle Stift-, Schutz- und AA-Ausdehnung auf. Polyline-AA reserviert
+mindestens 1 Pixel, Glyphen-AA mindestens 0,5 Pixel. Gezeichnete und unabhängig geprüfte Hülle
 verwenden dieselben wirksamen Schutzmaße. Das nutzt den kompakten Zahlenraum
 ohne unnötige Kreuzreserven.
 Zusätzlich bleiben 2× UI-Skalierung Pixel

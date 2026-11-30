@@ -472,6 +472,7 @@ func open_puzzle() -> void:
 	album.suspend()
 	album_button.show()
 	work.modulate.a = 1
+	board.set_completion_fade(false)
 	surface.work_alpha = 1
 	work.visible = not session.completed
 	ending.visible = session.completed
@@ -559,6 +560,9 @@ func _update_completion_switch() -> void:
 	completion_switch.queue_redraw()
 
 func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
+	# Protected clues leave with the active work view before its group fade
+	# could render the opaque light silhouette translucent.
+	board.set_completion_fade(work_alpha < 1.0)
 	work.modulate.a = work_alpha
 	if work_alpha <= 0: work.hide()
 	surface.work_alpha = work_alpha
@@ -573,6 +577,7 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 func _completion_finished() -> void:
 	work.hide()
 	work.modulate.a = 1
+	board.set_completion_fade(false)
 	surface.work_alpha = 1
 	surface.work_visible = false
 	surface.queue_redraw()

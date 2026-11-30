@@ -302,7 +302,7 @@ func clue_capacity(axis: String, _available_override: float = -1.0) -> int:
 # Full glyph + C1/AA + status-X bounds in the moving direction. Status
 # never reduces the geometry; the reserve is stable while solving or zooming.
 func token_ink(text: String, axis: String, fs: int) -> Vector2:
-	var key: String = "%s/%s/%d/%s" % [text, axis, fs, ui_scale]
+	var key: String = "%s/%s/%d/%s" % [text, axis, fs, clue_geometry_key()]
 	if ink_cache.has(key):
 		return ink_cache[key]
 	var width: float = clue_text_font(clue_font(), text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -375,7 +375,7 @@ func sequence_transitions(entries: Array, capacity: int, axis: String, fs: int) 
 
 func required_slots(axis: String) -> int:
 	var lines: Array = session.definition.rows if axis == "row" else session.definition.columns
-	var key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines), axis, ui_scale, type_size, slot_pitch]
+	var key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines), axis, clue_geometry_key(), type_size, slot_pitch]
 	if reserve_cache.has(key):
 		return int(reserve_cache[key])
 	var maximum: int = max_hints.x if axis == "row" else max_hints.y
@@ -389,13 +389,13 @@ func required_slots(axis: String) -> int:
 
 func suitable_slots(axis: String, capacity: int) -> bool:
 	var lines: Array = session.definition.rows if axis == "row" else session.definition.columns
-	var minimum_key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines),axis,ui_scale,type_size,slot_pitch]
+	var minimum_key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines),axis,clue_geometry_key(),type_size,slot_pitch]
 	if reserve_cache.has(minimum_key) and capacity >= int(reserve_cache[minimum_key]):
 		# Increasing capacity moves the prefix marker outward, keeps the suffix
 		# edge fixed and shortens the shift interval. Every previously whole
 		# token remains whole; a proven minimum therefore proves all supersets.
 		return true
-	var key: String = "safe/%s/%s/%s/%d/%s/%s" % [JSON.stringify(lines), axis, ui_scale, capacity, type_size, slot_pitch]
+	var key: String = "safe/%s/%s/%s/%d/%s/%s" % [JSON.stringify(lines), axis, clue_geometry_key(), capacity, type_size, slot_pitch]
 	if reserve_cache.has(key):
 		return bool(reserve_cache[key])
 	var suitable: bool = true
@@ -447,7 +447,7 @@ func draw_hint_units(axis: String, index: int, cross: float, font: Font, fs: int
 		draw_clue_number(font, baseline, text, fs, color, clue_status(axis, index, int(unit.index)), clue_identity(axis, index, int(unit.index)))
 
 func glyph_box(text: String, baseline: Vector2, fs: int) -> Rect2:
-	var result: Rect2 = Typography.envelope(text, fs, ui_scale)
+	var result: Rect2 = Typography.envelope(text, fs, ui_scale, uses_colored_clues())
 	var width: float = clue_text_font(clue_font(), text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	result.position += baseline + Vector2(width / 2.0, -clue_baseline_offset(fs))
 	return result
@@ -474,8 +474,14 @@ func clue_tooltip_font_size() -> int:
 func pitch_for(axis: String) -> float:
 	return slot_pitch.x if axis == "row" else slot_pitch.y
 
+func clue_geometry_key() -> String:
+	return Typography.geometry_key(ui_scale, uses_colored_clues())
+
+func within_cell(box: Rect2, axis: String, limit: float) -> bool:
+	return 2.0 * maxf(-box.position.y, box.end.y) <= limit and (axis == "row" or 2.0 * maxf(-box.position.x, box.end.x) <= limit)
+
 func configure_typography(cell: float) -> void:
-	var key: String = "%s/%s/%s" % [type_tokens, cell, ui_scale]
+	var key: String = "%s/%s/%s" % [type_tokens, cell, clue_geometry_key()]
 	if type_cache.has(key):
 		type_size = type_cache[key].fs
 		type_minimum = type_cache[key].minimum
@@ -484,6 +490,7 @@ func configure_typography(cell: float) -> void:
 	# The search scales with the available cell, without a fixed font cap.
 	var padding: float = 2.0 * ui_scale
 	var limit: float = maxf(1, cell - padding)
+	var colored: bool = uses_colored_clues()
 	type_size = 1
 	for fs: int in range(maxi(1, ceili(cell * 4.0)), 0, -1):
 		var fits: bool = true
@@ -491,8 +498,16 @@ func configure_typography(cell: float) -> void:
 		# The former advance-width strike is no longer a valid lower bound.
 		for axis: String in ["row", "column"]:
 			for text: String in type_tokens[axis]:
-				var box: Rect2 = Typography.envelope(text, fs, ui_scale)
-				if 2.0 * maxf(-box.position.y, box.end.y) > limit or (axis == "column" and 2.0 * maxf(-box.position.x, box.end.x) > limit):
+				if colored and text.is_valid_int():
+					# The fill bitmap itself is a lower bound for the complete
+					# envelope, so oversized grades need no silhouette atlases.
+					var fill: Rect2 = Typography.ink(text, fs, null, true)
+					fill.position += Typography.centered_origin(text, fs)
+					if not within_cell(fill, axis, limit):
+						fits = false
+						break
+				var box: Rect2 = Typography.envelope(text, fs, ui_scale, colored)
+				if not within_cell(box, axis, limit):
 					fits = false
 					break
 			if not fits: break
@@ -503,7 +518,7 @@ func configure_typography(cell: float) -> void:
 	type_minimum = 0
 	for axis: String in ["row", "column"]:
 		for text: String in type_tokens[axis]:
-			var box: Rect2 = Typography.envelope(text, type_size, ui_scale)
+			var box: Rect2 = Typography.envelope(text, type_size, ui_scale, uses_colored_clues())
 			type_minimum = maxf(type_minimum,2.0*maxf(-box.position.y,box.end.y)+padding)
 			if axis == "column": type_minimum = maxf(type_minimum,2.0*maxf(-box.position.x,box.end.x)+padding)
 			if axis == "row":

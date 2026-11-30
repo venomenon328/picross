@@ -39,7 +39,7 @@ static func measure(board: Control, entries: Array) -> Dictionary:
 	var wrap_width: float = max_width - 2 * padding
 	var bounds: Array[Rect2] = []
 	for entry: Dictionary in entries:
-		bounds.append(Typography.number_envelope(entry.text, fs, u))
+		bounds.append(Typography.number_envelope(entry.text, fs, u, board.uses_colored_clues()))
 	# Wrap complete tokens. Each row uses its actual maximum ink/status height.
 	var rows: Array[Dictionary] = []
 	var row: Dictionary = {"start": 0, "end": 0, "width": 0.0, "top": INF, "bottom": -INF}
