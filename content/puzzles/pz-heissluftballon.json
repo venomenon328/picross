@@ -1,0 +1,208 @@
+{
+  "added": {
+    "added_at": "2026-11-30T08:44:23Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-11-30T08:44:23Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 260900,
+      "file": "game/art/backgrounds/pz-heissluftballon.png",
+      "sha256": "5a666d1d542da0b53d3901ca36ff15af9140ac5bf90e0b8217bf518673d1b13b"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "fahrzeuge-verkehr",
+  "definition": {
+    "bytes": 1966,
+    "file": "game/data/content/pz-heissluftballon.json",
+    "sha256": "6f2505579ab785a8b60ebe88f35315c1cb310f69b707256951aeff656b869765"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "383ce297efe49ae7b84dbcde181745125588f8c520e47bccf3cb22e22d5227ca",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 300,
+      "profiles_hash": "9b23d5f03773df008550fd0fda32aef669228c4960bab71d7ecf082d9bb97863",
+      "r4": null,
+      "reason": null,
+      "result_hash": "4a33b25e3523d582ab22219fb58c7d2fdf9c0e0b7346805655ed95ddb80c0fed",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 300,
+        "clue_length_histogram": {
+          "1": 6,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 4,
+          "14": 3,
+          "15": 2,
+          "19": 2,
+          "2": 2,
+          "3": 4,
+          "5": 4,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 264,
+        "height": 20,
+        "mandatory_gaps": 6,
+        "short_blocks": 8,
+        "total_clue_length": 330,
+        "total_clues": 41,
+        "width": 15
+      },
+      "trace_hash": "25578f93a44f1e60e9c986a66232a963399f7b669f32fb50496ebb795fce9ca2",
+      "wave_count": 7
+    },
+    "logic_binding": {
+      "matrix_hash": "afa6bfe48a364e4459f44d774c7eb1a6449d09897f9b3ba090d1b0c597098255"
+    },
+    "rating": {
+      "analysis_result_hash": "4a33b25e3523d582ab22219fb58c7d2fdf9c0e0b7346805655ed95ddb80c0fed",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "41cc4f0a37fb590f14eec6c04c7d97ec659ecf9036ea958d10576e2455315bcd",
+      "result": {
+        "analysis_result_hash": "4a33b25e3523d582ab22219fb58c7d2fdf9c0e0b7346805655ed95ddb80c0fed",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              8977,
+              14508
+            ],
+            "lower": null,
+            "nearest_distance": [
+              8977,
+              14508
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              476,
+              3627
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            5531,
+            14508
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              476,
+              3627
+            ],
+            "raw_workload": [
+              1,
+              20
+            ],
+            "spans": 72,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            5531,
+            14508
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 1966,
+        "definition_id": "pz-heissluftballon",
+        "engine_logic_hash": "5fab23d43904b1a14ce9dfdb90a21f8165d9a560a0918da5bf64b85a463a5bb4",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "6f2505579ab785a8b60ebe88f35315c1cb310f69b707256951aeff656b869765"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-heissluftballon",
+  "mode": "mono",
+  "name": "Heißluftballon",
+  "reveal": {
+    "asset": {
+      "bytes": 1768567,
+      "file": "game/art/content/pz-heissluftballon.png",
+      "sha256": "faffe2972fb5dcd827e4b41e98ee2a781855b90eb837e30c906fedfdcddda78c"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13780,
+            "file": "game/art/catalog/pz-heissluftballon-ui100.png",
+            "sha256": "b4e36971b75fbca3627b801dd4440cbff896bbac08068eaa008fced820895990"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 82
+        },
+        {
+          "asset": {
+            "bytes": 20323,
+            "file": "game/art/catalog/pz-heissluftballon-ui125.png",
+            "sha256": "023c2b6f4a8aaedf9f5eb9a1288bd077f5d947273e778d954b0bc920d24a2004"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 102
+        }
+      ],
+      "source_height": 1474,
+      "source_width": 1067
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-heissluftballon",
+  "visible": true
+}
