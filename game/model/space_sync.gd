@@ -18,7 +18,10 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 	var gen: String = credentials.generation
 	var checkpoint := await transport.send(server,profile.api_path("/device/checkpoint"),HTTPClient.METHOD_GET,"",credentials)
 	if checkpoint.status == 404: return "unsupported"
-	if checkpoint.generation != gen or checkpoint.status != 200: return "pending"
+	if checkpoint.generation != gen and Protocol.uuid(checkpoint.generation):
+		profile.observe_generation(checkpoint.generation)
+		return "reconciliation"
+	if checkpoint.status != 200 or checkpoint.generation != gen: return "pending"
 	if not profile.bind_checkpoint(checkpoint.body,gen): return "reconciliation"
 	var inventory := {}
 	var suffix := "/puzzles"
@@ -35,13 +38,21 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 		if not Protocol.matches(content.next_cursor,"\\A[A-Za-z0-9_-]{1,1024}\\z") or cursors.has(content.next_cursor): return "invalid"
 		cursors[content.next_cursor] = true
 		suffix = "/puzzles?cursor=" + str(content.next_cursor)
+	var order: Dictionary = profile.status().get("abandon",{})
+	if not order.is_empty():
+		var answer := await transport.send(server,order.path,HTTPClient.METHOD_POST,order.body,credentials)
+		if answer.status != 200 or not profile.bind_checkpoint(answer.body,answer.generation): return "reconciliation"
+		return "conflict"
 	# Dirty rows keep their original edit base. A conflicting grid stays a candidate.
 	var pending: Array = profile.status().entries.values()
 	pending.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.local < b.local)
 	for entry: Dictionary in pending:
 		if entry.status != "pending": continue
 		var request := profile.resume_request()
-		if request.is_empty(): request = profile.prepare(int(entry.local),int(entry.base_server_revision))
+		if request.is_empty():
+			var live: Dictionary = profile.status().entries.get(str(int(entry.local)),{})
+			if live.is_empty(): continue
+			request = profile.prepare(int(live.local),int(live.base_server_revision))
 		if request.is_empty(): return "pending"
 		var response := await transport.send(server,request.path,HTTPClient.METHOD_POST,request.body,credentials)
 		if not profile.receive(request,response.generation,int(response.status),response.body): return "pending"
@@ -56,4 +67,6 @@ func _collect(profile: Profile, transport: Transport, credentials: Dictionary) -
 		if record.status != 200 or record.generation != gen: return "pending"
 		var session := profile.new_session(Profile.Definition.load_fixture(key))
 		if session == null or not profile.accept_record(session,record.body): return "conflict"
-	return "ok"
+	for entry: Dictionary in profile.status().get("entries",{}).values():
+		if entry.status != "pending": return "conflict"
+	return "ok" if profile.flush_confirmed() else "pending"

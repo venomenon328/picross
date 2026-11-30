@@ -547,7 +547,16 @@ def scoped_sync(a, b):
     receipt = send(1, 0, "snapshot", save=base)
     assert send(1, 0, "snapshot", save=base).raw == receipt.raw
     assert a.get("puzzles/private") == legacy
-    b.http("GET", "/v2/spaces/other/puzzles/private", status=404)
+    other = "/v2/spaces/other"
+    b.http("GET", other + "/puzzles/private", status=404)
+    a.http("GET", other + "/puzzles")
+    alt = dict(base, progress_space="other", attempt={"id": str(uuid4()), "help_count": 0},
+               performance={"ever_solved": False, "best_stars": 0})
+    alt_body = dict(mutation(1, 0, "snapshot", save=alt), format="picross-sync/v2", progress_space="other")
+    a.http("POST", other + "/puzzles/private/mutations", alt_body)
+    a.http("POST", path + "/mutations", alt_body, 422)
+    assert b.http("GET", other + "/puzzles/private").body["save"] == alt
+    assert a.http("GET", path).body["save"] == base
     extra = dict(base, attempt={"id": attempt, "help_count": 4})
     send(2, 1, "snapshot", save=extra)
     send(3, 2, "restore", history_revision=1)
@@ -565,7 +574,8 @@ def scoped_sync(a, b):
     old = compact(mutation(24, 0, "reset", definition_revision=1))
     a.http("POST", path + "/mutations", old, 422)
     assert a.http("GET", prefix + "/device/checkpoint").body == cp
-    return [path, path + "/conflicts", path + "/conflicts/" + conflict["candidate_id"], prefix + "/device/checkpoint"]
+    return [path, path + "/conflicts", path + "/conflicts/" + conflict["candidate_id"], prefix + "/device/checkpoint",
+            other + "/puzzles/private", other + "/device/checkpoint"]
 
 
 def campaign_roundtrip(p, work, cache):

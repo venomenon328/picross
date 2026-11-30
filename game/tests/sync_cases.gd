@@ -390,6 +390,9 @@ static func campaign(t: SceneTree) -> void:
 	var retry_delivery: Array = adapter.deliveries.back()
 	retry_delivery[1].call(retry_delivery[0],true)
 	t.check(waiting.locally_confirmed(charge) and staged.help_count == 1 and staged.player.cells[0] == 0,"retry releases one transaction")
+	var isolated := Profile.new()
+	t.check(isolated.open_guest("another-space",true),"second namespace for the same guest")
+	var isolated_session := isolated.new_session(t.fixture)
 	var initial := session.attempt_id
 	for helps: int in [4,0,1,2]:
 		for i: int in helps:
@@ -414,3 +417,25 @@ static func campaign(t: SceneTree) -> void:
 		var retry := p.new_attempt(session)
 		t.check(p.locally_confirmed(retry) and session.attempt_id != initial and not session.completed and session.help_count == 0 and session.player.history.is_empty(),"fresh attempt with durable achievement")
 		initial = session.attempt_id
+	t.check(isolated_session != null and isolated_session.best_stars == 0 and isolated.recent_record().is_empty(),"other namespace remains fresh")
+	var reopened := Profile.new()
+	t.check(reopened.open_guest("core-test"),"open confirmed attempt after restart")
+	var identical := reopened.new_session(t.fixture)
+	t.check(identical != null and identical.attempt_id == initial and identical.best_stars == 3,"stable attempt and achievement on restart")
+	for i: int in 2:
+		var version := reopened.consume_help(identical)
+		t.check(reopened.locally_confirmed(version),"backup setup")
+	var primary := reopened._store.path_for(reopened._store.key_for_definition(t.fixture.id))
+	write(primary,"broken primary")
+	var recovered := reopened.load_slot(t.fixture)
+	t.check(recovered.status == "recovered" and recovered.data.attempt.help_count == 2,"validated backup retains known assistance")
+	var repaired := reopened.repair_from_backup(t.fixture)
+	var repaired_session := reopened.new_session(t.fixture)
+	t.check(reopened.locally_confirmed(repaired) and repaired_session != null and repaired_session.help_count == 2 and repaired_session.best_stars == 3,"repair preserves confirmed attempt and performance highs")
+	for suffix: String in [".json",".bak"]:
+		var path := reopened._store.path_for(reopened._store.key_for_definition(t.fixture.id),suffix)
+		var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		old.definition_revision = int(t.fixture.revision)-1
+		write(path,JSON.stringify(old,"",true,true)+"\n")
+	var revised := reopened.new_session(t.fixture)
+	t.check(revised != null and revised.attempt_id != initial and revised.help_count == 0 and revised.best_stars == 3 and not reopened.status().archive.is_empty(),"revision restart archives original and retains earned access")

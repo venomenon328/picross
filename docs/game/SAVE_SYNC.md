@@ -626,5 +626,8 @@ Das lokale Journal `picross-local-sync/v4` verwendet dieselbe Prüfsummenhülle
 wie v3. Der gebundene Kontext enthält zusätzlich `progress_space`. Der Payload
 enthält zusätzlich `highs` mit `best_stars` und `attempts` (UUID auf Höchststand)
 je Rätsel. Das Schreiben von Intent, Slot und abgeschlossenem Journal folgt dem
-bestehenden Recoveryweg. Ein anderer Raum besitzt einen eigenen Slot-, Journal-
-und Fortsetzenpfad. Die alten Journalbytes verbleiben im alten Profil.
+bestehenden Recoveryweg. Der Restoreabgleich verlangt den Checkpoint des betroffenen
+Geräts und Raums sowie ein vollständiges Inventar mit derselben Raum- und
+Generationsbindung. Er sichert ursprüngliche Journal- und Slotbytes. Bestätigte
+Höchststände aus Journal, gültigem Primary und gültigem Backup bleiben erhalten.
+Ein anderer Raum besitzt einen eigenen Slot-, Journal- und Fortsetzenpfad. Die alten Journalbytes verbleiben im alten Profil.

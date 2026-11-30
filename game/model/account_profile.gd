@@ -112,15 +112,12 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 		_durable[key] = true
 	for slot: Dictionary in _state.slots.values():
 		_durable[str(int(slot.local))] = true
+	if not _space.is_empty() and OS.has_feature("web") and not initialize:
+		for key: String in _durable.keys(): _confirm(int(key))
 	return true
 
 func _valid_image() -> bool:
-	if not _space.is_empty():
-		if not _state.get("highs") is Dictionary: return false
-		for known: Variant in _state.highs.values():
-			if not known is Dictionary or known.size() != 2 or not known.get("attempts") is Dictionary or not Protocol.count(known.get("best_stars")) or known.best_stars > 3: return false
-			for attempt: String in known.attempts:
-				if not Protocol.uuid(attempt) or not Protocol.count(known.attempts[attempt]): return false
+	if not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
 	if _state.size() != (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
 		return false
 	for field: String in ["context","slots","entries","request","receipt","intent","revisions","archive"]:
@@ -164,6 +161,19 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 		return false
 	if not Protocol.matches(entry.id,"\\A[A-Za-z0-9_-]{1,128}\\z") or not entry.status is String:
 		return false
+	if not _space.is_empty():
+		var fields := ["local","id","operation","value","status","base_server_revision","parent_local"]
+		if intent:
+			if entry.status != "pending": return false
+			if entry.operation == "snapshot":
+				fields.append("primary_sha256")
+				if not Protocol.matches(entry.get("primary_sha256"),"\\A[0-9a-f]{64}\\z"): return false
+			if entry.has("received_revision"): fields.append("received_revision")
+		elif entry.status not in ["pending","recovery_choice"]:
+			fields.append("response")
+			var response: Variant = entry.get("response")
+			if not response is Dictionary or response.get("progress_space") != _space or response.get("code") != entry.status: return false
+		if entry.size() != fields.size() or not entry.has_all(fields): return false
 	if not _journal.previous_format:
 		if not Protocol.count(entry.get("base_server_revision")) or not Protocol.count(entry.get("parent_local")) or entry.parent_local >= entry.local:
 			return false
@@ -223,6 +233,7 @@ func _safe_slot(key: String) -> bool:
 	return true
 
 func load_slot(definition: Dictionary) -> Dictionary:
+	if not _space.is_empty() and not flush_confirmed(): return {"status":"pending","error":"Lokale Sicherung ausstehend."}
 	if not _begin(): return {"status":"error","error":_blocked}
 	var key := _store.key_for_definition(str(definition.id))
 	var result := {"status":"error","error":"Unsicherer Profilpfad."}
@@ -238,13 +249,15 @@ func _preserve_old(key: String, definition: Dictionary) -> bool:
 	# Capture original bytes before PE can publish a marker or remove any slot file.
 	for suffix: String in Store.SaveRevision.SUFFIXES:
 		var path := _store.path_for(key,suffix)
-		if _store._parse(path,definition).status == "older":
+		var previous := _store._parse(path,definition)
+		if previous.status == "older":
 			var bytes := FileAccess.get_file_as_bytes(path)
 			var digest := FileAccess.get_sha256(path)
 			var encoded := Marshalls.raw_to_base64(bytes)
 			if bytes.is_empty() or encoded.is_empty() or digest != bytes.get_string_from_utf8().sha256_text(): return false
 			next.archive[digest] = {"id":definition.id,"suffix":suffix,"bytes":encoded}
-	return next.archive == _state.archive or _publish(next)
+			if not _space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,previous.data)
+	return next == _state or _publish(next)
 
 func recent_record() -> Dictionary:
 	if not _begin(): return {}
@@ -458,11 +471,7 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 		entry = entry.duplicate(true)
 		entry.erase("primary_sha256")
 		if not _space.is_empty():
-			var known: Dictionary = next.highs.get(entry.id,{"best_stars":0,"attempts":{}})
-			known.best_stars = maxi(int(known.best_stars),int(entry.value.performance.best_stars))
-			var attempt: Dictionary = entry.value.attempt
-			known.attempts[attempt.id] = maxi(int(known.attempts.get(attempt.id,0)),int(attempt.help_count))
-			next.highs[entry.id] = known
+			Store.remember(next.highs,entry.value)
 			_store.with_highs(entry.value)
 		entry.value = Protocol.progress(entry.value,_space)
 		var digest := JSON.stringify(entry.value,"",true,true).sha256_text()
@@ -581,6 +590,7 @@ func flush_confirmed() -> bool:
 func resume_request() -> Dictionary:
 	if not _barrier.is_empty() or (not _space.is_empty() and not _checkpoint_seen) or not _begin(): return {}
 	var request: Dictionary = _state.request.duplicate(true)
+	if not _space.is_empty() and not _state.abandon.is_empty(): request = {}
 	_journal.release()
 	return request
 
@@ -664,6 +674,11 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 	if not Protocol.valid_checkpoint(checkpoint,_context.account,_context.device,_space): return false
 	var request: Dictionary = _state.request
 	if checkpoint.last_request_seq == _state.sequence:
+		if _state.sequence > 0:
+			var last: Dictionary = _state.receipt
+			if last.is_empty():
+				if _state.archive.get("recovery",{}).get("checkpoint") != checkpoint: return false
+			elif Protocol.request_hash(last.request) != checkpoint.last_request_hash or last.status != checkpoint.response_status or not Journal.Registry.unique_keys(checkpoint.response_body) or JSON.parse_string(checkpoint.response_body) != last.reply: return false
 		_checkpoint_seen = true
 		return true
 	if not request.is_empty():

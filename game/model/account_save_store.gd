@@ -7,6 +7,23 @@ var space := ""
 var guest := false
 var highs := {}
 
+static func valid_highs(ledger: Variant) -> bool:
+	if not ledger is Dictionary: return false
+	for id: Variant in ledger:
+		var known: Variant = ledger[id]
+		if not Protocol.matches(id,"\\A[A-Za-z0-9_-]{1,128}\\z") or not known is Dictionary or known.size() != 2: return false
+		if not known.get("attempts") is Dictionary or not Protocol.count(known.get("best_stars")) or known.best_stars > 3: return false
+		for attempt_id: Variant in known.attempts:
+			if not Protocol.uuid(attempt_id) or not Protocol.count(known.attempts[attempt_id]): return false
+	return true
+
+static func remember(ledger: Dictionary, data: Dictionary) -> void:
+	var known: Dictionary = ledger.get(data.definition_id,{"best_stars":0,"attempts":{}})
+	known.best_stars = maxi(int(known.best_stars),int(data.performance.best_stars))
+	var attempt: Dictionary = data.attempt
+	known.attempts[attempt.id] = maxi(int(known.attempts.get(attempt.id,0)),int(attempt.help_count))
+	ledger[data.definition_id] = known
+
 func with_highs(data: Dictionary) -> Dictionary:
 	if space.is_empty(): return data
 	var known: Dictionary = highs.get(data.definition_id,{})
@@ -19,7 +36,7 @@ func space_fields(data: Variant) -> bool:
 	return data is Dictionary and data.get("format") == ("picross-save/v2" if guest else "picross-account-save/v2") and data.get("progress_space") == space and Protocol.attempt(data.get("attempt")) and Protocol.performance(data.get("performance"))
 
 func legacy_shape(data: Dictionary) -> Dictionary:
-	var state := data.duplicate(true)
+	var state := data.duplicate()
 	for key: String in ["attempt","performance","progress_space"]: state.erase(key)
 	state.format = ACCOUNT_FORMAT
 	return state

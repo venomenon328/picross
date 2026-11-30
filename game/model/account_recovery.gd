@@ -106,6 +106,13 @@ func order() -> Dictionary:
 		"source_hash":source_hash,"path":prefix+"/device/abandon","method":"POST","body":JSON.stringify(raw,"",true,true)}
 
 func finish(cp: Dictionary, listings: Dictionary) -> bool:
+	if journal == null: return false
+	if not space.is_empty():
+		if listings.size() != 3 or listings.get("progress_space") != space or listings.get("generation") != generation or not listings.get("items") is Dictionary: return false
+		listings = listings.items
+		for id: Variant in listings:
+			var row: Variant = listings[id]
+			if not row is Dictionary or row.size() != 3 or row.get("puzzle_id") != id or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")): return false
 	if not Protocol.valid_checkpoint(cp,context.account,context.device,space) or not journal.acquire(): return false
 	var ok := current_source() and archive(journal.path) and archive(journal.path+".tmp")
 	if ok: ok = publish_recovery(cp,listings)
@@ -118,7 +125,7 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 	var next := {"context":context.duplicate(),"generation":generation,"local":0,"sequence":cp.last_request_seq,
 		"slots":{},"entries":{},"request":{},"receipt":{},"intent":{},"revisions":{},"archive":{},"reconcile":"","abandon":{}}
 	if not space.is_empty():
-		if not image.get("highs",{}) is Dictionary: return false
+		if not Store.valid_highs(image.get("highs",{})): return false
 		next.highs = image.get("highs",{}).duplicate(true)
 		store.highs = next.highs
 	next.archive["recovery"] = {"original_sha256":source_hash,"checkpoint":cp.duplicate(true),"effect":effect,"prior_request":original.duplicate(true)}
@@ -127,7 +134,10 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		for suffix: String in Store.SaveRevision.SUFFIXES:
 			var path := store.path_for(key,suffix)
 			if not archive(path): return false
-			if FileAccess.file_exists(path) and store._parse(path,definition).status != "valid": return false
+			if FileAccess.file_exists(path):
+				var existing := store._parse(path,definition)
+				if existing.status != "valid": return false
+				if not space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,existing.data)
 		var primary := store._parse(store.path_for(key),definition)
 		if primary.status == "missing":
 			if FileAccess.file_exists(store.path_for(key,".bak")) or FileAccess.file_exists(store.path_for(key,".tmp")): return false
