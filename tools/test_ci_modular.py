@@ -266,6 +266,32 @@ class PackageContract(unittest.TestCase):
         self.assertFalse(ci.retain_evidence(evidence, False, today=date(2026, 11, 12)))
         self.assertFalse(ci.retain_evidence(package()['evidence'], False))
 
+    def test_web_review_download_contains_only_the_validated_site_and_serving_files(self):
+        head = 'a' * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / 'web-source'
+            server = checkout / 'tools/web_tests/serve.py'
+            server.parent.mkdir(parents=True)
+            server.write_text('# loopback fixture', encoding='utf-8')
+
+            def export(args, name, work, rows, *, cwd):
+                self.assertEqual(cwd, checkout)
+                site = Path(args[args.index('--output-dir') + 1])
+                site.mkdir(parents=True)
+                (site / 'index.html').write_bytes(b'page')
+                (site / 'build-manifest.json').write_text(
+                    json.dumps({'source_commit': head, 'kind': 'player'}), encoding='utf-8')
+                logs = site.with_name(site.name + '-logs')
+                logs.mkdir()
+                (logs / 'export.log').write_bytes(b'internal log')
+
+            with patch.object(ci, 'git', return_value=head), patch.object(ci, 'command', side_effect=export):
+                ci.build_review_web(head, root, root / 'cache', [])
+            with zipfile.ZipFile(root / 'web-review.zip') as archive:
+                members = {file.filename for file in archive.infolist() if not file.is_dir()}
+                self.assertEqual(members, {'README.txt', 'serve.py', 'site/build-manifest.json', 'site/index.html'})
+
     def test_player_extraction_rejects_traversal_and_incomplete_exports(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

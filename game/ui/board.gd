@@ -14,8 +14,6 @@ signal viewport_layout_requested
 signal pointed(cell: Vector2i)
 const BODY_FONT = preload("res://art/book/PlexSans.ttf")
 const CLUE_FONT = preload("res://ui/clue_font.tres")
-const FILLED_ALPHA: float = 0.60
-const CROSS_ALPHA: float = 0.76
 var book_layout: bool = false
 var book_inset: Vector2 = Vector2(210,126)
 var book_grid_size: Vector2 = Vector2(720,720)
@@ -52,6 +50,7 @@ var clue_context_axis: String = ""
 var clue_context_index: int = -1
 var row_slot_extent_cache: Dictionary = {}
 var mark_completed_clues: bool = true
+var completion_fade: bool = false
 var completion_searches: int = 0
 var completion_cache: Dictionary = {}
 var completion_session: Session
@@ -612,8 +611,9 @@ func _draw() -> void:
 		var py: float = view.origin.y + y * view.cell_size
 		if py >= view.viewport.position.y and py <= view.viewport.end.y:
 			draw_grid_line(Vector2(grid.position.x, py), Vector2(grid.end.x, py), "row", y)
-	_draw_clues(first, last)
-	_draw_clue_tooltip()
+	if not completion_fade or not uses_colored_clues():
+		_draw_clues(first, last)
+		_draw_clue_tooltip()
 	_draw_gesture_counter()
 
 func draw_grid_line(start: Vector2, end: Vector2, _axis: String, index: int) -> void:
@@ -713,15 +713,23 @@ func clue_status(axis: String, index: int, token: int) -> int:
 func clue_identity(axis: String, line: int, token: int) -> String:
 	return "%s/%s/%d/%d" % [session.definition.id, axis, line, token]
 
+func set_completion_fade(active: bool) -> void:
+	if completion_fade != active:
+		completion_fade = active
+		queue_redraw()
+
+func uses_colored_clues() -> bool:
+	return session != null and session.definition.palette.size() > 1
+
 func draw_clue_number(font: Font, baseline: Vector2, text: String, fs: int, color: Color, status: int, identity: String = "") -> void:
 	font = clue_text_font(font,text)
-	var outlined: bool = text.is_valid_int() and session.definition.palette.size() > 1 and (color.is_equal_approx(cell_color(2)) or color.is_equal_approx(cell_color(4)))
-	ClueStatusDrawing.paint_number(self, baseline, text, fs, color, status, outlined, ui_scale, font)
+	var colored: bool = uses_colored_clues()
+	ClueStatusDrawing.paint_number(self, baseline, text, fs, color, status, colored, font)
 	if text.is_valid_int() and status == ClueCompletion.Status.CLOSED:
-		draw_clue_cross(font, baseline, text, fs, color, outlined, identity)
+		draw_clue_cross(font, baseline, text, fs, color, colored, identity)
 
-func draw_clue_cross(font: Font, baseline: Vector2, text: String, fs: int, color: Color, outlined: bool, identity: String) -> void:
-	ClueStatusDrawing.paint_cross(self, baseline, text, fs, color, identity, outlined, ui_scale, font)
+func draw_clue_cross(font: Font, baseline: Vector2, text: String, fs: int, color: Color, colored: bool, identity: String) -> void:
+	ClueStatusDrawing.paint_cross(self, baseline, text, fs, color, identity, colored, ui_scale, font)
 
 func clue_font_size() -> int:
 	if book_layout:
@@ -752,7 +760,7 @@ func hint_text(clues: Array) -> String:
 	return "  ".join(texts) if not texts.is_empty() else "–"
 
 func clue_color(clue: Dictionary) -> Color:
-	if session.definition.palette.size() > 1:
+	if uses_colored_clues():
 		return cell_color(int(clue.color))
 	return INK
 
@@ -961,7 +969,7 @@ func _draw_clue_tooltip() -> void:
 func tooltip_geometry() -> Dictionary:
 	if clue_hover_axis.is_empty() or clue_hover_index < 0: return {}
 	var entries: Array = clue_entries(session.definition.rows[clue_hover_index] if clue_hover_axis == "row" else session.definition.columns[clue_hover_index])
-	var key: String = str([entries, ui_scale, size, view.viewport, clue_tooltip_font_size(), clue_font().get_instance_id()])
+	var key: String = str([entries, ClueStatusDrawing.geometry_key(ui_scale, uses_colored_clues()), size, view.viewport, clue_tooltip_font_size(), clue_font().get_instance_id()])
 	if clue_overlay_key != key:
 		clue_overlay_geometry = ClueOverlay.measure(self, entries)
 		clue_overlay_key = key

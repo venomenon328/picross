@@ -151,6 +151,15 @@ Package-CI-Dispatch am Produkt-Head aus dem Eingabefeld review_attachment
 Reviewartefakt übernehmen. Der Dispatch liest und verifiziert die externen
 Bytes vor dem Upload. Er benötigt weder Playerbau noch technische Matrix.
 
+HK-A wählt die erforderlichen HS-PNGs aus dem Grafiklauf per Dateiname. Die
+Option `web-review.zip` in `evidence.files["native.graphics"]` exportiert bei
+`review` bis zur Planfrist den gebundenen Produkt-Head mit der regulären
+Web-Toolchain in einem temporären Checkout. Das Archiv für den menschlichen
+Tester enthält die Anleitung zur lokalen Bereitstellung und das Manifest der
+Exportdateien. Dieser befristete Zustellweg startet keinen Browser.
+Vor dem Upload schreibt der Lauf pro Reviewdatei Pfad, Größe, SHA-256,
+Produkt-Head und Frist ins Log.
+
 ## Lokale Arbeitsablage
 
 Die im Sheet gespeicherte Codex-Wurzel wird in den Auftrag übernommen; neue eigene Checkouts, Worktrees, Downloads und temporäre Arbeitsdaten bleiben ausschließlich darunter. Ein nicht verfügbarer Pfad ist ein zu meldender Konflikt, keine Erlaubnis für einen Ersatzpfad. Das Sheet beauftragt keine zusätzliche lokale Abschlussbereinigung; alte gespeicherte Bereinigungswerte werden ignoriert. Laufinterne Test-/Artefaktbereinigung und außerhalb des Sheets separat ausdrücklich beauftragte Bereinigung folgen [WORKSPACE](../dev-rules/WORKSPACE.md). Fremde Checkouts und ungesicherte Änderungen bleiben erhalten. Dies konkretisiert [HIL-F01](https://github.com/venomenon328/picross/pull/501#issuecomment-6601103689); Full Access bleibt unverändert. Historisch blockierte Altpfade werden nicht als bereits bereinigt gemeldet.

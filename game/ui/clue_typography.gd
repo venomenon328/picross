@@ -3,9 +3,27 @@ extends RefCounted
 const SOURCE = preload("res://art/drawing/DelightCoffee-Regular.ttf")
 const REFERENCE = preload("res://ui/clue_font.tres")
 const SHA256: String = "4031afdb556558ffdecd48488fd1ae7eee857e804f4622ac5154cc7bb0c4cb23"
+# Filled silhouettes from the same glyph as the untouched color fill.
+const UNDERLAY_RADIUS: float = 1.05
+const CONTOUR_RADIUS: float = 0.70
+const UNDERLAY: Color = Color("fff9eb")
+const CONTOUR: Color = Color("202f2e")
+const FILLED_CONTOUR_ALPHA: float = 0.82
+const FILLED_ALPHA: float = 0.60
+const CROSS_ALPHA: float = 0.76
+const CROSS_SKIRT: float = 0.35
+const FULL_PROTECTION_GRADE: float = 6.0
+const MIN_PROTECTION_SCALE: float = 0.35
+const SMALL_COUNTER_GRADE: int = 8
+const MAX_REINFORCED_GRADE: int = 2
+const GLYPH_AA: float = 0.5
+const CROSS_AA: float = 1.0
 static var font: FontFile
 static var vertical_cache: Dictionary = {}
 static var web_sizes: Dictionary = {}
+static var protection_faces: Dictionary = {}
+# Only the ten original digit outlines at the small grades enter this cache.
+static var counter_cache: Dictionary[Vector2i, PackedVector3Array] = {}
 
 static func retain_web_size(f: Font, fs: int) -> void:
 	if not OS.has_feature("web"):
@@ -36,16 +54,33 @@ static func text_font(text: String) -> Font:
 static func cross_width(fs: int, stroke: int = 0) -> float:
 	return maxf(1.0, fs / 18.0) * (1.08 if stroke == 0 else 0.96)
 
-static func cross_inset(box: Rect2, fs: int, ui: float) -> float:
-	return minf(cross_width(fs) / 2.0 + ui / 4.0 + 0.5, maxf(0, minf(box.size.x, box.size.y) / 2.0 - 0.05))
+static func geometry_key(ui: float, colored: bool) -> String:
+	return str([ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
+		FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE])
 
-static func cross_strokes(text: String, fs: int, identity: String, face: Font = null, ui: float = 1.0) -> Array[PackedVector2Array]:
+static func protection_scale(fs: int) -> float:
+	# Leave space for the underlying glyph and the reserve on the smallest
+	# board; the measured swatch size and larger use the full stroke.
+	return clampf(fs / FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE, 1.0)
+
+static func cross_radius(fs: int, stroke: int, ui: float, colored: bool) -> float:
+	# Keep the existing monochrome centerlines and their fit reserve.
+	return cross_width(fs, stroke) / 2.0 + (CROSS_SKIRT * protection_scale(fs) if colored else ui / 4.0)
+
+static func cross_inset(box: Rect2, fs: int, ui: float, colored: bool = false) -> float:
+	var narrow_side: float = minf(box.size.x, box.size.y)
+	if colored:
+		# Keep the diagonals spread on narrow digits such as 1.
+		return minf(cross_radius(fs, 0, ui, true) + CROSS_AA, 0.22 * narrow_side)
+	return minf(cross_radius(fs, 0, ui, false) + GLYPH_AA, maxf(0, narrow_side / 2.0 - 0.05))
+
+static func cross_strokes(text: String, fs: int, identity: String, face: Font = null, ui: float = 1.0, colored: bool = false) -> Array[PackedVector2Array]:
 	var strokes: Array[PackedVector2Array] = []
 	if not text.is_valid_int(): return strokes
-	var box: Rect2 = ink(text, fs, face)
-	# Centerlines inset by the largest stroke/C1 radius: the visible X reaches
-	# the whole token's edges without avoidable new slot/font reserves.
-	box = box.grow(-cross_inset(box, fs, ui))
+	var box: Rect2 = ink(text, fs, face, colored)
+	# The centerlines span the token and the measured envelope reserves
+	# their full pencil and AA extents.
+	box = box.grow(-cross_inset(box, fs, ui, colored))
 	# FNV-1a over the original puzzle/axis/line/token identity. No screen, status,
 	# clock or font-size input: zoom, tooltip wrapping and restore retain the form.
 	var seed: int = 2166136261
@@ -63,17 +98,25 @@ static func cross_strokes(text: String, fs: int, identity: String, face: Font = 
 		strokes.append(path)
 	return strokes
 
-static func number_envelope(text: String, fs: int, ui: float) -> Rect2:
-	# Baseline-relative, status/identity-independent maximum for glyph, C1, both
-	# pencil widths and AA. Convex rectangle contains every segment/variant.
-	var box: Rect2 = ink(text, fs)
-	var margin: float = maxf(0.5, ui / 4.0)
-	# Native polyline AA extends up to one pixel; glyph AA reserves 0.5 px.
-	if text.is_valid_int(): margin = maxf(margin, cross_width(fs) / 2.0 + ui / 4.0 + 1.0 - cross_inset(box, fs, ui))
-	return box.grow(margin)
+static func number_envelope(text: String, fs: int, ui: float, colored: bool = false) -> Rect2:
+	var numeric: bool = text.is_valid_int()
+	var box: Rect2 = ink(text, fs, null, colored and numeric)
+	var margin: float = maxf(GLYPH_AA, ui / 4.0)
+	if numeric:
+		margin = maxf(margin, cross_radius(fs, 0, ui, colored) + CROSS_AA - cross_inset(box, fs, ui, colored))
+	var envelope: Rect2 = box.grow(margin)
+	if colored and numeric:
+		var face: Font = text_font(text)
+		for nominal_radius: float in [CONTOUR_RADIUS, UNDERLAY_RADIUS]:
+			var radius: float = nominal_radius * protection_scale(fs)
+			var silhouette: Rect2 = ink(text, fs, protection_face(face, fs, radius), true, face)
+			silhouette.position += protection_offset(radius)
+			envelope = envelope.merge(silhouette.grow(GLYPH_AA))
+	return envelope
 
-static func ink(text: String, fs: int, face: Font = null) -> Rect2:
+static func ink(text: String, fs: int, face: Font = null, trim_atlas: bool = false, advance_face: Font = null) -> Rect2:
 	var f: Font = text_font(text) if face == null else face
+	if advance_face == null: advance_face = f
 	retain_web_size(f, fs)
 	var ts: TextServer = TextServerManager.get_primary_interface()
 	var rid: RID = f.get_rids()[0]
@@ -81,9 +124,16 @@ static func ink(text: String, fs: int, face: Font = null) -> Rect2:
 	var advance: float = 0.0
 	for i: int in range(text.length()):
 		var glyph: int = ts.font_get_glyph_index(rid, fs, text.unicode_at(i), 0)
-		var box: Rect2 = Rect2(Vector2(advance, 0) + ts.font_get_glyph_offset(rid, Vector2i(fs, 0), glyph), ts.font_get_glyph_size(rid, Vector2i(fs, 0), glyph))
+		var size_key := Vector2i(fs, 0)
+		var extent: Vector2 = ts.font_get_glyph_size(rid, size_key, glyph)
+		var box := Rect2(Vector2(advance, 0) + ts.font_get_glyph_offset(rid, size_key, glyph), extent)
+		if trim_atlas:
+			# Native grayscale glyph bitmaps carry a transparent one-texel
+			# atlas border. Retain the real ink and add the draw AA separately.
+			var uv: Rect2 = ts.font_get_glyph_uv_rect(rid, size_key, glyph)
+			if uv.has_area(): box = box.grow(-extent.x / uv.size.x)
 		result = box if i == 0 else result.merge(box)
-		advance += f.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		advance += advance_face.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	return result
 
 static func vertical(fs: int) -> Vector2:
@@ -101,39 +151,145 @@ static func baseline(fs: int) -> float:
 	var bounds: Vector2 = vertical(fs)
 	return -(bounds.x + bounds.y) / 2.0
 
-static func envelope(text: String, fs: int, ui: float) -> Rect2:
+static func centered_origin(text: String, fs: int) -> Vector2:
 	var f: Font = text_font(text)
 	retain_web_size(f, fs)
 	var width: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var origin: Vector2 = Vector2(-width / 2.0, baseline(fs))
-	var box: Rect2 = number_envelope(text, fs, ui)
-	box.position += origin
+	return Vector2(-width / 2.0, baseline(fs))
+
+static func envelope(text: String, fs: int, ui: float, colored: bool = false) -> Rect2:
+	var box: Rect2 = number_envelope(text, fs, ui, colored)
+	box.position += centered_origin(text, fs)
 	return box
 
-# Shared active ink path for boards and passive teaching diagrams. Callers own
-# palette/C1 eligibility; glyphs, opacity and the whole-token X stay identical.
-static func paint(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, identity: String, outlined: bool, ui: float, face: Font = null) -> void:
-	paint_number(canvas,origin,text,fs,color,status,outlined,ui,face)
+# Shared ink for the board, full hint and passive teaching diagrams.
+static func paint(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, identity: String, colored: bool, ui: float) -> void:
+	var face: Font = text_font(text)
+	paint_number(canvas, origin, text, fs, color, status, colored, face)
 	if status == 2 and text.is_valid_int():
-		if face == null: face = text_font(text)
-		paint_cross(canvas,origin,text,fs,color,identity,outlined,ui,face)
+		paint_cross(canvas, origin, text, fs, color, identity, colored, ui, face)
 
-static func paint_number(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, outlined: bool, ui: float, face: Font = null) -> void:
-	if face == null: face = text_font(text)
-	if not text.is_valid_int(): status = 0
-	var alpha: float = 0.6 if status != 0 else 1.0
-	if outlined:
-		var contour_scale: float = ui/4.0
-		canvas.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*contour_scale)
-		canvas.draw_string_outline(face,origin/contour_scale,text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(fs/contour_scale),1,Color(Color("293e3d"),alpha))
-		canvas.draw_set_transform(Vector2.ZERO)
-	canvas.draw_string(face,origin,text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(color,alpha))
+static func protection_offset(radius: float) -> Vector2:
+	# FreeType expands the contour to the right and upwards.
+	return Vector2(-radius, radius)
 
-static func paint_cross(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, identity: String, outlined: bool, ui: float, face: Font) -> void:
-	var strokes: Array[PackedVector2Array] = cross_strokes(text,fs,identity,face,ui)
+static func protection_face(face: Font, fs: int, radius: float) -> FontVariation:
+	var key: Array = [face.get_instance_id(), fs, radius]
+	if not protection_faces.has(key):
+		if protection_faces.size() >= 48:
+			var oldest: Array = protection_faces.keys()[0]
+			var expired: FontVariation = protection_faces[oldest]
+			var ts: TextServer = TextServerManager.get_primary_interface()
+			for rid: RID in expired.get_rids():
+				ts.font_remove_size_cache(rid, Vector2i(int(oldest[1]), 0))
+				web_sizes.erase(rid)
+			protection_faces.erase(oldest)
+		var silhouette := FontVariation.new()
+		silhouette.base_font = face
+		# Godot converts embolden to an outline strength of size * value / 16.
+		silhouette.variation_embolden = 32 * radius / fs
+		protection_faces[key] = silhouette
+	return protection_faces[key]
+
+static func paint_underlay(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
+	# At grades 1/2 the whole silhouette can be antialiased. Reinforce
+	# coverage at the same native positions to keep its opaque light core.
+	var passes: int = 8 if fs <= MAX_REINFORCED_GRADE else 1
+	paint_silhouette(canvas, face, origin, text, fs, UNDERLAY_RADIUS * protection_scale(fs), UNDERLAY, passes)
+
+static func paint_contour(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, faded: bool) -> void:
+	var radius: float = CONTOUR_RADIUS * protection_scale(fs)
+	if fs <= MAX_REINFORCED_GRADE:
+		# Repeat the effective tint over the light core. Compositing the 82%
+		# tint repeatedly would darken the full positive-state contour.
+		var tint: Color = UNDERLAY.lerp(CONTOUR, FILLED_CONTOUR_ALPHA) if faded else CONTOUR
+		paint_silhouette(canvas, face, origin, text, fs, radius, tint, 6)
+	else:
+		paint_silhouette(canvas, face, origin, text, fs, radius,
+			Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
+		if fs <= SMALL_COUNTER_GRADE:
+			paint_counters(canvas, face, origin, text, fs)
+
+static func paint_counters(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
+	var position: Vector2 = origin
+	for digit: String in text:
+		for counter: Vector3 in small_counters(digit, fs):
+			canvas.draw_circle(position + Vector2(counter.x, counter.y), counter.z, UNDERLAY, true, -1.0, true)
+		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+static func small_counters(digit: String, fs: int) -> PackedVector3Array:
+	var codepoint: int = digit.unicode_at(0)
+	var key := Vector2i(fs, codepoint)
+	if not counter_cache.has(key):
+		counter_cache[key] = measure_counters(digit, fs, codepoint)
+	return counter_cache[key]
+
+static func measure_counters(digit: String, fs: int, codepoint: int) -> PackedVector3Array:
+	var ts: TextServer = TextServerManager.get_primary_interface()
+	var face: Font = selected()
+	var rid: RID = face.get_rids()[0]
+	var glyph: int = ts.font_get_glyph_index(rid, fs, codepoint, 0)
+	var outline: Dictionary = ts.font_get_glyph_contours(rid, fs, glyph)
+	var ends: PackedInt32Array = outline.get("contours", PackedInt32Array())
+	var result := PackedVector3Array()
+	if ends.size() < 2:
+		return result
+	var points: PackedVector3Array = outline.points
+	var underlay_radius: float = UNDERLAY_RADIUS * protection_scale(fs)
+	var light_ink: Rect2 = ink(digit, fs, protection_face(face, fs, underlay_radius), true)
+	light_ink.position += protection_offset(underlay_radius)
+	var first: int = 0
+	var exterior_is_clockwise: bool = false
+	for last: int in ends:
+		var polygon := PackedVector2Array()
+		var bounds := Rect2(Vector2(points[first].x, points[first].y), Vector2.ZERO)
+		for index: int in range(first, last + 1):
+			var point := Vector2(points[index].x, points[index].y)
+			polygon.append(point)
+			bounds = bounds.expand(point)
+		var clockwise: bool = Geometry2D.is_polygon_clockwise(polygon)
+		if first == 0:
+			exterior_is_clockwise = clockwise
+		elif clockwise != exterior_is_clockwise:
+			# At small sizes a fractional inner contour can disappear in the
+			# dark emboldening. Bring the paper tone back at its optical center
+			# before drawing the unchanged original fill over it.
+			var scale: float = minf(fs / FULL_PROTECTION_GRADE, 1.0)
+			var center: Vector2 = bounds.get_center() - Vector2(0.0, 0.3 * scale)
+			var radius: float = clampf(bounds.size.y * 0.70, scale, 1.25)
+			# Stay within the existing light silhouette bounds and their AA
+			# reserve, including when the outline touches a baseline pixel.
+			var space: Vector2 = (center - light_ink.position).min(light_ink.end - center)
+			radius = minf(radius, minf(space.x, space.y))
+			if radius > 0.0:
+				result.append(Vector3(center.x, center.y, radius))
+		first = last + 1
+	return result
+
+static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, radius: float, tint: Color, passes: int = 1) -> void:
+	var silhouette: Font = protection_face(face, fs, radius)
+	var position: Vector2 = origin + protection_offset(radius)
+	for digit: String in text:
+		for pass_index: int in range(passes):
+			canvas.draw_char(silhouette, position, digit, fs, tint)
+		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+static func paint_number(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, colored: bool, face: Font) -> void:
+	var numeric: bool = text.is_valid_int()
+	var faded: bool = numeric and status != 0
+	if numeric and colored:
+		paint_underlay(canvas, face, origin, text, fs)
+		paint_contour(canvas, face, origin, text, fs, faded)
+	canvas.draw_string(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, FILLED_ALPHA if faded else 1.0))
+
+static func paint_cross(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, identity: String, colored: bool, ui: float, face: Font) -> void:
+	var strokes: Array[PackedVector2Array] = cross_strokes(text, fs, identity, face, ui, colored)
 	for i: int in range(strokes.size()):
 		var points: PackedVector2Array = strokes[i]
 		for p: int in range(points.size()): points[p] += origin
-		var thickness: float = cross_width(fs,i)
-		if outlined: canvas.draw_polyline(points,Color(Color("293e3d"),0.76),thickness+ui/2.0,true)
-		canvas.draw_polyline(points,Color(color,0.76),thickness,true)
+		strokes[i] = points
+	if colored:
+		for i: int in range(strokes.size()):
+			canvas.draw_polyline(strokes[i], UNDERLAY, 2 * cross_radius(fs, i, ui, true), true)
+	for i: int in range(strokes.size()):
+		canvas.draw_polyline(strokes[i], Color(CONTOUR if colored else color, CROSS_ALPHA), cross_width(fs, i), true)
