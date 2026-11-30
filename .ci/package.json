@@ -1,15 +1,1 @@
-{
-  "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/932",
-  "package": "PW-RENDER-FIX",
-  "modules": [],
-  "purpose": "Den lesenden Zell-/Hinweisrenderer an den gemeinsamen HK-A-Zeichenpfad anbinden und Fehler beim Godot-Import und Rendering diagnostizierbar machen. Der Kern baut den regulären Windows-x64-Player. Einmalige Render-, Prozess- und Stagingproben prüfen den geänderten Pfad.",
-  "omitted": "Werkzeugänderung am isolierten Renderer. Spielcode, Solver, Bildimport, Katalog, Reader und Writer bleiben unverändert. Die gezielten einmaligen Proben decken den geänderten Aufrufer und die Diagnose ab. Keine Zusatzmodule, Exportdiagnose oder Chromium-Ausführung.",
-  "test_changes": [],
-  "core_change": null,
-  "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
-  }
-}
+{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-reisterrassen","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-reisterrassen","test_changes":[]}

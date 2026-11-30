@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung, eingesetzt durch Codex im Nutzerauftrag
+changes: Freistellung auf der gesamten Leinwand. Die separate HG31-Datei wurde proportional skaliert.
+source: Eigene nativ generierte Bleistiftzeichnung mit anschließender Freistellung im Bildwerkzeug
+usage_basis: Erzeugung zur vom Nutzer beauftragten Rätselproduktion und Veröffentlichung
