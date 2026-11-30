@@ -40,6 +40,7 @@ def typography(r):
         require({v['text'] for v in ref} == set('0123456789…–'), 'native digit/marker reference')
         baseline = -(min(v['ink'][1] for v in ref)+max(v['ink'][1]+v['ink'][3] for v in ref))/2
         require(close(baseline,sample['baseline']), 'native vertical centering')
+        scale = min(1, max(.35, fs/6))
         cross, pitches = 0, []
         for axis in ('row','column'):
             along = 0
@@ -55,7 +56,7 @@ def typography(r):
                     w, h = right-left, bottom-top
                 margin = aa
                 if text.isdecimal():
-                    radius = max(1, fs/18)*1.08/2 + (.35 if protected else ui/4)
+                    radius = max(1, fs/18)*1.08/2 + (.35*scale if protected else ui/4)
                     inset = (min(radius+1, .22*min(w, h)) if protected
                              else min(radius+.5, max(0, min(w,h)/2-.05)))
                     margin = max(aa, radius+1-inset)
@@ -63,7 +64,7 @@ def typography(r):
                 if protected:
                     require(len(token['silhouettes']) == 2, 'both native protection rasters')
                     for radius, glyphs in zip((.70, 1.05), token['silhouettes']):
-                        x1, y1, x2, y2 = bitmap_bounds(glyphs, -radius, radius)
+                        x1, y1, x2, y2 = bitmap_bounds(glyphs, -radius*scale, radius*scale)
                         left, top = min(left, x1-.5), min(top, y1-.5)
                         right, bottom = max(right, x2+.5), max(bottom, y2+.5)
                 center = token['advance']/2

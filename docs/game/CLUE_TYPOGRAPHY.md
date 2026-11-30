@@ -73,7 +73,9 @@ Glyphen, auf der Originalbaseline und mit den Originalvorschüben. Die
 helle Lage `#fff9eb` hat einen nominalen Radius von 1,05 logischen Pixeln,
 die dunkle Lage `#202f2e` einen Radius von 0,70. Die kompakte Staffelung
 lässt Ziffernfüllung und Saum in kleinen Darstellungen sichtbar. Diese Radien
-sind bei UI100 und UI125 gleich. Die Messung liest die jeweiligen
+sind bei UI100 und UI125 gleich. Unter Schriftgrad 6 werden die nominellen
+Radien mit `max(0,35, Schriftgrad / 6)` skaliert, damit sehr enge Raster
+ihre Mindestreserve behalten. Die Messung liest die jeweiligen
 Glyphenbitmaps und berücksichtigt den transparenten Atlasrand sowie
 Antialiasing. Der PR bindet die tatsächlich gerenderten Maße und Sichtbelege.
 Abschwächung und X folgen [CLUE_STATUS](CLUE_STATUS.md).

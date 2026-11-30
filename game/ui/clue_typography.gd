@@ -12,6 +12,8 @@ const FILLED_CONTOUR_ALPHA: float = 0.82
 const FILLED_ALPHA: float = 0.60
 const CROSS_ALPHA: float = 0.76
 const CROSS_SKIRT: float = 0.35
+const FULL_PROTECTION_GRADE: float = 6.0
+const MIN_PROTECTION_SCALE: float = 0.35
 const GLYPH_AA: float = 0.5
 const CROSS_AA: float = 1.0
 static var font: FontFile
@@ -49,11 +51,17 @@ static func cross_width(fs: int, stroke: int = 0) -> float:
 	return maxf(1.0, fs / 18.0) * (1.08 if stroke == 0 else 0.96)
 
 static func geometry_key(ui: float, colored: bool) -> String:
-	return str([ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA])
+	return str([ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
+		FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE])
+
+static func protection_scale(fs: int) -> float:
+	# Leave space for the underlying glyph and the reserve on the smallest
+	# board; the measured swatch size and larger use the full stroke.
+	return clampf(fs / FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE, 1.0)
 
 static func cross_radius(fs: int, stroke: int, ui: float, colored: bool) -> float:
 	# Keep the existing monochrome centerlines and their fit reserve.
-	return cross_width(fs, stroke) / 2.0 + (CROSS_SKIRT if colored else ui / 4.0)
+	return cross_width(fs, stroke) / 2.0 + (CROSS_SKIRT * protection_scale(fs) if colored else ui / 4.0)
 
 static func cross_inset(box: Rect2, fs: int, ui: float, colored: bool = false) -> float:
 	var narrow_side: float = minf(box.size.x, box.size.y)
@@ -95,7 +103,8 @@ static func number_envelope(text: String, fs: int, ui: float, colored: bool = fa
 	var envelope: Rect2 = box.grow(margin)
 	if colored and numeric:
 		var face: Font = text_font(text)
-		for radius: float in [CONTOUR_RADIUS, UNDERLAY_RADIUS]:
+		for nominal_radius: float in [CONTOUR_RADIUS, UNDERLAY_RADIUS]:
+			var radius: float = nominal_radius * protection_scale(fs)
 			var silhouette: Rect2 = ink(text, fs, protection_face(face, fs, radius), true, face)
 			silhouette.position += protection_offset(radius)
 			envelope = envelope.merge(silhouette.grow(GLYPH_AA))
@@ -179,10 +188,10 @@ static func protection_face(face: Font, fs: int, radius: float) -> FontVariation
 	return protection_faces[key]
 
 static func paint_underlay(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
-	paint_silhouette(canvas, face, origin, text, fs, UNDERLAY_RADIUS, UNDERLAY)
+	paint_silhouette(canvas, face, origin, text, fs, UNDERLAY_RADIUS * protection_scale(fs), UNDERLAY)
 
 static func paint_contour(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, faded: bool) -> void:
-	paint_silhouette(canvas, face, origin, text, fs, CONTOUR_RADIUS,
+	paint_silhouette(canvas, face, origin, text, fs, CONTOUR_RADIUS * protection_scale(fs),
 		Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
 
 static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, radius: float, tint: Color) -> void:

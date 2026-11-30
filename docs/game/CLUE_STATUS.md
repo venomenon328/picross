@@ -54,7 +54,8 @@ Bisherige Ausgangswerte: X-Deckkraft 76 %, Stiftbreiten
 `max(1, fs/18) × 1,08/0,96`. Zwei Vierpunktzüge verwenden FNV-1a über
 Rätsel-ID/Achse/Linie/Originaltokenindex für begrenzte Biegungs-/Endvarianten.
 Farbige Hinweise zeichnen beide X-Züge in dunkler Tinte mit einer hellen
-Schutzkante von 0,35 logischen Pixeln pro Seite. Beide hellen Züge liegen unter
+Schutzkante von 0,35 logischen Pixeln pro Seite, mit derselben Skalierung
+für sehr kleine Schriftgrade wie die Zahl. Beide hellen Züge liegen unter
 der dunklen Tinte. Die schmale Kante begrenzt die Überdeckung der Ziffern.
 Die Abnahme der Zifferninnenräume bleibt an den HK-A-Sichtbefund gebunden. Keine neue Warnfarbe oder zusätzliche
 Richtig-/Falsch-Semantik einführen.

@@ -29,7 +29,7 @@ static func measure(board: Control, text: String, fs: int, protect: bool = false
 		for radius: float in [0.70, 1.05]:
 			var variant := FontVariation.new()
 			variant.base_font = face
-			variant.variation_embolden = 32 * radius / fs
+			variant.variation_embolden = 32 * radius * clampf(fs / 6.0, 0.35, 1.0) / fs
 			silhouettes.append(raster(variant, face, text, fs).glyphs)
 		result.silhouettes = silhouettes
 	return result
