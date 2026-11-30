@@ -14,12 +14,15 @@ const CROSS_ALPHA: float = 0.76
 const CROSS_SKIRT: float = 0.35
 const FULL_PROTECTION_GRADE: float = 6.0
 const MIN_PROTECTION_SCALE: float = 0.35
+const SMALL_COUNTER_GRADE: int = 8
 const GLYPH_AA: float = 0.5
 const CROSS_AA: float = 1.0
 static var font: FontFile
 static var vertical_cache: Dictionary = {}
 static var web_sizes: Dictionary = {}
 static var protection_faces: Dictionary = {}
+# Only the ten original digit outlines at the small grades enter this cache.
+static var counter_cache: Dictionary[Vector2i, PackedVector3Array] = {}
 
 static func retain_web_size(f: Font, fs: int) -> void:
 	if not OS.has_feature("web"):
@@ -193,6 +196,64 @@ static func paint_underlay(canvas: CanvasItem, face: Font, origin: Vector2, text
 static func paint_contour(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, faded: bool) -> void:
 	paint_silhouette(canvas, face, origin, text, fs, CONTOUR_RADIUS * protection_scale(fs),
 		Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
+	if fs <= SMALL_COUNTER_GRADE:
+		paint_counters(canvas, face, origin, text, fs)
+
+static func paint_counters(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
+	var position: Vector2 = origin
+	for digit: String in text:
+		for counter: Vector3 in small_counters(digit, fs):
+			canvas.draw_circle(position + Vector2(counter.x, counter.y), counter.z, UNDERLAY, true, -1.0, true)
+		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+static func small_counters(digit: String, fs: int) -> PackedVector3Array:
+	var codepoint: int = digit.unicode_at(0)
+	var key := Vector2i(fs, codepoint)
+	if not counter_cache.has(key):
+		counter_cache[key] = measure_counters(digit, fs, codepoint)
+	return counter_cache[key]
+
+static func measure_counters(digit: String, fs: int, codepoint: int) -> PackedVector3Array:
+	var ts: TextServer = TextServerManager.get_primary_interface()
+	var face: Font = selected()
+	var rid: RID = face.get_rids()[0]
+	var glyph: int = ts.font_get_glyph_index(rid, fs, codepoint, 0)
+	var outline: Dictionary = ts.font_get_glyph_contours(rid, fs, glyph)
+	var ends: PackedInt32Array = outline.get("contours", PackedInt32Array())
+	var result := PackedVector3Array()
+	if ends.size() < 2:
+		return result
+	var points: PackedVector3Array = outline.points
+	var underlay_radius: float = UNDERLAY_RADIUS * protection_scale(fs)
+	var light_ink: Rect2 = ink(digit, fs, protection_face(face, fs, underlay_radius), true)
+	light_ink.position += protection_offset(underlay_radius)
+	var first: int = 0
+	var exterior_is_clockwise: bool = false
+	for last: int in ends:
+		var polygon := PackedVector2Array()
+		var bounds := Rect2(Vector2(points[first].x, points[first].y), Vector2.ZERO)
+		for index: int in range(first, last + 1):
+			var point := Vector2(points[index].x, points[index].y)
+			polygon.append(point)
+			bounds = bounds.expand(point)
+		var clockwise: bool = Geometry2D.is_polygon_clockwise(polygon)
+		if first == 0:
+			exterior_is_clockwise = clockwise
+		elif clockwise != exterior_is_clockwise:
+			# At small sizes a fractional inner contour can disappear in the
+			# dark emboldening. Bring the paper tone back at its optical center
+			# before drawing the unchanged original fill over it.
+			var scale: float = minf(fs / FULL_PROTECTION_GRADE, 1.0)
+			var center: Vector2 = bounds.get_center() - Vector2(0.0, 0.3 * scale)
+			var radius: float = clampf(bounds.size.y * 0.70, scale, 1.25)
+			# Stay within the existing light silhouette bounds and their AA
+			# reserve, including when the outline touches a baseline pixel.
+			var space: Vector2 = (center - light_ink.position).min(light_ink.end - center)
+			radius = minf(radius, minf(space.x, space.y))
+			if radius > 0.0:
+				result.append(Vector3(center.x, center.y, radius))
+		first = last + 1
+	return result
 
 static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, radius: float, tint: Color) -> void:
 	var silhouette: Font = protection_face(face, fs, radius)

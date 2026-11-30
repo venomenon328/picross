@@ -147,7 +147,13 @@ func run() -> void:
 	board.help.position = Vector2(230,120)-board.help.custom_minimum_size/2
 	board.add_child(board.help)
 	board.help.hide()
-	for sample_size: Dictionary in [{"name":"small","ui":1.25,"cell":16.0}, {"name":"usual","ui":1.0,"cell":24.0}]:
+	# 12 is the smallest requested work zoom. Two-digit column hints
+	# force the scaled protection branch at this cell size.
+	for sample_size: Dictionary in [
+		{"name":"tight","ui":1.25,"cell":12.0},
+		{"name":"small","ui":1.25,"cell":16.0},
+		{"name":"usual","ui":1.0,"cell":24.0},
+	]:
 		var ui: float = sample_size.ui
 		var cell: float = sample_size.cell
 		board.prepare(cell,ui)

@@ -9,7 +9,7 @@ from pathlib import Path
 from p1_preflight import PreflightError, verify_sha256
 
 SIZE = (900, 480)
-CHECKED_SIZES = {"small": (1.25, 16), "usual": (1.0, 24)}
+CHECKED_SIZES = {"tight": (1.25, 12), "small": (1.25, 16), "usual": (1.0, 24)}
 COLORS = ("ffffff", "f4eddd", "fff285", "b9e4f4", "b26249", "4776a0", "619b72", "17191b")
 TOKENS = ("1", "8", "11", "17", "23", "40", "50", "8")
 MATTE = (214, 34, 148)
@@ -69,7 +69,7 @@ def swatch_geometry(record, image_size):
             and image_size == SIZE, 'actual fixed swatch client/render/board/PNG dimensions')
 
 
-def protected_token(crops, color):
+def protected_token(crops, color, *, tight):
     # A pixel with identical light ink over two distinct mattes is an opaque
     # sample of the real underlay. Open and positive pixels are read after
     # compositing, including anti-aliasing and the actual canvas modulation.
@@ -77,8 +77,8 @@ def protected_token(crops, color):
               if a == b and luminance(a) >= .8]
     require(opaque, 'opaque native underlay over both mattes')
     alphas = [coverage(pixel, color) for pixel in crops['fill']]
-    core = [i for i in opaque if alphas[i] >= .48]
-    require(core and max(alphas) >= .65, 'nonempty original color interior')
+    core = [i for i in opaque if alphas[i] >= (.40 if tight else .48)]
+    require(core and max(alphas) >= (.60 if tight else .65), 'nonempty original color interior')
     for i in core:
         require(distance(crops['fill'][i], mix(color, MATTE, alphas[i])) <= 2,
                 'native standalone fill preserves source RGB')
@@ -90,6 +90,16 @@ def protected_token(crops, color):
                         distance(crops[normal][i], mix(color, crops[protection][i],
                                                        max(0, min(1, alphas[i]))*alpha)) <= 3]
         require(len(matched_core) >= max(1, len(core)*.80), 'native board uses original fill over protection')
+    if tight:
+        # At this grade the colored fill and edge can share a screen pixel.
+        # Check both pairs on the opaque native layer and check the actual
+        # composite above, where original RGB also contributes to that pixel.
+        ratio_open, ratio_filled = max(
+            ((contrast(crops['underlay'][i], crops['protection-open'][i]),
+              contrast(crops['underlay'][i], crops['protection-filled'][i]))
+             for i in opaque), key=min)
+        require(min(ratio_open, ratio_filled) >= 4.5, 'tight native protection is below 4.5:1')
+        return ratio_open, ratio_filled
     ring = [i for i in opaque if alphas[i] <= .20 and
             distance(crops['open'][i], mix(color, crops['protection-open'][i], max(0, alphas[i]))) <= 3 and
             distance(crops['filled'][i], mix(color, crops['protection-filled'][i], .6*max(0, alphas[i]))) <= 3]
@@ -127,7 +137,7 @@ def cross_pixels(sample, cross, bounds):
             require(any(distance(pixel, MATTE) >= 20 for pixel in near), 'visible native X tip')
 
 
-def panel(images, samples):
+def panel(images, samples, *, tight=False):
     from PIL import Image, ImageChops
 
     require(images['filled'].tobytes() == images['closed-number'].tobytes(),
@@ -160,7 +170,7 @@ def panel(images, samples):
             counts['mono'] += 1
             continue
         color = tuple(bytes.fromhex(sample['rgb']))
-        counts['ratios'].append(protected_token(crops, color))
+        counts['ratios'].append(protected_token(crops, color, tight=tight))
         counts['tokens'] += 1
         if sample['group'] == 'permutation':
             white_by_slot[sample['color_id']] = tuple(crops[k] for k in FINAL[:2])
@@ -177,6 +187,30 @@ def panel(images, samples):
     return counts
 
 
+def small_counters(images, dense):
+    # Read the dark 8's two counters and the 0 in 40/50 from the final
+    # number pixels. Both axes use the same specimens over different paper.
+    for sample in dense:
+        slot = sample['color_id']
+        if slot not in (6, 7, 8):
+            continue
+        x, y = map(math.floor, sample['baseline'])
+        for layer in ('open', 'filled'):
+            image = images[layer]
+
+            def light(dx, dy):
+                return luminance(image.getpixel((x + dx, y + dy)))
+
+            if slot == 8:
+                upper, waist, lower = (max(light(dx, dy) for dx in (1, 2))
+                                       for dy in (-4, -3, -2))
+                require(min(upper, lower) - waist >= .07,
+                        'two visible counters in the dark 8')
+            else:
+                require(light(5, -3) - max(light(4, -3), light(7, -3)) >= .20,
+                        'visible zero counter in the two-digit token')
+
+
 def changed_png(image, edit):
     from PIL import Image
 
@@ -185,6 +219,23 @@ def changed_png(image, edit):
     with BytesIO() as candidate:
         altered.save(candidate, format='PNG')
         return Image.open(BytesIO(candidate.getvalue())).convert('RGB')
+
+
+def closed_counter_control(images, dense):
+    sample = next(s for s in dense if s['color_id'] == 8 and s['axis'] == 'row')
+    x, y = map(math.floor, sample['baseline'])
+
+    def close_bottom_counter(image):
+        for dx in (1, 2):
+            image.putpixel((x + dx, y - 2), image.getpixel((x + dx, y - 3)))
+
+    bad = dict(images, open=changed_png(images['open'], close_bottom_counter))
+    try:
+        small_counters(bad, dense)
+    except PreflightError as exc:
+        require('two visible counters' in str(exc), 'closed counter reaches the intended oracle')
+    else:
+        raise PreflightError('HS186 closed counter escaped the raster reader')
 
 
 def negative_controls(images, samples):
@@ -255,7 +306,15 @@ def verify(directory: Path, *, write=True) -> dict:
         require(set(record['files']) == LAYERS, 'every unmodified native layer is present')
         images = {layer: read(file) for layer, file in record['files'].items()}
         swatch_geometry(record, images['open'].size)
-        counts = panel(images, samples)
+        tight = record['name'] == 'tight'
+        if tight:
+            require(record['fs'] < 6, 'tight swatch exercises the scaled protection branch')
+        counts = panel(images, samples, tight=tight)
+        if record['name'] == 'small':
+            require(record['fs'] == 6, 'the counter probe uses the review raster grade')
+            small_counters(images, dense)
+            closed_counter_control(images, dense)
+            controls.append('closed lower counter of the dark 8')
         require(counts['markers'] == 5 and counts['mono'] == 1 and counts['tokens'] == 26,
                 'nonempty color, mono and marker specimens')
         mixed = [s for s in samples if s['group'] == 'mixed']
@@ -264,9 +323,10 @@ def verify(directory: Path, *, write=True) -> dict:
         ratios = counts.pop('ratios')
         summaries[record['name']] = dict(fs=record['fs'], pitch=record['pitch'],
             contrast_open=min(pair[0] for pair in ratios), contrast_filled_closed=min(pair[1] for pair in ratios),
+            contrast_sample='opaque-layer' if tight else 'composited-contour',
             **counts)
         if record['name'] == 'usual':
-            controls = negative_controls(images, samples)
+            controls.extend(negative_controls(images, samples))
     help_image = read(report['help'])
     a, b = [help_image.crop((x-22,98,x+22,142)) for x in (130,230)]
     require(len(set(pixels(a))) > 12 and a.tobytes() == b.tobytes(), 'real HelpExample draws the same protected white 8')
