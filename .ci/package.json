@@ -12,6 +12,11 @@
   "core_change": "Gemeinsame vollständige Git-Diff-Metadatenprüfung für die reguläre Lieferung.",
   "test_changes": [
     {
+      "path": "tools/production_workspace/smoke_windows.py",
+      "disposition": "change-scoped",
+      "reason": "Den erwarteten Stopp des gebauten Importwriters an der isolierten gh-Anmeldung anhand seiner aktuellen Fehlerursache prüfen."
+    },
+    {
       "path": "tests/puzzle_production/test_current_integration.py",
       "disposition": "change-scoped",
       "reason": "Bytegleiche Übernahme, neue Runtimeprojektion und Kollisionen direkt im Katalogkern prüfen."
