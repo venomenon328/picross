@@ -735,7 +735,7 @@ def campaign_conflict_regressions(p, work, host, tool, editor, project, writer, 
     prefix = f"/v2/spaces/{space}/puzzles"
     assert writer.http("GET", prefix).body["items"] == []
     bad = dict(first, progress_space=space, definition_revision=first["definition_revision"] + 1)
-    good = dict(independent, progress_space=space)
+    good = dict(independent, progress_space=space, attempt=dict(independent["attempt"], help_count=1))
     for seq, snapshot in enumerate((bad, good), 1):
         body = dict(mutation(seq, 0, "snapshot", save=snapshot), format="picross-sync/v2", progress_space=space)
         writer.http("POST", f"{prefix}/{snapshot['definition_id']}/mutations", body)
