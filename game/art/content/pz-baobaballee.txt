@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Auftrag
+changes: Keine nachträgliche Bildbearbeitung
+source: Native Bildgenerierung in Codex
+usage_basis: Generiert auf Nutzerauftrag zur Verwendung in diesem Rätsel

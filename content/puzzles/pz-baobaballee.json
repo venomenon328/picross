@@ -1,0 +1,214 @@
+{
+  "added": {
+    "added_at": "2026-11-30T08:13:23Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-11-30T08:13:23Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 641054,
+      "file": "game/art/backgrounds/pz-baobaballee.png",
+      "sha256": "28baf152da4ecbf4f1e0a9232dfbd03ebc19fe55c9c8cd7120d001ee473bbdfc"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "landschaften-natur",
+  "definition": {
+    "bytes": 6318,
+    "file": "game/data/content/pz-baobaballee.json",
+    "sha256": "af0f5fc1fce338b83e42d3e97c92fa280caf12376d6fd98d9f9a536fe78add3f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "bdb99bad21eb19b6baad992ebda65cda3ee0217b55289694e315f9b790de4ead",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 726,
+      "profiles_hash": "bcbf596b6893d9a8831ac62af5b9b7d31d312848f28a83fe3629dc6cb9c3a332",
+      "r4": null,
+      "reason": null,
+      "result_hash": "bc875cbf44709bb6ac960a5eeaa2b76e4fb080b0580638fa2ea9f91a822220cc",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 109,
+        "cells": 726,
+        "clue_length_histogram": {
+          "1": 67,
+          "10": 4,
+          "11": 3,
+          "13": 4,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "2": 34,
+          "3": 21,
+          "4": 18,
+          "5": 8,
+          "6": 15,
+          "7": 5,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 779,
+        "height": 22,
+        "mandatory_gaps": 23,
+        "short_blocks": 101,
+        "total_clue_length": 650,
+        "total_clues": 187,
+        "width": 33
+      },
+      "trace_hash": "116837103fe77c501139f72238cced1158b951c7c83c3fadb17aafdc916ec75b",
+      "wave_count": 23
+    },
+    "logic_binding": {
+      "matrix_hash": "604b62cb310474da392ccd8e51ff41c97585594e903ac43225982a87c50b93f7"
+    },
+    "rating": {
+      "analysis_result_hash": "bc875cbf44709bb6ac960a5eeaa2b76e4fb080b0580638fa2ea9f91a822220cc",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "7ed2bf30cc729dc7bb91376a784df9de5d4dc8ea20b14390734a526360fe48f7",
+      "result": {
+        "analysis_result_hash": "bc875cbf44709bb6ac960a5eeaa2b76e4fb080b0580638fa2ea9f91a822220cc",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              2157,
+              5152
+            ],
+            "distance_upper": [
+              2995,
+              5152
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              2157,
+              5152
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              195,
+              92
+            ],
+            "search": [
+              235,
+              224
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            17613,
+            5152
+          ],
+          "signals": {
+            "context": [
+              11,
+              23
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 1,
+            "narrow_waves": 4,
+            "peak_search": [
+              25,
+              28
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 337,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            16325,
+            5152
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 6318,
+        "definition_id": "pz-baobaballee",
+        "engine_logic_hash": "4b5d77e04aed7f5e85cb7aa9110d909dd402a34e042aa2811f3f6cce8415e2c4",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "af0f5fc1fce338b83e42d3e97c92fa280caf12376d6fd98d9f9a536fe78add3f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-baobaballee",
+  "mode": "color",
+  "name": "Baobaballee",
+  "reveal": {
+    "asset": {
+      "bytes": 2722309,
+      "file": "game/art/content/pz-baobaballee.png",
+      "sha256": "994b5b0a9b3efa5d2db27b2287d95dea57505ef144105c119b3982f6337ea891"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 32269,
+            "file": "game/art/catalog/pz-baobaballee-ui100.png",
+            "sha256": "6ac07de694d5544a253c6bf0dffc264a1845f4bb79abe43b4a4adee9dd3ae795"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 48727,
+            "file": "game/art/catalog/pz-baobaballee-ui125.png",
+            "sha256": "94ec91ac8e2278f6b656f56457cee8b7106928a0f070821cfc222c9cb384f467"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-baobaballee",
+  "visible": true
+}
