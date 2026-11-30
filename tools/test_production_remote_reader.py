@@ -129,6 +129,27 @@ def connector_observation():
     return data
 
 class ReaderTests(unittest.TestCase):
+    def test_existing_recovery_slot_accepts_prior_github_base_before_pr_sync(self):
+        data, initial = observation()
+        req = dict(initial, format=reader.RECOVERY, operation='recover-step5', main='2'*40, tools='2'*40,
+                   input=dict(origin_request=REQUEST, product=HEAD, pr=3))
+        pr = data['pr']
+        marker = reader.digest(initial)
+        repository_id = data['repository']['id']
+
+        reader.recovery_pr_slot(req, pr, HEAD, marker, repository_id)
+        with self.assertRaisesRegex(ValueError, 'basis changed'):
+            reader.associated(req, pr, HEAD, marker, repository_id=repository_id)
+
+        retargeted = dict(pr, base=dict(pr['base'], ref='elsewhere'))
+        foreign = dict(pr, base=dict(pr['base'], repo=dict(data['repository'], id=repository_id + 1)))
+        for changed in (retargeted, foreign, dict(pr, body='different owner'),
+                        dict(pr, head=dict(pr['head'], sha=WORK))):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'Foreign product PR'):
+                reader.recovery_pr_slot(req, changed, HEAD, marker, repository_id)
+        with self.assertRaisesRegex(ValueError, 'remain open'):
+            reader.recovery_pr_slot(req, dict(pr, state='closed'), HEAD, marker, repository_id)
+
     def test_recovery_binds_predecessors_and_keeps_original_pr_marker(self):
         data, initial = observation()
         original = reader.digest(initial)

@@ -614,7 +614,13 @@ ursprünglichen privaten Journal abschließen.
 ```
 
 `issue` entspricht dem ursprünglichen Auftrag. Bei belegtem Slot steht in
-`input.pr` die tatsächliche Nummer. Lokal den Request auf stdin an
+`input.pr` die tatsächliche Nummer. Vor Veröffentlichung bindet der Writer
+den offenen PR anhand seiner Branches, Repository-IDs, des erwarteten
+Produktheads und des Besitzmarkers. GitHub kann bis zur Synchronisierung
+des PR-Heads dessen frühere Basis-SHA melden. Maßgeblich für die neue
+Integration sind der separat gelesene Main-Ref und der neue Produktparent.
+Der Reader prüft zur CI weiterhin die aktuelle PR-Basis und den Testmerge.
+Lokal den Request auf stdin an
 `python -B -m tools.production_remote execute --auth gh --root PRIVAT` geben.
 In Actions denselben Request über den vorhandenen Requestref oder `submit`
 einsenden. Die Werkzeuge stammen aus dem aktuell gebundenen Main.
