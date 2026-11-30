@@ -490,6 +490,7 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 		var previous: Dictionary = next.entries[key]
 		if (entry.operation == "snapshot" and previous.operation == "snapshot"
 				and previous.id == entry.id and previous.value.definition_revision == entry.value.definition_revision
+				and (_space.is_empty() or previous.value.attempt.id == entry.value.attempt.id)
 				and not previous.get("imported",false) and previous.status == "pending" and _durable.get(key,false)
 				and previous.local != next.request.get("local",-1)):
 			next.entries.erase(key)
@@ -536,6 +537,23 @@ func _request_for(entry: Dictionary, sequence: int, base: int) -> Dictionary:
 	if raw.to_utf8_buffer().size() > 16*1024*1024: return {}
 	return {"context":_root,"device":_context.device,"generation":_state.generation,"local":int(entry.local),
 		"seq":sequence,"base":base,"method":"POST","path":api_path("/puzzles/%s/mutations" % entry.id),"body":raw}
+
+## Web writes can become durable together after the last edit. Coalesce only
+## interchangeable snapshots. A different attempt may carry an unsent high.
+func compact_confirmed() -> bool:
+	if _space.is_empty() or not flush_confirmed() or not _begin(): return false
+	var next := _state.duplicate(true)
+	var entries: Array = next.entries.values()
+	entries.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.local > b.local)
+	var seen := {}
+	for entry: Dictionary in entries:
+		if entry.operation != "snapshot" or entry.status != "pending" or next.request.get("local") == entry.local: continue
+		var identity := JSON.stringify([entry.id,entry.value.definition_revision,entry.value.attempt.id,entry.base_server_revision,entry.parent_local])
+		if seen.has(identity): next.entries.erase(str(int(entry.local)))
+		seen[identity] = true
+	var ok: bool = next.entries.size() == _state.entries.size() or _publish(next)
+	_journal.release()
+	return ok
 
 func _first_pending_for_slot(entry: Dictionary) -> bool:
 	for other: Dictionary in _state.entries.values():

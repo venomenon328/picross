@@ -4,6 +4,12 @@ const Profile = preload("res://model/account_profile.gd")
 const Transport = preload("res://model/sync_transport.gd")
 const Collector = preload("res://model/space_sync.gd")
 
+class OfflineProbe extends Transport:
+	var calls := 0
+	func send(_server: String, _path: String, _method: int, _raw: String, _session: Dictionary) -> Dictionary:
+		calls += 1
+		return {"status":0,"generation":"","retry_after":0,"body":{}}
+
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -23,7 +29,8 @@ func run() -> void:
 		quit(3)
 		return
 	var collector := Collector.new()
-	if await collector.collect(profile,transport,credentials) != "ok":
+	collector.schedule.connected()
+	if await collector.poll(profile,transport,credentials) != "ok":
 		quit(4)
 		return
 	var session := profile.new_session(Profile.Definition.load_fixture("t01"))
@@ -73,5 +80,12 @@ func run() -> void:
 	if await collector.collect(profile,transport,credentials) != "ok":
 		quit(14)
 		return
+	# An unchanged collection event after startup needs no HTTP connection.
+	var offline_probe := OfflineProbe.new()
+	if await collector.collect(profile,offline_probe,credentials) != "ok" or offline_probe.calls != 0:
+		offline_probe.free()
+		quit(15)
+		return
+	offline_probe.free()
 	print("KAMP_A_T02_", "WRITER" if writer else "READER", "_OK")
 	quit(0)
