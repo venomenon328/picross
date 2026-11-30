@@ -25,9 +25,10 @@ Abschnitte werden zur Pflichtlektüre.
 | Zusätzlicher Webweg | [WEB_HOSTING](operations/WEB_HOSTING.md); gleiche Spielregeln, eigene Browserpersistenz-/Hostinggrenzen |
 | Darstellung | [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md) und geroutete UI-/Eingabeverträge |
 | Produktanforderungen und reguläre Größen | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md); technische Entwicklungsbindung ist keine abschließende Veröffentlichungspolitik |
+| Kampagnenziel, Hilfen und Fortschritt | [CAMPAIGN](game/CAMPAIGN.md) als beschlossenes Produktsoll; aktuelle Implementierung und Einführung werden im zuständigen Paket nachgewiesen |
 | Runtime-Inhalt | Ausschließlich aktuelle registrierte Daten; Inhaltsautorität und Runtimeprojektion nach [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
 | App-/Saveidentität | `picross · P1`, Save-Schema 1, `user://p1/saves/`; vollständige Validierung vor Normalisierung nach [P1](game/PROTOTYPE_P1.md) |
-| Optionale Konten und Spielstandsync | [SYNC-Vertrag](game/SAVE_SYNC.md) und [Serverbetrieb](../server/save_sync/README.md); Fortschritt gemäß SYNC-P04, History/Farbe/Ansicht lokal. Der B2-Client verwendet eine feste Betreiberkonfiguration. Livebetrieb und Geräteabnahme folgen separat. Kontolose Speicherung bleibt getrennt; Lieferstatus in [#821](https://github.com/venomenon328/picross/issues/821) |
+| Optionale Konten und Spielstandsync | [SYNC-Vertrag](game/SAVE_SYNC.md) und [Serverbetrieb](../server/save_sync/README.md); Fortschritt gemäß SYNC-P04, History/Farbe/Ansicht lokal. Der B2-Client verwendet eine feste Betreiberkonfiguration. Kontolose Speicherung bleibt getrennt; Liefer-/Betriebsstatus und Abnahmeentscheidungen in [#821](https://github.com/venomenon328/picross/issues/821) |
 | Arbeitsproduktion | Ein aktueller Job unter `content/authoring/` plus benötigte Nutzdaten; Abschluss nach [Authoring Schritt 5 §9](production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung) |
 | Neue kreative Produktion | Phasenbezogene Bildregeln und aktuelle Version/Dokumentrevision in [Authoring](production/authoring/PUZZLE_AUTHORING.md), technische aktuelle Form in [PW-B](tools/PW_B_CONTRACT.md) |
 | Bild-/Rasterintegration und Pflege | [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [ZA-1](production/ZA1_ADAPTER.md), [Bestandseditor](tools/PUZZLE_EDITOR.md) |
@@ -51,6 +52,7 @@ Für normale Inhalte gilt stattdessen die Authoringroute.
 | Entwicklungsarbeit | Zusätzlich vollständig lesen |
 | --- | --- |
 | Produkt, Regeln, Inhalte, Progression, UX/UI, Eingabe, Plattform oder Architektur | [Produktdefinition](project/PRODUCT_DEFINITION.md) |
+| Kampagne, Kapitel, Freischaltungen, Hilfen, Sterne oder dauerhafte Bestleistung | [Kampagnenvertrag](game/CAMPAIGN.md); bei Speicherung/Sync zusätzlich die unten gerouteten Speicher- und Kontoverträge |
 | Thematik, Album, Motiventhüllung, UX/UI oder Eingabe/Wertung | [Gestaltungskonzept](project/DESIGN_CONCEPT.md) |
 | Spieltechnik, P1-Verträge, Save/Recovery | [P1](game/PROTOTYPE_P1.md), einschlägige Entscheidungen in [#5](https://github.com/venomenon328/picross/issues/5), [Preflight](ci/TOOLCHAIN.md), [Spielanleitung](../game/README.md) |
 | Optionale Spielerkonten, Snapshotdienst, Synchronisierung oder Kontoprofile | [SYNC-Fachvertrag](game/SAVE_SYNC.md), [P1](game/PROTOTYPE_P1.md), [Webvertrag](operations/WEB_HOSTING.md), zuständiges Paket in [#821](https://github.com/venomenon328/picross/issues/821); bei Client-Revisionsreset zusätzlich [PE §9.3](tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart) |

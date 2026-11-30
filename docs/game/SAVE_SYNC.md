@@ -17,6 +17,13 @@ Das bestehende lokale Saveformat und seine vollständige Validierung bleiben in
 in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergänzt
 eine äußere Konten-/Übertragungsschicht.
 
+Die beschlossene Weiterentwicklung für Versuche, Hilfen, Bestleistungen und den
+einmaligen frischen Kampagnenstart steht in [CAMPAIGN](CAMPAIGN.md). Die dortigen
+Anforderungen erweitern dieses geschlossene Protokoll nicht stillschweigend:
+Formatänderung, Altclientisolation und tatsächliche Aktivierung benötigen ihre
+jeweiligen Umsetzungspakete. Bis dahin beschreibt dieser Vertrag den bestehenden
+SYNC-Umfang; insbesondere enthält `picross-progress/v1` keine Kampagnenwertung.
+
 ## 2. Produktgarantien
 
 ### SYNC-G01: vollständiger Betrieb ohne Konto

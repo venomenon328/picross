@@ -3,7 +3,8 @@
 ## 1. Geltung und Zuständigkeit
 
 - **Status:** bestätigte Produktausrichtung; konkrete Lieferung und Abnahme stehen im zuständigen Issue/PR.
-- **Zuständig für:** Produktkern, Zielgruppe, Varianten, Progression, Wertung und ausdrücklich offene Produktentscheidungen.
+- **Zuständig für:** Produktkern, Zielgruppe, Varianten, übergeordnete Produktausrichtung und ausdrücklich offene Produktentscheidungen.
+- **Kampagne, Hilfen, Sterne und Freischaltungen:** [Kampagnenvertrag](../game/CAMPAIGN.md); dort stehen die verbindlichen Einzelregeln und die gekennzeichnete Planungsbasis.
 - **Technischer Entwicklungsstand:** [Projektprofil](../PROJECT_PROFILE.md).
 - **Visuelle Konzeption:** [Gestaltungskonzept](DESIGN_CONCEPT.md).
 - **Konkrete Bedienung und Speicherung:** [Spielvertrag](../game/PROTOTYPE_P1.md).
@@ -32,7 +33,11 @@ Groß und schwierig sind unterschiedliche Eigenschaften. Ein großes, flüssig l
 
 ### 3.1 Umfang und Größen
 
-Für die erste Veröffentlichung sind einige Hundert vorab erstellte und kuratierte Rätsel ein angemessenes Wunschziel. Exakte Stückzahlen, das Verhältnis der Varianten und die Größenverteilung werden nach einer repräsentativen Testproduktion festgelegt, nicht bereits als zugesicherter Lieferumfang behandelt.
+Das Basisprodukt wird als vorab erstellte und kuratierte Kampagne geplant.
+Bestandsumfang und Kapitelmengen stehen zentral im [Kampagnenvertrag](../game/CAMPAIGN.md).
+Diese Planungsbasis ist kein Nachweis eines bereits produzierten oder abgenommenen
+Katalogs. Die konkrete Größen- und Variantenverteilung folgt der Kapitelplanung
+und den Ergebnissen repräsentativer Produktion und Spielerprobung.
 
 Reguläre Rätsel haben höchstens 50 Spalten und 50 Zeilen. Die verbindliche
 [Vollsichtstrategie](../game/VS1_DECISION.md) bestimmt Zielkapazität, geeignete Rechtecke
@@ -122,7 +127,7 @@ Regionenbedingungen würden zusätzliche Bedingungen für markierte Bereiche erg
 - **MUSS:** präzise, intuitive Bearbeitung, Unterbrechung und Fortsetzung auch über mehrere Sitzungen unterstützen. Anspruch entsteht aus dem Rätsel, nicht aus vermeidbarem Orientierungsverlust.
 - **MUSS:** reguläre Darstellung nach [Vollsichtstrategie](../game/VS1_DECISION.md) und [Spielvertrag](../game/PROTOTYPE_P1.md) ausführen. Fenstergröße, UI-Skalierung und Rasterzoom sind verschiedene Größen.
 - **MUSS:** Maus und Tastatur als primäre Produktausrichtung sowie Controller als geplante alternative Eingabe berücksichtigen. Der tatsächlich verpflichtende Entwicklungs-Eingabepfad steht im Projektprofil; daraus folgt keine bereits gelieferte Controllersteuerung.
-- **MUSS:** komfortables Undo/Redo ermöglichen. Die Auswirkung auf Perfektion gehört ausschließlich in §6.2.
+- **MUSS:** komfortables Undo/Redo ermöglichen. Die Abgrenzung zwischen wertungsneutraler Bedienung und lösungsverratenden Hilfen steht im [Kampagnenvertrag](../game/CAMPAIGN.md).
 
 | Konkrete Regel | Einzige Fachautorität |
 | --- | --- |
@@ -138,8 +143,8 @@ weder das deduktive Lösbarkeitsversprechen noch automatisch die Wertung.
 
 ### 5.2 Visuelle Identität
 
-Das [Gestaltungskonzept](DESIGN_CONCEPT.md) besitzt die bestätigte Albumrichtung,
-Atmosphäre und die offenen Themenalternativen. Die konkrete Buchdarstellung
+Das [Gestaltungskonzept](DESIGN_CONCEPT.md) besitzt die bestätigte Reisealbumrichtung,
+Atmosphäre und die noch offenen visuellen Ausgestaltungen. Die konkrete Buchdarstellung
 folgt [BOOK_INTEGRATION](../game/BOOK_INTEGRATION.md); Fonts, Controls, Katalog und
 Bildproduktion besitzen jeweils eigene Fachverträge. Visuelle Erprobung und
 funktionale Entwicklung erfolgen gemeinsam; ein Mock ist keine Bedienabnahme.
@@ -158,53 +163,73 @@ Dies sind vom Nutzer benannte Erfahrungen und Vorbilder, keine recherchierte Mar
 
 Die Referenzen legen weder eine Nachbildung ihrer Gestaltung noch die Übernahme fremder Assets nahe.
 
-## 6. Sammlungen, Sterne und Progression
+## 6. Kampagne, Sterne und Sammlung
 
-### 6.1 Echte Progression mit Bibliothek
+Der [Kampagnenvertrag](../game/CAMPAIGN.md) ist die einzige Fachautorität für
+Kapitelstruktur, Rätselmengen, Schwellen, Hilfesemantik, Sternberechnung,
+Bestleistungen und die Einführung des Kampagnenfortschritts. Die folgenden
+Abschnitte beschreiben die Produktausrichtung, ohne diese Regeln zu duplizieren.
 
-Reguläre Sammlungen beziehungsweise Rätselpakete dürfen zunächst gesperrt sein und über erreichte Sternschwellen geöffnet werden. Nicht jedes vorangehende Rätsel muss zwingend gelöst werden, um weiterzukommen.
+### 6.1 Weltreise mit Bibliothek
 
-Mehrere Zugänge sollen früh verfügbar sein, darunter große und anspruchsvolle Rätsel. Erfahrene Spieler müssen nicht erst eine lange Pflichtstrecke aus kleinen Einsteigerrätseln absolvieren, bevor sie ihre bevorzugte Rätselart erreichen.
+Geografisch gegliederte Kapitel verbinden unterschiedliche Motivkategorien in
+einem Reisealbum. Innerhalb der Kapitel stehen zunächst einige Rätsel zur Wahl;
+weitere reguläre Rätsel und besonders anspruchsvolle Meisterrätsel werden
+freigespielt. Der logische Anspruch steigt im Verlauf mit überlappenden
+Schwierigkeitsbereichen. Große und anspruchsvolle Aufgaben sollen schon früh
+erreichbar sein, ohne den Einstieg auf eine lange Pflichtstrecke zu verengen.
 
-Die thematische Präsentation bildet den Zusammenhang. Ergänzend bündelt eine Bibliothek alle bereits freigeschalteten Rätsel unabhängig von dieser Navigation. Bibliothekszugriff bedeutet daher nicht, dass sämtliche Inhalte von Anfang an entsperrt sind.
+Die reguläre Weiterreise richtet sich nach gelösten Rätseln des vorherigen
+Kapitels. Die Bibliothek bündelt alle bereits freigeschalteten Rätsel unabhängig
+von der Kapitelnavigation. Das Album füllt sich mit den erarbeiteten Bildern;
+eine zusätzliche Raum-/Ausstellungsansicht ist keine bestätigte Anforderung.
 
-Die bevorzugte Sammlungspräsentation ist ein Album, das sich mit den erarbeiteten Bildern nach und nach füllt und einen erkennbaren vollständigen Zustand erreichen kann. Eine zusätzliche Raum-/Ausstellungsansicht ist keine bestätigte Anforderung. Konkrete Kapitel, Seitenaufteilung und die visuelle Unterscheidung von Sammlungsvollständigkeit und Meisterschaft bleiben auszugestalten.
+### 6.2 Hilfebasierte Sterne und Bestleistung
 
-### 6.2 Fehlerbasierte Bewertung und Perfektionsbedingung
+Abgeschlossene Rätsel erhalten Sterne nach der Nutzung freiwilliger Hilfen.
+Fehler, eigene Korrekturen, Undo/Redo und Lösungszeit mindern die Sterne nicht.
+Jedes gelöste Rätsel liefert sein vollständiges Bild. Wiederholungen können die
+dauerhafte Bestleistung verbessern; sie erzeugen keinen beliebig wiederholbaren
+Sterngewinn. Das visuelle Motiv für die Wertung bleibt eine Gestaltungsfrage.
 
-Eine einfache Bewertung, voraussichtlich auf einer dreistufigen Skala, ist gewünscht. „Sterne“ ist ein vorläufiger Arbeitsbegriff, keine Entscheidung für das spätere visuelle Motiv.
+### 6.3 Vertiefung und Bonuskapitel
 
-Fehler bestimmen die Bewertung; für Perfektion gilt zusätzlich die ausdrücklich bestätigte Bedingung: ein Durchgang ohne Fehler und ohne Undo. Damit ist die frühere Formulierung „ausschließlich fehlerbasiert“ für die Höchstwertung abgelöst. Im bisherigen Drei-Sterne-Arbeitsmodell schließt eine tatsächlich ausgeführte Rücknahme drei Sterne aus, auch wenn der zurückgenommene Eintrag korrekt war. Undo bleibt als Komfortfunktion verfügbar.
+Zusätzliche reguläre Rätsel und Meisterrätsel bieten Vertiefung innerhalb eines
+Kapitels. Fantasy- und Science-Fiction-Bonuskapitel erweitern die abgeschlossene
+Weltreise. Reiseabschluss, vollständig gelöster Bestand und vollständige
+Sternsammlung sind unterschiedliche Ziele. Achievements und zusätzliche
+Abschlussinszenierungen bleiben gesondert auszugestalten.
 
-Die Perfektionsbedingung bezieht sich auf den gesamten Durchgang. Redo oder Speichern und Fortsetzen machen eine bereits ausgeführte Rücknahme nicht ungeschehen. Ein Neustart ist davon getrennt zu spezifizieren. Ob manuelles Löschen, Zurücksetzen auf „unbekannt“ oder Überschreiben wie Undo zählen und ob Hypothesen mit Perfektion vereinbar sind, bleibt ausdrücklich offen; keine Entscheidung allein aus den Mocks ableiten.
+### 6.4 Einführung der Kampagne
 
-Die Lösungszeit fließt aus Gründen der Barrierefreiheit weder in Sterne noch in Freischaltungen ein. Sie darf weiterhin dokumentiert und für freiwillige Ranglistenvergleiche verwendet werden.
+Bei der erstmaligen Einführung beginnt der Kampagnenfortschritt frisch.
+Prä-Kampagnenfortschritt wird nicht als Kampagnenleistung übernommen; seine
+Erhaltung und die Abgrenzung zu Konto, Einstellungen und späteren normalen
+Updates sind im Kampagnenvertrag festgelegt. Diese Anforderung behauptet weder
+eine bereits durchgeführte Umstellung noch eine Löschung vorhandener Spielstände.
 
-Die genaue Skala unterhalb der Höchstwertung, Fehlertoleranz und Fehlerdefinition sind noch nicht beschlossen. Auch die Behandlung von Wiederholungen und Bestbewertungen wird separat spezifiziert; Empfehlungen dazu stehen in Abschnitt 10. Beispielhafte Zahlen aus dem Gespräch sind keine verbindlichen Schwellen. Aus „Undo verhindert Perfektion“ folgt keine bereits beschlossene Anzahl zusätzlicher Fehler oder feste Bewertung für einen Durchgang mit Undo.
+## 7. Spielhilfen, Logbuch und Leistungsvergleich
 
-### 6.3 Bonusrätsel und Perfektion
+### 7.1 Freiwillige Hilfen
 
-Zusätzliche Bonusrätsel bei bestimmten Sternschwellen sind eine gewünschte Ausgestaltungsmöglichkeit; ihre genaue Verteilung ist offen. Verbindlich ist: Die perfekte Lösung aller regulären Rätsel einer Sammlung schaltet mindestens ein weiteres Bonusrätsel frei. Diese Belohnung wird nicht durch eine rein kosmetische Anerkennung ersetzt.
+Lösungsverratende Unterstützung wird gezielt angefordert: durch eine Prüfung des
+aktuellen Arbeitsstands oder die Vorgabe eines korrekten Felds. Ihr Verhalten,
+ihre Wertung und die verständliche Anzeige vor der Nutzung stehen im
+[Kampagnenvertrag](../game/CAMPAIGN.md). Ein dauerhafter Modus mit automatischer
+Live-Fehleranzeige gehört nicht zum beschlossenen Kampagnenumfang.
 
-Meisterschaftsziele bilden optionale Vertiefungen neben der regulären Weiterreise. Sie sollen nicht zur Pflicht werden, um weitere reguläre Sammlungen erreichen zu können. Die für ein Bonusrätsel relevante Menge regulärer Rätsel und seine Voraussetzungen müssen eindeutig definiert werden, ohne zirkuläre Freischaltungen.
-
-Was die ebenfalls perfekte Lösung des oder der Bonusrätsel belohnt, bleibt ausdrücklich offen. Achievements sind dafür ein gewünschter möglicher Anreiz, insbesondere bei einer Steam-Veröffentlichung. Zusätzliche Abschlussbelohnungen werden später gesondert betrachtet; eine endlose Folge weiterer Bonusrätsel ist nicht festgelegt. Bezeichnungen wie „abgeschlossen“, „perfektioniert“ und „gemeistert“ sind bisher nur Vorschläge.
-
-## 7. Spielmodi, Fehler und Leistungsvergleich
-
-### 7.1 Standard und Fehlerhinweise
-
-Im Standardmodus gibt es während des Lösens keine unmittelbaren Hinweise auf falsch gesetzte Felder. Fehler werden für die spätere Auswertung protokolliert, aber nicht über einen live sichtbaren Fehlerzähler oder eine sinkende Sterneanzeige verraten. Die Anzeige darf die ausgeschaltete Fehlerhilfe nicht indirekt wieder einführen.
-
-Ein optionaler einfacherer Modus weist auf Fehler hin. Entsprechende Durchgänge werden im Logbuch eindeutig gekennzeichnet. Ranglisten für unterstützte und nicht unterstützte Leistungen werden getrennt geführt.
-
-Sterne aus unterstützten Durchgängen zählen gleichberechtigt für Freischaltungen. Der Inhalt soll nicht hinter einem erzwungenen Wechsel in den Standardmodus liegen. Welche Leistung unter welchen Bedingungen erbracht wurde, bleibt trotzdem dokumentiert und getrennt vergleichbar.
-
-Die technische Behandlung eines Moduswechsels innerhalb eines Durchgangs wird noch spezifiziert. Als konsistenter Vorschlag gilt, einen einmal unterstützten Durchgang nicht durch späteres Ausschalten der Fehlerhinweise nachträglich als ununterstützt zu werten. Zoom, Achsenbindung und vergleichbare Eingabekomfortfunktionen sind keine lösungsverratenden Hilfen.
+Die bestehende passive Spielerhilfe und lösungsunabhängige Bedienhilfen behalten
+ihren eigenen Zweck. Deren Nutzung darf nicht mit den gezielten lösungsverratenden
+Hilfen verwechselt werden.
 
 ### 7.2 Logbuch, Ranglisten und Offline-Spiel
 
-Das persönliche Logbuch erfasst mindestens Lösungszeit, Fehlerzahl, Ergebnis beziehungsweise Bewertung und den verwendeten Unterstützungsmodus. Globale und Freundesranglisten gehören zur gewünschten Produktausrichtung; genaue Vergleichsmetriken und Plattformintegration folgen später. Wochenherausforderungen sind eine mögliche spätere Erweiterung, keine Startvoraussetzung.
+Das persönliche Logbuch soll Lösungszeit, Ergebnis beziehungsweise Bewertung und
+verwendete Hilfen erfassen. Die Zeit ist eine freiwillige Vergleichsgröße und
+keine Freischaltbedingung. Globale und Freundesranglisten gehören zur gewünschten
+Produktausrichtung; genaue Vergleichsmetriken, die Einordnung unterstützter
+Leistungen und Plattformintegration folgen später. Wochenherausforderungen sind
+eine mögliche spätere Erweiterung, keine Startvoraussetzung.
 
 Das vollständige Solo-Spiel funktioniert offline, einschließlich Fortschritt und persönlicher Statistik. Offline gespielte Durchgänge werden lokal protokolliert und können später optional für Ranglisten übertragen werden. Eine dauerhafte Onlineverbindung ist keine Voraussetzung für reguläre Rätsel oder ihre Freischaltungen.
 
@@ -218,9 +243,13 @@ Einstellungen. Angemeldet sind Abmeldung und Codeerneuerung verfügbar.
 Gast- und Kontospielstände bleiben getrennt. Ungelöste Konflikte werden angezeigt,
 ihre Fassungen bleiben ohne Auswahl im Spielclient erhalten.
 Der eigenständige [Konto-/Speicherdienst](../../server/save_sync/README.md) und
-die Clientanbindung sind implementiert. Die Betriebsabnahme folgt separat.
-Wertung, Ranglisten und dauerhafte „jemals gelöst“-Statistik gehören nicht
-zum Synchronisierungsumfang. Lieferstatus in [#821](https://github.com/venomenon328/picross/issues/821).
+die Clientanbindung sind implementiert.
+Der derzeitige SYNC-P04-Vertrag synchronisiert noch keine Wertung oder dauerhafte
+„jemals gelöst“-Statistik. Die für die Kampagne erforderliche Erweiterung folgt
+dem [Kampagnenvertrag](../game/CAMPAIGN.md) und dem jeweiligen Umsetzungspaket;
+sie ist durch diese Produktdefinition nicht bereits implementiert. Ranglisten
+bleiben ein separates Vorhaben. Lieferstatus der bisherigen Kontosynchronisierung
+in [#821](https://github.com/venomenon328/picross/issues/821).
 
 Ein plausibles Prüf- und Übertragungsmodell ist zu spezifizieren. Es wird kein manipulationssicherer Wettkampf und keine nachweisbare Verhinderung externer Lösungshilfen versprochen. Online-Ranglisten ergänzen das Spiel, bestimmen aber nicht seinen Hauptzweck.
 
@@ -234,7 +263,7 @@ Konkrete neue Implementierungen folgen ihren Fachverträgen und dem aktuellen Is
 
 ## 9. Abgrenzung des ersten Produkts
 
-Zum Produktkern gehören klassische und farbige kuratierte Bildrätsel, das reguläre Vollsichtziel mit 40×40 und mindestens 30×30 Größenkapazität, geeigneten Rechtecken und möglichen Großraster-Sonderfällen, komfortable Bearbeitung und Fortsetzung, die vierteilige Grundhilfe mit festen Lehrbeispielen und kurzen optionalen Strategien, frühe thematische/UI-Konzeption, Sammlungsprogression, Perfektions-Bonusrätsel, die beiden Fehler-Rückmeldungsmodi sowie Logbuch und vorgesehene Leistungsvergleiche.
+Zum Produktkern gehören klassische und farbige kuratierte Bildrätsel, das reguläre Vollsichtziel mit 40×40 und mindestens 30×30 Größenkapazität, geeigneten Rechtecken und möglichen Großraster-Sonderfällen, komfortable Bearbeitung und Fortsetzung, die vierteilige Grundhilfe mit festen Lehrbeispielen und kurzen optionalen Strategien, das geografische Reisealbum mit Kampagnenprogression, gezielte Spielhilfen und hilfebasierte Bestbewertungen nach dem [Kampagnenvertrag](../game/CAMPAIGN.md) sowie Logbuch und vorgesehene Leistungsvergleiche.
 
 Nicht als Startvoraussetzung beschlossen sind Verbundraster, Regionenbedingungen, Raster jenseits von 50×50, ein öffentlicher Editor, Community-/Workshop-Inhalte, Koop, spielerseitige Bildgenerierung, Wochenherausforderungen und umfangreiche Lern- oder Erklärhilfen. Diese Themen dürfen nicht stillschweigend den verbindlichen Umfang vergrößern. Unvollständige Hinweise sind vorerst ausgeschlossen.
 
@@ -248,34 +277,33 @@ Die folgende Sammlung bewahrt sinnvolle Ansätze aus dem Gespräch, ohne sie zu 
 | --- | --- |
 | Großraster | Fixierte Hinweise, Hervorhebung der aktiven Zeile/Spalte, vollständiger In-Context-Zugriff bei Überlauf, Lesezeichen und aussagekräftige Ausschnittnavigation. |
 | Eingaben | Eindeutige Aktion pro Ziehvorgang statt unerwartetem Umschalten überfahrener Felder; Längenzähler, Linealmodus und Abbruchmöglichkeit. |
-| Undo/Redo | Rücknahme zusammenhängender Aktionen beziehungsweise ganzer Striche; Fehlerhistorie, manuelle Korrekturen und genaue Aktionsgrenzen spezifizieren. Der Perfektionsausschluss durch Undo ist bereits in Abschnitt 6.2 beschlossen. |
-| Hypothesen | „Unsicher gesetzt“ beziehungsweise „unsicher leer“, bei Farben mit Farbzuordnung; separate Notizebene als Vorschlag. Aufnahme, Übernahme-/Verwerfverhalten und Verträglichkeit mit Perfektion bleiben offen. |
+| Hypothesen | „Unsicher gesetzt“ beziehungsweise „unsicher leer“, bei Farben mit Farbzuordnung; separate Notizebene als Vorschlag. Aufnahme, Darstellung und Übernahme-/Verwerfverhalten bleiben offen. Daraus folgt keine zusätzliche Sternstrafe. |
 | Arbeitszustand | Neben dem Raster auch Zoom, Ausschnitt, aktive Farbe und gegebenenfalls Notizen speichern; optionale Hervorhebung der letzten Änderungen beim Wiedereinstieg. |
 | Farbdarstellung | Symbole oder Muster zusätzlich zu Farben, geeignete Paletten und schnelle Farbwahl über Hinweise. |
-| Automatischer Komfort | Die lösungsunabhängige optionale Erfüllungsmarkierung ist durch #19/H1 bestätigt; siehe §5.1 und P1 §5.2. Weitere Hilfen sind dadurch nicht freigegeben. |
+| Automatischer Komfort | Die lösungsunabhängige optionale Erfüllungsmarkierung ist durch #19/H1 bestätigt; siehe §5.1 und P1 §5.2. Zusätzliche Komfortfunktionen brauchen eine eigene Entscheidung; gezielte Spielhilfen sind im Kampagnenvertrag geregelt. |
 | Qualitätssicherung | Linien- und Paarlinienprofil samt unabhängigen Nachweisen sind in [Rätselproduktion](../production/PUZZLE_PRODUCTION.md) spezifiziert. Separate Eindeutigkeitsdiagnose ersetzt keinen Deduktionsnachweis. Weitere Profile, Spielerhilfe und menschliche Kalibrierung bleiben Folgearbeit. |
-| Sterne | Ein Stern für Abschluss und zwei bei begrenzten Fehlern bleiben Vorschläge ohne feste Schwellen. Für die Höchstwertung gilt bereits: ohne Fehler und ohne Undo; Hypothesenfrage offen. |
-| Wiederholungen | Beste Bewertung je Rätsel für Fortschritt verwenden; Sterne nicht durch wiederholtes Lösen aufsummieren und bestehende Freischaltungen nicht durch schlechtere Ergebnisse verlieren. |
-| Fehlerbehandlung | Keine Leben, erzwungenen Abbrüche oder Strafsekunden; fehlerhafte Aktionen und betroffene Felder gegebenenfalls getrennt erfassen. |
 | Zeitmessung | Explizite Pausen und Sitzungswechsel definieren, Denkzeit nicht durch bloße Inaktivität herausrechnen; Erstlösungen und Wiederholungen unterscheiden. |
 | Spätere Erweiterungen | Erklärende Hilfen, Technik-Übungsstrecken, öffentlicher Editor mit Prüfung, Community-Inhalte und Koop wurden diskutiert, aber nicht für das Basisprodukt zugesagt. |
 
-## 11. Offene Entscheidungen für die weitere Spezifikation
+## 11. Entscheidungsstand für die weitere Spezifikation
 
-| Kennung | Offene Entscheidung |
+| Kennung | Stand und verbleibende Entscheidung |
 | --- | --- |
-| O-01 | Wahl zwischen thematischem Sammelalbum und Reisealbum; konkrete Kapitel, Layouts, Designsystem und Enthüllungsdetails auf Basis der bestätigten Album-/Illustrationsrichtung. |
+| O-01 | Das geografische Reisealbum ist gewählt. Offen bleiben konkrete Regionen, Reihenfolge, Kapitelgestaltung und neue Enthüllungsdetails innerhalb der bestätigten Produkt- und Bildverträge. |
 | O-02 | Die bestehenden Deduktionsprofile und die aktive [Schwierigkeitsmethode](../difficulty/SD2_INTEGRATION.md) sind festgelegt. Darüber hinausgehende Profile und empirische menschliche Kalibrierung bleiben offen; daraus entsteht kein neues Gate für bestehende Methoden. |
-| O-03 | Exakte Startmenge, Größen- und Variantenverteilung; Auswahlkriterien und zulässige Ausnahmen bei winzigen Motiven. |
+| O-03 | Der Mengenrahmen steht im Kampagnenvertrag. Offen bleiben der konkret produzierte Startbestand, Größen- und Variantenverteilung sowie Auswahlkriterien und zulässige Ausnahmen bei winzigen Motiven. |
 | O-04 | Dateibasierte Produktion mit KI ausschließlich in ChatGPT/Codex, ohne direkte Modell-API, und die erste Vergleichs-/Pilotphase sind spezifiziert. Offen bleiben die nachzuweisende Ausbeute, der reale Kurationsaufwand, Rechte konkreter Quellen und weitere ausdrücklich beauftragte Erweiterungen der bestehenden [Produktionsoberfläche](../tools/PRODUCTION_WORKSPACE.md). |
-| O-05 | Was als Fehler zählt; Behandlung falscher Leer-/Farbmarkierungen, Striche und Wiederholungen; Abgrenzung manueller Korrekturen zu Undo und mögliche Hypothesen. |
-| O-06 | Skala/Fehlertoleranzen unterhalb der Höchstwertung, Bestbewertungen und Wiederholungen, Wechsel zwischen Unterstützungsmodi; Vereinbarkeit von Hypothesen mit der bestätigten Perfektionsregel ohne Fehler und ohne Undo. |
-| O-07 | Aufbau und frühe Zugänge der Sammlungen, konkrete Freischaltschwellen, Abhängigkeiten und Umfang der Bonusinhalte. |
-| O-08 | Belohnungen nach perfekter Lösung der Bonusrätsel, Achievement-Katalog und gegebenenfalls weitere Abschlussinszenierung. |
+| O-05 | Entschieden: Fehler und manuelle Korrekturen sind keine Wertungsgrundlage. Die Fehlerprüfung als freiwillige Hilfe steht im Kampagnenvertrag. Eine Hypothesen-/Notizfunktion bleibt eine separate offene Erweiterung. |
+| O-06 | Entschieden: Hilfebasierte Sterne, dauerhafte Bestleistungen und Wiederholungen nach dem Kampagnenvertrag. Die frühere Fehlerfrei-/Undo-Perfektionsregel und ein Wechsel zwischen Fehlerrückmeldungsmodi sind abgelöst. |
+| O-07 | Kampagnenstruktur, Freischaltlogik und Bonuszugang sind im Kampagnenvertrag festgelegt. Die dort gekennzeichnete Planungsbasis wird am Pilotkapitel ausbalanciert; konkrete Inhaltszuordnung bleibt Folgearbeit. |
+| O-08 | Achievement-Katalog, sichtbare Anerkennung der unterschiedlichen Abschlussziele und gegebenenfalls weitere Abschlussinszenierung. Daraus folgt kein zusätzliches pflichtmäßiges Perfektions-Bonusrätsel. |
 | O-09 | Zusätzliche Tastatur-/Controllerbedienung und über den aktuellen [Spielvertrag](../game/PROTOTYPE_P1.md) hinausgehende Komfortfunktionen. Bereits konkretisierte Maus-, Hinweis-, Ansichts- und Saveverträge bleiben entschieden. |
 | O-10 | Zeitmessung und Pausen, Erst-/Wiederholungslösungen, Ranglistenmetriken, Offline-Upload und Ergebnisprüfung. |
 | O-11 | Abschließende Veröffentlichungsplattformen und künftige technische Erweiterungen. Aktuelle Engine, Sprache, Persistenz, Datenformen und Prüfstrategie sind im [Projektprofil](../PROJECT_PROFILE.md) und seinen Fachverträgen gebunden. |
 | O-12 | Veröffentlichungskanal und Integration, Preis, Lizenz-/Erweiterungsmodell, Budget und Umfang externer Unterstützung. |
 | O-13 | Ergebnis der Verbundraster-Erprobung; gegebenenfalls spätere Entscheidung über Regionenbedingungen. |
 
-Diese offenen Punkte verhindern nicht die Arbeit an unabhängigen Konzepten. Sie sind jedoch vor einer davon abhängigen Implementierung gezielt zu entscheiden. Die bereits bestätigten Antworten werden dabei nicht unnötig erneut zur Disposition gestellt.
+Die verbleibenden offenen Punkte verhindern nicht die Arbeit an unabhängigen
+Konzepten. Sie sind vor einer davon abhängigen Implementierung gezielt zu
+entscheiden. Die bereits bestätigten Antworten werden dabei nicht erneut zur
+Disposition gestellt.

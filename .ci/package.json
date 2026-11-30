@@ -1,10 +1,10 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/932",
-  "package": "PW-RENDER-FIX",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-A-SPEC",
   "modules": [],
-  "purpose": "Den lesenden Zell-/Hinweisrenderer an den gemeinsamen HK-A-Zeichenpfad anbinden und Fehler beim Godot-Import und Rendering diagnostizierbar machen. Der Kern baut den regulären Windows-x64-Player. Einmalige Render-, Prozess- und Stagingproben prüfen den geänderten Pfad.",
-  "omitted": "Werkzeugänderung am isolierten Renderer. Spielcode, Solver, Bildimport, Katalog, Reader und Writer bleiben unverändert. Die gezielten einmaligen Proben decken den geänderten Aufrufer und die Diagnose ab. Keine Zusatzmodule, Exportdiagnose oder Chromium-Ausführung.",
+  "purpose": "Die beschlossene Kampagne in einem eigenen Fachvertrag festhalten, widersprechende Produkt-/Designregeln ersetzen und Quellenrouting sowie heutige Spiel-/Syncgrenzen konsistent halten. Dieser erste Stand des KAMP-A-Arbeitsbranches enthält ausschließlich Dokumentation und Paketplan.",
+  "omitted": "Reiner Dokumentationsdiff: keine Produktimplementierung, kein Savewechsel und kein Nutzerreset. Daher keine Zusatzmodule oder Player-Buildpflicht. UTF-8/LF, lokale Dateilinks, neue Anker, Zahlenkonsistenz und fachlicher Diff werden gezielt geprüft. Der spätere KAMP-A-Implementierungscommit muss diesen Plan durch die im Issue vorbereitete Auswahl ersetzen; diese CI bestätigt kein Kampagnenspielverhalten.",
   "test_changes": [],
   "core_change": null,
   "evidence": {

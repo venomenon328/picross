@@ -22,6 +22,7 @@ Abnahme werden separat am konkreten Head im zuständigen Issue/PR nachgewiesen.
 | Fachbereich | Maßgebliche Quelle |
 | --- | --- |
 | Aktueller Produktumfang | [PRODUCT_DEFINITION](../project/PRODUCT_DEFINITION.md) |
+| Geplante Kampagne, Hilfen, Sterne und dauerhafter Fortschritt | [CAMPAIGN](CAMPAIGN.md) |
 | Registrierte Inhalte, Runtime und Adapter | [CATEGORIES](CATEGORIES.md), [ZA1_ADAPTER](../production/ZA1_ADAPTER.md) |
 | Fenster-/UI-Auswahl | [DISPLAY_SETTINGS](DISPLAY_SETTINGS.md) |
 | Vollsichtstrategie / Hinweisgeometrie | [VS1_DECISION](VS1_DECISION.md), [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md) |
@@ -81,11 +82,12 @@ und Ergebnisbild frei. Katalog- und Produktumfang haben die Quellen aus §1.
 
 ### 3.2 Nicht enthalten
 
-P1 leitet aus Bedienung keine Sterne, Perfektion, Fehlerstatistik, Rangliste,
-Freischaltung, Live-Fehlerhilfe oder Hypothesen ab. Die spätere Perfektionsregel
-„ohne Fehler und ohne Undo“ bleibt Produktarbeit. Ob Neutralisieren oder Radieren
-später wertungsrelevante Rücknahmen sind, ist durch diesen Eingabevertrag nicht
-entschieden. Produktionswerkzeuge und Plattformbetrieb haben eigene Verträge.
+Der hier beschriebene P1-Stand enthält noch keine verdienten Sterne, dauerhafte
+Bestleistung, Kampagnenfreischaltungen oder lösungsbezogenen Hilfsaktionen.
+Das beschlossene Soll für diese Funktionen steht ausschließlich in
+[CAMPAIGN](CAMPAIGN.md); seine Spezifikation behauptet keine bereits erfolgte
+Umsetzung. Fehlerstatistik, Rangliste und Hypothesen sind ebenfalls nicht
+enthalten. Produktionswerkzeuge und Plattformbetrieb haben eigene Verträge.
 
 ### 3.3 Gestaltung und Spoilergrenze
 
