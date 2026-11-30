@@ -129,6 +129,17 @@ class IntegrationContractTests(unittest.TestCase):
                 with self.subTest(field=field), self.assertRaises(AssertionError):
                     verify_evidence(directory)
 
+    def test_scoped_help_refund_fails_independent_reader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            evidence_fixture(directory)
+            path = directory / "trace.jsonl"
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            rows[14]["account"]["campaign"]["helps"] = 0
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with self.assertRaises(AssertionError):
+                verify_evidence(directory)
+
     def test_queue_and_matching_wire_require_exact_progress(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)

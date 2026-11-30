@@ -10,6 +10,7 @@ const ROOT = "user://p1/accounts"
 var _space := ""
 var _guest := false
 var _checkpoint_seen := false
+var _pending_help := {}
 var _store: Store
 var _recent: Recent
 var _journal: Journal
@@ -267,7 +268,7 @@ func clear_recent(id: String) -> bool:
 
 
 func save(session: Session, view: Dictionary) -> int:
-	if _store == null or session.progress_space != _space: return 0
+	if _store == null or session.progress_space != _space or not _pending_help.is_empty(): return 0
 	if not _space.is_empty() and session.slot_generation != _state.slots.get(session.definition.id,{}).get("local",0): return 0
 	var candidate := _store.slot_snapshot(session,view)
 	var key := _store.key_for_definition(str(session.definition.id)) if _store else ""
@@ -348,6 +349,8 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 	var prior := _store.load_slot(session.definition) if _safe_slot(key) else {"status":"error"}
 	if not dirty and not session.gesture.active and prior.status in ["fresh","loaded"]:
 		var same: bool = prior.status == "fresh" if reset else prior.status == "loaded" and record.get("save") is Dictionary and Protocol.progress(prior.data,_space) == Protocol.progress(record.save,_space)
+		if not _space.is_empty() and record.kind == "reset" and prior.status == "loaded" and record.server_revision == _state.revisions.get(id,{}).get("server",0):
+			same = prior.data.performance.best_stars >= record.performance.best_stars
 		if same:
 			var next := _state.duplicate(true)
 			next.revisions[id] = {"server":record.server_revision,"confirmed_local":next.slots.get(id,{}).get("local",0)}
@@ -497,6 +500,7 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 	if actual == expected and _awaiting.get(key) == expected:
 		_awaiting.erase(key)
 		_durable[key] = success
+		if success: _release_help(int(expected.local))
 
 func locally_confirmed(version: int) -> bool:
 	return _blocked.is_empty() and _durable.get(str(version),false)
@@ -696,7 +700,7 @@ func new_attempt(session: Session) -> int:
 
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
-func consume_help(session: Session, changes: Array = []) -> int:
+func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
 	if _space.is_empty() or session.progress_space != _space or not flush_confirmed() or session.gesture.active or session.help_count >= Protocol.MAX_INTEGER: return 0
 	var changed := Session.new(session.definition)
 	Store.apply(_store.slot_snapshot(session,session.view_state),changed)
@@ -706,6 +710,16 @@ func consume_help(session: Session, changes: Array = []) -> int:
 	changed.evaluate()
 	var version := save(changed,changed.view_state)
 	if version > 0:
-		Store.apply(_store.slot_snapshot(changed,changed.view_state),session)
-		session.slot_generation = version
+		_pending_help = {"version":version,"session":session,"data":_store.slot_snapshot(changed,changed.view_state),"confirmed":confirmed}
+		if locally_confirmed(version): _release_help(version)
 	return version
+
+func _release_help(version: int) -> void:
+	if _pending_help.get("version") != version: return
+	var delivery := _pending_help
+	_pending_help = {}
+	var session: Session = delivery.session
+	Store.apply(delivery.data,session)
+	session.slot_generation = version
+	var confirmed: Callable = delivery.confirmed
+	if confirmed.is_valid(): confirmed.call(version)

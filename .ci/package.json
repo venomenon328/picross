@@ -47,7 +47,7 @@
       "reason": "Der Reader verlangt im Paket den an Head, Basis und Testmerge gebundenen T02-Erfolg."
     }
   ],
-  "core_change": null,
+  "core_change": "Der gemeinsame CI-Runner bindet den einmaligen Durchstich ausschließlich für KAMP-A an sync.server und dessen Ergebnisreader. Der obligatorische Kern erhält keine zusätzliche Testausführung.",
   "evidence": {
     "mode": "none",
     "purpose": null,

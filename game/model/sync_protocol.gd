@@ -43,7 +43,6 @@ static func progress(snapshot: Dictionary, space: String = "") -> Dictionary:
 		cells.append(int(cell))
 	result.cells = cells
 	if not space.is_empty():
-		if snapshot.get("progress_space") != space: return {}
 		result.format = "picross-progress/v2"
 		result.progress_space = space
 		result.attempt = {"id":snapshot.attempt.id, "help_count":int(snapshot.attempt.help_count)}

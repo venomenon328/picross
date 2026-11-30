@@ -374,6 +374,22 @@ static func campaign(t: SceneTree) -> void:
 	if session == null:
 		t.check(false,"fresh attempt")
 		return
+	var adapter := Deferred.new()
+	var waiting := Profile.new()
+	t.check(waiting.open_guest("delayed-help",true,adapter),"isolated deferred profile")
+	var staged := waiting.new_session(t.fixture)
+	var charge := waiting.consume_help(staged,[{"index":0,"before":-1,"after":0}])
+	t.check(charge > 0 and staged.help_count == 0 and staged.player.cells[0] == -1,"hidden until matching durable publication")
+	var delivery: Array = adapter.deliveries[0]
+	var other: Dictionary = delivery[0].duplicate(true)
+	other.local += 1
+	delivery[1].call(other,true)
+	delivery[1].call(delivery[0],false)
+	t.check(staged.help_count == 0 and not waiting.locally_confirmed(charge),"foreign or failed callback cannot release help")
+	waiting.retry_local()
+	var retry_delivery: Array = adapter.deliveries.back()
+	retry_delivery[1].call(retry_delivery[0],true)
+	t.check(waiting.locally_confirmed(charge) and staged.help_count == 1 and staged.player.cells[0] == 0,"retry releases one transaction")
 	var initial := session.attempt_id
 	for helps: int in [4,0,1,2]:
 		for i: int in helps:
