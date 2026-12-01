@@ -130,7 +130,7 @@ def connector_observation():
 
 class ReaderTests(unittest.TestCase):
     def test_repeated_recovery_uses_the_previous_request_and_exact_work_object(self):
-        from . import production_recovery as writer
+        from tools import production_recovery as writer
         data, initial = observation()
         marker = reader.digest(initial)
         old = dict(puzzle_id=JOB, state='registered', integration={'commit': HEAD},
@@ -165,17 +165,17 @@ class ReaderTests(unittest.TestCase):
                    input=dict(previous['input'], product=head))
         self.assertEqual(reader.recovery_predecessor(req, record, originals), marker)
         cases = [
-            (dict(originals['work'], sha=INPUT, parents=[{'sha': work}]), record),
-            (dict(originals['work'], sha=INPUT), record),
-            (originals['work'], dict(record, decisions=[{'actor': 'other'}])),
-            (originals['work'], dict(record, budgets={'repair_rounds': {'used': 1}})),
-            (dict(originals['work'], tree={'sha': INPUT}), record),
+            (dict(originals['work'], sha=INPUT, parents=[{'sha': work}]), record, 'parents'),
+            (dict(originals['work'], sha=INPUT), record, 'work commit'),
+            (originals['work'], dict(record, decisions=[{'actor': 'other'}]), 'approved record'),
+            (originals['work'], dict(record, budgets={'repair_rounds': {'used': 1}}), 'approved record'),
+            (dict(originals['work'], tree={'sha': INPUT}), record, 'work delta'),
         ]
-        for work_row, observed in cases:
+        for work_row, observed, reason in cases:
             candidate = dict(req, expected=work_row['sha'], record_sha256=sha256(encoded(observed)).hexdigest())
             evidence = dict(originals, work=work_row)
             with self.subTest(work=work_row, record=observed):
-                with self.assertRaises(ValueError):
+                with self.assertRaisesRegex(ValueError, reason):
                     reader.recovery_predecessor(candidate, observed, evidence)
                 with (patch.object(writer.pw, 'api', return_value=data['repository']),
                       patch.object(writer.pw, 'observe', return_value={'main': TAG}),
@@ -184,7 +184,7 @@ class ReaderTests(unittest.TestCase):
                       patch.object(writer.work_refs, 'FIXTURE', False), patch.object(writer, 'check_assets'),
                       patch.object(writer, 'predecessor_originals', return_value=evidence),
                       patch.object(writer.git, 'publish_completion') as publish,
-                      self.assertRaises(ValueError)):
+                      self.assertRaisesRegex(ValueError, reason)):
                     writer.inspect(Path('.'), candidate, 'env')
                 publish.assert_not_called()
 
