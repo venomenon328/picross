@@ -8,7 +8,7 @@
     "native.core"
   ],
   "omitted": "Solver, Produktion, Katalogvollmatrix und Kontoserver sind fachlich unabhängig. HW-W01 verwendet den regulären lokalen Webexport ohne automatischen Chromium-Lauf.",
-  "core_change": null,
+  "core_change": "Der Dokumentprüfer bindet die unveränderten OFL-Originale über ihre SHA-256-Werte.",
   "test_changes": [
     {
       "path": "game/tests/hs186_cases.gd",
