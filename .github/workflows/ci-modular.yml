@@ -132,6 +132,44 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ steps.verify.outputs.retention }}
 
+  kamp-b-windows:
+    name: KAMP-B-A01 Windows mouse
+    needs: [docs, verify]
+    if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 952 && needs.docs.result == 'success' }}
+    runs-on: windows-2025
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PRODUCT_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch this attempt's regular Windows player
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download $env:GITHUB_RUN_ID -n "picross-windows-$env:PRODUCT_HEAD-$env:GITHUB_RUN_ATTEMPT" -D "$env:RUNNER_TEMP/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --only-binary=:all: Pillow==12.3.0
+      - name: Exercise the player on the isolated Windows desktop
+        run: |
+          Set-DisplayResolution -Width 2560 -Height 1440 -Force
+          python tools/kamp_b_windows.py "$env:RUNNER_TEMP/package" "$env:RUNNER_TEMP" "$env:RUNNER_TEMP/kamp-b-review" $env:PRODUCT_HEAD
+      - name: Deliver A01 originals to R01
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: kamp-b-windows-${{ env.PRODUCT_HEAD }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/kamp-b-review/kamp-b-toolbox-1080-ui100.png
+            ${{ runner.temp }}/kamp-b-review/kamp-b-toolbox-720-ui125.png
+            ${{ runner.temp }}/kamp-b-review/kamp-b-check-color.png
+            ${{ runner.temp }}/kamp-b-review/kamp-b-completion-stars.png
+            ${{ runner.temp }}/kamp-b-review/kamp-b-ui-evidence.json
+
   ci-required:
     needs: [docs, verify]
     if: ${{ always() && !inputs.review_attachment }}

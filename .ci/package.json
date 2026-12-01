@@ -59,6 +59,16 @@
       "path": "tools/test_ci2_c.py",
       "disposition": "change-scoped",
       "reason": "Freigegebene Basiskorrektur für den bereits vorhandenen Bridge-Fall zur Hinweisschrift."
+    },
+    {
+      "path": "tools/kamp_b_windows.py",
+      "disposition": "temporary",
+      "reason": "Windows-Mausprobe A01 und vier Originalbilder am regulären Export für R01. Nach Sichtung zurückbauen."
+    },
+    {
+      "path": "tools/kamp_b_windows_observer.gd",
+      "disposition": "temporary",
+      "reason": "Windows-Mausprobe A01 und vier Originalbilder am regulären Export für R01. Nach Sichtung zurückbauen."
     }
   ],
   "evidence": {
