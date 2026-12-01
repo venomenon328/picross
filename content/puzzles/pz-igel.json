@@ -20,28 +20,28 @@
   },
   "category_id": "saeuger",
   "definition": {
-    "bytes": 1426,
+    "bytes": 1297,
     "file": "game/data/content/pz-igel.json",
-    "sha256": "001ec7b8bf36cccb444a85e93f7f54ec99526e07dfc36e8d5ec675f1955341b2"
+    "sha256": "c736e463242989b75b0a9fac64b1b8dcac9d63f9398cf673a243fb74b3b5f5ef"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "ee93f5049db41d7df119d05d304f34f6be7f661217b25dc27b3a15c466c9dbbe",
+      "analysis_hash": "cba94e5329072499ea5e64fd4f49b08955e9e24140b64adf3df6a4f89d4e8b88",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "line_fixpoint_confirmed": true,
-      "new_singletons": 195,
-      "profiles_hash": "0cf9d953890124962f2e28b95d3aac7d81b26beb4fb8f1989561383a95c01740",
+      "new_singletons": 150,
+      "profiles_hash": "ab2e14db091b0ce3ac853d0e889284c9d54da054dd4a7293e795d9a318527cc6",
       "r4": null,
       "reason": null,
-      "result_hash": "d975c7881d22247ab346f774aa4de29dd89837831cde078cf4aafa51ef6331a4",
+      "result_hash": "f9345fa0b211fb789e91c7ac032e7ffec2fd36a0fe8dc0865b973e4271660f71",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 195,
+        "cells": 150,
         "clue_length_histogram": {
-          "1": 6,
-          "10": 4,
+          "1": 5,
+          "10": 3,
           "11": 1,
           "12": 1,
           "13": 1,
@@ -51,98 +51,92 @@
           "5": 1,
           "6": 1,
           "8": 3,
-          "9": 5
+          "9": 6
         },
         "colors": 1,
-        "geometric_slack": 183,
-        "height": 13,
-        "mandatory_gaps": 5,
-        "short_blocks": 10,
-        "total_clue_length": 202,
-        "total_clues": 30,
+        "geometric_slack": 96,
+        "height": 10,
+        "mandatory_gaps": 4,
+        "short_blocks": 9,
+        "total_clue_length": 200,
+        "total_clues": 29,
         "width": 15
       },
-      "trace_hash": "efe317b54de9729f29bff4da2c7bebbacafefe7e20002969b62c253dce820be4",
-      "wave_count": 9
+      "trace_hash": "1445f20b88ecff8ebdafca26eeaf14bd6ccc9eeca250dfd730c203ad9041aa39",
+      "wave_count": 8
     },
     "logic_binding": {
-      "matrix_hash": "b93e85599341a4cc29066867b0b7e0b6f39014d19017313eb3d291de1366c254"
+      "matrix_hash": "951cdb5ac0d626b7db11e20787cc9e3f87bb75439085817d4e33b533cd5764ee"
     },
     "rating": {
-      "analysis_result_hash": "d975c7881d22247ab346f774aa4de29dd89837831cde078cf4aafa51ef6331a4",
+      "analysis_result_hash": "f9345fa0b211fb789e91c7ac032e7ffec2fd36a0fe8dc0865b973e4271660f71",
       "format": "picross-catalog-sd2-rating-v1",
       "method": "picross-difficulty-0.4",
       "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "a0e382b29b0fccbe8276a4e06c1e949c88e16f69656db3c42f30c9d48e635589",
+      "rating_hash": "e324bbecd69f770512f9eeab4589a39b9a8be3570c7e8006abb10d3fd5b47642",
       "result": {
-        "analysis_result_hash": "d975c7881d22247ab346f774aa4de29dd89837831cde078cf4aafa51ef6331a4",
+        "analysis_result_hash": "f9345fa0b211fb789e91c7ac032e7ffec2fd36a0fe8dc0865b973e4271660f71",
         "assessment": {
           "boundaries": {
-            "distance_lower": [
-              217,
-              640
-            ],
+            "distance_lower": null,
             "distance_upper": [
-              423,
-              640
+              163,
+              324
             ],
-            "lower": [
-              1,
-              1
-            ],
+            "lower": null,
             "nearest_distance": [
-              217,
-              640
+              163,
+              324
             ],
             "upper": [
-              2,
+              1,
               1
             ]
           },
           "contributions": {
             "demand": [
               1,
-              1
+              4
             ],
             "search": [
-              5,
-              16
+              20,
+              81
             ],
             "workload": [
-              17,
-              640
+              0,
+              1
             ]
           },
-          "level": 2,
-          "level_without_workload": 2,
+          "level": 1,
+          "level_without_workload": 1,
           "score": [
-            857,
-            640
+            161,
+            324
           ],
           "signals": {
             "context": [
               0,
               1
             ],
-            "fluent": false,
+            "fluent": true,
             "highest_family": "E1",
             "longest_narrow_run": 0,
             "narrow_waves": 0,
             "peak_search": [
-              5,
-              16
+              20,
+              81
             ],
             "raw_workload": [
-              17,
+              23,
               640
             ],
-            "spans": 57,
+            "spans": 63,
             "workload_ceiling": 3,
-            "workload_guard": "none"
+            "workload_guard": "fluent"
           },
           "without_workload": [
-            21,
-            16
+            161,
+            324
           ]
         },
         "confidence": "medium",
@@ -156,16 +150,16 @@
         "status": "rated"
       },
       "source": {
-        "bytes": 1426,
+        "bytes": 1297,
         "definition_id": "pz-igel",
-        "engine_logic_hash": "1c1f0cc42e480e4e789dc46450f37b21f9993b4cce594392fcc6192e24cb6479",
+        "engine_logic_hash": "1ef60b7d0d879c5becaf30cf87fb78b0c0975416da31fcea5b26e8d2b5c3aeac",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "001ec7b8bf36cccb444a85e93f7f54ec99526e07dfc36e8d5ec675f1955341b2"
+        "runtime_revision": 2,
+        "sha256": "c736e463242989b75b0a9fac64b1b8dcac9d63f9398cf673a243fb74b3b5f5ef"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-igel",
