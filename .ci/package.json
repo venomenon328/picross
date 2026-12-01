@@ -1,10 +1,10 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/950",
-  "package": "PW-RENDER-FONTS",
-  "purpose": "Die zwei statisch geladenen Hinweisschriften im isolierten Produktionsrenderer bereitstellen und alle sechs Zell-/Hinweisansichten wiederherstellen.",
+  "issue": "https://github.com/venomenon328/picross/issues/953",
+  "package": "PW-RENDER-SPARSE",
+  "purpose": "Vollständige Ressourcenbindung in beiden zeichnungsbezogenen Sparse-Checkouts des PW-Remote-Workflows.",
   "modules": [],
-  "omitted": "Die einmalige Godot-/Pillow-Probe deckt Ressourcenbindung und Renderpfad ab. Native Gruppen, Solver, Tools-Gesamttests und Chromium sind für die reine Ergänzung der Ressourcenliste nicht erforderlich. Der reguläre Windows-x64-Bau läuft im Kern.",
+  "omitted": "Einmaliger Abgleich beider Checkout-Listen mit allen 15 Rendererressourcen und dem vollständigen Git-Baum. Unveränderter Renderer; keine Solver-, Bild-, Tools-, Browser- oder nativen Zusatzmodule. Der reguläre Windows-x64-Bau läuft im Kern. Der tatsächliche lesende Inspect erfolgt nach Merge auf main.",
   "core_change": null,
   "test_changes": [],
   "evidence": {
