@@ -33,7 +33,7 @@ FROZEN_EXCLUDES = ('tools.puzzle_production.za1_fixtures', 'tests')
 PRODUCTION_WRITER_EXCLUDES = (
     'tools.production_git_workspace', 'tools.production_worktree_publish', 'tools.production_worktree_resume',
     'tools.publish_git', 'tools.work_publish', 'tools.production_remote',
-    'tools.production_remote_pr', 'tools.production_remote_steps',
+    'tools.production_remote_pr', 'tools.production_remote_steps', 'tools.production_final_prepare',
 )
 
 
@@ -279,7 +279,7 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= {'tools.production_workspace.update_client', 'tools.production_workspace.update_storage',
                      'tools.production_workspace.update_windows', 'tools.production_workspace.app_updates'}
     if app == PW:
-        required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
+        required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
         required |= {'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',

@@ -121,7 +121,7 @@ def confirmed_registration(root, source, commit, job, result):
     return files
 
 
-def _register(operation, root, *, apply=False, fail_step=None, publication_seconds=None, recovery_seconds=None):
+def _register(operation, root, *, apply=False, fail_step=None, publication_seconds=None, recovery_seconds=None, commit_files=None):
     diagnostic.seconds(publication_seconds); diagnostic.seconds(recovery_seconds)
     require(apply or publication_seconds is None and recovery_seconds is None, "Publication budgets require writing")
     incoming = operation.incoming
@@ -181,6 +181,14 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
     incoming.recheck(); snapshot.recheck()
     journal = project_registration(snapshot, record, changes)
     incoming.recheck()
+    if commit_files is not None:
+        # Atomic Git-object publication of exactly the transaction prepared above.
+        # The checked basis and its worktree remain available after an interrupted write.
+        require(apply and fail_step is None, "A checked registration is required")
+        product = commit_files(changes)
+        incoming.recheck()
+        snapshot.recheck()
+        return {**plan, 'status': 'registered', 'commit': product}
     result = transaction.execute(snapshot, journal, publication_seconds=publication_seconds,
                                  recovery_seconds=recovery_seconds, fail_step=fail_step, source_check=incoming.recheck)
     operation.delivery_hashes = {path: io.checksum(raw) for path, raw in changes.items()}

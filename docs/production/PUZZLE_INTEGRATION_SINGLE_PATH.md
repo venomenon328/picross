@@ -280,3 +280,18 @@ Er vergleicht den vollständigen Commitdiff samt Paketplan, Gitmodi, eigener
 Runtimezeile und allen fremden Kataloganteilen vor der Completion. Für den
 lokalen Schlussauftrag gelten diese Prüfung und die in Schritt 5 gebundenen
 PR- und CI-Gates.
+
+Vor dem ersten Doppelpush sichert der lokale Writer den gebundenen
+Schlussauftrag, den unveröffentlichten Produktcommit und die Completion im
+privaten Job-Gitverzeichnis. Beim Fortsetzen prüft er beide Remoterefs.
+Eine Neubindung an einen fortgeschrittenen Main setzt den unveränderten
+Arbeitsvorgänger, einen freien Produktbranch und einen freien PR-Platz voraus.
+Ein bereits veröffentlichtes Paar wird anhand seiner Commits und der
+registrierten Lieferung bestätigt.
+
+Der Produkt-PR erhält den Lieferbericht mit Endabnahme, Ausführungsumfang,
+Diffprüfung und beobachtetem CI-Stand. Vor einem beauftragten Squash liest der
+Writer Branch, effektive Regeln, PR und Pflichtchecks erneut. Nach der
+Integration dokumentiert er den bestätigten Maincommit und den beobachteten
+Rest von Arbeitsref, Release und Tag. Nach einem Antwortverlust prüft der
+Writer den bereits vorhandenen eigenen Kommentar am gebundenen PR.

@@ -162,7 +162,7 @@ def step4(req, job, root, scratch):
     return {'backgrounds': list(offers)}
 
 
-def finalize(req, job, root, scratch):
+def final_decisions(req, job):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
@@ -192,6 +192,11 @@ def finalize(req, job, root, scratch):
     require(draft['selected']['background'] and {'background', 'final', 'integration'} <=
             {d['scope'] for d in draft['decisions']}, 'Actual final and integration decisions required')
     draft['state'] = 'editorially_approved'
+    return draft
+
+
+def finalize(req, job, root, scratch):
+    draft = final_decisions(req, job)
     authoring_builder.finalize_background({'format': current.REQUEST, 'record': draft,
         'expected': io.checksum(current.encoded(job)), 'files': []}, scratch, root)
     return draft

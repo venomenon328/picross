@@ -274,8 +274,10 @@ def local_step5(root, req, auth, token, check_invocation):
     require(req['format'] == delivery.WIRE_V2 and req['operation'] == 'step5',
             'Only bound Step 5 requests may use the installed writer')
     check_invocation()
-    return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
-                    check_invocation=check_invocation, checkpoint=None, shared_workspace=True)
+    from . import production_final_prepare as preparation
+    with preparation.writer(root, req):
+        return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
+                        check_invocation=check_invocation, checkpoint=None, shared_workspace=True)
 
 
 def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint, shared_workspace):
@@ -329,7 +331,14 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
         replay = replay_delivery or replay_step5
         intent = None
-        if io.safe(area, 'picross-production').exists():
+        local_preparation = shared_workspace and work == expected
+        if shared_workspace:
+            from . import production_final_prepare as preparation
+        if local_preparation:
+            data, intent = preparation.prepare(area, req, auth, token, check_source)
+        elif shared_workspace and replay:
+            preparation.finish_pair(area, req, req['main'], work, product)
+        elif io.safe(area, 'picross-production').exists():
             base, db = ws.store_for(area, pw.REPO)
             data = io.safe(base, 'job-' + job)
             if data.exists():
@@ -348,7 +357,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 'Resume the pushed successor with its original private intent and pending publisher journal')
         if intent:
             product = intent['product']
-            if product is not None:
+            if product is not None and not local_preparation:
                 ws.check_product(data, job, product)
             with measured(times, 'publication'):
                 check_invocation()
@@ -398,6 +407,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         require(git.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 owner(work, parent=expected) == req_id, 'Work publication not confirmed')
         published = pw.remote_record(work, job)
+        if local_preparation:
+            preparation.finish_pair(area, req, req['main'], work, product)
         pw.verify_published_assets(root, job, expected, work, published)
         result.update(work=work, published_record_sha256=sha256(published).hexdigest(), status='published',
                       next='Inspect the published raster offer.')

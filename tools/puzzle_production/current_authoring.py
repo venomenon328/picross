@@ -1273,7 +1273,7 @@ def matches(job, result, *, rating=None):
 
 
 @io.bounded
-def complete(root, record_path, commit, *, current_input):
+def complete(root, record_path, commit, *, current_input, verify_product=None, before_build=None):
     from tools.production_workspace.sources import LocalSource, check_commit
     root=io.external(root); check_commit(commit)
     source=LocalSource(root)
@@ -1282,13 +1282,14 @@ def complete(root, record_path, commit, *, current_input):
     from tools import production_git_workspace as workspace
     with workspace.qualification(root, job['puzzle_id']):
         qualification._published(job)
-        return _complete(root, record_path, commit, current_input, raw, job, source)
+        return _complete(root, record_path, commit, current_input, raw, job, source, verify_product, before_build)
 
 
-def _complete(root, record_path, commit, current_input, raw, job, source):
+def _complete(root, record_path, commit, current_input, raw, job, source, verify_product, before_build):
     from . import catalog_integration, integration_input, current_delivery
     from tools.production_git_workspace import check_product
-    check_product(root, job['puzzle_id'], commit)
+    verify = verify_product or check_product
+    verify(root, job['puzzle_id'], commit)
     checked=Checked(job,lambda n,limit:source.read(None,n,limit))
     incoming=None
     if job['operation']=='production':
@@ -1319,8 +1320,10 @@ def _complete(root, record_path, commit, current_input, raw, job, source):
     after=deepcopy(job);after.update(state='registered',integration={'commit':commit,'result':result},blockers=[])
     if incoming is not None: incoming.recheck()
     source.recheck()
-    check_product(root, job['puzzle_id'], commit)
+    verify(root, job['puzzle_id'], commit)
     request={'format':REQUEST,'record':after,'expected':io.checksum(raw),'files':[]}
+    if before_build is not None:
+        before_build(request)
     return build(request,root,root)
 
 

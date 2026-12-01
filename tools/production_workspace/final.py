@@ -11,7 +11,9 @@ from .repository import github_identity
 STATE = 'final-operations-v1.json'
 LABELS = {'publish': 'Registrierung und Veröffentlichung', 'pull': 'Produkt-PR vorbereiten',
           'ci': 'CI und Merge', 'draft': 'Draft-PR bereit', 'retire': 'Integriert · Retirement offen',
-          'done': 'Produktion abgeschlossen'}
+          'retire-note': 'Integriert · Retirementstand im Produkt-PR bestätigen',
+          'close-note': 'Retirement erfolgt · Abschlussmitteilung bestätigen',
+          'draft-note': 'Draft-PR · Lieferbericht bestätigen', 'done': 'Produktion abgeschlossen'}
 
 
 class Final:

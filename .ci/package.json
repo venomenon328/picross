@@ -13,7 +13,7 @@
     {
       "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Gebundene Ausführungsumfänge, Lieferprüfung und lokale Zustandsübergänge."
+      "reason": "Gebundene Ausführungsumfänge, Lieferprüfung, unterbrochene Erstpublikation, tatsächliche Schutzgates und wiederaufnehmbare PR-Berichte."
     },
     {
       "path": "tools/test_production_inbox.py",

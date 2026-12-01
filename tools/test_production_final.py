@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from tools import production_remote_steps as steps
+from tools import production_remote_steps as steps, production_final_prepare as prep
 from tools.production_workspace import final, final_writer as fw
 from tests.puzzle_production.current_fixtures import brief_job
 
@@ -65,16 +65,184 @@ class FinalTests(unittest.TestCase):
                 with patch.object(fw.pw, 'api', side_effect=read), patch.object(fw.prs, 'lookup', return_value=pr), \
                      patch.object(fw.git, 'remote_head', side_effect=lambda _, ref: MAIN if ref.endswith('main')
                                   else PRODUCT if 'integrate-' in ref else WORK), \
-                     patch.object(fw.remote, 'workflow', return_value=17), \
+                     patch.object(fw, 'delivery_note', return_value='Lieferung'), \
+                     patch.object(fw.final_pr, 'receipt'), patch.object(fw.remote, 'workflow', return_value=17), \
                      patch.object(fw.prs, 'ci_status', return_value={'status':'checks-incomplete'}):
                     writer = fw.Writer(Path('.'))
                     writer._advance(op, Mock(), Path('.'), None)
-                    self.assertEqual(op['step'], 'draft' if scope == 'draft' else 'ci')
+                    self.assertEqual(op['step'], 'draft-note' if scope == 'draft' else 'ci')
+                    if scope == 'draft':
+                        writer._advance(op, Mock(), Path('.'), None)
+                        self.assertEqual(op['step'], 'draft')
                     with self.assertRaisesRegex(ValueError, 'Befugnis' if scope == 'draft' else 'Pflichtprüfung'):
                         writer._advance(op, Mock(), Path('.'), None)
                     pr['head']['sha'] = 'e'*40
                     with self.assertRaisesRegex(ValueError, 'Foreign product PR'):
                         writer._advance(op, Mock(), Path('.'), None)
+
+    def test_unpublished_main_change_keeps_declarations_across_restart(self):
+        for competing in (False, True):
+            with self.subTest(competing=competing), tempfile.TemporaryDirectory() as tmp:
+                service = Mock()
+                service.repository.state = Path(tmp)
+                op = operation('draft')
+                op['origin'] = ORIGIN
+                req = deepcopy(op['request'])
+                new_main = 'e'*40
+                origin = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
+                fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB:op}))
+                controller = final.Final(service)
+                def head(_, ref):
+                    if ref.endswith('main'):
+                        return new_main
+                    if '/pw/' in ref:
+                        return WORK
+                    return PRODUCT if competing else None
+                with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=origin),
+                      patch.object(prep, 'predecessor'), patch.object(fw, 'compatible'), patch.object(fw.git, 'git'),
+                      patch.object(fw.ws, 'git'), patch.object(fw.prs, 'lookup', return_value=None),
+                      patch.object(prep, 'writer'), patch.object(prep, 'rebind') as rebind, patch.object(fw.remote, 'owner', return_value='foreign')):
+                    if competing:
+                        with self.assertRaisesRegex(ValueError, 'nicht bestätigt'):
+                            controller.writer._advance(controller.orders[JOB], controller.save, Path(tmp), None)
+                        rebind.assert_not_called()
+                    else:
+                        controller.writer._advance(controller.orders[JOB], controller.save, Path(tmp), None)
+                        rebind.assert_called_once()
+                saved = final.Final(service).orders[JOB]
+                self.assertEqual(saved['request'], req if competing else {**req, 'main':new_main, 'tools':new_main})
+                self.assertEqual(saved['execution'], op['execution'])
+                self.assertEqual(saved['origin'], ORIGIN if competing else None)
+
+    def test_first_commit_and_completion_survive_interruption(self):
+        from tools.test_production_remote import RemoteTests, fixtures
+        case = RemoteTests()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        f = case.f
+        f.input = fixtures.make(f.work/'final-input', method='picross-difficulty-0.4')
+        f.incoming = fw.io.json_bytes((f.input/'manifest.json').read_bytes(), fw.current.LIMIT)
+        f.job = fw.current.upgrade(f.job)
+        f.publish()
+        f.approved()
+        expected = fw.pw.push_job(f.root, case.job, None)
+        req = case.req('step5', expected, {'background':'none', 'decisions':[]}, issue=None, format='pw-remote-v2')
+        local = lambda: fw.remote.local_step5(case.area, req, 'env', 'synthetic-token', lambda: None)
+        with patch.object(fw.current, 'complete', side_effect=ConnectionError('interrupt after commit')):
+            with self.assertRaisesRegex(ConnectionError, 'after commit'):
+                local()
+        _, db, data = prep.layout(case.area, req)
+        commit = prep.saved(data, req)['product']
+        self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
+        with patch.object(fw.pw, 'push_job', side_effect=ConnectionError('interrupt before push')):
+            with self.assertRaisesRegex(ConnectionError, 'before push'):
+                local()
+        self.assertEqual(prep.saved(data, req)['completion']['record']['integration']['commit'], commit)
+        # End a publisher process after it has claimed its journal but before the atomic push.
+        with patch.object(fw.git, 'publish_completion', side_effect=ConnectionError('interrupt with journal')):
+            with self.assertRaisesRegex(ConnectionError, 'with journal'):
+                local()
+        private = fw.ws.gitdir(data)
+        self.assertTrue((private / prep.publication.JOURNAL).exists())
+        fixtures.git(f.root, 'commit', '--allow-empty', '-qm', 'independent main advance')
+        case.main = fixtures.git(f.root, 'rev-parse', 'HEAD')
+        fixtures.git(f.root, 'push', str(case.repo), case.main + ':refs/heads/main')
+        with fw.pw.publisher_auth('env', 'synthetic-token'), fw.current.qualification.operation():
+            prep.rebind(case.area, req, case.main)
+        self.assertFalse((private / prep.publication.JOURNAL).exists())
+        req = {**req, 'main': case.main, 'tools': case.main}
+        with patch.object(fw.pw, 'push_job', side_effect=ConnectionError('new basis')):
+            with self.assertRaisesRegex(ConnectionError, 'new basis'):
+                local()
+        commit = prep.saved(data, req)['product']
+        self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
+        with patch.object(fw.current, 'complete', side_effect=AssertionError('repeated completion')):
+            def interrupt(point):
+                if point == 'head':
+                    raise ConnectionError('pair already published')
+            with patch.object(prep.publication, 'checkpoint', side_effect=interrupt):
+                with self.assertRaisesRegex(ConnectionError, 'pair already published'):
+                    local()
+            with patch.object(fw.pw, 'push_job', side_effect=AssertionError('repeated push')):
+                self.assertEqual(local()['head'], commit)
+                self.assertEqual(local()['head'], commit)
+        self.assertIsNone(prep.saved(data, req))
+
+    def test_effective_rules_require_fresh_access_and_actual_gates(self):
+        rules = fw.final_pr
+        req = dict(repository=fw.pw.REPO, main=MAIN)
+        pr = dict(node_id='P', number=5, head=dict(sha=PRODUCT), merge_commit_sha=WORK)
+        ci = dict(head=PRODUCT, base=MAIN, test_merge=WORK)
+        api = {'branches/main': dict(name='main', commit=dict(sha=MAIN), protected=False,
+                   protection=dict(required_status_checks=dict(contexts=[], checks=[]))),
+               'rules/branches/main?per_page=100&page=1': []}
+        gate = dict(id='P', number=5, repository=dict(nameWithOwner=fw.pw.REPO), baseRefName='main',
+                    headRefOid=PRODUCT, baseRefOid=MAIN, mergeable='MERGEABLE', mergeStateStatus='CLEAN',
+                    reviewDecision=None, baseRef=dict(branchProtectionRule=None))
+        def get(path):
+            v = api[path]
+            if isinstance(v, Exception):
+                raise v
+            return v
+        with (patch.object(fw.github_rest,'pull_gate',return_value=dict(data=dict(node=gate))),
+              patch.object(fw.pw,'api',side_effect=get)):
+            self.assertFalse(rules.merge_rules(req, pr, ci)['protected'])
+            key = 'rules/branches/main?per_page=100&page=1'
+            api[key] = PermissionError('403')
+            with self.assertRaises(PermissionError):
+                rules.merge_rules(req, pr, ci)
+            api['branches/main']['protected'] = True
+            api[key] = [dict(type='pull_request', parameters=dict(required_approving_review_count=1))]
+            with self.assertRaisesRegex(ValueError, 'Freigabe'):
+                rules.merge_rules(req, pr, ci)
+            gate['reviewDecision'] = 'APPROVED'
+            api[key].append(dict(type='required_status_checks', parameters=dict(required_status_checks=[
+                dict(context='additional',integration_id=5)])))
+            with patch.object(rules,'check_context',return_value=[False]):
+                with self.assertRaisesRegex(ValueError, 'additional'):
+                    rules.merge_rules(req, pr, ci)
+            api[key][0]['parameters']['required_review_thread_resolution'] = True
+            threads = dict(id='P', baseRefOid=MAIN, headRefOid=PRODUCT,
+                           reviewThreads=dict(nodes=[dict(isResolved=False)], pageInfo=dict(hasNextPage=False)))
+            with patch.object(fw.github_rest, 'review_threads', return_value=dict(data=dict(node=threads))):
+                with self.assertRaisesRegex(ValueError, 'Reviewdiskussion'):
+                    rules.merge_rules(req, pr, ci)
+            api[key][0]['parameters']['required_review_thread_resolution'] = False
+            with patch.object(rules,'check_context',return_value=[True]):
+                self.assertEqual(rules.merge_rules(req, pr, ci)['checks'], ['additional'])
+
+    def test_comment_readback_after_lost_create_or_update(self):
+        op = operation('integrate')
+        op.update(pr=7, origin=ORIGIN, product=PRODUCT, merge=WORK)
+        req = op['request']
+        repo = dict(full_name=fw.pw.REPO, id=fw.reader.REPOSITORIES[fw.pw.REPO])
+        pr = dict(number=7, state='closed', merged=True, merged_at='2026-01-01', merge_commit_sha=WORK,
+                  head=dict(ref=fw.prs.product_branch(JOB), sha=PRODUCT, repo=repo),
+                  base=dict(ref='main', sha=MAIN, repo=repo), body=fw.reader.marker(JOB,fw.reader.digest(req)))
+        comments = []
+        writes = []
+        def api(path, method='GET', value=None):
+            if path == 'pulls/7':
+                return pr
+            if method == 'GET':
+                self.assertEqual(path, 'issues/7/comments?per_page=100&page=1')
+                return deepcopy(comments)
+            writes.append(method)
+            if method == 'POST':
+                self.assertEqual(path, 'issues/7/comments')
+                comments.append(dict(id=9,user=dict(login='writer'),body=value['body']))
+            else:
+                self.assertEqual(path, 'issues/comments/9')
+                comments[0]['body'] = value['body']
+            raise ConnectionError('lost response')
+        with patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.github_rest, 'viewer_login', return_value='writer'):
+            for body in ('remaining release 41', 'retirement complete'):
+                with self.assertRaisesRegex(ConnectionError, 'lost response'):
+                    fw.final_pr.receipt(req, op, 'closure', body)
+                fw.final_pr.receipt(req, deepcopy(op), 'closure', body)
+                self.assertEqual(len(comments), 1)
+                self.assertTrue(comments[0]['body'].endswith(body))
+        self.assertEqual(writes, ['POST','PATCH'])
 
     def test_retirement_survives_restart_without_catalog(self):
         op = operation('integrate')
@@ -89,10 +257,14 @@ class FinalTests(unittest.TestCase):
             self.assertIn('Integriert',row['label'])
             origin = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(op['request'], op['execution']))
             with patch.object(fw.git, 'remote_head', return_value=MAIN), patch.object(fw.pw, 'api', return_value=origin), \
-                 patch.object(fw.remote, 'retire', side_effect=[OSError('offline'), 'closed']) as retire:
+                 patch.object(fw.pw, 'observe', return_value=dict(work_head=None, tag_anchor=None, release_id=None)), \
+                 patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.remote, 'retire', side_effect=[OSError('offline'), 'closed']) as retire:
                 with self.assertRaises(OSError):
                     controller.writer._advance(controller.orders[JOB], controller.save, Path(tmp), None)
-                restored = final.Final(service)
-                restored.writer._advance(restored.orders[JOB], restored.save, Path(tmp), None)
+                for step in ('retire-note', 'retire', 'close-note'):
+                    restored = final.Final(service)
+                    self.assertEqual(restored.orders[JOB]['step'], step)
+                    restored.writer._advance(restored.orders[JOB], restored.save, Path(tmp), None)
+                self.assertGreaterEqual(receipt.call_count, 2)
                 self.assertEqual(restored.orders[JOB]['step'], 'done')
                 self.assertEqual(retire.call_count, 2)
