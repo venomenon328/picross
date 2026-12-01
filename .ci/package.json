@@ -18,6 +18,21 @@
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
       "reason": "Geschlossene v4-Formen und Roundtrip am leeren Job."
+    },
+    {
+      "path": "tests/iso_a_probe.py",
+      "disposition": "temporary",
+      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
+    },
+    {
+      "path": "tests/iso_a_frozen.py",
+      "disposition": "temporary",
+      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
+    },
+    {
+      "path": ".github/workflows/iso-a-review.yml",
+      "disposition": "temporary",
+      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
     }
   ],
   "core_change": null,

@@ -1,0 +1,66 @@
+name: ISO-A Windows review originals
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  originals:
+    if: github.event.pull_request.number == 933 && github.head_ref == 'feat/931-pw-isolation-a'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.13.14'
+      - name: Prepare isolated Windows tools
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP/iso-env"
+          & "$env:RUNNER_TEMP/iso-env/Scripts/python" -m pip install --only-binary=:all: pip==26.1.2 -r tools/production_workspace/requirements-windows.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/review" | Out-Null
+          git config --global user.name "Synthetic writer"
+          git config --global user.email "fixture@example.invalid"
+      - name: Exercise separate Git and REST origins on Windows
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP/iso-env/Scripts/python" -u -m tests.iso_a_probe 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T01.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/iso-env/Scripts/python" -m unittest -v tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_bound_v4_roundtrip_and_closed_generation tools.test_work_publish.WorkPublicationTests.test_original_cache_separates_equal_numeric_identities tools.test_production_remote.RequestRefTests.test_concurrent_product_create_rejects_both_atomic_ref_changes 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T02.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @{head=(git rev-parse HEAD);os=[Environment]::OSVersion.VersionString;transport="T01.log";windows="T02.log";result="passed"} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/review/T01-T02.json"
+      - name: Build and read the PW and PE images
+        shell: pwsh
+        run: |
+          $python = "$env:RUNNER_TEMP/iso-env/Scripts/python"
+          & $python -m tools.production_workspace.build_windows --output "$env:RUNNER_TEMP/pw" 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/PW-build.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -m tools.puzzle_editor.build_windows --output "$env:RUNNER_TEMP/pe" 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/PE-build.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -m tests.iso_a_frozen --pw "$env:RUNNER_TEMP/pw" --pe "$env:RUNNER_TEMP/pe" --output "$env:RUNNER_TEMP/review" 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T03.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Retain the requested originals for R01
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ISO-A-R01-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/review/T01.log
+            ${{ runner.temp }}/review/T02.log
+            ${{ runner.temp }}/review/T01-T02.json
+            ${{ runner.temp }}/review/T03.log
+            ${{ runner.temp }}/review/T03.json
+            ${{ runner.temp }}/review/PW-build.log
+            ${{ runner.temp }}/review/PE-build.log
+            ${{ runner.temp }}/review/pw-inputs.json
+            ${{ runner.temp }}/review/pe-inputs.json
+            ${{ runner.temp }}/review/pw-input-audit.json
+            ${{ runner.temp }}/review/pe-input-audit.json
+            ${{ runner.temp }}/review/pw-image.json
+            ${{ runner.temp }}/review/pe-image.json
+          if-no-files-found: error
+          retention-days: 7

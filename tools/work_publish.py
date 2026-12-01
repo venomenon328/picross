@@ -127,35 +127,27 @@ def asset_head(root, ref, origin):
 def asset_catalog(origin, job, binding):
     if origin is None:
         return catalog()
-    # Read the exact tag ref first. An ambiguous REST 404 cannot authorize
-    # release creation. A dangling release is rejected by the create endpoint.
     tag = 'work-prod-' + job
-    if binding and 'id' in binding:
-        try:
-            row = asset_api(origin, 'releases/' + str(binding['id']))
-        except github_rest.Failure as exc:
-            if exc.status != 404:
-                raise
-            # Prove absence using an authenticated complete list, scoped to
-            # the asset role. A hidden endpoint must never authorize retirement.
-            page = 1
-            while True:
-                batch = asset_api(origin, f'releases?per_page=100&page={page}')
-                require(isinstance(batch, list), 'Unknown asset release inventory')
-                require(all(r['id'] != binding['id'] and r['tag_name'] != tag for r in batch),
-                        'Binding not accessible by its release ID')
-                if len(batch) < 100:
-                    return [], 0
-                page += 1
-    else:
-        rows = asset_api(origin, 'releases?per_page=100&page=1')
-        require(isinstance(rows, list), 'Unknown asset release inventory')
-        for page in range(2, 2**31):
-            found = release_for(rows, tag)
-            if found or len(rows) < 100:
-                return ([found] if found else []), 0
-            rows = asset_api(origin, f'releases?per_page=100&page={page}')
-    return [row], 0
+    release_id = binding.get('id') if binding else None
+    endpoint = 'releases/' + str(release_id) if release_id else 'releases/tags/' + tag
+    try:
+        return [asset_api(origin, endpoint)], 0
+    except github_rest.Failure as exc:
+        if exc.status != 404:
+            raise
+    # A token-scoped 404 alone is ambiguous. Confirm independent public
+    # visibility of this exact repository and an accessible release inventory.
+    info = io.json_bytes(work_assets.get('', MIB, origin=origin), MIB)
+    require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id
+            and info.get('private') is False, 'Unknown external release visibility')
+    page = 1
+    while True:
+        batch = asset_api(origin, f'releases?per_page=100&page={page}')
+        require(isinstance(batch, list) and all(row['tag_name'] != tag and row['id'] != release_id
+                                               for row in batch), 'Inconsistent external release visibility')
+        if len(batch) < 100:
+            return [], 0
+        page += 1
 
 
 def check_asset_access(root, origin):
@@ -164,8 +156,12 @@ def check_asset_access(root, origin):
         require(info.get('full_name') == origin.repository and type(info.get('id')) is int
                 and info['id'] == origin.repository_id, 'Different asset repository identity')
         commit = asset_api(origin, 'git/commits/' + origin.anchor)
-        require(commit.get('sha') == origin.anchor and asset_head(root, 'refs/heads/main', origin) == origin.anchor,
-                'Asset anchor differs between REST and Git')
+        head = asset_head(root, 'refs/heads/main', origin)
+        require(commit.get('sha') == origin.anchor and head and transport.SHA.fullmatch(head),
+                'Missing asset repository anchor or Git main')
+        if head != origin.anchor:
+            compared = asset_api(origin, f'compare/{origin.anchor}...{head}')
+            require(compared['merge_base_commit']['sha'] == origin.anchor, 'Unreachable asset repository anchor')
 
 
 def creation_setting(origin=None):
@@ -583,6 +579,8 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     transport.git(root, 'fetch', '--no-tags', '--', transport.REMOTE, main)
     transport.git(root, 'merge-base', '--is-ancestor', transport.CLEAN_MAIN, main)
     require(transport.remote_head(root, 'refs/heads/main') == main, 'Main advanced; refresh before acquiring the catalog lease')
+    if origin:
+        transport.git(root, 'merge-base', '--is-ancestor', draft['source_commit'], main)
     if managed and operation is None:
         operation = Publication(root, job, expected, main, report['work_head'])
     owner = {'operation': 'publish', 'job': job, 'expected': expected,

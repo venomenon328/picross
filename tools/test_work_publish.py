@@ -856,6 +856,10 @@ except BuildError:
         origin = work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
         blobs = {None: b'work', origin: b'else'}
         def get(path, limit, *, binary=False, origin=None):
+            if path == '':
+                return json.dumps(dict(id=origin.repository_id, full_name=origin.repository)).encode()
+            if path.startswith('/git/ref/tags/'):
+                return json.dumps(dict(ref='refs/tags/' + tag, object=dict(type='commit', sha=origin.anchor))).encode()
             raw = blobs[origin]
             if binary:
                 return raw

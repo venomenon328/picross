@@ -1,7 +1,7 @@
 # PW-ISOLATION: Produktionsassets und Appverteilung entkoppeln
 
 Dokument-ID: `production-isolation`
-Status: freigegebenes Soll, noch nicht implementiert
+Status: technischer A-Stand im Draft-PR; Betriebsumstieg und B–D offen
 Entscheidung: 30.11.2026 · [#931](https://github.com/venomenon328/picross/issues/931)
 Zuständigkeit: Repositoryrollen, Transportbindung, Schreibbereiche und Umstieg.
 
@@ -264,7 +264,7 @@ diese Spezifikation legt dafür noch kein Wireformat und keinen PG-Umstieg fest.
 | PW-ISOLATION-C | Remote- und lokale Schreibbereiche passend begrenzen; tatsächliche Parallelität unterschiedlicher Jobs und gegenseitiger Ausschluss desselben Jobs nachweisen | B; Legacy-/Mischbetrieb und sämtliche Writer berücksichtigt |
 | PW-ISOLATION-D | PW-/PE-Distribution mit eigenen Versionsautoritäten und manuellem Erstumstieg; Programmquellen zunächst gemeinsam | Eigenständig konkretisiertes Paket samt realen Ziel-/Betriebsbindungen |
 
-A wird im aktuellen Auftrag nur vorbereitet. B bis D benötigen vor Umsetzung
+A führt die v4-Formen und die gebundene Assetrolle im Transport ein. Produktive Neuanlagen verwenden v3. Die unabhängige Prüfung und die einmaligen Laufbelege werden an PR #933 gebunden. B bis D benötigen vor Umsetzung
 jeweils ihren konkretisierten Paket- und Prüfplan. Ihre Reihenfolge darf bei
 erhaltenen Abhängigkeiten angepasst werden; A schafft die Transportgrundlage,
 behauptet aber noch keine kürzere Wartezeit.

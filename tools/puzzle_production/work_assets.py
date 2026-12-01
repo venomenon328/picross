@@ -34,10 +34,16 @@ def validate(ref, job, limit, *, origin=None):
 
 
 class AssetRedirect(HTTPRedirectHandler):
+    def __init__(self, origin=None):
+        self.origin = origin
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         url = urlsplit(newurl)
         require(url.scheme == 'https' and url.netloc == 'release-assets.githubusercontent.com',
                 'Unexpected asset redirect')
+        if self.origin:
+            require(url.path.startswith('/github-production-release-asset/' + str(self.origin.repository_id) + '/'),
+                    'Foreign asset redirect repository')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -56,12 +62,12 @@ def get(path, limit, *, binary=False, origin=None):
         options['origin'] = origin
     deadline = time.monotonic() + 60
     if binary and path.startswith('/releases/assets/'):
-        with github_rest.open_api(api + path, headers, timeout=10, redirect=AssetRedirect(), **options) as response:
+        with github_rest.open_api(api + path, headers, timeout=10, redirect=AssetRedirect(origin), **options) as response:
             return _read_response(response, limit, deadline)
     if binary:
         request = Request('https://github.com/' + repository + path, headers=headers)
         with github_rest.transport_errors():
-            with build_opener(ProxyHandler({}), AssetRedirect()).open(request, timeout=10) as response:
+            with build_opener(ProxyHandler({}), AssetRedirect(origin)).open(request, timeout=10) as response:
                 return _read_response(response, limit, deadline)
     with github_rest.open_api(api + path, headers, timeout=10, **options) as response:
         return _read_response(response, limit, deadline)
@@ -94,6 +100,13 @@ def read(ref, limit, *, releases=None):
     releases = {} if releases is None else releases
     key = cache_key(tag, ident['release_id'], origin)
     if key not in releases:
+        if origin:
+            info = json.loads(fetch('', 1024**2))
+            require(info.get('full_name') == origin.repository and type(info.get('id')) is int
+                    and info['id'] == origin.repository_id, 'Different original repository identity')
+            tag_ref = json.loads(fetch('/git/ref/tags/' + tag, 65536))
+            require(tag_ref.get('ref') == 'refs/tags/' + tag and tag_ref.get('object', {}).get('type') == 'commit'
+                    and tag_ref['object']['sha'] == origin.anchor, 'Different original tag anchor')
         releases[key] = json.loads(fetch('/releases/tags/' + tag, 4 * 1024**2))
     release = releases[key]
     require(release['id'] == ident['release_id'] and release['tag_name'] == 'work-prod-' + ident['job']
