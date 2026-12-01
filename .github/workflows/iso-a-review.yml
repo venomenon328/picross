@@ -28,25 +28,25 @@ jobs:
           New-Item -ItemType Directory "$env:RUNNER_TEMP/review" | Out-Null
           git config --global user.name "Synthetic writer"
           git config --global user.email "fixture@example.invalid"
-      - name: Verify the two v4 archives and owned publisher recovery
+      - name: Build and read the changed PW image
         shell: pwsh
         run: |
-          $env:ISO_A_OUTPUT = "$env:RUNNER_TEMP/review"
           $python = "$env:RUNNER_TEMP/iso-env/Scripts/python"
-          & $python -m unittest -v tools.test_work_publish.WorkPublicationTests.test_pushed_cleanup_requires_the_matching_private_asset_journal 2>&1 | Tee-Object "$env:ISO_A_OUTPUT/B01.log"
+          $out = "$env:RUNNER_TEMP/review"
+          & $python -m tools.production_workspace.build_windows --output "$env:RUNNER_TEMP/pw" 2>&1 | Tee-Object "$out/PW-build.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $python -u -m tests.iso_a_probe 2>&1 | Tee-Object "$env:ISO_A_OUTPUT/A01.log"
+          & $python -m tests.iso_a_frozen --pw "$env:RUNNER_TEMP/pw" --output $out 2>&1 | Tee-Object "$out/T03.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Retain the requested originals for R01
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: ISO-A-A01-${{ github.event.pull_request.head.sha }}
+          name: ISO-A-PW-${{ github.event.pull_request.head.sha }}
           path: |
-            ${{ runner.temp }}/review/A01.json
-            ${{ runner.temp }}/review/A01.log
-            ${{ runner.temp }}/review/B01.log
-            ${{ runner.temp }}/review/original.zip
-            ${{ runner.temp }}/review/continuation-publication.zip
-            ${{ runner.temp }}/review/continuation-ci.zip
+            ${{ runner.temp }}/review/PW-build.log
+            ${{ runner.temp }}/review/T03.log
+            ${{ runner.temp }}/review/T03.json
+            ${{ runner.temp }}/review/pw-input-audit.json
+            ${{ runner.temp }}/review/pw-inputs.json
+            ${{ runner.temp }}/review/pw-image.json
           if-no-files-found: error
           retention-days: 7

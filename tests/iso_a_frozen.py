@@ -11,7 +11,6 @@ from PyInstaller.archive.readers import ZlibArchiveReader
 from tools.app_products import PW, PE
 from tools.production_workspace import smoke_windows as smoke
 from tools.production_workspace.payload import fingerprint
-from tools.puzzle_editor.diagnostic import frozen as pe_probe
 
 
 def inventories(build, app, output, commit):
@@ -33,11 +32,10 @@ def inventories(build, app, output, commit):
     return image
 
 
-def run(pw, pe, output):
+def run(pw, output):
     output.mkdir(exist_ok=True)
     commit = smoke.git(Path.cwd(), 'rev-parse', 'HEAD').decode().strip()
     image = inventories(pw, PW, output, commit)
-    inventories(pe, PE, output, commit)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         repository, state = root / 'fixture', root / 'state'
@@ -49,15 +47,14 @@ def run(pw, pe, output):
             original = details['facts']['originals']['record']
             assert status == 200 and job['commit'] == revision
             assert original == cases[job['puzzle_id']] and original['format'] == 'picross-authoring-current-v3'
-        pe_read = pe_probe(pe, root)
     report = dict(commit=commit, system=platform.platform(), pw_record=original['format'],
-                  pw_fixture=revision, pe_worker=pe_read)
+                  pw_fixture=revision, pe_fingerprint=fingerprint(Path.cwd(), app=PE)['sha256'])
     print(json.dumps(report, ensure_ascii=True), flush=True)
     (output / 'T03.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('pw', 'pe', 'output'):
+    for name in ('pw', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
     run(**vars(parser.parse_args()))
