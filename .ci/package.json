@@ -23,21 +23,6 @@
       "path": "tools/test_production_remote_reader.py",
       "disposition": "change-scoped",
       "reason": "Der unabhängige Recoveryreader prüft Herkunft, Tag und numerische Releasegeneration."
-    },
-    {
-      "path": "tests/iso_a_probe.py",
-      "disposition": "temporary",
-      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
-    },
-    {
-      "path": "tests/iso_a_frozen.py",
-      "disposition": "temporary",
-      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
-    },
-    {
-      "path": ".github/workflows/iso-a-review.yml",
-      "disposition": "temporary",
-      "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."
     }
   ],
   "core_change": null,
