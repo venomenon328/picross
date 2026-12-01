@@ -349,8 +349,6 @@ def execution_plan(plan, part=None):
 def validate_sync_result(plan, result):
     binding = {key: plan[key] for key in ('source_head', 'base_commit', 'tested_checkout', 'run_id', 'run_attempt')}
     expected = {f'SYNC-A-{n:02}': 'passed' for n in range(1, 10)}
-    if plan.get('package', {}).get('package') == 'KAMP-B':
-        expected['KAMP-B-T02'] = 'passed'
     if result != {'binding': binding, 'results': expected}:
         raise ValueError('Missing, failed or incorrectly bound sync.server evidence')
 
@@ -392,8 +390,6 @@ def execute(plan, output, cache, *, part=None):
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
                     args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
-                    if package['package'] == 'KAMP-B':
-                        args.append(str(cache))
                     command(args, 'sync.server', work, rows)
                     validate_sync_result(plan, strict_json(result.read_text(encoding='utf-8')))
                 if 'preflight' in plan['modules']:
@@ -498,7 +494,7 @@ def main():
                                        'modules': ','.join(selected['modules']),
                                        'tools': str('tools' in selected['modules']).lower(),
                                        'player': str(selected['player']['required']).lower(),
-                                       'toolchain': str(selected['player']['required'] or ('sync.server' in selected['modules'] and selected['package']['package'] == 'KAMP-B') or any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in selected['modules'])).lower(),
+                                       'toolchain': str(selected['player']['required'] or any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in selected['modules'])).lower(),
                                        'images': str(selected['player']['required'] or any(m == 'tools' or m.startswith(('native.', 'production.')) for m in selected['modules'])).lower(),
                                        'delivery': str('delivery' in selected['modules']).lower()}.items():
                         stream.write(key + '=' + value + '\n')

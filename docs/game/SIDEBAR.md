@@ -18,8 +18,8 @@ unterscheiden; Review und persönliche Abnahme stehen in Issue/PR.
 
 Im Spieler vier Reihen zu zwei Controls. Auf Füllen/Radieren, Undo/Redo und
 Minus/Plus folgen Fehler prüfen und Feld aufdecken mit je einem sichtbaren Restzähler.
-44/55px Mindesttreffer und 4×UI Abstand ergeben 92×140 beziehungsweise 115×175px.
-Alle sechs bleiben in den unterstützten Fenster-/UI-Konfigurationen ohne Scrollen erreichbar.
+44/55px Mindesttreffer und 4×UI Abstand ergeben 92×188 beziehungsweise 115×235px.
+Alle acht bleiben in den unterstützten Fenster-/UI-Konfigurationen ohne Scrollen erreichbar.
 Die lokale UI-Radgrenze bleibt zur Trennung vom Rasterzoom bestehen.
 Einpassen und Arbeitsgröße haben keine reguläre Action, Menü-/Tastenbindung,
 Tooltip oder Anleitung mehr. Die gleichnamige historische Board-API bleibt für
@@ -54,7 +54,7 @@ Herkunftsnachweise bleiben unverändert. Aktive Iconquellen und Exportbindungen
 stehen im [Ressourcenvertrag](Z2_SELECTION.md); frühere Iconzahlen sind kein
 zweites Inventar.
 
-Die reguläre Schema-1-Normalisierung von `overview`, Handwerkzeug und Pan sowie
+Die Normalisierung der gespeicherten Ansicht von `overview`, Handwerkzeug und Pan sowie
 der Erhalt von Zoomwunsch, Spielstand und Recoverygrenzen stehen ausschließlich
 in [P1 §6](PROTOTYPE_P1.md#6-speicherung-und-wiederaufnahme).
 

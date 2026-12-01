@@ -132,72 +132,6 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ steps.verify.outputs.retention }}
 
-  kamp-b-windows:
-    name: KAMP-B-A01 Windows originals
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/935-kamp-b' && startsWith(inputs.review_attachment, 'kamp-b-windows/') }}
-    runs-on: ubuntu-24.04
-    # Reading an unpublished draft release requires push access. This transfer
-    # runs no checkout, repository scripts, executables or uploaded content.
-    permissions:
-      contents: write
-      actions: read
-      pull-requests: read
-    steps:
-      - name: Verify the local originals against the regular Windows artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TRANSFER: ${{ inputs.review_attachment }}
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os, re, subprocess, zipfile
-          from pathlib import Path
-          repo, head = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
-          def api(path):
-              return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"]))
-          def sha(path):
-              with path.open("rb") as stream:
-                  return hashlib.file_digest(stream, "sha256").hexdigest()
-          release_id, digest = re.fullmatch(r"kamp-b-windows/([1-9][0-9]*)/([a-f0-9]{64})", os.environ["TRANSFER"]).groups()
-          pr = api("pulls/952")
-          assert pr["draft"] and pr["head"]["sha"] == head and pr["base"]["ref"] == "main"
-          release = api(f"releases/{release_id}")
-          assert release["draft"] and release["target_commitish"] == head and release["tag_name"] == "kamp-b-review-transfer-"+head
-          [asset] = release["assets"]
-          assert asset["name"] == "kamp-b-originals.zip"
-          archive = Path(os.environ["RUNNER_TEMP"])/asset["name"]
-          with archive.open("wb") as stream:
-              subprocess.run(["gh","api",f"repos/{repo}/releases/assets/{asset['id']}","-H","Accept: application/octet-stream"],stdout=stream,check=True)
-          assert sha(archive) == digest
-          output = archive.parent/"kamp-b-review"
-          output.mkdir()
-          pngs = {"kamp-b-toolbox-1080-ui100.png","kamp-b-toolbox-720-ui125.png","kamp-b-check-color.png","kamp-b-completion-stars.png"}
-          report = "kamp-b-ui-evidence.json"
-          with zipfile.ZipFile(archive) as files:
-              assert sorted(files.namelist()) == sorted(pngs | {report})
-              for name in sorted(pngs | {report}):
-                  (output/name).write_bytes(files.read(name))
-          ui = json.loads((output/report).read_bytes())
-          assert ui["head"] == head and ui["result"] == "passed" and ui["tested_commit"] == pr["merge_commit_sha"]
-          assert re.fullmatch(r"[1-9][0-9]*",ui["run"]) and re.fullmatch(r"[1-9][0-9]*",ui["run_attempt"])
-          run = api("actions/runs/"+ui["run"]+"/attempts/"+ui["run_attempt"])
-          assert run["head_sha"] == head and run["event"] == "pull_request" and run["name"] == "Package CI"
-          player = archive.parent/"bound-player"
-          subprocess.run(["gh","run","download",ui["run"],"-R",repo,"-n",f"picross-windows-{head}-{ui['run_attempt']}","-D",str(player)],check=True)
-          assert ui["artifact"] == {p.name:sha(p) for p in (player/"picross-p1.exe",player/"picross-p1.pck")}
-          assert set(ui["screenshots"]) == pngs
-          for name in sorted(pngs | {report}):
-              path = output/name
-              if name in pngs:
-                  assert ui["screenshots"][name] == {"bytes":path.stat().st_size,"sha256":sha(path)}
-              print(name, path.stat().st_size, sha(path), head)
-          PY
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: kamp-b-windows-${{ github.sha }}-${{ github.run_attempt }}
-          retention-days: 7
-          if-no-files-found: error
-          path: ${{ runner.temp }}/kamp-b-review/
-
   ci-required:
     needs: [docs, verify]
     if: ${{ always() && !inputs.review_attachment }}
@@ -220,7 +154,7 @@ jobs:
 
 
   review-attachment:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.review_attachment != '' && !startsWith(inputs.review_attachment, 'kamp-b-windows/') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.review_attachment != '' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

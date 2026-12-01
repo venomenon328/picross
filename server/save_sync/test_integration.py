@@ -798,10 +798,6 @@ def main():
             test(*args)
             rows[key] = "passed"
             print(key, test.__name__, "passed", flush=True)
-        if len(sys.argv) > 2:
-            from kamp_b_probe import run as player_probe
-            player_probe(p, Client(p, "kamp-b-trip"), report.parent, Path(sys.argv[2]).resolve(), binding)
-            rows["KAMP-B-T02"] = "passed"
     report.write_text(json.dumps({"binding": binding, "results": rows}), encoding="utf-8")
 
 

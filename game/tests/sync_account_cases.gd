@@ -74,6 +74,126 @@ static func cell_transport(r: SceneTree, fixture: Replies) -> void:
 		and app.recent.record.get("id") == app.session.definition.id and fixture.paths.size() == calls
 		and client.schedule.due == INF, "SYNC-PERF cell/undo/redo publish locally without arming or sending HTTP")
 
+static func help_presentation(r: SceneTree) -> void:
+	var app: Control = r.app
+	var profile = app.account_profile
+	app.select_puzzle(0)
+	var item = app.session
+	var desired: int = item.definition.solution[0][0]
+	item.player.commit([{"index":0,"before":-1,"after":1 if desired == 0 else 0}])
+	app._on_commit()
+	app._request_help(-1,"check")
+	r.check(app.board.error_cells == [0] and app.coordinate.text == "1 Fehler markiert","error snapshot includes text")
+	app._undo()
+	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"undo clears marks and text without hover")
+	app._redo()
+	app._request_help(-1,"check")
+	app._request_help(1,"reveal")
+	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"reveal invalidates old check")
+	app._request_help(-1,"check")
+	app.show_album()
+	app.select_puzzle(1)
+	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"switch clears old check without hover")
+	app.show_album()
+	app.select_puzzle(0)
+	app._ask_reset_id(item.definition.id,"ending")
+	app.reset_dialog.hide()
+	app._reset_selected()
+	var fills := []
+	for i: int in item.player.cells.size():
+		var value: int = item.definition.solution[i / item.player.width][i % item.player.width]
+		if value > 0: fills.append({"index":i,"before":-1,"after":value})
+	var last: Dictionary = fills.pop_back()
+	item.player.commit(fills)
+	app._on_commit()
+	app._request_help(-1,"check")
+	r.check(app.coordinate.text == "Keine Fehler gefunden","clean snapshot has a visible result")
+	app._undo()
+	r.check(not app.coordinate.text.contains("Fehler"),"clean result invalidated without hover")
+	app._redo()
+	app._flush_current()
+	var before: int = profile.status().local
+	app._request_help(last.index,"reveal")
+	var view: Control = app.reveal_view
+	var transition := {"active":view.active,"duration":view.DURATION,"name_hidden":not app.completion_title.visible,
+		"reset_disabled":app.completion_reset.disabled,"switch_disabled":app.completion_switch.disabled,
+		"charged":item.help_count,"publications":int(profile.status().local)-before}
+	r.check(view.active and not app.completion_title.visible and app.completion_reset.disabled and app.completion_switch.disabled,"finishing reveal enters gated presentation")
+	r.check(item.completed and item.help_count == 2 and item.best_stars == 1 and transition.publications == 1,"finishing reveal saves and charges exactly once")
+	var start: int = view.started_usec
+	app.refresh()
+	r.check(view.active and view.started_usec == start,"refresh preserves the running transition")
+	# Completion uses the monotonic clock. Scene timers may advance at a
+	# different rate on a busy runner. Observe until settled or the deadline.
+	var deadline := start + 5_000_000
+	while view.active and Time.get_ticks_usec() < deadline:
+		await r.process_frame
+	transition["settled"] = {"active":view.active,"elapsed":view.elapsed,"name_visible":app.completion_title.visible,
+		"switch_visible":app.completion_switch.visible,"reset_enabled":not app.completion_reset.disabled}
+	r.check(not view.active and app.completion_switch.visible and app.completion_title.visible and not app.completion_reset.disabled,"transition settles to normal ending")
+	app.show_album()
+	app.select_puzzle(0)
+	r.check(not view.active and app.ending.visible and item.completed,"solved reentry stays stable")
+	transition["stable_reentry"] = app.ending.visible and not view.active
+	transition["best_stars"] = item.best_stars
+	r.help_transition = transition
+	app.show_album()
+
+static func recovery(r: SceneTree, profile: RefCounted) -> void:
+	var app: Control = r.app
+	var key: String = profile._store.key_for_definition(app.sessions[0].definition.id)
+	var id: String = app.sessions[0].definition.id
+	var primary: String = profile._store.path_for(key)
+	var backup: String = profile._store.path_for(key,".bak")
+	app.rebind_profile(profile)
+	app.select_puzzle(0)
+	if app.session.completed:
+		app._ask_reset_id(id,"ending")
+		app.reset_dialog.hide()
+		app._reset_selected()
+	app._save_current()
+	app._save_current()
+	app.show_album()
+	var best: int = app.sessions[0].best_stars
+	var writer = preload("res://tests/sync_cases.gd")
+	writer.write(primary,"broken primary")
+	app.rebind_profile(profile)
+	r.check(app.slot_status[0] == "recovered","v3 recovered card")
+	app._ask_repair_id(id)
+	app.repair_dialog.get_cancel_button().pressed.emit()
+	app.repair_dialog.hide()
+	r.check(app.repair_id.is_empty() and FileAccess.get_file_as_string(primary) == "broken primary","cancel keeps damaged primary")
+	app._ask_repair_id(id)
+	app.repair_dialog.hide()
+	app.repair_dialog.confirmed.emit()
+	app.select_puzzle(0)
+	app._request_help(1,"reveal")
+	r.check(app._save_current() and profile.new_session(app.session.definition).help_uses == app.session.help_uses and app.session.help_count > 0,"bound backup supports help, save and fresh load")
+	app.show_album()
+	writer.write(primary,"unreadable")
+	writer.write(backup,"damaged")
+	app.rebind_profile(profile)
+	app._ask_reset_id(id)
+	app.reset_dialog.get_cancel_button().pressed.emit()
+	app.reset_dialog.hide()
+	r.check(app.reset_id.is_empty() and FileAccess.get_file_as_string(primary) == "unreadable" and FileAccess.get_file_as_string(backup) == "damaged","cancel keeps both originals")
+	var marker: String = profile._store.SaveRevision.marker_path(profile._store,key)
+	writer.write(marker,"pending")
+	r.check(profile.restart_error_slot(id) == null and FileAccess.get_file_as_string(primary) == "unreadable","open revision marker blocks explicit restart")
+	DirAccess.remove_absolute(marker)
+	writer.write(backup,JSON.stringify({"definition_id":"foreign"}))
+	r.check(profile.restart_error_slot(id) == null and FileAccess.get_file_as_string(backup).contains("foreign"),"foreign slot envelope protected")
+	writer.write(backup,"damaged")
+	app._ask_reset_id(id)
+	app.reset_dialog.hide()
+	app.reset_dialog.confirmed.emit()
+	app.select_puzzle(0)
+	app._request_help(0,"reveal")
+	var ok: bool = app._save_current()
+	var reopened = profile.new_session(app.session.definition)
+	r.check(ok and reopened != null and reopened.attempt_id == app.session.attempt_id and reopened.help_count == 1 and reopened.best_stars == best,"confirmed error-card restart supports help, save and reload with retained best")
+	app.show_album()
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	var client: Node = app.accounts
@@ -302,7 +422,14 @@ static func run(r: SceneTree) -> void:
 	r.check(not settings.message.text.contains("Angemeldet") and client.profile == null,
 		"SYNC-UX response from a superseded context cannot report success")
 	await cell_transport(r,fixture)
+	await recovery(r,client.profile)
 	client.bind(null,{})
+	var guest := preload("res://model/account_profile.gd").new()
+	r.check(guest.open_guest(guest.Protocol.PRECAMPAIGN,true),"normal v3 guest space")
+	app.rebind_profile(guest)
+	await help_presentation(r)
+	await recovery(r,guest)
+	app.rebind_profile(null)
 	client.transport = original_transport
 	client.access = original_access
 	client.refresh_status()

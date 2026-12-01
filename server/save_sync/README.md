@@ -7,9 +7,9 @@ Der Dienst prüft die Struktur des Rätselfortschritts. Die geprüfte Eigenschaf
 `GET /openapi.json`.
 
 Start und `sync.admin migrate` aktualisieren eine bestehende Datenbank in
-einer Transaktion auf Stand 3. Der Schritt 1 → 2 projiziert frühere Saves auf
+einer Transaktion auf Stand 4. Der Schritt 1 → 2 projiziert frühere Saves auf
 `picross-progress/v1`. Der Schritt 2 → 3 bindet die vorhandenen Zeilen an den
-reservierten v1-Raum. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
+reservierten v1-Raum. Schritt 3 → 4 trennt v2- und v3-Fortschritt und legt die Typverwendungen für v3 an. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
 erhalten. Neue Raumgeräte haben eigene Wasserstände und Receipts. Das Schema
 schlüsselt Rätsel und Revisionen über Konto, Fortschrittsraum und Rätsel-ID.
 Leistungs- und Versuchshöchststände liegen außerhalb der Versionsrotation.

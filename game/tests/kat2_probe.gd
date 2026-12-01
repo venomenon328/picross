@@ -17,6 +17,7 @@ var kb_measurements: Array = []
 var kk_measurements: Array = []
 var catalog_cases: Array = []
 var case_checks: int = 0
+var help_transition := {}
 var ke_resize_samples: Array = []
 var kk_pointer_measurements: Array = []
 var at_measurements: Array = []
@@ -255,6 +256,7 @@ func catalog_case(id: String) -> void:
 
 func write_report() -> void:
 	var report: Dictionary = {"format": "picross-kat2-native-v1", "test_only": true, "mode": mode, "checks": checks, "failures": failures, "timings_ms": timings, "kb_measurements": kb_measurements, "kk_measurements": kk_measurements, "kk_pointer_measurements": kk_pointer_measurements, "quit_slot_hashes": quit_slot_hashes, "display_server": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name()}
+	if mode == "information": report["help_transition"] = help_transition
 	report["at_measurements"] = at_measurements
 	if mode in ["ke","kk","pages"]: report["catalog_cases"] = catalog_cases
 	if mode == "ke": report["resize_samples"] = ke_resize_samples

@@ -446,12 +446,12 @@ func _bind_session(index: int) -> void:
 	# Presentation can restore a previously validated binding without a second
 	# flush. The caller owns the fallible transition before entering this method.
 	reveal_view.clear()
-	board.error_cells.clear()
 	session = sessions[index]
 	board.session = session
 	# Restoring slot-bound clue positions still needs the current work geometry.
 	_layout_book(true)
 	board.hover = Vector2i(-1, -1)
+	_clear_check_feedback()
 	board.restore_view(session.view_state)
 	# A restored default view is not an edit merely because this slot was selected.
 	session.view_state = board.capture_view()
@@ -612,9 +612,16 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
 		leave_app()
 
-func _on_commit() -> void:
+func _clear_check_feedback() -> void:
 	board.error_cells.clear()
+	coordinate.text = "Zeile – · Spalte –" if board.hover.x < 0 else "Zeile %d · Spalte %d" % [board.hover.y+1,board.hover.x+1]
+
+func _on_commit() -> void:
+	_clear_check_feedback()
 	pending_edits[str(session.definition.id)] = true
+	_present_commit(true)
+
+func _present_commit(save_edit: bool) -> void:
 	# Capture before saving: a new error card may change the board layout.
 	var animate: bool = session.completed and work.visible and not reveal_view.active
 	var origin: Rect2
@@ -631,7 +638,7 @@ func _on_commit() -> void:
 			if not command.is_empty():
 				command[1].position -= board.view.origin
 				commands.append(command)
-	_save_current()
+	if save_edit: _save_current()
 	if animate:
 		ending.show()
 		completion_title.text = session.album_title()
@@ -655,7 +662,7 @@ func _undo() -> void:
 	var old: int = session.player.cursor
 	session.undo()
 	if session.player.cursor != old:
-		board.error_cells.clear()
+		_clear_check_feedback()
 		pending_edits[str(session.definition.id)] = true
 		_save_current()
 	refresh()
@@ -745,7 +752,12 @@ func _reset_selected() -> void:
 	if target != session and not _flush_current(): return
 	if target == session and save_timer != null: save_timer.stop()
 	var error := ""
-	if account_profile:
+	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN and slot_status[index] == "error":
+		if reset_id != id: return
+		var fresh := account_profile.restart_error_slot(id)
+		if fresh == null: error = _profile_error()
+		else: sessions[index] = fresh
+	elif account_profile:
 		var version := account_profile.new_attempt(target) if not account_profile._space.is_empty() else account_profile.reset(id)
 		if version <= 0: error = _profile_error()
 	else: error = store.reset_slot(store.key_for_definition(id))
@@ -761,6 +773,8 @@ func _reset_selected() -> void:
 	slot_status[index] = "fresh"
 	slot_errors[index] = ""
 	if target == session:
+		board.hover = Vector2i(-1, -1)
+		_clear_check_feedback()
 		session = sessions[index]
 		board.session = session
 		board.restore_view(session.view_state)
@@ -802,7 +816,8 @@ func _repair_selected() -> void:
 	var renew: bool = slot_status[index] == "backup_invalid"
 	var error := ""
 	if account_profile:
-		var ok := account_profile.discard_invalid_backup(target.definition) if renew else account_profile.repair_from_backup(target.definition) > 0
+		var bound := target if not account_profile._space.is_empty() else null
+		var ok := account_profile.discard_invalid_backup(target.definition) if renew else account_profile.repair_from_backup(target.definition,bound,bound != null and pending_edits.has(id)) > 0
 		if not ok: error = _profile_error()
 	else:
 		error = store.discard_invalid_backup(target.definition) if renew else store.repair_from_backup(target.definition)
@@ -818,7 +833,8 @@ func _repair_selected() -> void:
 		slot_errors[index] = ""
 		if target == session:
 			save_error = ""
-			_save_current()
+			if renew or account_profile == null or account_profile._space.is_empty() or pending_edits.has(id): _save_current()
+			else: _bind_session(index)
 	else:
 		slot_errors[index] = error
 		if target == session: save_error = error
@@ -1031,12 +1047,16 @@ func _request_help(index: int, kind: String) -> void:
 func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int]) -> void:
 	if session != owner: return
 	board.help_locked = false
-	board.error_cells = errors
 	slot_status[sessions.find(session)] = "loaded"
 	recent.edited(session)
 	if kind == "check":
+		board.error_cells = errors
 		coordinate.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
-	if session.completed: _help_completed()
+	else:
+		_clear_check_feedback()
+	if session.completed:
+		_present_commit(false)
+		_help_completed()
 	refresh()
 
 func _help_completed() -> void:

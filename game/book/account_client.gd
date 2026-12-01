@@ -504,12 +504,7 @@ func send_batch() -> void:
 					var sent: Dictionary = JSON.parse_string(req.body)
 					if response.body.has("achievement") and app.session_indices.has(sent.save.definition_id):
 						var item: Session = app.sessions[app.session_indices[sent.save.definition_id]]
-						var effective := profile._store.slot_snapshot(item,item.view_state)
-						item.help_uses = effective.attempt.uses.duplicate()
-						item.help_count = item.help_uses.size()
-						item.completion_uses = effective.attempt.completion_uses
-						item.completion_help_count = Protocol.completion_help(effective)
-						item.best_stars = effective.performance.best_stars
+						profile.refresh_achievement(item)
 						app.refresh()
 					if sent.operation in ["resolve","discard","restore"] or response.body.get("outcome") == "conflict":
 						inventory_ready = false

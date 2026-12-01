@@ -18,15 +18,16 @@ in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergä
 eine äußere Konten-/Übertragungsschicht.
 
 Der normale Spielstart verwendet den unten beschriebenen v3-Weg. Altclients verwenden v1. Der in KAMP-A ausdrücklich geöffnete
-Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Die spätere
-Aktivierung und fachliche Wertung regelt [CAMPAIGN](CAMPAIGN.md).
+Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Hilfen, Wertung und die spätere
+Kampagneneinführung regelt [CAMPAIGN](CAMPAIGN.md).
 
 ## 2. Produktgarantien
 
 ### SYNC-G01: vollständiger Betrieb ohne Konto
 
-Das Gastprofil verwendet weiterhin die bisherige lokale Speicherung: Appidentität
-`picross · P1`, Schema 1 und `user://p1/saves/`. Windows und unterschiedliche
+Der Gast in `picross · P1` speichert lokal im Raum
+`user://p1/guest-spaces/v3/precampaign-v1/` mit Gastsave v3 und Journal v5.
+Schema 1 unter `user://p1/saves/` gehört zum früheren Gastprofil. Windows und unterschiedliche
 Browserorigins/-profile bleiben getrennt. Kein Syncrequest, Registrierungszwang
 oder neues Onlinegate für Rätsel, Speichern und Wiederaufnahme.
 
@@ -73,7 +74,7 @@ und Wiederholungsregeln gelten weiter.
 
 ### SYNC-G04: Reset, Inhalte und Abschluss
 
-Ein bewusster Rätselreset ist eine eigene versionierte Operation. Eine fehlende
+Im v3-Buchspieler veröffentlicht „Neuer Versuch“ einen frischen Snapshot mit erhaltener Bestleistung. Der Reset im v1-Protokoll ist eine eigene versionierte Operation. Eine fehlende
 lokale Datei, ein leeres neues Profil oder der automatische lokale Rasterreset
 nach [PE §9.3](../tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart)
 sind keine Löschanweisung an den Server. Alte Rasterfassungen werden nicht
@@ -81,9 +82,9 @@ stillschweigend in neue umgeschrieben. Vor lokalem Revisionsreset bleiben im
 Kontoprofil noch nicht übertragene alte Fassungen als eigene Syncdaten erhalten.
 
 `completed` bezeichnet weiter den Abschluss dieses konkreten gespeicherten
-Durchgangs und dieser Rasterrevision. SYNC führt kein dauerhaftes „jemals gelöst“,
-keine Sterne, neue Progression, Wertung oder Rangliste ein. Ein vorausgehendes
-Export-/Importprojekt ist keine Voraussetzung dieses Vorhabens.
+Durchgangs und dieser Rasterrevision. v3 führt die dauerhafte Bestleistung
+in `performance` und die typisierten Hilfevorgänge im Versuch. Der v1-Fortschritt
+enthält ausschließlich den jeweiligen Durchgang.
 
 ## 3. SYNC-A: Dienst und kleine Kontofunktion
 
@@ -427,7 +428,7 @@ Warteschlangen gegen einen zurückgesetzten Serverbestand. Gerätewasserstände 
 dem Dump werden trotzdem nicht genullt. Generation wechselt nur bei Restore,
 nicht bei normalem Dienst-/DB-Neustart.
 
-## Lokaler Profilkern und B2-Client
+## Lokaler Profilkern und B2-Client im v1-Altpfad
 
 [AccountProfile](../../game/model/account_profile.gd) ist der native Einstieg für
 explizite Kontokontexte. Der Aufrufer liefert die konfigurierte HTTPS-API-Basis
@@ -578,7 +579,7 @@ Der Transporttimeout beträgt 30 Sekunden.
 Die Migration von Datenbankstand 1 auf 2 projiziert aktuelle und frühere
 Versionen sowie Konfliktkandidaten in einer Transaktion. Resetmarker, Identitäten,
 Revisionen, Zeiten, Gerätewasserstände, Requesthashes und Antwortbelege bleiben
-erhalten. Readiness und Sicherung/Restore setzen Datenbankstand 2 voraus.
+erhalten. Beim damaligen Dienst verlangten Readiness und Sicherung/Restore Stand 2. Der aktuelle Dienst verwendet Stand 4.
 
 ## 6. Prüfung und Zuständigkeit
 

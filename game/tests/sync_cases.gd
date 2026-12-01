@@ -39,6 +39,8 @@ static func run(t: SceneTree) -> void:
 	var start: int = t.failures
 	campaign(t)
 	typed_help(t)
+	for receipt_first: bool in [true,false]:
+		typed_receipt_order(t,receipt_first)
 	var checkpoint := {"format":"picross-device-checkpoint/v1","account_id":ACCOUNT,"device_id":DEVICE,
 		"last_request_seq":1,"last_request_hash":"0".repeat(64),"response_status":200,"response_body":"{}"}
 	t.check(Protocol.valid_checkpoint(JSON.parse_string(JSON.stringify(checkpoint)),ACCOUNT,DEVICE),"B2 accepts the actual JSON-number receipt after browser restart")
@@ -504,6 +506,47 @@ static func campaign(t: SceneTree) -> void:
 		write(path,JSON.stringify(old,"",true,true)+"\n")
 	var revised := reopened.new_session(t.fixture)
 	t.check(revised != null and revised.attempt_id != initial and revised.help_count == 0 and revised.best_stars == 3 and not reopened.status().archive.is_empty(),"revision restart archives original and retains earned access")
+
+static func typed_receipt_order(t: SceneTree, receipt_first: bool) -> void:
+	var profile := Profile.new()
+	var adapter := Deferred.new()
+	var space := Protocol.PRECAMPAIGN
+	var server := HOST+"/help-order-"+str(receipt_first)
+	t.check(profile.open_space(space,server,ACCOUNT,DEVICE,EPOCH,true,adapter),"v3 receipt-order profile")
+	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":space,"account_id":ACCOUNT,
+		"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
+	t.check(profile.bind_checkpoint(checkpoint,EPOCH),"v3 receipt-order checkpoint")
+	var live := profile.new_session(t.fixture)
+	var version := profile.save(live,live.view_state)
+	var saved: Array = adapter.deliveries.back()
+	saved[1].call(saved[0],true)
+	var req := profile.prepare(version,0)
+	if req.is_empty():
+		t.check(false,"earlier immutable request is in flight")
+		return
+	var remote_ops := {Session.new_uuid():"reveal",Session.new_uuid():"reveal"}
+	var receipt := reply(req,"conflict_saved",1,Session.new_uuid())
+	receipt.merge({"progress_space":space,"format":"picross-sync/v3","achievement":{
+		"id":live.attempt_id,"uses":remote_ops,"completion_uses":remote_ops.duplicate(),"help_count":2,
+		"performance":{"ever_solved":true,"best_stars":1}}},true)
+	var calls := []
+	var local := profile.request_help(live,"reveal",0,func(ticket: int) -> void: calls.append(ticket))
+	var delivery: Array = adapter.deliveries.back()
+	t.check(local > version and live.help_count == 0,"staged reveal is hidden")
+	if not receipt_first: delivery[1].call(delivery[0],true)
+	t.check(profile.receive(req,EPOCH,409,receipt),"accept bound response to earlier request")
+	profile.refresh_achievement(live)
+	if receipt_first:
+		t.check(live.player.cells[0] == -1 and live.help_uses.is_empty() and calls.is_empty(),"server receipt cannot release local help")
+	delivery[1].call(delivery[0],true)
+	delivery[1].call(delivery[0],true)
+	var resumed := Profile.new()
+	t.check(resumed.open_space(space,server,ACCOUNT,DEVICE,EPOCH),"reopen v3 journal with conflict")
+	var disk := resumed.new_session(t.fixture)
+	t.check(calls == [local] and live.help_count == 3 and live.completion_uses == remote_ops and live.best_stars == 1,"one local release retains remote uses and frozen score")
+	t.check(disk != null and disk.help_uses == live.help_uses and disk.completion_uses == live.completion_uses and disk.best_stars == live.best_stars,"reopened metadata equals live state")
+	t.check(live.player.history.size() == 1 and live.player.cells[0] == t.fixture.solution[0][0] and disk.player.cells == live.player.cells and profile.status().entries[str(version)].status == "conflict_saved","only local cell applied and remote conflict retained")
+	t.check(profile.request_help(live,"reveal",1,Callable()) == 0,"known typed stock rejects next click")
 
 static func typed_help(t: SceneTree) -> void:
 	var profile := Profile.new()

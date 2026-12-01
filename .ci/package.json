@@ -13,7 +13,7 @@
     "tools"
   ],
   "omitted": "Kein Browser-, Production-, Export-, Adapter-, Delivery-, Preflight- oder Buch-Gesamtparcours. Regulärer Windowsbau im Kern.",
-  "core_change": "Reader und Toolchainauswahl vom temporären A-Durchstich lösen.",
+  "core_change": "Gesichtete A-/B-Einmalproben und ihre Sonderbindungen entfallen. Der Serverreader verlangt weiterhin alle neun gebundenen SYNC-A-Ergebnisse.",
   "test_changes": [
     {
       "path": "game/tests/campaign_roundtrip.gd",
@@ -28,7 +28,7 @@
     {
       "path": "game/tests/sync_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Getrennte Vorräte und gemeinsame Wertung im bestehenden Modellprozess."
+      "reason": "Vorräte, Quittungsreihenfolgen und gebundene Abschlussbasis am v3-Adapter."
     },
     {
       "path": "game/tests/p14_integration.gd",
@@ -41,16 +41,6 @@
       "reason": "Unabhängiger Leser der v3-History-Probe."
     },
     {
-      "path": "server/save_sync/kamp_b_probe.py",
-      "disposition": "temporary",
-      "reason": "T02 am Spieler-Head für R01. Nach Sichtung entfernen."
-    },
-    {
-      "path": "server/save_sync/kamp_b_player.gd",
-      "disposition": "temporary",
-      "reason": "T02 am Spieler-Head für R01. Nach Sichtung entfernen."
-    },
-    {
       "path": "game/tests/hz_b_cases.gd",
       "disposition": "change-scoped",
       "reason": "Beide neuen HZ-Aktionssymbole im bestehenden Import- und Sichtbarkeitstest prüfen."
@@ -61,19 +51,14 @@
       "reason": "Freigegebene Basiskorrektur für den bereits vorhandenen Bridge-Fall zur Hinweisschrift."
     },
     {
-      "path": "tools/kamp_b_windows.py",
-      "disposition": "temporary",
-      "reason": "Windows-Mausprobe A01 und vier Originalbilder am regulären Export für R01. Nach Sichtung zurückbauen."
-    },
-    {
-      "path": "tools/kamp_b_windows_observer.gd",
-      "disposition": "temporary",
-      "reason": "Windows-Mausprobe A01 und vier Originalbilder am regulären Export für R01. Nach Sichtung zurückbauen."
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Beobachtete Abschlusssequenz im bestehenden Originalbericht ausgeben."
     },
     {
       "path": "game/tests/sync_account_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Der Schedulerfall liest den v3-Checkpoint und den tatsächlichen v3-Inventarpfad des B-Spielers."
+      "reason": "Gast-/Konto-Recovery, Fehlertext ohne Rasterhover und Abschlussübergang durch bestätigte Aufdeckung im bestehenden Informationsprozess."
     },
     {
       "path": "game/tests/catalog_filter_cases.gd",
@@ -83,12 +68,8 @@
   ],
   "evidence": {
     "mode": "review",
-    "purpose": "Originalbericht des Zwei-Client-Durchstichs für R01. A01 erhält einen separaten Windows-Nachweis.",
+    "purpose": "Unabhängige Nachsicht der Abschlussaufdeckung und Recovery-Gegenproben im bestehenden Katalogprozess.",
     "expires": "2026-12-08",
-    "files": {
-      "sync.server": [
-        "kamp-b-t02.json"
-      ]
-    }
+    "files": {"native.catalog": ["native/technical/catalog/selected/kat2/information.json"]}
   }
 }
