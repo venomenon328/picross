@@ -782,6 +782,13 @@ def main():
         (limits, (a, b, foreign)),
         (archive, (a, b, restored, report.parent)),
     ]
+    binding = {
+        "source_head": os.environ["P1_PREFLIGHT_SOURCE_COMMIT"],
+        "base_commit": os.environ["P1_BASE_COMMIT"],
+        "tested_checkout": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=HERE, text=True).strip(),
+        "run_attempt": os.environ["CI_SELECTION_ATTEMPT"],
+        "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
+    }
     with ExitStack() as stack:
         stack.callback(remove_image, image)
         stack.callback(p.down)
@@ -791,13 +798,10 @@ def main():
             test(*args)
             rows[key] = "passed"
             print(key, test.__name__, "passed", flush=True)
-    binding = {
-        "source_head": os.environ["P1_PREFLIGHT_SOURCE_COMMIT"],
-        "base_commit": os.environ["P1_BASE_COMMIT"],
-        "tested_checkout": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=HERE, text=True).strip(),
-        "run_attempt": os.environ["CI_SELECTION_ATTEMPT"],
-        "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
-    }
+        if len(sys.argv) > 2:
+            from kamp_b_probe import run as player_probe
+            player_probe(p, Client(p, "kamp-b-trip"), report.parent, Path(sys.argv[2]).resolve(), binding)
+            rows["KAMP-B-T02"] = "passed"
     report.write_text(json.dumps({"binding": binding, "results": rows}), encoding="utf-8")
 
 

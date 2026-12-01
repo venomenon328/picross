@@ -39,11 +39,36 @@
       "path": "tools/test_p14_integration.py",
       "disposition": "change-scoped",
       "reason": "Unabhängiger Leser der v3-History-Probe."
+    },
+    {
+      "path": "server/save_sync/kamp_b_probe.py",
+      "disposition": "temporary",
+      "reason": "T02 am Spieler-Head für R01. Nach Sichtung entfernen."
+    },
+    {
+      "path": "server/save_sync/kamp_b_player.gd",
+      "disposition": "temporary",
+      "reason": "T02 am Spieler-Head für R01. Nach Sichtung entfernen."
+    },
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Beide neuen HZ-Aktionssymbole im bestehenden Import- und Sichtbarkeitstest prüfen."
+    },
+    {
+      "path": "tools/test_ci2_c.py",
+      "disposition": "change-scoped",
+      "reason": "Freigegebene Basiskorrektur für den bereits vorhandenen Bridge-Fall zur Hinweisschrift."
     }
   ],
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Originalbericht des Zwei-Client-Durchstichs für R01. A01 erhält einen separaten Windows-Nachweis.",
+    "expires": "2026-12-08",
+    "files": {
+      "sync.server": [
+        "kamp-b-t02.json"
+      ]
+    }
   }
 }

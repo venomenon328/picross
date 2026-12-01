@@ -1019,7 +1019,8 @@ func _request_help(index: int, kind: String) -> void:
 	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
 	board.cancel_gesture()
 	board.help_locked = true
-	var errors: Array[int] = session.checked_errors() if kind == "check" else []
+	var errors: Array[int] = []
+	if kind == "check": errors = session.checked_errors()
 	var ticket := account_profile.request_help(session,kind,index,_help_confirmed.bind(session,kind,errors))
 	if ticket <= 0:
 		board.help_locked = false

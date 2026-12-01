@@ -389,7 +389,7 @@ func _diagnose(card: Card, id: String) -> void:
 	card.set_diagnosis(message, reset_allowed(items[id],state,str(errors[id])))
 	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if items[id].completed else "Fortsetzen" if progress(items[id]) == "Begonnen" else "Spielen"
 	card.accessibility_name = "%s · %s · %s · %s · %s · %s · %s · %s" % [card.original_title,card.leaf.text,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text,action]
-	card.reset.accessibility_name = "Neuer Versuch · " + card.leaf.text + " · " + card.note.text
+	card.reset.accessibility_name = card.reset.tooltip_text + " · " + card.leaf.text + " · " + card.note.text
 	if card.repair != null: card.repair.accessibility_name = str(card.repair.get_meta("caption")) + " · " + card.leaf.text + " · " + card.note.text
 
 func _add_card(id: String) -> void:
@@ -425,8 +425,8 @@ func _add_card(id: String) -> void:
 	reset.action_id = "reset"
 	reset.name = "reset-" + id
 	reset.image = preload("res://art/book/reset.svg")
-	reset.tooltip_text = "Neuer Versuch"
-	reset.accessibility_name = "Neuer Versuch · " + leaf
+	reset.tooltip_text = "Neuer Versuch" if not item.progress_space.is_empty() else "Rätsel zurücksetzen"
+	reset.accessibility_name = reset.tooltip_text + " · " + leaf
 	card.add_child(reset)
 	card.reset = reset
 	reset_buttons[id] = reset
