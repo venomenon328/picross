@@ -625,8 +625,21 @@ Lokal den Request auf stdin an
 In Actions denselben Request über den vorhandenen Requestref oder `submit`
 einsenden. Die Werkzeuge stammen aus dem aktuell gebundenen Main.
 Der Produktcommit der Wiederaufnahme trägt den ursprünglichen PR-Besitzmarker
-und den Digest des neuen Requests. Das Continuation-Original v2 enthält den
-Vorgänger, den ursprünglichen Request und den aktuellen Worker.
+und im Format `pair-v2` den vollständigen Recoveryrequest samt Digest.
+Sein Arbeitscommit ist für diesen Produktcommit eindeutig. Writer und Reader
+berechnen aus dem gebundenen Vorgängerbaum und den freigegebenen Recordbytes
+den neuen Baum. Nur die Completion-SHA wechselt. Parent, Nachricht, feste
+Git-Identität und UTC-Commitzeit des Produkts bestimmen die Arbeits-SHA.
+Der Reader erhält im Continuation-Original v3 die Einträge der Verzeichnisse
+auf dem Recordpfad. Andere Inhalte muss er dafür nicht laden.
+
+Bei einem älteren Recoverypaar ohne `pair-v2` bindet das Original des damaligen
+Workers die tatsächlich publizierten SHAs. Der Writer prüft dazu den damaligen
+Requestcommit, die Entscheidungs- und Budgetdaten und denselben geschlossenen
+Baumwechsel. Fehlt bei diesem älteren Format der unabhängige Paarbeleg, bleibt
+der Zustand zur Klärung erhalten. Die erste Recovery einer ursprünglichen
+Schritt-5-Publikation verwendet weiter deren Request und Eltern. Neue Paare
+bleiben auch nach Ablauf der Workerlogs und nach verlorener Pushantwort prüfbar.
 
 Bei `pr-ready` den freien Slot über den bestehenden Akteur als Draft belegen,
 bei Antwortverlust zuerst den Slot nachlesen. Bei `pr-bound` dieselbe Nummer

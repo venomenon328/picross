@@ -24,7 +24,7 @@
     {
       "path": "tools/test_production_remote_reader.py",
       "disposition": "change-scoped",
-      "reason": "Herkunftsmarker, zugehörige Vorgänger und frische PR-Beobachtung bei Recovery prüfen."
+      "reason": "Bei wiederholtem Mainfortschritt Request, exaktes Work-/Produktpaar, Recordbytes und geschlossenen Work-Diff in Writer und Reader prüfen."
     },
     {
       "path": "tools/test_production_remote.py",

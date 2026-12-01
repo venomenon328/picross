@@ -167,9 +167,20 @@ class RemoteTests(unittest.TestCase):
             return {'number': 1}
         if path.startswith('git/commits/'):
             commit = path.split('/')[-1]
-            return {'sha': commit, 'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
+            stamp = int(fixtures.git(self.repo, 'show', '-s', '--format=%ct', commit))
+            return {'sha': commit, 'committer': {'date': datetime.fromtimestamp(stamp, timezone.utc).isoformat()},
+                    'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
                     'tree': {'sha': fixtures.git(self.repo, 'rev-parse', commit + '^{tree}')},
                     'message': fixtures.git(self.repo, 'show', '-s', '--format=%B', commit)}
+        if path.startswith('git/trees/'):
+            oid = path.split('/')[-1]
+            rows = subprocess.check_output(['git', '-C', str(self.repo), 'ls-tree', '-z', oid])
+            tree = []
+            for entry in rows.split(b'\0')[:-1]:
+                fields, name = entry.decode().split('\t', 1)
+                mode, kind, child = fields.split()
+                tree.append(dict(path=name, mode=mode, type=kind, sha=child))
+            return dict(sha=oid, truncated=False, tree=tree)
         if path.startswith('pulls?'):
             return [deepcopy(self.pr)] if self.pr else []
         if path == 'pulls' and method == 'POST':
