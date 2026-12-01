@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-angkor-wat","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-angkor-wat","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/943",
+  "package": "PW-RECOVERY-PROMPT-A",
+  "purpose": "Schritt-5-Wiederaufnahme bei Mainfortschritt eindeutig beauftragen; bestehende Befugnisse und Lieferbytes erhalten.",
+  "modules": [],
+  "omitted": "Isolierter Prompttext ohne Logikänderung; tatsächliche JS-Promptprojektion gezielt in 20 synthetischen Fällen geprüft. Tools-/Fach-/Spielmodule nicht erforderlich; regulärer Windows-Spielerbau bleibt Pflicht. Kein Chromium.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
