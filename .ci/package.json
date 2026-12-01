@@ -1,10 +1,10 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/947",
-  "package": "Igel-Rasterrevision-2",
-  "purpose": "Einzelpixel in pz-igel entfernen, drei leere Schlusszeilen abschneiden und die neue Rasterrevision mit geprüftem Proof und Difficulty 0.4 übernehmen.",
+  "issue": "https://github.com/venomenon328/picross/issues/945",
+  "package": "MOTIF-IDEAS-A",
+  "purpose": "Vollständige kategorisierte Motiv-Ideensammlung mit 15 Vorschlägen für Rastergröße, Typ und zusätzliche Motivhinweise anlegen.",
   "modules": [],
-  "omitted": "Reine Bestandsrasterrevision. Offizieller Solver, unabhängiger Verifier, Endmatrixvergleich und aktive Difficulty 0.4 gezielt ausgeführt; keine Änderung an Code, Spielressourcen oder Tests. Kein Player-Build und keine weiteren Module.",
+  "omitted": "Reine Dokumentation ohne Produkt- oder Codeänderung: kein Windows-Playerbau, keine Tools-/Fach-/Spielmodule, kein Chromium. Einmaliger Abgleich der 15 Motive, Kategorien, Größen, Typen, direkt übernehmbaren Motivhinweise und des vollständigen Diffs; keine neuen Dauerregressionen.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
