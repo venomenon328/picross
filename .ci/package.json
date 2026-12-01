@@ -20,6 +20,11 @@
       "reason": "Geschlossene v4-Formen und Roundtrip am leeren Job."
     },
     {
+      "path": "tools/test_production_remote_reader.py",
+      "disposition": "change-scoped",
+      "reason": "Der unabhängige Recoveryreader prüft Herkunft, Tag und numerische Releasegeneration."
+    },
+    {
       "path": "tests/iso_a_probe.py",
       "disposition": "temporary",
       "reason": "Einmaliger Windows-/Zweirepo- und Frozennachweis zu #933. Rückbau bei R01."

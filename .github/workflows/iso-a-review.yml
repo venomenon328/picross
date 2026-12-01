@@ -33,7 +33,7 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP/iso-env/Scripts/python" -u -m tests.iso_a_probe 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T01.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "$env:RUNNER_TEMP/iso-env/Scripts/python" -m unittest -v tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_bound_v4_roundtrip_and_closed_generation tools.test_work_publish.WorkPublicationTests.test_original_cache_separates_equal_numeric_identities tools.test_production_remote.RequestRefTests.test_concurrent_product_create_rejects_both_atomic_ref_changes 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T02.log"
+          & "$env:RUNNER_TEMP/iso-env/Scripts/python" -m unittest -v tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_bound_v4_roundtrip_and_closed_generation tools.test_work_publish.WorkPublicationTests.test_original_cache_separates_equal_numeric_identities tools.test_production_remote_reader.ReaderTests.test_external_recovery_originals_bind_repository_tag_and_release tools.test_production_remote.RequestRefTests.test_concurrent_product_create_rejects_both_atomic_ref_changes 2>&1 | Tee-Object "$env:RUNNER_TEMP/review/T02.log"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           @{head=(git rev-parse HEAD);os=[Environment]::OSVersion.VersionString;transport="T01.log";windows="T02.log";result="passed"} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/review/T01-T02.json"
       - name: Build and read the PW and PE images

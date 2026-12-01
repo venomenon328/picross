@@ -37,9 +37,12 @@ def asset_repository(record, work_repo, originals, tag_row, release, anchor):
         require(EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
         repository, repository_id, trusted_anchor = EXTERNAL_ASSET_ORIGIN
         expected.update(repository=repository, repository_id=repository_id)
-        require(type(binding.get('repository_id')) is int and type(binding.get('id')) is int
-                and anchor == trusted_anchor and originals.get('asset_repository') ==
-                {'full_name': repository, 'id': repository_id}, 'Different asset repository identity')
+        info = originals.get('asset_repository')
+        require(isinstance(info, dict) and type(info.get('id')) is int
+                and type(release['id']) is int and release['id'] > 0
+                and type(binding.get('repository_id')) is int and type(binding.get('id')) is int
+                and anchor == trusted_anchor and info == {'full_name': repository, 'id': repository_id},
+                'Different asset repository identity')
         prefix = 'https://api.github.com/repos/' + repository
         require(tag_row.get('url') == prefix + '/git/refs/tags/work-prod-' + record['puzzle_id']
                 and release.get('url') == prefix + '/releases/' + str(binding['id']),

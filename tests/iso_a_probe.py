@@ -358,6 +358,11 @@ class TwoOrigins(unittest.TestCase):
         f.job['selected']['background'] = 'none'
         for scope in ('background', 'final', 'integration'):
             decide(f.job, scope)
+        legacy = dict(f.job, format=current.findings.LOCAL)
+        del legacy['asset_origin']
+        for decision in f.job['decisions']:
+            scope = decision['scope']
+            self.assertEqual(current.binding(f.job, scope), current.binding(legacy, scope))
         req = dict(c.req('step5', approved, {'background':'none', 'decisions': f.job['decisions']}, issue=None),
                    format='pw-remote-v2')
         req['input']['decisions'] = [d for d in f.job['decisions'] if d['scope'] in ('background','final','integration')]
@@ -405,6 +410,12 @@ class TwoOrigins(unittest.TestCase):
             trace('pair recovery', work=completed, product=product, basis=c.main, origin=after['work_release'])
         local_git(c.repo, 'update-ref', 'refs/heads/main', product, c.main)
         local_git(c.toolbox, 'pull', '--ff-only')
+        with patch.object(pw, 'delete_asset_tag', side_effect=ConnectionError('interrupted retirement')):
+            with self.assertRaisesRegex(ConnectionError, 'interrupted retirement'):
+                pw.finish(c.toolbox, job, completed)
+        self.assertIsNone(self.release)
+        self.assertEqual(local_git(c.repo, 'rev-parse', 'refs/heads/content/pw/' + job), completed)
+        self.assertEqual(local_git(self.repo, 'rev-parse', 'refs/tags/' + self.tag), self.origin.anchor)
         self.assertEqual(pw.finish(c.toolbox, job, completed),'closed')
         self.assertEqual(c.fixture.release, self.game_inventory)
         self.assertEqual(c.fixture.assets, {101: self.foreign})

@@ -129,6 +129,24 @@ def connector_observation():
     return data
 
 class ReaderTests(unittest.TestCase):
+    def test_external_recovery_originals_bind_repository_tag_and_release(self):
+        target = 'synthetic/assets'
+        binding = dict(id=1, anchor=TAG, repository=target, repository_id=1)
+        record = dict(format='picross-authoring-current-v4', puzzle_id=JOB, work_release=binding)
+        info = dict(full_name=target, id=1)
+        base = 'https://api.github.com/repos/' + target
+        tag = dict(url=base + '/git/refs/tags/work-prod-' + JOB)
+        release = dict(id=1, url=base + '/releases/1')
+        with patch.object(reader, 'EXTERNAL_ASSET_ORIGIN', (target, 1, TAG)):
+            def read(repo=info, original=release, ref=tag):
+                return reader.asset_repository(record, REPO, dict(asset_repository=repo), ref, original, TAG)
+            self.assertEqual(read(), target)
+            for args in (dict(repo=dict(info, id=True)), dict(original=dict(release, id=True)),
+                         dict(repo=dict(info, id=2)), dict(original=dict(release, id=2)),
+                         dict(ref=dict(url=tag['url'].replace(target, REPO)))):
+                with self.subTest(args=args), self.assertRaises(ValueError):
+                    read(**args)
+
     def test_repeated_recovery_uses_the_previous_request_and_exact_work_object(self):
         from tools import production_recovery as writer
         data, initial = observation()
