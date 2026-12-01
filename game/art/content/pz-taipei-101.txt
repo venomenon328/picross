@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung im Auftrag
+changes: Keine nachträgliche Änderung der Originalbytes
+source: Native Bildgenerierung in dieser Codex-Sitzung
+usage_basis: Für dieses Rätsel im ausdrücklichen Auftrag erzeugt

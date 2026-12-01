@@ -1,0 +1,4 @@
+author: Codex mit OpenAI Bildbearbeitung
+changes: Flächige Grundfüllungen durch offene Graphitlinien und lockere Schraffur ersetzt
+source: Zeichnerische Überarbeitung des veröffentlichten eigenen Hintergrundoriginals in Codex
+usage_basis: Im ausdrücklichen Auftrag für dieses Rätsel erzeugt
