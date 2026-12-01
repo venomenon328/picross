@@ -73,7 +73,10 @@ class TwoOrigins(unittest.TestCase):
         self.enterContext(patch.object(work_assets, 'get', self.read))
         c.fixture.repository.update(id=reader.REPOSITORIES[pw.REPO])
         self.foreign = b'work-origin-only'
-        self.game_inventory = dict(id=11, tag=self.tag, assets={101: sha256(self.foreign).hexdigest()})
+        c.fixture.release = dict(id=11, tag_name=self.tag, target_commitish=c.main, assets=[
+            dict(id=101, name='original-foreign', state='uploaded', size=len(self.foreign))])
+        c.fixture.assets[101] = self.foreign
+        self.game_inventory = deepcopy(c.fixture.release)
         local_git(c.repo, 'update-ref', 'refs/tags/' + self.tag, c.main)
         trace('initial', game=c.main, asset=self.origin.binding(), foreign=self.game_inventory)
 
@@ -276,6 +279,18 @@ class TwoOrigins(unittest.TestCase):
                        dict(work_tag={**data['work_tag'], 'url':'https://api.github.com/repos/'+pw.REPO+'/git/refs/tags/'+self.tag})):
             with self.assertRaises(ValueError):
                 reader.evaluate_originals({**data,**change},context)
+        completion = data['completion_record']
+        for field in ('decisions', 'budgets'):
+            changed = pw.bound_record(c.read_record(work, job), job)
+            if field == 'decisions':
+                changed[field].pop()
+            else:
+                changed[field]['used']['raster_candidates'] += 1
+            raw = current.encoded(changed)
+            contents = dict(completion, size=len(raw), sha=reader.blob_id(raw),
+                            content=b64encode(raw).decode())
+            with self.assertRaisesRegex(ValueError, 'approved record'):
+                reader.evaluate_originals(dict(data, completion_record=contents), context)
         trace('independent reader', result=result, originals_sha256=reader.digest(data))
 
     def test_transport(self):
@@ -305,6 +320,14 @@ class TwoOrigins(unittest.TestCase):
         ref = record['assets'][0]['file']
         self.assertEqual(work_assets.read(ref, current.LIMIT), self.bytes[101])
         self.assertNotEqual(self.foreign, self.bytes[101])
+        wrong_id = dict(record['work_release'], id=record['work_release']['id'] + 1)
+        with self.assertRaises(ValueError):
+            current.validate(dict(record, work_release=wrong_id))
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', None), self.assertRaises(ValueError):
+            pw.push_job(f.root, job, work)
+        self.assertEqual(local_git(c.repo, 'rev-parse', 'refs/heads/content/pw/' + job), work)
+        trace('first original', work=work, game_id=101, game_sha256=sha256(self.foreign).hexdigest(),
+              asset_id=101, asset_sha256=ref['sha256'])
         self.original_delivery(work)
         area = f.work / 'resume'
         area.mkdir()
@@ -331,7 +354,7 @@ class TwoOrigins(unittest.TestCase):
         f.job['state'] = 'background_review'
         f.publish()
         approved = work
-        trace('generation', empty=first, first=work, approved=approved, refs=local_git(c.repo,'show-ref'))
+        trace('generation', empty=first, approved=approved, refs=local_git(c.repo,'show-ref'))
         f.job['selected']['background'] = 'none'
         for scope in ('background', 'final', 'integration'):
             decide(f.job, scope)
@@ -355,7 +378,9 @@ class TwoOrigins(unittest.TestCase):
         # synthetic Actions readback above is complete. Route subsequent game
         # reads through our strict adapter again.
         self.enterContext(patch.object(pw, 'api', self.work_api))
-        report = c.execute(req)
+        replay_area = f.work / 'pair-readback-worker'
+        replay_area.mkdir()
+        report = c.execute(req, replay_area)
         product, completed = report['head'], report['work']
         trace('step5', work=completed, product=product, invocation=invocation)
         for i in range(2):
@@ -378,7 +403,11 @@ class TwoOrigins(unittest.TestCase):
                 with self.assertRaises(ConnectionError):
                     c.api('pulls', 'POST', report['draft_pr'])
             trace('pair recovery', work=completed, product=product, basis=c.main, origin=after['work_release'])
-        self.assertEqual(pw.finish(c.toolbox, job, completed, confirmed=True),'closed')
+        local_git(c.repo, 'update-ref', 'refs/heads/main', product, c.main)
+        local_git(c.toolbox, 'pull', '--ff-only')
+        self.assertEqual(pw.finish(c.toolbox, job, completed),'closed')
+        self.assertEqual(c.fixture.release, self.game_inventory)
+        self.assertEqual(c.fixture.assets, {101: self.foreign})
         self.assertEqual(local_git(c.repo,'rev-parse','refs/tags/'+self.tag), local_git(c.repo,'rev-parse',first+'^'))
         self.assertFalse(self.bytes)
         trace('retired', work_refs=local_git(c.repo, 'show-ref'), asset_refs=local_git(self.repo, 'show-ref'),

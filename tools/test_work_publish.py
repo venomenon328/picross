@@ -874,6 +874,15 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
+            redirect = work_assets.AssetRedirect(origin)
+            request = work_assets.Request('https://api.github.com/repos/synthetic/assets/releases/assets/101')
+            request.add_unredirected_header('Authorization', 'Bearer synthetic')
+            base = 'https://release-assets.githubusercontent.com/github-production-release-asset/'
+            redirected = redirect.redirect_request(request, None, 302, '', {}, base + '813/test-object')
+            self.assertFalse(redirected.has_header('Authorization'))
+            for foreign in ('814/test-object', '813/../814/test-object', '813/%2e%2e/test-object'):
+                with self.assertRaises(ValueError):
+                    redirect.redirect_request(request, None, 302, '', {}, base + foreign)
             ref['asset']['repository'] = pub.REPO
             with self.assertRaises(ValueError):
                 work_assets.read(ref, 8, releases=cache)

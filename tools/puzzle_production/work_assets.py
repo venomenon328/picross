@@ -1,5 +1,6 @@
 """Read published production originals by an immutable GitHub asset identity."""
 import json
+import re
 import time
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -42,7 +43,8 @@ class AssetRedirect(HTTPRedirectHandler):
         require(url.scheme == 'https' and url.netloc == 'release-assets.githubusercontent.com',
                 'Unexpected asset redirect')
         if self.origin:
-            require(url.path.startswith('/github-production-release-asset/' + str(self.origin.repository_id) + '/'),
+            prefix = '/github-production-release-asset/' + str(self.origin.repository_id) + '/'
+            require(url.path.startswith(prefix) and re.fullmatch(r'[A-Za-z0-9_-]+', url.path[len(prefix):]),
                     'Foreign asset redirect repository')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
