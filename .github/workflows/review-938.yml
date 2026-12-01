@@ -13,7 +13,7 @@ jobs:
       matrix:
         part: [T01, pw, pe]
     env:
-      RECOVERY_COMMIT: ffcb1eeb30ed7afe370f1a25c9fb1918f941bed8
+      RECOVERY_COMMIT: 7b7eacfb9f5e74f7e7aa5b87e238f61a2f416b51
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONUTF8: '1'
     steps:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: product
-          ref: ffcb1eeb30ed7afe370f1a25c9fb1918f941bed8
+          ref: 7b7eacfb9f5e74f7e7aa5b87e238f61a2f416b51
           persist-credentials: false
       - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
         with:
@@ -57,7 +57,7 @@ jobs:
       - name: Deliver selected originals to the independent reviewer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: REC-A-${{ matrix.part }}-ffcb1ee-${{ github.run_attempt }}
+          name: REC-A-${{ matrix.part }}-7b7eacf-${{ github.run_attempt }}
           path: ${{ runner.temp }}/proof/originals-${{ matrix.part }}/
           if-no-files-found: error
           retention-days: 7
