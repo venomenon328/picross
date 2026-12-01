@@ -92,7 +92,7 @@ def envelope(raw, filename, order):
     require(request['format'] == current.REQUEST and request['expected'] == order['source']['record_sha256'],
             'Builderrequest ist nicht an den erwarteten Record gebunden.')
     record = request['record']
-    require(isinstance(record, dict) and record.get('format') == current.findings.LOCAL and
+    require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4) and
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
             record.get('integration') is None and 'qualification' not in record, 'Aktueller v3-Draft ohne fremde Prüfergebnisse erforderlich.')
     current.validate(record)

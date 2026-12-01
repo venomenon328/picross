@@ -73,7 +73,8 @@ class Checkpoint:
         require(ws.git(data, 'rev-parse', 'HEAD') == expected and
                 ws.git(data, 'write-tree') == ws.git(data, 'rev-parse', expected + '^{tree}') and
                 git.remote_head(data, 'refs/heads/content/pw/' + job) == expected and
-                not io.safe(state, pw.CATALOG_OWNER).exists(), 'Unresolved publication requires its private owner')
+                not io.safe(state, pw.CATALOG_OWNER).exists() and
+                not io.safe(state, 'pw-local-asset-' + job + '.json').exists(), 'Unresolved publication requires its private owner')
         raw = io.read(data, current.path(job), current.LIMIT)
         journal = pw.previous_operation(data, job, expected)
         if journal:
@@ -112,7 +113,7 @@ class Checkpoint:
         require((intent['product'] is not None) == (req['operation'] == 'step5'), 'Unbound timeout product')
         if intent['product']:
             product = save_product(data, req, draft, intent['product'], put)
-        meta = {'format': FORMAT, 'context': ctx, 'record': io.checksum(raw), 'product': product,
+        meta = {'format': checkpoint_format(before), 'context': ctx, 'record': io.checksum(raw), 'product': product,
                 'release': release}
         put('binding.json', current.encoded(meta))
         return delivery.artifact_name(ctx)
@@ -137,7 +138,7 @@ class Checkpoint:
             meta = exact_keys(io.json_bytes(get('binding.json', current.LIMIT), current.LIMIT),
                               {'format', 'context', 'record', 'product', 'release'})
             raw = get('record.json', current.LIMIT)
-            require(meta['format'] == FORMAT and meta['context'] == ctx and meta['release'] == release_digest(data, before, job) and
+            require(meta['format'] == checkpoint_format(before) and meta['context'] == ctx and meta['release'] == release_digest(data, before, job) and
                     io.checksum(raw) == meta['record'],
                     'Timeout draft binding differs')
             draft = current.validate(io.json_bytes(raw, current.LIMIT))
@@ -178,12 +179,17 @@ def predecessor(data, req):
     return pw.bound_record(raw, req['job'])
 
 
+def checkpoint_format(record):
+    return 'pw-remote-timeout-v2' if record['format'] == current.findings.PUBLISHED_V4 else FORMAT
+
+
 def release_digest(data, before, job):
     binding = before['work_release']
-    row = pw.owned_release(pw.api('releases/' + str(binding['id'])), job)
+    origin = pw.work_refs.asset_role(binding)
+    row = pw.owned_release(pw.asset_api(origin, 'releases/' + str(binding['id'])), job)
     require(row['id'] == binding['id'] and row['target_commitish'] == binding['anchor'] ==
-            git.remote_head(data, 'refs/tags/work-prod-' + job), 'Different timeout release generation')
-    return digest(pw.release_signature(row))
+            pw.asset_head(data, 'refs/tags/work-prod-' + job, origin), 'Different timeout release generation')
+    return digest(pw.release_signature(row, origin))
 
 
 def changed_originals(job, before, draft):

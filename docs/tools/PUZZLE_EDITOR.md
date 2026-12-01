@@ -15,6 +15,7 @@ Save-Neustart sowie die feste Windows-Produktbindung.
 | Hintergrundprofile und Geometrie | [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile) |
 | Gestalterische Bildanforderungen | [Bildnormen](../production/images/README.md) |
 | Gemeinsames App-Updateprotokoll | [Updatevertrag](PRODUCTION_UPDATES.md); PE-spezifische Werte in §14–15 |
+| Freigegebene Zielarchitektur der Distribution | [PW-ISOLATION](PRODUCTION_ISOLATION.md); noch nicht implementiert, §14–15 beschreiben weiterhin den gelieferten PE-Weg |
 | Bedienung und Bau | [Werkzeuganleitung](../../tools/puzzle_editor/README.md) |
 
 Der aktuelle Editor verwendet den gezielten PE-EDIT2-Weg und die aktuellen

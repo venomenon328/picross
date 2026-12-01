@@ -10,6 +10,7 @@ In der Auswahl zeigt der Assistent die gebundenen Angebote. Bei Hintergrundangeb
 - Für den schreibenden Akteur richtet [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) die gemeinsame Gitbasis ein. Der [Remote-Einstieg](PW_REMOTE.md) orchestriert denselben Fachkern für den schreibenden Akteur. Die App verwendet ihren eigenen lesenden Cache.
 - **Aktuelle Ansicht und Lieferung:** [PRODUCTION_CURRENT_VIEW](PRODUCTION_CURRENT_VIEW.md).
 - **Installer und Updatekanal:** [PRODUCTION_UPDATES](PRODUCTION_UPDATES.md); tatsächlicher Betriebsstatus im zuständigen Issue/Release.
+- **Freigegebene Entkopplung:** [PW-ISOLATION](PRODUCTION_ISOLATION.md) beschreibt den A-Transport für zwei Rollen sowie die späteren Betriebsziele für Schreibbereiche und Appverteilung; der aktuelle Betriebsweg bleibt bis zum jeweiligen Paketabschluss maßgeblich.
 - **Bildgestaltung und Profile:** [Bildnormen](../production/images/README.md) beziehungsweise [Hintergrundtechnik](../production/PUZZLE_BACKGROUNDS.md).
 
 Unter „Einstellungen für Google Drive“ speichert der Benutzer Stammordner-ID und

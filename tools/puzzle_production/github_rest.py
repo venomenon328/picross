@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from tools import work_refs
 from tools.work_refs import REPOSITORY
 API = 'https://api.github.com/repos/' + REPOSITORY
 TOKEN_NAMES = ('GH_TOKEN', 'GITHUB_TOKEN')
@@ -140,17 +141,20 @@ def transport_errors(*, api=False, authenticated=False):
 
 @contextmanager
 def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
-             method='GET', data=None, upload=False, redirect=None):
+             method='GET', data=None, upload=False, redirect=None, origin=None):
     parsed = urlsplit(url)
-    repo_path = '/repos/' + REPOSITORY
+    if origin is not None and origin != work_refs.external_assets():
+        raise ValueError('Unbound GitHub asset role')
+    repo_path = '/repos/' + (origin.repository if origin else REPOSITORY)
     host = 'uploads.github.com' if upload else 'api.github.com'
     if upload and (method != 'POST' or not re.fullmatch(repo_path + r'/releases/[1-9][0-9]*/assets', parsed.path)):
         raise ValueError('Unexpected GitHub upload URL')
     if (parsed.scheme != 'https' or parsed.netloc != host or parsed.fragment or
+            any(part in ('.', '..') for part in parsed.path.split('/')) or '%' in parsed.path and origin is not None or
             (parsed.path != repo_path and not parsed.path.startswith(repo_path + '/')) or
             re.search(r'[\s\x00-\x1f\x7f\\]', url)):
         raise ValueError('Unexpected GitHub API URL')
-    if token is None and use_workspace_token:
+    if origin is None and token is None and use_workspace_token:
         token = publisher_token() or _workspace_token
     request = Request(url, headers=headers, method=method, data=data)
     if token:

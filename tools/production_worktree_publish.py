@@ -50,7 +50,7 @@ def recover(root, job, expected, main, check_refs):
             with publisher.catalog_writer(root, main, owner=owner):
                 check_refs()
                 operation.verify()
-                publisher.finish_pushed_request(root, job, prior, main, target, remote_request=False)
+                publisher.finish_pushed_request(operation, main, remote_request=False)
         check_refs()
         return operation.finish(target)
 

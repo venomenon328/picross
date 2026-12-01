@@ -26,6 +26,34 @@ def require(ok, message):
         raise ValueError(message)
 
 
+# Independent offline reader pin. A real external role is provisioned in B.
+EXTERNAL_ASSET_ORIGIN = None
+
+
+def asset_repository(record, work_repo, originals, tag_row, release, anchor):
+    binding = record['work_release']
+    expected = {'id': release['id'], 'anchor': anchor}
+    if record.get('format') == 'picross-authoring-current-v4':
+        require(EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
+        repository, repository_id, trusted_anchor = EXTERNAL_ASSET_ORIGIN
+        expected.update(repository=repository, repository_id=repository_id)
+        info = originals.get('asset_repository')
+        require(isinstance(info, dict) and type(info.get('id')) is int
+                and type(release['id']) is int and release['id'] > 0
+                and type(binding.get('repository_id')) is int and type(binding.get('id')) is int
+                and anchor == trusted_anchor and info == {'full_name': repository, 'id': repository_id},
+                'Different asset repository identity')
+        prefix = 'https://api.github.com/repos/' + repository
+        require(tag_row.get('url') == prefix + '/git/refs/tags/work-prod-' + record['puzzle_id']
+                and release.get('url') == prefix + '/releases/' + str(binding['id']),
+                'Different asset original source')
+    else:
+        require('asset_repository' not in originals, 'Unexpected external asset original')
+        repository = work_repo
+    require(binding == expected, 'Different work release generation')
+    return repository
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
 
@@ -355,8 +383,8 @@ def binding(data):
     release = data['release']
     tag = 'work-prod-' + job
     anchor = ref(data['work_tag'], 'tags/' + tag)
-    require(record['work_release'] == {'id': release['id'], 'anchor': anchor}
-            and release['target_commitish'] == anchor and release['tag_name'] == tag
+    asset_repo = asset_repository(record, repository, data, data['work_tag'], release, anchor)
+    require(release['target_commitish'] == anchor and release['tag_name'] == tag
             and release['body'] == 'Picross production job ' + job
             and release['prerelease'] is True and release['draft'] is False and release['immutable'] is False,
             'Different work release generation')
@@ -368,7 +396,7 @@ def binding(data):
         elif isinstance(value, dict):
             if {'asset', 'file', 'bytes', 'sha256'} == value.keys() and isinstance(value['asset'], dict):
                 asset = value['asset']
-                require(asset['repository'] == repository and asset['job'] == job
+                require(asset['repository'] == asset_repo and asset['job'] == job
                         and asset['release_id'] == release['id'], 'Foreign original asset')
                 expected = ('original-' + value['sha256'], value['bytes'])
                 require(assets.setdefault(asset['asset_id'], expected) == expected, 'Conflicting original asset ID')
@@ -606,6 +634,8 @@ PAIR_FORMAT = 'pw-remote-continuation-v3'
 
 
 def continuation_format(data):
+    if 'asset_repository' in data:
+        return 'pw-remote-continuation-v4'
     if 'recovery_pair' in data or 'pair' in data.get('recovery_predecessor', {}):
         return PAIR_FORMAT
     return RECOVERED_FORMAT if 'recovery_predecessor' in data else FORMAT
@@ -680,7 +710,7 @@ def delivery_metadata(context, artifact, collection, now):
 
 
 def evaluate_originals(data, context):
-    optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair'} & data.keys()
+    optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair', 'asset_repository'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
     closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'},
@@ -731,6 +761,8 @@ def fresh_values(data, result):
              'assets': ','.join(sorted(assets)) or 'empty',
              'workflow-file': data['workflow_file']['sha'],
              'slot': 'empty' if pr is None else str(pr['number'])}
+    if 'asset_repository' in data:
+        state['asset-repository'] = canonical(data['asset_repository'])
     if pr:
         state['pr'] = ':'.join(atom(x) for x in (pr['number'], pr['state'], atom(pr['draft']),
             atom(pr['mergeable']), pr.get('mergeable_state'), pr.get('merge_commit_sha'),
@@ -750,7 +782,7 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
     context = manifest['context']
     closed(context, {'repository_id', 'tools', 'job', 'request_sha', 'kind', 'run', 'attempt'},
            'Unexpected continuation context')
-    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT) and manifest['purpose'] == PURPOSE
+    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT, 'pw-remote-continuation-v4') and manifest['purpose'] == PURPOSE
             and context['tools'] == tools and SHA.fullmatch(tools)
             and SHA.fullmatch(context['request_sha']) and JOB.fullmatch(context['job'])
             and context['kind'] in ('publication', 'ci')

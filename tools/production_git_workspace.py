@@ -103,13 +103,20 @@ def qualification(root, job, *, verify_parent=False):
                 record = current.validate(io.json_bytes(raw, current.LIMIT))
                 if record.get('qualification') or verify_parent:
                     require(record['format'] in current.PUBLISHED_FORMATS, 'Expected published PW parent')
+                    origin = current.work_assets.work_refs.asset_role(record['work_release'])
                     require(transport.remote_head(root, 'refs/heads/content/pw/' + job) == head and
-                            transport.remote_head(root, 'refs/tags/work-prod-' + job) == record['work_release']['anchor'],
+                            transport.remote_head(root, 'refs/tags/work-prod-' + job, **({'asset_origin': origin} if origin else {})) == record['work_release']['anchor'],
                             'Published qualification source changed')
                     require(record['puzzle_id'] == job, 'Different qualification subject')
+                    if origin:
+                        info = io.json_bytes(current.work_assets.get('', current.LIMIT, origin=origin), current.LIMIT)
+                        require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id,
+                                'Different qualification repository identity')
                     refs = [ref for ref in current.references(record) if 'asset' in ref]
-                    release = io.json_bytes(current.work_assets.get('/releases/tags/work-prod-' + job, 4*current.LIMIT), 4*current.LIMIT)
+                    release = io.json_bytes(current.work_assets.get('/releases/tags/work-prod-' + job, 4*current.LIMIT,
+                                                **({'origin': origin} if origin else {})), 4*current.LIMIT)
                     require(release['id'] == record['work_release']['id'] and release['tag_name'] == 'work-prod-' + job
+                            and (not origin or release['target_commitish'] == origin.anchor)
                             and release['prerelease'] and not release['draft'], 'Different qualification release')
                     assets = {asset['id']: asset for asset in release['assets']}
                     for ref in refs:

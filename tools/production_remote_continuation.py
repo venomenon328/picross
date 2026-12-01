@@ -232,17 +232,22 @@ def collect(api, repository, main, job, run_id, attempt, *, source=None, control
         require(reader.sha256(raw).hexdigest() == control['record_sha256'], 'Continuation record bytes changed')
     release_id = record['work_release']['id']
     tag = 'work-prod-' + job
-    release = api(f'releases/{release_id}')
-    asset_pages = paged(api, f'releases/{release_id}/assets')
+    origin = publisher.work_refs.asset_role(record['work_release'])
+    read_assets = (lambda path: publisher.asset_api(origin, path)) if origin else api
+    release = read_assets(f'releases/{release_id}')
+    asset_pages = paged(read_assets, f'releases/{release_id}/assets')
     pulls = api(reader.pr_query(repository, job))
     active = api('actions/workflows/' + reader.WORKFLOW)
     data = dict(repository=repo, main_ref=main_ref, main_commit=api('git/commits/' + main),
                 request_sha=request_sha, request_commit=request_commit, work_ref=work_ref, work_commit=work_commit,
                 input_record=original, completion_record=completion, step5_worker=evidence, product_ref=product_ref,
                 product_commit=product_commit, product_diff=api(f'compare/{main}...{product}?per_page=100&page=1'),
-                work_tag=api('git/ref/tags/' + tag), release=release, release_asset_pages=asset_pages,
+                work_tag=read_assets('git/ref/tags/' + tag), release=release, release_asset_pages=asset_pages,
                 pulls=pulls, active_workflow=active,
                 workflow_file=api('contents/' + reader.WORKFLOW_PATH + '?ref=' + main))
+    if origin:
+        info = read_assets('')
+        data['asset_repository'] = {k: info[k] for k in ('full_name', 'id')}
     pr = reader.pr_slot(pulls)
     if req['format'] == reader.RECOVERY:
         from .production_recovery import predecessor_originals, pair_originals

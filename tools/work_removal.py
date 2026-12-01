@@ -53,7 +53,13 @@ def service(root, event, api):
     try:
         check_live()
         with app_catalog_writer(api, main), github_rest.use_publisher_token(api.token):
-            work_publish.remove_bound_release(root, job, expected, main, confirmed=True, before_delete=check_live)
+            targets = work_publish.remove_bound_release(root, job, expected, main, confirmed=True, before_delete=check_live)
+            if targets:
+                record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
+                origin = work_publish.work_refs.asset_role(record['work_release'])
+                if origin and targets[3]:
+                    check_live()
+                    work_publish.delete_asset_tag(root, targets[2], targets[3], origin)
             check_live()
             # Only acknowledge. The installed client owns work/tag ref removal.
             update_request(receipt)

@@ -27,11 +27,13 @@ def bound(root, req, *, publication=None):
             'Wrong production/test boundary')
     tag = 'work-prod-' + job
     binding = record['work_release']
-    release = pw.api('releases/' + str(binding['id']))
+    origin = work_refs.asset_role(binding)
+    pw.check_asset_access(root, origin)
+    release = pw.asset_api(origin, 'releases/' + str(binding['id']))
     require(release['id'] == binding['id'] and release['tag_name'] == tag and release['prerelease']
             and not release['draft'] and release['body'] == 'Picross production job ' + job
             and release['target_commitish'] == binding['anchor']
-            and publish_git.remote_head(root, 'refs/tags/' + tag) == binding['anchor'], 'Different release generation')
+            and pw.asset_head(root, 'refs/tags/' + tag, origin) == binding['anchor'], 'Different release generation')
     if req['operation'] == 'inspect-product':
         from .production_remote import owner
         product = req['product']
@@ -101,8 +103,12 @@ def collect(req, ctx, record, release, result):
                 input_record=contents(req['expected']), trigger=run(f'actions/runs/{ctx["trigger"]}'),
                 run=run(endpoint, worker=True), attempt=run(endpoint + f'/attempts/{ctx["attempt"]}', worker=True),
                 release=fields(release, 'id target_commitish tag_name body draft prerelease immutable'),
-                tag=pw.api('git/ref/tags/' + release['tag_name']),
+                tag=pw.asset_api(work_refs.asset_role(record['work_release']), 'git/ref/tags/' + release['tag_name']),
                 assets=[fields(a, 'id name size digest label state') for a in release['assets'] if a['id'] in selected])
+    origin = work_refs.asset_role(record['work_release'])
+    if origin:
+        data['release']['url'] = release['url']
+        data['asset_repository'] = fields(pw.asset_api(origin, ''), 'id full_name')
     if result:
         data.update(result_commit=result['commit'], result_record=contents(result['commit']['sha']))
     if req['operation'] == 'inspect-product':
@@ -124,7 +130,7 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
     """Only selected references are materialized. Never infer a visual decision."""
     specs, missing = delivery.resolve_sources(req, record)
     v2 = req.get('format') == delivery.WIRE_V2
-    manifest = {'format': delivery.FORMAT_V2 if v2 else delivery.FORMAT, 'context': ctx, 'release': record['work_release'],
+    manifest = {'format': delivery.manifest_format(req, record), 'context': ctx, 'release': record['work_release'],
                 'purpose': 'authoring-review', 'expires': (datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=23, minutes=59)).isoformat(),
                 'files': []}
     if v2:
@@ -144,7 +150,7 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
                 (files / name).write_bytes(data)
         for spec in specs:
             ref = spec['source']
-            key = ((ref['asset']['release_id'], ref['asset']['asset_id']) if 'asset' in ref else ref['file'],
+            key = ((ref['asset']['repository'], ref['asset']['release_id'], ref['asset']['asset_id']) if 'asset' in ref else ref['file'],
                    ref['bytes'], ref['sha256'])
             if key not in cache:
                 start = monotonic()
@@ -252,7 +258,8 @@ def process(action, root, req, mode, ref, source, check):
         bound(root, req, publication=result)
     if action == 'inspect-stage':
         require(mode == 'execute', 'Expected an executable delivery')
-        cache = {release['tag_name']: release}
+        origin = work_refs.asset_role(record['work_release'])
+        cache = {work_assets.cache_key(release['tag_name'], release['id'], origin): release}
         def read(ref):
             if 'asset' in ref:
                 return work_assets.read(ref, 64 * current.LIMIT, releases=cache)

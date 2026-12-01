@@ -49,7 +49,7 @@ def use_remote_token(token):
         _remote_token.reset(scope)
 
 
-def check_push_url(command, env):
+def check_push_url(command, env, destination=None):
     try:
         values = subprocess.run([*command, 'config', '-z', '--get-regexp', r'^url\..*\.pushinsteadof$'],
                                 env=env, capture_output=True, timeout=writer_wait.io_timeout(15))
@@ -60,13 +60,20 @@ def check_push_url(command, env):
         raise ValueError('Git push destination could not be verified; inspect the Git configuration')
     for entry in values.stdout.split(b'\0'):
         _, separator, prefix = entry.partition(b'\n')
-        if separator and GITHUB_REMOTE.encode().startswith(prefix):
+        if separator and (destination or GITHUB_REMOTE).encode().startswith(prefix):
             raise ValueError('Git push destination may be rewritten; inspect matching pushInsteadOf configuration')
 
-def git(root, *args, data=None):
+def git(root, *args, data=None, asset_origin=None):
     command = ['git', '--no-replace-objects', '--no-lazy-fetch', '-C', str(root)]
     token = _remote_token.get()
-    if not token or REMOTE not in args:
+    remote, https_url = REMOTE, GITHUB_REMOTE
+    if asset_origin is not None:
+        from . import work_refs
+        if asset_origin != work_refs.external_assets():
+            raise ValueError('Unbound asset Git origin')
+        remote = https_url = 'https://github.com/' + asset_origin.repository + '.git'
+        token = work_refs.asset_credential(asset_origin)
+    if (asset_origin is None and not token) or remote not in args:
         try:
             return subprocess.check_output([*command, *args], input=data, timeout=writer_wait.io_timeout(),
                                            stderr=subprocess.PIPE if 'push' in args else None)
@@ -81,22 +88,23 @@ def git(root, *args, data=None):
     # URL is the only destination allowed to receive it.
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(('GIT_', 'GH_', 'GITHUB_TOKEN'))}
-    if REMOTE == GITHUB_REMOTE and ('push' in args or args[-1] == 'refs/heads/main'):
-        check_push_url(command, env)
+    if remote == https_url and ('push' in args or args[-1] == 'refs/heads/main'):
+        check_push_url(command, env, https_url)
     try:
-        target = subprocess.check_output([*command, 'ls-remote', '--get-url', REMOTE],
+        target = subprocess.check_output([*command, 'ls-remote', '--get-url', remote],
                                          env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(15)).decode().strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
         writer_wait.io_timeout()
         raise ValueError('Git destination could not be verified; inspect the Git configuration') from None
-    if target != REMOTE:
+    if target != remote:
         raise ValueError('Git destination differs from the configured publisher repository; inspect URL rewrites')
     config = [('core.hooksPath', os.devnull), ('credential.helper', ''), ('core.askPass', ''),
               ('http.followRedirects', 'false'), ('http.sslVerify', 'true'), ('http.extraHeader', '')]
-    if REMOTE == GITHUB_REMOTE:
+    if remote == https_url:
         env['GIT_ALLOW_PROTOCOL'] = 'https'
+    if remote == https_url and token:
         header = base64.b64encode(('x-access-token:' + token).encode('ascii')).decode('ascii')
-        key = 'http.' + GITHUB_REMOTE + '.extraHeader'
+        key = 'http.' + https_url + '.extraHeader'
         config.extend([(key, ''), (key, 'Authorization: Basic ' + header)])
     env.update(GIT_CONFIG_COUNT=str(len(config)), GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
     for idx, (key, value) in enumerate(config):
@@ -174,13 +182,25 @@ def check_range(root, head, bases, *, anchor=None):
                 if mode != '100644' or sizes[oid] > (8 if path.endswith('/index.json') else 1) * 1024**2:
                     raise ValueError('Invalid production metadata ' + path)
                 value = json.loads(git(root, 'cat-file', 'blob', oid))
-                if path.endswith('/current/record.json') and value.get('format') not in ('picross-authoring-current-v2', 'picross-authoring-current-v3'):
-                    raise ValueError('Only externally bound current records can be published')
+                if path.endswith('/current/record.json'):
+                    if value.get('format') == 'picross-authoring-current-v4':
+                        if __package__:
+                            from .puzzle_production import current_authoring
+                        else:
+                            from tools.puzzle_production import current_authoring
+                        current_authoring.validate(value)
+                    elif value.get('format') not in ('picross-authoring-current-v2', 'picross-authoring-current-v3'):
+                        raise ValueError('Only externally bound current records can be published')
     return {'commits': len(commits), 'changed_paths': len(paths), 'blobs': len(sizes), 'bytes': sum(sizes.values())}
 
 
-def remote_head(root, ref):
-    raw = git(root, 'ls-remote', '--refs', '--', REMOTE, ref).decode().splitlines()
+def remote_head(root, ref, *, asset_origin=None):
+    if asset_origin is None:
+        raw = git(root, 'ls-remote', '--refs', '--', REMOTE, ref)
+    else:
+        raw = git(root, 'ls-remote', '--refs', '--', 'https://github.com/' + asset_origin.repository + '.git',
+                  ref, asset_origin=asset_origin)
+    raw = raw.decode().splitlines()
     if not raw:
         return None
     oid, actual = raw[0].split('\t')

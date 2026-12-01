@@ -8,6 +8,9 @@ Aufruf. Das Ergebnis nennt den gesicherten Arbeitsstand und den nächsten Schrit
 
 Der Worker hält den qualifizierten Eingang und die Katalogprofile für Plan und Registrierung in einem Aufruf. Bei getrennter lokaler Ausführung bindet der Adapter dieselbe Auswahl über den [Jobworktree](PRODUCTION_GIT_WORKSPACE.md#einstieg-und-wiederaufnahme).
 
+Das freigegebene Ziel der Asset-/Schreibbereichstrennung steht in
+[PW-ISOLATION](PRODUCTION_ISOLATION.md). Die v4-Assetrolle gilt für Release, Tag und Originalbytes. Arbeitsref, Produktref, PR und CI sind an das Spielrepository gebunden. Die erweiterte Zustellung verwendet pw-remote-delivery-v3, die Continuation pw-remote-continuation-v4 und der Timeoutcheckpoint pw-remote-timeout-v2. Die bestehende Requestbindung umfasst den vollständigen Recordhash.
+
 [PW-IMPORT](PW_IMPORT.md) beschreibt den gebundenen
 Weg für neue native Originale im automatisch gebundenen Rätselordner. Nach einem
 Hintergrundimport verwendet die Wiederaufnahme den veröffentlichten Record für
