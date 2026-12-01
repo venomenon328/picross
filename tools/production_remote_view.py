@@ -20,6 +20,8 @@ from .puzzle_production.authoring_package import require
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCES = ('ui/scribble.gd', 'ui/clue_typography.gd', 'ui/clue_font.tres', 'ui/cell_atlas.gd',
              'ui/atlas_mask.gdshader', 'art/book/PlexSans.ttf', 'art/drawing/DelightCoffee-Regular.ttf',
+             'art/drawing/balsamiq-sans/BalsamiqSans-Regular.ttf',
+             'art/drawing/patrick-hand/PatrickHand-Regular.ttf',
              'book/paper.png', 'book/paper.png.import', 'art/cells/fill-small.png', 'art/cells/fill-small.png.import',
              'art/cells/fill-medium.png', 'art/cells/fill-medium.png.import')
 
