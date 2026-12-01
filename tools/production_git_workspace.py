@@ -108,6 +108,10 @@ def qualification(root, job, *, verify_parent=False):
                             transport.remote_head(root, 'refs/tags/work-prod-' + job, **({'asset_origin': origin} if origin else {})) == record['work_release']['anchor'],
                             'Published qualification source changed')
                     require(record['puzzle_id'] == job, 'Different qualification subject')
+                    if origin:
+                        info = io.json_bytes(current.work_assets.get('', current.LIMIT, origin=origin), current.LIMIT)
+                        require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id,
+                                'Different qualification repository identity')
                     refs = [ref for ref in current.references(record) if 'asset' in ref]
                     release = io.json_bytes(current.work_assets.get('/releases/tags/work-prod-' + job, 4*current.LIMIT,
                                                 **({'origin': origin} if origin else {})), 4*current.LIMIT)

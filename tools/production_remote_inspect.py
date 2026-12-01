@@ -28,6 +28,7 @@ def bound(root, req, *, publication=None):
     tag = 'work-prod-' + job
     binding = record['work_release']
     origin = work_refs.asset_role(binding)
+    pw.check_asset_access(root, origin)
     release = pw.asset_api(origin, 'releases/' + str(binding['id']))
     require(release['id'] == binding['id'] and release['tag_name'] == tag and release['prerelease']
             and not release['draft'] and release['body'] == 'Picross production job ' + job
@@ -257,7 +258,8 @@ def process(action, root, req, mode, ref, source, check):
         bound(root, req, publication=result)
     if action == 'inspect-stage':
         require(mode == 'execute', 'Expected an executable delivery')
-        cache = {release['tag_name']: release}
+        origin = work_refs.asset_role(record['work_release'])
+        cache = {work_assets.cache_key(release['tag_name'], release['id'], origin): release}
         def read(ref):
             if 'asset' in ref:
                 return work_assets.read(ref, 64 * current.LIMIT, releases=cache)

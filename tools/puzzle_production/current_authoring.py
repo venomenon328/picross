@@ -788,6 +788,10 @@ def upgrade(job, *, observations=(), backgrounds=None, job_blockers=None):
     return validate(result)
 
 
+def operation_format(job):
+    return 'picross-current-authoring-operation-v2' if job['format'] in findings.V4 else 'picross-current-authoring-operation-v1'
+
+
 def checkpoint(name):
     io.tick()
 
@@ -878,7 +882,7 @@ def _build_locked(request, source_root, root):
         index_after=encoded(next_index)
         if pending_raw is not None:
             exact_keys(journal, {'format','request_sha256','before','after','index_before','index_after','remove','writes'})
-            ap.require(journal['format']=='picross-current-authoring-operation-v1' and journal['request_sha256']==digest(request) and journal['after']==job,
+            ap.require(journal['format']==operation_format(job) and journal['request_sha256']==digest(request) and journal['after']==job,
                        'Another current operation requires its identical request')
             old=journal['before']; prior=encoded(old) if old is not None else None
             ap.require(io.checksum(prior)==request['expected'], 'Journal predecessor does not match request')
@@ -908,7 +912,7 @@ def _build_locked(request, source_root, root):
                 other_value=io.json_bytes(other_raw,LIMIT)
                 if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4):
                     for ref in references(validate(other_value)): remove.pop(ref['file'],None)
-            journal={'format':'picross-current-authoring-operation-v1','request_sha256':digest(request),'before':old,'after':job,
+            journal={'format':operation_format(job),'request_sha256':digest(request),'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a

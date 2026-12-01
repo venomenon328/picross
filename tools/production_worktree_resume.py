@@ -134,6 +134,10 @@ def release_snapshot(root, job, record):
     tag = 'work-prod-' + job
     binding = record['work_release']
     origin = work_assets.work_refs.asset_role(binding)
+    if origin:
+        info = io.json_bytes(work_assets.get('', current.LIMIT, origin=origin), current.LIMIT)
+        require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id,
+                'Different resume repository identity')
     release = publisher.owned_release(io.json_bytes(work_assets.get('/releases/tags/' + tag, 4 * current.LIMIT,
                                                     **({'origin': origin} if origin else {})),
                                                     4 * current.LIMIT), job)

@@ -314,7 +314,15 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
 def preflight(root, operation, job, expected, *, repository=REPO, auth='env', token=None):
     """Read-only transport and generation diagnosis, independent of a local checkout."""
     with publisher_auth(auth, token):
-        return observe(root, operation, job, expected, repository, auth)
+        origin = None
+        if operation == 'publish' and expected is None:
+            raw = io.read(root, current.path(job), MIB, missing=True)
+            if raw:
+                draft = io.json_bytes(raw, MIB)
+                if draft.get('format') in current.findings.V4:
+                    current.validate(draft)
+                    origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
+        return observe(root, operation, job, expected, repository, auth, draft_origin=origin)
 
 
 def catalog():
@@ -529,6 +537,13 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     if draft.get('format') in current.findings.V4:
         current.validate(draft)
         origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
+    state = workspace.gitdir(root)
+    saved = io.read(state, 'pw-local-asset-' + job + '.json', 8192, missing=True)
+    if saved:
+        generation = io.json_bytes(saved, 8192)
+        require(origin and generation.get('asset_origin') == origin.binding() and generation.get('job') == job
+                and generation.get('work_repository') == REPO and generation.get('expected') == expected,
+                'Resume the original asset publication before changing generations')
     snapshot = {}
     report = observe(root, 'publish', job, expected, repository, auth, publication_snapshot=snapshot,
                      recovery_parent=prior['parent'] if prior else None, draft_origin=origin)

@@ -62,6 +62,7 @@ class TwoOrigins(unittest.TestCase):
         self.tag = 'work-prod-' + self.job
         self.lost_upload = False
         self.lost_cleanup = False
+        self.publish_pair = git.publish_completion
         self.original_git = git.git
         self.enterContext(patch.object(git, 'git', self.git))
         self.enterContext(patch.object(pw, 'api', self.work_api))
@@ -170,6 +171,38 @@ class TwoOrigins(unittest.TestCase):
         self.assertEqual(path.split('?')[0], '/releases/tags/' + self.tag)
         return current.encoded(self.release)
 
+    def lost_pair(self,*args,**kwargs):
+        self.publish_pair(*args,**kwargs)
+        raise ConnectionError('Lost atomic pair response')
+
+    def original_delivery(self, work):
+        from datetime import datetime, timedelta, timezone
+        from zipfile import ZipFile
+        from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
+        c = self.case
+        req = dict(c.req('inspect', work, {'items':[dict(role='reveal', candidate='offer')]}),format='pw-remote-v2')
+        with pw.publisher_auth('env'):
+            raw, record, release = inspect.bound(c.toolbox, req)
+            ctx = delivery.context(req, c.main, 21, 1, 20, 1)
+            staged = c.f.work / 'delivered'
+            result = inspect.stage(req, record, ctx, staged, lambda ref: work_assets.read(ref,current.LIMIT),
+                                   lambda: inspect.bound(c.toolbox,req))
+        archive = c.f.work / 'delivered.zip'
+        with ZipFile(archive,'w') as bundle:
+            for path in staged.iterdir():
+                bundle.write(path,path.name)
+        now = datetime.now(timezone.utc)
+        row = dict(id=29, name=result['artifact'], expired=False, created_at=now.isoformat(),
+                   expires_at=(now+timedelta(days=1)).isoformat(), size_in_bytes=archive.stat().st_size,
+                   digest='sha256:'+sha256(archive.read_bytes()).hexdigest(),
+                   workflow_run=dict(id=21, head_sha=c.main, head_branch='main', repository_id=ctx['repository_id'],
+                                     head_repository_id=ctx['repository_id']))
+        manifest = delivery.verify_archive(archive,row,ctx,req,raw,artifact_id=29,now=now)
+        self.assertEqual(manifest['format'],'pw-remote-delivery-v3')
+        self.assertEqual(manifest['release'],record['work_release'])
+        self.assertEqual((staged/'offer--reveal.png').read_bytes(), self.bytes[101])
+        trace('original delivery', sha256=row['digest'], files=manifest['files'], release=manifest['release'])
+
     def continuation(self, request, report, invocation):
         from tools import production_remote_continuation as collector
         from tools.test_production_remote_reader import connector_observation, MAIN, HEAD, JOB, MERGE, INPUT, REQUEST, WORK
@@ -272,6 +305,7 @@ class TwoOrigins(unittest.TestCase):
         ref = record['assets'][0]['file']
         self.assertEqual(work_assets.read(ref, current.LIMIT), self.bytes[101])
         self.assertNotEqual(self.foreign, self.bytes[101])
+        self.original_delivery(work)
         area = f.work / 'resume'
         area.mkdir()
         locations = remote.ws.prepare(area, job, c.main, c.main, work, originals=True)
@@ -305,6 +339,22 @@ class TwoOrigins(unittest.TestCase):
                    format='pw-remote-v2')
         req['input']['decisions'] = [d for d in f.job['decisions'] if d['scope'] in ('background','final','integration')]
         invocation = remote.submit(c.toolbox, req, 'execute')['commit']
+        # Resume the validated timeout checkpoint on a new worker. The
+        # fixture intercepts only its two Actions endpoints and exact ZIP.
+        game_api = c.api
+        def game_read(path, *args):
+            if path.startswith(('releases','git/ref/tags/')):
+                raise AssertionError('Asset request reached checkpoint game adapter')
+            return game_api(path,*args)
+        with patch.object(c, 'api', side_effect=game_read):
+            fresh, checkpoint, transferred = c.timeout_attempts(req)
+            self.assertEqual(transferred['asset_origin'],self.origin.binding())
+            with patch.object(git, 'publish_completion', side_effect=self.lost_pair), self.assertRaises(ConnectionError):
+                c.execute(req,fresh,checkpoint=checkpoint)
+        # The legacy helper installs two test patches on the case stack. The
+        # synthetic Actions readback above is complete. Route subsequent game
+        # reads through our strict adapter again.
+        self.enterContext(patch.object(pw, 'api', self.work_api))
         report = c.execute(req)
         product, completed = report['head'], report['work']
         trace('step5', work=completed, product=product, invocation=invocation)
