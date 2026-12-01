@@ -55,7 +55,12 @@ class Final:
                 require(github_identity(self.service.repository.remote) and status.get('remote_confirmed') and
                         row['source'] == 'remote' and row['ref'] == 'content/pw/' + job and row.get('current_view'),
                         'Aktuellen veröffentlichten Produktionsauftrag laden.')
-                require(job not in self.orders, 'Der Schlussauftrag besteht bereits. Fortsetzen wählen.')
+                existing = self.orders.get(job)
+                if existing:
+                    require(job not in self.running and existing['step'] == 'publish' and existing['origin'] is None
+                            and (existing['request']['main'], existing['request']['expected']) !=
+                                (status['completion']['main_commit'], row['commit']),
+                            'Der Schlussauftrag besteht bereits. Fortsetzen wählen.')
                 facts = self.service.detail(body['jid'])['facts']
                 edits = io.json_bytes(body['findings'].encode(), 16384)
                 require(isinstance(edits, dict), 'Ungültige Befunderklärungen.')

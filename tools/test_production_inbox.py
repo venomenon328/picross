@@ -163,6 +163,7 @@ class InboxTests(unittest.TestCase):
     def loopback_probe(self, mode, *args):
         from tools.production_workspace.server import Server
         self.service.stopping = False
+        self.service.final = None
         self.service.secret = 'test-session'
         self.service.workers = threading.BoundedSemaphore(4)
         self.service.image_workers = threading.BoundedSemaphore(2)

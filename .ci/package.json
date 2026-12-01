@@ -14,6 +14,11 @@
       "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
       "reason": "Gebundene Ausführungsumfänge, Lieferprüfung und lokale Zustandsübergänge."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Der isolierte Inbox-Testdienst bildet die optionale Schlussverwaltung der echten HTTP-Schicht ab."
     }
   ],
   "core_change": null,

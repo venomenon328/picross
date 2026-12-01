@@ -170,6 +170,12 @@ class Writer:
             return
         slot = prs.lookup(job)
         pr = pw.api('pulls/' + str(slot['number'])) if slot else None
+        if pr and op['pr'] is None:
+            # Recover a lost create response before binding any subsequent recovery request.
+            reader.product_pr_identity(req, pr, op['product'], marker, reader.REPOSITORIES[pw.REPO])
+            require(pr['state'] == 'open' and pr.get('draft') is True, 'Unerwarteter PR-Zustand.')
+            op.update(pr=pr['number'])
+            save()
         if pr and pr.get('merged'):
             require(scope == 'integrate' and op['pr'] == pr['number'], 'Unerwartete Integration.')
             reader.associated(bound, pr, op['product'], marker, merged=True, repository_id=reader.REPOSITORIES[pw.REPO])
@@ -185,6 +191,22 @@ class Writer:
             save()
             return
         if op['recovery'] or main != op['base']:
+            change = op['recovery']
+            if change and change['main'] != main:
+                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
+                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                if (work, product) != (op['work'], op['product']):
+                    # A lost publication response can leave the prior pair on the remote.
+                    # Its immutable originals must prove the pair before it becomes a predecessor.
+                    require(work and product, 'Unvollständige Recoverypublikation.')
+                    successor = pw.bound_record(pw.remote_record(work, job), job)
+                    proof = pw.api('git/commits/' + product)
+                    reader.verify_pair(change, successor, pw.api('git/commits/' + work), proof,
+                                       recovery.pair_originals(pw.api, change, proof), marker)
+                    require(successor['integration']['commit'] == product, 'Fremder Recovery-Nachfolger.')
+                    op.update(base=change['main'], product=product, work=work)
+                op.update(recovery=None, ci=None)
+                save()
             if not op['recovery']:
                 op['recovery'] = reader.recovery_input(dict(format=reader.RECOVERY, operation='recover-step5',
                     repository=pw.REPO, job=job, expected=op['work'], main=main, tools=main, issue=None,
@@ -205,7 +227,7 @@ class Writer:
             pr = prs.product_pr(bound, op['product'], marker, create=True)
         reader.associated(bound, pr, op['product'], marker, draft=scope == 'draft',
                           repository_id=reader.REPOSITORIES[pw.REPO])
-        if op['pr'] is None:
+        if op['pr'] is None or op['step'] == 'pull':
             op.update(pr=pr['number'], step='ci' if scope == 'integrate' else 'draft')
             save()
             return
