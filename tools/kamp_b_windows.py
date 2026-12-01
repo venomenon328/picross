@@ -36,7 +36,7 @@ def run(package, work, output, head):
     env = dict(os.environ, APPDATA=str(work/"roaming"), LOCALAPPDATA=str(work/"local"),
                KAMP_OBSERVATION=str(work/"state.json"))
     user.SetProcessDPIAware()
-    trace, displays = [], []
+    trace, displays, assertions = [], [], []
     for folder in (work/"roaming",work/"local"):
         folder.mkdir(exist_ok=True)
     process = subprocess.Popen([str(player/original.name),"--windowed","--resolution","1280x720","--audio-driver","Dummy",
@@ -93,7 +93,9 @@ def run(package, work, output, head):
         return poll(sample,"observer sample",12)
 
     def wait(fn, name, timeout=30):
-        return poll(lambda: (s if fn(s) else None) if (s:=sample()) else None,name,timeout)
+        result = poll(lambda: (s if fn(s) else None) if (s:=sample()) else None,name,timeout)
+        assertions.append({"after_click":len(trace),"observed":name})
+        return result
 
     def geometry():
         origin, rect = w.POINT(), w.RECT()
@@ -164,27 +166,29 @@ def run(package, work, output, head):
         capture(name)
 
     try:
+        wait(lambda s:s.get("catalog") and s["cards"],"catalog",180)
         hwnd = poll(window,"owned player window",45)
-        hwnd = poll(window,"visible product window")
         user.ShowWindow(hwnd,9)
         user.SetWindowPos(hwnd,-1,8,8,0,0,0x0051)
         time.sleep(.4)
         if not owned(user.GetForegroundWindow()):
-            # Activate through the real title bar, only after Win32 hit testing
-            # confirms this exact screen position belongs to the exported player.
-            origin,_ = geometry()
-            point = w.POINT(origin.x+130,origin.y-12)
+            # Activate through a point on the visible player's own title bar.
             user.WindowFromPoint.argtypes = [w.POINT]
             user.WindowFromPoint.restype = w.HWND
-            if not owned(user.WindowFromPoint(point)):
-                raise RuntimeError("The player's title bar is obscured")
+            def owned_title():
+                origin,_ = geometry()
+                for dy in (10,16,6):
+                    point = w.POINT(origin.x+130,origin.y-dy)
+                    if owned(user.WindowFromPoint(point)):
+                        return point
+                return None
+            point = poll(owned_title,"visible player title bar")
             user.SetCursorPos(point.x,point.y)
             user.mouse_event(2,0,0,0,0)
             time.sleep(.08)
             user.mouse_event(4,0,0,0,0)
         poll(lambda: owned(user.GetForegroundWindow()),"activate player")
         user.SetWindowPos(hwnd,-2,0,0,0,0,0x0013)
-        wait(lambda s:s.get("catalog") and s["cards"],"catalog",180)
         resize(1920,1080)
         s=state()
         candidates=[]
@@ -252,7 +256,7 @@ def run(package, work, output, head):
         wait(lambda s:s["work"] and s["attempt"]!=old and not s["uses"] and s["best"]==1,"new attempt")
         report=dict(os=platform.platform(),head=head,tested_commit=os.environ.get("GITHUB_SHA"),run=os.environ.get("GITHUB_RUN_ID"),
                     run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),artifact={f.name:digest(f) for f in (original,pck)},
-                    displays=displays,actions=trace,puzzle=s["id"],result="passed",
+                    displays=displays,actions=trace,assertions=assertions,puzzle=s["id"],result="passed",
                     screenshots={p.name:dict(bytes=p.stat().st_size,sha256=digest(p)) for p in output.glob("*.png")})
         (output/"kamp-b-ui-evidence.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     finally:

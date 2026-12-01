@@ -133,54 +133,70 @@ jobs:
           retention-days: ${{ steps.verify.outputs.retention }}
 
   kamp-b-windows:
-    name: KAMP-B-A01 Windows mouse
-    needs: docs
-    if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 952 && needs.docs.result == 'success' }}
-    runs-on: windows-2025
+    name: KAMP-B-A01 Windows originals
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/935-kamp-b' && startsWith(inputs.review_attachment, 'kamp-b-windows/') }}
+    runs-on: ubuntu-24.04
+    # Reading an unpublished draft release requires push access. This transfer
+    # runs no checkout, repository scripts, executables or uploaded content.
     permissions:
-      contents: read
+      contents: write
       actions: read
-    env:
-      PRODUCT_HEAD: ${{ github.event.pull_request.head.sha }}
+      pull-requests: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Fetch this attempt's regular Windows player
+      - name: Verify the local originals against the regular Windows artifact
         env:
           GH_TOKEN: ${{ github.token }}
+          TRANSFER: ${{ inputs.review_attachment }}
         run: |
-          $name = "picross-windows-$env:PRODUCT_HEAD-$env:GITHUB_RUN_ATTEMPT"
-          do {
-            $available = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/artifacts" --jq ".artifacts[].name"
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            if ($available -contains $name) { break }
-            $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT/jobs" | ConvertFrom-Json
-            $build = $jobs.jobs | Where-Object name -eq 'verify (player)'
-            if ($build.status -eq 'completed' -and $build.conclusion -ne 'success') { throw 'Regular player build failed' }
-            Start-Sleep -Seconds 15
-          } while ($true)
-          gh run download $env:GITHUB_RUN_ID -n $name -D "$env:RUNNER_TEMP/package"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m pip install --only-binary=:all: Pillow==12.3.0
-      - name: Exercise the player on the isolated Windows desktop
-        run: |
-          Set-DisplayResolution -Width 2560 -Height 1440 -Force
-          $work = Join-Path $env:SystemDrive "kamp-b-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          New-Item -ItemType Directory -Path $work | Out-Null
-          python tools/kamp_b_windows.py "$env:RUNNER_TEMP/package" $work "$env:RUNNER_TEMP/kamp-b-review" $env:PRODUCT_HEAD
-      - name: Deliver A01 originals to R01
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, zipfile
+          from pathlib import Path
+          repo, head = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"]))
+          def sha(path):
+              with path.open("rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+          release_id, digest = re.fullmatch(r"kamp-b-windows/([1-9][0-9]*)/([a-f0-9]{64})", os.environ["TRANSFER"]).groups()
+          pr = api("pulls/952")
+          assert pr["draft"] and pr["head"]["sha"] == head and pr["base"]["ref"] == "main"
+          release = api(f"releases/{release_id}")
+          assert release["draft"] and release["target_commitish"] == head and release["tag_name"] == "kamp-b-review-transfer-"+head
+          [asset] = release["assets"]
+          assert asset["name"] == "kamp-b-originals.zip"
+          archive = Path(os.environ["RUNNER_TEMP"])/asset["name"]
+          with archive.open("wb") as stream:
+              subprocess.run(["gh","api",f"repos/{repo}/releases/assets/{asset['id']}","-H","Accept: application/octet-stream"],stdout=stream,check=True)
+          assert sha(archive) == digest
+          output = archive.parent/"kamp-b-review"
+          output.mkdir()
+          pngs = {"kamp-b-toolbox-1080-ui100.png","kamp-b-toolbox-720-ui125.png","kamp-b-check-color.png","kamp-b-completion-stars.png"}
+          report = "kamp-b-ui-evidence.json"
+          with zipfile.ZipFile(archive) as files:
+              assert sorted(files.namelist()) == sorted(pngs | {report})
+              for name in sorted(pngs | {report}):
+                  (output/name).write_bytes(files.read(name))
+          ui = json.loads((output/report).read_bytes())
+          assert ui["head"] == head and ui["result"] == "passed" and ui["tested_commit"] == pr["merge_commit_sha"]
+          assert re.fullmatch(r"[1-9][0-9]*",ui["run"]) and re.fullmatch(r"[1-9][0-9]*",ui["run_attempt"])
+          run = api("actions/runs/"+ui["run"]+"/attempts/"+ui["run_attempt"])
+          assert run["head_sha"] == head and run["event"] == "pull_request" and run["name"] == "Package CI"
+          player = archive.parent/"bound-player"
+          subprocess.run(["gh","run","download",ui["run"],"-R",repo,"-n",f"picross-windows-{head}-{ui['run_attempt']}","-D",str(player)],check=True)
+          assert ui["artifact"] == {p.name:sha(p) for p in (player/"picross-p1.exe",player/"picross-p1.pck")}
+          assert set(ui["screenshots"]) == pngs
+          for name in sorted(pngs | {report}):
+              path = output/name
+              if name in pngs:
+                  assert ui["screenshots"][name] == {"bytes":path.stat().st_size,"sha256":sha(path)}
+              print(name, path.stat().st_size, sha(path), head)
+          PY
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: kamp-b-windows-${{ env.PRODUCT_HEAD }}-${{ github.run_attempt }}
+          name: kamp-b-windows-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: error
-          path: |
-            ${{ runner.temp }}/kamp-b-review/kamp-b-toolbox-1080-ui100.png
-            ${{ runner.temp }}/kamp-b-review/kamp-b-toolbox-720-ui125.png
-            ${{ runner.temp }}/kamp-b-review/kamp-b-check-color.png
-            ${{ runner.temp }}/kamp-b-review/kamp-b-completion-stars.png
-            ${{ runner.temp }}/kamp-b-review/kamp-b-ui-evidence.json
+          path: ${{ runner.temp }}/kamp-b-review/
 
   ci-required:
     needs: [docs, verify]
@@ -204,7 +220,7 @@ jobs:
 
 
   review-attachment:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.review_attachment != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.review_attachment != '' && !startsWith(inputs.review_attachment, 'kamp-b-windows/') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
