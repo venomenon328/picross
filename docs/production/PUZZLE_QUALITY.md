@@ -1,6 +1,6 @@
 # Redaktioneller Qualitätsvertrag für neue Rätsel
 
-**Vertrag 1.0 · Dokumentrevision 20 · 26.11.2026 · PW-IMPORT-A / [#910](https://github.com/venomenon328/picross/issues/910)**
+**Vertrag 1.0 · Dokumentrevision 21 · 01.12.2026 · HG-INK / [#955](https://github.com/venomenon328/picross/issues/955)**
 
 ## 1. Geltung und Zuständigkeit
 
@@ -292,9 +292,13 @@ separaten Beleg. Die redaktionelle Befund-Checkbox ersetzt weder den
 `frame`-Ausnahmeweg noch die ausdrückliche Genehmigung geänderter Maßgrenzen.
 Ungeprüfte oder fehlende Voraussetzungen, falsche Inhaltsbindungen und
 ungeklärte Rechte bleiben offen. Beim Hintergrund bleiben zusätzlich zu Q-HG01/H-07 echte Transparenz
-freier Räume und ausgeschlossene technische Kompositionsmanipulationen nach
+freier Räume einschließlich nicht gezeichneter Objektinnenflächen nach HG-04
+und ausgeschlossene technische Kompositionsmanipulationen nach
 [Hintergrund §3.4](PUZZLE_BACKGROUNDS.md#34-effektiver-zustand-und-referenzgraph)
 unabdingbar; Q-HG03/Q-HG04 erlauben nur die dort zugelassenen Teilabweichungen.
+Eine helle Grundfüllung im Sinne von HG-04 ist ein Q-HG04-Befund der Teilregel
+`transparent-space`, nicht `stroke-quality` oder `pencil-style`; sie ist nicht
+redaktionell annehmbar.
 Die Abschlussbild-Kernanforderungen nach §3.1 sind ebenfalls keine redaktionell
 annehmbaren Detailabweichungen.
 Eine Annahme hebt keine feste Auftragsgrenze oder geschützte Invariante auf.
@@ -708,12 +712,15 @@ ersetzt sie nicht.
 | Q-HG01 · Kontext statt Rätselsubjekt | [HG-01](images/BACKGROUND.md#hg-01-kontext) | Vor Auswahl jede Datei mit Briefing, freigegebenem Abschlussbild und geschützten Merkmalen vergleichen; Kontextgrenze tatsächlich beurteilen. |
 | Q-HG02 · Helle Graphitzeichnung | [HG-02–HG-03](images/BACKGROUND.md#hg-02-beiläufige-handskizze), [HG-08](images/BACKGROUND.md#hg-08-stilbezogene-korrektur) | Vor Auswahl am Original Skizzencharakter, Striche, Schraffur und Helligkeit beurteilen. Leitfrage: beiläufige gekonnte Skizze oder professionell fertig ausgearbeitete Graphitzeichnung? Technische Korrektheit oder Schönheit ersetzt dieses Urteil nicht. |
 | Q-HG03 · Luftige gemeinsame Komposition | [HG-05–HG-07](images/BACKGROUND.md#hg-05-ganze-leinwand) | Vor Vorlage tatsächliche PNG-Maße aus den Bytes lesen und binden; Gesamtleinwand, seitliche Gewichtung, mittleren Höhenverlauf nach HG-07 und vier Bildkanten ansehen. Nach Ableitung Maße, erhaltene Komposition und Strichqualität am fertigen Bild erneut prüfen. Verstöße gegen die verbindlichen Regeln aus HG-07 als nicht erfüllt beurteilen; nur die dortige Rechtspräferenz bleibt unverbindlich. H-07 bleibt hart. |
-| Q-HG04 · Echte Transparenz und saubere Striche | [HG-04](images/BACKGROUND.md#hg-04-transparenz), [HG-06](images/BACKGROUND.md#hg-06-randabschluss) | Vor Auswahl, nach materieller Änderung und am fertigen Ableitungsbild freie Außen-/Zwischenräume, feine Striche, Säume und tatsächlich erreichte Kanten sichten; bei Bedarf neutrale Prüfgründe/Transparenzraster verwenden. Alpha-Zählungen allein genügen nicht. |
+| Q-HG04 · Echte Transparenz und saubere Striche | [HG-04](images/BACKGROUND.md#hg-04-transparenz), [HG-06](images/BACKGROUND.md#hg-06-randabschluss) | Vor Auswahl, nach materieller Änderung und am fertigen Ableitungsbild freie Außen-/Zwischenräume, Objektinnenflächen, Schraffurzwischenräume, feine Striche, Säume und tatsächlich erreichte Kanten sichten. Original und fertiges PNG jeweils auf mindestens einem nichtweißen neutralen Prüfgrund ansehen, auf dem helle Grundfüllungen deutlich erkennbar sind; bei Bedarf Transparenzraster oder Alphaansicht ergänzen. Gegen HG-04 prüfen, ob der Prüfgrund auch innerhalb der Objektkontur unverfälscht durchscheint, wo keine Graphitspur liegt. Alpha-Zählungen allein genügen nicht. |
 
 Einen Mangel mit gezieltem Korrekturvorschlag benennen. Keine positive
 Dateidiagnose als Ersatz für ein ausstehendes oder negatives Bildurteil verwenden.
 Der harte Randabschluss H-07 darf nicht als Q-HG03-/Q-HG04-Abweichung angenommen
-werden. Hintergrundbereitschaft und zulässige `accepted_deviations` folgen
+werden. Eine unzulässige Grundfüllung nach HG-04 ist als `nicht erfüllt` für
+Q-HG04 (`transparent-space`) zu führen und vor qualifizierter Vorlage im
+bestehenden Bildkorrekturbudget zu beheben; zulässige dichte Graphitschraffur
+ist kein Mangel. Keine zusätzliche Spielintegration oder persönliche Abnahme. Hintergrundbereitschaft und zulässige `accepted_deviations` folgen
 [Hintergrundtechnik §3.4](PUZZLE_BACKGROUNDS.md#34-effektiver-zustand-und-referenzgraph).
 
 ### 9.2 Technische Diagnose und Entscheidung
