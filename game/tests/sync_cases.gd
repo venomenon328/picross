@@ -526,3 +526,17 @@ static func typed_help(t: SceneTree) -> void:
 	var resumed := profile.new_session(t.fixture)
 	t.check(resumed.help_count == 6 and resumed.attempt_id == origin and resumed.help_uses == session.help_uses,"resume without refund")
 	t.check(profile.new_attempt(resumed) > 0 and resumed.help_count == 0 and resumed.attempt_id != origin,"fresh typed stocks")
+
+	# A bound server receipt can correct this attempt's provisional completion.
+	var reader = preload("res://model/account_save_store.gd").new()
+	reader.space = Protocol.PRECAMPAIGN
+	var provisional := {"id":origin,"help_count":0,"uses":{},"completion_uses":{}}
+	reader.remember_typed(reader.highs,t.fixture.id,provisional,-1)
+	var confirmed := provisional.duplicate(true)
+	var operation := Session.new_uuid()
+	confirmed.uses[operation] = "reveal"
+	confirmed.completion_uses[operation] = "reveal"
+	confirmed.help_count = 1
+	var data := {"definition_id":t.fixture.id,"attempt":confirmed,"performance":{"ever_solved":true,"best_stars":2}}
+	reader.with_highs(data,2)
+	t.check(data.attempt.completion_uses.size() == 1 and data.performance.best_stars == 2,"bound receipt corrects provisional three stars")

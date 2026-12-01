@@ -69,6 +69,11 @@
       "path": "tools/kamp_b_windows_observer.gd",
       "disposition": "temporary",
       "reason": "Windows-Mausprobe A01 und vier Originalbilder am regulären Export für R01. Nach Sichtung zurückbauen."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Der Schedulerfall liest den v3-Checkpoint und den tatsächlichen v3-Inventarpfad des B-Spielers."
     }
   ],
   "evidence": {

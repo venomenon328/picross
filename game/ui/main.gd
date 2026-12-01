@@ -1227,10 +1227,13 @@ func set_puzzle_view(index: int) -> void:
 	view_choice.select(1 if board.mode == "V" else 0)
 	refresh()
 
+var waiting_for_help_flush: bool = false
+
 func _update_actions() -> void:
 	if board == null:
 		return
 	if actions.has("help-check"):
+		waiting_for_help_flush = account_profile != null and not account_profile.flush_confirmed()
 		for kind: String in ["check","reveal"]:
 			var item: BookButton = actions["help-"+kind]
 			var bound := session != null and account_profile != null and account_profile._current_session(session)
@@ -1239,7 +1242,7 @@ func _update_actions() -> void:
 			var reason := ""
 			if not bound or session.completed: reason = "Kein laufender Versuch."
 			elif item.remaining == 0: reason = "Vorrat erschöpft."
-			elif help_pending() or not account_profile.flush_confirmed(): reason = "Lokale Sicherung ausstehend."
+			elif help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
 			elif session.gesture.active: reason = "Zeichengeste beenden."
 			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "Noch keine bestätigten Einträge."
 			elif kind == "reveal" and not session.player.cells.has(-1): reason = "Kein unbekanntes Feld."

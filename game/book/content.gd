@@ -173,6 +173,7 @@ func open_puzzle() -> void:
 
 func _process(_delta: float) -> void:
 	if recent_retry == null: return
+	if waiting_for_help_flush and account_profile != null and account_profile.flush_confirmed(): _update_actions()
 	if help_pending() and account_profile != null and account_profile.local_failed():
 		save_error = "Hilfe noch nicht lokal bestätigt."
 		slot_errors[sessions.find(session)] = save_error

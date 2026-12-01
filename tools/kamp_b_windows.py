@@ -47,6 +47,8 @@ def run(package, work, output, head):
     user.GetWindowThreadProcessId.argtypes = [w.HWND,ctypes.POINTER(w.DWORD)]
     user.GetClientRect.argtypes = [w.HWND,ctypes.POINTER(w.RECT)]
     user.ClientToScreen.argtypes = [w.HWND,ctypes.POINTER(w.POINT)]
+    user.SwitchToThisWindow.argtypes = [w.HWND,w.BOOL]
+    user.ShowWindow.argtypes = [w.HWND,ctypes.c_int]
     user.SetForegroundWindow.argtypes = [w.HWND]
     user.GetWindowRect.argtypes = [w.HWND,ctypes.POINTER(w.RECT)]
     user.IsWindowVisible.argtypes = [w.HWND]
@@ -83,8 +85,8 @@ def run(package, work, output, head):
     def state():
         return json.loads((work/"state.json").read_bytes())
 
-    def wait(fn, name):
-        return poll(lambda: (s if fn(s) else None) if (s:=state()) else None,name)
+    def wait(fn, name, timeout=30):
+        return poll(lambda: (s if fn(s) else None) if (s:=state()) else None,name,timeout)
 
     def geometry():
         origin, rect = w.POINT(), w.RECT()
@@ -155,8 +157,26 @@ def run(package, work, output, head):
 
     try:
         hwnd = poll(window,"owned player window",45)
-        user.SetForegroundWindow(hwnd)
-        wait(lambda s:s["catalog"] and s["cards"],"catalog")
+        wait(lambda s:s["catalog"] and s["cards"],"catalog",150)
+        hwnd = poll(window,"visible product window")
+        user.ShowWindow(hwnd,9)
+        user.SetWindowPos(hwnd,-1,8,8,0,0,0x0051)
+        time.sleep(.4)
+        if not owned(user.GetForegroundWindow()):
+            # Activate through the real title bar, only after Win32 hit testing
+            # confirms this exact screen position belongs to the exported player.
+            origin,_ = geometry()
+            point = w.POINT(origin.x+130,origin.y-12)
+            user.WindowFromPoint.argtypes = [w.POINT]
+            user.WindowFromPoint.restype = w.HWND
+            if not owned(user.WindowFromPoint(point)):
+                raise RuntimeError("The player's title bar is obscured")
+            user.SetCursorPos(point.x,point.y)
+            user.mouse_event(2,0,0,0,0)
+            time.sleep(.08)
+            user.mouse_event(4,0,0,0,0)
+        poll(lambda: owned(user.GetForegroundWindow()),"activate player")
+        user.SetWindowPos(hwnd,-2,0,0,0,0,0x0013)
         resize(1920,1080)
         s=state()
         candidates=[]

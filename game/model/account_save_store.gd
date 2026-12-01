@@ -121,7 +121,7 @@ static func reconcile(ledger: Dictionary, submitted: Dictionary, achievement: Di
 	if completion >= 0 and achievement.completion_help_count > completion:
 		_correct(known,attempt_id,int(achievement.completion_help_count))
 
-func with_highs(data: Dictionary, verified_stars: int = 0) -> Dictionary:
+func with_highs(data: Dictionary, verified_stars: int = -1) -> Dictionary:
 	if space.is_empty(): return data
 	var known: Dictionary = highs.get(data.definition_id,{})
 	var stars := maxi(best(known,guest),verified_stars)
@@ -130,7 +130,12 @@ func with_highs(data: Dictionary, verified_stars: int = 0) -> Dictionary:
 		var retained: Dictionary = known.get("typed",{}).get(attempt.id,{})
 		attempt.uses.merge(retained.get("uses",{}))
 		attempt.help_count = attempt.uses.size()
-		if retained.get("completion_uses") != null:
+		if verified_stars >= 0 and attempt.completion_uses != null:
+			# The received basis supersedes the provisional score for this attempt only.
+			stars = maxi(verified_stars,int(known.get("best_stars",0)))
+			for id: String in known.get("completions",{}):
+				if id != attempt.id: stars = maxi(stars,int(known.completions[id]))
+		elif retained.get("completion_uses") != null:
 			attempt.completion_uses = retained.completion_uses.duplicate()
 		if attempt.completion_uses != null: stars = maxi(stars,Protocol.stars_for(attempt.completion_uses.size()))
 		data.performance = {"ever_solved":stars > 0,"best_stars":stars}

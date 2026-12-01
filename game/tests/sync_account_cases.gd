@@ -22,9 +22,9 @@ class Replies extends Transport:
 			if not settled_inventory: return {"status":account_status,"retry_after":0,"generation":GENERATION,"body":{}}
 			return {"status":account_status,"retry_after":0,"generation":GENERATION,
 				"body":{"account_id":ACCOUNT,"device_id":DEVICE,"username":NAME}}
-		if settled_inventory and path == "/v1/puzzles": return {"status":200,"generation":GENERATION,"body":{"items":[],"next_cursor":null}}
-		if settled_inventory and path == "/v1/device/checkpoint":
-			return {"status":200,"generation":GENERATION,"body":{"format":"picross-device-checkpoint/v1",
+		if settled_inventory and path == "/v3/spaces/precampaign-v1/puzzles": return {"status":200,"generation":GENERATION,"body":{"progress_space":"precampaign-v1","items":[],"next_cursor":null}}
+		if settled_inventory and path == "/v3/spaces/precampaign-v1/device/checkpoint":
+			return {"status":200,"generation":GENERATION,"body":{"format":"picross-device-checkpoint/v3","progress_space":"precampaign-v1",
 				"account_id":ACCOUNT,"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,
 				"response_status":null,"response_body":null}}
 		if not path.begins_with("/v1/auth/"): return {"status":0,"retry_after":0}
