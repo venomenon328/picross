@@ -134,7 +134,7 @@ jobs:
 
   kamp-b-windows:
     name: KAMP-B-A01 Windows mouse
-    needs: [docs, verify]
+    needs: docs
     if: ${{ always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 952 && needs.docs.result == 'success' }}
     runs-on: windows-2025
     permissions:
@@ -150,13 +150,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download $env:GITHUB_RUN_ID -n "picross-windows-$env:PRODUCT_HEAD-$env:GITHUB_RUN_ATTEMPT" -D "$env:RUNNER_TEMP/package"
+          $name = "picross-windows-$env:PRODUCT_HEAD-$env:GITHUB_RUN_ATTEMPT"
+          do {
+            $available = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/artifacts" --jq ".artifacts[].name"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ($available -contains $name) { break }
+            $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT/jobs" | ConvertFrom-Json
+            $build = $jobs.jobs | Where-Object name -eq 'verify (player)'
+            if ($build.status -eq 'completed' -and $build.conclusion -ne 'success') { throw 'Regular player build failed' }
+            Start-Sleep -Seconds 15
+          } while ($true)
+          gh run download $env:GITHUB_RUN_ID -n $name -D "$env:RUNNER_TEMP/package"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install --only-binary=:all: Pillow==12.3.0
       - name: Exercise the player on the isolated Windows desktop
         run: |
           Set-DisplayResolution -Width 2560 -Height 1440 -Force
-          python tools/kamp_b_windows.py "$env:RUNNER_TEMP/package" "$env:RUNNER_TEMP" "$env:RUNNER_TEMP/kamp-b-review" $env:PRODUCT_HEAD
+          $work = Join-Path $env:SystemDrive "kamp-b-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path $work | Out-Null
+          python tools/kamp_b_windows.py "$env:RUNNER_TEMP/package" $work "$env:RUNNER_TEMP/kamp-b-review" $env:PRODUCT_HEAD
       - name: Deliver A01 originals to R01
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

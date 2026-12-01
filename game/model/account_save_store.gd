@@ -17,6 +17,9 @@ static func valid_typed_highs(ledger: Variant) -> bool:
 		for id: Variant in known.typed:
 			var attempt: Variant = known.typed[id]
 			if not Protocol.typed_attempt(attempt) or id != attempt.id: return false
+			if attempt.completion_uses != null:
+				if known.completions.get(id) != Protocol.stars_for(attempt.completion_uses.size()): return false
+			elif known.completions.has(id): return false
 			for op: String in attempt.uses:
 				if seen.has(op): return false
 				seen[op] = true
@@ -169,7 +172,7 @@ static func validate_account(data: Variant, definition: Dictionary) -> String:
 
 func validate_slot(data: Variant, definition: Dictionary) -> String:
 	if not space.is_empty():
-		if not space_fields(data): return "Ungültiger Fortschrittsraum oder Versuch."
+		if not space_fields(data) or not data.get("definition_id") is String: return "Ungültiger Fortschrittsraum oder Versuch."
 		if space == Protocol.PRECAMPAIGN and (not compatible_uses(highs,data.definition_id,data.attempt) or (data.get("completed") == true and data.attempt.completion_uses == null)): return "Widersprüchliche Hilfeverwendung."
 		if data.performance.best_stars < Protocol.stars_for(Protocol.completion_help(data)): return "Fehlende Abschlusswertung."
 		return validate_account(legacy_shape(data),definition)

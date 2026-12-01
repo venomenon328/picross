@@ -566,3 +566,7 @@ static func typed_help(t: SceneTree) -> void:
 	var data := {"definition_id":t.fixture.id,"attempt":confirmed,"performance":{"ever_solved":true,"best_stars":2}}
 	reader.with_highs(data,2)
 	t.check(data.attempt.completion_uses.size() == 1 and data.performance.best_stars == 2,"bound receipt corrects provisional three stars")
+	reader.remember_typed(reader.highs,t.fixture.id,data.attempt,2)
+	t.check(reader.valid_typed_highs(reader.highs),"accepted journal score matches frozen basis")
+	reader.highs[t.fixture.id].completions[origin] = 3
+	t.check(not reader.valid_typed_highs(reader.highs),"journal rejects inconsistent derived stars")

@@ -37,7 +37,9 @@ def run(package, work, output, head):
                KAMP_OBSERVATION=str(work/"state.json"))
     user.SetProcessDPIAware()
     trace, displays = [], []
-    process = subprocess.Popen([str(player/original.name),"--windowed","--resolution","1920x1080","--audio-driver","Dummy",
+    for folder in (work/"roaming",work/"local"):
+        folder.mkdir(exist_ok=True)
+    process = subprocess.Popen([str(player/original.name),"--windowed","--resolution","1280x720","--audio-driver","Dummy",
                                 "--log-file",str(work/"player.log")], env=env, cwd=player)
     enum = ctypes.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
     user.GetForegroundWindow.restype = w.HWND
@@ -77,7 +79,12 @@ def run(package, work, output, head):
             time.sleep(.07)
         log = work/"player.log"
         tail = log.read_text(encoding="utf-8",errors="replace")[-1400:] if log.exists() else ""
-        raise RuntimeError(f"{name}, process={process.poll()}\n{tail}")
+        state_file = work/"state.json"
+        observed = state_file.read_bytes()[:180] if state_file.exists() else b"observer file missing"
+        title = ctypes.create_unicode_buffer(256)
+        if (handle := window()):
+            user.GetWindowTextW(w.HWND(handle),title,len(title))
+        raise RuntimeError(f"{name}, process={process.poll()}, owned window={title.value!r}, observation={observed!r}\n{tail}")
 
     def sample():
         return json.loads((work/"state.json").read_bytes())
@@ -158,7 +165,6 @@ def run(package, work, output, head):
 
     try:
         hwnd = poll(window,"owned player window",45)
-        wait(lambda s:s["catalog"] and s["cards"],"catalog",150)
         hwnd = poll(window,"visible product window")
         user.ShowWindow(hwnd,9)
         user.SetWindowPos(hwnd,-1,8,8,0,0,0x0051)
@@ -178,6 +184,7 @@ def run(package, work, output, head):
             user.mouse_event(4,0,0,0,0)
         poll(lambda: owned(user.GetForegroundWindow()),"activate player")
         user.SetWindowPos(hwnd,-2,0,0,0,0,0x0013)
+        wait(lambda s:s.get("catalog") and s["cards"],"catalog",180)
         resize(1920,1080)
         s=state()
         candidates=[]

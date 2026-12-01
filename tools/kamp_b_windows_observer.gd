@@ -2,6 +2,11 @@ extends Node
 ## Temporary read-only observer for A01 on the bound exported player.
 var elapsed := 0.0
 
+func _ready() -> void:
+	print("KAMP-B observer ready, player PID ",OS.get_process_id())
+	var file := FileAccess.open(OS.get_environment("KAMP_OBSERVATION"),FileAccess.WRITE)
+	if file != null: file.store_string(JSON.stringify({"starting":true}))
+
 func rect(control: Control) -> Array:
 	var r := control.get_global_rect()
 	return [r.position.x,r.position.y,r.size.x,r.size.y]
