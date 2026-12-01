@@ -1,10 +1,10 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/943",
-  "package": "PW-RECOVERY-PROMPT-A",
-  "purpose": "Schritt-5-Wiederaufnahme bei Mainfortschritt eindeutig beauftragen; bestehende Befugnisse und Lieferbytes erhalten.",
+  "issue": "https://github.com/venomenon328/picross/issues/945",
+  "package": "MOTIF-IDEAS-A",
+  "purpose": "Kategorisierte, nicht normative Motiv-Ideensammlung mit 15 Vorschlägen für Rastergröße und Typ anlegen.",
   "modules": [],
-  "omitted": "Isolierter Prompttext ohne Logikänderung; tatsächliche JS-Promptprojektion gezielt in 20 synthetischen Fällen geprüft. Tools-/Fach-/Spielmodule nicht erforderlich; regulärer Windows-Spielerbau bleibt Pflicht. Kein Chromium.",
+  "omitted": "Reine Dokumentation ohne Produkt- oder Codeänderung: kein Windows-Playerbau, keine Tools-/Fach-/Spielmodule, kein Chromium. Einmaliger Abgleich der 15 Motive, Kategorien, Größen, Typen und des vollständigen Diffs; keine neuen Dauerregressionen.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
