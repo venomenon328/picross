@@ -44,9 +44,9 @@ def evidence_fixture(directory):
         image = dict(format='picross-local-sync/v3',payload=payload,sha256=hashlib.sha256(payload.encode()).hexdigest())
         (directory/(stage+'-journal.json')).write_text(json.dumps(image))
     checkpoints = {11:(2,1),14:(3,0),15:(3,0),16:(4,1)}
-    scoped = dict(request, path="/v2/spaces/history/puzzles/T-06/mutations",
-                  body=json.dumps(dict(format="picross-sync/v2", progress_space="history", save=dict(
-                      format="picross-progress/v2", progress_space="history", attempt=dict(id=DEVICE, help_count=1)))))
+    scoped = dict(request, path="/v3/spaces/precampaign-v1/puzzles/T-06/mutations",
+                  body=json.dumps(dict(format="picross-sync/v3", progress_space="precampaign-v1", save=dict(
+                      format="picross-progress/v3", progress_space="precampaign-v1", attempt=dict(id=DEVICE, help_count=1, uses={DEVICE:"reveal"}, completion_uses=None)))))
     for row in rows:
         values = checkpoints.get(row['action']['number'])
         row['account'] = dict(local=values[0], cursor=values[1], seq=1, campaign=dict(attempt=DEVICE, helps=1, cursor=values[1], request=scoped),

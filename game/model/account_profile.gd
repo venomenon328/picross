@@ -39,7 +39,8 @@ func open_guest(space: String, initialize: bool = false, adapter: RefCounted = n
 	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter)
 
 func api_path(suffix: String) -> String:
-	return ("/v1" if _space.is_empty() else "/v2/spaces/" + _space) + suffix
+	if _space.is_empty(): return "/v1" + suffix
+	return ("/v3/spaces/" if _space == Protocol.PRECAMPAIGN else "/v2/spaces/") + _space + suffix
 
 func open(server: String, account: String, device: String, generation: String, initialize: bool = false, adapter: RefCounted = null) -> bool:
 	if not _context.is_empty() or not Protocol.uuid(account) or not Protocol.uuid(device) or not Protocol.uuid(generation):
@@ -53,6 +54,8 @@ func open(server: String, account: String, device: String, generation: String, i
 	if not _space.is_empty():
 		_context.progress_space = _space
 		_root = ("user://p1/guest-spaces" if _guest else _root.path_join("spaces")).path_join(_space)
+	if _space == Protocol.PRECAMPAIGN:
+		_root = _root.get_base_dir().path_join("v3").path_join(_space)
 	_store = Store.new(_root.path_join("saves"))
 	_store.space = _space
 	_store.guest = _guest
@@ -118,7 +121,9 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 	return true
 
 func _valid_image() -> bool:
-	if not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
+	if _space == Protocol.PRECAMPAIGN:
+		if not Store.valid_typed_highs(_state.get("highs")): return false
+	elif not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
 	if _state.size() != (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
 		return false
 	for field: String in ["context","slots","entries","request","receipt","intent","revisions","archive"]:
@@ -307,6 +312,9 @@ func save(session: Session, view: Dictionary) -> int:
 	_journal.release()
 	if version > 0 and not _space.is_empty():
 		session.slot_generation = version
+		if _space == Protocol.PRECAMPAIGN:
+			session.help_uses = candidate.attempt.uses.duplicate()
+			session.completion_uses = candidate.attempt.completion_uses
 		session.help_count = int(candidate.attempt.help_count)
 		session.completion_help_count = Protocol.completion_help(candidate)
 		session.best_stars = int(candidate.performance.best_stars)
@@ -405,15 +413,19 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 	if ok and not _space.is_empty(): session.slot_generation = int(_state.slots.get(id,{}).get("local",0))
 	return ok
 
-func repair_from_backup(definition: Dictionary) -> int:
-	if not _begin(): return 0
+func repair_from_backup(definition: Dictionary, target: Session = null, keep_edits: bool = false) -> int:
+	if target != null and (not _current_session(target) or target.definition != definition): return 0
+	if not flush_confirmed() or not _begin(): return 0
 	var key := _store.key_for_definition(str(definition.id))
 	var version := 0
 	if _safe_slot(key) and definition == Definition.load_fixture(key):
 		var backup := _store._parse(_store.path_for(key,".bak"),definition)
-		if backup.status == "valid" and _store._parse(_store.path_for(key),definition).status != "valid":
+		if backup.status == "valid" and _store._parse(_store.path_for(key),definition).status != "valid" and (not keep_edits or (target != null and target.attempt_id == backup.data.attempt.id)):
 			version = _change_slot(key, {"id":definition.id,"operation":"snapshot","value":backup.data},
 				func() -> String: return _store._repair_from_backup(definition))
+			if version > 0 and target != null:
+				if not keep_edits: Store.apply(_store.with_highs(backup.data),target)
+				target.slot_generation = version
 	_journal.release()
 	return _confirm(version)
 
@@ -641,7 +653,7 @@ func abandon_order(original: Dictionary) -> Dictionary:
 	var body := {"format":"picross-request-abandon/v1","request_seq":int(original.seq),"expected_last_request_seq":int(original.seq)-1,
 		"puzzle_id":str(original.path).get_base_dir().get_file(),"request_hash":Protocol.request_hash(original)}
 	if not _space.is_empty():
-		body.format = "picross-request-abandon/v2"
+		body.format = Protocol.scoped_format("request-abandon",_space)
 		body.progress_space = _space
 	return {"path":api_path("/device/abandon"),"method":"POST","context":original.context,"device":original.device,
 		"generation":original.generation,"body":JSON.stringify(body,"",true,true)}
@@ -673,6 +685,9 @@ func receive(original: Dictionary, generation: String, http_status: int, reply: 
 		var entry: Dictionary = next.entries[key]
 		next.receipt = {"request":original.duplicate(true),"status":http_status,"reply":reply.duplicate(true)}
 		if reply.sequence_consumed:
+			if _space == Protocol.PRECAMPAIGN and reply.has("achievement") and not Store.compatible_uses(next.highs,entry.id,reply.achievement):
+				_journal.release()
+				return false
 			if reply.has("achievement"): Store.reconcile(next.highs,entry.value,reply.achievement)
 			next.sequence = original.seq
 			if reply.code == "ok" and not entry.get("imported",false):
@@ -732,9 +747,9 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 		_checkpoint_seen = receipt is Dictionary and receive(request,generation,int(checkpoint.response_status),receipt)
 	return _checkpoint_seen
 
-func new_session(definition: Dictionary) -> Session:
+func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
 	if _space.is_empty(): return null
-	var slot := load_slot(definition)
+	var slot := load_slot(definition) if loaded.is_empty() else loaded
 	var session := Session.new(definition)
 	if slot.status == "fresh":
 		session.start_attempt(_space)
@@ -745,6 +760,60 @@ func new_session(definition: Dictionary) -> Session:
 	session._profile_binding = _session_binding
 	session.slot_generation = _slot_generation(session)
 	return session
+
+## Only the confirmed error-card action may replace unreadable current-slot files.
+## Archive the exact bytes before staging the fresh snapshot in the normal journal.
+func restart_error_slot(id: String) -> Session:
+	if _space != Protocol.PRECAMPAIGN or not flush_confirmed() or not _begin(): return null
+	var key := _store.key_for_definition(id)
+	var fresh: Session
+	if _safe_slot(key) and not Store.SaveRevision.pending(_store,key):
+		var definition := Definition.load_fixture(key)
+		if _archive_error_slot(key,definition):
+			fresh = Session.new(definition)
+			fresh.start_attempt(_space)
+			fresh._profile_binding = _session_binding
+			var data := _store.slot_snapshot(fresh,fresh.view_state)
+			var verified := {}
+			var version := _change_slot(key,{"id":id,"operation":"snapshot","value":data},func() -> String:
+				var error := _store._reset_slot(key)
+				if not error.is_empty(): return error
+				return _store._write_snapshot(data,definition,verified), verified)
+			if version > 0:
+				Store.apply(data,fresh)
+				fresh.slot_generation = version
+			else: fresh = null
+	_journal.release()
+	if fresh != null: _confirm(fresh.slot_generation)
+	return fresh
+
+func _archive_error_slot(key: String, definition: Dictionary) -> bool:
+	var next := _state.duplicate(true)
+	var damaged := false
+	var format := Protocol.scoped_format("save" if _guest else "account-save",_space)
+	for suffix: String in Store.SaveRevision.SUFFIXES:
+		var path := _store.path_for(key,suffix)
+		var parsed := _store._parse(path,definition)
+		if parsed.status == "missing": continue
+		if parsed.status != "invalid": return false
+		var digest: Variant = Store.SaveRevision.hash_file(path)
+		if not Protocol.matches(digest,"\\A[0-9a-f]{64}\\z"): return false
+		var bytes := FileAccess.get_file_as_bytes(path)
+		if FileAccess.get_open_error() != OK: return false
+		var hash := HashingContext.new()
+		hash.start(HashingContext.HASH_SHA256)
+		if not bytes.is_empty(): hash.update(bytes)
+		if hash.finish().hex_encode() != digest: return false
+		var parser := JSON.new()
+		var raw := bytes.get_string_from_utf8() if Recent.valid_utf8(bytes) else ""
+		if parser.parse(raw) == OK and parser.data is Dictionary:
+			if not Journal.Registry.unique_keys(raw): return false
+			var envelope: Dictionary = parser.data
+			if envelope.get("definition_id",definition.id) != definition.id or envelope.get("definition_revision",definition.revision) != definition.revision: return false
+			if envelope.get("progress_space",_space) != _space or envelope.has("schema") or envelope.get("format",format) != format: return false
+		next.archive[digest] = {"id":definition.id,"suffix":suffix,"bytes":Marshalls.raw_to_base64(bytes)}
+		if suffix != ".tmp": damaged = true
+	return damaged and _publish(next)
 
 func new_attempt(session: Session) -> int:
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed(): return 0
@@ -761,14 +830,34 @@ func new_attempt(session: Session) -> int:
 
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
+func request_help(session: Session, kind: String, index: int, confirmed: Callable) -> int:
+	if _space != Protocol.PRECAMPAIGN or not _current_session(session) or session.completed or kind not in Protocol.HELP_TYPES: return 0
+	if not flush_confirmed(): return 0
+	var changes := []
+	if kind == "check":
+		if session.player.cells.count(-1) == session.player.cells.size(): return 0
+	else:
+		if index < 0 or index >= session.player.cells.size() or session.player.cells[index] != -1: return 0
+		var value := int(session.definition.solution[index / session.player.width][index % session.player.width])
+		changes.append({"index":index,"before":-1,"after":value})
+	return _publish_help(session,changes,confirmed,kind)
+
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
+	if _space == Protocol.PRECAMPAIGN: return 0
+	return _publish_help(session,changes,confirmed,"")
+
+func _publish_help(session: Session, changes: Array, confirmed: Callable, kind: String) -> int:
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed() or session.gesture.active or session.help_count >= Protocol.MAX_INTEGER: return 0
 	var changed := Session.new(session.definition)
 	Store.apply(_store.slot_snapshot(session,session.view_state),changed)
+	if not kind.is_empty() and changed.remaining_help(kind) == 0: return 0
 	if not changes.is_empty() and not changed.player.commit(changes): return 0
 	changed._profile_binding = _session_binding
 	changed.slot_generation = session.slot_generation
-	changed.help_count += 1
+	if kind.is_empty(): changed.help_count += 1
+	else:
+		changed.help_uses[Session.new_uuid()] = kind
+		changed.help_count = changed.help_uses.size()
 	changed.evaluate()
 	var version := save(changed,changed.view_state)
 	if version > 0:
@@ -776,6 +865,17 @@ func consume_help(session: Session, changes: Array = [], confirmed: Callable = C
 			"data":_store.slot_snapshot(changed,changed.view_state),"confirmed":confirmed}
 		if locally_confirmed(version): _release_help(version)
 	return version
+
+func refresh_achievement(session: Session) -> void:
+	# The ledger already contains the staged local charge. Publish it to this
+	# session only through its own matching durability callback.
+	if not _current_session(session) or _pending_help.get("session") == session: return
+	var effective := _store.slot_snapshot(session,session.view_state)
+	session.help_uses = effective.attempt.uses.duplicate()
+	session.help_count = session.help_uses.size()
+	session.completion_uses = effective.attempt.completion_uses
+	session.completion_help_count = Protocol.completion_help(effective)
+	session.best_stars = effective.performance.best_stars
 
 func _release_help(version: int) -> void:
 	if _pending_help.get("version") != version: return
@@ -786,7 +886,7 @@ func _release_help(version: int) -> void:
 		return
 	if not _begin(): return
 	_pending_help = {}
-	Store.apply(delivery.data,session)
+	Store.apply(_store.with_highs(delivery.data),session)
 	session.slot_generation = version
 	_journal.release()
 	var confirmed: Callable = delivery.confirmed

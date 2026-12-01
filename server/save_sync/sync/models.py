@@ -366,3 +366,79 @@ class SpaceCandidate(Candidate):
 
 class SpacePage(Page[T], Generic[T]):
     progress_space: Space
+
+
+HelpType = Literal["check", "reveal"]
+Uses = dict[Uuid, HelpType]
+
+
+class TypedAttempt(Shape):
+    id: Uuid
+    help_count: Natural
+    uses: Uses
+    completion_uses: Uses | None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.help_count != len(self.uses):
+            raise ValueError("inconsistent help count")
+        if self.completion_uses is not None and not self.completion_uses.items() <= self.uses.items():
+            raise ValueError("foreign completion use")
+        return self
+
+
+class TypedSave(SpaceSave):
+    format: Literal["picross-progress/v3"]
+    attempt: TypedAttempt
+
+    def completion_help(self):
+        if self.attempt.completion_uses is None:
+            if self.completed:
+                raise ValueError("missing completion basis")
+            return None
+        return len(self.attempt.completion_uses)
+
+
+class TypedSnapshot(SpaceSnapshot):
+    format: Literal["picross-sync/v3"]
+    save: TypedSave
+
+
+class TypedReset(SpaceReset):
+    format: Literal["picross-sync/v3"]
+
+
+class TypedChoose(SpaceChoose):
+    format: Literal["picross-sync/v3"]
+
+
+class TypedRestore(SpaceRestore):
+    format: Literal["picross-sync/v3"]
+
+
+TypedMutationRequest = Annotated[TypedSnapshot | TypedReset | TypedChoose | TypedRestore, Field(discriminator="operation")]
+
+
+class TypedAchievement(TypedAttempt):
+    performance: Performance
+
+
+class TypedMutation(SpaceMutation):
+    format: Literal["picross-sync/v3"]
+    achievement: TypedAchievement | None = None
+
+
+class TypedCheckpoint(SpaceCheckpoint):
+    format: Literal["picross-device-checkpoint/v3"]
+
+
+class TypedAbandon(SpaceAbandon):
+    format: Literal["picross-request-abandon/v3"]
+
+
+class TypedRecord(SpaceRecord):
+    save: TypedSave | None
+
+
+class TypedCandidate(SpaceCandidate):
+    save: TypedSave | None

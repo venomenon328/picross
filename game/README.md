@@ -13,13 +13,13 @@ bei knapper Breite oder größerer UI-Skala die volle. Text und Vorschau bleiben
 vollständig; Fenster-/UI-Wechsel passen die Breite unmittelbar an.
 Ohne passenden Stand oder nach Abschluss/Reset ist das Panel verborgen. Öffnen oder
 Ändern der Ansicht allein setzt keinen Merker; echtes Undo/Redo schon. Ein neuer Start
-zeigt weiterhin den Katalog. Der separate `user://p1/recent-puzzle.json` ändert keine
+zeigt weiterhin den Katalog. Der separate Merker `recent-puzzle.json` im aktiven Fortschrittsraum ändert keine
 Slotdatei. Fehler des Merkers haben im Katalog einen eigenen Retry; Save-/Backupfehler
 und deren bewusste Reparatur bleiben davon getrennt. Unter Windows startet das Spiel
 einmal einen PowerShell-Helfer für die Rückleseprüfung und den atomaren Austausch von Kontojournal und
 Metadaten. Jede bestätigte Aktion wartet auf ihre lokale Sicherung. Falls der
-Helfer ausfällt, kann ein Gast über den validierten Godot-Speicherweg weiterspielen.
-Kann das Kontojournal nicht bestätigt werden, erscheint ein Speicherfehler.
+Helfer ausfällt, steht der Godot-Ersatzweg für Schema-1-Altsaves zur Verfügung.
+Kann das Profiljournal nicht bestätigt werden, erscheint ein Speicherfehler.
 Betrifft der Fehler allein den Fortsetzen-Merker, lässt sich dieser im Katalog
 erneut speichern.
 
@@ -173,7 +173,7 @@ behält sie. Ein tatsächlicher Filter- oder Sortierwechsel beginnt auf Seite 1.
 „Erneut versuchen“ wiederholt die Speicherung, ohne Spielstände zurückzusetzen.
 Im Browser muss der Schreibvorgang bestätigt sein, bevor der Tab geschlossen wird.
 
-Karten zeigen „Neu“, „Begonnen“ (auch mit ausschließlich Redohistorie) oder „Gelöst“. Begonnene Vorschauen zeigen nur eigene Füllungen, ohne Korrekturen; Name und Motivbild erscheinen erst nach gültigem Abschluss. Ein leerer automatisch angelegter Save bleibt „Neu“. Reset und Backupaktionen gehören zur jeweiligen Karte und verlangen weiterhin Bestätigung. Ein gültiger leerer Bestand und ein Katalogladefehler haben unterschiedliche Anzeigen. Kategorienänderungen verändern keine Rätseldefinition, Revision oder Spielstände.
+Karten zeigen „Neu“, „Begonnen“ (auch mit ausschließlich Redohistorie) oder „Gelöst“. Vor dem ersten Abschluss zeigen Vorschauen die eigenen Füllungen einschließlich möglicher Fehler. Ein neuer Versuch behält den verdienten Motivnamen, das Bild und die Bestleistung. Ein leerer automatisch angelegter Save bleibt „Neu“. Reset und Backupaktionen gehören zur jeweiligen Karte und verlangen weiterhin Bestätigung. Ein gültiger leerer Bestand und ein Katalogladefehler haben unterschiedliche Anzeigen. Kategorienänderungen verändern keine Rätseldefinition, Revision oder Spielstände.
 
 Das Spiel liest den regulären Bestand aus der erzeugten v9-Projektion
 `game/data/registry.json`. Für jedes registrierte Rätsel ist
@@ -185,8 +185,8 @@ Das reguläre Projekt liegt unter `game/`. Sidebar, Vollsicht, Stift-/Atlasdarst
 und Save/Recovery sind integriert. Dies ist eine unsignierte Entwicklungsfassung,
 kein Release.
 
-Sammlungsstart, passive eigene Füllminiatur, unabhängige lange Hinweise und sechs
-Sidebaraktionen in 2×3 bleiben aktiv. Das Raster samt Rahmen bleibt innerhalb
+Sammlungsstart, passive eigene Füllminiatur, unabhängige lange Hinweise und acht
+Sidebaraktionen stehen im Spieler in vier Reihen zu zwei Werkzeugen. Das Raster samt Rahmen bleibt innerhalb
 der angebotenen Fitgrenze sichtbar. „Rätselansicht“ bietet Rasteransicht und
 Gesamtansicht mit allen Hinweisen; ein Sitzungswechsel ändert keine Spielstände.
 Fonts, Bilder und Spieldaten liegen offline in `picross-p1.pck`; Lizenzen/Nutzungshinweise liegen im ZIP.
@@ -233,17 +233,18 @@ README.txt. Ausschließlich das **Product-CI-Artefakt** enthält zusätzlich
 Engine-/Archivhashes, EXE-Hashes und Prüfphasen (Artefaktlink im PR). Der manuelle
 main-Player hat bewusst keinen solchen Prüfbericht; sein Link steht im Actions-Lauf.
 
-Godot löst `user://p1/saves/` im projektbezogenen User-Data-Verzeichnis auf.
-Unter Windows liegt dieses standardmäßig unter
-`%APPDATA%\Godot\app_userdata\picross · P1\p1\saves\` (bei benutzerdefiniertem
-Godot-Datenpfad entsprechend dort). Dateinamen folgen dem jeweiligen Registry-Slot:
+Godot speichert im User-Data-Verzeichnis der App `picross · P1`.
+Der Gast verwendet `user://p1/guest-spaces/v3/precampaign-v1/saves/`,
+das Konto `user://p1/accounts/<Serverhash>/<Konto>/spaces/v3/precampaign-v1/saves/`.
+Das Journal v5 und der Fortsetzen-Merker liegen jeweils neben dem Ordner `saves/`.
+`user://p1/saves/` gehört zum früheren Gastprofil mit Schema 1. Slotdateien heißen
 `<slot>.json`, `<slot>.bak` und `<slot>.tmp`. Vorhandene alte `f01`…`f09`-Dateien
 bleiben unbenutzt auf Datenträger; sie werden weder migriert noch gelöscht.
 Tests verwenden nur eigene temporäre Profile; das ZIP enthält keine
 Spielstände.
 
 Nach einer geprüften Rasterüberarbeitung startet nur ein eindeutig identifizierter
-älterer Schema-1-Spielstand derselben Rätsel-ID automatisch leer. Aktuelle Primary-
+älterer Spielstand derselben Rätsel-ID automatisch leer. Aktuelle Primary-
 oder Backupstände haben Vorrang; ein altes Backup blockiert einen aktuellen
 Primary nicht. Ein kurzer Dialog „Rätsel überarbeitet“ erscheint nach dem
 abgeschlossenen Neustart. Der eigene `<slot>.revision-reset.json`-Marker macht
@@ -256,9 +257,9 @@ normales Speichern bleibt bis zur bewussten Übernahme gesperrt.
 „Backup zum Speichern übernehmen“ fragt vor dem Ersetzen des Primary nach.
 Bei gültigem Primary und defektem Backup bleibt der Primärstand lesbar;
 „Backup erneuern“ fragt vor dem Ersatz des beschädigten Backups nach.
-Ohne gültige Fassung erscheint ein Fehler. „Arbeitsstand zurücksetzen“ fragt
-ebenfalls nach und entfernt ausschließlich Primary, Backup und Temp des
-ausgewählten Blatts. Die anderen Blätter bleiben erhalten.
+Ohne gültige Fassung zeigt die Karte den Fehler. Bei einem zulässigen beschädigten
+Slot sichert der bestätigte „Neue Versuch“ die betroffenen Bytes und öffnet ein
+leeres Raster. Die bekannte Bestleistung und andere Blätter bleiben erhalten.
 Scheitert ein verpflichtender Save, bleibt die aktuelle Ansicht offen und zeigt
 den Fehler. Album, Blattwechsel und reguläres Beenden gelingen nach einem
 erfolgreichen Retry.
@@ -551,3 +552,13 @@ Die Einstellungen zeigen das aktive Profil, die lokale Speicherung und den
 Übertragungsstatus. Ungelöste Konflikte sind dort sichtbar. Eine manuelle
 Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 über der Trefferzahl. Details im [SYNC-Vertrag](../docs/game/SAVE_SYNC.md).
+
+## Fehler prüfen und Feld aufdecken
+
+Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
+zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
+eingetragenen Zellen. Für eine Feldaufdeckung zuerst das Werkzeug und dann
+ein unbekanntes Feld anklicken. Escape und Rechtsklick brechen die Auswahl ab.
+Undo nimmt die Zelländerung zurück und erhält den Verbrauch. Ohne Hilfen gibt
+es drei Sterne, mit einer Hilfe zwei, mit weiteren Hilfen einen. Ein neuer
+Versuch beginnt mit beiden Vorräten bei drei und bewahrt die Bestleistung.

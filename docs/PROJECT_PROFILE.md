@@ -27,7 +27,7 @@ Abschnitte werden zur Pflichtlektüre.
 | Produktanforderungen und reguläre Größen | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md); technische Entwicklungsbindung ist keine abschließende Veröffentlichungspolitik |
 | Kampagnenziel, Hilfen und Fortschritt | [CAMPAIGN](game/CAMPAIGN.md) als beschlossenes Produktsoll; aktuelle Implementierung und Einführung werden im zuständigen Paket nachgewiesen |
 | Runtime-Inhalt | Ausschließlich aktuelle registrierte Daten; Inhaltsautorität und Runtimeprojektion nach [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
-| App-/Saveidentität | `picross · P1`, Save-Schema 1, `user://p1/saves/`; vollständige Validierung vor Normalisierung nach [P1](game/PROTOTYPE_P1.md) |
+| App-/Saveidentität | `picross · P1`, Raum `precampaign-v1`, Save v3 und Journal v5 für Gast und Konto. Schema 1 unter `user://p1/saves/` gehört zum Altpfad. Validierung und Wiederaufnahme nach [P1](game/PROTOTYPE_P1.md) |
 | Optionale Konten und Spielstandsync | [SYNC-Vertrag](game/SAVE_SYNC.md) und [Serverbetrieb](../server/save_sync/README.md); Fortschritt gemäß SYNC-P04, History/Farbe/Ansicht lokal. Der B2-Client verwendet eine feste Betreiberkonfiguration. Kontolose Speicherung bleibt getrennt; Liefer-/Betriebsstatus und Abnahmeentscheidungen in [#821](https://github.com/venomenon328/picross/issues/821) |
 | Arbeitsproduktion | Ein aktueller Job unter `content/authoring/` plus benötigte Nutzdaten; Abschluss nach [Authoring Schritt 5 §9](production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung) |
 | Neue kreative Produktion | Phasenbezogene Bildregeln und aktuelle Version/Dokumentrevision in [Authoring](production/authoring/PUZZLE_AUTHORING.md), technische aktuelle Form in [PW-B](tools/PW_B_CONTRACT.md) |

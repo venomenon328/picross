@@ -8,6 +8,12 @@ var gesture_counter: GestureCounter
 const ClueOverlay = preload("res://ui/clue_overlay.gd")
 const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
 signal edited
+signal reveal_chosen(index: int)
+var selecting_reveal := false
+var reveal_press := Vector2i(-1,-1)
+var help_locked := false
+var error_cells: Array[int] = []
+var error_layer := Node2D.new()
 signal committed
 signal view_changed
 signal viewport_layout_requested
@@ -62,6 +68,10 @@ const PREVIEW_LINE: Color = Color("fffaf0")
 const WORK_STEPS: Array[float] = [12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 40.0, 44.0, 48.0, 54.0, 60.0, 66.0, 72.0]
 
 func _ready() -> void:
+	error_layer.z_index = 5
+	add_child(error_layer)
+	error_layer.draw.connect(_draw_errors)
+	draw.connect(error_layer.queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	resized.connect(_layout)
@@ -90,7 +100,19 @@ func _layout() -> void:
 	normalize_clue_steps()
 	cancel_gesture()
 
+func _draw_errors() -> void:
+	if session == null: return
+	for index: int in error_cells:
+		var box := view.cell_rect(Vector2i(index % session.player.width,index / session.player.width))
+		if not view.viewport.encloses(box): continue
+		var radius := box.size.x * 0.39
+		var center := box.get_center()
+		error_layer.draw_arc(center,radius,0,TAU,24,Color("fffaf0"),maxf(2,box.size.x*0.16),true)
+		error_layer.draw_arc(center,radius,0,TAU,24,Color("8c3233"),maxf(1,box.size.x*0.08),true)
+
 func cancel_gesture() -> void:
+	selecting_reveal = false
+	reveal_press = Vector2i(-1,-1)
 	var was_clue: bool = clue_press_owned or pan_button != MOUSE_BUTTON_NONE
 	var was_cell: bool = session != null and session.gesture.active
 	if was_clue:
@@ -263,6 +285,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		cancel_gesture()
 		get_viewport().set_input_as_handled()
+	if selecting_reveal and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		cancel_gesture()
+		cell_buttons_blocked = true
+		get_viewport().set_input_as_handled()
+		return
 	var local: InputEvent = make_input_local(event)
 	if local is InputEventMouse and session.gesture.active:
 		clue_pointer_global = global_position + local.position
@@ -338,7 +365,18 @@ func _input(event: InputEvent) -> void:
 		# otherwise later motion reaches the Board instead of button tooltips.
 
 func _gui_input(event: InputEvent) -> void:
-	if session.completed:
+	if session.completed or help_locked:
+		return
+	if selecting_reveal:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			var cell := view.hit(event.position)
+			if event.pressed:
+				reveal_press = cell if not cell_buttons_blocked else Vector2i(-1,-1)
+			elif cell == reveal_press and cell.x >= 0 and cell.y >= 0 and (int(event.button_mask) & CELL_BUTTONS) == 0:
+				if session.player.cells[cell.y * session.player.width + cell.x] == -1:
+					cancel_gesture()
+					reveal_chosen.emit(cell.y * session.player.width + cell.x)
+			accept_event()
 		return
 	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
 		clear_pointer_hover()

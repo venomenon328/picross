@@ -25,7 +25,7 @@ GEN = "X-Picross-Generation"
 PUBLIC = {"register", "login", "recover", "live", "ready"}
 LISTS = {"puzzles", "history", "conflicts"}
 app = FastAPI(
-    title="Picross Save Sync", version="2.0", docs_url=None, redoc_url=None, openapi_url="/openapi.json"
+    title="Picross Save Sync", version="3.0", docs_url=None, redoc_url=None, openapi_url="/openapi.json"
 )
 app.router.redirect_slashes = False
 
@@ -84,7 +84,7 @@ class WireRoute(APIRoute):
                 if header != str(request.state.instance["generation"]):
                     raise Failure(409, "server_generation_changed")
             needs_body = request.method == "POST" and self.name != "logout"
-            cap = (16 << 20) if self.name in ("mutation", "space_mutation") else (16 << 10)
+            cap = (16 << 20) if self.name in ("mutation", "space_mutation", "typed_mutation") else (16 << 10)
             size = request.headers.get("content-length")
             if size and (not size.isascii() or not size.isdigit() or len(size) > 12 or int(size) > cap):
                 raise Failure(413, "payload_too_large")
@@ -132,7 +132,7 @@ app.add_middleware(
 async def metadata(request, call_next):
     generation = None
     try:
-        if request.url.path.startswith(("/v1/", "/v2/")):
+        if request.url.path.startswith(("/v1/", "/v2/", "/v3/")):
             request.state.instance = await run_in_threadpool(current_instance)
             generation = str(request.state.instance["generation"])
         response = await call_next(request)
@@ -310,10 +310,20 @@ scoped = APIRouter(prefix="/v2/spaces/{space}", route_class=WireRoute, responses
                    dependencies=[Depends(require_headers)])
 
 
+def space_key(db, request, space, puzzle):
+    device = scoped_identity(db, request, space)
+    return device["account_id"], device["progress_space"], puzzle
+
+
+def scoped_identity(db, request, space):
+    storage_space = "/v3/" + space if request.url.path.startswith("/v3/") else space
+    return store.scoped_device(db, auth.session(db, request), storage_space)
+
+
 @scoped.get("/device/checkpoint", response_model=m.SpaceCheckpoint)
 def space_checkpoint(space: m.Space, request: Request):
     with connect() as db:
-        return store.checkpoint(store.scoped_device(db, auth.session(db, request), space))
+        return store.checkpoint(scoped_identity(db, request, space))
 
 
 @scoped.post("/device/abandon", response_model=m.SpaceCheckpoint)
@@ -321,19 +331,19 @@ def space_abandon(space: m.Space, request: Request, body: m.SpaceAbandon):
     with connect() as db:
         if body.progress_space != space:
             raise Failure(422, "invalid_request")
-        return store.abandon(db, store.scoped_device(db, auth.session(db, request), space), body)
+        return store.abandon(db, scoped_identity(db, request, space), body)
 
 
 @scoped.get("/puzzles", response_model=m.SpacePage[m.Inventory], dependencies=[Depends(pagination)])
 def space_puzzles(space: m.Space, request: Request):
     with connect() as db:
-        return store.page(db, store.scoped_device(db, auth.session(db, request), space), request)
+        return store.page(db, scoped_identity(db, request, space), request)
 
 
 @scoped.get("/puzzles/{puzzle}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_current(space: m.Space, request: Request, puzzle: m.PuzzleId):
     with connect() as db:
-        return store.version(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle))
+        return store.version(db, space_key(db, request, space, puzzle))
 
 
 @scoped.get(
@@ -341,13 +351,13 @@ def space_current(space: m.Space, request: Request, puzzle: m.PuzzleId):
 )
 def space_history(space: m.Space, request: Request, puzzle: m.PuzzleId):
     with connect() as db:
-        return store.page(db, store.scoped_device(db, auth.session(db, request), space), request, puzzle, "history")
+        return store.page(db, scoped_identity(db, request, space), request, puzzle, "history")
 
 
 @scoped.get("/puzzles/{puzzle}/history/{revision}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_previous(space: m.Space, request: Request, puzzle: m.PuzzleId, revision: Annotated[int, Path(ge=1, le=m.MAX_INT)]):
     with connect() as db:
-        return store.version(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle), revision)
+        return store.version(db, space_key(db, request, space, puzzle), revision)
 
 
 @scoped.get(
@@ -357,13 +367,13 @@ def space_previous(space: m.Space, request: Request, puzzle: m.PuzzleId, revisio
 )
 def space_conflicts(space: m.Space, request: Request, puzzle: m.PuzzleId):
     with connect() as db:
-        return store.page(db, store.scoped_device(db, auth.session(db, request), space), request, puzzle, "conflicts")
+        return store.page(db, scoped_identity(db, request, space), request, puzzle, "conflicts")
 
 
 @scoped.get("/puzzles/{puzzle}/conflicts/{candidate_id}", response_model=m.SpaceCandidate, response_model_exclude_unset=True)
 def space_conflict(space: m.Space, request: Request, puzzle: m.PuzzleId, candidate_id: m.Uuid):
     with connect() as db:
-        return store.candidate(db, (store.scoped_device(db, auth.session(db, request), space)["account_id"], space, puzzle), candidate_id)
+        return store.candidate(db, space_key(db, request, space, puzzle), candidate_id)
 
 
 @scoped.post(
@@ -373,9 +383,37 @@ def space_mutation(space: m.Space, request: Request, puzzle: m.PuzzleId, body: m
     with connect() as db:
         if body.progress_space != space or (body.operation == "snapshot" and body.save.progress_space != space):
             raise Failure(422, "invalid_request")
-        return store.mutate(db, store.scoped_device(db, auth.session(db, request), space), puzzle, body, request)
+        return store.mutate(db, scoped_identity(db, request, space), puzzle, body, request)
 
 
+typed = APIRouter(prefix="/v3/spaces/{space}", route_class=WireRoute, responses=errors,
+                  dependencies=[Depends(require_headers)])
+for path, handler, model in (
+    ("/device/checkpoint", space_checkpoint, m.TypedCheckpoint),
+    ("/puzzles", space_puzzles, m.SpacePage[m.Inventory]),
+    ("/puzzles/{puzzle}", space_current, m.TypedRecord),
+    ("/puzzles/{puzzle}/history", space_history, m.SpacePage[m.Summary]),
+    ("/puzzles/{puzzle}/history/{revision}", space_previous, m.TypedRecord),
+    ("/puzzles/{puzzle}/conflicts", space_conflicts, m.SpacePage[m.CandidateSummary]),
+    ("/puzzles/{puzzle}/conflicts/{candidate_id}", space_conflict, m.TypedCandidate),
+):
+    typed.add_api_route(path, handler, methods=["GET"], response_model=model,
+                        response_model_exclude_unset=True,
+                        dependencies=[Depends(pagination)] if handler.__name__.removeprefix("space_") in LISTS else [])
+
+
+@typed.post("/device/abandon", response_model=m.TypedCheckpoint)
+def typed_abandon(space: m.Space, request: Request, body: m.TypedAbandon):
+    return space_abandon(space, request, body)
+
+
+@typed.post("/puzzles/{puzzle}/mutations", response_model=m.TypedMutation,
+            responses={409: {"model": m.TypedMutation | m.Error}})
+def typed_mutation(space: m.Space, request: Request, puzzle: m.PuzzleId, body: m.TypedMutationRequest):
+    return space_mutation(space, request, puzzle, body)
+
+
+app.include_router(typed)
 app.include_router(scoped)
 app.include_router(health)
 app.include_router(public)
@@ -390,7 +428,7 @@ def document_headers():
             for status, response in operation["responses"].items():
                 headers = response.setdefault("headers", {})
                 headers["Cache-Control"] = {"required": True, "schema": {"const": "no-store"}}
-                if path.startswith(("/v1/", "/v2/")):
+                if path.startswith(("/v1/", "/v2/", "/v3/")):
                     headers[GEN] = {
                         "required": status != "503",
                         "schema": {"type": "string", "format": "uuid"},

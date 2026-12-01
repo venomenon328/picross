@@ -104,6 +104,12 @@ static func rules(probe) -> void:
 	var height_only: Dictionary = Filter.validate("","all","all",0,0,"","20").selection
 	probe.check(Filter.matches(width_only,"","new",false,20,50,null) and Filter.matches(height_only,"","new",false,50,20,null),"K-A either dimension independently unbounded")
 	probe.check(probe.save_bytes() == saved and FileAccess.get_file_as_bytes(album.preference.path) == preference,"K-A all filter/draft/reset operations never write saves or preferences")
+	album.reset_filters()
+	album.items[ids[1]].best_stars = 2
+	apply(album,"solved")
+	probe.check(ids[1] in album.filtered_ids and not album.items[ids[1]].completed,"KAMP-B repeat keeps the solved filter and earned image")
+	apply(album,"started")
+	probe.check(ids[1] in album.filtered_ids and not album.items[ids[1]].reveal().is_empty(),"KAMP-B same active repeat also matches started")
 	album.items = originals
 	album.metadata = metadata
 	album.statuses = statuses

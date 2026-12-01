@@ -27,7 +27,7 @@ func _init(server: String, account: String, device: String, gen: String, progres
 	if not space.is_empty():
 		if not Protocol.space_id(space): return
 		context.progress_space = space
-		root = root.path_join("spaces").path_join(space)
+		root = root.path_join("spaces/v3" if space == Protocol.PRECAMPAIGN else "spaces").path_join(space)
 	journal = Journal.new(root)
 	journal.space = space
 	store = Store.new(root.path_join("saves"))
@@ -53,10 +53,10 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 		effect = "Lokalen und aktuellen Serverbestand neu vergleichen."
 		return true
 	if not original.has_all(["seq","local","body","method","path","base","context","device","generation"]) or original.context != root or original.device != bound.device or original.generation != image.generation: return false
-	var prefix := "/v1" if space.is_empty() else "/v2/spaces/" + space
+	var prefix := "/v1" if space.is_empty() else ("/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
 	if original.method != "POST" or not Protocol.matches(original.path,"\\A" + prefix + "/puzzles/[A-Za-z0-9_-]{1,128}/mutations\\z") or not original.body is String or not Journal.Registry.unique_keys(original.body): return false
 	var body: Variant = JSON.parse_string(original.body)
-	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("progress_space","") != space or body.get("format") != (Protocol.FORMAT if space.is_empty() else "picross-sync/v2"): return false
+	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("progress_space","") != space or body.get("format") != (Protocol.FORMAT if space.is_empty() else Protocol.scoped_format("sync",space)): return false
 	if old_epoch or old_device or original.seq < checkpoint.last_request_seq:
 		effect = "Ursprünglicher Auftrag nicht mehr ausführbar. Seine frühere Wirkung ist unbekannt."
 	elif original.seq == checkpoint.last_request_seq:
@@ -99,8 +99,8 @@ func order() -> Dictionary:
 		"request_hash":Protocol.request_hash(original),"puzzle_id":str(original.path).get_base_dir().get_file()}
 	var prefix := "/v1"
 	if not space.is_empty():
-		prefix = "/v2/spaces/" + space
-		raw.format = "picross-request-abandon/v2"
+		prefix = ("/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
+		raw.format = Protocol.scoped_format("request-abandon",space)
 		raw.progress_space = space
 	return {"original":original.duplicate(true),"context":context.duplicate(),"generation":generation,
 		"source_hash":source_hash,"path":prefix+"/device/abandon","method":"POST","body":JSON.stringify(raw,"",true,true)}
@@ -125,7 +125,9 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 	var next := {"context":context.duplicate(),"generation":generation,"local":0,"sequence":cp.last_request_seq,
 		"slots":{},"entries":{},"request":{},"receipt":{},"intent":{},"revisions":{},"archive":{},"reconcile":"","abandon":{}}
 	if not space.is_empty():
-		if not Store.valid_highs(image.get("highs",{})): return false
+		if space == Protocol.PRECAMPAIGN:
+			if not Store.valid_typed_highs(image.get("highs",{})): return false
+		elif not Store.valid_highs(image.get("highs",{})): return false
 		next.highs = image.get("highs",{}).duplicate(true)
 		store.highs = next.highs
 		if not original.is_empty() and not old_epoch and not old_device and cp.last_request_seq == original.seq:

@@ -38,6 +38,9 @@ static func write(path: String, raw: String) -> void:
 static func run(t: SceneTree) -> void:
 	var start: int = t.failures
 	campaign(t)
+	typed_help(t)
+	for receipt_first: bool in [true,false]:
+		typed_receipt_order(t,receipt_first)
 	var checkpoint := {"format":"picross-device-checkpoint/v1","account_id":ACCOUNT,"device_id":DEVICE,
 		"last_request_seq":1,"last_request_hash":"0".repeat(64),"response_status":200,"response_body":"{}"}
 	t.check(Protocol.valid_checkpoint(JSON.parse_string(JSON.stringify(checkpoint)),ACCOUNT,DEVICE),"B2 accepts the actual JSON-number receipt after browser restart")
@@ -503,3 +506,110 @@ static func campaign(t: SceneTree) -> void:
 		write(path,JSON.stringify(old,"",true,true)+"\n")
 	var revised := reopened.new_session(t.fixture)
 	t.check(revised != null and revised.attempt_id != initial and revised.help_count == 0 and revised.best_stars == 3 and not reopened.status().archive.is_empty(),"revision restart archives original and retains earned access")
+
+static func typed_receipt_order(t: SceneTree, receipt_first: bool) -> void:
+	var profile := Profile.new()
+	var adapter := Deferred.new()
+	var space := Protocol.PRECAMPAIGN
+	var server := HOST+"/help-order-"+str(receipt_first)
+	t.check(profile.open_space(space,server,ACCOUNT,DEVICE,EPOCH,true,adapter),"v3 receipt-order profile")
+	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":space,"account_id":ACCOUNT,
+		"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
+	t.check(profile.bind_checkpoint(checkpoint,EPOCH),"v3 receipt-order checkpoint")
+	var live := profile.new_session(t.fixture)
+	var version := profile.save(live,live.view_state)
+	var saved: Array = adapter.deliveries.back()
+	saved[1].call(saved[0],true)
+	var req := profile.prepare(version,0)
+	if req.is_empty():
+		t.check(false,"earlier immutable request is in flight")
+		return
+	var remote_ops := {Session.new_uuid():"reveal",Session.new_uuid():"reveal"}
+	var receipt := reply(req,"conflict_saved",1,Session.new_uuid())
+	receipt.merge({"progress_space":space,"format":"picross-sync/v3","achievement":{
+		"id":live.attempt_id,"uses":remote_ops,"completion_uses":remote_ops.duplicate(),"help_count":2,
+		"performance":{"ever_solved":true,"best_stars":1}}},true)
+	var calls := []
+	var local := profile.request_help(live,"reveal",0,func(ticket: int) -> void: calls.append(ticket))
+	var delivery: Array = adapter.deliveries.back()
+	t.check(local > version and live.help_count == 0,"staged reveal is hidden")
+	if not receipt_first: delivery[1].call(delivery[0],true)
+	t.check(profile.receive(req,EPOCH,409,receipt),"accept bound response to earlier request")
+	profile.refresh_achievement(live)
+	if receipt_first:
+		t.check(live.player.cells[0] == -1 and live.help_uses.is_empty() and calls.is_empty(),"server receipt cannot release local help")
+	delivery[1].call(delivery[0],true)
+	delivery[1].call(delivery[0],true)
+	var resumed := Profile.new()
+	t.check(resumed.open_space(space,server,ACCOUNT,DEVICE,EPOCH),"reopen v3 journal with conflict")
+	var disk := resumed.new_session(t.fixture)
+	t.check(calls == [local] and live.help_count == 3 and live.completion_uses == remote_ops and live.best_stars == 1,"one local release retains remote uses and frozen score")
+	t.check(disk != null and disk.help_uses == live.help_uses and disk.completion_uses == live.completion_uses and disk.best_stars == live.best_stars,"reopened metadata equals live state")
+	t.check(live.player.history.size() == 1 and live.player.cells[0] == t.fixture.solution[0][0] and disk.player.cells == live.player.cells and profile.status().entries[str(version)].status == "conflict_saved","only local cell applied and remote conflict retained")
+	t.check(profile.request_help(live,"reveal",1,Callable()) == 0,"known typed stock rejects next click")
+
+static func typed_help(t: SceneTree) -> void:
+	var profile := Profile.new()
+	t.check(profile.open_guest(Protocol.PRECAMPAIGN,true),"typed guest")
+	var session := profile.new_session(t.fixture)
+	if session == null:
+		t.check(false,"typed attempt")
+		return
+	t.check(profile.request_help(session,"check",-1,Callable()) == 0,"empty check is free")
+	var origin := session.attempt_id
+	for i: int in range(3):
+		t.check(profile.request_help(session,"reveal",i,Callable()) > 0,"reveal an unknown cell")
+		t.check(session.checked_errors().is_empty(),"revealed color or empty is correct")
+		t.check(profile.request_help(session,"reveal",i,Callable()) == 0,"confirmed target is free")
+		t.check(profile.request_help(session,"check",-1,Callable()) > 0,"a correct check costs one")
+		t.check(session.remaining_help("reveal") == 2-i and session.remaining_help("check") == 2-i,"separate stocks")
+	t.check(profile.request_help(session,"check",-1,Callable()) == 0 and profile.request_help(session,"reveal",3,Callable()) == 0,"no fourth use")
+	session.undo()
+	t.check(profile.save(session,session.view_state) > 0,"persist undo")
+	var resumed := profile.new_session(t.fixture)
+	t.check(resumed.help_count == 6 and resumed.attempt_id == origin and resumed.help_uses == session.help_uses,"resume without refund")
+	t.check(profile.new_attempt(resumed) > 0 and resumed.help_count == 0 and resumed.attempt_id != origin,"fresh typed stocks")
+
+	var pending := []
+	for index: int in resumed.player.cells.size():
+		var color := int(resumed.definition.solution[index / resumed.player.width][index % resumed.player.width])
+		if color > 0: pending.append({"index":index,"before":-1,"after":color})
+	var final: Dictionary = pending.pop_back()
+	t.check(resumed.player.commit(pending) and profile.save(resumed,resumed.view_state) > 0,"store almost finished attempt")
+	t.check(profile.request_help(resumed,"reveal",final.index,Callable()) > 0 and resumed.completed and resumed.completion_help_count == 1 and resumed.best_stars == 2,"finishing reveal is included in the score")
+	t.check(profile.new_attempt(resumed) > 0 and resumed.best_stars == 2 and resumed.remaining_help("reveal") == 3 and not resumed.reveal().is_empty(),"fresh attempt keeps earned picture and stars")
+	var delayed := Profile.new()
+	var adapter := Deferred.new()
+	t.check(delayed.open_space(Protocol.PRECAMPAIGN,HOST+"/b-delayed",ACCOUNT,DEVICE,EPOCH,true,adapter),"isolated deferred B profile")
+	var hidden := delayed.new_session(t.fixture)
+	var ticket := delayed.request_help(hidden,"reveal",final.index,Callable())
+	t.check(ticket > 0 and hidden.player.cells[final.index] == -1 and hidden.help_uses.is_empty(),"typed reveal hidden before receipt")
+	var delivery: Array = adapter.deliveries.back()
+	var foreign: Dictionary = delivery[0].duplicate(true)
+	foreign.local += 1
+	delivery[1].call(foreign,true)
+	delivery[1].call(delivery[0],false)
+	t.check(hidden.player.cells[final.index] == -1 and hidden.remaining_help("reveal") == 3,"failed and foreign receipts publish nothing")
+	delayed.retry_local()
+	delivery = adapter.deliveries.back()
+	delivery[1].call(delivery[0],true)
+	delivery[1].call(delivery[0],true)
+	t.check(hidden.player.cells[final.index] == final.after and hidden.remaining_help("reveal") == 2 and hidden.help_count == 1,"matching repeated receipt publishes once")
+
+	# A bound server receipt can correct this attempt's provisional completion.
+	var reader = preload("res://model/account_save_store.gd").new()
+	reader.space = Protocol.PRECAMPAIGN
+	var provisional := {"id":origin,"help_count":0,"uses":{},"completion_uses":{}}
+	reader.remember_typed(reader.highs,t.fixture.id,provisional,-1)
+	var confirmed := provisional.duplicate(true)
+	var operation := Session.new_uuid()
+	confirmed.uses[operation] = "reveal"
+	confirmed.completion_uses[operation] = "reveal"
+	confirmed.help_count = 1
+	var data := {"definition_id":t.fixture.id,"attempt":confirmed,"performance":{"ever_solved":true,"best_stars":2}}
+	reader.with_highs(data,2)
+	t.check(data.attempt.completion_uses.size() == 1 and data.performance.best_stars == 2,"bound receipt corrects provisional three stars")
+	reader.remember_typed(reader.highs,t.fixture.id,data.attempt,2)
+	t.check(reader.valid_typed_highs(reader.highs),"accepted journal score matches frozen basis")
+	reader.highs[t.fixture.id].completions[origin] = 3
+	t.check(not reader.valid_typed_highs(reader.highs),"journal rejects inconsistent derived stars")

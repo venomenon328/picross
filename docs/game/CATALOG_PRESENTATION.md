@@ -490,3 +490,10 @@ Der filterunabhängige Gast-/Kontostatus steht rechts über der Treffer-/
 Gelöstzeile. Beide verwenden dieselbe Schrift und Größe. Der Status bleibt
 auch bei leerem oder fehlerhaftem Katalog sichtbar. Position und Höhenbudget
 folgen [BOOK_INTEGRATION](BOOK_INTEGRATION.md).
+
+## Versuche und Bestleistung
+
+Ein beendeter Versuch öffnet die Abschlussansicht, eine Wiederholung das aktuelle
+Raster. Der Filter Gelöst berücksichtigt die dauerhafte Bestleistung. Begonnen
+berücksichtigt den bearbeiteten laufenden Versuch. Eine begonnene Wiederholung
+erscheint in beiden Filtern. Motiv und Bestleistung bleiben auf der Karte sichtbar.
