@@ -103,13 +103,16 @@ def qualification(root, job, *, verify_parent=False):
                 record = current.validate(io.json_bytes(raw, current.LIMIT))
                 if record.get('qualification') or verify_parent:
                     require(record['format'] in current.PUBLISHED_FORMATS, 'Expected published PW parent')
+                    origin = current.work_assets.work_refs.asset_role(record['work_release'])
                     require(transport.remote_head(root, 'refs/heads/content/pw/' + job) == head and
-                            transport.remote_head(root, 'refs/tags/work-prod-' + job) == record['work_release']['anchor'],
+                            transport.remote_head(root, 'refs/tags/work-prod-' + job, **({'asset_origin': origin} if origin else {})) == record['work_release']['anchor'],
                             'Published qualification source changed')
                     require(record['puzzle_id'] == job, 'Different qualification subject')
                     refs = [ref for ref in current.references(record) if 'asset' in ref]
-                    release = io.json_bytes(current.work_assets.get('/releases/tags/work-prod-' + job, 4*current.LIMIT), 4*current.LIMIT)
+                    release = io.json_bytes(current.work_assets.get('/releases/tags/work-prod-' + job, 4*current.LIMIT,
+                                                **({'origin': origin} if origin else {})), 4*current.LIMIT)
                     require(release['id'] == record['work_release']['id'] and release['tag_name'] == 'work-prod-' + job
+                            and (not origin or release['target_commitish'] == origin.anchor)
                             and release['prerelease'] and not release['draft'], 'Different qualification release')
                     assets = {asset['id']: asset for asset in release['assets']}
                     for ref in refs:
@@ -384,6 +387,20 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             result['integration'] = str(open_tree(base, db, 'integration-' + job, integration_head or main,
                                                   job, 'integration', integration))
         return result
+
+
+def recovery_target(base, db, job, main):
+    """Open one reusable clean, detached target in the existing PW store."""
+    check_commit(main)
+    leaf = 'recovery-' + job
+    target = io.safe(base, leaf)
+    if target.exists():
+        old = git(target, 'rev-parse', 'HEAD')
+        open_tree(base, db, leaf, old, job, 'integration')
+        git(db, 'merge-base', '--is-ancestor', old, main)
+        if old != main:
+            git(target, 'checkout', '--detach', main)
+    return open_tree(base, db, leaf, main, job, 'integration')
 
 
 def check_product(root, job, commit):

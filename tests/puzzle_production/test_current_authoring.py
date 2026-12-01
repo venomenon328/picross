@@ -94,6 +94,31 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state']='content_ready';self.publish()
         decide(self.job,'final');decide(self.job,'integration');self.job['state']='editorially_approved';self.publish()
 
+    def test_bound_v4_roundtrip_and_closed_generation(self):
+        from unittest.mock import patch
+        from tools import work_publish, work_refs
+
+        legacy = current.upgrade(self.job)
+        with self.assertRaisesRegex(ValueError, 'not provisioned'):
+            current.external_draft(legacy)
+        origin = work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', origin):
+            draft = current.external_draft(legacy)
+            binding = dict(id=19, **draft['asset_origin'])
+            published = {k: v for k, v in draft.items() if k != 'asset_origin'}
+            published.update(format=current.findings.PUBLISHED_V4, work_release=binding)
+            self.assertEqual(work_publish.local_record(current.validate(published)), draft)
+            self.assertEqual(current.projection(published, current.encoded(published))['format'],
+                             presentation.ORIGIN_FORMAT)
+            for changed in [dict(repository='other/assets'), dict(repository_id=True),
+                            dict(anchor='d' * 40), dict(id=True), dict(extra=1)]:
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    current.validate(dict(published, work_release={**binding, **changed}))
+            with self.assertRaises(ValueError):
+                current.check_transition(published, legacy)
+            with self.assertRaises(ValueError):
+                current.check_transition(legacy, draft)
+
     def test_five_phases_without_history_and_current_ri_input(self):
         self.publish();self.approved()
         files=[p.relative_to(self.root).as_posix() for p in (self.root/'content/authoring').rglob('*') if p.is_file()]

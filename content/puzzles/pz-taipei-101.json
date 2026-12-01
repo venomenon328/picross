@@ -1,0 +1,200 @@
+{
+  "added": {
+    "added_at": "2026-12-01T18:03:16Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-01T18:03:16Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 610629,
+      "file": "game/art/backgrounds/pz-taipei-101.png",
+      "sha256": "decccea986844f82939422bc7d01703c8356713f9d26b5b32b509bccd546e9df"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 5080,
+    "file": "game/data/content/pz-taipei-101.json",
+    "sha256": "db2be85df93ac7e44816d2638ad5434729042eda3f49e29c7ac8a7c5528f4e18"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ce84de3db6641e367d7cc3f610c79eb6ae5d67953891450de9e0b9f91a00720b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 261,
+      "profiles_hash": "4d7aa379dabb082a38ab6e915c0f8ae31fce85b098e9f60fce76669ef2c18e65",
+      "r4": null,
+      "reason": null,
+      "result_hash": "3ee89d93823914f7089588db063bdfc73fac64cbeaf18a3284215ccf1a15e84f",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 129,
+        "cells": 261,
+        "clue_length_histogram": {
+          "1": 110,
+          "2": 34,
+          "3": 15,
+          "4": 4,
+          "5": 5,
+          "6": 1,
+          "7": 8
+        },
+        "colors": 3,
+        "geometric_slack": 186,
+        "height": 29,
+        "mandatory_gaps": 10,
+        "short_blocks": 144,
+        "total_clue_length": 326,
+        "total_clues": 177,
+        "width": 9
+      },
+      "trace_hash": "6ee8b7177710aec43b1b7557c58f89a6e8160e755ba59d7ad339549b628cfc9a",
+      "wave_count": 8
+    },
+    "logic_binding": {
+      "matrix_hash": "614f2c6042994f0238d92671ceed415a9d3d332c3dfa39da92ca1d7a9a962020"
+    },
+    "rating": {
+      "analysis_result_hash": "3ee89d93823914f7089588db063bdfc73fac64cbeaf18a3284215ccf1a15e84f",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "a2c13534d8978053038aee0ef1ffe5815de7ef8dabbbef5e6ed06f9313af414d",
+      "result": {
+        "analysis_result_hash": "3ee89d93823914f7089588db063bdfc73fac64cbeaf18a3284215ccf1a15e84f",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              13,
+              20
+            ],
+            "lower": null,
+            "nearest_distance": [
+              13,
+              20
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              1,
+              10
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            7,
+            20
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              1,
+              10
+            ],
+            "raw_workload": [
+              93,
+              640
+            ],
+            "spans": 133,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            7,
+            20
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5080,
+        "definition_id": "pz-taipei-101",
+        "engine_logic_hash": "8d2725342b3021a75bec5263b03ff39e76d258e7d4d10d7a2a4c2a797279af36",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "db2be85df93ac7e44816d2638ad5434729042eda3f49e29c7ac8a7c5528f4e18"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-taipei-101",
+  "mode": "color",
+  "name": "Taipei 101",
+  "reveal": {
+    "asset": {
+      "bytes": 1742521,
+      "file": "game/art/content/pz-taipei-101.png",
+      "sha256": "e4a9fb0ccfc90d913fb9fd4bf5fc069e62f0a4bdcddf863b3a8141c00d423bc6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 7840,
+            "file": "game/art/catalog/pz-taipei-101-ui100.png",
+            "sha256": "ddf1d0daa571d7e617ec40de6fa68eb1ace804a762a184180f44e4452d6f62de"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 75
+        },
+        {
+          "asset": {
+            "bytes": 11646,
+            "file": "game/art/catalog/pz-taipei-101-ui125.png",
+            "sha256": "fc8e4bae0d7ec67046de75e32a27822ea350532f16ca00d970e3a7fc3684f16d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 94
+        }
+      ],
+      "source_height": 1536,
+      "source_width": 1024
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-taipei-101",
+  "visible": true
+}

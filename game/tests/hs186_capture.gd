@@ -2,8 +2,8 @@ extends SceneTree
 const Session = preload("res://model/session.gd")
 const Help = preload("res://ui/help_example.gd")
 const COLORS: Array[Color] = [
-	Color.WHITE, Color("f4eddd"), Color("fff285"), Color("b9e4f4"),
-	Color("b26249"), Color("4776a0"), Color("619b72"), Color("17191b"),
+	Color.WHITE, Color("737373"), Color("fff285"), Color("747474"),
+	Color("b26249"), Color("19294e"), Color("619b72"), Color("17191b"),
 ]
 const TOKENS: Array[String] = ["1", "8", "11", "17", "23", "40", "50", "8", "…", "–"]
 const LAYERS: Array[String] = [
@@ -98,9 +98,14 @@ class Swatch extends "res://ui/full_view_board.gd":
 			match layer:
 				"underlay", "underlay-alternate", "protection-open", "protection-filled":
 					if colored and text.is_valid_int():
-						Typography.paint_underlay(self, face, origin, text, fs)
 						if layer in ["protection-open", "protection-filled"]:
-							Typography.paint_contour(self, face, origin, text, fs, layer == "protection-filled")
+							var faded: bool = layer == "protection-filled"
+							Typography.paint_protection(self, face, origin, text, fs,
+								Color(color, Typography.FILLED_ALPHA if faded else 1.0), faded)
+						else:
+							Typography.paint_underlay(self, face, origin, text, fs)
+							if fs > Typography.MAX_REINFORCED_GRADE and fs <= Typography.SMALL_COUNTER_GRADE:
+								Typography.paint_counters(self, face, origin, text, fs)
 				"fill":
 					Typography.paint_number(self, origin, text, fs, color, 0, false, face)
 				"cross":

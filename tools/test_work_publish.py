@@ -849,6 +849,31 @@ except BuildError:
         self.assertTrue(all(method == 'GET' for _, method in self.api_calls))
         self.assertEqual(fixtures.git(self.remote, 'show-ref'), refs)
 
+    def test_original_cache_separates_equal_numeric_identities(self):
+        from tools import work_refs
+        job = 'pz-current'
+        tag = 'work-prod-' + job
+        origin = work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
+        blobs = {None: b'work', origin: b'else'}
+        def get(path, limit, *, binary=False, origin=None):
+            raw = blobs[origin]
+            if binary:
+                return raw
+            row = dict(id=11, tag_name=tag, prerelease=True, draft=False, target_commitish='c' * 40,
+                       assets=[dict(id=101, size=len(raw), name='original-' + sha256(raw).hexdigest(),
+                                    state='uploaded')])
+            return json.dumps(row).encode()
+        cache = {}
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', origin), patch.object(work_assets, 'get', get):
+            for role, raw in blobs.items():
+                ref = current.content.ref('content/authoring/' + job + '/data/x', raw)
+                ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
+                self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
+            self.assertEqual(len(cache), 2)
+            ref['asset']['repository'] = pub.REPO
+            with self.assertRaises(ValueError):
+                work_assets.read(ref, 8, releases=cache)
+
     def test_preflight_setting_matrix_and_read_only_404_disambiguation(self):
         failure = github_rest.Failure
         cases = [({'enabled': True}, None, 'setting enabled'),

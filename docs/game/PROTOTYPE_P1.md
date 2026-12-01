@@ -1,16 +1,52 @@
 # P1 · Spiel-, Eingabe- und Speichervertrag
 
-## Kontosave mit Empfangsbasis
+## Kompatibilität der v1-Speicherwege
 
-Der getrennte Kontopfad verwendet picross-account-save/v1 mit format,
+Der bisherige v1-Kontopfad verwendet picross-account-save/v1 mit format,
 definition_id, definition_revision, width, height, baseline, cells, history,
 cursor, undo_used, completed und view. Die Baseline enthält genau cells,
 undo_used und completed. Beide Raster müssen zur eigenen Definition passen.
 Der vollständige Replay einschließlich Redozweig startet bei der Baseline.
 Identischer Fortschritt erhält lokale Ansicht und History. Die Übernahme
 eines anderen Fortschritts setzt den Cursor auf null und die History auf
-eine leere Liste. Der Gastpfad verwendet weiterhin das geschlossene Schema 1.
+eine leere Liste. Der zugehörige alte Gastpfad verwendet das geschlossene Schema 1.
 Protokoll und Kontopfade stehen in [SAVE_SYNC](SAVE_SYNC.md).
+
+## Isolierter Fortschrittsraum (KAMP-A)
+
+Die folgenden v2-Formen beschreiben den isolierten A-Datenweg.
+Ein ausdrücklich geöffneter Raum speichert unter `p1/accounts/<Serverhash>/<Konto>/spaces/<Raum>`
+oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum. Schreibvorgänge und
+Empfangsoperationen binden die Sitzungen eines solchen Raums an genau das geöffnete
+Profil und die aktuelle lokale Slotgeneration.
+Das lokale Format heißt `picross-account-save/v2` bzw. `picross-save/v2`.
+Beide besitzen genau die zwölf Felder des obigen Kontosaves und zusätzlich
+`progress_space`, `attempt` und `performance`. Die Empfangsbasis eines neuen
+Versuchs enthält das leere Raster. History und Ansicht bleiben lokal.
+
+`attempt` enthält die UUIDv4 `id` und die ganzzahlige `help_count`
+von 0 bis 9007199254740991. Wenn ein Abschluss erfasst wurde, belegt das
+zusätzliche `completion_help_count` den Hilfenzähler bei diesem Abschluss.
+Der Wert bleibt bei Undo erhalten und darf `help_count` nicht überschreiten.
+Ältere Fassungen mit beiden Pflichtfeldern liefern Abschlussbelege aus
+`completed=true` und `help_count`. `performance` enthält genau
+`ever_solved` und `best_stars` (0 bis 3). Gelöst entspricht einer positiven
+Bestwertung. Eine gegen die Definition geprüfte Lösung verdient bei null,
+einer oder mehr Hilfen drei, zwei bzw. einen Stern.
+
+Ein neuer Versuch bekommt eine neue UUID, einen leeren History-/Redo-Verlauf
+und null Hilfen. Verdiente Bestleistungen und bereits verdiente Bilder bleiben
+erhalten. Im Kontoprofil bleibt die lokale Wertung eines noch nicht abgeglichenen
+Abschlusses dem Versuch zugeordnet. Eine Serverquittung kann dessen Wertung
+aufgrund bereits bekannter Hilfen korrigieren. Wiederaufnahme, Backup und
+neue Versuche verwenden den abgeglichenen Wert und erhalten gültige
+Bestleistungen aus anderen Versuchen.
+
+`consume_help` sichert eine Hilfe und die optionalen Zelländerungen in derselben
+Slottransaktion. Erst `locally_confirmed(ticket)` gibt den Inhalt zur Anzeige frei.
+Ein Schreibfehler liefert 0. Bei ausstehender Browserbestätigung gehört ein
+Retry zum vorhandenen Ticket. Die Netzübertragung folgt den Sammelanlässen.
+Der normale Buchstart öffnet `precampaign-v1` mit v3. Die Bestleistung des neuen Raums beginnt beim ersten Öffnen bei null.
 
 ## 1. Geltung, Auftrag und Quellen
 
@@ -22,6 +58,7 @@ Abnahme werden separat am konkreten Head im zuständigen Issue/PR nachgewiesen.
 | Fachbereich | Maßgebliche Quelle |
 | --- | --- |
 | Aktueller Produktumfang | [PRODUCT_DEFINITION](../project/PRODUCT_DEFINITION.md) |
+| Geplante Kampagne, Hilfen, Sterne und dauerhafter Fortschritt | [CAMPAIGN](CAMPAIGN.md) |
 | Registrierte Inhalte, Runtime und Adapter | [CATEGORIES](CATEGORIES.md), [ZA1_ADAPTER](../production/ZA1_ADAPTER.md) |
 | Fenster-/UI-Auswahl | [DISPLAY_SETTINGS](DISPLAY_SETTINGS.md) |
 | Vollsichtstrategie / Hinweisgeometrie | [VS1_DECISION](VS1_DECISION.md), [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md) |
@@ -79,17 +116,16 @@ Die Arbeitsansicht enthält direkt zugeordnete Hinweise, eigene Vorschau und
 fitbegrenzten Rasterzoom. Ein korrekter vollständiger Treffer schaltet Motivname
 und Ergebnisbild frei. Katalog- und Produktumfang haben die Quellen aus §1.
 
-### 3.2 Nicht enthalten
+### 3.2 Hilfen und Wertung im freien Katalog
 
-P1 leitet aus Bedienung keine Sterne, Perfektion, Fehlerstatistik, Rangliste,
-Freischaltung, Live-Fehlerhilfe oder Hypothesen ab. Die spätere Perfektionsregel
-„ohne Fehler und ohne Undo“ bleibt Produktarbeit. Ob Neutralisieren oder Radieren
-später wertungsrelevante Rücknahmen sind, ist durch diesen Eingabevertrag nicht
-entschieden. Produktionswerkzeuge und Plattformbetrieb haben eigene Verträge.
+KAMP-B gibt jedem Versuch drei Fehlerprüfungen und drei Feldaufdeckungen.
+Ein Abschluss verdient je nach Gesamtverbrauch drei, zwei oder einen Stern.
+Die beste Wertung und der verdiente Bildzugang überdauern einen neuen Versuch.
+Kapitel und Kampagnenfreischaltungen folgen dem [Kampagnenvertrag](CAMPAIGN.md).
 
 ### 3.3 Gestaltung und Spoilergrenze
 
-Vor gültigem Abschluss erscheinen weder Motivname noch fertiges Motivbild oder
+Vor dem ersten gültigen Abschluss dieses Blatts erscheinen weder Motivname noch fertiges Motivbild oder
 verräterischer Platzhalter. Eigene Miniaturen zeigen unverfälschte Füllungen
 inklusive möglicher Fehler nach UI_DRAWING_STYLE. Gestaltung und Buchkomposition
 folgen ihren Fachquellen. Mocks sind Stilreferenzen, keine gültigen Rätseldaten
@@ -182,7 +218,7 @@ G-Mindestgarantie stehen in CLUE_TYPOGRAPHY.
 
 Jeder angebotene Zoom hält das vollständige Raster samt Außenrahmen sichtbar.
 Mausrad und Plus/Minus sind monoton und stoppen am aktuellen Fit. Der gültige
-Schema-1-Zoomwunsch verwendet
+gespeicherte Zoomwunsch verwendet
 `12/14/16/18/20/22/24/26/28/30/32/34/36/40/44/48/54/60/66/72`.
 Die tatsächliche Zellgröße ist `min(Wunsch, Fit)`; berechneter Fit darf zwischen
 oder unter diesen Stufen liegen. Eine größere freie Fläche vergrößert die Zellen
@@ -289,7 +325,7 @@ Gelöste Blätter öffnen über die reguläre Buchanimation nach BOOK_INTEGRATIO
 in den stabilen Endzustand in Bildansicht, ohne Replay der Abschlusspräsentation.
 Die zugelassene Hintergrundzeichnung bleibt während der Präsentation und in
 beiden stabilen Ansichten gemäß PUZZLE_BACKGROUNDS sichtbar. Commit, History und
-Schema-1-Sicherung bleiben sofortig; Präsentation wird nicht gespeichert.
+lokale Sicherung bleiben sofortig; Präsentation wird nicht gespeichert.
 Fokusverlust, Resize und UI-Skalierung zeigen das stabile Ende. Navigation
 beendet die Präsentation ohne verspätete Rückkehr. Keine Vergleichsüberschriften,
 doppelten Motivnamen oder Prototyptexte. Motivtreue und Bildgestaltung stehen
@@ -316,15 +352,13 @@ Auswahl samt zusätzlichen Darstellungsdaten.
 
 ## 6. Speicherung und Wiederaufnahme
 
-Der [SYNC-Vertrag](SAVE_SYNC.md) beschreibt den eigenständigen Snapshotdienst
-und die noch ausstehende Kontoanbindung der Spielclients. Dieser Abschnitt bleibt der
-maßgebliche lokale Save-/Recoveryvertrag; der bisherige kontolose Speicherroot,
-Schema 1 und vollständige Validierung ändern sich dadurch nicht. Der native
-B1-Profilkern bindet eigene Saves, Fortsetzen-Merker und Syncmetadaten an den
-ausdrücklich geöffneten Kontext. Die reguläre Anwendung startet im Gastprofil.
-Der Syncstand projiziert daraus ausschließlich Identität, Revision, Dimensionen, Zellen, `undo_used` und `completed`. History, Cursor, Werkzeug, Farbe und Ansicht werden lokal gespeichert.
-Serverrevision/Resetmarker liegen außerhalb des Schema-1-Snapshots. Ein
-Serverempfang ersetzt keine vollständige Validierung vor Anwendung im Spiel.
+Der Buchspieler öffnet `precampaign-v1` mit v3-Slots und Journal v5. Der Gast
+speichert unter `user://p1/guest-spaces/v3/precampaign-v1/`, das Konto unter
+`user://p1/accounts/<Serverhash>/<Konto>/spaces/v3/precampaign-v1/`.
+Jeder Raum führt seine eigenen Slots in `saves/`, sein Journal und seinen
+Fortsetzen-Merker. Der [Syncvertrag](SAVE_SYNC.md) beschreibt die übertragenen
+Raster-, Versuchs- und Leistungsdaten. History, Cursor, Werkzeug, Farbe und
+Ansicht bleiben lokal. Jeder geladene Stand wird gegen die Definition geprüft.
 
 WEB-1 ergänzt für den Browser die bestätigte IDBFS-Synchronisation, Einzeltab-
 Schreibsperre und eigene Beenden-Aktion gemäß [Webvertrag](../operations/WEB_HOSTING.md).
@@ -333,15 +367,15 @@ anders als die eigene Beenden-Aktion nicht universell blockiert werden; laufende
 Sicherung, Fehleranzeige und das dokumentierte Verlustfenster gelten zusätzlich.
 Der native Pflicht-Flush-/Close-Vertrag bleibt unverändert.
 
-`user://p1/saves/` enthält die aus gültigen registrierten Inhalts-IDs gebildeten Slots. Schema 1 speichert je Blatt Definitions-ID und -Revision, Dimensionen, bestätigte flache Zellmatrix, vollständige wirksame History samt Redo-Zweig/Cursor und bleibendem `undo_used`, Abschlussstatus, Rasterfokus in Zellkoordinaten, gewünschte gültige Arbeitszoomstufe und Einpassen-Flag (overview), aktive Farbe/Werkzeug sowie individuelle semantische `row_clue_reads` und `column_clue_reads`. Nicht gespeichert werden laufende Gesten, Lösung/Reveal, Wertung, Fehlerstatistik, UI-Skalierung, Fenstergeometrie, Miniaturrahmen oder konkrete Hinweis-Slot-Offsets.
+Der passive Gast-Altpfad `user://p1/saves/` enthält die aus gültigen registrierten Inhalts-IDs gebildeten Slots. Schema 1 speichert je Blatt Definitions-ID und -Revision, Dimensionen, bestätigte flache Zellmatrix, vollständige wirksame History samt Redo-Zweig/Cursor und bleibendem `undo_used`, Abschlussstatus, Rasterfokus in Zellkoordinaten, gewünschte gültige Arbeitszoomstufe und Einpassen-Flag (overview), aktive Farbe/Werkzeug sowie individuelle semantische `row_clue_reads` und `column_clue_reads`. Nicht gespeichert werden laufende Gesten, Lösung/Reveal, Wertung, Fehlerstatistik, UI-Skalierung, Fenstergeometrie, Miniaturrahmen oder konkrete Hinweis-Slot-Offsets.
 
 Vor Anwendung werden Schema, exakte Definition/Revision, Matrix/Palette, jede nichtleere atomare History-Aktion mit eindeutigen Indizes und gültigen Vor-/Nachwerten, das widerspruchsfreie Replay ab unbekanntem Raster einschließlich Redo, Cursor-Matrix-Gleichheit, `undo_used`, Abschluss und View vollständig geprüft. Unbekannte oder unpassende Daten werden weder teilweise geladen noch still migriert. Der Rasterfokus wird bei Resize gültig begrenzt; Hinweis-Offsets werden aus Rasterende, äußerem Anfang oder mittlerem Tokenfenster für die aktuelle Geometrie neu abgeleitet.
 
-Erst nach vollständiger Schema-1-, Zell-/History-/Cursor-, Abschluss- und
+Erst nach vollständiger Format-, Zell-/History-/Cursor-, Abschluss- und
 Viewvalidierung normalisiert die reguläre Anzeige `overview=false`, `hand→fill`
 und Mittelpunkt statt Pan. `overview` muss vor dieser Normalisierung als gültiges
 boolesches Feld vorhanden sein. Gültiger `requested_cell` bleibt erhalten;
-Istmaß ist `min(Wunsch, Fit)`. Neue Saves behalten Schema 1 und schreiben
+Istmaß ist `min(Wunsch, Fit)`. Neue Saves schreiben
 `overview=false`. Zellen, History/Redo, `undo_used`, Abschluss, Farbe, Radierer
 und semantische Hinweisanker bleiben erhalten; Recovery erhält keine zusätzliche
 Schreibfreigabe.
@@ -354,19 +388,18 @@ Präferenzen werden dadurch nicht still migriert oder gelöscht.
 
 Jede wirksame bestätigte Zellaktion und Undo/Redo werden sofort gesichert; Werkzeug/Farbe ebenfalls. Reine Ansicht darf kurz gebündelt werden, wird aber vor Album, Blattwechsel, Beenden und regulärer Window-Close-Anforderung geflusht. Vorschau wird zuerst verworfen. Fehler erscheinen sichtbar und dürfen keinen gesicherten Stand vortäuschen.
 
-Schreiben erfolgt als vollständige Tempfassung im selben Speicherroot mit Flush, Schließen und Rücklesevalidierung. Unter Windows bindet der vollständige SHA-256 der Rücklesung die geschriebenen Bytes an die vorab geparste und vollständig validierte Fassung. Dazu öffnet der Helfer den Lesehandle vor dem Schreiben und prüft beim Lesen die Dateiidentität für Temp und Primary, jeweils nach dem Schließen des Schreibhandles. Nur ein gültiges bisheriges Primary wird als genau eine gültige Backupfassung rotiert; erst danach ersetzt der Kandidat das Primary. Ein Abbruch lässt wenigstens die vorherige gültige Fassung ladbar. Ein verwaistes Tempfile wird nicht geladen. Gültiges Primary hat Vorrang; bei fehlendem/defektem Primary wird ein gültiges Backup sichtbar geladen. Defekte oder inkompatible Fassungen werden nicht still überschrieben; das bewusste Übernehmen eines gültigen Backups erlaubt wieder Speichern. Bei gültigem Primary und defektem Backup wird der Primärstand geladen; eine bestätigte Backup-Erneuerung erlaubt wieder Speichern. Ohne gültige Fassung erscheint ein Fehlerzustand. Der bestätigte Reset entfernt ausschließlich Primary, Backup und Temp des ausgewählten Blatts und setzt nur dessen Session zurück.
+Schreiben erfolgt als vollständige Tempfassung im selben Speicherroot mit Flush, Schließen und Rücklesevalidierung. Unter Windows bindet der vollständige SHA-256 der Rücklesung die geschriebenen Bytes an die vorab geparste und vollständig validierte Fassung. Dazu öffnet der Helfer den Lesehandle vor dem Schreiben und prüft beim Lesen die Dateiidentität für Temp und Primary, jeweils nach dem Schließen des Schreibhandles. Nur ein gültiges bisheriges Primary wird als genau eine gültige Backupfassung rotiert; erst danach ersetzt der Kandidat das Primary. Ein Abbruch lässt wenigstens die vorherige gültige Fassung ladbar. Ein verwaistes Tempfile wird nicht geladen. Gültiges Primary hat Vorrang; bei fehlendem/defektem Primary wird ein gültiges Backup sichtbar geladen. Defekte oder inkompatible Fassungen werden nicht still überschrieben; das bewusste Übernehmen eines gültigen Backups erlaubt wieder Speichern. Bei gültigem Primary und defektem Backup wird der Primärstand geladen; eine bestätigte Backup-Erneuerung erlaubt wieder Speichern. Ohne gültige Fassung erscheint ein Fehlerzustand. Im v3-Raum veröffentlicht der bestätigte neue Versuch einen frischen Snapshot mit erhaltener Bestleistung. Bei einem zulässigen Fehler-Slot sichert das Journal die betroffenen Bytes vor dem Neustart. Im Schema-1-Altpfad löscht ein bestätigter Reset die drei Slotdateien.
 
 Prüfungen verwenden isolierte temporäre User-Daten; die aktuelle Prozessprüfung
 steht im [nativen CI-Vertrag](../ci/CI_C_NATIVE_GROUPS.md). Ein fehlgeschlagener Pflicht-Flush blockiert Album, Blattwechsel, Beenden und Window-Close bis zu einem erfolgreichen Retry. Ein aus gültigem Backup geladener Stand bleibt auch bei fehlendem Primary bis zur bewussten Übernahme schreibgesperrt. Temporäre Hintdrag-Subslots, Hoverbänder und Strichzähler gehören nicht zum Save.
 Im Album zeigt jedes ungelöste Blatt ausschließlich seine eigene gespeicherte
-Spielerminiatur unter neutralem Blattnamen; nur ein valider abgeschlossener Slot
-zeigt die bisherige Motiv-/Abschlussdarstellung.
+Spielerminiatur unter neutralem Blattnamen; ein bereits verdienter Bildzugang bleibt im v3-Raum auch bei Wiederholung erhalten.
 
 
 ## K-B: unabhängiger Fortsetzen-Merker
 
 [Paketentscheidung #485](https://github.com/venomenon328/picross/issues/485#issuecomment-6705799391).
-`user://p1/recent-puzzle.json` enthält höchstens 1024 UTF-8-Bytes mit genau
+`recent-puzzle.json` im aktiven Raum (im alten Gastprofil `user://p1/recent-puzzle.json`) enthält höchstens 1024 UTF-8-Bytes mit genau
 `format: picross-recent-puzzle-v1`, kanonischer `id` und positiver ganzzahliger
 `revision` der Sessiondefinition. Keine Zeit-/Verlaufsliste und keine Savemigration.
 Fehlende, doppelte, unbekannte, übergroße oder beschädigte Daten werden ohne
@@ -485,3 +518,16 @@ Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 ## Katalogprofile für Abschlussbilder
 
 Runtime v9 prüft beim Start die deklarierten Maße, Profilpfade und Ressourcenexistenz ohne Texturdekodierung. Eine gelöste Katalogkarte lädt nach der Sessionfreigabe ein Profil. Abschluss und erneutes Öffnen eines gelösten Blatts laden das Original. Fehlende oder inkonsistente Bindungen ergeben einen Katalogfehler. Saveformat und frühere Runtime-Lesepfade bleiben erhalten.
+
+## Vorkampagnenversuche
+
+Der normale Buchstart öffnet den Raum `precampaign-v1`. Gast und Konto besitzen
+je einen eigenen Ordner unter `guest-spaces/v3/<Raum>` bzw. `spaces/v3/<Raum>`.
+Bestehende Einstellungen und die Kontoidentität gelten weiter. Ein neuer Versuch
+erhält eine neue UUID, ein leeres Raster und drei Einsätze je Hilfetyp.
+Ein bestätigter Abschluss bewahrt Bild, Motivname und beste Sternwertung.
+
+`picross-save/v3` und `picross-account-save/v3` verwenden den bisherigen
+Raster-, History-, Ansichts- und Basisvertrag. Der typisierte Versuch und das
+Journal v5 folgen dem [Syncvertrag](SAVE_SYNC.md). Ein Hilfeergebnis wird erst
+nach der zum lokalen Slot gehörenden Speicherquittung freigegeben.

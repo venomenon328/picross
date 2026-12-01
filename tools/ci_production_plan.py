@@ -15,6 +15,19 @@ def product_branch(job):
     return 'content/integrate-' + job
 
 
+def changed_metadata(base, head, *, root):
+    raw = subprocess.check_output(['git', '--no-replace-objects', '-C', str(root), 'diff', '--raw',
+                                   '--no-abbrev', '--no-renames', '-z', base, head])
+    fields = raw.split(b'\0')
+    if fields.pop() != b'' or len(fields) % 2:
+        raise ValueError('Invalid changed-file metadata')
+    changes = {}
+    for metadata, path in zip(fields[::2], fields[1::2], strict=True):
+        old_mode, new_mode, _, _, status = metadata.decode('ascii').lstrip(':').split()
+        changes[path.decode('utf-8')] = (old_mode, new_mode, status)
+    return changes
+
+
 def package(job):
     if not isinstance(job, str) or not ID.fullmatch(job):
         raise ValueError('Expected regular puzzle ID')

@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Neue Zeichnung der Umgebung mit seitlichen Bäumen und niedrigen Landschaftsdetails
+source: Native OpenAI-Bildgenerierung mit background-lotus als gebundener Korrekturgrundlage
+usage_basis: Nutzungsgrundlage durch den abgesendeten Produktionsauftrag erklärt

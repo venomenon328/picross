@@ -161,3 +161,7 @@ Readback belegen. Der direkte Weg wurde für [#850 / PR #852](https://github.com
 an einem neuen Dokumentenbranch mit Blob-, Baum-, Commit- und Ref-Readback
 sowie vollständigem GitHub-Diff und grüner PR-CI ausgeführt. Ein lokaler Test
 oder erfolgreiches Issue-Schreiben allein belegt keinen Commit-Upload.
+
+### Fortschreibung einer bestätigten Completion
+
+Der [Recoveryrequest](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) bindet beide vorhandenen Refs. Der Publisher prüft beide ausgehenden Historien und verwendet einen atomaren Push mit je einer expliziten Lease auf den alten Arbeits- und Produkthead. Nach Antwortverlust liest er beide Refs getrennt zurück. Die Main-SHA ist der geprüfte einzige Produktparent. Eine serverseitige Sperre gegen weitere Main-Änderungen gibt es dabei nicht.

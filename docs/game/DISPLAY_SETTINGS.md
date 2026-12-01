@@ -92,6 +92,21 @@ Desktopauflösung; der gemerkte Fensterpreset bleibt unverändert. Countdown,
 Rücknahme-, Fehler- und Fallbackhinweise samt expliziter Übernahme bleiben sichtbar.
 Ein Wechsel wird sofort **probeweise** wirksam und verlangt innerhalb von **15 Sekunden** eine explizite Bestätigung. In der Vorschau keine verketteten zweiten Moduswechsel. Abbrechen oder Timeout stellt den **letzten bestätigten funktionierenden** Zustand wieder her; auch bei fehlgeschlagener Anwendung muss ein sichtbar benutzbarer Zustand erreichbar bleiben. Ein bloßer Fokuswechsel/Alt-Tab darf nicht automatisch als Annahme gelten. Ein Prozessabbruch vor Bestätigung lässt die alte persistierte Auswahl bestehen. Erst ausdrücklich bestätigte und wirklich angewandte Änderungen werden geschrieben.
 
+Unter **Rätselansicht** bietet „Schrift für Hinweiszahlen“ auf Windows und Web
+Delight Coffee (Standard), Balsamiq Sans Regular und Patrick Hand Regular.
+Die Auswahl gilt sofort. Direkt darunter zeigt der gemeinsame
+[Hinweisrenderer](CLUE_TYPOGRAPHY.md) dieselben hellen und dunklen ein- und
+zweistelligen Beispiele in zwei Größen, auch ohne aktives Rätsel.
+Der automatische Kontrastschutz gehört zur Darstellung aller drei Schriften.
+
+Die Schriftwahl ist eine eigenständige lokale Spielerpräferenz. Fehlende,
+unbekannte oder nicht lesbare Werte ergeben Delight Coffee. Die letzte gültige
+Wahl überlebt Neustart bzw. Reload im selben Browserprofil und Origin.
+Sie gehört weder in eine Rätseldatei noch in Konto-/Serversync oder die native
+Fensterpräferenz. Bei Schreibfehlern bleibt ein wiederholbarer Speicherweg,
+der vorherige gültige Stand ist geschützt. Der [Web-Flush](../operations/WEB_HOSTING.md)
+bestätigt eine Auswahl erst für die tatsächlich gesicherte Generation.
+
 Die native Windowsfassung erhält die eigenständige versionierte, streng validierte Präferenzdatei `user://p1/display-preference.json` (Modus sowie zuletzt gewählter Fensterpreset). Sie wird fehlerbewusst/atomar gespeichert; unbekannte Versionen, ungültige Presets, doppelte/überzählige Schlüssel und korrupte Daten dürfen weder einen unsichtbaren Start verursachen noch echte User-Saves beschädigen. Fehler beim Schreiben sind sichtbar, die vorherige gültige Datei wird nicht zerstört oder die Änderung nicht fälschlich als dauerhaft gesichert angezeigt. Sie ist **nicht Teil von Save-Schema 1**, `user://p1/saves/`, Browser-IDBFS oder des bestehenden Katalogpräferenzformats; UI-Skalierung und Zellanimationen werden dadurch nicht zusätzlich dauerhaft gespeichert.
 
 ## Interaktionen, explizite Nichtziele und Prüfung

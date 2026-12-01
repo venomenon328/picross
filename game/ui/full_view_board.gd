@@ -50,7 +50,7 @@ func _ready() -> void:
 func _layout() -> void:
 	if session == null or size.x <= 1 or size.y <= 1:
 		return
-	var key: String = "%d/%s/%s/%s/%s/%s" % [session.get_instance_id(), size, ui_scale, mode, overview, requested_cell]
+	var key: String = "%d/%s/%s/%s/%s/%s/%s" % [session.get_instance_id(), size, ui_scale, mode, overview, requested_cell, clue_geometry_key()]
 	if key == layout_key and layout_state == [view.cell_size, view.center, view.viewport]:
 		return
 	layout_key = key

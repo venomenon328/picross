@@ -93,6 +93,7 @@ class ShortBrowser(unittest.TestCase):
                 'PASS slot-error isolation and thrown IDB construction',
                 'PASS isolated preference error, latest change and retry',
                 'PASS recent callback ownership, isolation and retry',
+                'PASS latest clue font, stale callbacks and retry',
                 'PASS account persistence ticket ownership and retry',
             ],
         )

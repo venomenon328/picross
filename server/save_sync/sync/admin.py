@@ -23,6 +23,10 @@ def main():
             version = db.execute("SELECT version FROM instance WHERE singleton FOR UPDATE").fetchone()
             if version and version["version"] == 1:
                 migrate_v1(db)
+            if version and version["version"] in (1, 2):
+                db.execute(Path("migrations/003.sql").read_text())
+            if version and version["version"] in (1, 2, 3):
+                db.execute(Path("migrations/004.sql").read_text())
             instance(db)
         else:
             instance(db)

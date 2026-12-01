@@ -11,7 +11,7 @@ from .contract import exact_keys, canonical_bytes, digest, Budget, integer
 
 FORMAT = 'picross-authoring-current-v1'
 from . import finding_decisions as findings, raster_parameters, work_assets, current_qualification as qualification
-PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED)
+PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4)
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
@@ -124,12 +124,20 @@ def validate(job):
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
     exact_keys(job, FIELDS | ({'findings', 'instructions'} if structured else set()) | ({'work_release'} if published else set())
+               | ({'asset_origin'} if job['format'] == findings.LOCAL_V4 else set())
                | ({'qualification'} if qualified else set()))
+    origin = None
+    if job['format'] in findings.V4:
+        origin = work_assets.work_refs.external_assets()
+        field = 'work_release' if published else 'asset_origin'
+        exact_keys(job[field], set(origin.binding()) | ({'id'} if published else set()))
+        work_assets.work_refs.asset_role(job[field])
     if qualified:
         qualification.validate(job['qualification'])
     if published:
         release = job['work_release']
-        exact_keys(release, {'id', 'anchor'})
+        if origin is None:
+            exact_keys(release, {'id', 'anchor'})
         ap.require(type(release['id']) is int and 0 < release['id'] < 2**63 and
                    isinstance(release['anchor'],str) and re.fullmatch('[0-9a-f]{40}',release['anchor']),
                    'Invalid work release binding')
@@ -261,7 +269,7 @@ def validate(job):
     all_refs={}
     for ref in references(job):
         if published and own(job['puzzle_id'], ref['file']):
-            work_assets.validate(ref, job['puzzle_id'], 64*LIMIT)
+            work_assets.validate(ref, job['puzzle_id'], 64*LIMIT, origin=origin)
             ap.require(ref['asset']['release_id'] == release['id'], 'Foreign release identity')
         else:
             content.reference(ref,limit=64*LIMIT)
@@ -683,7 +691,19 @@ def crop_evidence(raster):
     return qualification.content_identity({k: v for k, v in crop.items() if k != 'parameters_sha256'})
 
 
+def external_draft(job):
+    """Bind a new structured draft to the separately provisioned asset role."""
+    ap.require(job.get('format') == findings.LOCAL and not job['assets'] and not job['rasters'],
+               'Expected a new empty structured job')
+    return validate({**job, 'format': findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
+
+
 def check_transition(previous, job):
+    if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
+        ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
+                   work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
+                   work_assets.work_refs.asset_role(job.get('work_release') or job.get('asset_origin')),
+                   'Cannot change production asset origin or transport generation')
     findings.transition(previous, job)
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
@@ -886,7 +906,7 @@ def _build_locked(request, source_root, root):
                 if other['record']==name: continue
                 other_raw=io.read(root,other['record'],LIMIT)
                 other_value=io.json_bytes(other_raw,LIMIT)
-                if other_value.get('format') in (FORMAT, findings.LOCAL):
+                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4):
                     for ref in references(validate(other_value)): remove.pop(ref['file'],None)
             journal={'format':'picross-current-authoring-operation-v1','request_sha256':digest(request),'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
@@ -988,7 +1008,7 @@ def projection(job, record_raw):
                        'location':{'commit':None,'container':None,**asset}})
         if (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
             offers.append({'id':raster['id'],'kind':'raster','label':raster['label'],'record':ref,'asset_ids':[raster['id']]})
-    return {'format':p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
+    return {'format':p.ORIGIN_FORMAT if job['format'] in findings.V4 else p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
             'title':job['title'],'assets':assets,'offers':offers}
 
 

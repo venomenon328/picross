@@ -32,14 +32,15 @@ def github_identity(url):
         r'venomenon328/picross(?:\.git)?', url or ''))
 
 
-def github_get(path, *, missing=False, token=None):
+def github_get(path, *, missing=False, token=None, origin=None):
     """Read public repository facts. A token-scoped 404 cannot prove absence."""
     headers = {'Accept': 'application/vnd.github+json',
                'User-Agent': 'Picross-Production-Workspace',
                'X-GitHub-Api-Version': '2022-11-28'}
     token = None if missing else token
     try:
-        with github_rest.open_api(github_rest.API + path, headers, timeout=10,
+        api = 'https://api.github.com/repos/' + origin.repository if origin else github_rest.API
+        with github_rest.open_api(api + path, headers, timeout=10, **({'origin': origin} if origin else {}),
                                   use_workspace_token=not missing, token=token) as response:
             return p.parse(response.read(8 * JSON_LIMIT + 1), 8 * JSON_LIMIT)
     except github_rest.Failure as exc:
@@ -236,6 +237,8 @@ class ProductionRemoval:
         request = 'refs/heads/' + removal_request(facts['puzzle_id'], expected, main, facts['prs'])
         receipt = removal_receipt(expected, main)
         binding = job['_record']['work_release']
+        origin = github_rest.work_refs.asset_role(binding)
+        options = {'origin': origin} if origin else {}
         tag = 'work-prod-' + facts['puzzle_id']
         tagref = 'refs/tags/' + tag
         state = self.remote_head(request)
@@ -251,16 +254,22 @@ class ProductionRemoval:
                 state = self.remote_head(request)
             ap.require(state == receipt, 'Actions-Auftrag unbestätigt. Quellen und Lauf prüfen, dann erneut bestätigen.')
             ap.require(self.probe(job) == facts, 'Vorprüfungsbefunde nach Releaseabbau geändert. Neu vorprüfen.')
-            ap.require(github_get('/releases/' + str(binding['id']), missing=True) is None and
-                       github_get('/releases/tags/' + tag, missing=True) is None,
+            ap.require(github_get('/releases/' + str(binding['id']), missing=True, **options) is None and
+                       github_get('/releases/tags/' + tag, missing=True, **options) is None,
                        'Entfernung des gebundenen Releases nicht bestätigt.')
-            anchor = self.remote_head(tagref)
+            if origin:
+                info = github_get('', origin=origin)
+                ap.require(info['full_name'] == origin.repository and info['id'] == origin.repository_id,
+                           'Andere Assetquelle beim Retirement.')
+                ap.require(github_get('/git/ref/tags/' + tag, missing=True, origin=origin) is None,
+                           'Entfernung des externen Arbeitstags nicht bestätigt.')
+            anchor = None if origin else self.remote_head(tagref)
             ap.require(anchor in (None, binding['anchor']), 'Arbeitstag inzwischen geändert.')
             updates = [(facts['ref'], expected, ''), (request, receipt, '')]
             if anchor:
                 updates.append((tagref, anchor, ''))
             self._push_refs(updates)
-            ap.require(self.remote_head(tagref) is None, 'Entfernung des Arbeitstags nicht bestätigt.')
+            ap.require(origin or self.remote_head(tagref) is None, 'Entfernung des Arbeitstags nicht bestätigt.')
         finally:
             # Withdraw a pending request or recover a receipt after an interrupted
             # client. Compare-and-delete never cancels a different generation.

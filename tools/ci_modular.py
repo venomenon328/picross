@@ -142,18 +142,7 @@ def player_requirement(paths, modules, *, event, nonregular=()):
 
 
 def changed_metadata(base, head, *, root):
-    # NUL framing and both sides of a rename prevent a path from hiding changes.
-    raw = git('diff', '--raw', '--no-abbrev', '--no-renames', '-z', base, head, root=root)
-    fields = raw.split('\0') if raw else []
-    if fields and fields[-1] == '':
-        fields.pop()
-    if len(fields) % 2:
-        raise ValueError('Invalid changed-file metadata')
-    changes = {}
-    for metadata, path in zip(fields[::2], fields[1::2]):
-        old_mode, new_mode, _, _, status = metadata.lstrip(':').split()
-        changes[path] = (old_mode, new_mode, status)
-    return changes
+    return production_plan.changed_metadata(base, head, root=root)
 
 
 def load_plan(base, head, event, *, modules='', repository='venomenon328/picross', branch=None, root=ROOT):
@@ -400,7 +389,8 @@ def execute(plan, output, cache, *, part=None):
                             'tools', work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
-                    command([sys.executable, 'server/save_sync/test_integration.py', str(result)], 'sync.server', work, rows)
+                    args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
+                    command(args, 'sync.server', work, rows)
                     validate_sync_result(plan, strict_json(result.read_text(encoding='utf-8')))
                 if 'preflight' in plan['modules']:
                     command([sys.executable, 'tools/p1_preflight.py', '--cache-dir', str(cache),

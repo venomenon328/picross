@@ -6,6 +6,8 @@ const SyncCases = preload("res://tests/sync_cases.gd")
 const Profile = preload("res://model/account_profile.gd")
 const Session = preload("res://model/session.gd")
 var account := Profile.new()
+var campaign := Profile.new()
+var campaign_session: Session
 var restored: Session
 var app: Main
 var dispatch_usec: int = 0
@@ -28,6 +30,9 @@ func run() -> void:
 		return
 	if not account.open(SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
 		fail("account open: " + str(account.reconciliation().reason))
+		return
+	if not campaign.open_space(Profile.Protocol.PRECAMPAIGN,SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
+		fail("campaign journal")
 		return
 	SaveStore.test_root_override = isolated
 	root.size = Vector2i(1920, 1080)
@@ -163,6 +168,20 @@ func _mask(button: MouseButton) -> int:
 # The writer captures real action 11 and the later quit. Reader loads a distinct
 # account session, repeats the planned redo there and saves that session.
 func account_checkpoint(stage: String, number: int) -> Dictionary:
+	if number == 11:
+		campaign_session = campaign.new_session(app.session.definition)
+		var ticket := campaign.request_help(campaign_session,"reveal",0,Callable())
+		if not campaign.locally_confirmed(ticket): return {"error":"help publication"}
+		var cp := {"format":"picross-device-checkpoint/v3","progress_space":Profile.Protocol.PRECAMPAIGN,"account_id":SyncCases.ACCOUNT,"device_id":SyncCases.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_body":null,"response_status":null}
+		if not campaign.bind_checkpoint(cp,SyncCases.EPOCH) or campaign.prepare(ticket,0).is_empty(): return {"error":"scoped request"}
+	elif number == 14:
+		campaign_session.undo()
+		if campaign.save(campaign_session,campaign_session.view_state) <= 0: return {"error":"scoped undo"}
+	elif number == 15:
+		campaign_session = campaign.new_session(app.session.definition)
+	elif number == 16:
+		campaign_session.redo()
+		if campaign.save(campaign_session,campaign_session.view_state) <= 0: return {"error":"scoped redo"}
 	if number == 10:
 		restored = Session.new(app.session.definition)
 		var base := Profile.Protocol.progress(SaveStore.snapshot(app.session,app.board.capture_view()))
@@ -193,5 +212,5 @@ func account_checkpoint(stage: String, number: int) -> Dictionary:
 		return {}
 	var request := account.resume_request()
 	if request.is_empty(): return {"error":"missing prepared request in "+stage}
-	return {"local":account.status().local,"seq":request.seq,"body_sha256":str(request.body).sha256_text(),
+	return {"campaign":{"attempt":campaign_session.attempt_id,"helps":campaign_session.help_count,"cursor":campaign_session.player.cursor,"request":campaign.status().request}, "local":account.status().local,"seq":request.seq,"body_sha256":str(request.body).sha256_text(),
 		"cursor":restored.player.cursor if restored != null else app.session.player.cursor}

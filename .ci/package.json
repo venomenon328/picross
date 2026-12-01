@@ -2,10 +2,24 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/931",
   "package": "PW-ISOLATION-A",
-  "modules": [],
-  "purpose": "A vorbereiten: freigegebene Zielarchitektur und Fachrouting versionieren. Aktueller Diff enthält nur normative Dokumente und diesen Plan, keine Produktimplementierung.",
-  "omitted": "Keine Zusatzmodule und kein Windows-Playerbau für den reinen Dokumentdiff. Keine Transport-, Parallelitäts-, Windows- oder Betriebsabnahme behauptet. Bei Umsetzung von A muss der Plan vor Codeprüfungen gemäß Issue #931 auf tools und production.adapter sowie die tatsächlichen Test-/Artefaktentscheidungen umgestellt werden; Werkzeugcode verlangt dann den regulären Windowsbau.",
-  "test_changes": [],
+  "modules": [
+    "tools",
+    "production.adapter"
+  ],
+  "purpose": "Arbeitsrefs und gebundene Assetherkunft über Publikation, Wiederaufnahme, Lieferung und Retirement getrennt prüfen.",
+  "omitted": "Solver, Bildalgorithmen, Spielmodule, Chromium, Appupdate und Livebetrieb liegen außerhalb von A. T01–T03 prüfen Zweirepo-Transport, Windows und Frozen-Apps gesondert.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Gleiche numerische Identitäten dürfen keine Quellen verwechseln."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Geschlossene v4-Formen und Roundtrip am leeren Job."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

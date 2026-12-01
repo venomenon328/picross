@@ -28,6 +28,8 @@ def player_extras(root: Path, output: Path) -> dict[str, Path]:
         ("licenses/pangolin/NOTICE.txt", "game/art/drawing/pangolin/NOTICE.txt"),
         ("licenses/dancing-script/OFL.txt", "game/art/drawing/dancing-script/OFL.txt"),
         ("licenses/pangolin/OFL.txt", "game/art/drawing/pangolin/OFL.txt"),
+        ("licenses/balsamiq-sans/OFL.txt", "game/art/drawing/balsamiq-sans/OFL.txt"),
+        ("licenses/patrick-hand/OFL.txt", "game/art/drawing/patrick-hand/OFL.txt"),
         ("licenses/DelightCoffee-NOTICES.md", "game/art/drawing/DelightCoffee-NOTICES.md"),
         ("licenses/delight-coffee/More Info.txt", "game/art/drawing/delight-coffee/More Info.txt"),
         ("licenses/delight-coffee/Read Me.pdf", "game/art/drawing/delight-coffee/Read Me.pdf"),

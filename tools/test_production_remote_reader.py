@@ -129,6 +129,108 @@ def connector_observation():
     return data
 
 class ReaderTests(unittest.TestCase):
+    def test_repeated_recovery_uses_the_previous_request_and_exact_work_object(self):
+        from tools import production_recovery as writer
+        data, initial = observation()
+        marker = reader.digest(initial)
+        old = dict(puzzle_id=JOB, state='registered', integration={'commit': HEAD},
+                   decisions=[{'actor': 'reviewer'}], budgets={'repair_rounds': {'used': 0}},
+                   qualification={'facts': {}}, test_only=False, operation='production')
+        def encoded(record):
+            return (reader.canonical(record) + '\n').encode()
+        previous = dict(initial, format=reader.RECOVERY, operation='recover-step5', main=MERGE, tools=MERGE,
+                        expected=WORK, record_sha256=sha256(encoded(old)).hexdigest(),
+                        input=dict(origin_request=REQUEST, product=HEAD, pr=3))
+        head = '2' * 40
+        record = dict(old, integration={'commit': head})
+        def tree(raw):
+            entries = []
+            child = reader.blob_id(raw)
+            for name in ('record.json', 'current', JOB, 'authoring', 'content'):
+                mode = '100644' if not entries else '040000'
+                entries.insert(0, {name: [mode, child]})
+                child = reader.object_id('tree', (mode.lstrip('0') + ' ' + name).encode()
+                                         + b'\0' + bytes.fromhex(child))
+            return child, entries
+        old_tree, trees = tree(encoded(old))
+        new_tree, _ = tree(encoded(record))
+        message = reader.pair_message(previous, marker)
+        work = reader.object_id('commit', reader.pair_commit(new_tree, WORK, message, 0))
+        pair = dict(parent={'sha': WORK, 'tree': {'sha': old_tree}}, trees=trees)
+        originals = dict(origin=data['request_commit'], origin_main=data['main_commit'], pair=pair,
+                         product=dict(sha=head, parents=[{'sha': MERGE}], message=message,
+                                      committer={'date': '1970-01-01T00:00:00Z'}),
+                         work=dict(sha=work, parents=[{'sha': WORK}], message=message, tree={'sha': new_tree}))
+        req = dict(previous, expected=work, main=TAG, tools=TAG, record_sha256=sha256(encoded(record)).hexdigest(),
+                   input=dict(previous['input'], product=head))
+        self.assertEqual(reader.recovery_predecessor(req, record, originals), marker)
+        cases = [
+            (dict(originals['work'], sha=INPUT, parents=[{'sha': work}]), record, 'parents'),
+            (dict(originals['work'], sha=INPUT), record, 'work commit'),
+            (originals['work'], dict(record, decisions=[{'actor': 'other'}]), 'approved record'),
+            (originals['work'], dict(record, budgets={'repair_rounds': {'used': 1}}), 'approved record'),
+            (dict(originals['work'], tree={'sha': INPUT}), record, 'work delta'),
+        ]
+        for work_row, observed, reason in cases:
+            candidate = dict(req, expected=work_row['sha'], record_sha256=sha256(encoded(observed)).hexdigest())
+            evidence = dict(originals, work=work_row)
+            with self.subTest(work=work_row, record=observed):
+                with self.assertRaisesRegex(ValueError, reason):
+                    reader.recovery_predecessor(candidate, observed, evidence)
+                with (patch.object(writer.pw, 'api', return_value=data['repository']),
+                      patch.object(writer.pw, 'observe', return_value={'main': TAG}),
+                      patch.object(writer.pw, 'remote_record', return_value=encoded(observed)),
+                      patch.object(writer.pw, 'bound_record', return_value=observed),
+                      patch.object(writer.work_refs, 'FIXTURE', False), patch.object(writer, 'check_assets'),
+                      patch.object(writer, 'predecessor_originals', return_value=evidence),
+                      patch.object(writer.git, 'publish_completion') as publish,
+                      self.assertRaisesRegex(ValueError, reason)):
+                    writer.inspect(Path('.'), candidate, 'env')
+                publish.assert_not_called()
+
+    def test_existing_recovery_slot_accepts_prior_github_base_before_pr_sync(self):
+        data, initial = observation()
+        req = dict(initial, format=reader.RECOVERY, operation='recover-step5', main='2'*40, tools='2'*40,
+                   input=dict(origin_request=REQUEST, product=HEAD, pr=3))
+        pr = data['pr']
+        marker = reader.digest(initial)
+        repository_id = data['repository']['id']
+
+        reader.recovery_pr_slot(req, pr, HEAD, marker, repository_id)
+        with self.assertRaisesRegex(ValueError, 'basis changed'):
+            reader.associated(req, pr, HEAD, marker, repository_id=repository_id)
+
+        retargeted = dict(pr, base=dict(pr['base'], ref='elsewhere'))
+        foreign = dict(pr, base=dict(pr['base'], repo=dict(data['repository'], id=repository_id + 1)))
+        for changed in (retargeted, foreign, dict(pr, body='different owner'),
+                        dict(pr, head=dict(pr['head'], sha=WORK))):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'Foreign product PR'):
+                reader.recovery_pr_slot(req, changed, HEAD, marker, repository_id)
+        with self.assertRaisesRegex(ValueError, 'remain open'):
+            reader.recovery_pr_slot(req, dict(pr, state='closed'), HEAD, marker, repository_id)
+
+    def test_recovery_binds_predecessors_and_keeps_original_pr_marker(self):
+        data, initial = observation()
+        original = reader.digest(initial)
+        product = deepcopy(data['product_commit'])
+        product['message'] = 'Integrate ' + JOB + '\n\nPW-Remote: ' + original
+        req = dict(initial, format=reader.RECOVERY, operation='recover-step5', main='2'*40, tools='2'*40,
+                   expected=WORK, input=dict(origin_request=REQUEST, product=HEAD, pr=3))
+        prior = reader.parse(b64decode(data['completion_record']['content']))
+        originals = dict(origin=data['request_commit'], origin_main=data['main_commit'], work=data['work_commit'],
+                         product=product)
+        self.assertEqual(reader.recovery_predecessor(req, prior, originals), original)
+        with self.assertRaisesRegex(ValueError, 'predecessor'):
+            reader.recovery_predecessor(req, dict(prior, integration=dict(commit=WORK)), originals)
+        originals['work'] = dict(originals['work'], message='Publish\n\nPW-Remote: ' + '0'*64)
+        with self.assertRaisesRegex(ValueError, 'predecessor'):
+            reader.recovery_predecessor(req, prior, originals)
+        snapshot = connector_observation()
+        snapshot['release_asset_pages'] = [[]]
+        snapshot['workflow_file'] = {'sha': '8'*40}
+        result = dict(main=req['main'], work=WORK, head=HEAD, request=reader.digest(req))
+        self.assertEqual(reader.fresh_values(snapshot, result)['pr'].split(':')[-1], original)
+
     def test_connector_resume_and_optional_metadata(self):
         data, req = observation()
         self.assertEqual(reader.evaluate(data)['status'], 'pr-bound')

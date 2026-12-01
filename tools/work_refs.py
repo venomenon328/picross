@@ -1,13 +1,64 @@
 """Closed production and explicitly selected synthetic Git origins."""
+from dataclasses import dataclass
 import os
+import re
 import sys
 
 TEST_REPO = 'venomenon328/picross-remote-test'
 TEST_ID = 1470169013
 TEST_JOB = 'pz-remote-t02'
+
+
+def fixture_job(job):
+    return job in (TEST_JOB, 'pz-recovery-t02-a', 'pz-recovery-t02-b')
+
+
 FIXTURE = not getattr(sys, 'frozen', False) and (os.environ.get('PICROSS_PW_REMOTE_TEST') == '1' or
            os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('GITHUB_REPOSITORY') == TEST_REPO and
            os.environ.get('GITHUB_REPOSITORY_ID') == str(TEST_ID))
 REPOSITORY = TEST_REPO if FIXTURE else 'venomenon328/picross'
 CLEAN_MAIN = ('7d045d1ca5b49a44c1cc6eb28ddba756b8f0b69d' if FIXTURE else
               '9f23a7f9e2d0d4c64b96cd1bc5b709e63f8ccfb0')
+
+
+@dataclass(frozen=True)
+class AssetOrigin:
+    repository: str
+    repository_id: int
+    anchor: str
+
+    def binding(self):
+        return dict(repository=self.repository, repository_id=self.repository_id, anchor=self.anchor)
+
+
+# Provisioning is a separate operational package. Neither records nor process
+# settings can install a role. Isolated tests substitute this trusted source.
+EXTERNAL_ASSETS = None
+
+
+def external_assets():
+    origin = EXTERNAL_ASSETS
+    if not isinstance(origin, AssetOrigin) or origin.repository == REPOSITORY or not (
+            re.fullmatch(r'[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*', origin.repository)
+            and type(origin.repository_id) is int and origin.repository_id > 0
+            and re.fullmatch(r'[0-9a-f]{40}', origin.anchor)):
+        raise ValueError('External production asset role is not provisioned')
+    return origin
+
+
+def asset_credential(origin):
+    if origin != external_assets():
+        raise ValueError('Unbound asset credential')
+    # No external production credential is provisioned in this package.
+    return None
+
+
+def asset_role(binding):
+    if binding is None or set(binding) == {'id', 'anchor'}:
+        return None
+    origin = external_assets()
+    if (set(binding) not in (set(origin.binding()), set(origin.binding()) | {'id'})
+            or type(binding.get('repository_id')) is not int
+            or any(binding[k] != v for k, v in origin.binding().items())):
+        raise ValueError('Different production asset origin')
+    return origin

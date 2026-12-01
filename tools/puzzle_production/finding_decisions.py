@@ -9,7 +9,10 @@ from .contract import digest, exact_keys, integer
 
 LOCAL = 'picross-authoring-draft-v3'
 PUBLISHED = 'picross-authoring-current-v3'
-FORMATS = (LOCAL, PUBLISHED)
+LOCAL_V4 = 'picross-authoring-draft-v4'
+PUBLISHED_V4 = 'picross-authoring-current-v4'
+V4 = (LOCAL_V4, PUBLISHED_V4)
+FORMATS = (LOCAL, PUBLISHED, *V4)
 COMBINATION = '@selection'
 DEFAULT = 'Unverändert beibehalten'
 

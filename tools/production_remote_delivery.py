@@ -54,6 +54,13 @@ FORMAT_V2 = 'pw-remote-delivery-v2'
 WIRE_V2 = 'pw-remote-v2'
 
 
+def manifest_format(req, record):
+    if record.get('format') == 'picross-authoring-current-v4':
+        require(req.get('format') == WIRE_V2, 'External assets require the current delivery request')
+        return 'pw-remote-delivery-v3'
+    return FORMAT_V2 if req.get('format') == WIRE_V2 else FORMAT
+
+
 def selectors(req):
     items = exact_keys(req['input'], {'items'})['items'] if req['operation'] in READS else req['delivery']
     roles = PRODUCT if req['operation'] == 'inspect-product' else ASSETS | RASTERS | {'prepared'}
@@ -123,7 +130,7 @@ def publication(req, before_commit, after_commit, before_bytes, after_bytes):
             'Different result parent or request')
     require(sha256(before_bytes).hexdigest() == req['record_sha256'], 'Different input record')
     before, after = parse(before_bytes), parse(after_bytes)
-    require(all(r['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3')
+    require(all(r['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4')
                 and r['puzzle_id'] == req['job'] and r['operation'] == 'production'
                 and r['test_only'] is (req['repository'] == 'venomenon328/picross-remote-test')
                 for r in (before, after))
@@ -179,7 +186,7 @@ def resolve_sources(req, record):
             ref = asset['file']
             profile = asset.get('profile')
             if role == 'prepared':
-                require(record['format'] == 'picross-authoring-current-v3' and profile, 'Bound background profile required')
+                require(record['format'] in ('picross-authoring-current-v3', 'picross-authoring-current-v4') and profile, 'Bound background profile required')
                 if asset['prepared']:
                     ref = asset['prepared']['file']
                 else:
@@ -263,7 +270,7 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
     if result is not None:
         before, record, successor = publication(req, result['input_commit'], result['commit'], record_bytes, result['record'])
         require(result_available(req, before, record), 'No requested result was published')
-    require(record['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3') and ctx == context(
+    require(record['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4') and ctx == context(
         req, ctx['commit'], ctx['run'], ctx['attempt'], ctx['trigger'], ctx['trigger_attempt'], successor), 'Wrong delivery context')
     expected, missing = resolve_sources(req, record)
     v2 = req.get('format') == WIRE_V2
@@ -284,7 +291,7 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
             manifest = exact_keys(parse(bundle.read('manifest.json')),
                                   {'format', 'context', 'release', 'purpose', 'expires', 'files'} | ({'missing'} if v2 else set())
                                   | ({'transport'} if transport is not None else set()))
-            require(manifest['format'] == (FORMAT_V2 if v2 else FORMAT) and manifest.get('missing', []) == missing
+            require(manifest['format'] == manifest_format(req, record) and manifest.get('missing', []) == missing
                     and manifest['context'] == ctx and manifest['purpose'] == 'authoring-review'
                     and manifest['release'] == record['work_release'] and now < expiry(manifest['expires'])
                     <= expiry(row['created_at']) + timedelta(days=1, minutes=5)
@@ -391,7 +398,7 @@ def original_binding(data):
               'release', 'tag', 'assets'}
     is_result = 'delivery' in req
     product = req['operation'] == 'inspect-product'
-    exact_keys(data, fields | ({'result_commit', 'result_record'} if is_result else set())
+    exact_keys(data, fields | ({'asset_repository'} & data.keys()) | ({'result_commit', 'result_record'} if is_result else set())
                | ({'product_commit', 'pr'} if product else set()))
     require(shared.JOB.fullmatch(job) and req['tools'] == main and req['format'] in ('pw-remote-v1', WIRE_V2)
             and data['main_commit']['sha'] == main and data['main_commit']['tree']['sha'] == request['tree']['sha'],
@@ -416,7 +423,8 @@ def original_binding(data):
     ctx = run_context(req, raw, trigger, run, result, collecting=True)
     release, tag = data['release'], 'work-prod-' + job
     anchor = shared.ref(data['tag'], 'tags/' + tag)
-    require(record['work_release'] == dict(id=release['id'], anchor=anchor) and release['target_commitish'] == anchor
+    asset_repo = shared.asset_repository(record, repo, data, data['tag'], release, anchor)
+    require(release['target_commitish'] == anchor
             and release['tag_name'] == tag and release['body'] == 'Picross production job ' + job
             and release['draft'] is False and release['prerelease'] is True and release['immutable'] is False,
             'Different release generation')
@@ -424,12 +432,14 @@ def original_binding(data):
                  repository=str(ctx['repository_id']), request=request['sha'],
                  trigger=f"{trigger['id']}:{trigger['run_attempt']}:{trigger['head_sha']}:completed:success",
                  release=shared.canonical(release))
+    if 'asset_repository' in data:
+        fresh['asset-repository'] = shared.canonical(data['asset_repository'])
     refs = {}
     for spec in sources(req, record):
         ref = spec['source']
         if 'asset' in ref:
             asset = ref['asset']
-            require(asset['repository'] == repo and asset['job'] == job and asset['release_id'] == release['id'],
+            require(asset['repository'] == asset_repo and asset['job'] == job and asset['release_id'] == release['id'],
                     'Foreign original asset')
             expected = (ref['bytes'], ref['sha256'])
             require(refs.setdefault(asset['asset_id'], expected) == expected, 'Conflicting original asset')
@@ -445,8 +455,12 @@ def original_binding(data):
         head = req['product']
         owner = shared.owner(data['product_commit'], head, main)
         parents = data['input_commit']['parents']
-        require(len(parents) == 1 and shared.owner(data['input_commit'], work, parents[0]['sha']) == owner,
+        require(record['state'] == 'registered' and record['integration']['commit'] == head and len(parents) == 1
+                and shared.owner(data['input_commit'], work, parents[0]['sha']) == owner,
                 'Different product owner')
+        if data['product_commit']['message'].startswith('Recover '):
+            require(data['input_commit']['message'] == data['product_commit']['message'], 'Different recovery origin')
+            _, owner = shared.product_origin(data['product_commit'], job)
         pr = shared.associated(req, data['pr'], head, owner, repository_id=ctx['repository_id'])
         fresh.update(product=head, pr=shared.canonical(pr))
     return req, raw, result, ctx, fresh
