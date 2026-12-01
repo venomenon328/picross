@@ -22,7 +22,14 @@ Historische Chalkboard-/24-/18-Slots sind keine parallelen aktiven Maße.
 
 [HZ-Wahl-A / #940](https://github.com/venomenon328/picross/issues/940) legt die wählbare Hinweisrolle fest. Standard ist Delight Coffee Regular; alternativ stehen Balsamiq Sans Regular und Patrick Hand Regular zur Wahl. Die Auswahl gilt für sämtliche Zahlentokens, auch in monochromen Rätseln, der Vorschau und im Hilfebeispiel. Der Cursorzähler übernimmt die gewählte Schrift mit seinen eigenen ZR-Maßen. Bindung und tatsächliche Lieferung werden im Paket nachgewiesen.
 
-Die beiden zusätzlichen unveränderten Regular-TTF werden offline mit Original-OFL 1.1 und Copyright für Windows und Web ausgeliefert. Herkunft, Version, Dateigröße und SHA-256 der verwendeten Originale sind bei Integration zu binden: [Balsamiq Sans](https://github.com/google/fonts/tree/main/ofl/balsamiqsans), [Patrick Hand](https://github.com/google/fonts/tree/main/ofl/patrickhand).
+Die beiden unveränderten Regular-TTF werden offline mit Original-OFL 1.1 in
+Windows und Web ausgeliefert. Herkunft ist Google Fonts am Commit
+`3be84ecb1cb6f259e6766badc72d86fcb28f5232`.
+
+| Original | Version und Copyright | Bytes und SHA-256 |
+| --- | --- | --- |
+| [Balsamiq Sans](https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/balsamiqsans) | 1.020, The Balsamiq Sans Project Authors (2011), [Original-OFL](../../game/art/drawing/balsamiq-sans/OFL.txt) | 407528, `fcc9c00a9ad6e78673fa84653745569097241d99b5d1387a23f395858ed46b7e` |
+| [Patrick Hand](https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/patrickhand) | 1.003, Patrick Wagesreiter (2010–2012 laut [Original-OFL](../../game/art/drawing/patrick-hand/OFL.txt)) | 214772, `0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc` |
 
 `game/art/drawing/DelightCoffee-Regular.ttf`: unveränderte Delight Coffee Regular,
 Version 1.000, Syafrizal a.k.a. Khurasan (2023), 32268 Bytes, SHA-256
@@ -63,9 +70,9 @@ Auf beiden Zweigen bleiben Zwischenräume und Innenräume der gewählten Schrift
 lesbar. Die Erledigtmarkierung folgt weiterhin HS-D02.
 
 Der integrierte [Ausgangsstand HK-A](https://github.com/venomenon328/picross/pull/926)
-zeichnet beide Schutzlagen für jede Farbe. Seine hellen/dunklen Radien von
-1,05/0,70 logischen Pixeln und die kleinen Innenraumkorrekturen sind die
-Vergleichsbasis. Der Lieferstatus der neuen Regel steht in #940.
+zeichnete beide Schutzlagen für jede Farbe. Die hellen/dunklen Radien von
+1,05/0,70 logischen Pixeln gelten weiter. Die kleinen Innenraumkorrekturen
+verwenden die Konturen der aktiven Schrift in beiden Schutzzweigen.
 
 ## Zusammenhängende Geometrie
 

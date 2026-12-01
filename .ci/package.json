@@ -2,14 +2,50 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/940",
   "package": "HZ-Wahl-A",
-  "purpose": "Freigegebene Auswahl der Hinweisschriften, Kontrastregel und lokale Präferenz spezifizieren.",
-  "modules": [],
-  "omitted": "Reine Dokumentvorbereitung. Spielbau und Zusatzmodule sind erst beim Produktdiff erforderlich; dessen Prüfbedarf steht in #940.",
-  "core_change": "Keine Änderung am Pflichtkern.",
-  "test_changes": [],
+  "purpose": "Hinweisschriften, gemeinsame Vorschau, farbabhängigen Schutz und lokale Wiederherstellung liefern.",
+  "modules": [
+    "native.graphics",
+    "native.core"
+  ],
+  "omitted": "Solver, Produktion, Katalogvollmatrix und Kontoserver sind fachlich unabhängig. HW-W01 verwendet den regulären lokalen Webexport ohne automatischen Chromium-Lauf.",
+  "core_change": null,
+  "test_changes": [
+    {
+      "path": "game/tests/hs186_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Alle Hinweisschriften, vollständige Tokens, Fit und Cache-Rundweg prüfen."
+    },
+    {
+      "path": "game/tests/hs186_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Verzweigung und Übergang anhand realer Pixel beider Achsen erfassen."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Lokale Standardwerte, fehlerhaften Commit, Wiederladen und letzte Auswahl im isolierten Profil prüfen."
+    },
+    {
+      "path": "tools/hs186_verify.py",
+      "disposition": "change-scoped",
+      "reason": "Beide Schutzzweige und Schwelle unabhängig anhand von Farbrechnung und Renderoriginalen prüfen."
+    },
+    {
+      "path": "tools/web_tests/storage_contract.cjs",
+      "disposition": "change-scoped",
+      "reason": "Veraltete und fehlgeschlagene Browserbestätigungen mit echtem Storage-Controller prüfen."
+    }
+  ],
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Gezielte HS-Originale für das technische Review sowie lokaler Webexport für HW-W01.",
+    "expires": "2026-12-07",
+    "files": {
+      "native.graphics": [
+        "native/groups/graphics/hs186/hk-small-open.png",
+        "native/groups/graphics/hs186/hk-small-filled.png",
+        "web-review.zip"
+      ]
+    }
   }
 }
