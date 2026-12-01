@@ -10,16 +10,17 @@ sind vom Liefer- und persönlichen Abnahmestand im Issue/PR zu unterscheiden.
 
 ## HS-D01: gemeinsame Abschwächung beider positiven Zustände
 
-Der in [HK-A / #925](https://github.com/venomenon328/picross/issues/925)
-freigegebene Sollzustand ersetzt bei farbigen Hinweisen die pauschale
-gemeinsame Abschwächung von Zahl und Kontur. Umsetzung und persönliche Abnahme
-sind gesondert im Issue/PR nachzuweisen.
+Der freigegebene Folgevertrag [HZ-Wahl-A / #940](https://github.com/venomenon328/picross/issues/940)
+bestimmt den Schutz aus der wirksamen Füllfarbe je Zustand gemäß
+[C1](CLUE_TYPOGRAPHY.md#c1--farbkontur). Für ausreichend dunkle Füllungen
+bilden Originalziffer und heller Saum das Schutzpaar. Andernfalls bilden
+die zusätzliche Kontur und der Saum das Schutzpaar.
 
-| Zustand | Zahlenfüllung | Dunkle Kontur bei farbigen Hinweisen | Helle Unterlegung | Erledigtmarkierung |
+| Zustand | Füllung | Dunkle Kontur, sofern nach C1 erforderlich | Heller Saum | Erledigtmarkierung |
 | --- | --- | --- | --- | --- |
-| OPEN | Normale Deckkraft, 100 % | Kräftiger Ausgangszustand | Opak | Keine |
-| FILLED: eindeutig vollständig gesetzt, noch nicht beidseitig abgegrenzt | Sichtbar abgeschwächt, 60 % | Sichtbar abgeschwächt, 82 % Deckkraft und mindestens 4,5:1 zum hellen lokalen Schutz | Weiter opak | Keine |
-| CLOSED: zusätzlich beidseitig abgegrenzt | Genau wie FILLED | Genau wie FILLED | Weiter opak | Handschriftliches X über der ganzen Zahl |
+| OPEN | 100 % | 100 % | Opak | Keine |
+| FILLED | 60 % | 82 %, wirksam mindestens 4,5:1 zum Saum | Opak | Keine |
+| CLOSED | Wie FILLED | Wie FILLED | Opak | Ganzzahl-X |
 
 FILLED und CLOSED verwenden dieselben Zahl-/Schutzparameter; beim Abgrenzen
 wird die Zahl nicht wieder kräftiger. Auch bei Weiß und sehr hellen Füllungen
@@ -40,7 +41,7 @@ Die Kontrastgrenze, Zeichenreihenfolge und Farb-ID-unabhängige Regel stehen in
 Zahl und Farbzugehörigkeit bleiben auch vor Hintergrundzeichnungen und in
 kleinen gültigen Darstellungen lesbar.
 
-Monochrome Hinweise behalten ihre bisherige Zahlendarstellung mit 100 % bei
+Monochrome Hinweise verwenden die gewählte Hinweisschrift mit 100 % bei
 OPEN und gemeinsamer Abschwächung auf 60 % bei FILLED/CLOSED. Marker und
 Statusableitung ändern sich nicht.
 

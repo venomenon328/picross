@@ -1,37 +1,12 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/938",
-  "package": "PW-RECOVERY-A",
-  "purpose": "Bestätigte Schritt-5-Lieferungen nach Mainfortschritt fortsetzen.",
-  "modules": [
-    "tools",
-    "production.adapter",
-    "production.catalog"
-  ],
-  "omitted": "Solver, Bilderzeugung, Spielverhalten, Sync und Auslieferung bleiben fachlich unverändert. T01–T03 prüfen Git, Remote und Windows separat.",
-  "core_change": "Gemeinsame vollständige Git-Diff-Metadatenprüfung für die reguläre Lieferung.",
-  "test_changes": [
-    {
-      "path": "tools/production_workspace/smoke_windows.py",
-      "disposition": "change-scoped",
-      "reason": "Den erwarteten Stopp des gebauten Importwriters an der isolierten gh-Anmeldung anhand seiner aktuellen Fehlerursache prüfen."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_integration.py",
-      "disposition": "change-scoped",
-      "reason": "Bytegleiche Übernahme, neue Runtimeprojektion und Kollisionen direkt im Katalogkern prüfen."
-    },
-    {
-      "path": "tools/test_production_remote_reader.py",
-      "disposition": "change-scoped",
-      "reason": "Bei wiederholtem Mainfortschritt Request, exaktes Work-/Produktpaar, Recordbytes und geschlossenen Work-Diff in Writer und Reader prüfen."
-    },
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Echte Konkurrenz an beiden belegten Refs und verlorene Pushantwort im vorhandenen Gittest prüfen."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/940",
+  "package": "HZ-Wahl-A",
+  "purpose": "Freigegebene Auswahl der Hinweisschriften, Kontrastregel und lokale Präferenz spezifizieren.",
+  "modules": [],
+  "omitted": "Reine Dokumentvorbereitung. Spielbau und Zusatzmodule sind erst beim Produktdiff erforderlich; dessen Prüfbedarf steht in #940.",
+  "core_change": "Keine Änderung am Pflichtkern.",
+  "test_changes": [],
   "evidence": {
     "mode": "none",
     "purpose": null,
