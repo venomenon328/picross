@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 
 ROOT = Path(__file__).resolve().parents[1]
 user = ctypes.windll.user32
@@ -41,13 +41,10 @@ def run(package, work, output, head):
                                 "--log-file",str(work/"player.log")], env=env, cwd=player)
     enum = ctypes.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
     user.GetForegroundWindow.restype = w.HWND
-    user.GetAncestor.restype = w.HWND
-    user.GetAncestor.argtypes = [w.HWND,w.UINT]
     user.SetWindowPos.argtypes = [w.HWND,w.HWND,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,w.UINT]
     user.GetWindowThreadProcessId.argtypes = [w.HWND,ctypes.POINTER(w.DWORD)]
     user.GetClientRect.argtypes = [w.HWND,ctypes.POINTER(w.RECT)]
     user.ClientToScreen.argtypes = [w.HWND,ctypes.POINTER(w.POINT)]
-    user.SwitchToThisWindow.argtypes = [w.HWND,w.BOOL]
     user.ShowWindow.argtypes = [w.HWND,ctypes.c_int]
     user.SetForegroundWindow.argtypes = [w.HWND]
     user.GetWindowRect.argtypes = [w.HWND,ctypes.POINTER(w.RECT)]
@@ -82,11 +79,14 @@ def run(package, work, output, head):
         tail = log.read_text(encoding="utf-8",errors="replace")[-1400:] if log.exists() else ""
         raise RuntimeError(f"{name}, process={process.poll()}\n{tail}")
 
-    def state():
+    def sample():
         return json.loads((work/"state.json").read_bytes())
 
+    def state():
+        return poll(sample,"observer sample",12)
+
     def wait(fn, name, timeout=30):
-        return poll(lambda: (s if fn(s) else None) if (s:=state()) else None,name,timeout)
+        return poll(lambda: (s if fn(s) else None) if (s:=sample()) else None,name,timeout)
 
     def geometry():
         origin, rect = w.POINT(), w.RECT()
@@ -147,6 +147,7 @@ def run(package, work, output, head):
 
     def toolbox(size,scale,name):
         s=wait(lambda s:s["work"] and s["client"]==size and s["ui"]==scale,"toolbox")
+        print("Toolbox",size,scale,flush=True)
         boxes=[s["controls"][k]["rect"] for k in ("fill","erase","undo","redo","minus","plus","help-check","help-reveal")]
         for i,(x,y,width,height) in enumerate(boxes):
             assert min(width,height)>=44*scale and y+height<=size[1] and x+width<=size[0]
@@ -198,6 +199,12 @@ def run(package, work, output, head):
         action("help-check")
         wait(lambda s:s["errors"]==[empty],"error on colour board")
         capture("kamp-b-check-color")
+        x,y = map(round,cell(empty))
+        radius = round(state()["cell_size"]/2)
+        with Image.open(output/"kamp-b-check-color.png") as screen:
+            patch = screen.convert("RGB").crop((x-radius,y-radius,x+radius,y+radius))
+            ink = sum(abs(r-140)+abs(g-50)+abs(b-51)<28 for r,g,b in patch.getdata())
+            assert ink >= 8, "Confirmed error ring missing from the actual colour cell"
         action("undo")
         wait(lambda s:not s["errors"] and len(s["uses"])==1,"undo clears marks without refund")
         action("help-reveal")
@@ -223,7 +230,7 @@ def run(package, work, output, head):
         # Fill the current colour puzzle with OS clicks, reserving its final cell for reveal.
         last=max(i for i,v in enumerate(values) if v)
         for color in sorted(set(values)-{0}):
-            action("color-"+str(color))
+            action("color-"+str(int(color)))
             for i,v in enumerate(values):
                 if v==color and i!=last: click(cell(i))
         action("help-reveal")

@@ -71,6 +71,7 @@ func _ready() -> void:
 	error_layer.z_index = 5
 	add_child(error_layer)
 	error_layer.draw.connect(_draw_errors)
+	draw.connect(error_layer.queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	resized.connect(_layout)
@@ -613,7 +614,6 @@ func gesture_length() -> int:
 	return maxi(absi(session.gesture.endpoint.x - session.gesture.start.x), absi(session.gesture.endpoint.y - session.gesture.start.y)) + 1
 
 func _draw() -> void:
-	error_layer.queue_redraw()
 	if session == null:
 		return
 	if not book_layout:
