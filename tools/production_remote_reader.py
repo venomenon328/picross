@@ -266,8 +266,16 @@ def recovery_predecessor(req, prior, originals):
     title, _, body = invocation['message'].rstrip('\n').partition('\n\n')
     envelope = parse(body)
     origin = envelope['request']
-    require(title == 'PW remote request v1' and envelope == {'mode': 'execute', 'request': origin}
-            and canonical(envelope) == body and origin['operation'] == 'step5'
+    if title == 'PW local final v1':
+        closed(envelope, {'execution', 'request'}, 'Unexpected local final invocation')
+        execution = envelope['execution']
+        closed(execution, {'scope', 'actor', 'timestamp_utc'}, 'Unexpected local execution declaration')
+        require(execution['scope'] in ('draft', 'integrate') and execution['actor'] == 'PW-Nutzer'
+                and expiry(execution['timestamp_utc']), 'Different local execution declaration')
+    else:
+        require(title == 'PW remote request v1' and envelope == {'mode': 'execute', 'request': origin},
+                'Different original Step 5 decision source')
+    require(canonical(envelope) == body and origin['operation'] == 'step5'
             and origin['format'] in ('pw-remote-v1', 'pw-remote-v2')
             and origin['main'] == origin['tools'] == originals['origin_main']['sha']
             and invocation['tree']['sha'] == originals['origin_main']['tree']['sha']

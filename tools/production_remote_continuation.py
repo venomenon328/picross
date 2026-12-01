@@ -12,7 +12,6 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 from . import production_remote as remote, production_remote_reader as reader, work_publish as publisher
-from .production_remote_inspect import download_uploaded
 from .puzzle_production import github_rest
 
 require = reader.require
@@ -290,6 +289,7 @@ def collection_read(api, run_id):
 
 
 def verify_upload(root, context, tools_blob):
+    from .production_remote_inspect import download_uploaded
     ident = int(os.environ['PW_ARTIFACT_ID'])
     name = reader.artifact_name(context)
     for delay in (0, 2, 5, 10):

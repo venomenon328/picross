@@ -54,6 +54,7 @@ class Registration:
     def __init__(self, directory):
         self.incoming = directory if isinstance(directory, Input) else open_input(directory)
         self._profiles = None
+        self.delivery_hashes = None
 
     def profiles(self, original):
         from .catalog_profiles import render_profiles
@@ -182,6 +183,7 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
     incoming.recheck()
     result = transaction.execute(snapshot, journal, publication_seconds=publication_seconds,
                                  recovery_seconds=recovery_seconds, fail_step=fail_step, source_check=incoming.recheck)
+    operation.delivery_hashes = {path: io.checksum(raw) for path, raw in changes.items()}
     return {**plan, **result}
 
 

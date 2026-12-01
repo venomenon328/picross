@@ -271,3 +271,12 @@ weniger Zweige oder Testfälle sind allein keine gemessene Zeitverbesserung.
 Es entsteht keine neue allgemeine Benchmark-/Auditplattform.
 
 Bei Wiederaufnahme einer veröffentlichten Completion übernimmt der Registrierungskern die bestätigten eigenen Lieferbytes einschließlich Einzelrecord und beider UI-Profile. Die Projektion entsteht aus dem aktuellen Zielkatalog. Liefervergleich und Diffprüfung binden die neue Commitzuordnung. [Recoverybedienung](../tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)
+
+### Maschinelle Lieferprüfung beim Schlussauftrag
+
+Der gemeinsame Schritt-5-Writer erfasst die SHA-256-Werte der registrierten
+Eingabe-, Ableitungs-, Record- und Runtimebytes aus der Registrierungstransaktion.
+Er vergleicht den vollständigen Commitdiff samt Paketplan, Gitmodi, eigener
+Runtimezeile und allen fremden Kataloganteilen vor der Completion. Für den
+lokalen Schlussauftrag gelten diese Prüfung und die in Schritt 5 gebundenen
+PR- und CI-Gates.

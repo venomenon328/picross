@@ -412,6 +412,9 @@ Bestätigt beendete Downloads werden entfernt; eigene Helferreste erst nach sein
 Ende über die exakte gespeicherte Dateiliste. Fremde Dateien blockieren Bereinigung.
 Unbestätigte Übergaben werden nie erneut ausgeführt. Temporär nicht entfernbare
 Reste bleiben ehrlich als solche erhalten. Keine Checkout-/Cache-/Refwriter.
+Die PW-Instanz beendet den laufenden lokalen Abschlussschritt vor der Übergabe.
+Der neue Prozess liest offene Operationen mit ihrer ursprünglichen Befugnis.
+Ein integrierter Auftrag mit ausstehendem Retirement bleibt erreichbar.
 Konfiguration, Repository-/Remote-/Refwahl, Gitcache, Browserprofil, lokaler
 Zustand, gespeicherter Port und Produktionsdaten bleiben beim Upgrade erhalten.
 

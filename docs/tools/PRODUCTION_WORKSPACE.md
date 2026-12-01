@@ -694,7 +694,16 @@ oder PR samt bedingtem Squash-Merge und anschließendem Produktionsabschluss.
 Für Bedingungen und Verfahren verweist er auf Authoring Schritt 5 §§8–9.
 Der reguläre Auftragsweg verwendet die Rätsel-ID im Produktionsplan.
 `content_ready`, echte äußere Endfreigabe, Finalizer, Export/Plan/Register und
-bestätigtes main bleiben getrennte technische Tatsachen; kein UI-Writer entsteht.
+bestätigtes main bleiben getrennte technische Tatsachen.
+
+Für einen veröffentlichten qualifizierten Arbeitsstand ist in der Schlussübersicht
+auch die lokale Ausführung möglich. Die Zugangsauswahl gilt gemeinsam für Git
+und GitHub. Die beschriftete Ausführungstaste bestätigt die angezeigte Kombination
+und den Umfang. Ein PR-Auftrag endet am verifizierten Draft. Der kombinierte
+Auftrag prüft die tatsächliche Paket-CI, hebt den Draftstatus auf und integriert
+per Squash mit gebundenem Head. Die Liste „Lokale Schlussaufträge“ zeigt bei
+Unterbrechung den offenen Schritt. Fortsetzen verwendet die ursprüngliche
+Erklärung, auch wenn ein registrierter Job aus der Produktionsliste fällt.
 
 Ohne gültigen gespeicherten Mergewert ist der bedingte Merge eingeschaltet. Ein
 explizites gespeichertes `false` bleibt erhalten. Die Option und die Wirkung des

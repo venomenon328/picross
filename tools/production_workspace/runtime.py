@@ -159,6 +159,9 @@ class Runtime:
 
     def refresh(self):
         from .inbox import Inbox
+        from .final import Final
+        if self.service.final is None:
+            self.service.final = Final(self.service)
         if self.service.inbox is None:
             self.service.inbox = Inbox(self.service)
         self.service.start_refresh()
@@ -181,6 +184,8 @@ class Runtime:
                 self.service.update_thread.join()
             if self.service.inbox and self.service.inbox.thread:
                 self.service.inbox.thread.join()
+            if self.service.final and self.service.final.thread:
+                self.service.final.thread.join()
             self.lock.close()
         except Exception:
             self.error = 'Beendigung nicht vollständig bestätigt. Instanzzustand und laufende eigene Arbeit prüfen.'

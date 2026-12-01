@@ -27,9 +27,7 @@ def product_pr(req, head, owner, *, create=False, actor=False):
         require(create, 'Expected product PR missing')
         # After a lost response, the lookup is authoritative. Never POST twice here.
         try:
-            pw.api('pulls', 'POST', {'head': branch, 'base': 'main', 'draft': True,
-                   'title': 'Rätsel integrieren · ' + req['job'],
-                   'body': reader.marker(req['job'], owner) + '\n\nProduktintegration für #' + str(req['issue']) + '.'})
+            pw.api('pulls', 'POST', draft_metadata(req, owner))
         except (ValueError, OSError):
             row = lookup(req['job'])
             if row is None:

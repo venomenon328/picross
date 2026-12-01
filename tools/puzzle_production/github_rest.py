@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 import http.client
 import json
+import json
 import os
 import re
 from urllib.error import HTTPError
@@ -165,3 +166,22 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
     with transport_errors(api=True, authenticated=bool(token)):
         with build_opener(ProxyHandler({}), redirect or NoRedirect()).open(request, timeout=timeout) as response:
             yield response
+
+
+def ready_for_review(node_id):
+    """The one graph mutation needed by the bound PR writer."""
+    if not isinstance(node_id, str) or not re.fullmatch(r'[A-Za-z0-9_=-]{1,200}', node_id):
+        raise ValueError('Ungültige Produkt-PR-Kennung.')
+    token = publisher_token()
+    if not token:
+        raise Failure('auth', 'Publisheranmeldung fehlt.')
+    query = 'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id isDraft}}}'
+    data = json.dumps({'query': query, 'variables': {'id': node_id}}).encode()
+    request = Request('https://api.github.com/graphql', data=data, headers={'Content-Type': 'application/json'})
+    request.add_unredirected_header('Authorization', 'Bearer ' + token)
+    with transport_errors(api=True, authenticated=True):
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=15) as response:
+            raw = response.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('Unerwartete Antwort zur PR-Freigabe.')
+    return json.loads(raw)

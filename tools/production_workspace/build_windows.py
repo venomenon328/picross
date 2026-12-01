@@ -39,7 +39,9 @@ PRODUCTION_WRITER_EXCLUDES = (
 
 def frozen_excludes(app):
     if app == PW:
-        return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check') + tuple(
+        return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check', 'tools.production_remote_raster',
+                                  'tools.production_remote_view', 'tools.production_remote_checkpoint',
+                                  'tools.production_remote_inspect', 'tools.production_remote_derivation') + tuple(
             name for name in PRODUCTION_WRITER_EXCLUDES if name not in PW_WRITER_MODULES)
     return FROZEN_EXCLUDES + (PRODUCTION_WRITER_EXCLUDES if app == PE else ())
 
@@ -277,7 +279,7 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= {'tools.production_workspace.update_client', 'tools.production_workspace.update_storage',
                      'tools.production_workspace.update_windows', 'tools.production_workspace.app_updates'}
     if app == PW:
-        required |= PW_WRITER_MODULES | {'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
+        required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
         required |= {'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',

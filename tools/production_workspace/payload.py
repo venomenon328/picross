@@ -27,7 +27,10 @@ IGNORED = {
 }
 PW_WRITER_MODULES = frozenset({'tools.production_git_workspace', 'tools.production_worktree_publish',
                                'tools.production_worktree_resume',
-                               'tools.work_publish', 'tools.publish_git', 'tools.ci_growth'})
+                               'tools.work_publish', 'tools.publish_git', 'tools.ci_growth',
+                               'tools.ci_production_plan', 'tools.production_remote', 'tools.production_remote_steps',
+                               'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_recovery',
+                               'tools.production_remote_delivery', 'tools.production_remote_continuation'})
 METHOD_04 = PRODUCTION + 'sd2_method_0_4.json'
 METHOD_03 = PRODUCTION + 'difficulty_method_0_3.json'
 # Physical originals read by the normalizer, the renderer and

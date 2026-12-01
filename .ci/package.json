@@ -1,28 +1,19 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-A",
+  "issue": "https://github.com/venomenon328/picross/issues/907",
+  "package": "PW-FINAL-A",
   "modules": [
     "tools",
-    "production.adapter"
+    "production.adapter",
+    "production.catalog"
   ],
-  "purpose": "Arbeitsrefs und gebundene Assetherkunft über Publikation, Wiederaufnahme, Lieferung und Retirement getrennt prüfen.",
-  "omitted": "Solver, Bildalgorithmen, Spielmodule, Chromium, Appupdate und Livebetrieb liegen außerhalb von A. T01–T03 prüfen Zweirepo-Transport, Windows und Frozen-Apps gesondert.",
+  "purpose": "Lokale Schlussentscheidung, vollständigen Lieferdiff, Publikation, CI, Recovery und Retirement prüfen.",
+  "omitted": "Bild- und Solververfahren, Spielverhalten und Hosting bleiben außerhalb des Pakets. Windows-Kandidat, Bedienprobe und GitHub-Jobpaar werden für T02 separat geprüft.",
   "test_changes": [
     {
-      "path": "tools/test_work_publish.py",
+      "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Getrennte Identitäten und vollständig geprüfter privater Besitzbeleg vor Assetabbau (B01)."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Geschlossene v4-Formen und Roundtrip am leeren Job."
-    },
-    {
-      "path": "tools/test_production_remote_reader.py",
-      "disposition": "change-scoped",
-      "reason": "Der unabhängige Recoveryreader prüft Herkunft, Tag und numerische Releasegeneration."
+      "reason": "Gebundene Ausführungsumfänge, Lieferprüfung und lokale Zustandsübergänge."
     }
   ],
   "core_change": null,
