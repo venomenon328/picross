@@ -1,0 +1,214 @@
+{
+  "added": {
+    "added_at": "2026-12-01T16:44:56Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-01T16:44:56Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 967882,
+      "file": "game/art/backgrounds/pz-himeji-jo.png",
+      "sha256": "2d8ec276ee62a9320269fdebe08823787e166fa6599f0d7634576d0e7419f289"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 7452,
+    "file": "game/data/content/pz-himeji-jo.json",
+    "sha256": "c5278c8c90d01bb1b166ce40088ea4ee7a49590a021c322fa47ff901572045c9"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "7e8b3e2b1a20ac87f14983a428ab80e08a5bffd0b6654d7b6a010c9312359fa1",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 768,
+      "profiles_hash": "9af576c16f4bdab591f159d5927a35461f12a4a206591bad093c0ede2d96ad7c",
+      "r4": null,
+      "reason": null,
+      "result_hash": "c3bc5d2b83905d6661b2b3dc9d3149d9c1981b869d71636fd63e2e1616de6a2e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 768,
+        "clue_length_histogram": {
+          "1": 111,
+          "10": 2,
+          "11": 1,
+          "12": 2,
+          "18": 1,
+          "2": 60,
+          "24": 1,
+          "3": 23,
+          "32": 1,
+          "4": 8,
+          "5": 6,
+          "6": 8,
+          "7": 6,
+          "8": 7,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 707,
+        "height": 24,
+        "mandatory_gaps": 183,
+        "short_blocks": 171,
+        "total_clue_length": 646,
+        "total_clues": 238,
+        "width": 32
+      },
+      "trace_hash": "01c28abcb75b47fc6ad39554e8c7a9b2c6de88632d80c4b492ceaf8fd1c2815d",
+      "wave_count": 32
+    },
+    "logic_binding": {
+      "matrix_hash": "52468c4451982b4e4cbaa43d89d08e0aeb7d14cdb8fea656cbb8fb5ecf477d6d"
+    },
+    "rating": {
+      "analysis_result_hash": "c3bc5d2b83905d6661b2b3dc9d3149d9c1981b869d71636fd63e2e1616de6a2e",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "145203f7a6c549db831ab9ab4848dfc5cb8b51af237c8e837a8bce3eff2e013d",
+      "result": {
+        "analysis_result_hash": "c3bc5d2b83905d6661b2b3dc9d3149d9c1981b869d71636fd63e2e1616de6a2e",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              587611,
+              985684
+            ],
+            "distance_upper": [
+              398073,
+              985684
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              398073,
+              985684
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              907,
+              428
+            ],
+            "search": [
+              11303,
+              9212
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            3544663,
+            985684
+          ],
+          "signals": {
+            "context": [
+              51,
+              107
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 11,
+            "narrow_waves": 12,
+            "peak_search": [
+              2250,
+              2303
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 341,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            1649121,
+            492842
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 7452,
+        "definition_id": "pz-himeji-jo",
+        "engine_logic_hash": "767fb0f2d3c95982e18770aadecec73aa752b06c149dfa626ea97a80df460cb9",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "c5278c8c90d01bb1b166ce40088ea4ee7a49590a021c322fa47ff901572045c9"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-himeji-jo",
+  "mode": "mono",
+  "name": "Himeji-jō",
+  "reveal": {
+    "asset": {
+      "bytes": 2590496,
+      "file": "game/art/content/pz-himeji-jo.png",
+      "sha256": "349cae9f52fe7d09125a5a95aee5a42f3527534674e5a27c929490943f20dd45"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 33574,
+            "file": "game/art/catalog/pz-himeji-jo-ui100.png",
+            "sha256": "a5c8b4f68dbcb31ae6d1a7e97deaafa351730397f0b9a599d41f0b1c9f256d26"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 50428,
+            "file": "game/art/catalog/pz-himeji-jo-ui125.png",
+            "sha256": "a78a1eed37e957d92399818a2942cf09b339c1dafeb7e3c85be0dc0da03c8dce"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-himeji-jo",
+  "visible": true
+}

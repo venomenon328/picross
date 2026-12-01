@@ -1,15 +1,1 @@
-{
-  "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/955",
-  "package": "HG-INK",
-  "purpose": "Verbindliche Präzisierung der inneren Transparenz von Graphit-Kontextzeichnungen und ihrer Sichtprüfung.",
-  "modules": [],
-  "omitted": "Reiner Dokumentdiff; bestehende Q-HG04-Teilregel und Korrekturwege unverändert, keine Zusatzmodule, keine tatsächliche Bildgenerierung, Bestandsrevision, Renderer-, Browser- oder Spielabnahme. Keine neue Dauerregression.",
-  "core_change": null,
-  "test_changes": [],
-  "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
-  }
-}
+{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-himeji-jo","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-himeji-jo","test_changes":[]}
