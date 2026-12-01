@@ -16,6 +16,11 @@
       "reason": "Gebundene Ausführungsumfänge, Lieferprüfung, unterbrochene Erstpublikation, tatsächliche Schutzgates und wiederaufnehmbare PR-Berichte."
     },
     {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Das neue Modul zur fortsetzbaren Erstregistrierung gehört zum PW-Payload und bleibt im Editor ausgeschlossen."
+    },
+    {
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
       "reason": "Der isolierte Inbox-Testdienst bildet die optionale Schlussverwaltung der echten HTTP-Schicht ab."

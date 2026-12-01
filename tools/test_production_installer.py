@@ -746,7 +746,7 @@ class AppReleaseTests(unittest.TestCase):
             'tools.production_git_workspace', 'tools.production_worktree_publish',
             'tools.production_worktree_resume',
             'tools.publish_git', 'tools.work_publish', 'tools.production_remote',
-            'tools.production_remote_pr', 'tools.production_remote_steps',
+            'tools.production_remote_pr', 'tools.production_remote_steps', 'tools.production_final_prepare',
         }
         self.assertEqual(set(build_windows.PRODUCTION_WRITER_EXCLUDES), expected)
         for app in (PW, PE):
