@@ -4,6 +4,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from zipfile import ZipFile, ZIP_DEFLATED
 import platform
 import subprocess
 import unittest
@@ -37,6 +39,15 @@ class TwoOrigins(unittest.TestCase):
         workflow = c.f.root / reader.WORKFLOW_PATH
         workflow.parent.mkdir(parents=True, exist_ok=True)
         workflow.write_text('name: Synthetic Package CI\n', encoding='utf-8')
+        self.evidence = Path(os.environ.get('ISO_A_OUTPUT', c.f.work / 'evidence'))
+        self.evidence.mkdir(exist_ok=True)
+        self.receipts = {}
+        for name in ('production_remote_delivery.py', reader.READER_FILE):
+            path = 'tools/' + name
+            target = c.f.root / path
+            target.parent.mkdir(exist_ok=True)
+            target.write_bytes(git.git(Path.cwd(), 'show', 'HEAD:' + path))
+            local_git(c.f.root, 'add', path)
         local_git(c.f.root, 'add', reader.WORKFLOW_PATH)
         local_git(c.f.root, 'commit', '-qm', 'Fixture CI workflow')
         c.main = local_git(c.f.root, 'rev-parse', 'HEAD')
@@ -142,7 +153,7 @@ class TwoOrigins(unittest.TestCase):
             self.sequence += 1
             query = parse_qs(bits.query)
             self.release['assets'].append(dict(id=self.sequence, size=len(data), state='uploaded',
-                                               name=query['name'][0], label=query['label'][0]))
+                                               name=query['name'][0], label=query['label'][0], digest='sha256:' + sha256(data).hexdigest()))
             self.bytes[self.sequence] = data
             if self.lost_upload:
                 self.lost_upload = False
@@ -178,33 +189,135 @@ class TwoOrigins(unittest.TestCase):
         self.publish_pair(*args,**kwargs)
         raise ConnectionError('Lost atomic pair response')
 
+    def archive(self, staged, filename, name, ctx):
+        archive = self.evidence / filename
+        with ZipFile(archive, 'w', compression=ZIP_DEFLATED) as bundle:
+            for path in sorted(staged.iterdir()):
+                bundle.writestr(path.name, path.read_bytes())
+        now = datetime.now(timezone.utc)
+        row = dict(id=29, name=name, expired=False, created_at=now.isoformat(),
+                   expires_at=(now + timedelta(days=1)).isoformat(), size_in_bytes=archive.stat().st_size,
+                   digest='sha256:' + sha256(archive.read_bytes()).hexdigest(),
+                   workflow_run=dict(id=ctx['run'], head_sha=self.case.main, head_branch='main',
+                                     repository_id=ctx['repository_id'], head_repository_id=ctx['repository_id']))
+        return archive, row
+
     def original_delivery(self, work):
-        from datetime import datetime, timedelta, timezone
-        from zipfile import ZipFile
         from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
         c = self.case
         req = dict(c.req('inspect', work, {'items':[dict(role='reveal', candidate='offer')]}),format='pw-remote-v2')
-        with pw.publisher_auth('env'):
-            raw, record, release = inspect.bound(c.toolbox, req)
-            ctx = delivery.context(req, c.main, 21, 1, 20, 1)
-            staged = c.f.work / 'delivered'
-            result = inspect.stage(req, record, ctx, staged, lambda ref: work_assets.read(ref,current.LIMIT),
-                                   lambda: inspect.bound(c.toolbox,req))
-        archive = c.f.work / 'delivered.zip'
-        with ZipFile(archive,'w') as bundle:
-            for path in staged.iterdir():
-                bundle.write(path,path.name)
-        now = datetime.now(timezone.utc)
-        row = dict(id=29, name=result['artifact'], expired=False, created_at=now.isoformat(),
-                   expires_at=(now+timedelta(days=1)).isoformat(), size_in_bytes=archive.stat().st_size,
-                   digest='sha256:'+sha256(archive.read_bytes()).hexdigest(),
-                   workflow_run=dict(id=21, head_sha=c.main, head_branch='main', repository_id=ctx['repository_id'],
-                                     head_repository_id=ctx['repository_id']))
-        manifest = delivery.verify_archive(archive,row,ctx,req,raw,artifact_id=29,now=now)
+        submitted = remote.submit(c.toolbox, req, 'execute')
+        source, ref = submitted['commit'], submitted['ref']
+        ctx = delivery.context(req, source, 21, 1, 20, 1)
+        repo = dict(id=ctx['repository_id'], full_name=pw.REPO)
+        trigger = dict(id=20, run_attempt=1, workflow_id=18, event='push', head_branch=ref, head_sha=source,
+                       path='.github/workflows/work-growth.yml', status='completed', conclusion='success',
+                       repository=repo, head_repository=repo)
+        worker = dict(id=21, run_attempt=1, workflow_id=17, event='workflow_run', head_branch='main',
+                      head_sha=c.main, path='.github/workflows/pw-remote.yml', status='in_progress', conclusion=None,
+                      display_title='PW remote ' + ref, repository=repo, head_repository=repo)
+        path = current.path(self.job)
+        def api(endpoint, *args):
+            if endpoint == 'actions/artifacts/29':
+                return deepcopy(row)
+            if endpoint == 'actions/runs/20':
+                return deepcopy(trigger)
+            if endpoint in ('actions/runs/21', 'actions/runs/21/attempts/1'):
+                return deepcopy(worker)
+            if endpoint == 'contents/' + path + '?ref=' + work:
+                raw = git.git(c.repo, 'show', work + ':' + path)
+                return dict(type='file', path=path, url='https://api.github.com/repos/' + pw.REPO + '/' + endpoint,
+                            content=b64encode(raw).decode(), encoding='base64', size=len(raw), sha=reader.blob_id(raw))
+            return self.work_api(endpoint, *args)
+
+        area = c.f.work / 'inspect-collector'
+        area.mkdir()
+        event = area / 'event.json'
+        event.write_bytes(current.encoded(dict(workflow_run=trigger)))
+        full_ref = 'refs/heads/' + ref
+        def recheck():
+            remote.verify_request(c.toolbox, ref, source, c.main)
+        with pw.publisher_auth('env'), patch.object(pw, 'api', api), patch.dict(os.environ,
+                GITHUB_EVENT_PATH=str(event), GITHUB_RUN_ID='21', GITHUB_RUN_ATTEMPT='1'):
+            staged = inspect.process('inspect-stage', area, req, 'execute', full_ref, source, recheck)
+            archive, row = self.archive(area / 'pw-delivery', 'original.zip', staged['artifact'], ctx)
+            def download(artifact_id, dest, *, size):
+                self.assertEqual((artifact_id,size), (row['id'],archive.stat().st_size))
+                dest.write_bytes(archive.read_bytes())
+            with patch.dict(os.environ, PW_ARTIFACT_ID='29', PW_ARTIFACT_DIGEST=row['digest']), \
+                    patch.object(inspect,'download_uploaded',download):
+                verified = inspect.process('inspect-verify', area, req, 'execute', full_ref, source, recheck)
+                self.assertEqual(verified['digest'],row['digest'])
+                inspect.process('inspect-ack', area, req, 'execute', full_ref, source, recheck)
+        self.assertIsNone(git.remote_head(c.toolbox, full_ref))
+        collection = dict(worker, repository_id=repo['id'], status='completed', conclusion='success')
+        pins = {name:local_git(Path.cwd(), 'rev-parse', 'HEAD:tools/' + name)
+                for name in (delivery.READER, delivery.COMMON)}
+        # New reads from the two independent inventories after acknowledgement.
+        release = self.request('releases/11', 'GET', origin=self.origin)
+        keys = ('id','target_commitish','tag_name','body','draft','prerelease','immutable','url')
+        fresh = dict(ack='absent', main=local_git(c.repo,'rev-parse','refs/heads/main'),
+                     work=local_git(c.repo,'rev-parse','refs/heads/content/pw/'+self.job),
+                     record=local_git(c.repo,'rev-parse', work+':'+path), repository=str(api('')['id']),
+                     request=api('git/commits/'+source)['sha'],
+                     tag=local_git(self.repo,'rev-parse','refs/tags/'+self.tag),
+                     trigger=':'.join(str(api('actions/runs/20')[k]) for k in ('id','run_attempt','head_sha','status','conclusion')),
+                     release=reader.canonical({k:release[k] for k in keys}))
+        fresh['asset-repository'] = reader.canonical(self.request('', 'GET', origin=self.origin))
+        fresh['asset-101'] = reader.canonical(self.request('releases/11/assets','GET',origin=self.origin)[0])
+        def verify(observations, **options):
+            return delivery.verify_originals(archive, row, collection, tools=c.main, pins=pins,
+                                             observations=observations.items(), **options)
+        output = area / 'opened'
+        manifest = verify(fresh, output=output)
+        self.assertEqual((output/'offer--reveal.png').read_bytes(), self.bytes[101])
         self.assertEqual(manifest['format'],'pw-remote-delivery-v3')
-        self.assertEqual(manifest['release'],record['work_release'])
-        self.assertEqual((staged/'offer--reveal.png').read_bytes(), self.bytes[101])
-        trace('original delivery', sha256=row['digest'], files=manifest['files'], release=manifest['release'])
+        self.assertEqual(manifest['release'],dict(id=11, **self.origin.binding()))
+        for key, wrong in [('asset-repository',reader.canonical(dict(id=repo['id'],full_name=pw.REPO))),
+                           ('release',reader.canonical(dict(release,id=12)))]:
+            with self.assertRaisesRegex(ValueError, 'Fresh Connector observation differs'):
+                verify({**fresh, key:wrong})
+        with ZipFile(archive) as bundle:
+            members = {n:bundle.read(n) for n in bundle.namelist()}
+        for field, replacement, message in (
+                ('asset_repository', repo, 'asset repository identity'),
+                ('release', {**reader.parse(members[delivery.ORIGINALS])['release'], 'id':12},
+                 'work release generation')):
+            originals = reader.parse(members[delivery.ORIGINALS])
+            originals[field] = replacement
+            changed = current.encoded(originals)
+            modified = reader.parse(members['manifest.json'])
+            modified['transport'].update(delivery.identities({delivery.ORIGINALS:changed}))
+            damaged = area / (field + '.zip')
+            with ZipFile(damaged,'w') as bundle:
+                for name, raw in {**members, delivery.ORIGINALS:changed,
+                                  'manifest.json':current.encoded(modified)}.items():
+                    bundle.writestr(name,raw)
+            damaged_row = dict(row, size_in_bytes=damaged.stat().st_size,
+                               digest='sha256:'+sha256(damaged.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ValueError,message):
+                delivery.verify_originals(damaged,damaged_row,collection,tools=c.main,pins=pins,
+                                          observations=fresh.items())
+        self.receipts['original.zip'] = dict(artifact=row,collection=collection,pins=pins,fresh=fresh)
+        trace('original ZIP verified',sha256=row['digest'],pins=pins,negatives=['asset-repository','release'],
+              members=staged['members'],release=manifest['release'])
+
+    def continuation_zip(self, context, data):
+        from tools import production_remote_continuation as collector
+        filename = 'continuation-' + context['kind']
+        staged = self.case.f.work / filename
+        pin = local_git(Path.cwd(), 'rev-parse', 'HEAD:tools/' + reader.READER_FILE)
+        raw = git.git(self.case.repo, 'show', self.case.main + ':tools/' + reader.READER_FILE)
+        collector.stage(staged, context, data, raw, datetime.now(timezone.utc))
+        archive, row = self.archive(staged, filename + '.zip', reader.artifact_name(context), context)
+        collection = dict(id=context['run'], run_attempt=context['attempt'], head_sha=self.case.main,
+                          head_branch='main', path='.github/workflows/pw-remote.yml',
+                          repository_id=context['repository_id'], status='completed', conclusion='success')
+        checked = reader.verify_continuation(archive, row, collection, tools=self.case.main, reader_blob=pin)
+        self.assertEqual(checked['result'], reader.evaluate_originals(data,context))
+        self.receipts[archive.name] = dict(artifact=row,collection=collection,pin=pin)
+        trace('continuation ZIP verified',kind=context['kind'],sha256=row['digest'],pin=pin,
+              work=checked['result']['work'], ci=checked['result'].get('ci'))
 
     def continuation(self, request, report, invocation):
         from tools import production_remote_continuation as collector
@@ -273,8 +386,11 @@ class TwoOrigins(unittest.TestCase):
         self.assertEqual(result['work'],work)
         self.assertEqual(reader.continuation_format(data),'pw-remote-continuation-v4')
         if c.pr:
+            self.continuation_zip(dict(context,kind='ci'), dict(data,ci=ci))
             result = reader.evaluate_originals(dict(data,ci=ci), dict(context,kind='ci'))
             self.assertEqual(result['ci']['status'],'checks-passed')
+        if not c.pr:
+            self.continuation_zip(context, data)
         for change in (dict(asset_repository=dict(id=814,full_name=self.origin.repository)),
                        dict(work_tag={**data['work_tag'], 'url':'https://api.github.com/repos/'+pw.REPO+'/git/refs/tags/'+self.tag})):
             with self.assertRaises(ValueError):
@@ -383,6 +499,23 @@ class TwoOrigins(unittest.TestCase):
         # synthetic Actions readback above is complete. Route subsequent game
         # reads through our strict adapter again.
         self.enterContext(patch.object(pw, 'api', self.work_api))
+        journal, = fresh.rglob('pw-local-asset-' + job + '.json')
+        saved = journal.read_bytes()
+        product_ref = 'refs/heads/content/integrate-' + job
+        work_ref = 'refs/heads/content/pw/' + job
+        before = (local_git(c.repo,'rev-parse',work_ref), local_git(c.repo,'rev-parse',product_ref))
+        for bad in (dict(release_id=12), dict(draft='0'*64), dict(extra=True)):
+            journal.write_bytes(current.encoded({**reader.parse(saved), **bad}))
+            with patch.object(pw,'cleanup_obsolete') as cleanup:
+                with self.assertRaisesRegex(ValueError,'Different private asset publication'):
+                    c.execute(req,fresh)
+                cleanup.assert_not_called()
+        journal.write_bytes(saved)
+        owner_report = c.execute(req,fresh)
+        self.assertEqual((owner_report['work'],owner_report['head']),before)
+        self.assertFalse(journal.exists())
+        trace('B01 owned pair recovery',work=before[0], product=before[1],
+              rejected=['release_id','draft','extra'], cleanup_before_rejection=False)
         replay_area = f.work / 'pair-readback-worker'
         replay_area.mkdir()
         report = c.execute(req, replay_area)
@@ -421,6 +554,9 @@ class TwoOrigins(unittest.TestCase):
         self.assertEqual(c.fixture.assets, {101: self.foreign})
         self.assertEqual(local_git(c.repo,'rev-parse','refs/tags/'+self.tag), local_git(c.repo,'rev-parse',first+'^'))
         self.assertFalse(self.bytes)
+        (self.evidence / 'A01.json').write_bytes(current.encoded(dict(
+            source_head=local_git(Path.cwd(),'rev-parse','HEAD'), os=platform.platform(),
+            trusted_asset=self.origin.binding(), archives=self.receipts)))
         trace('retired', work_refs=local_git(c.repo, 'show-ref'), asset_refs=local_git(self.repo, 'show-ref'),
               foreign=self.game_inventory)
 

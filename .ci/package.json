@@ -12,7 +12,7 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Gleiche numerische Identitäten dürfen keine Quellen verwechseln."
+      "reason": "Getrennte Identitäten und vollständig geprüfter privater Besitzbeleg vor Assetabbau (B01)."
     },
     {
       "path": "tests/puzzle_production/test_current_authoring.py",

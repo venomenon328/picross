@@ -529,6 +529,21 @@ def _push_job(root, job, expected, repository, auth, remote_request=None):
         return _publish_draft(root, job, expected, repository, auth, managed=True, remote_request=remote_request)
 
 
+def asset_journal_owner(origin, job, expected, draft):
+    return dict(format='pw-asset-publish-v1', work_repository=REPO, asset_origin=origin.binding(),
+                job=job, expected=expected, draft=io.checksum(current.encoded(draft)))
+
+
+def verify_asset_journal(raw, owner, release_id, *, creating=False):
+    saved = io.json_bytes(raw, 8192)
+    require(isinstance(saved, dict) and 'release_id' in saved, 'Different private asset publication')
+    generation = saved['release_id']
+    require((generation is None and creating or
+             type(generation) is int and generation > 0 and generation == release_id)
+            and current.encoded(saved) == current.encoded({**owner, 'release_id': generation}),
+            'Different private asset publication')
+
+
 def _publish_draft(root, job, expected, repository, auth, *, managed=False, remote_request=None):
     prior = previous_operation(root, job, expected) if managed else None
     raw = io.read(root, current.path(job), MIB, missing=True)
@@ -539,15 +554,14 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
     state = workspace.gitdir(root)
     saved = io.read(state, 'pw-local-asset-' + job + '.json', 8192, missing=True)
-    if saved:
-        generation = io.json_bytes(saved, 8192)
-        require(origin and generation.get('asset_origin') == origin.binding() and generation.get('job') == job
-                and generation.get('work_repository') == REPO and generation.get('expected') == expected,
-                'Resume the original asset publication before changing generations')
     snapshot = {}
     report = observe(root, 'publish', job, expected, repository, auth, publication_snapshot=snapshot,
                      recovery_parent=prior['parent'] if prior else None, draft_origin=origin)
     main = report['main']
+    if saved is not None:
+        require(origin is not None, 'Different private asset publication')
+        owner = asset_journal_owner(origin, job, expected, current.compact(draft))
+        verify_asset_journal(saved, owner, report['release_id'], creating=expected is None and report['work_head'] is None)
     if expected and draft:
         parent_record = bound_record(remote_record(expected, job), job)
         require(work_refs.asset_role(parent_record['work_release']) == origin,
@@ -580,7 +594,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
             owner = {'operation': 'publish', 'job': job, 'expected': expected, 'draft': operation.value['draft']}
             with catalog_writer(root, main, owner=owner):
                 operation.verify()
-                finish_pushed_request(root, job, expected, main, operation.target, remote_request=True)
+                finish_pushed_request(operation, main, remote_request=True)
             return operation.finish(operation.target)
     name = current.path(job)
     raw = io.read(root, name, MIB)
@@ -673,13 +687,10 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
         state = workspace.gitdir(root)
         generation_file = 'pw-local-asset-' + job + '.json'
         journal = io.read(state, generation_file, 8192, missing=True)
-        owner = dict(format='pw-asset-publish-v1', work_repository=REPO, asset_origin=origin.binding(),
-                     job=job, expected=expected, draft=io.checksum(current.encoded(draft)))
-        if journal:
-            saved = io.json_bytes(journal, 8192)
-            require(saved == {**owner, 'release_id': saved.get('release_id')} and
-                    (saved['release_id'] is None or release and release['id'] == saved['release_id']),
-                    'External publication journal or release generation differs')
+        owner = asset_journal_owner(origin, job, expected, draft)
+        if journal is not None:
+            verify_asset_journal(journal, owner, release['id'] if release else None,
+                                 creating=binding is None and actual is None)
         else:
             require(binding or release is None, 'Unowned external release exists before first publication')
             current._atomic(state, generation_file, current.encoded({**owner, 'release_id': binding['id'] if binding else None}))
@@ -772,8 +783,9 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     return actual
 
 
-def finish_pushed_request(root, job, parent, main, actual, *, remote_request):
+def finish_pushed_request(operation, main, *, remote_request):
     """Complete the transport of the exact successor already verified before push."""
+    root, job, parent, actual = operation.root, operation.job, operation.expected, operation.target
     ref = 'refs/heads/content/pw/' + job
     tag_ref = 'refs/tags/work-prod-' + job
     previous = bound_record(remote_record(parent, job), job) if parent else None
@@ -789,17 +801,17 @@ def finish_pushed_request(root, job, parent, main, actual, *, remote_request):
     require(retained <= {a['id'] for a in release['assets']}, 'Missing bound assets after publication')
     require(transport.remote_head(root, ref) == actual and transport.remote_head(root, 'refs/heads/main') == main,
             'Work ref or Main changed during publication recovery')
+    name = 'pw-local-asset-' + job + '.json'
+    saved = io.read(operation.state, name, 8192, missing=True)
+    if saved is not None:
+        raw = io.read(root, current.path(job), MIB)
+        require(origin is not None and io.checksum(raw) == operation.value['draft'],
+                'Different private asset publication draft')
+        draft = current.compact(current.validate(io.json_bytes(raw, MIB)))
+        verify_asset_journal(saved, asset_journal_owner(origin, job, parent, draft), binding['id'])
     cleanup_obsolete(root, job, actual, release, binding, release['assets'], retained, previous_ids, remote_request)
-    if origin:
-        state = workspace.gitdir(root)
-        name = 'pw-local-asset-' + job + '.json'
-        saved = io.read(state, name, 8192, missing=True)
-        if saved:
-            value = io.json_bytes(saved, 8192)
-            require(value['expected'] == parent and value['asset_origin'] == origin.binding() and
-                    value['work_repository'] == REPO and value['job'] == job and value['release_id'] == binding['id'],
-                    'Different private asset publication')
-            (state / name).unlink()
+    if saved is not None:
+        (operation.state / name).unlink()
 
 
 def cleanup_obsolete(root, job, actual, release, binding, attachments, retained, previous_ids, remote_request):

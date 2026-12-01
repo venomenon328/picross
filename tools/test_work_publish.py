@@ -849,6 +849,53 @@ except BuildError:
         self.assertTrue(all(method == 'GET' for _, method in self.api_calls))
         self.assertEqual(fixtures.git(self.remote, 'show-ref'), refs)
 
+    def test_pushed_cleanup_requires_the_matching_private_asset_journal(self):
+        f = self.fixture
+        job = f.job['puzzle_id']
+        origin = pub.work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
+        self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_ASSETS', origin))
+        draft = current.external_draft(current.upgrade(f.job))
+        binding = dict(id=11, **origin.binding())
+        record = dict(draft, format=current.findings.PUBLISHED_V4, work_release=binding)
+        del record['asset_origin']
+        name = current.path(job)
+        before = pub.metadata_commit(self.root, self.main, {name: current.encoded(record)}, 'Prior')
+        record['title'] = draft['title'] = 'Successor'
+        after = pub.metadata_commit(self.root, before, {name: current.encoded(record)}, 'Successor')
+        fixtures.git(self.root, 'push', self.remote, after + ':refs/heads/content/pw/' + job)
+        raw = current.encoded(draft)
+        state = pub.workspace.gitdir(self.root)
+        operation = SimpleNamespace(root=self.root, job=job, expected=before, target=after,
+                                    state=state, value={'draft': sha256(raw).hexdigest()})
+        file = self.root / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(raw)
+        journal = state / ('pw-local-asset-' + job + '.json')
+        valid = dict(format='pw-asset-publish-v1', work_repository=pub.REPO, asset_origin=origin.binding(),
+                     job=job, expected=before, draft=operation.value['draft'], release_id=11)
+        self.enterContext(patch.object(pub, 'asset_catalog', return_value=([], 0)))
+        self.enterContext(patch.object(pub, 'asset_head', return_value=origin.anchor))
+        self.enterContext(patch.object(pub, 'fresh_generation', return_value={'id': 11, 'assets': []}))
+        cleanup = self.enterContext(patch.object(pub, 'cleanup_obsolete'))
+        def recover():
+            pub.finish_pushed_request(operation, self.main, remote_request=True)
+        for change in (dict(release_id=12), dict(release_id=None), dict(draft='0' * 64),
+                       dict(format='pw-asset-publish-v2'), dict(extra=False), dict(expected=after)):
+            with self.subTest(change=change):
+                contents = current.encoded({**valid, **change})
+                journal.write_bytes(contents)
+                with self.assertRaisesRegex(ValueError, 'Different private asset publication'):
+                    recover()
+                cleanup.assert_not_called()
+                self.assertEqual(journal.read_bytes(), contents)
+        journal.write_bytes(current.encoded(valid))
+        recover()
+        cleanup.assert_called_once()
+        self.assertFalse(journal.exists())
+        cleanup.reset_mock()
+        recover()
+        cleanup.assert_called_once()
+
     def test_original_cache_separates_equal_numeric_identities(self):
         from tools import work_refs
         job = 'pz-current'
