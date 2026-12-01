@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erzeugt durch Codex im Auftrag
+changes: Native Originalbytes unveraendert. Fertige Ausgabedatei aus vollstaendiger proportionaler HG31-Skalierung.
+source: Native transparente ImageGen-Ausgabe. Ortsbriefing nach Sannomaru-Hiroba im offiziellen Himeji-Reisefuehrer (https://himeji-kanko.jp/en-pamphlet/pdf/e.pdf).
+usage_basis: Beauftragte native Bildgenerierung fuer das Raetsel Himeji-jo.

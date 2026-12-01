@@ -2,7 +2,7 @@
 
 Dokument-ID: `background-technical`
 Status: `active`
-Vertrag: 1.0 · Dokumentrevision 20 · 17.11.2026 · PROD-SLIM / [#700](https://github.com/venomenon328/picross/issues/700)
+Vertrag: 1.0 · Dokumentrevision 21 · 01.12.2026 · HG-INK / [#955](https://github.com/venomenon328/picross/issues/955)
 
 Für die aktuelle Produktion nach PW-B gilt der Prüfzeitpunkt aus [Authoring Schritt 4](authoring/PUZZLE_AUTHORING_STEP_4.md). Jedes angebotene Original wird mit seinem HG31-Profil vorbereitet. Original und gespeicherte Ausgabe werden vor der Wahl gesichtet. Der Auswahl-/Schlussauftrag übernimmt die konkrete fertige Datei.
 
@@ -422,15 +422,17 @@ Eigentümerwahl ausdrücklich angenommen werden. Dafür ist der
 passende Eintrag in `accepted_deviations` erforderlich; keine weitere Dialogphase.
 
 Unabdingbar bleiben die Kontext-/Inhaltsgrenze [HG-01](images/BACKGROUND.md#hg-01-kontext),
-echte Transparenz in freien Außen-/Zwischenräumen nach
-[HG-04](images/BACKGROUND.md#hg-04-transparenz),
+echte Transparenz aller nicht gezeichneten Bereiche einschließlich freier
+Objektinnenflächen nach [HG-04](images/BACKGROUND.md#hg-04-transparenz),
 die ausgeschlossenen technischen Kompositionsmanipulationen nach
 [HG-05](images/BACKGROUND.md#hg-05-ganze-leinwand), der Randabschluss
 [HG-06/H-07](images/BACKGROUND.md#hg-06-randabschluss), gültige Datei-/
 Profil-/Freigabebindungen und geklärte Rechte. `accepted_deviations` darf diese
 Grenzen nicht legitimieren und macht einen technischen Fehler nicht erfolgreich.
-Die Bildnorm unterscheidet erlaubte dichte Objektpartien von freien Zwischenräumen;
-diese Erlaubnis wird durch den technischen Alphabefund nicht eingeschränkt.
+Die Bildnorm unterscheidet erlaubte dichte Graphitpartien von nicht gezeichneten
+Bereichen einschließlich unzulässiger heller Grundfüllungen; der technische
+Alphabefund allein beweist weder den Mangel noch die gestalterische Eignung.
+Klassifikation und tatsächliche Sichtung folgen Qualität §6.1/9.1.
 Bildwahl darf vor technischer Auflösung aufgezeichnet werden;
 `selected` allein bedeutet keine Bereitschaft.
 

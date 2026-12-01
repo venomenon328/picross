@@ -2,7 +2,7 @@
 
 Dokument-ID: `image-background`
 Status: `active`
-Stand: 17.11.2026 · Kriterien: `Q-HG01`–`Q-HG04`, `H-07`
+Stand: 01.12.2026 · [#955](https://github.com/venomenon328/picross/issues/955) · Kriterien: `Q-HG01`–`Q-HG04`, `H-07`
 
 Normwörter und Geltung: [Bildverträge](README.md). Prüfzeitpunkt, Methode und
 Einzelurteile: [Qualität §9.1](../PUZZLE_QUALITY.md#91-isolierte-visuelle-beurteilung).
@@ -30,17 +30,20 @@ Profile und Runtimegeometrie: [Hintergrundtechnik](../PUZZLE_BACKGROUNDS.md#hg31
 ## HG-03 Schraffur und Helligkeit
 
 - MUSS: motivgerecht dosierte, sichtbar von Hand geführte Schraffur/Kreuzschraffur verwenden; Richtung und Dichte folgen grob der Form. Unregelmäßigkeiten und lockere Strichenden sind zulässig.
-- DARF: gefüllte Objektflächen, auch große oder zusammenhängende Partien, sofern deren Tonwerte sichtbar aus glaubwürdiger Hand-/Kreuzschraffur entstehen. Flächengröße allein ist kein Überarbeitungsgrund.
+- DARF: dicht schraffierte Objektflächen, auch große oder zusammenhängende Partien, sofern deren Tonwerte sichtbar aus glaubwürdiger Hand-/Kreuzschraffur entstehen. Flächengröße allein ist kein Überarbeitungsgrund. Die Schraffur liegt direkt auf dem durchscheinenden Spielpapier, nicht auf einer hellen Grundfüllung.
 - DARF NICHT: glatte digitale Deckflächen, gleichmäßige Farbaufträge ohne erkennbare Graphitstriche oder perfekt weichgerenderte Schattierungen verwenden.
-- MUSS: gegenüber der älteren Hintergrundserie insgesamt geringfügig heller und zurückhaltender wirken; Raster, Hinweise und UI nicht unnötig überlagern.
+- MUSS: gegenüber der älteren Hintergrundserie insgesamt geringfügig heller und zurückhaltender wirken; Raster, Hinweise und UI nicht unnötig überlagern. Helligkeit durch Strichgewicht, Schraffurdichte und Transparenz der Graphitspuren erzeugen, nicht durch weiße oder helle flächige Aufhellung.
 - DARF NICHT: so blass, ausgewaschen oder detailarm werden, dass Konturen und feine Striche verschwinden. Kein numerischer Helligkeits-/Alphagrenzwert; die Runtime-Deckkraft wird dadurch nicht verändert.
 - MUSS: Luftigkeit durch Gewichtung erzeugen: tragende Hauptformen, zurückgenommene Nebeninformationen und bewusst offene Bereiche. Dichtere schraffierte Objektpartien bleiben erlaubt.
 
 ## HG-04 Transparenz
 
-- MUSS: echte PNG-Transparenz in freien Außen-/Zwischenräumen und zwischen offenen Strichen/Schraffuren besitzen; das Spielpapier scheint dort durch. Ein Alphakanal allein genügt nicht.
-- DARF: dichte gezeichnete Objektpartien; diese müssen nicht punktweise transparent sein.
+- MUSS: echte PNG-Transparenz in allen nicht mit Graphit gezeichneten Bereichen besitzen: freie Außen- und Zwischenräume, freie Innenflächen auch innerhalb geschlossener Objektkonturen, Lücken zwischen Strichen und Schraffuren sowie ausgesparte Glanzlichter. Das tatsächliche Spielpapier bildet den sichtbaren Bildgrund; ein Alphakanal allein genügt nicht.
+- MUSS: wie direkt auf die Buchseite gesetzte Graphitspuren wirken. Auch Schraffuren besitzen keine weiße oder helle Unterlegung; unbemalte Stellen und natürliche Lücken lassen das Papier unverfälscht sichtbar.
+- DARF: dichte gezeichnete Objektpartien und antialiasierte Graphitstriche; tatsächlich gezeichnete Stellen müssen nicht punktweise transparent sein. Keine numerische Helligkeits- oder Alphapixelquote.
+- DARF NICHT: weiße, cremefarbene oder sonstige helle deckende bzw. flächig aufhellende Grundfüllungen innerhalb von Objekten, auch nicht unter sichtbarer Schraffur, weiße ausgeschnittene Objektkörper oder Weißpigment als Glanzlicht verwenden. Eine frei gestellte Außenkontur allein genügt nicht.
 - DARF NICHT: störende Säume, verlorene feine Striche, unerwünscht deckende freie Flächen, weiße Bildkästen, gemaltes Schachbrett, Papierimitation oder geometrische Ersatzzeichnung enthalten.
+- Bei der Erzeugung und gezielten Bildkorrektur diese innere Transparenz ausdrücklich vorgeben. Kein pauschales Entfernen aller hellen Pixel als Ersatz für die zeichnerische Korrektur; feine Graphitspuren und natürliche Schraffuren erhalten.
 
 ## HG-05 Ganze Leinwand
 
