@@ -23,7 +23,7 @@ def bound(root, req, *, publication=None):
     raw = pw.remote_record(work, job)
     require(raw == publication['record'] if publication else io.checksum(raw) == req['record_sha256'], 'Stale record')
     record = pw.bound_record(raw, job)
-    require(record['test_only'] is work_refs.FIXTURE and (not work_refs.FIXTURE or job == work_refs.TEST_JOB),
+    require(record['test_only'] is work_refs.FIXTURE and (not work_refs.FIXTURE or work_refs.fixture_job(job)),
             'Wrong production/test boundary')
     tag = 'work-prod-' + job
     binding = record['work_release']
@@ -36,9 +36,10 @@ def bound(root, req, *, publication=None):
         from .production_remote import owner
         product = req['product']
         owner_id = owner(product, parent=req['main'])
-        require(owner(req['expected']) == owner_id and publish_git.remote_head(
+        require(record['state'] == 'registered' and record['integration']['commit'] == product
+                and owner(req['expected']) == owner_id and publish_git.remote_head(
             root, 'refs/heads/' + prs.product_branch(job)) == product, 'Different product or work owner')
-        prs.associated(req, pw.api('pulls/' + str(req['pr'])), product, owner_id)
+        prs.associated(req, pw.api('pulls/' + str(req['pr'])), product, prs.pr_owner(req))
     for spec in delivery.sources(req, record):
         ref = spec['source']
         if 'asset' in ref:

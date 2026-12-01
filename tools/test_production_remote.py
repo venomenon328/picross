@@ -167,9 +167,20 @@ class RemoteTests(unittest.TestCase):
             return {'number': 1}
         if path.startswith('git/commits/'):
             commit = path.split('/')[-1]
-            return {'sha': commit, 'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
+            stamp = int(fixtures.git(self.repo, 'show', '-s', '--format=%ct', commit))
+            return {'sha': commit, 'committer': {'date': datetime.fromtimestamp(stamp, timezone.utc).isoformat()},
+                    'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
                     'tree': {'sha': fixtures.git(self.repo, 'rev-parse', commit + '^{tree}')},
                     'message': fixtures.git(self.repo, 'show', '-s', '--format=%B', commit)}
+        if path.startswith('git/trees/'):
+            oid = path.split('/')[-1]
+            rows = subprocess.check_output(['git', '-C', str(self.repo), 'ls-tree', '-z', oid])
+            tree = []
+            for entry in rows.split(b'\0')[:-1]:
+                fields, name = entry.decode().split('\t', 1)
+                mode, kind, child = fields.split()
+                tree.append(dict(path=name, mode=mode, type=kind, sha=child))
+            return dict(sha=oid, truncated=False, tree=tree)
         if path.startswith('pulls?'):
             return [deepcopy(self.pr)] if self.pr else []
         if path == 'pulls' and method == 'POST':
@@ -1237,3 +1248,29 @@ class RequestRefTests(unittest.TestCase):
                 git.publish_completion(local, job, successor, work, product, main)
             self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), work)
             self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), main)
+
+            # With both refs already present, either stale lease must abort both.
+            for ref, before in ((product_ref, main), (work_ref, work)):
+                def advance_one(root, *args, **kwargs):
+                    if '--atomic' in args:
+                        fixtures.git(target, 'update-ref', ref, work if ref == product_ref else main, before)
+                    return original(root, *args, **kwargs)
+                with (self.subTest(ref=ref), patch.object(git, 'REMOTE', str(target)),
+                      patch.object(git, 'CLEAN_MAIN', main), patch.object(git, 'git', side_effect=advance_one),
+                      self.assertRaises((ValueError, subprocess.CalledProcessError))):
+                    git.publish_completion(local, job, successor, work, product, main, previous_product=main)
+                self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), main if ref == work_ref else work)
+                self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), work if ref == product_ref else main)
+                fixtures.git(target, 'update-ref', ref, before, work if ref == product_ref else main)
+
+            def lost(root, *args, **kwargs):
+                result = original(root, *args, **kwargs)
+                if '--atomic' in args:
+                    raise git.PushUnconfirmed('Synthetic lost response')
+                return result
+            with (patch.object(git, 'REMOTE', str(target)), patch.object(git, 'CLEAN_MAIN', main),
+                  patch.object(git, 'git', side_effect=lost)):
+                self.assertEqual(git.publish_completion(local, job, successor, work, product, main,
+                                                       previous_product=main), successor)
+            self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), successor)
+            self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), product)

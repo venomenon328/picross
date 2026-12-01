@@ -455,7 +455,11 @@ def method_smoke(build, inspection, destination):
                 order, = value['orders']
                 if order['step'] == 'blocked':
                     raise RuntimeError(order['status'])
-                return order if (state / 'import-writer').is_dir() and order['status'].startswith('Writer unterbrochen.') else None
+                if (state / 'import-writer').is_dir() and order['status'].startswith('Writer unterbrochen ('):
+                    if not order['status'].startswith('Writer unterbrochen (Selected gh login unavailable;'):
+                        raise RuntimeError(order['status'])
+                    return order
+                return None
             writer_probe = wait_for(writer_stopped_at_identity)
             if (listing['update']['state'] != 'done' or listing['errors'] or
                     {job['puzzle_id'] for job in listing['jobs']} != set(cases)):

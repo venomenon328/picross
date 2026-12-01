@@ -386,6 +386,20 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         return result
 
 
+def recovery_target(base, db, job, main):
+    """Open one reusable clean, detached target in the existing PW store."""
+    check_commit(main)
+    leaf = 'recovery-' + job
+    target = io.safe(base, leaf)
+    if target.exists():
+        old = git(target, 'rev-parse', 'HEAD')
+        open_tree(base, db, leaf, old, job, 'integration')
+        git(db, 'merge-base', '--is-ancestor', old, main)
+        if old != main:
+            git(target, 'checkout', '--detach', main)
+    return open_tree(base, db, leaf, main, job, 'integration')
+
+
 def check_product(root, job, commit):
     binding = read_binding(root)
     if binding is None:

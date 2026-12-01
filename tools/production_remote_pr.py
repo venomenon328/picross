@@ -10,6 +10,14 @@ def lookup(job):
     return reader.pr_slot(pw.api(reader.pr_query(pw.REPO, job)))
 
 
+def pr_owner(req):
+    row = pw.api('git/commits/' + req['product'])
+    generation = reader.owner(row, req['product'], row['parents'][0]['sha'])
+    if row['message'].startswith('Recover '):
+        return reader.product_origin(row, req['job'])[1]
+    return generation
+
+
 def product_pr(req, head, owner, *, create=False, actor=False):
     branch = product_branch(req['job'])
     row = lookup(req['job'])
@@ -32,7 +40,11 @@ def product_pr(req, head, owner, *, create=False, actor=False):
     return associated(req, pw.api('pulls/' + str(row['number'])), head, owner)
 
 
-def ci_status(req, pr, workflow_id):
+def ci_status(req, pr, workflow_id, *, recovered=False):
+    if recovered:
+        from .production_remote_continuation import ci_originals
+        evidence = ci_originals(pw.api, req['job'], pr, workflow_id)
+        return reader.ci_status(req, pr, evidence, reader.REPOSITORIES[pw.REPO], workflow_id=workflow_id)
     if pr.get('mergeable') is False or pr.get('mergeable_state') == 'dirty':
         return reader.gate(req, pr)
     head = pr['head']['sha']

@@ -45,6 +45,11 @@ def request(value):
     common = {'format', 'repository', 'job', 'operation', 'expected', 'record_sha256', 'tools', 'main', 'input'}
     require(isinstance(value, dict), 'Expected PW remote request')
     op = value.get('operation')
+    if op == 'recover-step5':
+        from .production_remote_reader import recovery_input
+        require(value.get('repository') == pw.REPO and len(current.encoded(value)) <= LIMIT,
+                'Different repository or oversized recovery request')
+        return recovery_input(value)
     require(op in ('step3', 'step4', 'step5', 'status', 'retire', 'continue', *delivery.READS), 'Unknown PW operation')
     v2 = value.get('format') == delivery.WIRE_V2
     extra = {'product', 'pr'} if op in ('inspect-product', 'status', 'retire') else {'issue'} if op == 'step5' else set()
@@ -158,6 +163,9 @@ def owner(commit, *, parent=None):
 
 def preflight(root, req, auth, *, publication_snapshot=None):
     op, job, expected = req['operation'], req['job'], req['expected']
+    if op == 'recover-step5':
+        from .production_recovery import inspect
+        return inspect(root, req, auth)
     if op in delivery.READS:
         from .production_remote_inspect import bound
         bound(root, req)
@@ -170,7 +178,7 @@ def preflight(root, req, auth, *, publication_snapshot=None):
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
-    require(not work_refs.FIXTURE or job == work_refs.TEST_JOB and record['test_only'] is True,
+    require(not work_refs.FIXTURE or work_refs.fixture_job(job) and record['test_only'] is True,
             'Expected the bound test-only fixture')
     work = observed['work_head']
     request_id = digest(req)
@@ -209,7 +217,8 @@ def preflight(root, req, auth, *, publication_snapshot=None):
         require(record['state'] == 'registered' and record['integration']['commit'] == req['product']
                 and (product == req['product'] or op == 'retire' and product is None),
                 'Work record and expected product generation differ')
-        pr_owner = owner(req['product'], parent=req['main'] if op == 'status' else None)
+        owner(req['product'], parent=req['main'] if op == 'status' else None)
+        pr_owner = prs.pr_owner(req)
         prs.associated(req, pw.api('pulls/' + str(req['pr'])), req['product'], pr_owner, merged=op == 'retire')
     return {**observed, 'auth_source': os.environ.get('PW_REMOTE_AUTH_KIND') or auth,
             'request': request_id, 'record_sha256': req['record_sha256'], 'tool_commit': req['tools'],
@@ -236,7 +245,7 @@ def retire(root, req, auth, token):
     base, db = ws.store_for(root, pw.REPO)
     git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, req['expected'], req['main'])
     pr = pw.api('pulls/' + str(req['pr']))
-    prs.associated(req, pr, req['product'], owner(req['product']), merged=True)
+    prs.associated(req, pr, req['product'], prs.pr_owner(req), merged=True)
     ws.git(db, 'merge-base', '--is-ancestor', pr['merge_commit_sha'], req['main'])
     require(git.remote_head(db, 'refs/heads/main') == req['main'], 'Refresh confirmed main before retirement')
     with ws.writer(io.safe(base, 'administration.lock'), wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
@@ -270,11 +279,16 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
         req_id = report['request']
         result = {'request': req_id, 'repository': pw.REPO, 'job': job, 'operation': op, 'expected': expected,
                   'main': req['main'], 'tools': req['tools'], 'record_sha256': req['record_sha256'], 'seconds': times}
+        if op == 'recover-step5':
+            from .production_recovery import execute
+            return {**result, **execute(root, req, report, auth, check_source)}
         if op == 'status':
             pr = pw.api('pulls/' + str(req['pr']))
-            prs.associated(req, pr, req['product'], owner(req['product'], parent=req['main']))
+            marker = prs.pr_owner(req)
+            prs.associated(req, pr, req['product'], marker)
             with measured(times, 'ci'):
-                result.update(prs.ci_status(req, pr, report['package_ci']))
+                result.update(prs.ci_status(req, pr, report['package_ci'],
+                                            recovered=marker != owner(req['product'], parent=req['main'])))
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
         area = io.safe(root, 'pw-' + req_id[:16])
@@ -560,7 +574,8 @@ def main():
                         check_invocation()
                         pw.delete_ref(TOOLS, ref, source)
                         result['request_ref_removed'] = True
-                        if (mode == 'execute' and req['operation'] == 'step5' and req['format'] == delivery.WIRE_V2
+                        if (mode == 'execute' and (req['operation'] == 'recover-step5'
+                                or req['operation'] == 'step5' and req['format'] == delivery.WIRE_V2)
                                 and result.get('status') in ('pr-ready', 'pr-bound')):
                             outputs({'continuation': 'true'})
                         if 'delivery' in req and mode == 'execute':

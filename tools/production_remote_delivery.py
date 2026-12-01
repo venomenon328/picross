@@ -445,8 +445,12 @@ def original_binding(data):
         head = req['product']
         owner = shared.owner(data['product_commit'], head, main)
         parents = data['input_commit']['parents']
-        require(len(parents) == 1 and shared.owner(data['input_commit'], work, parents[0]['sha']) == owner,
+        require(record['state'] == 'registered' and record['integration']['commit'] == head and len(parents) == 1
+                and shared.owner(data['input_commit'], work, parents[0]['sha']) == owner,
                 'Different product owner')
+        if data['product_commit']['message'].startswith('Recover '):
+            require(data['input_commit']['message'] == data['product_commit']['message'], 'Different recovery origin')
+            _, owner = shared.product_origin(data['product_commit'], job)
         pr = shared.associated(req, data['pr'], head, owner, repository_id=ctx['repository_id'])
         fresh.update(product=head, pr=shared.canonical(pr))
     return req, raw, result, ctx, fresh

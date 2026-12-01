@@ -193,7 +193,7 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
         operation == 'publish' and expected is None or isinstance(expected, str) and transport.SHA.fullmatch(expected)),
         'Operation requires the expected full work commit (new only for first publication)')
     repository_check(repository)
-    require(not work_refs.FIXTURE or job == work_refs.TEST_JOB, 'Isolated fixture job required')
+    require(not work_refs.FIXTURE or work_refs.fixture_job(job), 'Isolated fixture job required')
     main = transport.remote_head(root, 'refs/heads/main')
     require(main is not None, 'Remote main missing; check the Git repository and selected credential')
     api_main = api('git/ref/heads/main')
@@ -407,7 +407,7 @@ def catalog_writer(root, main, *, owner=None):
                 release(held)
 
 
-def metadata_commit(root, parent, files, message):
+def metadata_commit(root, parent, files, message, *, commit_tree=None):
     """Construct from the expected remote tree. Never stage the actor's worktree."""
     with tempfile.TemporaryDirectory(prefix='work-index-', dir=workspace.gitdir(root)) as directory:
         env = {**os.environ, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
@@ -417,7 +417,8 @@ def metadata_commit(root, parent, files, message):
         for name, raw in files.items():
             blob = git('hash-object', '-w', '--stdin', data=raw)
             git('update-index', '--add', '--cacheinfo', '100644', blob, name)
-        return git('commit-tree', git('write-tree'), '-p', parent, '-m', message)
+        tree = git('write-tree')
+        return commit_tree(tree) if commit_tree else git('commit-tree', tree, '-p', parent, '-m', message)
 
 
 def upload(release_id, tag, asset_name, data):
@@ -698,7 +699,7 @@ def cleanup_obsolete(root, job, actual, release, binding, attachments, retained,
             raise ValueError(detail) from None
 
 
-def verify_published_assets(root, job, parent, head, raw):
+def verify_published_assets(root, job, parent, head, raw, *, private_claim=None):
     """A committed successor alone does not acknowledge post-push cleanup."""
     previous = bound_record(remote_record(parent, job), job)
     current_record = bound_record(raw, job)
@@ -726,7 +727,8 @@ def verify_published_assets(root, job, parent, head, raw):
         commit = api('git/commits/' + lease)
         require(isinstance(commit, dict) and commit.get('sha') == lease and isinstance(commit.get('message'), str),
                 'Cannot identify active catalog transaction')
-        require(f'PW-Catalog-Publish: {job} {parent}' not in commit['message'].splitlines(),
+        require(f'PW-Catalog-Publish: {job} {parent}' not in commit['message'].splitlines()
+                or private_claim is not None and private_claim(lease),
                 'Own publication still holds the catalog lease. Resume the original private publication journal.')
 
 

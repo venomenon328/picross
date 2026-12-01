@@ -18,6 +18,7 @@ PUBLISH_STEP = 'Execute and acknowledge bound operation'
 SHA = re.compile('[0-9a-f]{40}')
 DIGEST = re.compile('[0-9a-f]{64}')
 JOB = re.compile(r'pz-[a-z0-9][a-z0-9-]{0,59}')
+RECOVERY = 'pw-step5-recovery-v1'
 
 
 def require(ok, message):
@@ -61,7 +62,7 @@ def pr_slot(rows):
     return rows[0] if rows else None
 
 
-def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None):
+def product_pr_identity(req, pr, head, owner, repository_id):
     repository = req['repository']
     marks = [line for line in (pr.get('body') or '').splitlines()
              if line.strip().startswith('<!-- picross-production')]
@@ -72,6 +73,17 @@ def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id
             pr['head']['ref'] == product_branch(req['job']) and pr['head']['sha'] == head and
             pr['base']['ref'] == 'main' and marks == [marker(req['job'], owner)],
             'Foreign product PR or changed head')
+
+
+def recovery_pr_slot(req, pr, head, owner, repository_id):
+    # Main is read separately before publishing. Until the PR head is synchronized,
+    # GitHub can still report its previous base SHA for the same open slot.
+    product_pr_identity(req, pr, head, owner, repository_id)
+    require(pr['state'] == 'open', 'Expected the original product PR to remain open')
+
+
+def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None):
+    product_pr_identity(req, pr, head, owner, repository_id)
     if merged:
         require(pr['state'] == 'closed' and pr['merged'] is True and pr['merged_at']
                 and SHA.fullmatch(pr.get('merge_commit_sha') or ''), 'Verified merged product PR required')
@@ -91,6 +103,164 @@ def owner(row, sha, parent):
     match = re.fullmatch(r'.+\n\nPW-Remote: ([a-f0-9]{64})\n?', row['message'])
     require(match, 'Commit is not bound to this remote operation')
     return match[1]
+
+
+def product_origin(row, job):
+    """Keep the original PR marker across independently owned recovery operations."""
+    title = row['message'].split('\n', 1)[0]
+    if title.startswith('Recover '):
+        fields = title.split(' ', 4)
+        require(len(fields) in (4, 5) and fields[1] == job and SHA.fullmatch(fields[2])
+                and DIGEST.fullmatch(fields[3]), 'Invalid recovery product')
+        if len(fields) == 5:
+            previous = embedded_request(row)
+            require(previous['job'] == job and previous['input']['origin_request'] == fields[2]
+                    and row['message'].rstrip('\n') == pair_message(previous, fields[3]),
+                    'Different embedded recovery request')
+        return fields[2], fields[3]
+    require(title == 'Integrate ' + job, 'Unknown product generation')
+    return None, owner(row, row['sha'], row['parents'][0]['sha'])
+
+
+def recovery_input(req):
+    closed(req, {'format', 'operation', 'repository', 'job', 'expected', 'record_sha256',
+                 'main', 'tools', 'issue', 'input'}, 'Unexpected recovery request')
+    options = req['input']
+    closed(options, {'origin_request', 'product', 'pr'}, 'Unexpected recovery input')
+    require(req['format'] == RECOVERY and req['operation'] == 'recover-step5'
+            and req['repository'] in REPOSITORIES and JOB.fullmatch(req['job'])
+            and req['main'] == req['tools'] and DIGEST.fullmatch(req['record_sha256'])
+            and all(SHA.fullmatch(oid) for oid in (req['expected'], req['main'], options['product'],
+                                                   options['origin_request']))
+            and all(n is None or type(n) is int and 0 < n < 2**53 for n in (req['issue'], options['pr'])),
+            'Invalid recovery binding')
+    return req
+
+
+def pair_message(req, marker_id):
+    return (f"Recover {req['job']} {req['input']['origin_request']} {marker_id} pair-v2 {canonical(req)}"
+            f"\n\nPW-Remote: {digest(req)}")
+
+
+def embedded_request(product):
+    title = product['message'].split('\n', 1)[0].split(' ', 4)
+    if len(title) == 5:
+        require(title[4].startswith('pair-v2 '), 'Unknown recovery pair')
+        return recovery_input(parse(title[4][8:]))
+    return None
+
+
+def pair_commit(tree, expected, message, timestamp):
+    # The product supplies the time. A given product and approved work delta
+    # therefore have exactly one possible work commit, including its metadata.
+    identity = f'Picross Recovery <recovery@picross.invalid> {timestamp} +0000'
+    return (f'tree {tree}\nparent {expected}\nauthor {identity}\ncommitter {identity}\n\n'
+            f'{message}\n').encode()
+
+
+def object_id(kind, raw):
+    return sha1(f'{kind} {len(raw)}\0'.encode() + raw).hexdigest()
+
+
+def tree_id(entries):
+    # Git sorts directory names as though they end in a slash.
+    ordered = sorted(entries, key=lambda k: (k + ('/' if entries[k][0] == '040000' else '')).encode())
+    chunks = []
+    for name in ordered:
+        mode, oid = entries[name]
+        chunks.append(mode.lstrip('0').encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(oid))
+    return object_id('tree', b''.join(chunks))
+
+
+def replacement_tree(trees, path, old_blob, new_blob, root):
+    """Rebuild only the ancestors of one regular blob, preserving every sibling and mode."""
+    parts = path.split('/')
+    require(len(trees) == len(parts), 'Incomplete record tree proof')
+    before, after = old_blob, new_blob
+    for level in reversed(range(len(parts))):
+        entries = trees[level]
+        name = parts[level]
+        mode = '100644' if level == len(parts) - 1 else '040000'
+        require(entries.get(name) == [mode, before], 'Different predecessor record path, mode or bytes')
+        before = tree_id(entries)
+        after = tree_id({**entries, name: [mode, after]})
+    require(before == root, 'Different predecessor work tree')
+    return after
+
+
+def verify_pair(req, record, work, product, proof, marker_id):
+    previous = embedded_request(product)
+    legacy = previous is None
+    fields = {'parent', 'trees'} | ({'invocation', 'basis', 'worker'} if legacy else set())
+    closed(proof, fields, 'Incomplete recovery publication proof')
+    if legacy:
+        invocation = proof['invocation']
+        envelope = parse(invocation['message'].partition('\n\n')[2])
+        previous = recovery_input(envelope['request'])
+        require(invocation['message'].rstrip('\n') == 'PW remote request v1\n\n' + canonical(
+            {'mode': 'execute', 'request': previous}) and proof['basis']['sha'] == previous['main']
+            and invocation['tree']['sha'] == proof['basis']['tree']['sha'], 'Different previous recovery invocation')
+        commit_parents(invocation, proof['worker']['trigger']['head_sha'], [previous['main']])
+    expected, head = previous['expected'], product['sha']
+    generation = digest(previous)
+    require(matching_fields(previous, {k: req[k] for k in ('repository', 'job', 'issue')})
+            and previous['input']['origin_request'] == req['input']['origin_request']
+            and owner(product, head, previous['main']) == owner(work, work['sha'], expected) == generation
+            and work['message'] == product['message'] and proof['parent']['sha'] == expected,
+            'Different previous recovery request or parents')
+    encoded = (canonical(record) + '\n').encode()
+    prior = {**record, 'integration': {**record['integration'], 'commit': previous['input']['product']}}
+    old = (canonical(prior) + '\n').encode()
+    require(record['integration']['commit'] == head and sha256(old).hexdigest() == previous['record_sha256'],
+            'Recovery changed the approved record')
+    path = f"content/authoring/{req['job']}/current/record.json"
+    tree = replacement_tree(proof['trees'], path, blob_id(old), blob_id(encoded), proof['parent']['tree']['sha'])
+    require(work['tree']['sha'] == tree, 'Different recovery work delta')
+    if legacy:
+        result = dict(request=generation, request_ref=f"work-prod-control/remote/{req['job']}/{digest(envelope)}",
+                      work=work['sha'], head=head, published_record_sha256=sha256(encoded).hexdigest())
+        connector_workflow(previous, result, invocation['sha'], proof['worker'], REPOSITORIES[req['repository']])
+    else:
+        message = pair_message(previous, marker_id)
+        timestamp = int(expiry(product['committer']['date']).timestamp())
+        require(product['message'].rstrip('\n') == message
+                and object_id('commit', pair_commit(tree, expected, message, timestamp)) == work['sha'],
+                'Different published recovery work commit')
+
+
+def recovery_predecessor(req, prior, originals):
+    recovery_input(req)
+    repeated = product_origin(originals['product'], req['job'])[0] is not None
+    closed(originals, {'origin', 'origin_main', 'work', 'product'} | ({'pair'} if repeated else set()),
+           'Unexpected recovery originals')
+    options = req['input']
+    invocation = originals['origin']
+    title, _, body = invocation['message'].rstrip('\n').partition('\n\n')
+    envelope = parse(body)
+    origin = envelope['request']
+    require(title == 'PW remote request v1' and envelope == {'mode': 'execute', 'request': origin}
+            and canonical(envelope) == body and origin['operation'] == 'step5'
+            and origin['format'] in ('pw-remote-v1', 'pw-remote-v2')
+            and origin['main'] == origin['tools'] == originals['origin_main']['sha']
+            and invocation['tree']['sha'] == originals['origin_main']['tree']['sha']
+            and matching_fields(origin, {k: req[k] for k in ('repository', 'job', 'issue')}),
+            'Different original Step 5 decision source')
+    commit_parents(invocation, options['origin_request'], [origin['main']])
+    product, work = originals['product'], originals['work']
+    base = product['parents'][0]['sha']
+    parent = work['parents'][0]['sha']
+    generation = owner(product, options['product'], base)
+    require(owner(work, req['expected'], parent) == generation and prior['state'] == 'registered'
+            and prior['puzzle_id'] == req['job'] and prior['integration']['commit'] == options['product'],
+            'Different published predecessor')
+    original_request, marker_id = product_origin(product, req['job'])
+    require(marker_id == digest(origin) and (
+        original_request == options['origin_request'] and work['message'] == product['message']
+        or original_request is None and base == origin['main'] and parent == origin['expected']),
+        'Different previous recovery or original publication')
+    if repeated:
+        verify_pair(req, prior, work, product, originals['pair'], marker_id)
+    return marker_id
 
 
 def ref(row, name):
@@ -147,7 +317,8 @@ def binding(data):
     request_id = digest(req)
     require(prefix == 'PW remote request v1' and sep and set(envelope) == {'mode', 'request'}
             and envelope['mode'] == 'execute' and canonical(envelope) == body
-            and req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2')
+            and ((req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2'))
+                 or (req['operation'] == 'recover-step5' and req['format'] == RECOVERY))
             and req['main'] == req['tools'] == main and req['repository'] == repository
             and JOB.fullmatch(job), 'Different Step 5 request or main')
     commit_parents(invocation, data['request_sha'], [main])
@@ -166,6 +337,21 @@ def binding(data):
             and prior['puzzle_id'] == record['puzzle_id'] == job
             and record['state'] == 'registered' and record['integration']['commit'] == head
             and prior['work_release'] == record['work_release'], 'Different Completion or Step 5 owner')
+    marker_id = request_id
+    recovered = req['format'] == RECOVERY
+    require(('recovery_predecessor' in data) == recovered, 'Missing or unexpected recovery originals')
+    if recovered:
+        marker_id = recovery_predecessor(req, prior, data['recovery_predecessor'])
+        if embedded_request(data['product_commit']) is not None:
+            require(embedded_request(data['product_commit']) == req and 'recovery_pair' in data,
+                    'Expected the current recovery pair')
+            verify_pair(req, record, data['work_commit'], data['product_commit'], data['recovery_pair'], marker_id)
+        require(record == {**prior, 'integration': {**prior['integration'], 'commit': head}}
+                and data['work_commit']['message'] == data['product_commit']['message']
+                and product_origin(data['product_commit'], job) == (req['input']['origin_request'], marker_id),
+                'Recovery modified approved production data')
+    require(('recovery_pair' in data) == (recovered and embedded_request(data['product_commit']) is not None),
+            'Unexpected recovery pair proof')
     release = data['release']
     tag = 'work-prod-' + job
     anchor = ref(data['work_tag'], 'tags/' + tag)
@@ -215,11 +401,13 @@ def binding(data):
         require(pr is None, 'Unexpected PR readback')
     else:
         require(pr and row['number'] == pr['number'], 'Missing exact PR readback')
-        associated(req, pr, head, request_id, repository_id=repository_id)
+        associated(req, pr, head, marker_id, repository_id=repository_id)
+    if recovered and req['input']['pr'] is not None:
+        require(pr and pr['number'] == req['input']['pr'], 'Different recovered PR')
     result = {'status': 'pr-bound' if pr else 'pr-ready', 'repository': repository, 'main': main,
               'head': head, 'work': work, 'published_record_sha256': sha256(completed).hexdigest(),
               'request': request_id, 'request_ref': f'work-prod-control/remote/{job}/{digest(envelope)}',
-              'draft_pr': draft_metadata(req, request_id), 'pr': pr['number'] if pr else None,
+              'draft_pr': draft_metadata(req, marker_id), 'pr': pr['number'] if pr else None,
               'draft': pr['draft'] if pr else None}
     return req, pr, result
 
@@ -315,7 +503,7 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
                                       'worker': run['workflow_id']})
             and type(checked['package_ci']) is int and checked['package_ci'] > 0,
             'Different active Package CI workflow or Step 5 preflight')
-    require(matching_fields(published, {**binding, 'tools': main, 'operation': 'step5',
+    require(matching_fields(published, {**binding, 'tools': main, 'operation': req['operation'],
                 'head': result['head'], 'work': result['work'],
                 'published_record_sha256': result['published_record_sha256']})
             and published['status'] in ('pr-ready', 'pr-bound'), 'Different Step 5 publication result')
@@ -413,6 +601,16 @@ def evaluate(data, *, collection=None):
 
 
 FORMAT = 'pw-remote-continuation-v1'
+RECOVERED_FORMAT = 'pw-remote-continuation-v2'
+PAIR_FORMAT = 'pw-remote-continuation-v3'
+
+
+def continuation_format(data):
+    if 'recovery_pair' in data or 'pair' in data.get('recovery_predecessor', {}):
+        return PAIR_FORMAT
+    return RECOVERED_FORMAT if 'recovery_predecessor' in data else FORMAT
+
+
 PURPOSE = 'step5-pr-ci'
 READER_FILE = 'production_remote_reader.py'
 ORIGINALS_FILE = 'originals.json'
@@ -482,14 +680,14 @@ def delivery_metadata(context, artifact, collection, now):
 
 
 def evaluate_originals(data, context):
-    optional = {'pr', 'ci'} & data.keys()
+    optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
     closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'},
            'Unexpected Step 5 worker originals')
     require(len(evidence['log'].splitlines()) == 2, 'Expected only the two original worker evidence lines')
     req, pr, _ = binding(data)
-    require(req['format'] == 'pw-remote-v2' and req['job'] == context['job']
+    require(req['format'] in ('pw-remote-v2', RECOVERY) and req['job'] == context['job']
             and req['main'] == context['tools'] and data['request_sha'] == context['request_sha']
             and REPOSITORIES[req['repository']] == context['repository_id']
             and ('ci' in data) == (context['kind'] == 'ci'), 'Different continuation scope')
@@ -536,7 +734,8 @@ def fresh_values(data, result):
     if pr:
         state['pr'] = ':'.join(atom(x) for x in (pr['number'], pr['state'], atom(pr['draft']),
             atom(pr['mergeable']), pr.get('mergeable_state'), pr.get('merge_commit_sha'),
-            pr['base']['sha'], pr['head']['sha'], result['request']))
+            pr['base']['sha'], pr['head']['sha'], next(line.split()[-2] for line in pr['body'].splitlines()
+                                                      if line.startswith('<!-- picross-production '))))
     if 'ci' in data:
         ci = data['ci']
         state['ci'] = (str(ci['run']['workflow_id']) + ':' + attempt(ci['run'])) if 'run' in ci else 'missing'
@@ -551,7 +750,7 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
     context = manifest['context']
     closed(context, {'repository_id', 'tools', 'job', 'request_sha', 'kind', 'run', 'attempt'},
            'Unexpected continuation context')
-    require(manifest['format'] == FORMAT and manifest['purpose'] == PURPOSE
+    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT) and manifest['purpose'] == PURPOSE
             and context['tools'] == tools and SHA.fullmatch(tools)
             and SHA.fullmatch(context['request_sha']) and JOB.fullmatch(context['job'])
             and context['kind'] in ('publication', 'ci')
@@ -569,6 +768,8 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
                       for name in (ORIGINALS_FILE, READER_FILE)}
     require(manifest['files'] == expected_files, 'Different continuation member bytes')
     data = parse(raw[ORIGINALS_FILE])
+    require(manifest['format'] == continuation_format(data),
+            'Different recovery originals version')
     result = evaluate_originals(data, context)
     return {'context': context, 'artifact': artifact['id'], 'digest': artifact['digest'],
             'result': result, 'expected_fresh': fresh_values(data, result)}
