@@ -202,6 +202,13 @@ bei Fehler bleibt ein sichtbarer Retryweg. Ansichtsänderungen werden bis zu
 Gesten. Die eigene Beenden-Aktion wartet auf Persistenz; bei Fehler bleibt sie
 offen. Erfolg zeigt einen beendeten Zustand mit Neuladehinweis.
 
+Die lokale [Hinweisschrift](../game/DISPLAY_SETTINGS.md) wird nach Erwerb des
+Locks und Hydration aus demselben lokalen Browserprofil geladen. Schnelle
+Wechsel teilen die serialisierte Persistenz: Ein früherer Callback darf keine
+spätere Auswahl als gesichert melden. Nach Fehler bleibt der letzte Wunsch
+wiederholbar, nach bestätigtem Flush gilt er beim Reload am selben Origin.
+Die Auswahl wird nicht als Rätsel- oder Kontofortschritt übertragen.
+
 Technischer Diagnosebefund der gebundenen Engine: Firefox kann beim Engineabschluss
 die Konsolenmeldung `Pages in use exist at exit in PagedAllocator` für
 `WorkerThreadPool::Group` ausgeben, auch im regulären Export. Dieser Cleanupbefund

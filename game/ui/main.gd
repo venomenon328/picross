@@ -25,6 +25,13 @@ const TITLE_FONT = preload("res://art/book/Fraunces.ttf")
 const WORK_TITLE_FONT = preload("res://art/drawing/BaksoDaging-Regular.ttf")
 const UiText = preload("res://ui/ui_text.gd")
 const HelpPanel = preload("res://ui/help_panel.gd")
+const ClueTypography = preload("res://ui/clue_typography.gd")
+const ClueFontPreference = preload("res://model/clue_font_preference.gd")
+const ClueFontPreview = preload("res://ui/clue_font_preview.gd")
+var clue_font_preference: ClueFontPreference = ClueFontPreference.new()
+var clue_font_preview: ClueFontPreview
+var clue_font_feedback: Label
+var clue_font_retry: Button
 const SettingsGroup = preload("res://ui/settings_group.gd")
 const SettingsField = preload("res://ui/settings_field.gd")
 const DisplaySettings = preload("res://ui/display_settings.gd")
@@ -125,6 +132,8 @@ func _ready() -> void:
 			return
 		web_lifecycle_callback = JavaScriptBridge.create_callback(_web_lifecycle)
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
+	clue_font_preference.load_selection()
+	ClueTypography.active_face = clue_font_preference.selection
 	var work_font: FontFile = WORK_TITLE_FONT
 	work_font.allow_system_fallback = false
 	# Bakso lacks only the middle dot in real work titles; all other title
@@ -371,6 +380,7 @@ func set_ui_scale(value: float) -> void:
 	theme.set_constant("line_spacing", "Label", roundi(3 * value))
 	_scale_labels(self)
 	help_panel.set_ui_scale(value)
+	clue_font_preview.configure(value)
 	if display_settings != null: display_settings.layout_card()
 	board.ui_scale = value
 	ui_scale_choice.select(1 if ui_scale == 1.25 else 0)
@@ -803,11 +813,11 @@ func leave_app() -> void:
 			web_leaving = true
 			get_tree().paused = true
 			WebStorage.changed()
-			JavaScriptBridge.eval("window.picrossStorage.preferenceRetry()", true)
+			JavaScriptBridge.eval("window.picrossStorage.preferenceRetry(); window.picrossStorage.clueFontRetry()", true)
 			var deadline: int = Time.get_ticks_msec() + 15000
-			while JavaScriptBridge.eval("window.picrossStorage.pending || window.picrossStorage.preferencePending", true):
-				if not str(JavaScriptBridge.eval("window.picrossStorage.error || window.picrossStorage.preferenceError", true)).is_empty() or Time.get_ticks_msec() > deadline:
-					JavaScriptBridge.eval("if (!picrossStorage.preferenceError) { picrossStorage.syncError = 'Beenden nicht möglich: Sicherung ausstehend. Erneut versuchen.'; picrossStorage.render(); }", true)
+			while JavaScriptBridge.eval("window.picrossStorage.pending || window.picrossStorage.preferencePending || window.picrossStorage.clueFontPending", true):
+				if not str(JavaScriptBridge.eval("window.picrossStorage.error || window.picrossStorage.preferenceError || window.picrossStorage.clueFontError", true)).is_empty() or Time.get_ticks_msec() > deadline:
+					JavaScriptBridge.eval("if (!picrossStorage.preferenceError && !picrossStorage.clueFontError) { picrossStorage.syncError = 'Beenden nicht möglich: Sicherung ausstehend. Erneut versuchen.'; picrossStorage.render(); }", true)
 					get_tree().paused = false
 					web_leaving = false
 					return
@@ -823,6 +833,7 @@ func _web_lifecycle(_arguments: Array) -> void:
 	_cancel_interaction()
 	_flush_current()
 	if recent != null: recent.retry()
+	JavaScriptBridge.eval("window.picrossStorage.clueFontRetry()", true)
 
 func recent_id() -> String:
 	if recent == null or not catalog_error.is_empty(): return ""
@@ -1006,6 +1017,28 @@ func _build_information() -> void:
 	view_choice.add_item("Gesamtansicht mit allen Hinweisen")
 	view_choice.item_selected.connect(set_puzzle_view)
 	puzzle_group.add_child(_settings_field("Rätselansicht",view_choice,"Rasteransicht hält das ganze Raster sichtbar; lange Hinweise lassen sich einzeln verschieben. Die Gesamtansicht zeigt alle Hinweise und kann kleinere Zellen benötigen."))
+	var clue_font_choice: BookChoice = BookChoice.new()
+	clue_font_choice.name = "clue-font"
+	for caption: String in ClueTypography.LABELS:
+		clue_font_choice.add_item(caption)
+	clue_font_choice.select(clue_font_preference.selection)
+	clue_font_choice.item_selected.connect(set_clue_typeface)
+	puzzle_group.add_child(_settings_field("Schrift für Hinweiszahlen", clue_font_choice))
+	clue_font_preview = ClueFontPreview.new()
+	clue_font_preview.configure(ui_scale)
+	puzzle_group.add_child(clue_font_preview)
+	clue_font_feedback = label("", 16)
+	clue_font_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	puzzle_group.add_child(clue_font_feedback)
+	clue_font_retry = _text_button("Erneut versuchen", _save_clue_typeface)
+	puzzle_group.add_child(clue_font_retry)
+	_update_clue_typeface_feedback()
+	if OS.has_feature("web"):
+		var preference_timer := Timer.new()
+		preference_timer.wait_time = 0.2
+		preference_timer.autostart = true
+		preference_timer.timeout.connect(_update_clue_typeface_feedback)
+		add_child(preference_timer)
 	clue_completion_toggle = CheckBox.new()
 	clue_completion_toggle.text = "Erfüllte Hinweise markieren"
 	clue_completion_toggle.button_pressed = mark_completed_clues
@@ -1101,6 +1134,29 @@ func return_to_work() -> void:
 		show_album()
 	else:
 		open_puzzle()
+
+func set_clue_typeface(index: int) -> void:
+	if index != ClueTypography.active_face:
+		_cancel_interaction()
+		ClueTypography.active_face = index
+		clue_font_preview.configure(ui_scale)
+		help_panel.remember_reading()
+		help_panel.set_ui_scale(ui_scale)
+		board.refresh_clue_typeface()
+	clue_font_preference.selection = index
+	_save_clue_typeface()
+
+func _save_clue_typeface() -> void:
+	clue_font_preference.save_selection()
+	_update_clue_typeface_feedback()
+
+func _update_clue_typeface_feedback() -> void:
+	var message: String = clue_font_preference.message()
+	if clue_font_feedback.text != message:
+		clue_font_feedback.text = message
+	clue_font_feedback.visible = not message.is_empty()
+	clue_font_retry.visible = not clue_font_preference.error.is_empty() or (
+		OS.has_feature("web") and bool(JavaScriptBridge.eval("Boolean(window.picrossStorage.clueFontError)", true)))
 
 func set_puzzle_view(index: int) -> void:
 	_cancel_interaction()

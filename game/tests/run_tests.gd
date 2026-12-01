@@ -46,6 +46,7 @@ func run() -> void:
 	preload("res://tests/hz_b_cases.gd").run(self)
 	preload("res://tests/hz_c_cases.gd").run(self)
 	preload("res://tests/help_cases.gd").run(self)
+	test_clue_font_preference()
 	print("PHASE test_definition()")
 	test_definition()
 	print("PHASE test_gesture()")
@@ -91,6 +92,38 @@ func finish() -> void:
 	if failures == 0:
 		print("P1_TESTS_OK")
 	quit(0 if failures == 0 else 23)
+
+func test_clue_font_preference() -> void:
+	var Preference = preload("res://model/clue_font_preference.gd")
+	var path: String = SaveStore.test_root_override.path_join("clue-font-test.txt")
+	var pref = Preference.new(path)
+	pref.load_selection()
+	check(pref.selection == 0, "missing clue font uses Delight Coffee")
+	pref.selection = 1
+	check(pref.save_selection(), "clue font saves in isolated profile")
+	var previous := FileAccess.get_file_as_string(path)
+	pref.selection = 2
+	pref.fail_replace = true
+	check(not pref.save_selection() and not pref.message().is_empty(), "failed replacement is visible")
+	check(FileAccess.get_file_as_string(path) == previous, "failed replacement keeps the previous bytes")
+	pref.fail_replace = false
+	check(pref.save_selection(), "clue font can be retried")
+	pref.selection = 1
+	check(pref.save_selection(), "rapid next choice is accepted")
+	pref.selection = 0
+	check(pref.save_selection(), "last rapid choice is accepted")
+	var restarted = Preference.new(path)
+	restarted.load_selection()
+	check(restarted.selection == 0 and restarted.saved == 0, "last choice survives reload")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("picross-clue-font-v1\nunknown\n")
+	file.close()
+	restarted.load_selection()
+	check(restarted.selection == 0 and restarted.saved == -1, "unknown choice uses Delight Coffee")
+	DirAccess.remove_absolute(path)
+	restarted.load_selection()
+	check(restarted.selection == 1, "valid backup recovers interrupted publication")
+	DirAccess.remove_absolute(path + ".bak")
 
 func test_definition() -> void:
 	check(Definition.validate(fixture).is_empty(), "T-01 validates")
@@ -272,6 +305,15 @@ func test_scene() -> void:
 		check(app.choices[i].caption.text == app.sessions[i].neutral_title().split(" · ")[0] and app.choices[i].accessibility_name.contains("Blatt"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
 	if app.sessions.size() >= 3:
 		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Blatt 03", "synthetic third sheet has a neutral title")
+	app.show_information("settings")
+	var choice: OptionButton = app.find_child("clue-font", true, false)
+	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 14, "all three fonts and both samples are reachable from catalog settings")
+	choice.select(2)
+	choice.item_selected.emit(2)
+	check(app.board.clue_font().get_font_name() == "Patrick Hand", "settings change the board font immediately")
+	choice.select(0)
+	choice.item_selected.emit(0)
+	app.return_to_work()
 	app.open_puzzle()
 	await process_frame
 	var board: Control = app.board

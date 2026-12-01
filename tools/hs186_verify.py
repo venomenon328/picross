@@ -12,7 +12,7 @@ SIZE = (900, 480)
 CHECKED_SIZES = {"minimum": (1.25, 9.04), "narrow": (1.25, 10.20),
                  "small": (1.25, 16), "usual": (1.0, 24)}
 LOW_GRADES = {"minimum": 1, "narrow": 2}
-COLORS = ("ffffff", "f4eddd", "fff285", "b9e4f4", "b26249", "4776a0", "619b72", "17191b")
+COLORS = ("ffffff", "737373", "fff285", "747474", "b26249", "19294e", "619b72", "17191b")
 TOKENS = ("1", "8", "11", "17", "23", "40", "50", "8")
 MATTE = (214, 34, 148)
 ALTERNATE = (16, 95, 142)
@@ -84,45 +84,31 @@ def protected_token(crops, color, *, tight):
     for i in core:
         require(distance(crops['fill'][i], mix(color, MATTE, alphas[i])) <= 2,
                 'native standalone fill preserves source RGB')
-    # Compare the normal board path with all measured layers on fully covered
-    # underlay pixels. The separate proof cannot pass for a board that skips it.
+    # Prove the rule independently of the runtime's decision and include
+    # sub-4.5 edge cases without rounding the nominal composite.
+    paper = (255, 249, 235)
+    ratios = []
     for normal, protection, alpha in (('open', 'protection-open', 1.0),
                                       ('filled', 'protection-filled', .60)):
+        effective = tuple(src*alpha + dst*(1-alpha) for src, dst in zip(color, paper))
+        ratio = max(contrast(paper, effective), contrast(effective, paper))
+        edge = crops[protection]
         matched = {i for i in opaque if
-                   distance(crops[normal][i], mix(color, crops[protection][i],
+                   distance(crops[normal][i], mix(color, edge[i],
                                                   max(0, min(1, alphas[i]))*alpha)) <= (4 if tight else 3)}
         require(len(matched.intersection(core)) >= max(1, len(core)*.80),
                 'native board uses original fill over protection')
-        if tight:
-            opaque = [i for i in opaque if i in matched]
-    if tight:
-        # At this grade the colored fill and edge can share a screen pixel.
-        # Check both pairs on the opaque native layer and check the actual
-        # composite above, where original RGB also contributes to that pixel.
-        ratio_open, ratio_filled = max(
-            ((contrast(crops['underlay'][i], crops['protection-open'][i]),
-              contrast(crops['underlay'][i], crops['protection-filled'][i]))
-             for i in opaque if distance(crops['protection-open'][i],
-                                         crops['protection-filled'][i]) >= 12),
-            key=min, default=(0, 0))
-        require(min(ratio_open, ratio_filled) >= 4.5, 'tight native protection is below 4.5:1')
-        return ratio_open, ratio_filled
-    ring = [i for i in opaque if alphas[i] <= .20 and
-            distance(crops['open'][i], mix(color, crops['protection-open'][i], max(0, alphas[i]))) <= 3 and
-            distance(crops['filled'][i], mix(color, crops['protection-filled'][i], .6*max(0, alphas[i]))) <= 3]
-    require(ring, 'actual board has visible protection outside the original fill')
-    dark_points = [i for i in ring if contrast(crops['underlay'][i], crops['open'][i]) >= 4.5]
-    # Use the same contour locations in both statuses. A separate minimum in
-    # each image could accidentally measure a different, dark original fill.
-    ratio_open = max((contrast(crops['underlay'][i], crops['open'][i]) for i in dark_points), default=0)
-    ratio_filled = max((contrast(crops['underlay'][i], crops['filled'][i]) for i in dark_points), default=0)
-    require(min(ratio_open, ratio_filled) >= 4.5, 'actual OPEN and positive protection is below 4.5:1')
-    require(any(distance(crops['open'][i], crops['filled'][i]) >= 12 for i in dark_points),
-            'the visible contour fades, including for white fill')
-    require(any(alpha <= .10 and distance(light, MATTE) >= 35 and distance(light, protected) <= 22
-                for alpha, light, protected in zip(alphas, crops['underlay'], crops['protection-open'])),
-            'the glyph-near light rim is visible, including its antialiased edge')
-    return ratio_open, ratio_filled
+        if ratio >= 4.5:
+            require(edge == crops['underlay'], 'sufficiently dark fill has no dark contour')
+        else:
+            ratio = max((contrast(crops['underlay'][i], edge[i]) for i in matched), default=0)
+            require(ratio >= 4.5, 'rendered dark contour is below 4.5:1')
+        ratios.append(ratio)
+    if not tight:
+        require(any(alpha <= .10 and distance(light, MATTE) >= 35 and distance(light, protected) <= 22
+                    for alpha, light, protected in zip(alphas, crops['underlay'], crops['protection-open'])),
+                'the glyph-near light rim is visible, including its antialiased edge')
+    return tuple(ratios)
 
 
 def cross_pixels(sample, cross, bounds):
@@ -335,7 +321,7 @@ def verify(directory: Path, *, write=True) -> dict:
         ratios = counts.pop('ratios')
         summaries[record['name']] = dict(fs=record['fs'], pitch=record['pitch'],
             contrast_open=min(pair[0] for pair in ratios), contrast_filled_closed=min(pair[1] for pair in ratios),
-            contrast_sample='opaque-layer' if tight else 'composited-contour',
+            contrast_sample='effective-fill or native opaque-layer contour',
             **counts)
         if record['name'] == 'usual':
             controls.extend(negative_controls(images, samples))

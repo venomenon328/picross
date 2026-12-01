@@ -20,7 +20,11 @@ SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules"}
 # Per-puzzle documents/proofs are checked once in production, not on every CI run.
 SKIP_CONTENT = {"content/authoring", "content/packages", "game/data/content", "game/art/content"}
 # Byte-bound upstream notices retain their original whitespace/line endings.
-ORIGINAL_NOTICES = {"game/art/drawing/dancing-script/OFL.txt":
+ORIGINAL_NOTICES = {"game/art/drawing/balsamiq-sans/OFL.txt":
+                    "0e82859672e549fd39554e2bfa97b5511e81f4f89394f2e696666d36b5d52144",
+                    "game/art/drawing/patrick-hand/OFL.txt":
+                    "377f4f9c19e935228552478eb68cc2ed82910988a60ba60e2ac73b09f32d02d1",
+                    "game/art/drawing/dancing-script/OFL.txt":
                     "6f090277c00af96651ce6dbcc38ff1591047a3bffef486e80b6a32e8276a8201",
                     "game/art/drawing/delight-coffee/More Info.txt":
                     "b6a4bf8aa33a02a4f1cbbf5335db113bfad3e3171e9d733c2c1a4356b48a3da0",

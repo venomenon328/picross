@@ -18,7 +18,7 @@ ADDITIONAL_LICENSES = {'KB-168-NOTICE.txt', 'tidy-hand/NOTICE.txt', 'HZ-B-284-NO
                        'dancing-script/OFL.txt', 'pangolin/NOTICE.txt', 'pangolin/OFL.txt',
                        'ViewTitles-NOTICE.txt', 'ViewTitles-manifest.json',
                        'ViewTitles-provenance.json', 'Margins-NOTICE.txt', 'Margins-provenance.json',
-                       'GermanHyphenation-MIT.txt'}
+                       'GermanHyphenation-MIT.txt', 'balsamiq-sans/OFL.txt', 'patrick-hand/OFL.txt'}
 
 
 def digest(path: Path) -> str:

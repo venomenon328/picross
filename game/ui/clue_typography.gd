@@ -1,6 +1,10 @@
 extends RefCounted
-## HC: immutable original font; all measures are native, in logical pixels.
+## HC: original typefaces and native measures in logical pixels.
 const SOURCE = preload("res://art/drawing/DelightCoffee-Regular.ttf")
+const SOURCES: Array[FontFile] = [SOURCE,
+	preload("res://art/drawing/balsamiq-sans/BalsamiqSans-Regular.ttf"),
+	preload("res://art/drawing/patrick-hand/PatrickHand-Regular.ttf")]
+const LABELS: Array[String] = ["Delight Coffee", "Balsamiq Sans Regular", "Patrick Hand Regular"]
 const REFERENCE = preload("res://ui/clue_font.tres")
 const SHA256: String = "4031afdb556558ffdecd48488fd1ae7eee857e804f4622ac5154cc7bb0c4cb23"
 # Filled silhouettes from the same glyph as the untouched color fill.
@@ -18,12 +22,13 @@ const SMALL_COUNTER_GRADE: int = 8
 const MAX_REINFORCED_GRADE: int = 2
 const GLYPH_AA: float = 0.5
 const CROSS_AA: float = 1.0
-static var font: FontFile
+static var active_face: int = 0
+static var faces: Dictionary[int, FontFile] = {}
 static var vertical_cache: Dictionary = {}
 static var web_sizes: Dictionary = {}
 static var protection_faces: Dictionary = {}
 # Only the ten original digit outlines at the small grades enter this cache.
-static var counter_cache: Dictionary[Vector2i, PackedVector3Array] = {}
+static var counter_cache: Dictionary[Array, PackedVector3Array] = {}
 
 static func retain_web_size(f: Font, fs: int) -> void:
 	if not OS.has_feature("web"):
@@ -41,12 +46,12 @@ static func retain_web_size(f: Font, fs: int) -> void:
 		web_sizes[rid] = sizes
 
 static func selected() -> Font:
-	if font == null:
-		font = SOURCE.duplicate()
-		font.allow_system_fallback = false
-		# Only navigation punctuation uses the explicit bundled Plex resource.
-		font.fallbacks = []
-	return font
+	if not faces.has(active_face):
+		var face: FontFile = SOURCES[active_face].duplicate()
+		face.allow_system_fallback = false
+		face.fallbacks = []
+		faces[active_face] = face
+	return faces[active_face]
 
 static func text_font(text: String) -> Font:
 	return selected() if text.is_valid_int() else REFERENCE
@@ -55,7 +60,7 @@ static func cross_width(fs: int, stroke: int = 0) -> float:
 	return maxf(1.0, fs / 18.0) * (1.08 if stroke == 0 else 0.96)
 
 static func geometry_key(ui: float, colored: bool) -> String:
-	return str([ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
+	return str([active_face, ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
 		FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE])
 
 static func protection_scale(fs: int) -> float:
@@ -137,15 +142,16 @@ static func ink(text: String, fs: int, face: Font = null, trim_atlas: bool = fal
 	return result
 
 static func vertical(fs: int) -> Vector2:
-	if not vertical_cache.has(fs):
+	var key := Vector2i(active_face, fs)
+	if not vertical_cache.has(key):
 		if vertical_cache.size() >= 512: vertical_cache.clear()
 		var bounds: Vector2 = Vector2(INF, -INF)
 		for symbol: String in "0123456789…–":
 			var box: Rect2 = ink(symbol, fs)
 			bounds.x = minf(bounds.x, box.position.y)
 			bounds.y = maxf(bounds.y, box.end.y)
-		vertical_cache[fs] = bounds
-	return vertical_cache[fs]
+		vertical_cache[key] = bounds
+	return vertical_cache[key]
 
 static func baseline(fs: int) -> float:
 	var bounds: Vector2 = vertical(fs)
@@ -207,26 +213,23 @@ static func paint_contour(canvas: CanvasItem, face: Font, origin: Vector2, text:
 	else:
 		paint_silhouette(canvas, face, origin, text, fs, radius,
 			Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0))
-		if fs <= SMALL_COUNTER_GRADE:
-			paint_counters(canvas, face, origin, text, fs)
 
 static func paint_counters(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
 	var position: Vector2 = origin
 	for digit: String in text:
-		for counter: Vector3 in small_counters(digit, fs):
+		for counter: Vector3 in small_counters(digit, fs, face):
 			canvas.draw_circle(position + Vector2(counter.x, counter.y), counter.z, UNDERLAY, true, -1.0, true)
 		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
-static func small_counters(digit: String, fs: int) -> PackedVector3Array:
+static func small_counters(digit: String, fs: int, face: Font) -> PackedVector3Array:
 	var codepoint: int = digit.unicode_at(0)
-	var key := Vector2i(fs, codepoint)
+	var key: Array = [face.get_instance_id(), fs, codepoint]
 	if not counter_cache.has(key):
-		counter_cache[key] = measure_counters(digit, fs, codepoint)
+		counter_cache[key] = measure_counters(digit, fs, codepoint, face)
 	return counter_cache[key]
 
-static func measure_counters(digit: String, fs: int, codepoint: int) -> PackedVector3Array:
+static func measure_counters(digit: String, fs: int, codepoint: int, face: Font) -> PackedVector3Array:
 	var ts: TextServer = TextServerManager.get_primary_interface()
-	var face: Font = selected()
 	var rid: RID = face.get_rids()[0]
 	var glyph: int = ts.font_get_glyph_index(rid, fs, codepoint, 0)
 	var outline: Dictionary = ts.font_get_glyph_contours(rid, fs, glyph)
@@ -274,13 +277,45 @@ static func paint_silhouette(canvas: CanvasItem, face: Font, origin: Vector2, te
 			canvas.draw_char(silhouette, position, digit, fs, tint)
 		position.x += face.get_string_size(digit, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
+static func channel_luminance(value: float) -> float:
+	return value / 12.92 if value <= 0.04045 else pow((value + 0.055) / 1.055, 2.4)
+
+static func luminance(color: Color) -> float:
+	return 0.2126 * channel_luminance(color.r) + 0.7152 * channel_luminance(color.g) + 0.0722 * channel_luminance(color.b)
+
+static func needs_contour(fill: Color, modulation: Color = Color.WHITE) -> bool:
+	var paper: Color = UNDERLAY * modulation
+	var ink_color: Color = fill * modulation
+	var effective: Color = paper.lerp(ink_color, ink_color.a)
+	var paper_light: float = luminance(paper)
+	var fill_light: float = luminance(effective)
+	return (maxf(paper_light, fill_light) + 0.05) / (minf(paper_light, fill_light) + 0.05) < 4.5
+
+static func modulation_of(canvas: CanvasItem) -> Color:
+	var modulation: Color = canvas.self_modulate
+	var item: CanvasItem = canvas
+	while item != null:
+		modulation *= item.modulate
+		if item.top_level:
+			break
+		item = item.get_parent() as CanvasItem
+	return modulation
+
+static func paint_protection(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, fill: Color, faded: bool) -> void:
+	paint_underlay(canvas, face, origin, text, fs)
+	if needs_contour(fill, modulation_of(canvas)):
+		paint_contour(canvas, face, origin, text, fs, faded)
+	if fs > MAX_REINFORCED_GRADE and fs <= SMALL_COUNTER_GRADE:
+		paint_counters(canvas, face, origin, text, fs)
+
 static func paint_number(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, colored: bool, face: Font) -> void:
 	var numeric: bool = text.is_valid_int()
 	var faded: bool = numeric and status != 0
+	var fill := Color(color, color.a * (FILLED_ALPHA if faded else 1.0))
+	retain_web_size(face, fs)
 	if numeric and colored:
-		paint_underlay(canvas, face, origin, text, fs)
-		paint_contour(canvas, face, origin, text, fs, faded)
-	canvas.draw_string(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, FILLED_ALPHA if faded else 1.0))
+		paint_protection(canvas, face, origin, text, fs, fill, faded)
+	canvas.draw_string(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 
 static func paint_cross(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, identity: String, colored: bool, ui: float, face: Font) -> void:
 	var strokes: Array[PackedVector2Array] = cross_strokes(text, fs, identity, face, ui, colored)

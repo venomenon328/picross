@@ -20,6 +20,17 @@ Historische Chalkboard-/24-/18-Slots sind keine parallelen aktiven Maße.
 
 ## Schrift und Rechtequelle
 
+[HZ-Wahl-A / #940](https://github.com/venomenon328/picross/issues/940) legt die wählbare Hinweisrolle fest. Standard ist Delight Coffee Regular; alternativ stehen Balsamiq Sans Regular und Patrick Hand Regular zur Wahl. Die Auswahl gilt für sämtliche Zahlentokens, auch in monochromen Rätseln, der Vorschau und im Hilfebeispiel. Der Cursorzähler übernimmt die gewählte Schrift mit seinen eigenen ZR-Maßen. Bindung und tatsächliche Lieferung werden im Paket nachgewiesen.
+
+Die beiden unveränderten Regular-TTF werden offline mit Original-OFL 1.1 in
+Windows und Web ausgeliefert. Herkunft ist Google Fonts am Commit
+`3be84ecb1cb6f259e6766badc72d86fcb28f5232`.
+
+| Original | Version und Copyright | Bytes und SHA-256 |
+| --- | --- | --- |
+| [Balsamiq Sans](https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/balsamiqsans) | 1.020, The Balsamiq Sans Project Authors (2011), [Original-OFL](../../game/art/drawing/balsamiq-sans/OFL.txt) | 407528, `fcc9c00a9ad6e78673fa84653745569097241d99b5d1387a23f395858ed46b7e` |
+| [Patrick Hand](https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/patrickhand) | 1.003, Patrick Wagesreiter (2010–2012 laut [Original-OFL](../../game/art/drawing/patrick-hand/OFL.txt)) | 214772, `0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc` |
+
 `game/art/drawing/DelightCoffee-Regular.ttf`: unveränderte Delight Coffee Regular,
 Version 1.000, Syafrizal a.k.a. Khurasan (2023), 32268 Bytes, SHA-256
 `4031afdb556558ffdecd48488fd1ae7eee857e804f4622ac5154cc7bb0c4cb23`.
@@ -35,57 +46,33 @@ ins PCK exportiert; der Spieler-Lizenzordner enthält zusätzlich die NOTICE.
 
 ## C1 · Farbkontur
 
-Der in [HK-A / #925](https://github.com/venomenon328/picross/issues/925)
-freigegebene Kontrastschutz gilt für jede Zahl in einem farbigen Rätsel,
-unabhängig von RGB-Wert, Palettenreihenfolge oder unterstützter Farb-ID 1–8.
-Zeilen, Spalten, Hinweisdrag, Vollhinweis-Overlay und Hilfebeispiele verwenden
-dieselbe Regel. Die frühere Beschränkung auf Farben 2/4 ist ersetzt.
-Der konkrete Liefer- und Abnahmestand steht im Issue/PR.
+Der freigegebene Folgevertrag [HZ-Wahl-A](https://github.com/venomenon328/picross/issues/940)
+verwendet denselben Zeichenpfad für Zeile, Spalte, Drag, Overlay, Hilfebeispiel
+und Einstellungsvorschau. Alle farbigen Zahlen erhalten eine opake helle,
+glyphennahe Unterlegung. Auf der gemeinsamen Grundlinie folgen je nach Kontrast
+die dunkle Kontur und zuletzt die Originalglyphe in der Rätselfarbe.
 
-Die Zeichenreihenfolge ist:
+Für den jeweiligen Zustand wird die effektive Füllung so berechnet, wie sie
+direkt auf dem hellen Saum ohne dunkle Kontur erscheint. Ab **4,5:1**
+ungerundetem relativen Leuchtdichtekontrast gegen den Saum genügt die helle
+Unterlegung. Unter der Schwelle wird zusätzlich die dunkle Kontur gezeichnet.
+In diesem Zweig muss die wirksame Kontur selbst mindestens 4,5:1 zum Saum
+erreichen. Beide Vergleiche berücksichtigen Alpha und wirksame Elternmodulation.
+Maßgeblich sind [Statusdarstellung](CLUE_STATUS.md) und die sRGB-Leuchtdichte
+nach [G18](https://www.w3.org/WAI/WCAG22/Techniques/general/G18).
+Die Schwelle beschreibt das wirksame Schutzpaar; die Erkennbarkeit der
+geglätteten Ziffern und ihres Farbtons wird am gerenderten Bild beurteilt.
 
-1. Opake helle, glyphennahe Unterlegung unter der gesamten Zahl einschließlich
-   der späteren Kontur; außen bleibt ein schmaler heller Saum sichtbar.
-2. Dunkle Kontur der Ziffernform.
-3. Originale Füllglyphe mit unveränderten RGB-Werten der Rätselfarbe.
+Die Wahl hängt allein von wirksamer Farbe und Zustand ab, ohne Abtasten der
+Hintergrundzeichnung oder Bindung an einen Palettenplatz. Der Farbwert
+bleibt original. Mono-Zahlen und Plex-Marker erhalten keine farbige Schutzbehandlung.
+Auf beiden Zweigen bleiben Zwischenräume und Innenräume der gewählten Schrift
+lesbar. Die Erledigtmarkierung folgt weiterhin HS-D02.
 
-Die Unterlegung schafft einen lokalen Hintergrund, auch wenn Papier und
-Hintergrundzeichnung unter den Hinweisen wechseln. Kein rechteckiger Badge,
-keine Hintergrundabtastung, keine Palettenbeschränkung oder neue Option.
-Farb-IDs und Originalindizes bleiben erhalten; monochrome Hinweise und die
-Marker `…`/`–` behalten ihre bisherige Darstellung. Die bestehende
-[Palettentrennung](../production/PUZZLE_QUALITY.md) bleibt ein eigener Vertrag.
-
-Das tatsächlich wirksame dunkle/helle Schutzpaar erreicht in OPEN, FILLED und
-CLOSED mindestens **4,5:1** relativen Leuchtdichtekontrast, ohne Aufrunden.
-Maßgeblich sind die im Zustand verwendeten, nach Alpha und übergeordneter
-Modulation zusammengesetzten Farben; die helle Unterlegung bleibt opak.
-Der Wert gilt weder für jede beliebige Originalfüllfarbe gegen das Papier
-noch für jedes geglättete Randpixel. [W3C G18](https://www.w3.org/WAI/WCAG22/Techniques/general/G18)
-beschreibt lokale Unterlegung/Halo und die Leuchtdichterechnung;
-[Contrast Minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
-erläutert die ungerundete Schwelle und die Grenzen nominellen Kontrasts bei
-dünnen geglätteten Glyphen. Das Kriterium ist kein pauschaler
-WCAG-Konformitätsnachweis.
-
-Beide Schutzlagen verwenden gefüllte Silhouetten der gleichen nativen
-Glyphen, auf der Originalbaseline und mit den Originalvorschüben. Die
-helle Lage `#fff9eb` hat einen nominalen Radius von 1,05 logischen Pixeln,
-die dunkle Lage `#202f2e` einen Radius von 0,70. Die kompakte Staffelung
-lässt Ziffernfüllung und Saum in kleinen Darstellungen sichtbar. Diese Radien
-sind bei UI100 und UI125 gleich. Bei Schriftgrad 3 bis 8 legt der Zeichenpfad den
-hellen Papierton an den geschlossenen Innenräumen der Originalglyphen wieder
-frei, bevor die farbige Füllung darüber gezeichnet wird. Die nativen
-Glyphenkonturen bestimmen die Position. Die kleinen Kreise bleiben in der
-Hülle der hellen Silhouette samt deren AA-Reserve. Unter Schriftgrad 6 werden
-die nominellen Radien mit `max(0,35, Schriftgrad / 6)` skaliert, damit sehr
-enge Raster ihre Mindestreserve behalten. Bei Schriftgrad 1 und 2 erhöht
-mehrfaches Zeichnen derselben Silhouetten die Deckung innerhalb der gemessenen
-Hülle. Die positive Kontur verwendet dabei die aus 82 % dunkler Tinte auf dem
-hellen Papierton zusammengesetzte Farbe. Die Messung liest die jeweiligen
-Glyphenbitmaps und berücksichtigt den transparenten Atlasrand sowie
-Antialiasing. Der PR bindet die tatsächlich gerenderten Maße und Sichtbelege.
-Abschwächung und X folgen [CLUE_STATUS](CLUE_STATUS.md).
+Der integrierte [Ausgangsstand HK-A](https://github.com/venomenon328/picross/pull/926)
+zeichnete beide Schutzlagen für jede Farbe. Die hellen/dunklen Radien von
+1,05/0,70 logischen Pixeln gelten weiter. Die kleinen Innenraumkorrekturen
+verwenden die Konturen der aktiven Schrift in beiden Schutzzweigen.
 
 ## Zusammenhängende Geometrie
 
@@ -102,7 +89,7 @@ proportional, vollständig und ungeteilt.
 
 Für jede reale Zelle wählt `full_view_board.gd` den größten passenden ganzen
 Schriftgrad. Die Suchschranke wächst mit der Zelle (4× Zelle, oberhalb der nativen
-Glyphengröße dieser gebundenen Schrift); es gibt keine feste Fontobergrenze.
+Glyphengrößen der auswählbaren Schriften); es gibt keine feste Fontobergrenze.
 Die gemeinsamen Hüllen schließen beide X-Züge mit größter Stärke, Variation,
 C1 einschließlich heller Unterlegung und AA ein. Die Zugmittellinien beginnen innerhalb der nativen Ziffernform. Bei schmalen
 farbigen Ziffern bleibt genügend Abstand der Diagonalen, und die Hülle nimmt
@@ -137,10 +124,10 @@ aktuellen Slotmaße. Bestätigte semantische Anker, Zoomwunsch und Speicherung f
 Hinweisdrag/Drop und Außenanschlag folgen CLUE_INTERACTION.
 Größen-/UI-/Modus-/Definitionswechsel messen neu.
 Typografie-, Reserve- und Glyphcaches sind transient und begrenzt; ihre Schlüssel
-enthalten relevante Tokens, Achse, Schriftgrad, Slotmaße, UI-Skalierung und
+enthalten die aktive Schriftressource, relevante Tokens, Achse, Schriftgrad, Slotmaße, UI-Skalierung und
 geometriewirksame Schutzparameter. Ein Parameterwechsel darf keine alte Hülle
 weiterverwenden; Farbe und Status bleiben ohne Einfluss auf die reservierten Maße.
-History, Farbwerte, Reveal und Zellrenderer bleiben erhalten.
+Beim Schriftwechsel werden auch Innenraum-, Baseline-, Overlay- und Fitmaße der gewählten Ressource verwendet. Die maximale Hülle je Schrift umfasst beide Schutzvarianten. History, Farbwerte, Reveal und Zellrenderer bleiben erhalten.
 
 ## HF · vollständiges Hinweis-Overlay (#149)
 
@@ -148,7 +135,7 @@ Die nichtmodale Ergänzung zeigt ausschließlich bei echtem Überlauf die ganze 
 Die Überschriftrolle von „Vollständiger Hinweis“ steht in [HZ-D01](HAND_DRAWN_UI.md).
 Glyphenmaße, Umbruch und sichere Box bleiben
 getrennt von den Zahlentoken gemessen;
-Delight-Zahlen behalten ihre vom Rasterzoom unabhängige Overlaylesegröße.
+Zahlen der aktiven Hinweisschrift behalten ihre vom Rasterzoom unabhängige Overlaylesegröße.
 Dieselbe baselinebezogene Zahlen-/X-Hülle einschließlich C1/AA bestimmt Innenränder,
 Zeilenhöhen, Tokenumbruch und den sichtbaren Abstand zur kleineren Überschrift.
 Die inhaltsabhängige Box bleibt im geschützten Board-/Papierbereich. Das ruhige

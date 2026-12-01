@@ -25,12 +25,12 @@ Die Abschlussrolle verwendet 50 logische Pixel bei UI100 und Gewicht 600. Die un
 
 | Rolle | Vertrag |
 | --- | --- |
-| Normale Spielertexte | Pangolin Regular auf sämtlichen normalen Textpfaden, auch direkter Zeichnung: Hilfe, Legenden, Katalogkategorien/-metadaten, Blatt-/Statuszeilen, Textbuttons, geschlossene/offene Auswahlen, Einstellungen, Dialoginhalt, Tooltips, Warn- und Recoverytexte. Kein Hilfe-only-Font und keine wählbare Schriftoption. |
+| Normale Spielertexte | Pangolin Regular auf sämtlichen normalen Textpfaden, auch direkter Zeichnung: Hilfe, Legenden, Katalogkategorien/-metadaten, Blatt-/Statuszeilen, Textbuttons, geschlossene/offene Auswahlen, Einstellungen, Dialoginhalt, Tooltips, Warn- und Recoverytexte. Die normale Textrolle verwendet fest Pangolin. |
 | Bildhaupttitel | „Rätselkatalog“, „Hilfe“ und „Einstellungen“ verwenden die Bildschriftzüge aus [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Die zugehörigen Fontrollen bleiben Ressourcenfallbacks. |
 | Bakso Daging | Arbeits-Blatttitel und Kachelüberschriften (Motivtitel oder neutrale Blattkennung); Einstellungsgruppen „Anzeige“, „Rätselansicht“ und „Spielerkonto“ bei 20 × UI; Hilfe-Abschnitts- und Werkzeugüberschriften gemäß [HIL-TYPO-D01](https://github.com/venomenon328/picross/issues/535). |
 | Fraunces 600 | Bestehende übrige Informationsüberschriften sowie „Vollständiger Hinweis“ bei 13 × UI. |
 | Motivname im Abschluss | Dancing Script als eigene, sichtbar größere kalligrafische Rolle während der Namenseinblendung und im stabilen Bild-/Rasterabschluss. Arbeits-Blatttitel, Katalogtitel und übrige Rollen bleiben ihren vorhandenen Verträgen zugeordnet. Lokale Originalressource und Lizenz nach [Z2](Z2_SELECTION.md#freigegebene-erweiterung-dancing-script). |
-| Hinweisziffern und ausdrücklich daran gebundene Zähler | Delight Coffee und kontrolliert gebündelte Plex-Marker gemäß [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md). |
+| Hinweisziffern und ausdrücklich daran gebundene Zähler | Wählbare Ziffernschrift (Delight Coffee, Balsamiq Sans oder Patrick Hand, jeweils Regular) und gebündelte Plex-Marker gemäß [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md). |
 | Native Dialogtitel und lokale fehlende Zeichen | Gebündeltes Plex; keine Systemfontsuche und keine zweite allgemeine Textrolle. |
 
 Rollen, Größen, Fallbacks und Originalbytes bleiben über Ansichtswechsel,
@@ -81,7 +81,7 @@ bleiben über vorhandene Wege lesbar und auswählbar; die 128-Zeichen-Namensgren
 und 256-Kategorien-Grenze aus [CATEGORIES](CATEGORIES.md) werden nicht verschärft.
 
 Kopfaktionen, Dialoge, Hilfe und randnahe Tooltips passen in die unterstützten
-Fenster. Das Vollhinweis-Overlay misst Fraunces-Überschrift und Delight-Token
+Fenster. Das Vollhinweis-Overlay misst Fraunces-Überschrift und Token der aktiven Zahlenschrift
 getrennt. Text-/Rahmen-/Trefferhüllen dürfen sich nicht überdecken. Diese Regeln
 ändern keine Hinweis-/Rasterfitformel.
 

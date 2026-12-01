@@ -56,8 +56,33 @@ static func run(t: SceneTree) -> void:
 		restored.session = Session.new(b.session.definition)
 		t.check(Typography.cross_strokes("50", 22, b.clue_identity("column", 7, 1)) == Typography.cross_strokes("50", 22, restored.clue_identity("column", 7, 1)), "HS fresh session restores same original hint form")
 		restored.free()
+	check_typefaces(t, b)
 	b.queue_free()
 	await t.process_frame
+
+static func check_typefaces(t: SceneTree, board: Board) -> void:
+	var faces: Array[Font] = []
+	var measures: Array[Array] = []
+	var marker: Font = Typography.text_font("…")
+	var requested: float = board.requested_cell
+	var cells: Array[int] = board.session.player.cells.duplicate()
+	for font_index: int in [0, 1, 2, 0]:
+		Typography.active_face = font_index
+		board.refresh_clue_typeface()
+		var fs: int = board.clue_font_size()
+		var hull: Rect2 = Typography.envelope("18", fs, board.ui_scale, true)
+		t.check(board.layout_valid and fs >= 1 and hull.has_area(), "selected font fits in the work board")
+		t.check(Typography.text_font("…") == marker and Typography.text_font("–") == marker, "Plex markers keep their resource")
+		t.check(board.requested_cell == requested and board.session.player.cells == cells, "font switch preserves zoom intent and progress")
+		faces.append(board.clue_font())
+		measures.append([fs, hull, board.slot_pitch, board.view.cell_size])
+		board.configure_typography(24)
+		t.check(fits(board, board.clue_font_size(), 24) and not fits(board, board.clue_font_size() + 1, 24), "per-font largest complete glyph and marker fit")
+	t.check(faces[0] != faces[1] and faces[0] != faces[2] and faces[1] != faces[2], "three independent digit resources")
+	t.check(faces[0] == faces[3] and measures[0] == measures[3], "A to B to C to A restores the original geometry")
+	t.check(not Typography.needs_contour(Color("737373")) and Typography.needs_contour(Color("747474")), "4.5:1 accepts only the upper side of the unrounded boundary")
+	t.check(not Typography.needs_contour(Color("19294e")) and Typography.needs_contour(Color(Color("19294e"), 0.6)), "dark blue switches protection when faded")
+	t.check(Typography.needs_contour(Color("737373"), Color(1, 1, 1, 0.6)), "effective parent alpha participates in protection")
 
 static func fits(board: Board, fs: int, cell: float) -> bool:
 	var limit: float = maxf(1, cell - 2 * board.ui_scale)

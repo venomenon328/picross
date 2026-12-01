@@ -1,15 +1,51 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/945",
-  "package": "MOTIF-IDEAS-A",
-  "purpose": "Vollständige kategorisierte Motiv-Ideensammlung mit 15 Vorschlägen für Rastergröße, Typ und zusätzliche Motivhinweise anlegen.",
-  "modules": [],
-  "omitted": "Reine Dokumentation ohne Produkt- oder Codeänderung: kein Windows-Playerbau, keine Tools-/Fach-/Spielmodule, kein Chromium. Einmaliger Abgleich der 15 Motive, Kategorien, Größen, Typen, direkt übernehmbaren Motivhinweise und des vollständigen Diffs; keine neuen Dauerregressionen.",
-  "test_changes": [],
-  "core_change": null,
+  "issue": "https://github.com/venomenon328/picross/issues/940",
+  "package": "HZ-Wahl-A",
+  "purpose": "Hinweisschriften, gemeinsame Vorschau, farbabhängigen Schutz und lokale Wiederherstellung liefern.",
+  "modules": [
+    "native.graphics",
+    "native.core"
+  ],
+  "omitted": "Solver, Produktion, Katalogvollmatrix und Kontoserver sind fachlich unabhängig. HW-W01 verwendet den regulären lokalen Webexport ohne automatischen Chromium-Lauf.",
+  "core_change": "Der Dokumentprüfer bindet die unveränderten OFL-Originale über ihre SHA-256-Werte.",
+  "test_changes": [
+    {
+      "path": "game/tests/hs186_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Alle Hinweisschriften, vollständige Tokens, Fit und Cache-Rundweg prüfen."
+    },
+    {
+      "path": "game/tests/hs186_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Verzweigung und Übergang anhand realer Pixel beider Achsen erfassen."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Lokale Standardwerte, fehlerhaften Commit, Wiederladen und letzte Auswahl im isolierten Profil prüfen."
+    },
+    {
+      "path": "tools/hs186_verify.py",
+      "disposition": "change-scoped",
+      "reason": "Beide Schutzzweige und Schwelle unabhängig anhand von Farbrechnung und Renderoriginalen prüfen."
+    },
+    {
+      "path": "tools/web_tests/storage_contract.cjs",
+      "disposition": "change-scoped",
+      "reason": "Veraltete und fehlgeschlagene Browserbestätigungen mit echtem Storage-Controller prüfen."
+    }
+  ],
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Gezielte HS-Originale für das technische Review sowie lokaler Webexport für HW-W01.",
+    "expires": "2026-12-07",
+    "files": {
+      "native.graphics": [
+        "native/groups/graphics/hs186/hk-small-open.png",
+        "native/groups/graphics/hs186/hk-small-filled.png",
+        "web-review.zip"
+      ]
+    }
   }
 }

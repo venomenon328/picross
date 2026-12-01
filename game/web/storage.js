@@ -17,11 +17,15 @@ class PicrossStorage {
     this.preferenceSaved = 0;
     this.preferenceRunning = false;
     this.preferenceError = '';
+    this.clueFontGeneration = 0;
+    this.clueFontSaved = 0;
+    this.clueFontRunning = false;
+    this.clueFontError = '';
     this.recentGeneration = 0;
     this.recentSaved = 0;
     this.recentRunning = false;
     this.recentError = '';
-    retry.onclick = () => { if (window.picrossLifecycle) window.picrossLifecycle(); this.recentRetry(); this.changed(); };
+    retry.onclick = () => { if (window.picrossLifecycle) window.picrossLifecycle(); this.recentRetry(); this.clueFontRetry(); this.changed(); };
   }
   attach(fs, godotFS, idbfs) {
     if (!godotFS.is_persistent()) return false;
@@ -104,6 +108,27 @@ class PicrossStorage {
       }
     });
   }
+  get clueFontPending() { return this.clueFontSaved !== this.clueFontGeneration; }
+  clueFontChanged() {
+    this.clueFontGeneration++;
+    this.clueFontError = '';
+    this.render();
+    queueMicrotask(() => this.clueFontSync());
+  }
+  clueFontRetry() { if (this.clueFontPending) this.clueFontSync(); }
+  clueFontSync() {
+    if (!this.ready || this.clueFontRunning || !this.clueFontPending) return;
+    this.clueFontRunning = true;
+    const generation = this.clueFontGeneration;
+    this.fs.syncfs(false, error => {
+      this.clueFontRunning = false;
+      if (!error) this.clueFontSaved = generation;
+      if (generation === this.clueFontGeneration)
+        this.clueFontError = error ? 'Hinweisschrift konnte nicht im Browser gespeichert werden.' : '';
+      this.render();
+      if (generation !== this.clueFontGeneration) this.clueFontSync();
+    });
+  }
   finished(slot, error) {
     if (error) this.localErrors[slot] = error;
     else delete this.localErrors[slot];
@@ -137,7 +162,7 @@ class PicrossStorage {
   }
   render() {
     this.error = this.syncError || Object.values(this.localErrors)[0] || '';
-    this.label.textContent = this.error || this.recentError || (this.pending || this.recentPending ? 'Speichern läuft …' : 'Im Browser gespeichert');
-    this.retry.hidden = !(this.error || this.recentError);
+    this.label.textContent = this.error || this.recentError || this.clueFontError || (this.pending || this.recentPending || this.clueFontPending ? 'Speichern läuft …' : 'Im Browser gespeichert');
+    this.retry.hidden = !(this.error || this.recentError || this.clueFontError);
   }
 }
