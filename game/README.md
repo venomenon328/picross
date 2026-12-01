@@ -186,7 +186,7 @@ und Save/Recovery sind integriert. Dies ist eine unsignierte Entwicklungsfassung
 kein Release.
 
 Sammlungsstart, passive eigene Füllminiatur, unabhängige lange Hinweise und sechs
-Sidebaraktionen in 2×3 bleiben aktiv. Das Raster samt Rahmen bleibt innerhalb
+Sidebaraktionen stehen im Spieler in vier Reihen zu zwei Werkzeugen. Das Raster samt Rahmen bleibt innerhalb
 der angebotenen Fitgrenze sichtbar. „Rätselansicht“ bietet Rasteransicht und
 Gesamtansicht mit allen Hinweisen; ein Sitzungswechsel ändert keine Spielstände.
 Fonts, Bilder und Spieldaten liegen offline in `picross-p1.pck`; Lizenzen/Nutzungshinweise liegen im ZIP.
@@ -551,3 +551,13 @@ Die Einstellungen zeigen das aktive Profil, die lokale Speicherung und den
 Übertragungsstatus. Ungelöste Konflikte sind dort sichtbar. Eine manuelle
 Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 über der Trefferzahl. Details im [SYNC-Vertrag](../docs/game/SAVE_SYNC.md).
+
+## Fehler prüfen und Feld aufdecken
+
+Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
+zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
+eingetragenen Zellen. Für eine Feldaufdeckung zuerst das Werkzeug und dann
+ein unbekanntes Feld anklicken. Escape und Rechtsklick brechen die Auswahl ab.
+Undo nimmt die Zelländerung zurück und erhält den Verbrauch. Ohne Hilfen gibt
+es drei Sterne, mit einer Hilfe zwei, mit weiteren Hilfen einen. Ein neuer
+Versuch beginnt mit beiden Vorräten bei drei und bewahrt die Bestleistung.

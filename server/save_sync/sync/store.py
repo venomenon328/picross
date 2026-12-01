@@ -5,10 +5,12 @@ import hashlib
 import hmac
 import json
 
+from psycopg.types.json import Jsonb
+
 from fastapi.responses import Response
 
 from .db import Failure, quota, stamp
-from .models import Mutation, SpaceMutation
+from .models import Mutation, SpaceMutation, TypedMutation
 
 VERSION = " FROM versions WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
 CANDIDATE = " FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
@@ -51,6 +53,64 @@ def candidate(db, key, cid):
     ))
 
 
+def wire_space(key):
+    return key.removeprefix("/v3/")
+
+
+def protocol_version(device):
+    return 3 if device.get("progress_space", "").startswith("/v3/") else 2
+
+
+def mutation_model(device):
+    if "progress_space" not in device:
+        return Mutation
+    return TypedMutation if protocol_version(device) == 3 else SpaceMutation
+
+
+def read_uses(db, attempt_key):
+    rows = db.execute(
+        """SELECT operation_id,kind FROM help_uses WHERE account_id=%s AND progress_space=%s
+           AND puzzle_id=%s AND attempt_id=%s""", attempt_key,
+    )
+    return {str(row["operation_id"]): row["kind"] for row in rows}
+
+
+def remember_typed(db, key, save):
+    attempt_key = (*key, save.attempt.id)
+    previous = read_uses(db, attempt_key)
+    for operation, kind in save.attempt.uses.items():
+        if operation in previous:
+            if previous[operation] != kind:
+                raise Failure(422, "invalid_request")
+            continue
+        result = db.execute(
+            """INSERT INTO help_uses(account_id,progress_space,puzzle_id,attempt_id,operation_id,kind)
+               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""", (*attempt_key, operation, kind),
+        )
+        if not result.rowcount:
+            raise Failure(422, "invalid_request")
+    uses = previous | save.attempt.uses
+    basis = save.attempt.completion_uses
+    if basis is not None:
+        basis = previous | basis
+    row = db.execute(
+        """INSERT INTO attempt_highs(account_id,progress_space,puzzle_id,attempt_id,help_count,completion_uses)
+           VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id)
+           DO UPDATE SET help_count=excluded.help_count,
+           completion_uses=coalesce(attempt_highs.completion_uses,excluded.completion_uses)
+           RETURNING completion_uses""", (*attempt_key, len(uses), Jsonb(basis) if basis is not None else None),
+    ).fetchone()
+    frozen = row["completion_uses"]
+    stars = max(1, 3-len(frozen)) if frozen is not None else 0
+    best = db.execute(
+        """UPDATE puzzles SET best_stars=greatest(best_stars,%s)
+           WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s RETURNING best_stars""",
+        (stars, *key),
+    ).fetchone()["best_stars"]
+    return {"id": save.attempt.id, "help_count": len(uses), "uses": uses, "completion_uses": frozen,
+            "performance": {"best_stars": best, "ever_solved": best > 0}}
+
+
 def remember(db, key, save):
     attempt_key = (*key, save.attempt.id)
     prior = db.execute(
@@ -88,7 +148,17 @@ def apply_highs(db, key, save):
         "SELECT best_stars FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", key
     ).fetchone()
     performance = {"best_stars": row["best_stars"], "ever_solved": row["best_stars"] > 0}
-    if save is not None:
+    if save is not None and key[1].startswith("/v3/"):
+        attempt = save["attempt"]
+        attempt_key = (*key, attempt["id"])
+        uses = read_uses(db, attempt_key)
+        row = db.execute(
+            """SELECT completion_uses FROM attempt_highs WHERE account_id=%s AND progress_space=%s
+               AND puzzle_id=%s AND attempt_id=%s""", attempt_key,
+        ).fetchone()
+        attempt.update(uses=uses, help_count=len(uses), completion_uses=row["completion_uses"])
+        save["performance"] = performance
+    elif save is not None:
         high = db.execute(
             """SELECT help_count FROM attempt_highs WHERE account_id=%s AND progress_space=%s
                AND puzzle_id=%s AND attempt_id=%s""", (*key, save["attempt"]["id"]),
@@ -102,7 +172,7 @@ def apply_highs(db, key, save):
 
 def scoped_record(db, key, record):
     if key[1]:
-        record["progress_space"] = key[1]
+        record["progress_space"] = wire_space(key[1])
         record["performance"] = apply_highs(db, key, record["save"])
     return record
 
@@ -178,7 +248,7 @@ def page(db, device, request, puzzle=None, kind="inventory"):
     elif kind == "inventory" and device["needs_inventory"]:
         table, where, identity = device_key(device)
         db.execute(f"UPDATE {table} SET needs_inventory=false WHERE {where}", identity)
-    return {"items": items, "next_cursor": next_cursor, **({"progress_space": space} if space else {})}
+    return {"items": items, "next_cursor": next_cursor, **({"progress_space": wire_space(space)} if space else {})}
 
 
 class Rejected(Exception):
@@ -209,7 +279,7 @@ def apply(db, device, key, current, body):
         if not current:
             db.execute("INSERT INTO puzzles(account_id,progress_space,puzzle_id) VALUES (%s,%s,%s)", key)
         if key[1] and save:
-            achievement = remember(db, key, body.save)
+            achievement = (remember_typed if key[1].startswith("/v3/") else remember)(db, key, body.save)
         if revision != body.base_server_revision or (
             revision and current["definition_revision"] != definition
         ):
@@ -285,9 +355,9 @@ def checkpoint(device):
         if signature is None or len(signature) != 32 or not isinstance(payload, str):
             raise Failure(503, "unavailable")
         try:
-            model = SpaceMutation if "progress_space" in device else Mutation
+            model = mutation_model(device)
             receipt = model.model_validate_json(payload)
-            if isinstance(receipt, SpaceMutation) and receipt.progress_space != device["progress_space"]:
+            if isinstance(receipt, SpaceMutation) and receipt.progress_space != wire_space(device["progress_space"]):
                 raise ValueError("foreign receipt")
         except ValueError:
             raise Failure(503, "unavailable") from None
@@ -304,7 +374,7 @@ def checkpoint(device):
         if not valid:
             raise Failure(503, "unavailable")
     return {
-        **({"format": "picross-device-checkpoint/v2", "progress_space": device["progress_space"]}
+        **({"format": f"picross-device-checkpoint/v{protocol_version(device)}", "progress_space": wire_space(device["progress_space"])}
            if "progress_space" in device else {"format": "picross-device-checkpoint/v1"}), "account_id": str(device["account_id"]),
         "device_id": str(device["device_id"]), "last_request_seq": seq,
         "last_request_hash": signature.hex() if signature is not None else None,
@@ -327,9 +397,9 @@ def abandon(db, device, body):
         "SELECT server_revision FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s",
         (device["account_id"], device.get("progress_space", ""), body.puzzle_id),
     ).fetchone()
-    model = SpaceMutation if "progress_space" in device else Mutation
+    model = mutation_model(device)
     receipt = model(
-        **({"format": "picross-sync/v2", "progress_space": device["progress_space"]}
+        **({"format": f"picross-sync/v{protocol_version(device)}", "progress_space": wire_space(device["progress_space"])}
            if "progress_space" in device else {"format": "picross-sync/v1"}), request_seq=body.request_seq, outcome="rejected",
         server_revision=current["server_revision"] if current else 0, candidate_id=None,
         code="request_abandoned", sequence_consumed=True,
@@ -384,7 +454,7 @@ def mutate(db, device, puzzle, body, request):
     payload = json.dumps(
         {
             "format": body.format,
-            **({"progress_space": key[1]} if key[1] else {}),
+            **({"progress_space": wire_space(key[1])} if key[1] else {}),
             **({"achievement": achievement} if achievement is not None else {}),
             "request_seq": seq,
             "outcome": outcome,

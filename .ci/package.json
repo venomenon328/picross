@@ -1,12 +1,46 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/950",
-  "package": "PW-RENDER-FONTS",
-  "purpose": "Die zwei statisch geladenen Hinweisschriften im isolierten Produktionsrenderer bereitstellen und alle sechs Zell-/Hinweisansichten wiederherstellen.",
-  "modules": [],
-  "omitted": "Die einmalige Godot-/Pillow-Probe deckt Ressourcenbindung und Renderpfad ab. Native Gruppen, Solver, Tools-Gesamttests und Chromium sind für die reine Ergänzung der Ressourcenliste nicht erforderlich. Der reguläre Windows-x64-Bau läuft im Kern.",
-  "core_change": null,
-  "test_changes": [],
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-B",
+  "purpose": "Hilfen, Sterne und neuer Versuch im freien Katalog mit offlinefähigem typisiertem Verbrauch.",
+  "modules": [
+    "native.core",
+    "native.history",
+    "native.catalog",
+    "native.completion",
+    "native.graphics",
+    "sync.server",
+    "tools"
+  ],
+  "omitted": "Kein Browser-, Production-, Export-, Adapter-, Delivery-, Preflight- oder Buch-Gesamtparcours. Regulärer Windowsbau im Kern.",
+  "core_change": "Reader und Toolchainauswahl vom temporären A-Durchstich lösen.",
+  "test_changes": [
+    {
+      "path": "game/tests/campaign_roundtrip.gd",
+      "disposition": "remove",
+      "reason": "Einmaliger A-Durchstich beendet."
+    },
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Typisierte Offlineverwendungen, beide Abschlussreihenfolgen, Replay, Isolation und Restore."
+    },
+    {
+      "path": "game/tests/sync_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Getrennte Vorräte und gemeinsame Wertung im bestehenden Modellprozess."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Typisierte Aufdeckung und Undo über zwei Prozesse."
+    },
+    {
+      "path": "tools/test_p14_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Unabhängiger Leser der v3-History-Probe."
+    }
+  ],
   "evidence": {
     "mode": "none",
     "purpose": null,

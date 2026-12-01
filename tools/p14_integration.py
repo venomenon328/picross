@@ -213,11 +213,16 @@ def verify_account(directory, states):
             campaign = row["account"]["campaign"]
             request = campaign["request"]
             wire = json.loads(request["body"])
-            assert request["path"] == "/v2/spaces/history/puzzles/T-06/mutations" and request["seq"] == 1
-            assert wire["format"] == "picross-sync/v2" and wire["progress_space"] == "history"
+            assert request["path"] == "/v3/spaces/precampaign-v1/puzzles/T-06/mutations" and request["seq"] == 1
+            assert wire["format"] == "picross-sync/v3" and wire["progress_space"] == "precampaign-v1"
             progress = wire["save"]
-            assert progress["format"] == "picross-progress/v2" and progress["progress_space"] == "history"
-            assert progress["attempt"] == {"id": campaign["attempt"], "help_count": 1}
+            assert progress["format"] == "picross-progress/v3" and progress["progress_space"] == "precampaign-v1"
+            attempt = progress["attempt"]
+            assert set(attempt) == {"id", "help_count", "uses", "completion_uses"}
+            assert attempt["id"] == campaign["attempt"] and attempt["help_count"] == 1
+            assert list(attempt["uses"].values()) == ["reveal"] and attempt["completion_uses"] is None
+            from uuid import UUID
+            assert UUID(next(iter(attempt["uses"]))).version == 4
             assert campaign["helps"] == 1 and campaign["cursor"] == cursor
             if campaign_request is not None:
                 assert request == campaign_request and campaign["attempt"] == campaign_attempt, "scoped restart changed attempt or request"

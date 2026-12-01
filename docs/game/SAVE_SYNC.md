@@ -17,7 +17,7 @@ Das bestehende lokale Saveformat und seine vollständige Validierung bleiben in
 in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergänzt
 eine äußere Konten-/Übertragungsschicht.
 
-Der normale Spielstart verwendet v1. Der in KAMP-A ausdrücklich geöffnete
+Der normale Spielstart verwendet den unten beschriebenen v3-Weg. Altclients verwenden v1. Der in KAMP-A ausdrücklich geöffnete
 Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Die spätere
 Aktivierung und fachliche Wertung regelt [CAMPAIGN](CAMPAIGN.md).
 
@@ -655,3 +655,27 @@ und Generationsbindung. Er sichert ursprüngliche Journal- und Slotbytes. Beim
 Laden aus Primary oder Backup gelten die bekannten Korrekturen auch für ältere
 Slotbytes. Ein anderer Raum besitzt einen eigenen Slot-, Journal- und
 Fortsetzenpfad. Die alten Journalbytes verbleiben im alten Profil.
+
+## KAMP-B · typisierte Hilfeverwendung
+
+Der Raum `precampaign-v1` beginnt leer. Der Client adressiert
+`/v3/spaces/precampaign-v1`. Alle Fortschritts-, Mutations-, Checkpoint- und
+Abandonformate tragen v3. Authentisierung bleibt auf v1. v2 und v3 besitzen
+auch bei identischem Raumnamen getrennte Daten und Gerätewasserstände.
+Das lokale Journal `picross-local-sync/v5` bewahrt Requestbytes und Quittung.
+
+Der Versuch in `picross-progress/v3` enthält genau `id`, `help_count`,
+`uses` und `completion_uses`. Jede Verwendung bildet eine UUIDv4 auf
+`check` oder `reveal` ab. Die Zahl entspricht der Größe dieser Menge.
+Die Abschlussgrundlage ist bis zum ersten Abschluss null, danach eine
+Teilmenge mit den für die Wertung bestätigten UUIDs und Typen.
+Eine Mutationsquittung für einen gespeicherten Snapshot enthält unter
+`achievement` den wirksamen Versuch mit den vier Feldern und `performance`.
+
+Jedes Gerät darf seinen bekannten Vorrat lokal ausschöpfen. Zwei getrennte Geräte
+können denselben letzten Einsatz verwenden. Beim Abgleich gilt je Typ
+`max(0, 3 − Anzahl unterschiedlicher Verwendungen)`. Der Server berücksichtigt
+für die erste Abschlussannahme zusätzlich alle vorher bekannten UUIDs.
+Spätere Hilfen ergänzen den Verbrauch bei erhaltener angenommener Bestleistung.
+Ein konkurrierendes Raster bleibt ein Konfliktkandidat. Die lokalen Hilfen nutzen
+die gewöhnlichen Sammeltermine. Ein älterer Server lässt den Upload ausstehend.

@@ -215,6 +215,7 @@ func _apply_selection(selection: Dictionary) -> void:
 
 func _filter_status(id: String) -> String:
 	if statuses.get(id) == "error": return "error"
+	if items[id].best_stars > 0 and filters.status != "started": return "solved"
 	match progress(items[id]):
 		"Gelöst": return "solved"
 		"Begonnen": return "started"
@@ -352,7 +353,7 @@ func _render(position: int) -> void:
 	page_index = clampi(page_index, 0, page_count - 1)
 	var solved: int = 0
 	for id: String in filtered_ids:
-		if items[id].completed and statuses[id] != "error": solved += 1
+		if (items[id].completed or items[id].best_stars > 0) and statuses[id] != "error": solved += 1
 	summary.text = "%d Treffer · %d von %d gelöst" % [filtered_ids.size(), solved, filtered_ids.size()]
 	summary.visible = load_error.is_empty()
 	for index: int in range(category_choice.item_count):
@@ -388,7 +389,7 @@ func _diagnose(card: Card, id: String) -> void:
 	card.set_diagnosis(message, reset_allowed(items[id],state,str(errors[id])))
 	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if items[id].completed else "Fortsetzen" if progress(items[id]) == "Begonnen" else "Spielen"
 	card.accessibility_name = "%s · %s · %s · %s · %s · %s · %s · %s" % [card.original_title,card.leaf.text,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text,action]
-	card.reset.accessibility_name = "Rätsel zurücksetzen · " + card.leaf.text + " · " + card.note.text
+	card.reset.accessibility_name = "Neuer Versuch · " + card.leaf.text + " · " + card.note.text
 	if card.repair != null: card.repair.accessibility_name = str(card.repair.get_meta("caption")) + " · " + card.leaf.text + " · " + card.note.text
 
 func _add_card(id: String) -> void:
@@ -416,15 +417,16 @@ func _add_card(id: String) -> void:
 	var meta: String = ""
 	for category: Dictionary in categories:
 		if category.id == metadata.get(id, {}).get("category_id"): meta = str(category.name)
-	var earned: bool = item.completed and statuses[id] != "error"
+	var earned: bool = (item.completed or item.best_stars > 0) and statuses[id] != "error"
+	if item.best_stars > 0: meta += " · %d/3 Sterne" % item.best_stars
 	card.configure(item.album_title() if earned else leaf,meta,leaf,earned)
 	card.set_metadata(item.player.width,item.player.height,item.definition.palette.size() > 1,metadata.get(id,{}).get("difficulty"))
 	var reset: BookButton = _button("",func() -> void: reset_requested.emit(id))
 	reset.action_id = "reset"
 	reset.name = "reset-" + id
 	reset.image = preload("res://art/book/reset.svg")
-	reset.tooltip_text = "Rätsel zurücksetzen"
-	reset.accessibility_name = "Rätsel zurücksetzen · " + leaf
+	reset.tooltip_text = "Neuer Versuch"
+	reset.accessibility_name = "Neuer Versuch · " + leaf
 	card.add_child(reset)
 	card.reset = reset
 	reset_buttons[id] = reset

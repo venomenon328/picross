@@ -18,7 +18,7 @@ Dessen Wertung berücksichtigt die bereits bekannten Hilfen derselben
 Versuchs-ID. Die unveränderliche Snapshotquittung meldet die dabei ermittelte
 Bestwertung und die wirksamen Hilfezähler auch bei einem gespeicherten Konflikt.
 
-Backup und direkter Restore verlangen Stand 3. Zur Übernahme eines älteren
+Backup und direkter Restore verlangen Stand 4. Zur Übernahme eines älteren
 Archivs den dazu passenden Dienststand in einer leeren isolierten Datenbank
 verwenden, das Archiv mit dessen Restorewerkzeug zurücksichern, den Dienst
 anhalten und die Datenbank dort mit dem neuen Dienst migrieren. Nach Kontrolle
@@ -127,3 +127,14 @@ ausdrücklich unter ihrem Originalhash ab. Beide Operationen verwenden die
 Generation und denselben Kontolock wie normale Mutationen. Die vorhandenen
 Gerätespalten werden durch Backup und Restore mitgeführt. Wireformen und
 Sequenzentscheidungen stehen in [SAVE_SYNC](../../docs/game/SAVE_SYNC.md).
+
+## Einführung des v3-Clients
+
+Zuerst ein Archiv mit dem bisherigen kompatiblen Dienst erstellen. Dann den
+kompatiblen Server bereitstellen. Die Startmigration führt unter der bestehenden
+Transaktionssperre auf DB-Stand 4. `help_uses` bindet jede Vorgangs-UUID an
+Konto, Raum, Rätsel und Versuch. `attempt_highs.completion_uses` bewahrt die
+angenommene Abschlussgrundlage. v3-Schlüssel haben intern das Präfix `/v3/`,
+das außerhalb der v2-Raumgrammatik liegt. Readiness, v3-Checkpoint und einen
+isolierten Backup-/Restore prüfen, anschließend den B-Client veröffentlichen.
+Alte Archive behalten den oben dokumentierten Wiederherstellungsweg.

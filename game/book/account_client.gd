@@ -2,6 +2,8 @@ extends Node
 const Access = preload("res://model/sync_access.gd")
 const Profile = preload("res://model/account_profile.gd")
 const Protocol = preload("res://model/sync_protocol.gd")
+const SPACE = Protocol.PRECAMPAIGN
+const SPACE_API = "/v3/spaces/" + SPACE
 const Recovery = preload("res://model/account_recovery.gd")
 const Transport = preload("res://model/sync_transport.gd")
 const Schedule = preload("res://model/sync_schedule.gd")
@@ -48,7 +50,7 @@ func _startup(id: String) -> void:
 	if epoch == 0 and not changing: await resume_local(id)
 
 func safe_switch() -> bool:
-	if app.presentation_locked: return false
+	if app.presentation_locked or app.help_pending(): return false
 	app._cancel_interaction()
 	if not app._flush_current(): return false
 	if profile != null and not profile.flush_confirmed():
@@ -59,9 +61,10 @@ func safe_switch() -> bool:
 		if storage.pending or storage.error != "" or storage.recentPending: return false
 	return true
 
-func activate(data: Dictionary, fresh: bool) -> bool:
+func activate(data: Dictionary, _fresh: bool) -> bool:
 	var target := Profile.new()
-	if not target.open(access.server,data.account_id,data.device_id,data.generation,fresh):
+	var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
+	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root)):
 		problem = target.last_error()
 		return false
 	var marker := {"server":data.server,"account_id":data.account_id,"device_id":data.device_id,"username":data.username}
@@ -91,7 +94,7 @@ func bind(target: Profile, data: Dictionary) -> void:
 	transport_busy = false
 	problem = ""
 	app.recent_signature = ""
-	app.rebind_profile(profile,profile_changed)
+	app.rebind_profile(profile if profile != null else app.guest_profile,profile_changed)
 	if profile:
 		schedule.auth_paused = identity.token.is_empty() or session_expiry <= Time.get_unix_time_from_system()
 		schedule.connected()
@@ -230,7 +233,7 @@ func auth_error(action: String, response: Dictionary) -> String:
 	return INVALID_REPLY
 
 func can_auth_switch() -> bool:
-	if app.presentation_locked: return false
+	if app.presentation_locked or app.help_pending(): return false
 	return safe_switch() or (profile != null and not profile._blocked.is_empty() and app._flush_current())
 
 func navigation_locked() -> bool:
@@ -238,7 +241,7 @@ func navigation_locked() -> bool:
 	if dialog.has_code():
 		dialog.focus_code.call_deferred()
 		return true
-	return changing
+	return changing or app.help_pending()
 
 func start_action(feedback: String) -> void:
 	changing = true
@@ -257,11 +260,11 @@ func recover_inventory(session_data: Dictionary) -> Dictionary:
 	var cursor := ""
 	var seen := {}
 	while true:
-		var url := "/v1/puzzles"+("?cursor="+cursor.uri_encode() if cursor != "" else "")
+		var url := SPACE_API+"/puzzles"+("?cursor="+cursor.uri_encode() if cursor != "" else "")
 		var response := await transport.send(access.server,url,HTTPClient.METHOD_GET,"",session_data)
 		if response.status != 200 or response.generation != session_data.generation: return {}
 		var page: Dictionary = response.body
-		if page.size() != 2 or not page.has_all(["items","next_cursor"]) or not page.items is Array or page.items.size() > 100: return {}
+		if page.size() != 3 or page.get("progress_space") != SPACE or not page.has_all(["items","next_cursor"]) or not page.items is Array or page.items.size() > 100: return {}
 		for row: Variant in page.items:
 			if not row is Dictionary or row.size() != 3 or not Protocol.matches(row.get("puzzle_id"),"\\A[A-Za-z0-9_-]{1,128}\\z") or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")) or listing.has(row.puzzle_id): return {}
 			listing[row.puzzle_id] = row
@@ -272,15 +275,15 @@ func recover_inventory(session_data: Dictionary) -> Dictionary:
 	return {}
 
 func recovery_checkpoint(data: Dictionary) -> Dictionary:
-	var result := await transport.send(access.server,"/v1/device/checkpoint",HTTPClient.METHOD_GET,"",data)
-	if result.status == 200 and result.generation == data.generation and Protocol.valid_checkpoint(result.body,data.account_id,data.device_id): return result.body
+	var result := await transport.send(access.server,SPACE_API+"/device/checkpoint",HTTPClient.METHOD_GET,"",data)
+	if result.status == 200 and result.generation == data.generation and Protocol.valid_checkpoint(result.body,data.account_id,data.device_id,SPACE): return result.body
 	return {}
 
 func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
 	start_action("Geschützter Bestand wird geprüft …")
 	var data := recovery_session.duplicate()
-	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation)
+	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE)
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
 	if not pages.is_empty() and reader.inspect(cp,recovery_device):
@@ -311,7 +314,7 @@ func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 		var result := await transport.send(access.server,order.path,HTTPClient.METHOD_POST,order.body,data)
 		if result.status != 200 or result.generation != data.generation or not reader.verify_receipt(result.body): return false
 		cp = result.body
-	if not reader.finish(cp,pages.listing): return false
+	if not reader.finish(cp,{"progress_space":SPACE,"generation":data.generation,"items":pages.listing}): return false
 	# Publishing the exact receipt and new sequence precedes reopening the sender.
 	return await access.publish(reader.root.path_join("recovery-receipt.json"),{"generation":data.generation,"checkpoint":cp,"source_hash":reader.source_hash})
 
@@ -344,6 +347,10 @@ func read(path: String, method: int = HTTPClient.METHOD_GET, raw: String = "") -
 	var stamp := epoch
 	var result := await transport.send(access.server,path,method,raw,identity.duplicate())
 	if epoch != stamp: return {}
+	if path.begins_with(SPACE_API) and result.status == 404 and path in [SPACE_API+"/puzzles",SPACE_API+"/device/checkpoint"]:
+		problem = "Sync-Protokoll nicht verfügbar · lokal gesichert"
+		schedule.transient(0)
+		return {}
 	if result.status == 0 or result.status == 429 or result.status >= 500:
 		schedule.transient(result.retry_after)
 		problem = "Offline · lokal verfügbar"
@@ -371,7 +378,7 @@ func fetch_pages(path: String) -> Dictionary:
 		var result := await read(path+("?cursor="+cursor.uri_encode() if cursor != "" else ""))
 		if result.get("status") != 200: return {}
 		var page: Dictionary = result.body
-		if page.size() != 2 or not page.has_all(["items","next_cursor"]) or not page.items is Array or page.items.size() > 100: return {}
+		if page.size() != 3 or page.get("progress_space") != SPACE or not page.has_all(["items","next_cursor"]) or not page.items is Array or page.items.size() > 100: return {}
 		items.append_array(page.items)
 		if page.next_cursor == null: break
 		if not Protocol.matches(page.next_cursor,"\\A[A-Za-z0-9_-]{1,1024}\\z") or seen.has(page.next_cursor) or page.items.is_empty() or seen.size() >= 2000: return {}
@@ -382,27 +389,15 @@ func fetch_pages(path: String) -> Dictionary:
 func reconcile() -> bool:
 	var own := await read("/v1/account")
 	if own.get("status") != 200 or own.body.get("account_id") != identity.account_id or own.body.get("device_id") != identity.device_id or own.body.get("username") != identity.username: return false
-	var pages := await fetch_pages("/v1/puzzles")
+	var pages := await fetch_pages(SPACE_API+"/puzzles")
 	if pages.is_empty(): return false
 	var listing := {}
 	for row: Variant in pages.items:
 		if not row is Dictionary or row.size() != 3 or not Protocol.matches(row.get("puzzle_id"),"\\A[A-Za-z0-9_-]{1,128}\\z") or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")) or listing.has(row.puzzle_id): return false
 		listing[row.puzzle_id] = row
-	var checkpoint := await read("/v1/device/checkpoint")
-	if checkpoint.get("status") != 200 or not Protocol.valid_checkpoint(checkpoint.body,identity.account_id,identity.device_id):
+	var checkpoint := await read(SPACE_API+"/device/checkpoint")
+	if checkpoint.get("status") != 200 or not profile.bind_checkpoint(checkpoint.body,identity.generation):
 		if problem.is_empty(): problem = "Gerätebeleg konnte nicht geprüft werden."
-		return false
-	var state := profile.status()
-	if not state.has("sequence"): return false
-	var request := profile.resume_request()
-	var seq: int = int(checkpoint.body.last_request_seq)
-	if not request.is_empty() and request.seq == seq and Protocol.request_hash(request) == checkpoint.body.last_request_hash:
-		var raw: String = checkpoint.body.response_body
-		if not Access.Registry.unique_keys(raw): return false
-		var receipt: Variant = JSON.parse_string(raw)
-		if not receipt is Dictionary or not profile.receive(request,identity.generation,int(checkpoint.body.response_status),receipt): return false
-	elif seq != state.get("sequence"):
-		problem = "Gerätebeleg widerspricht dem lokalen Auftrag."
 		return false
 	inventory = listing
 	unresolved_inventory = false
@@ -426,13 +421,13 @@ func wait_for_disk(owner: Profile) -> bool:
 
 func pull(id: String) -> bool:
 	if not await wait_for_disk(profile): return false
-	var result := await read("/v1/puzzles/"+id)
+	var result := await read(SPACE_API+"/puzzles/"+id)
 	if result.get("status") == 404 and inventory[id].server_revision == 0: return true
 	if result.get("status") != 200: return false
 	var record: Dictionary = result.body
 	var index: int = app.session_indices[id]
 	var slot: Session = app.sessions[index]
-	if not Protocol.valid_record(record,id): return false
+	if not profile.valid_space_record(record,id): return false
 	if record.get("definition_revision") != slot.definition.revision:
 		unresolved_inventory = true
 		problem = "Inkompatible Rasterrevision."
@@ -451,7 +446,7 @@ func pull(id: String) -> bool:
 	return true
 
 func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
+	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id,SPACE) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
 	if not Access.Registry.unique_keys(cp.response_body): return false
 	var receipt: Variant = JSON.parse_string(cp.response_body)
 	return receipt is Dictionary and profile.receive(req,identity.generation,int(cp.response_status),receipt)
@@ -459,8 +454,8 @@ func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
 func abandon(req: Dictionary) -> void:
 	if changing or transport_busy or not inventory_ready or not profile: return
 	changing = true
-	var cp := await read("/v1/device/checkpoint")
-	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id):
+	var cp := await read(SPACE_API+"/device/checkpoint")
+	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id,SPACE):
 		if cp.body.last_request_seq == req.seq:
 			if not take_checkpoint(req,cp.body): problem = "Gerätebeleg prüfen."
 		elif cp.body.last_request_seq == int(req.seq)-1 and profile.prepare_abandon(req):
@@ -470,11 +465,13 @@ func abandon(req: Dictionary) -> void:
 func next_request() -> Dictionary:
 	var req := profile.resume_request()
 	if not req.is_empty(): return req
+	if not profile.compact_confirmed(): return {}
 	var state := profile.status()
 	if not state.has("entries"): return {}
 	var chosen := {}
 	for entry: Dictionary in state.entries.values():
 		if entry.status != "pending" or not profile.locally_confirmed(int(entry.local)): continue
+		if entry.operation == "snapshot" and state.entries.values().any(func(row: Dictionary) -> bool: return row.id == entry.id and row.status != "pending"): continue
 		if chosen.is_empty() or entry.local < chosen.local: chosen = entry
 	if chosen.is_empty(): return {}
 	return profile.prepare(int(chosen.local),int(chosen.base_server_revision))
@@ -504,7 +501,17 @@ func send_batch() -> void:
 			if stamp != epoch: return
 			if not response.is_empty():
 				if profile.receive(req,response.generation,response.status,response.body):
-					if JSON.parse_string(req.body).operation in ["resolve","discard","restore"] or response.body.get("outcome") == "conflict":
+					var sent: Dictionary = JSON.parse_string(req.body)
+					if response.body.has("achievement") and app.session_indices.has(sent.save.definition_id):
+						var item: Session = app.sessions[app.session_indices[sent.save.definition_id]]
+						var effective := profile._store.slot_snapshot(item,item.view_state)
+						item.help_uses = effective.attempt.uses.duplicate()
+						item.help_count = item.help_uses.size()
+						item.completion_uses = effective.attempt.completion_uses
+						item.completion_help_count = Protocol.completion_help(effective)
+						item.best_stars = effective.performance.best_stars
+						app.refresh()
+					if sent.operation in ["resolve","discard","restore"] or response.body.get("outcome") == "conflict":
 						inventory_ready = false
 					problem = ""
 					schedule.success()

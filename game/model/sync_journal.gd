@@ -3,6 +3,7 @@ extends RefCounted
 const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const FORMAT = "picross-local-sync/v3"
+const Protocol = preload("res://model/sync_protocol.gd")
 var space := ""
 var previous_format := false
 var legacy := false
@@ -45,7 +46,7 @@ func read_image() -> Dictionary:
 	legacy = record.get("format") == "picross-local-sync/v1"
 	previous_format = record.get("format") == "picross-local-sync/v2"
 	if not space.is_empty():
-		if record.get("format") != "picross-local-sync/v4": return {}
+		if record.get("format") != ("picross-local-sync/v5" if space == Protocol.PRECAMPAIGN else "picross-local-sync/v4"): return {}
 	elif not legacy and not previous_format and record.get("format") != FORMAT: return {}
 	var payload: String = record.payload
 	if payload.sha256_text() != record.get("sha256") or not Registry.unique_keys(payload):
@@ -63,7 +64,7 @@ func publish(state: Dictionary) -> bool:
 	if exists != (digest != "") or (exists and FileAccess.get_sha256(path) != digest):
 		return false
 	var payload := JSON.stringify(state, "", true, true)
-	var raw := JSON.stringify({"format":FORMAT if space.is_empty() else "picross-local-sync/v4", "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+	var raw := JSON.stringify({"format":FORMAT if space.is_empty() else ("picross-local-sync/v5" if space == Protocol.PRECAMPAIGN else "picross-local-sync/v4"), "payload":payload, "sha256":payload.sha256_text()}) + "\n"
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:

@@ -6,6 +6,7 @@ const Scribble = preload("res://ui/scribble.gd")
 const BookTooltip = preload("res://ui/book_tooltip.gd")
 const UiText = preload("res://ui/ui_text.gd")
 const PaperStyle = preload("res://ui/book_style.gd")
+var remaining := -1
 var action_id: String = ""
 var content_surface: bool = false
 ## Only the fixed outer navigation group uses selected for an active view.
@@ -135,7 +136,11 @@ func _draw() -> void:
 		var ink: Color = PAPER if selected and not paper_transparent else (Color("757970") if disabled else INK)
 		var offset: Vector2 = (size-Vector2(26,26)*u)/2 + Vector2(0,u if pressed_visual else 0)
 		if not text.is_empty(): offset.x = 10*u
-		draw_texture_rect(image, Rect2(offset,Vector2(26,26)*u), false, ink)
+		if remaining >= 0:
+			draw_texture_rect(image,Rect2(Vector2(4,8)*u,Vector2(22,22)*u),false,ink)
+			var font_size := roundi(15*u)
+			draw_string(UiText.small_font(font_size),Vector2(24,33)*u,str(remaining),HORIZONTAL_ALIGNMENT_CENTER,17*u,font_size,ink)
+		else: draw_texture_rect(image, Rect2(offset,Vector2(26,26)*u), false, ink)
 		if selected and not top_navigation:
 			draw_line(Vector2(11*u,size.y-6*u),size-Vector2(11,6)*u,INK if paper_transparent else PAPER,2*u,true)
 	if disabled:

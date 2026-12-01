@@ -31,7 +31,7 @@ func run() -> void:
 	if not account.open(SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
 		fail("account open: " + str(account.reconciliation().reason))
 		return
-	if not campaign.open_space("history",SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
+	if not campaign.open_space(Profile.Protocol.PRECAMPAIGN,SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
 		fail("campaign journal")
 		return
 	SaveStore.test_root_override = isolated
@@ -170,9 +170,9 @@ func _mask(button: MouseButton) -> int:
 func account_checkpoint(stage: String, number: int) -> Dictionary:
 	if number == 11:
 		campaign_session = campaign.new_session(app.session.definition)
-		var ticket := campaign.consume_help(campaign_session,[{"index":0,"before":-1,"after":0}])
+		var ticket := campaign.request_help(campaign_session,"reveal",0,Callable())
 		if not campaign.locally_confirmed(ticket): return {"error":"help publication"}
-		var cp := {"format":"picross-device-checkpoint/v2","progress_space":"history","account_id":SyncCases.ACCOUNT,"device_id":SyncCases.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_body":null,"response_status":null}
+		var cp := {"format":"picross-device-checkpoint/v3","progress_space":Profile.Protocol.PRECAMPAIGN,"account_id":SyncCases.ACCOUNT,"device_id":SyncCases.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_body":null,"response_status":null}
 		if not campaign.bind_checkpoint(cp,SyncCases.EPOCH) or campaign.prepare(ticket,0).is_empty(): return {"error":"scoped request"}
 	elif number == 14:
 		campaign_session.undo()

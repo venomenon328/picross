@@ -53,8 +53,8 @@ im gesamten abgeschlossenen Versuch:
 | 1 | 2 |
 | 2 oder mehr | 1 |
 
-Ab der zweiten Hilfe bleiben weitere Hilfen ohne zusätzliche Sternminderung
-verfügbar. Ein erfolgreich gelöstes Rätsel erhält immer mindestens einen Stern.
+Jeder Versuch beginnt mit drei Fehlerprüfungen und drei Feldaufdeckungen.
+Ab der zweiten Verwendung sinkt die Wertung bei weiteren verfügbaren Hilfen nicht mehr. Ein erfolgreich gelöstes Rätsel erhält immer mindestens einen Stern.
 Falsche Einträge, manuelle Korrekturen, Radieren, Undo/Redo, Pause und Lösungszeit
 verändern die Wertung nicht. Lösungsunabhängige Bedienhilfen wie Zoom,
 Hinweisnavigation oder Strichzähler verbrauchen keine Sterne. Die bestehenden
@@ -86,8 +86,8 @@ aller Kampagnenrätsel, einschließlich bereits zugänglicher Bonuskapitel.
 
 Beide Hilfen kosten jeweils eine Verwendung im gemeinsamen Hilfenzähler. Ihre
 unterschiedliche Informationsmenge führt nicht zu verschiedenen Sternkosten.
-Der Spieler kann vor der Verwendung erkennen, welche Abschlusswertung danach
-noch erreichbar ist. Ein zusätzlicher Bestätigungsdialog bei jedem Aufruf ist
+Die vierte Werkzeugreihe zeigt beide Restvorräte getrennt. Nur der Tooltip
+erläutert eine Verringerung der erreichbaren Abschlusswertung. Ein zusätzlicher Bestätigungsdialog bei jedem Aufruf ist
 keine Voraussetzung.
 
 ### 4.1 Aktuellen Stand auf Fehler prüfen

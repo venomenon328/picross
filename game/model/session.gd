@@ -12,6 +12,8 @@ var progress_space := ""
 var _profile_binding: RefCounted
 var slot_generation := 0
 var attempt_id := ""
+var help_uses := {}
+var completion_uses: Variant = null
 var help_count := 0
 var completion_help_count := -1
 var best_stars := 0
@@ -32,11 +34,9 @@ func _init(data: Dictionary) -> void:
 
 func start_attempt(space: String) -> void:
 	if not progress_space.is_empty() and progress_space != space: return
-	var bytes := Crypto.new().generate_random_bytes(16)
-	bytes[6] = (bytes[6] & 15) | 64
-	bytes[8] = (bytes[8] & 63) | 128
-	var hex := bytes.hex_encode()
-	attempt_id = "%s-%s-%s-%s-%s" % [hex.left(8),hex.substr(8,4),hex.substr(12,4),hex.substr(16,4),hex.substr(20)]
+	attempt_id = new_uuid()
+	help_uses = {}
+	completion_uses = null
 	progress_space = space
 	help_count = 0
 	completion_help_count = -1
@@ -45,10 +45,30 @@ func start_attempt(space: String) -> void:
 	completed = false
 	account_baseline = {}
 
+static func new_uuid() -> String:
+	var bytes := Crypto.new().generate_random_bytes(16)
+	bytes[6] = (bytes[6] & 15) | 64
+	bytes[8] = (bytes[8] & 63) | 128
+	var hex := bytes.hex_encode()
+	return "%s-%s-%s-%s-%s" % [hex.left(8),hex.substr(8,4),hex.substr(12,4),hex.substr(16,4),hex.substr(20)]
+
+func remaining_help(kind: String) -> int:
+	return maxi(0, 3 - help_uses.values().count(kind))
+
+func checked_errors() -> Array[int]:
+	var errors: Array[int] = []
+	for i: int in range(player.cells.size()):
+		var actual := player.cells[i]
+		var expected := int(definition.solution[i / player.width][i % player.width])
+		if actual >= 0 and actual != expected: errors.append(i)
+	return errors
+
 func evaluate() -> void:
 	completed = is_solution()
 	if completed and not attempt_id.is_empty():
-		if completion_help_count < 0: completion_help_count = help_count
+		if completion_help_count < 0:
+			completion_help_count = help_count
+			completion_uses = help_uses.duplicate()
 		best_stars = maxi(best_stars, maxi(1, 3 - completion_help_count))
 
 func is_solution() -> bool:

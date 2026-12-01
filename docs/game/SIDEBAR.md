@@ -16,7 +16,8 @@ unterscheiden; Review und persönliche Abnahme stehen in Issue/PR.
 
 ## Bedienung und Layout
 
-Genau sechs Originalcontrols in 2×3: Füllen/Radieren, Undo/Redo, Minus/Plus.
+Im Spieler vier Reihen zu zwei Controls. Auf Füllen/Radieren, Undo/Redo und
+Minus/Plus folgen Fehler prüfen und Feld aufdecken mit je einem sichtbaren Restzähler.
 44/55px Mindesttreffer und 4×UI Abstand ergeben 92×140 beziehungsweise 115×175px.
 Alle sechs bleiben in den unterstützten Fenster-/UI-Konfigurationen ohne Scrollen erreichbar.
 Die lokale UI-Radgrenze bleibt zur Trennung vom Rasterzoom bestehen.

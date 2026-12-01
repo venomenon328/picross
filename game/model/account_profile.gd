@@ -39,7 +39,8 @@ func open_guest(space: String, initialize: bool = false, adapter: RefCounted = n
 	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter)
 
 func api_path(suffix: String) -> String:
-	return ("/v1" if _space.is_empty() else "/v2/spaces/" + _space) + suffix
+	if _space.is_empty(): return "/v1" + suffix
+	return ("/v3/spaces/" if _space == Protocol.PRECAMPAIGN else "/v2/spaces/") + _space + suffix
 
 func open(server: String, account: String, device: String, generation: String, initialize: bool = false, adapter: RefCounted = null) -> bool:
 	if not _context.is_empty() or not Protocol.uuid(account) or not Protocol.uuid(device) or not Protocol.uuid(generation):
@@ -53,6 +54,8 @@ func open(server: String, account: String, device: String, generation: String, i
 	if not _space.is_empty():
 		_context.progress_space = _space
 		_root = ("user://p1/guest-spaces" if _guest else _root.path_join("spaces")).path_join(_space)
+	if _space == Protocol.PRECAMPAIGN:
+		_root = _root.get_base_dir().path_join("v3").path_join(_space)
 	_store = Store.new(_root.path_join("saves"))
 	_store.space = _space
 	_store.guest = _guest
@@ -118,7 +121,9 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 	return true
 
 func _valid_image() -> bool:
-	if not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
+	if _space == Protocol.PRECAMPAIGN:
+		if not Store.valid_typed_highs(_state.get("highs")): return false
+	elif not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
 	if _state.size() != (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
 		return false
 	for field: String in ["context","slots","entries","request","receipt","intent","revisions","archive"]:
@@ -307,6 +312,9 @@ func save(session: Session, view: Dictionary) -> int:
 	_journal.release()
 	if version > 0 and not _space.is_empty():
 		session.slot_generation = version
+		if _space == Protocol.PRECAMPAIGN:
+			session.help_uses = candidate.attempt.uses.duplicate()
+			session.completion_uses = candidate.attempt.completion_uses
 		session.help_count = int(candidate.attempt.help_count)
 		session.completion_help_count = Protocol.completion_help(candidate)
 		session.best_stars = int(candidate.performance.best_stars)
@@ -641,7 +649,7 @@ func abandon_order(original: Dictionary) -> Dictionary:
 	var body := {"format":"picross-request-abandon/v1","request_seq":int(original.seq),"expected_last_request_seq":int(original.seq)-1,
 		"puzzle_id":str(original.path).get_base_dir().get_file(),"request_hash":Protocol.request_hash(original)}
 	if not _space.is_empty():
-		body.format = "picross-request-abandon/v2"
+		body.format = Protocol.scoped_format("request-abandon",_space)
 		body.progress_space = _space
 	return {"path":api_path("/device/abandon"),"method":"POST","context":original.context,"device":original.device,
 		"generation":original.generation,"body":JSON.stringify(body,"",true,true)}
@@ -673,6 +681,9 @@ func receive(original: Dictionary, generation: String, http_status: int, reply: 
 		var entry: Dictionary = next.entries[key]
 		next.receipt = {"request":original.duplicate(true),"status":http_status,"reply":reply.duplicate(true)}
 		if reply.sequence_consumed:
+			if _space == Protocol.PRECAMPAIGN and reply.has("achievement") and not Store.compatible_uses(next.highs,entry.id,reply.achievement):
+				_journal.release()
+				return false
 			if reply.has("achievement"): Store.reconcile(next.highs,entry.value,reply.achievement)
 			next.sequence = original.seq
 			if reply.code == "ok" and not entry.get("imported",false):
@@ -732,9 +743,9 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 		_checkpoint_seen = receipt is Dictionary and receive(request,generation,int(checkpoint.response_status),receipt)
 	return _checkpoint_seen
 
-func new_session(definition: Dictionary) -> Session:
+func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
 	if _space.is_empty(): return null
-	var slot := load_slot(definition)
+	var slot := load_slot(definition) if loaded.is_empty() else loaded
 	var session := Session.new(definition)
 	if slot.status == "fresh":
 		session.start_attempt(_space)
@@ -761,14 +772,33 @@ func new_attempt(session: Session) -> int:
 
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
+func request_help(session: Session, kind: String, index: int, confirmed: Callable) -> int:
+	if _space != Protocol.PRECAMPAIGN or not _current_session(session) or session.completed or kind not in Protocol.HELP_TYPES: return 0
+	if not flush_confirmed() or session.remaining_help(kind) == 0: return 0
+	var changes := []
+	if kind == "check":
+		if session.player.cells.count(-1) == session.player.cells.size(): return 0
+	else:
+		if index < 0 or index >= session.player.cells.size() or session.player.cells[index] != -1: return 0
+		var value := int(session.definition.solution[index / session.player.width][index % session.player.width])
+		changes.append({"index":index,"before":-1,"after":value})
+	return _publish_help(session,changes,confirmed,kind)
+
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
+	if _space == Protocol.PRECAMPAIGN: return 0
+	return _publish_help(session,changes,confirmed,"")
+
+func _publish_help(session: Session, changes: Array, confirmed: Callable, kind: String) -> int:
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed() or session.gesture.active or session.help_count >= Protocol.MAX_INTEGER: return 0
 	var changed := Session.new(session.definition)
 	Store.apply(_store.slot_snapshot(session,session.view_state),changed)
 	if not changes.is_empty() and not changed.player.commit(changes): return 0
 	changed._profile_binding = _session_binding
 	changed.slot_generation = session.slot_generation
-	changed.help_count += 1
+	if kind.is_empty(): changed.help_count += 1
+	else:
+		changed.help_uses[Session.new_uuid()] = kind
+		changed.help_count = changed.help_uses.size()
 	changed.evaluate()
 	var version := save(changed,changed.view_state)
 	if version > 0:

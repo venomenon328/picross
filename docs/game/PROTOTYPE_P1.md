@@ -14,7 +14,7 @@ Protokoll und Kontopfade stehen in [SAVE_SYNC](SAVE_SYNC.md).
 
 ## Isolierter Fortschrittsraum (KAMP-A)
 
-Der normale Einstieg öffnet weiterhin die bisherigen Gast- und Kontoslots.
+Die folgenden v2-Formen beschreiben den isolierten A-Datenweg.
 Ein ausdrücklich geöffneter Raum speichert unter `p1/accounts/<Serverhash>/<Konto>/spaces/<Raum>`
 oder `p1/guest-spaces/<Raum>`. Fortsetzen-Metadaten gehören zum selben Raum. Schreibvorgänge und
 Empfangsoperationen binden die Sitzungen eines solchen Raums an genau das geöffnete
@@ -523,3 +523,16 @@ Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 ## Katalogprofile für Abschlussbilder
 
 Runtime v9 prüft beim Start die deklarierten Maße, Profilpfade und Ressourcenexistenz ohne Texturdekodierung. Eine gelöste Katalogkarte lädt nach der Sessionfreigabe ein Profil. Abschluss und erneutes Öffnen eines gelösten Blatts laden das Original. Fehlende oder inkonsistente Bindungen ergeben einen Katalogfehler. Saveformat und frühere Runtime-Lesepfade bleiben erhalten.
+
+## Vorkampagnenversuche
+
+Der normale Buchstart öffnet den Raum `precampaign-v1`. Gast und Konto besitzen
+je einen eigenen Ordner unter `guest-spaces/v3/<Raum>` bzw. `spaces/v3/<Raum>`.
+Bestehende Einstellungen und die Kontoidentität gelten weiter. Ein neuer Versuch
+erhält eine neue UUID, ein leeres Raster und drei Einsätze je Hilfetyp.
+Ein bestätigter Abschluss bewahrt Bild, Motivname und beste Sternwertung.
+
+`picross-save/v3` und `picross-account-save/v3` verwenden den bisherigen
+Raster-, History-, Ansichts- und Basisvertrag. Der typisierte Versuch und das
+Journal v5 folgen dem [Syncvertrag](SAVE_SYNC.md). Ein Hilfeergebnis wird erst
+nach der zum lokalen Slot gehörenden Speicherquittung freigegeben.

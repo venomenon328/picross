@@ -12,6 +12,7 @@ signal catalog_shown
 signal exit_requested
 signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
+var guest_profile: AccountProfile
 var accounts: AccountClient
 var account_status: Label
 var account_retry: BookButton
@@ -28,6 +29,15 @@ var marginalia: Marginalia
 var puzzle_background: PuzzleBackground
 var background_visit: int = 0
 var background_binding: Dictionary = {}
+
+func create_store() -> SaveStore:
+	if not SaveStore.test_root_override.is_empty(): return super.create_store()
+	guest_profile = AccountProfile.new()
+	var space := AccountProfile.Protocol.PRECAMPAIGN
+	var root := "user://p1/guest-spaces/v3".path_join(space)
+	guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root))
+	account_profile = guest_profile
+	return guest_profile._store
 
 func configure_catalog(_catalog: Control) -> void: pass
 
@@ -82,7 +92,9 @@ func _build() -> void:
 	for item: Node in find_children("*","Button",true,false):
 		if item is BookButton: item.paper_transparent = true
 		if item is BookChoice: item.paper_transparent = true
-	save_retry = _text_button("Speichern erneut versuchen",_save_current)
+	save_retry = _text_button("Speichern erneut versuchen",func() -> void:
+		if account_profile != null and account_profile.local_failed(): account_profile.retry_local()
+		else: _save_current())
 	save_retry.paper_transparent = true
 	page.add_child(save_retry)
 	save_retry.hide()
@@ -123,6 +135,9 @@ func _on_commit() -> void:
 	super._on_commit()
 	if accounts and session.completed: accounts.schedule.collect()
 
+func _help_completed() -> void:
+	if accounts: accounts.schedule.collect()
+
 func begin_background_visit() -> void:
 	if puzzle_background == null or session == null: return
 	background_visit += 1
@@ -158,6 +173,10 @@ func open_puzzle() -> void:
 
 func _process(_delta: float) -> void:
 	if recent_retry == null: return
+	if help_pending() and account_profile != null and account_profile.local_failed():
+		save_error = "Hilfe noch nicht lokal bestätigt."
+		slot_errors[sessions.find(session)] = save_error
+		if not save_retry.visible: _layout_book()
 	var message: String = recent.message()
 	recent_retry.visible = not message.is_empty()
 	recent_retry.tooltip_text = message

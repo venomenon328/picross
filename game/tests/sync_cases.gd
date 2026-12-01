@@ -38,6 +38,7 @@ static func write(path: String, raw: String) -> void:
 static func run(t: SceneTree) -> void:
 	var start: int = t.failures
 	campaign(t)
+	typed_help(t)
 	var checkpoint := {"format":"picross-device-checkpoint/v1","account_id":ACCOUNT,"device_id":DEVICE,
 		"last_request_seq":1,"last_request_hash":"0".repeat(64),"response_status":200,"response_body":"{}"}
 	t.check(Protocol.valid_checkpoint(JSON.parse_string(JSON.stringify(checkpoint)),ACCOUNT,DEVICE),"B2 accepts the actual JSON-number receipt after browser restart")
@@ -503,3 +504,25 @@ static func campaign(t: SceneTree) -> void:
 		write(path,JSON.stringify(old,"",true,true)+"\n")
 	var revised := reopened.new_session(t.fixture)
 	t.check(revised != null and revised.attempt_id != initial and revised.help_count == 0 and revised.best_stars == 3 and not reopened.status().archive.is_empty(),"revision restart archives original and retains earned access")
+
+static func typed_help(t: SceneTree) -> void:
+	var profile := Profile.new()
+	t.check(profile.open_guest(Protocol.PRECAMPAIGN,true),"typed guest")
+	var session := profile.new_session(t.fixture)
+	if session == null:
+		t.check(false,"typed attempt")
+		return
+	t.check(profile.request_help(session,"check",-1,Callable()) == 0,"empty check is free")
+	var origin := session.attempt_id
+	for i: int in range(3):
+		t.check(profile.request_help(session,"reveal",i,Callable()) > 0,"reveal an unknown cell")
+		t.check(session.checked_errors().is_empty(),"revealed color or empty is correct")
+		t.check(profile.request_help(session,"reveal",i,Callable()) == 0,"confirmed target is free")
+		t.check(profile.request_help(session,"check",-1,Callable()) > 0,"a correct check costs one")
+		t.check(session.remaining_help("reveal") == 2-i and session.remaining_help("check") == 2-i,"separate stocks")
+	t.check(profile.request_help(session,"check",-1,Callable()) == 0 and profile.request_help(session,"reveal",3,Callable()) == 0,"no fourth use")
+	session.undo()
+	t.check(profile.save(session,session.view_state) > 0,"persist undo")
+	var resumed := profile.new_session(t.fixture)
+	t.check(resumed.help_count == 6 and resumed.attempt_id == origin and resumed.help_uses == session.help_uses,"resume without refund")
+	t.check(profile.new_attempt(resumed) > 0 and resumed.help_count == 0 and resumed.attempt_id != origin,"fresh typed stocks")

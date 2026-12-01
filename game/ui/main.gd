@@ -86,6 +86,7 @@ var album_button: Button
 var undo_button: Button
 var redo_button: Button
 var coordinate: Label
+var score_label: Label
 var completion_title: Label
 var layout_warning: Label
 var stress_label: Label
@@ -195,7 +196,11 @@ func _load_profile_slots() -> void:
 		var item: Session = Session.new(data)
 		var result: Dictionary = account_profile.load_slot(data) if account_profile else store.load_slot(data)
 		if result.get("revision_reset",false): revision_reset_ids.append(str(data.id))
-		if result.status in ["loaded", "recovered", "backup_invalid"]:
+		if account_profile != null and not account_profile._space.is_empty():
+			var bound := account_profile.new_session(data,result)
+			if bound == null: result.status = "error"
+			else: item = bound
+		elif result.status in ["loaded", "recovered", "backup_invalid"]:
 			SaveStore.apply(result.data, item)
 		session_indices[str(data.id)] = sessions.size()
 		sessions.append(item)
@@ -335,8 +340,11 @@ func _build() -> void:
 	completion_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ending.add_child(completion_title)
+	score_label = label("",16)
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ending.add_child(score_label)
 	completion_reset = _icon_button("reset", func() -> void: _ask_reset_id(str(session.definition.id), "ending"), ending)
-	completion_reset.tooltip_text = "Rätsel zurücksetzen"
+	completion_reset.tooltip_text = "Neuer Versuch" if account_profile != null else "Rätsel zurücksetzen"
 	completion_switch = preload("res://ui/completion_switch.gd").new()
 	ending.add_child(completion_switch)
 	completion_switch.toggled.connect(_select_completion)
@@ -427,7 +435,7 @@ func select_by_id(id: String) -> void:
 
 func _activate_session(index: int) -> bool:
 	if index < 0 or index >= sessions.size(): return false
-	if slot_status[index] == "error": return false
+	if slot_status[index] == "error" or help_pending(): return false
 	_cancel_interaction()
 	if not _flush_current(): return false
 	if session != null and _puzzle_view_active(): session.view_state = board.capture_view()
@@ -438,6 +446,7 @@ func _bind_session(index: int) -> void:
 	# Presentation can restore a previously validated binding without a second
 	# flush. The caller owns the fallible transition before entering this method.
 	reveal_view.clear()
+	board.error_cells.clear()
 	session = sessions[index]
 	board.session = session
 	# Restoring slot-bound clue positions still needs the current work geometry.
@@ -508,8 +517,8 @@ func refresh() -> void:
 	if board is FullViewBoard and (not board.layout_valid or board.glyph_risk or board.view.cell_size < 16):
 		layout_warning.text = ("Zu wenig Platz" if not board.layout_valid else "Kleine / eng stehende Hinweise")
 	layout_warning.visible = not layout_warning.text.is_empty()
-	undo_button.disabled = session.completed or session.gesture.active or session.player.cursor == 0
-	redo_button.disabled = session.completed or session.gesture.active or session.player.cursor == session.player.history.size()
+	undo_button.disabled = help_pending() or session.completed or session.gesture.active or session.player.cursor == 0
+	redo_button.disabled = help_pending() or session.completed or session.gesture.active or session.player.cursor == session.player.history.size()
 	if session.completed and (work.visible or ending.visible) and not reveal_view.active:
 		work.hide()
 		ending.show()
@@ -548,7 +557,11 @@ func _layout_completion() -> void:
 	var bottom := paper.end.y - 68*u
 	_place(completion_reset, Rect2(Vector2(paper.get_center().x-22*u,bottom-44*u),Vector2.ONE*44*u))
 	_place(completion_title, Rect2(Vector2(left,bottom-56*u-caption_height),Vector2(width,caption_height)))
-	var switch_top := completion_title.position.y-56*u
+	score_label.visible = session.completed and session.completion_help_count >= 0
+	if score_label.visible:
+		score_label.text = "Dieser Versuch %d / 3 Sterne   ·   Bestleistung %d / 3" % [AccountProfile.Protocol.stars_for(session.completion_help_count),session.best_stars]
+		_place(score_label,Rect2(Vector2(left,completion_title.position.y-29*u),Vector2(width,27*u)))
+	var switch_top := completion_title.position.y-(85 if score_label.visible else 56)*u
 	_place(completion_switch, Rect2(Vector2(paper.get_center().x-112*u,switch_top),Vector2(224,44)*u))
 	completion_switch.ui_scale = u
 	var bounds := Rect2(Vector2(left,top),Vector2(width,maxf(1,switch_top-16*u-top)))
@@ -600,6 +613,7 @@ func _notification(what: int) -> void:
 		leave_app()
 
 func _on_commit() -> void:
+	board.error_cells.clear()
 	pending_edits[str(session.definition.id)] = true
 	# Capture before saving: a new error card may change the board layout.
 	var animate: bool = session.completed and work.visible and not reveal_view.active
@@ -636,17 +650,18 @@ func _schedule_view_save() -> void:
 		save_timer.start()
 
 func _undo() -> void:
-	if session.completed: return
+	if help_pending() or session.completed: return
 	board.clear_effects()
 	var old: int = session.player.cursor
 	session.undo()
 	if session.player.cursor != old:
+		board.error_cells.clear()
 		pending_edits[str(session.definition.id)] = true
 		_save_current()
 	refresh()
 
 func _redo() -> void:
-	if session.completed: return
+	if help_pending() or session.completed: return
 	board.clear_effects()
 	var old: int = session.player.cursor
 	session.redo()
@@ -677,6 +692,7 @@ func _save_current() -> bool:
 	return save_error.is_empty()
 
 func _flush_current() -> bool:
+	if help_pending(): return false
 	if (save_timer != null and not save_timer.is_stopped()) or (board != null and session != null and ((_puzzle_view_active() and board.capture_view() != session.view_state) or not slot_errors[sessions.find(session)].is_empty())):
 		return _save_current()
 	return true
@@ -709,11 +725,15 @@ func _cancel_reset() -> void:
 	reset_origin = "album"
 
 func _ask_reset_id(id: String, origin: String = "album") -> void:
-	if not session_indices.has(id): return
+	if help_pending() or not session_indices.has(id): return
 	_cancel_interaction()
 	reset_id = id
 	reset_origin = origin
 	reset_dialog.dialog_text = sessions[int(session_indices[id])].album_title() + " vollständig zurücksetzen? Nur dieses Blatt wird verändert."
+	if account_profile != null and not account_profile._space.is_empty():
+		reset_dialog.title = "Neuer Versuch?"
+		reset_dialog.dialog_text = "Dieses Raster neu beginnen? Die Bestleistung bleibt erhalten."
+		reset_dialog.get_ok_button().text = "Neuer Versuch"
 	_popup_dialog(reset_dialog)
 
 func _reset_selected() -> void:
@@ -726,7 +746,8 @@ func _reset_selected() -> void:
 	if target == session and save_timer != null: save_timer.stop()
 	var error := ""
 	if account_profile:
-		if account_profile.reset(id) <= 0: error = _profile_error()
+		var version := account_profile.new_attempt(target) if not account_profile._space.is_empty() else account_profile.reset(id)
+		if version <= 0: error = _profile_error()
 	else: error = store.reset_slot(store.key_for_definition(id))
 	if not error.is_empty():
 		slot_errors[index] = error
@@ -734,7 +755,7 @@ func _reset_selected() -> void:
 		_update_status()
 		if album.visible: album.present(sessions, slot_status, slot_errors, catalog_error, id)
 		return
-	sessions[index] = Session.new(target.definition)
+	if account_profile == null or account_profile._space.is_empty(): sessions[index] = Session.new(target.definition)
 	pending_edits.erase(id)
 	recent.clear_matching(id)
 	slot_status[index] = "fresh"
@@ -756,7 +777,7 @@ func _ask_repair() -> void:
 	if session != null: _ask_repair_id(str(session.definition.id))
 
 func _ask_repair_id(id: String) -> void:
-	if not session_indices.has(id): return
+	if help_pending() or not session_indices.has(id): return
 	_cancel_interaction()
 	repair_id = id
 	var index: int = int(session_indices[id])
@@ -935,6 +956,7 @@ func _build_work() -> void:
 	board.session = session
 	board.edited.connect(refresh)
 	board.committed.connect(_on_commit)
+	board.reveal_chosen.connect(_request_help.bind("reveal"))
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
 	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1])
@@ -970,6 +992,9 @@ func _build_work() -> void:
 	redo_button = _icon_button("redo",_redo,tools_column)
 	_icon_button("minus",func() -> void: board.zoom(-1,board.view.viewport.get_center()),tools_column)
 	_icon_button("plus",func() -> void: board.zoom(1,board.view.viewport.get_center()),tools_column)
+	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN:
+		_icon_button("help-check",_request_help.bind(-1,"check"),tools_column)
+		_icon_button("help-reveal",_choose_reveal,tools_column)
 	_icon_button("help",show_information.bind("help"),work)
 	_icon_button("menu",show_information.bind("settings"),work)
 	_icon_button("nav-information",show_information.bind("settings"),work)
@@ -978,6 +1003,43 @@ func _build_work() -> void:
 	work_repair_button = button("Backup zum Speichern übernehmen",_ask_repair)
 	page.add_child(work_repair_button)
 	work_repair_button.hide()
+
+func help_pending() -> bool:
+	return board != null and board.help_locked
+
+func _choose_reveal() -> void:
+	if help_pending() or session == null or session.completed: return
+	var enable := not board.selecting_reveal
+	board.cancel_gesture()
+	board.selecting_reveal = enable
+	_update_actions()
+
+func _request_help(index: int, kind: String) -> void:
+	if help_pending() or session == null or session.gesture.active or account_profile == null: return
+	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
+	board.cancel_gesture()
+	board.help_locked = true
+	var errors: Array[int] = session.checked_errors() if kind == "check" else []
+	var ticket := account_profile.request_help(session,kind,index,_help_confirmed.bind(session,kind,errors))
+	if ticket <= 0:
+		board.help_locked = false
+		save_error = account_profile.last_error()
+		_update_status()
+	refresh()
+
+func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int]) -> void:
+	if session != owner: return
+	board.help_locked = false
+	board.error_cells = errors
+	slot_status[sessions.find(session)] = "loaded"
+	recent.edited(session)
+	if kind == "check":
+		coordinate.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
+	if session.completed: _help_completed()
+	refresh()
+
+func _help_completed() -> void:
+	pass
 
 func _build_information() -> void:
 	information = Control.new()
@@ -1167,12 +1229,30 @@ func set_puzzle_view(index: int) -> void:
 func _update_actions() -> void:
 	if board == null:
 		return
+	if actions.has("help-check"):
+		for kind: String in ["check","reveal"]:
+			var item: BookButton = actions["help-"+kind]
+			var bound := session != null and account_profile != null and account_profile._current_session(session)
+			item.remaining = session.remaining_help(kind) if bound else 0
+			var caption := "Fehler prüfen" if kind == "check" else "Feld aufdecken"
+			var reason := ""
+			if not bound or session.completed: reason = "Kein laufender Versuch."
+			elif item.remaining == 0: reason = "Vorrat erschöpft."
+			elif help_pending() or not account_profile.flush_confirmed(): reason = "Lokale Sicherung ausstehend."
+			elif session.gesture.active: reason = "Zeichengeste beenden."
+			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "Noch keine bestätigten Einträge."
+			elif kind == "reveal" and not session.player.cells.has(-1): reason = "Kein unbekanntes Feld."
+			item.disabled = not reason.is_empty()
+			item.accessibility_name = "%s · %d Einsätze übrig" % [caption,item.remaining]
+			item.tooltip_text = item.accessibility_name + ". " + reason
+			if not item.disabled and session.help_count < 2:
+				item.tooltip_text += "Nach dieser Hilfe sind höchstens %d Sterne erreichbar." % (2-session.help_count)
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):
 			continue
 		var item: BookButton = actions[key]
-		item.selected = key == selected_tool or key == "color-%d" % board.active_color
+		item.selected = (key == "help-reveal" and board.selecting_reveal) or key == selected_tool or key == "color-%d" % board.active_color
 		item.ui_scale = ui_scale
 		item.queue_redraw()
 
@@ -1250,11 +1330,20 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(layout_warning,Rect2(o+Vector2(notice_left,bottom-6*u),Vector2(warning_width,24*u)))
 	layout_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var tools_top: float = palette_pos.y+palette_extent.y+40*u
-	var tools_extent: Vector2 = Vector2(92,140)*u
+	var tools_extent: Vector2 = Vector2(92,188 if actions.has("help-check") else 140)*u
+	if actions.has("help-check") and tools_top+tools_extent.y > o.y+h-14*u:
+		var lift := minf(16*u,tools_top-(palette_row.position.y+palette_row.size.y+24*u))
+		tools_top -= lift
+		var shift := maxf(0,tools_top+tools_extent.y-(o.y+h-14*u))
+		mini.position.y -= minf(10*u,shift)
+		coordinate.position.y -= minf(20*u,shift)
+		palette_row.position.y -= shift
+		tools_top -= shift
 	_place(tools_scroll,Rect2(Vector2(axis-tools_extent.x/2,tools_top),tools_extent))
 	tools_column.add_theme_constant_override("h_separation",roundi(4*u))
 	tools_column.add_theme_constant_override("v_separation",roundi(4*u))
-	for id: String in TOOL_IDS:
+	for control: Node in tools_column.get_children():
+		var id: String = control.action_id
 		actions[id].custom_minimum_size = Vector2.ONE*hit
 		actions[id].size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	surface.wells.assign([surface.frame_rect(tools_scroll.get_rect())])

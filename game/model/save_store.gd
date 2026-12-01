@@ -169,6 +169,10 @@ static func apply(data: Dictionary, session: Session) -> void:
 		session.attempt_id = data.attempt.id
 		session.help_count = int(data.attempt.help_count)
 		session.completion_help_count = int(data.attempt.get("completion_help_count", session.help_count if data.completed else -1))
+		session.help_uses = data.attempt.get("uses",{}).duplicate()
+		session.completion_uses = data.attempt.get("completion_uses")
+		if data.attempt.has("uses"):
+			session.completion_help_count = session.completion_uses.size() if session.completion_uses != null else -1
 		session.best_stars = int(data.performance.best_stars)
 	session.account_baseline = data.get("baseline", {}).duplicate(true)
 	session.player.cells.clear()
