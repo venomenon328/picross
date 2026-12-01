@@ -527,6 +527,32 @@ static func typed_help(t: SceneTree) -> void:
 	t.check(resumed.help_count == 6 and resumed.attempt_id == origin and resumed.help_uses == session.help_uses,"resume without refund")
 	t.check(profile.new_attempt(resumed) > 0 and resumed.help_count == 0 and resumed.attempt_id != origin,"fresh typed stocks")
 
+	var pending := []
+	for index: int in resumed.player.cells.size():
+		var color := int(resumed.definition.solution[index / resumed.player.width][index % resumed.player.width])
+		if color > 0: pending.append({"index":index,"before":-1,"after":color})
+	var final: Dictionary = pending.pop_back()
+	t.check(resumed.player.commit(pending) and profile.save(resumed,resumed.view_state) > 0,"store almost finished attempt")
+	t.check(profile.request_help(resumed,"reveal",final.index,Callable()) > 0 and resumed.completed and resumed.completion_help_count == 1 and resumed.best_stars == 2,"finishing reveal is included in the score")
+	t.check(profile.new_attempt(resumed) > 0 and resumed.best_stars == 2 and resumed.remaining_help("reveal") == 3 and not resumed.reveal().is_empty(),"fresh attempt keeps earned picture and stars")
+	var delayed := Profile.new()
+	var adapter := Deferred.new()
+	t.check(delayed.open_space(Protocol.PRECAMPAIGN,HOST+"/b-delayed",ACCOUNT,DEVICE,EPOCH,true,adapter),"isolated deferred B profile")
+	var hidden := delayed.new_session(t.fixture)
+	var ticket := delayed.request_help(hidden,"reveal",final.index,Callable())
+	t.check(ticket > 0 and hidden.player.cells[final.index] == -1 and hidden.help_uses.is_empty(),"typed reveal hidden before receipt")
+	var delivery: Array = adapter.deliveries.back()
+	var foreign: Dictionary = delivery[0].duplicate(true)
+	foreign.local += 1
+	delivery[1].call(foreign,true)
+	delivery[1].call(delivery[0],false)
+	t.check(hidden.player.cells[final.index] == -1 and hidden.remaining_help("reveal") == 3,"failed and foreign receipts publish nothing")
+	delayed.retry_local()
+	delivery = adapter.deliveries.back()
+	delivery[1].call(delivery[0],true)
+	delivery[1].call(delivery[0],true)
+	t.check(hidden.player.cells[final.index] == final.after and hidden.remaining_help("reveal") == 2 and hidden.help_count == 1,"matching repeated receipt publishes once")
+
 	# A bound server receipt can correct this attempt's provisional completion.
 	var reader = preload("res://model/account_save_store.gd").new()
 	reader.space = Protocol.PRECAMPAIGN
