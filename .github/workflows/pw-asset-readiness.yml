@@ -1,0 +1,143 @@
+name: PW asset app readiness
+run-name: PW asset app readiness ${{ github.sha }}
+
+on:
+  push:
+    branches: [chore/931-asset-app-readiness-20261202]
+
+permissions: {}
+
+jobs:
+  asset-access:
+    if: >-
+      github.repository == 'venomenon328/picross' &&
+      github.repository_id == '1381196633' &&
+      github.ref == 'refs/heads/chore/931-asset-app-readiness-20261202'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Mint the explicitly scoped asset installation token
+        id: asset
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.PW_ASSET_APP_ID }}
+          private-key: ${{ secrets.PW_ASSET_APP_PRIVATE_KEY }}
+          owner: venomenon328
+          repositories: picross-production-assets
+          permission-contents: write
+          permission-administration: read
+          permission-metadata: read
+      - name: Verify the actual role, identity, anchor and mutable releases
+        env:
+          ASSET_TOKEN: ${{ steps.asset.outputs.token }}
+          ASSET_APP_ID: ${{ vars.PW_ASSET_APP_ID }}
+          ASSET_APP_PRIVATE_KEY: ${{ secrets.PW_ASSET_APP_PRIVATE_KEY }}
+          ASSET_INSTALLATION_ID: ${{ steps.asset.outputs.installation-id }}
+        run: |
+          node <<'JS'
+          'use strict';
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+          const child = require('node:child_process');
+          const repository = 'venomenon328/picross-production-assets';
+          const repositoryId = 1480862642;
+          const anchor = 'dfc702e374ee07961dea8a3a8fb0fa1571154736';
+          const requiredPermissions = {administration: 'read', contents: 'write', metadata: 'read'};
+          let stage = 'configuration';
+          function requireTrue(value, message) {
+            if (!value) throw new Error(message);
+          }
+          function samePermissions(actual) {
+            return actual && Object.keys(actual).length === 3 &&
+              Object.entries(requiredPermissions).every(([key, value]) => actual[key] === value);
+          }
+          async function get(path, token, status = 200) {
+            stage = path;
+            const headers = {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch('https://api.github.com' + path, {
+              headers, redirect: 'error', signal: AbortSignal.timeout(30000)
+            });
+            requireTrue(response.status === status, 'Unexpected HTTP status ' + response.status);
+            return status === 200 ? response.json() : null;
+          }
+          async function main() {
+            const appId = process.env.ASSET_APP_ID;
+            const token = process.env.ASSET_TOKEN;
+            requireTrue(/^[1-9][0-9]*$/.test(appId || '') && token, 'Missing app configuration');
+            const key = crypto.createPrivateKey(process.env.ASSET_APP_PRIVATE_KEY || '');
+            delete process.env.ASSET_APP_PRIVATE_KEY;
+            const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+            const now = Math.floor(Date.now() / 1000);
+            const unsigned = encode({alg: 'RS256', typ: 'JWT'}) + '.' +
+              encode({iat: now - 60, exp: now + 300, iss: appId});
+            const jwt = unsigned + '.' + crypto.sign('RSA-SHA256', Buffer.from(unsigned), key).toString('base64url');
+            console.log('::add-mask::' + jwt);
+            const app = await get('/app', jwt);
+            requireTrue(String(app.id) === appId && app.owner.id === 306459933 &&
+              app.owner.login === 'venomenon328' && samePermissions(app.permissions), 'App identity or permissions differ');
+            const installation = await get('/repos/' + repository + '/installation', jwt);
+            requireTrue(String(installation.id) === process.env.ASSET_INSTALLATION_ID &&
+              String(installation.app_id) === appId && installation.account.id === 306459933 &&
+              installation.repository_selection === 'selected' && installation.suspended_at === null &&
+              samePermissions(installation.permissions), 'Installation binding or permissions differ');
+            await get('/repos/venomenon328/picross/installation', jwt, 404);
+            const repositories = await get('/installation/repositories?per_page=100', token);
+            requireTrue(repositories.total_count === 1 && repositories.repositories.length === 1 &&
+              repositories.repositories[0].id === repositoryId &&
+              repositories.repositories[0].full_name === repository, 'Token repository scope differs');
+            const metadata = await get('/repos/' + repository, token);
+            requireTrue(metadata.id === repositoryId && metadata.full_name === repository &&
+              metadata.private === false && metadata.archived === false &&
+              metadata.default_branch === 'main', 'Asset repository identity differs');
+            const publicMetadata = await get('/repos/' + repository, null);
+            requireTrue(publicMetadata.id === repositoryId && publicMetadata.private === false,
+              'Anonymous repository read failed');
+            const commit = await get('/repos/' + repository + '/git/commits/' + anchor, token);
+            requireTrue(commit.sha === anchor && commit.parents.length === 0, 'Initial anchor differs');
+            const ref = await get('/repos/' + repository + '/git/ref/heads/main', token);
+            requireTrue(ref.object.type === 'commit' && ref.object.sha === anchor, 'Asset main changed since setup');
+            const setting = await get('/repos/' + repository + '/immutable-releases', token);
+            requireTrue(setting.enabled === false && setting.enforced_by_owner === false,
+              'Release immutability is not confirmed disabled');
+            const actions = await get('/repos/' + repository + '/actions/permissions', token);
+            requireTrue(typeof actions.enabled === 'boolean', 'Administration read was not confirmed');
+            const releases = await get('/repos/' + repository + '/releases?per_page=100', token);
+            const tags = await get('/repos/' + repository + '/git/matching-refs/tags/', token);
+            requireTrue(Array.isArray(releases) && releases.length === 0 &&
+              Array.isArray(tags) && tags.length === 0, 'Setup release or tag inventory changed');
+            stage = 'authenticated Git read';
+            const auth = Buffer.from('x-access-token:' + token).toString('base64');
+            console.log('::add-mask::' + auth);
+            const git = child.spawnSync('git', ['ls-remote', '--refs',
+              'https://github.com/' + repository + '.git', 'refs/heads/main'], {
+              encoding: 'utf8', timeout: 30000,
+              env: {PATH: process.env.PATH, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1',
+                GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '3',
+                GIT_CONFIG_KEY_0: 'credential.helper', GIT_CONFIG_VALUE_0: '',
+                GIT_CONFIG_KEY_1: 'http.https://github.com/.extraheader',
+                GIT_CONFIG_VALUE_1: 'AUTHORIZATION: basic ' + auth,
+                GIT_CONFIG_KEY_2: 'http.followRedirects', GIT_CONFIG_VALUE_2: 'false'}
+            });
+            requireTrue(git.status === 0 && git.stdout.trim() === anchor + '\trefs/heads/main',
+              'Git did not return the bound asset main');
+            const result = {
+              format: 'pw-asset-app-readiness/v1', source_head: process.env.GITHUB_SHA,
+              repository, repository_id: repositoryId, anchor, public: true,
+              app_id: Number(appId), installation_id: installation.id,
+              permissions: requiredPermissions, repository_selection: 'selected',
+              token_repositories: [repository], app_installation_on_game_repository: false,
+              release_immutability: {enabled: false, enforced_by_owner: false},
+              rest_read: 'passed', git_read: 'passed', anonymous_repository_read: 'passed',
+              releases: 0, tags: 0, product_mutations: 0,
+              asset_upload_and_cleanup: 'not_run', production_cutover: 'not_run'
+            };
+            const report = JSON.stringify(result, null, 2);
+            console.log(report);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              '## ISO-B-A02 asset app readiness\n\n```json\n' + report + '\n```\n');
+          }
+          main().catch(() => {
+            console.error('::error::Asset readiness failed at ' + stage + '; no response body or credentials logged.');
+            process.exitCode = 1;
+          });
+          JS

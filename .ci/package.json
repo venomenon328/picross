@@ -1,1 +1,17 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-fahrrad","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-fahrrad","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-B-A02-DIAG",
+  "modules": [],
+  "purpose": "Authorized one-time Actions proof of the separately scoped asset App credentials, repository identity, anchor and mutable-release setting; no product mutation or cutover.",
+  "omitted": "No optional modules: only a disposable workflow and this plan change. Real upload/recovery/cleanup, Windows Frozen PW and package B product behavior remain their separate future gates. Standard docs/ci-required and the required Windows player build remain active.",
+  "test_changes": [
+    {
+      "path": ".github/workflows/pw-asset-readiness.yml",
+      "disposition": "temporary",
+      "reason": "One-time real authentication check for ISO-B-A02. Close its draft PR without merge and remove the owned diagnosis branch after recording the result; no permanent diagnostic suite or technical upload."
+    }
+  ],
+  "core_change": null,
+  "evidence": {"mode": "none", "purpose": null, "expires": null}
+}
