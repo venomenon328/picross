@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Auftrag des Nutzers
+changes: Keine nachträgliche Bearbeitung
+source: In dieser Sitzung mit nativer Bildgenerierung erstellt
+usage_basis: Nutzung für die beauftragte Picross-Produktion

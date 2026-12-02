@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Auftrag des Nutzers
+changes: Unverändertes PNG-Original. Separate deterministische HP-W2-Ableitung aus der gesamten Leinwand.
+source: In dieser Codex-Sitzung mit eingebauter ImageGen erzeugt.
+usage_basis: Für die beauftragte Picross-Produktion erzeugt.
