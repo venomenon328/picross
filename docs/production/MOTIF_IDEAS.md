@@ -4,7 +4,10 @@
 Die Gruppierung folgt den aktuellen [Katalogkategorien](../../content/categories.json);
 maßgeblich für die Zuordnung ist der Hauptgegenstand. Die Sammlung ist unabhängig
 von Kampagnenkapiteln, enthält keine Priorisierung und beauftragt keine Produktion.
-Die ID bleibt bei Namens- und Textänderungen bestehen. Neue und geänderte
+Die ID bleibt bei Namens- und Textänderungen bestehen. Die Sammlung führt nur
+noch nicht realisierte Motive. Bereits registrierte, redaktionell als identisch
+bestätigte Motive samt aktiven Planungsreferenzen bei der Ideenpflege entfernen;
+keine automatische Entscheidung allein aus Namensähnlichkeit. Neue und geänderte
 offizielle Einträge werden nach der [PLAN-WEB-Pflegeanleitung](../tools/PLAN_WEB.md#redaktionelle-pflege)
 in ChatGPT oder Codex kuratiert. Kapitelbeurteilungen stehen in den getrennten Planungsdaten.
 
@@ -49,7 +52,6 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-fruehlingsrollen | Frühlingsrollen | 20 × 15 | farbig | Zwei goldbraune, leicht versetzt liegende Rollen, eine davon schräg angeschnitten mit deutlich sichtbarer grüner und orangefarbener Füllung. Ohne Teller oder Beilagen. |
-| idee-makirollen | Makirollen | 20 × 15 | farbig | Drei kompakt gruppierte Maki, mindestens zwei mit gut sichtbarer Schnittfläche. Dunkler Nori-Rand, heller Reis und klar getrennte grüne und lachsfarbene Füllung. |
 | idee-getrockneter-fisch-am-stab | Getrockneter Fisch am Stab | 20 × 15 | farbig | Ein länglicher, flach aufgespannter goldbrauner Fisch mit markanter Schwanzflosse und gut erkennbarem Holzstab. Fischkörper leicht gebogen, wenige dunklere Strukturflächen statt einzelner Schuppen. |
 | idee-gyoza | Gyoza | 20 × 15 | monochrom | Zwei versetzte Teigtaschen mit halbmondförmiger Kontur und einigen kräftigen Falten an der Oberkante. |
 | idee-pizza-margherita | Pizza Margherita | 20 × 20 | farbig | Eine runde Pizza mit einem leicht herausgezogenen Stück; Tomate, Mozzarella und Basilikum als prägende Farbflecken. |
@@ -110,7 +112,6 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-tanne | Tanne | 15 × 20 | monochrom | Ein einzelner aufrechter Nadelbaum mit schlanker Spitze, drei bis vier deutlich gestaffelten, nach unten breiteren Astetagen und sichtbarem Stamm. Keine Weihnachtsdekoration. |
-| idee-pfingstrose | Pfingstrose | 20 × 20 | farbig | Eine große, voll geöffnete rosa Pfingstrosenblüte mit mehreren breiten, überlappenden Blütenblattgruppen, kurzem Stiel und zwei klar erkennbaren grünen Blättern. |
 | idee-tulpe | Tulpe | 10 × 15 | farbig | Eine einzelne rote Blüte mit aufrechtem Stiel und zwei langen grünen Blättern. |
 | idee-kirschbluetenzweig | Kirschblütenzweig | 20 × 15 | farbig | Ein kurzer dunkler Zweig mit zwei oder drei großen rosa Blüten; genügend Abstand zwischen den Blütenformen. |
 | idee-farnwedel | Farnwedel | 15 × 20 | monochrom | Ein leicht gebogener Wedel mit kräftigem Mittelstiel und wenigen gut getrennten Blattpaaren. |
@@ -189,7 +190,6 @@ Formen, nicht die Definition des Motivs.
 
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
-| idee-venezianische-maske | Venezianische Maske | 20 × 15 | farbig | Eine symmetrische venezianische Halbmaske in Frontalansicht mit zwei markanten freien Augenöffnungen, geschwungener oberer Kontur und größeren rot-goldenen Schmuckflächen. Keine Person, keine filigranen Einzelornamente. |
 | idee-faeustling | Fäustling | 10 × 15 | farbig | Ein einzelner gestrickter Handschuh mit deutlich abstehendem Daumen und andersfarbigem Bündchen. |
 | idee-zylinderhut | Zylinderhut | 15 × 15 | monochrom | Ein leicht gekippter Hut mit hoher Krone, breiter Krempe und ausgespartem Hutband. |
 | idee-gummistiefel | Gummistiefel | 15 × 20 | farbig | Ein gelber Stiefel im Profil mit kräftiger dunkler Sohle und schmalem oberen Rand. |

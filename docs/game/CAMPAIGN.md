@@ -22,10 +22,12 @@ zusammenhängende Kapitel. Innerhalb einer Region sorgen unterschiedliche Motive
 und Kategorien für Abwechslung, etwa Natur, Tiere, Essen, Architektur oder
 Alltagsgegenstände. Kapitel sind keine einzelnen Motivkategorien.
 
-Die Planungsbasis umfasst **14 geografische Kapitel und zwei Bonuskapitel** mit
-jeweils ungefähr 30 Rätseln, insgesamt **480 Rätsel**. Sie konkretisiert den
-Zielkorridor von 400–500 Rätseln, 12–15 geografischen Kapiteln und ein bis zwei
-Bonuskapiteln. Fantasy und Science Fiction beziehungsweise Alienwelten bilden
+Die Planungsbasis umfasst **15 geografische Kapitel und zwei Bonuskapitel** mit
+jeweils ungefähr 30 Rätseln, insgesamt **510 Rätsel**. Süd- und Osteuropa werden
+getrennt geführt. Das bisherige Orientierungsziel von 400–500 Rätseln wird bei
+unveränderter Kapitelgröße geringfügig überschritten; die endgültige Gesamtmenge
+bleibt Teil der Erprobung. Der Korridor von 12–15 geografischen Kapiteln und ein
+bis zwei Bonuskapiteln bleibt erhalten. Fantasy und Science Fiction beziehungsweise Alienwelten bilden
 die beiden vorgesehenen Bonusthemen. Konkrete Regionen, ihre Reihenfolge,
 Motivlisten und die endgültige Verteilung werden redaktionell ausgearbeitet.
 
@@ -202,11 +204,12 @@ Kampagnendaten nachvollziehbar nachgeführt. Sie muss die erreichbare Weiterreis
 die optionalen höheren Anforderungen und das Fehlen zirkulärer Sperren erhalten.
 Unbestätigte Wunschzahlen dürfen nicht als gemessene optimale Balance erscheinen.
 
-Zur rechnerischen Einordnung der Startkonfiguration: 14 × 15 Ein-Stern-Abschlüsse
-reichen für die Weltreise und ergeben 210 Sterne. Alle jeweils 20 so erreichbaren
-Rätsel ergeben 280 Sterne und öffnen noch kein Bonuskapitel. 14 × 15
-Zwei-Stern-Abschlüsse ergeben 420 Sterne und öffnen das erste Bonuskapitel;
-bei jeweils drei Sternen sind es 630 und damit beide. Diese Rechnungen ersetzen
+Zur rechnerischen Einordnung der Startkonfiguration: 15 × 15 Ein-Stern-Abschlüsse
+reichen für die Weltreise und ergeben 225 Sterne. Alle jeweils 20 so erreichbaren
+Rätsel ergeben 300 Sterne und öffnen noch kein Bonuskapitel. 15 × 15
+Zwei-Stern-Abschlüsse ergeben 450 Sterne und öffnen beide Bonuskapitel;
+bei jeweils drei Sternen sind es 675. Die Schwellen 360 und 450 bleiben die
+bisherigen erprobbaren Werte. Diese Rechnungen ersetzen
 keine Erprobung von Tempo, Abwechslung und tatsächlichem Schwierigkeitsverlauf.
 
 ## 6. CAMPAIGN-05 · Schwierigkeit und Kuratierung
