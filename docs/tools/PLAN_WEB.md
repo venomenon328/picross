@@ -46,11 +46,44 @@ gesonderte Folgepaket PLAN-WEB-C steht noch zur Entscheidung aus.
 | `afrika-suedlich-sahara` | **Subsahara-Afrika**: nur Umbenennung, gleicher Umfang. |
 | `west-zentralasien` | **West- und Zentralasien**: ohne Arabische Halbinsel; Levante, Anatolien, Kaukasus, Iran und Zentralasien bleiben enthalten. |
 
-Kapitelzahl, Reihenfolge, Mengen und Freischaltplanung bleiben erhalten.
+Kapitelzahl, Reihenfolge, Mengen und Freischaltplanung blieben in B erhalten.
 Betroffene Beurteilungen und Vormerkungen tatsächlich neu prüfen, einschließlich
 `unresolved`/`no_fit` mit `chapter_basis.all`. Neue Hashes dürfen keine
 ungeprüften Aussagen bestätigen. Keine pauschale Verschiebung aller asiatischen
 Motive; begründet offene Fälle bleiben sichtbar.
+
+## Kapitel- und Ideenpflege ab PLAN-WEB-D
+
+[PLAN-WEB-D](https://github.com/venomenon328/picross/issues/974#issuecomment-7361842433)
+trennt das bisherige Kapitel `sued-osteuropa` in zwei eigenständige stabile IDs:
+
+| Kapitel-ID | Geografischer Umfang |
+| --- | --- |
+| `suedeuropa` | Iberische und italienische Halbinsel, ihre Inseln und Kleinstaaten, Malta, Griechenland, Zypern. |
+| `osteuropa` | Polen, Tschechien, Slowakei, Ungarn, Baltikum, Balkan außer Griechenland, Rumänien, Bulgarien, Moldau, Ukraine, Belarus und europäisches Russland; kulturelle Grenzbezüge zur europäischen Türkei möglich. |
+
+Die übrige Anzeigereihenfolge und die bisherigen Gruppengrößen und Schwellen
+bleiben erhalten. Die Startplanung umfasst dadurch 15 geografische und zwei
+Bonuskapitel, 510 Rätsel bei weiterhin 30 je Kapitel. Dies ist ein Planwert,
+keine endgültige Freigabe der Mengen oder Reiseroute.
+
+Offizielle Motivideen sind ausschließlich noch nicht realisierte Motive. Bei
+beauftragter Ideenpflege den aktuellen registrierten Bestand vollständig
+abgleichen. Tatsächlich realisierte Motive aus der Ideentabelle, ihren
+Beurteilungen und aktiven `produced`-Verweisen entfernen. Historische
+Zuordnungen bleiben über frühere Git-Stände nachvollziehbar. Bloße
+Namensähnlichkeit ist kein Nachweis; inhaltlich eigenständige Varianten bleiben.
+Keine automatische Kuration beim Berichtsbau.
+
+Bei Kapitelbeurteilungen eine bis vier gut begründbare Eignungen explizit als
+`passend` oder `denkbar` aufführen, auch wenn keine eindeutige Herkunft feststeht.
+`unresolved` erst ab mindestens fünf ähnlich plausiblen Kapitelalternativen ohne
+klareren Motivschwerpunkt; eine knappe Begründung genügt statt einer langen
+Liste. `no_fit` bleibt für Motive ohne konkreten sinnvollen Kapitelbezug;
+fehlende oder veraltete Prüfung bleibt von beiden Statuswerten verschieden.
+Die KI begründet tatsächliche kulturelle, historische oder natürliche Bezüge,
+nicht bloße weltweite Verbreitung. Diese Regel ist ein Kurationsvertrag, keine
+automatische neue Zuordnungslogik.
 
 ## Vorschau aus einem Git-Commit
 
@@ -100,11 +133,12 @@ Freischaltgruppen bleibt redaktionell.
    ausdrücklich mit Name, Hauptkategorie, Bildaufbau als zusätzlichem
    Motivhinweis, vorgeschlagener Breite × Höhe und Rastertyp bearbeiten.
    Passende und denkbare Kapitel mit konkretem Motivbezug begründen. Bei
-   generischen Motiven regionalen Bezug offenlassen oder nachvollziehbar
-   verneinen. Für betroffene vorhandene Rätsel ebenfalls das tatsächlich
+   generischen Motiven die Eignungen nach der Kapitel- und Ideenpflege ab D
+   konkret prüfen; Mehrdeutigkeit allein ist kein Grund für `unresolved`. Für betroffene vorhandene Rätsel ebenfalls das tatsächlich
    registrierte Motiv beurteilen. Rohe Eingänge gegen offizielle Ideen und
-   integrierten Bestand auf Doppelungen prüfen. Übernahme bereits realisierter
-   Ideen und Vormerkungen einzeln redaktionell entscheiden. Keine automatische
+   integrierten Bestand auf Doppelungen prüfen. Bereits realisierte
+   Ideen nach tatsächlichem Motivabgleich entfernen; etwaige Vormerkungen
+   einzeln redaktionell prüfen. Keine automatische
    KI-Ausarbeitung durch Formular, Seitenaufruf oder Berichtsbau.
 3. **Offizielle Quellen pflegen.** Die Markdownzeile mit stabiler
    `idee-…`-ID ist die einzige pflegbare Kandidatenquelle. Kategorien werden
@@ -164,13 +198,14 @@ Hash. Die Darstellungsreihenfolge und Änderungen außerhalb dieser Daten
 wirken sich auf keine Bindung aus. Eine weitreichende Änderung, etwa ein
 neues Kapitel, kann gerade zuvor kapitellose Motive neu prüfenswert machen.
 
-`produced` ist nach Kandidaten-ID indiziert und enthält
-`puzzle_id,reason,candidate_basis,puzzle_basis`. Damit wird das bezeichnete
-registrierte Motiv sichtbar verlinkt und die Idee aus dem unproduzierten
-Pool genommen. Bei einer geänderten Bindung bleibt die Verknüpfung als
-erneut zu prüfen ausgewiesen und verhindert weiterhin Doppelzählung.
-Namensähnlichkeit erzeugt keine Verknüpfung. Die offizielle Größe und
-Variante bleiben bei verknüpften Ideen als Vorschlag lesbar.
+`produced` ist ein weiterhin lesbares Kompatibilitätsfeld für ältere
+Quellstände: nach Kandidaten-ID indiziert mit
+`puzzle_id,reason,candidate_basis,puzzle_basis`. Es verlinkt dort das
+registrierte Motiv und verhindert Doppelzählung, auch bei veralteter Bindung.
+Ab D sollen fertig produzierte Motive nach redaktioneller Bestätigung nicht
+als aktive Ideen oder `produced`-Verweise verbleiben. Bei Entfernung einer
+Ideen-ID auch ihre Beurteilung und Verknüpfung entfernen; historische Stände
+bleiben lesbar. Namensähnlichkeit allein löst keine Entfernung aus.
 
 ## Statische Veröffentlichung
 
