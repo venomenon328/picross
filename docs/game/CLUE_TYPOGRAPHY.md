@@ -70,14 +70,14 @@ Auf beiden Zweigen bleiben Zwischenräume und Innenräume der gewählten Schrift
 lesbar. Die Erledigtmarkierung folgt weiterhin HS-D02.
 
 [HZ-Kontur-B](https://github.com/venomenon328/picross/issues/940#hz-kontur-b) ergänzt
-die von der Schrift unabhängige Wahl der Schutzgeometrie. „Bisherig“ ist Standard
+die von der Schrift unabhängige Wahl der Schutzgeometrie. „Klassische Kontur“ ist Standard
 und Fallback und behält die integrierten HZ-Wahl-A-Silhouetten einschließlich der
 bisherigen Innenraumkorrektur. Beim automatischen C1-Kontrast gilt dieselbe
 Farbrechnung für alle drei Geometrien.
 
 | Kontur | Heller/dunkler Radius bei normalem Schriftgrad |
 | --- | --- |
-| Bisherig | 1,05 / 0,70 logische Pixel, wie im integrierten HZ-Wahl-A |
+| Klassische Kontur | 1,05 / 0,70 logische Pixel, wie im integrierten HZ-Wahl-A |
 | Rundum (fein) | 1,00 / 0,75 logische Pixel |
 | Rundum (kräftig) | 1,25 / 1,00 logische Pixel |
 

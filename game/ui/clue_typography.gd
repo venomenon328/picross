@@ -6,7 +6,7 @@ const SOURCES: Array[FontFile] = [SOURCE,
 	preload("res://art/drawing/patrick-hand/PatrickHand-Regular.ttf")]
 const LABELS: Array[String] = ["Delight Coffee", "Balsamiq Sans Regular", "Patrick Hand Regular"]
 enum Contour { LEGACY, ROUND_FINE, ROUND_BOLD }
-const CONTOUR_LABELS: Array[String] = ["Bisherig", "Rundum (fein)", "Rundum (kräftig)"]
+const CONTOUR_LABELS: Array[String] = ["Klassische Kontur", "Rundum (fein)", "Rundum (kräftig)"]
 # The Godot grayscale outline rasterizer takes quarter-pixel stroke radii.
 const OUTLINE_STEPS_PER_PIXEL: int = 4
 const MAX_OUTLINE_STEPS: int = 5

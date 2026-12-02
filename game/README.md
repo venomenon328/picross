@@ -65,7 +65,7 @@ stehen offline bereit; die Original-OFL und Herkunft liegen unter
 `licenses/pangolin/` im Spielerpaket. [HZ](../docs/game/HAND_DRAWN_UI.md) bindet die Schriftrollen und Nachweise.
 
 **Hinweiszahlen:** Unter Einstellungen → Rätselansicht kannst du Schrift und
-Kontur unabhängig wählen. Bei farbigen Rätseln stehen „Bisherig“ (Standard),
+Kontur unabhängig wählen. Bei farbigen Rätseln stehen „Klassische Kontur“ (Standard),
 „Rundum (fein)“ und „Rundum (kräftig)“ zur Auswahl. Die Vorschau zeigt beide
 Wahlen sofort in zwei Größen. Das Spiel merkt sich die Wahlen lokal für den
 nächsten Start beziehungsweise für denselben Browser und dieselbe Adresse.

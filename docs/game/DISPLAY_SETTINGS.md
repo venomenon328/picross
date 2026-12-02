@@ -94,7 +94,7 @@ Ein Wechsel wird sofort **probeweise** wirksam und verlangt innerhalb von **15 S
 
 Unter **Rätselansicht** bietet „Schrift für Hinweiszahlen“ auf Windows und Web
 Delight Coffee (Standard), Balsamiq Sans Regular und Patrick Hand Regular.
-Unmittelbar darunter steht „Kontur der Hinweiszahlen“ mit Bisherig (Standard),
+Unmittelbar darunter steht „Kontur der Hinweiszahlen“ mit Klassische Kontur (Standard),
 Rundum (fein) und Rundum (kräftig). Beide HZ-Auswahlen teilen die vorhandenen
 Spalten und Trefferflächen und gelten sofort. Die gemeinsame Vorschau darunter
 zeichnet dieselben hellen und dunklen ein- und zweistelligen Beispiele in zwei
@@ -105,7 +105,7 @@ Die zwei unabhängigen Wahlen sind lokale Spielerpräferenzen. Der bestehende Pf
 `user://p1/clue-font-preference.txt` verwendet ab HZ-Kontur-B das Textformat
 `picross-clue-font-v2` mit Font- und Kontur-ID auf getrennten Zeilen. Eine
 gültige Nur-Font-Datei der Version 1 liefert die gespeicherte Schrift mit
-„Bisherig“. Ein fehlender oder unbekannter Konturwert ergibt ebenfalls „Bisherig“,
+„Klassische Kontur“. Ein fehlender oder unbekannter Konturwert ergibt ebenfalls „Klassische Kontur“,
 ein fehlender oder ungültiger Schriftwert Delight Coffee. Beide Wahlen gelten
 nach Neustart bzw. Reload im selben Browserprofil und Origin. Rätselsaves,
 Konto-/Serversync und die native Fensterpräferenz haben eigene Wege.
