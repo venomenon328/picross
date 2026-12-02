@@ -766,7 +766,7 @@ func draw_clue_number(font: Font, baseline: Vector2, text: String, fs: int, colo
 	if text.is_valid_int() and status == ClueCompletion.Status.CLOSED:
 		draw_clue_cross(font, baseline, text, fs, color, colored, identity)
 
-func refresh_clue_typeface() -> void:
+func refresh_clue_appearance() -> void:
 	clue_overlay_key = ""
 	_layout()
 	refresh_clue_hover()

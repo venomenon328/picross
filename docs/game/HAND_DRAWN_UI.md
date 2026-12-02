@@ -148,7 +148,11 @@ sie erzwingt kein neues Bitmap für jeden kleinen Rahmen.
 ## HZ-D04 · Vollständige Dropdowngestaltung
 
 Der Scope umfasst die vorhandene Kategorienauswahl, „Sortieren nach“ und die
-Rätselansicht in Einstellungen. Kontoeingaben und Codefeld haben gezeichnete
+Rätselansicht in Einstellungen. Schrift und Kontur der Hinweiszahlen verwenden
+dieselbe Dropdownfamilie und die gemeinsamen Einstellungsspalten. Beide
+Auswahlen bleiben bei kleinen Fenstergrößen über das vertikale Scrollen erreichbar.
+Die Einstellungen, Fallbacks und Vorschau stehen in [ANZ-D03](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz).
+Kontoeingaben und Codefeld haben gezeichnete
 Umrisse auf dem sichtbaren Papier; Checkboxzeilen der Rätselansicht zeigen
 Symbol, Text und Fokusrahmen auf demselben Papier. Geschlossenes Auswahlfeld
 und ausgeklappte Liste bilden
@@ -171,8 +175,7 @@ auch programmatische Auswahländerungen.
 
 Popupereignisse dürfen keine darunterliegende Karte oder Rasteraktion auslösen.
 Schließen, Resize, UI-/Ansichtswechsel und Neuaufbau hinterlassen keine veralteten
-Popups, Tooltips oder unsichtbaren Trefferbereiche. Es entstehen keine neuen
-Optionen, Einstellungen, Sortierregeln oder Speicherpflichten.
+Popups, Tooltips oder unsichtbaren Trefferbereiche. Die Persistenz der Rätselansicht folgt dem Einstellungsvertrag.
 
 ## HZ-D05 · Vollständige Piktogrammfamilie
 
