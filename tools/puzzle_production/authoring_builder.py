@@ -6,6 +6,7 @@ from contextlib import contextmanager, nullcontext
 import ctypes
 import errno
 from io import BytesIO
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -82,7 +83,11 @@ def _file_lock(stream, acquire):
 @contextmanager
 def writer(lock, *, wait=False):
     """Stable inode shared with older writers. Only current PW callers opt into waiting."""
-    phase = writer_wait.acquisition(writer_wait.LOCAL) if wait else nullcontext((None, None))
+    if wait:
+        key = hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(lock)))).hexdigest()
+        phase = writer_wait.acquisition(writer_wait.LOCAL, key)
+    else:
+        phase = nullcontext((None, None))
     with io.external(lock).open('a+b') as stream, phase as (busy, acquired):
         while not _file_lock(stream, True):
             if busy is None:

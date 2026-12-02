@@ -110,13 +110,24 @@ def recovery_pr_slot(req, pr, head, owner, repository_id):
     require(pr['state'] == 'open', 'Expected the original product PR to remain open')
 
 
+class BaseChanged(ValueError):
+    """The otherwise bound, open PR or protection read names a different main commit."""
+
+
+def same_base(observed, expected):
+    require(SHA.fullmatch(observed or ''), 'Invalid main commit')
+    if observed != expected:
+        raise BaseChanged('Product PR basis changed')
+
+
 def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None):
     product_pr_identity(req, pr, head, owner, repository_id)
     if merged:
         require(pr['state'] == 'closed' and pr['merged'] is True and pr['merged_at']
                 and SHA.fullmatch(pr.get('merge_commit_sha') or ''), 'Verified merged product PR required')
     else:
-        require(pr['state'] == 'open' and pr['base']['sha'] == req['main'], 'Product PR closed or basis changed')
+        require(pr['state'] == 'open', 'Product PR closed or basis changed')
+        same_base(pr['base']['sha'], req['main'])
         require(not draft or pr.get('draft') is True, 'Expected the associated draft PR')
     return pr
 

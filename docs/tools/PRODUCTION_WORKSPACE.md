@@ -760,6 +760,13 @@ Snapshot-, Bildlade-, Quellwechsel-, P2- und Origin-Sicherheit bleibt erhalten.
 Der CMD-Fallback wird aus denselben Quellen regeneriert. Neue Originale der
 Browserprobe dienen nur PW2-B-T01/A01 im Liefer-PR, nicht einer Dauergalerie.
 
+Ein Klick bei belegtem Service-Schreibplatz speichert den gültigen, frisch
+gebundenen Schlussauftrag. Der Writer prüft Quellen und Anmeldung vor der
+Ausführung erneut. Ein bestätigter Main-Fast-Forward vor Ready oder Merge
+führt nach der Pollpause über die gebundene Recovery zu neuer Liefer-, PR- und
+CI-Prüfung. Stop schließt die Zulassung neuer Schreibabschnitte. Der Readback
+eines bereits gesendeten Mergeaufrufs gehört noch zum laufenden Abschnitt.
+
 ## PW2-C · aktive Produktionen und fachlicher Abschluss
 
 [PW-DONE / #721](https://github.com/venomenon328/picross/issues/721) bindet den

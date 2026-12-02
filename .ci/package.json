@@ -13,7 +13,7 @@
     {
       "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Zwei terminierte Aufträge, Wiederaufnahme, CI-Wechsel, sichere Diagnose und bestätigter Ergebnisrest."
+      "reason": "Auftragsannahme während eines anderen Writers, verschachtelte Dateisperren, Mainwechsel und Stop vor Ready/Merge, Wiederaufnahme und Readback."
     },
     {
       "path": "tools/test_work_publish.py",

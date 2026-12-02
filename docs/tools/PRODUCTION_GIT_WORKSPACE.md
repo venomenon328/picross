@@ -286,3 +286,8 @@ später prüft er den gebundenen Auftrag erneut. Die 300 Sekunden begrenzen
 eine Erwerbsrunde einschließlich Git-I/O. Ein Timeout ohne bestätigten
 fremden Halter bleibt ein eigener Fehlerfall. Dieselben Nonce- und
 Readbackregeln gelten bei unterbrochenem Erwerb und beim Retirement.
+
+Ein gültiger Schlussauftrag wird auch bei belegtem Service-Schreibplatz an die
+aktuelle Auswahl und Befugnis gebunden und gespeichert. Erst den Writer-Schritt
+serialisiert die Werkstatt. Eine Erwerbsmeldung beendet das Warten auf genau
+die betreffende Sperre. Ihr lokaler Pfad erscheint nicht im Protokoll.

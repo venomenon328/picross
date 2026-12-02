@@ -20,7 +20,7 @@ from .app_products import PRODUCTS
 from . import work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
 from .puzzle_production.contract import digest
-from .puzzle_production.writer_wait import acquisition, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
+from .puzzle_production.writer_wait import acquisition, admit_mutation, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
 from .puzzle_production.authoring_builder import git_root, index_value, writer
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource
@@ -429,6 +429,7 @@ def catalog_writer(root, main, *, owner=None):
                     nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
                     claim = save(nonce, 'claiming')
                 nonce = claim['nonce']
+                admit_mutation()
                 try:
                     transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
                 except (transport.RefAccessDenied, PermissionError, FileNotFoundError):

@@ -31,9 +31,9 @@ _cooperative = ContextVar('pw_cooperative_acquisition', default=None)
 
 
 @contextmanager
-def cooperative(stopped=lambda: False):
+def cooperative(stopped=lambda: False, lock_status=None):
     """At confirmed contention, yield the scheduler slot instead of sleeping in it."""
-    token = _cooperative.set(stopped)
+    token = _cooperative.set((stopped, lock_status))
     try:
         yield
     finally:
@@ -97,11 +97,18 @@ def resolving_claim():
         _active_io.reset(token)
 
 
-@contextmanager
-def acquisition(step):
-    stopped = _cooperative.get()
-    if stopped and stopped():
+def admit_mutation():
+    """Linearization point before dispatch. Owned transactions still drain their readbacks and release."""
+    policy = _cooperative.get()
+    if policy and policy[0]():
         raise AdmissionStopped()
+
+
+@contextmanager
+def acquisition(step, resource=None):
+    admit_mutation()
+    policy = _cooperative.get()
+    lock_status = policy[1] if policy else None
     deadline = _deadline.get()
     token = None
     if deadline is None:
@@ -116,7 +123,9 @@ def acquisition(step):
         if started is None:
             started = now
             report(f'Wartet auf {step}.')
-        if _cooperative.get():
+        if policy:
+            if lock_status:
+                lock_status(step, resource or step, False)
             raise Contended(step)
         remaining = deadline - now
         if remaining > 0:
@@ -138,8 +147,9 @@ def acquisition(step):
     def acquired():
         record_wait()
         io_timeout()
-        if _cooperative.get():
-            report(f'Schreibzugriff erhalten: {step}.')
+        admit_mutation()
+        if lock_status:
+            lock_status(step, resource or step, True)
         _active_io.set(None)
 
     try:
