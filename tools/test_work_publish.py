@@ -858,10 +858,10 @@ except BuildError:
         path.write_bytes(current.encoded(draft))
         self.assert_early_rejection(None, 'active creation policy')
 
-    def test_isolation_probe_confirmed_plan_and_lost_release_response(self):
-        from tools import isolation_b_probe as probe
+    def test_first_external_publication_recovers_only_its_own_release(self):
+        self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', True))
         self.managed()
-        job = probe.JOB
+        job = self.fixture.job['puzzle_id']
         root = Path(pub.workspace.prepare(self.area, job, self.main, self.main, None)['job'])
         self.root = root
         origin = pub.work_refs.external_assets()
@@ -875,7 +875,7 @@ except BuildError:
         lose_response = True
 
         local_git = guard.git
-        def probe_git(root, *args, asset_origin=None, **options):
+        def external_git(root, *args, asset_origin=None, **options):
             if asset_origin is None:
                 return local_git(root, *args, **options)
             self.assertEqual(asset_origin, origin)
@@ -888,7 +888,7 @@ except BuildError:
             raw = local_git(root, *args[:3], asset_git, *args[4:], **options)
             return raw.replace(self.main.encode() + b'\t', origin.anchor.encode() + b'\t')
 
-        self.enterContext(patch.object(guard, 'git', probe_git))
+        self.enterContext(patch.object(guard, 'git', external_git))
 
         def external(role, path, method='GET', value=None):
             nonlocal lose_response
@@ -944,7 +944,6 @@ except BuildError:
             self.assertEqual(origin, pub.work_refs.external_assets())
             self.publisher_upload(release_id, name, asset, data)
 
-        self.enterContext(patch.object(probe, 'tool_head', return_value=self.main))
         self.enterContext(patch.object(pub, 'asset_api', external))
         self.enterContext(patch.object(work_assets, 'get', get))
         self.enterContext(patch.object(pub, 'upload', upload))
@@ -961,15 +960,25 @@ except BuildError:
             return self.api(path, *args)
         self.enterContext(patch.object(pub, 'api', work_api))
         before = fixtures.git(self.remote, 'show-ref')
-        plan = probe.run('plan', root)
-        with self.assertRaisesRegex(ValueError, 'confirmation'):
-            probe.run('execute', root, '0' * 64)
+        f = self.fixture
+        f.root = root
+        f.job = current.new_draft(current.upgrade({**f.job, 'source_commit': self.main}))
+        original = (f.input / 'reveal.png').read_bytes()
+        f.job['assets'].append(dict(id='first-input', role='input', label='Synthetic original',
+                                    file=f.file('first.png', original), rights=None, review={}))
+        current.build(f.request(), f.sources, root)
+        self.assertEqual(pub.preflight(root, 'publish', job, None)['capabilities']['asset_repository']['repository_id'],
+                         origin.repository_id)
+        info['permissions']['push'] = False
+        with self.assertRaisesRegex(ValueError, 'lacks asset repository access'):
+            pub.push_job(root, job, None)
+        info['permissions']['push'] = True
         info['id'] += 1
         with self.assertRaisesRegex(ValueError, 'identity'):
-            probe.run('execute', root, plan['confirm'])
+            pub.push_job(root, job, None)
         info['id'] -= 1
-        product = plan['plan']['product_ref']
-        work_ref = plan['plan']['work_ref']
+        product = 'refs/heads/content/integrate-' + job
+        work_ref = 'refs/heads/content/pw/' + job
         asset_before = fixtures.git(asset_git, 'show-ref')
         for repo, collision in ((self.remote, work_ref + '/foreign'), (self.remote, 'refs/heads/content/pw'),
                                 (self.remote, product), (self.remote, product + '/foreign'),
@@ -981,12 +990,12 @@ except BuildError:
                 fixtures.git(repo, 'update-ref', collision, self.main, '0' * 40)
                 occupied = fixtures.git(repo, 'show-ref')
                 with self.assertRaisesRegex(ValueError, 'namespace occupied'):
-                    probe.run('execute', root, plan['confirm'])
+                    pub.push_job(root, job, None)
                 self.assertEqual(fixtures.git(repo, 'show-ref'), occupied)
                 fixtures.git(repo, 'update-ref', '-d', collision, self.main)
         product_prs.append(dict(number=7, state='closed', merged_at=None))
         with self.assertRaisesRegex(ValueError, 'product PR slot occupied'):
-            probe.run('execute', root, plan['confirm'])
+            pub.push_job(root, job, None)
         product_prs.clear()
         self.assertEqual(asset_before, fixtures.git(asset_git, 'show-ref'))
         self.assertIsNone(self.release)
@@ -994,11 +1003,11 @@ except BuildError:
         self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
         self.assertTrue(all(method == 'GET' for _, method in calls))
         with patch.object(pub, 'catalog_writer', side_effect=InterruptedError('before acquisition')), self.assertRaises(InterruptedError):
-            probe.run('execute', root, plan['confirm'])
+            pub.push_job(root, job, None)
         # A local publication journal alone cannot authorize a stale first mutation.
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
-        with self.assertRaisesRegex(ValueError, 'Stale probe main'):
-            probe.run('recover', root)
+        with self.assertRaisesRegex(ValueError, 'Main changed before the first release'):
+            pub.push_job(root, job, None)
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
         self.assertTrue(all(method == 'GET' for _, method in calls))
         lease = pub.catalog_writer
@@ -1009,98 +1018,81 @@ except BuildError:
                 fixtures.git(self.remote, 'update-ref', late_ref, self.main, '0' * 40)
                 yield
         with patch.object(pub, 'catalog_writer', occupy_under_lease), self.assertRaisesRegex(ValueError, 'namespace occupied'):
-            probe.run('recover', root)
+            pub.push_job(root, job, None)
         self.assertEqual(guard.remote_head(root, late_ref), self.main)
         self.assertIsNone(self.release)
         self.assertFalse(self.assets)
         self.assertTrue(all(method == 'GET' for _, method in calls))
         fixtures.git(self.remote, 'update-ref', '-d', late_ref, self.main)
         with self.assertRaisesRegex(ConnectionError, 'lost create'):
-            probe.run('recover', root)
-        with self.assertRaisesRegex(ValueError, 'active creation policy'):
             pub.push_job(root, job, None)
+        with patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', False):
+            with self.assertRaisesRegex(ValueError, 'active creation policy'):
+                pub.push_job(root, job, None)
+        claim = pub.workspace.gitdir(root) / pub.asset_journal_name(job)
+        saved = claim.read_bytes()
+        claim.unlink()
+        with self.assertRaisesRegex(ValueError, 'Unowned or different first release'):
+            pub.push_job(root, job, None)
+        claim.write_bytes(saved)
         actual_name = self.release['name']
         self.release['name'] = 'another generation'
-        with self.assertRaisesRegex(ValueError, 'Different probe release'):
-            probe.run('recover', root)
+        with self.assertRaisesRegex(ValueError, 'Unowned or different first release'):
+            pub.push_job(root, job, None)
         self.release['name'] = actual_name
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
-        head = probe.run('recover', root)['head']
+        original_push = guard.publish
+        def lose_work_response(directory, branch, candidate, expected):
+            result = original_push(directory, branch, candidate, expected)
+            if branch == 'content/pw/' + job:
+                raise ConnectionError('lost work ref response')
+            return result
+        with patch.object(guard, 'publish', side_effect=lose_work_response):
+            with self.assertRaisesRegex(ConnectionError, 'lost work ref'):
+                pub.push_job(root, job, None)
+        head = guard.remote_head(root, work_ref)
+        self.assertIsNotNone(head)
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
-        self.assertEqual(probe.run('recover', root)['head'], head)
+        self.assertEqual(pub.push_job(root, job, None), head)
         self.assertEqual(calls.count(('releases', 'POST')), 1)
-        self.assertEqual(self.assets, {101: probe.PIXELS})
+        self.assertEqual(self.assets, {101: original})
         self.assertIsNone(guard.remote_head(root, tag_ref))
         name = current.path(job)
         record = json.loads(pub.remote_record(head, job))
         self.assertEqual(record['work_release'], dict(id=11, **origin.binding()))
-        self.assertFalse(record['test_only'])
+        self.assertEqual(record['test_only'], f.job['test_only'])
         pub.resume(root, job, head)
         raw = (root / name).read_bytes()
         successor = json.loads(raw)
         successor['brief'] += ' Synthetische Fortsetzung.'
         current.build(dict(format=current.REQUEST, expected=sha256(raw).hexdigest(),
                            files=[], record=successor), root, root)
-        second = pub.push_job(root, job, head)
+        with patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', False):
+            second = pub.push_job(root, job, head)
         after = json.loads(pub.remote_record(second, job))
         self.assertNotEqual(second, head)
         for key in ('work_release', 'decisions', 'budgets', 'assets'):
             self.assertEqual(after[key], record[key])
 
-        # Continue the actual published v4 probe to a qualified FINAL selection.
-        from tools.production_workspace import final_writer
-        pub.resume(root, job, second)
-        f = self.fixture
-        f.root = root
-        f.job = json.loads((root / name).read_bytes())
-        f.input = fixtures.make(f.work / 'probe-final-input', identifier=job)
-        f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
-        f.job.update(title=f.incoming['metadata']['name'], category_id=f.incoming['metadata']['category_id'])
-        offered_head = second
-        build_offer = f.publish
-        def publish_offer():
-            nonlocal offered_head
-            build_offer()
-            if f.job['state'] in ('reveal_review', 'motif_review', 'raster_ready'):
-                offered_head = pub.push_job(root, job, offered_head)
-                pub.resume(root, job, offered_head)
-                f.job = json.loads((root / name).read_bytes())
-        with patch.object(f, 'publish', publish_offer):
-            f.raster_ready()
-        f.job['selected']['raster'] = 'raster-a'
-        fixtures.decide(f.job, 'raster')
-        f.job['state'] = 'background_review'
-        f.publish()
-        qualified_head = pub.push_job(root, job, offered_head)
-        qualified_raw = pub.remote_record(qualified_head, job)
-        qualified = pub.bound_record(qualified_raw, job)
-        facts = qualified['qualification']['facts']
-        self.assertEqual({row['kind'] for row in facts.values()}, {'image', 'raster'})
-        self.assertTrue(all(current.qualification.documented(row) for row in facts.values()))
-        def decision(scope):
-            return final_writer.decision(job, qualified, self.main, qualified_head, sha256(qualified_raw).hexdigest(),
-                                         'none', scope, 'env', {})
-        with self.assertRaisesRegex(ValueError, 'nur Draft'):
-            decision('integrate')
-        order = decision('draft')
-        self.assertEqual(order['execution']['scope'], 'draft')
-        order['execution']['scope'] = 'integrate'  # A persisted order from an older writer.
-        with patch.object(pub, 'select_token') as auth:
-            for step in ('publish', 'pull', 'ci'):
-                order['step'] = step
-                with self.subTest(step=step), self.assertRaisesRegex(ValueError, 'nur Draft'):
-                    final_writer.Writer(self.area).advance(order, self.fail)
-            auth.assert_not_called()
-
-        # Exercise the P2 worker's bound release/tag deletion against the two Git origins.
-        with pub.publisher_auth('env'), pub.catalog_writer(root, self.main):
-            branch, actual, bound_tag, anchor = pub.remove_bound_release(root, job, qualified_head, self.main, confirmed=True)
-            self.assertEqual((actual, bound_tag, anchor), (qualified_head, tag_ref, origin.anchor))
-            pub.delete_asset_tag(root, bound_tag, anchor, origin)
-            pub.delete_ref(root, branch, actual)
+        with patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', False):
+            pub.resume(root, job, second)
+            with pub.publisher_auth('env'), pub.catalog_writer(root, self.main):
+                branch, actual, bound_tag, anchor = pub.remove_bound_release(root, job, second, self.main, confirmed=True)
+                self.assertEqual((actual, bound_tag, anchor), (second, tag_ref, origin.anchor))
+                pub.delete_asset_tag(root, bound_tag, anchor, origin)
+                pub.delete_ref(root, branch, actual)
         self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
         self.assertIsNone(self.release)
         self.assertIsNone(pub.asset_head(root, tag_ref, origin))
+
+    def test_retired_job_stops_before_writing(self):
+        job = pub.work_refs.RETIRED_JOB
+        with patch.object(pub, 'repository_check') as repo:
+            with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                pub.push_job(self.root, job, None)
+            with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                pub.preflight(self.root, 'publish', job, None)
+        repo.assert_not_called()
 
     def test_pushed_cleanup_requires_the_matching_private_asset_journal(self):
         f = self.fixture

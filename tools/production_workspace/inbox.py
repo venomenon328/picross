@@ -9,6 +9,7 @@ import threading
 import unicodedata
 from uuid import uuid4
 
+from tools import work_refs
 from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import exact_keys
@@ -243,7 +244,7 @@ class Inbox:
     def free_id(self, brief, status):
         title = unicodedata.normalize('NFKD', brief).encode('ascii', 'ignore').decode().lower()
         stem = re.sub('[^a-z0-9]+', '-', title).strip('-')[:48].rstrip('-') or 'motiv'
-        used = set(self.data['orders']) | set(self.data['drafts'].values())
+        used = set(self.data['orders']) | set(self.data['drafts'].values()) | {work_refs.RETIRED_JOB}
         used.update(row['puzzle_id'] for row in status.get('jobs', []))
         repo = self.service.removal
         job = 'pz-' + stem
@@ -268,6 +269,8 @@ class Inbox:
         require(not main['registered'] and not main['revisions'], 'ID bereits auf main. Registrierte IDs im Bestandseditor pflegen.')
         require(main['commit'] == status['completion']['main_commit'], 'Main hat sich geändert. Quellen neu laden.')
         head = repo.remote_head('refs/heads/content/pw/' + job)
+        if head is None:
+            work_refs.require_new_job(job)
         now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         choice = None
         declarations = {}
