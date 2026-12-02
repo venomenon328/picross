@@ -9,16 +9,12 @@ Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 ## Lieferstand und freigegebene Folgepakete
 
 Die statische Erstfassung ist mit [PR #975](https://github.com/venomenon328/picross/pull/975)
-integriert. **PLAN-WEB-B und PLAN-WEB-C sind freigegebene Anforderungen; ihre
-Implementierung, Prüfung und Livebereitstellung sind noch offen.** Der aktuelle
-Paketstand steht in [#974](https://github.com/venomenon328/picross/issues/974).
-
-Zuerst liefert [PLAN-WEB-B](https://github.com/venomenon328/picross/issues/974#issuecomment-7358440061)
-die Darstellungs- und Geografieanpassungen sowie die Vorbereitung der öffentlichen
-Auslieferung ohne Websitepasswort. Danach folgt PLAN-WEB-C mit Vormerkungen und
-Rohideen auf dem separaten Datenbranch. Dessen Schreibberechtigung ist nach dem
-Beschluss zum öffentlichen Websitezugriff noch zu entscheiden; B ist davon
-unabhängig. Dieser Dokumentstand bestätigt kein bereits geändertes Websiteverhalten.
+integriert. [PLAN-WEB-B](https://github.com/venomenon328/picross/issues/974#issuecomment-7358440061)
+definiert die Darstellungs- und Geografieanpassungen sowie die öffentliche
+Auslieferung. Der Implementierungs- und Prüfstand steht in
+[Draft-PR #977](https://github.com/venomenon328/picross/pull/977). Die Umstellung
+des laufenden Hosts gehört zum Liveauftrag. Die Schreibberechtigung für das
+gesonderte Folgepaket PLAN-WEB-C steht noch zur Entscheidung aus.
 
 ## Darstellungsvertrag ab PLAN-WEB-B
 
@@ -71,7 +67,11 @@ Danach [http://127.0.0.1:8765/planung/](http://127.0.0.1:8765/planung/) öffnen.
 Alternativ eine neue `.zip`-Datei als Ausgabe angeben und ihren Inhalt im
 statischen Zielordner entpacken. CI-Reviewpakete funktionieren auf demselben Weg.
 `manifest.json` bindet alle HTML-, CSS-, JavaScript-, JSON- und Bilddateien.
-Commit, Erzeugungszeit und verfügbarer Actions-Lauf stehen am Seitenende.
+Das Berichtsformat v2 bindet je Rätsel das Abschlussbild unter
+`images/<id>.png` und das gelöste Raster unter `grids/<id>.png` an die
+Rätsel-ID. Die Manifestprüfung prüft beide Ressourcen und den Rasterkopf mit
+den gebundenen Maßen. Commit, Erzeugungszeit und verfügbarer Actions-Lauf
+stehen am Seitenende.
 Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
 **Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
 
@@ -186,7 +186,9 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
   Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
   als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
-  wird Python 3.11+ mit `fcntl` benötigt.
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v2-Snapshot
+  das Aktivierungsskript aus dem entsprechenden Produktcommit installieren.
+  Bereits ausgelieferte v1-Snapshots bleiben unter ihren URLs lesbar.
 - GitHub-Environment `plan-web` für `main` konfigurieren. Dort
   `PLAN_WEB_SSH_HOST`, `PLAN_WEB_SSH_USER`, optional
   `PLAN_WEB_SSH_PORT` (Standard 22), `PLAN_WEB_REMOTE_ROOT` (absoluter
@@ -224,12 +226,37 @@ verfügbar. Ein fehlgeschlagener Build oder Transfer verändert den Einstieg
 nicht. Eine Reviewvorschau ist kein Main-Release und wird vom Aktivierungsskript
 abgewiesen.
 
-Die B-Lieferung enthält eine konkrete Anleitung zur Umstellung eines
-passwortgeschützten Planungsbereichs. Der zur Zielplattform passende
-Konfigurationsweg wird isoliert geprüft: Einstieg, aktive Snapshotseite und
-Ressourcen ohne `Authorization` erfolgreich laden, ohne 401 oder
-`WWW-Authenticate`-Challenge. Ein Dateivergleich allein belegt dies nicht.
-Die echte Entsperrung und ihr HTTP-Nachweis erfolgen erst im Liveauftrag.
+### Gezielte Umstellung eines passwortgeschützten Planungsbereichs
+
+Die [Nginx-Referenz](../../tools/plan_web/nginx-planning.conf) ist eine
+eigenständig prüfbare Vorlage für den Unterpfad `/planung/`. Die konkrete
+Webserverplattform und die bestehenden Regeln sind vor dem Liveeingriff am
+Ziel zu prüfen. Bei Nginx den bisherigen Planungspfadblock im zuständigen
+TLS-`server` durch ein Include der Vorlage ersetzen. Den Wert von `root`
+auf das Elternverzeichnis von `PLAN_WEB_REMOTE_ROOT` zeigen lassen. Der
+Ordnername muss zur URL passen. Bei abweichendem Unterpfad sämtliche
+`/planung`-Pfade der Vorlage entsprechend ändern. Eine nur für den Bereich
+geltende Passwortregel entfernen. `auth_basic off` im Planungsblock hebt
+eine geerbte Basic-Auth-Regel für den Einstieg und die freigegebenen
+Snapshotpfade auf. Einen gegebenenfalls vorgeschalteten Auth-Proxy ebenfalls
+gezielt nur für diese Pfade umstellen. TLS-, Server- und Zugangseinstellungen
+anderer Bereiche beibehalten.
+
+Bei einer anderen Serverplattform im zuständigen virtuellen Host denselben
+Pfadbereich ausdrücklich öffentlich konfigurieren. Den vorhandenen
+Authentifizierungsschutz für diesen Bereich auf der Ebene entfernen oder
+übersteuern, auf der er tatsächlich greift. Der Pfadvertrag umfasst
+`/planung/`, dessen `index.html` und die vollständig geprüften
+`snapshots/<lauf>-<versuch>-<commit>/` mit HTML, CSS, JS, JSON und PNGs.
+Staging-, Punktdateien und Verzeichnisauflistungen bleiben gesperrt.
+
+Bei Nginx die wirksame Konfiguration mit `nginx -t` prüfen und im
+Liveauftrag neu laden. Einstiegsseite, Ziel der Weiterleitung und sämtliche
+Einträge des Snapshotmanifests per HTTP ohne `Authorization` abrufen. Status,
+MIME-Typ und das Ausbleiben von `WWW-Authenticate` prüfen. Zusätzlich
+überprüfen, dass ein bisher geschützter Nachbarpfad seine Zugangskontrolle
+behält. Der Draft-PR dokumentiert die isolierte Referenzprobe. Die echte
+Entsperrung und ihr HTTP-Nachweis erfolgen im gesonderten Liveauftrag.
 
 Öffentlicher Lesezugriff entscheidet nicht über anonyme Schreibrechte.
 Für die spätere Zugriffsentscheidung der Schreibaktionen gilt ausschließlich

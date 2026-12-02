@@ -18,9 +18,11 @@ assert.deepEqual(selection, [puzzle]);
 assert.equal(filterRows(puzzles, { width: "20", height: "21" }).length, 0);
 assert.deepEqual(filterRows(puzzles, { status: "stale" }), [stale]);
 assert.deepEqual(filterRows(puzzles, { visibility: "hidden" }), [hidden]);
-assert.deepEqual(filterRows([idea], { difficulty: "L3" }, { ideas: true }), []);
-assert.deepEqual(filterRows([idea], { difficulty: "unknown" }, { ideas: true }), [idea]);
-assert.deepEqual(filterRows([idea], { difficulty: "L3", includeUnknown: true }, { ideas: true }), [idea]);
+const ideaFilters = { visibility: "hidden", difficulty: "L5", chapter: "sued", mode: "mono", width: "21" };
+assert.deepEqual(filterRows([idea], ideaFilters, { ideas: true }), [idea]);
+assert.deepEqual(filterRows([idea], { ...ideaFilters, width: "20" }, { ideas: true }), []);
+assert.deepEqual(filterRows([idea], { ...ideaFilters, chapter: "west" }, { ideas: true }), []);
+assert.deepEqual(filterRows([puzzle], { difficulty: "L5" }), []);
 
 assert.deepEqual([20, 21, 30, 31].map((width) => sizeClass({ width, height: 10 })), ["small", "medium", "medium", "large"]);
 const north = chapterPools("nord", selection, [idea, made], puzzles);

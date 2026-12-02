@@ -4,7 +4,9 @@ import json
 from pathlib import PurePosixPath
 import re
 
-from tools.puzzle_production import catalog_io, catalog_rating, categories, puzzle_record
+from tools.puzzle_production import catalog_io, catalog_profiles, catalog_rating, categories, puzzle_record
+
+from . import raster
 
 IDEAS = "docs/production/MOTIF_IDEAS.md"
 PLAN = "tools/plan_web/chapters.json"
@@ -59,19 +61,26 @@ def dimensions(width, height, identifier):
 
 
 def difficulty(value, identifier):
-    if value is None:
-        return None
-    projection = catalog_rating.project_rating(value["rating"])
+    require(value is not None, f"Fehlende Bewertung: {identifier}")
+    try:
+        projection = catalog_rating.project_rating(value["rating"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Ungültige Bewertung: {identifier}: {error}") from error
     require(projection["level"] in {"L1", "L2", "L3", "L4", "L5"}, f"Ungültige Bewertung: {identifier}")
     return projection["level"]
 
 
 def read_inventory(root, category_ids):
     result = {}
-    previews = {}
+    images = {}
     for identifier in sorted(puzzle_record.inventory(root)):
         record_path = puzzle_record.path(identifier)
-        record = puzzle_record.decode(catalog_io.read(root, record_path, puzzle_record.LIMIT), identifier)
+        raw_record = catalog_io.read(root, record_path, puzzle_record.LIMIT)
+        try:
+            record = puzzle_record.decode(raw_record, identifier)
+        except ValueError as error:
+            raise ValueError(f"Ungültiger Rätselrecord {identifier}: {error}") from error
+        level = difficulty(record["difficulty"], identifier)
         definition_path = record["definition"]["file"]
         require(PurePosixPath(definition_path).parent.as_posix() == "game/data/content"
                 and definition_path.endswith(".json"), f"Ungültiger Definitionspfad: {identifier}")
@@ -82,16 +91,21 @@ def read_inventory(root, category_ids):
         require(len(profiles) == 1, f"Fehlendes oder mehrdeutiges Katalogprofil: {identifier}")
         preview_path = f"images/{identifier}.png"
         preview_ref = profiles[0]["asset"]
-        previews[preview_path] = read_ref(root, preview_ref, f"game/art/catalog/{identifier}-ui100.png", 32 * 1024**2)
+        preview = read_ref(root, preview_ref, f"game/art/catalog/{identifier}-ui100.png", 32 * 1024**2)
+        catalog_profiles.validate_png(profiles[0], preview)
+        images[preview_path] = preview
+        size = dimensions(definition["width"], definition["height"], identifier)
+        grid_path = f"grids/{identifier}.png"
+        images[grid_path] = raster.render(definition, identifier, **size)
         row = {
             "id": identifier, "name": text(record["name"], identifier), "category": record["category_id"],
-            "mode": record["mode"], **dimensions(definition["width"], definition["height"], identifier),
-            "visible": record["visible"], "difficulty": difficulty(record["difficulty"], identifier),
-            "preview": preview_path, "source": record_path, "definition": definition_path,
+            "mode": record["mode"], **size,
+            "visible": record["visible"], "difficulty": level,
+            "preview": preview_path, "grid": grid_path, "source": record_path, "definition": definition_path,
         }
         row["basis"] = digest([row["name"], row["category"], preview_ref["sha256"]])
         result[identifier] = row
-    return result, previews
+    return result, images
 
 
 def read_candidates(root, category_ids):
@@ -225,8 +239,8 @@ def link_produced(puzzles, candidates, links):
 def inputs(root):
     category_list = categories.ordered(categories.load(root / categories.PATH))
     ids = {category["id"] for category in category_list}
-    puzzles, previews = read_inventory(root, ids)
-    return category_list, puzzles, read_candidates(root, ids), previews
+    puzzles, images = read_inventory(root, ids)
+    return category_list, puzzles, read_candidates(root, ids), images
 
 
 def read_plan(root):
@@ -240,7 +254,7 @@ def read_assessments(root, kind):
 
 
 def compile_data(root):
-    category_list, puzzles, candidates, previews = inputs(root)
+    category_list, puzzles, candidates, images = inputs(root)
     plan = read_plan(root)
     chap = chapter_data(plan)
     annotate(puzzles, read_assessments(root, "puzzles"), chap, "puzzles")
@@ -251,4 +265,4 @@ def compile_data(root):
     return {
         "categories": category_list, "chapters": plan["chapters"], "targets": plan["targets"],
         "puzzles": list(puzzles.values()), "candidates": list(candidates.values()),
-    }, previews
+    }, images

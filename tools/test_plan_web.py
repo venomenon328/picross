@@ -1,13 +1,15 @@
 """Small synthetic PLAN-WEB regressions. Real report and Firefox checks are review evidence."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import struct
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+import zlib
 from zipfile import ZipFile
 
-from tools.plan_web import model, publication
+from tools.plan_web import model, publication, raster
 from tools.plan_web.__main__ import build
 
 
@@ -28,16 +30,16 @@ class EditorialTest(unittest.TestCase):
 | idee-tasse | Tasse | 20 × 21 | farbig | {hint} |
 """
             hint = r'<img src=bad onerror=alert(1)> \| Henkel'
-            source.write_text(template.format(hint=hint))
+            source.write_text(template.format(hint=hint), encoding="utf-8")
             row = model.read_candidates(root, {"essbar"})["idee-tasse"]
             self.assertEqual(row["hint"], hint.replace(r"\|", "|"))
             self.assertIsNone(row["difficulty"])
-            source.write_text(template.format(hint="Andere Silhouette"))
+            source.write_text(template.format(hint="Andere Silhouette"), encoding="utf-8")
             edited = model.read_candidates(root, {"essbar"})["idee-tasse"]
             self.assertNotEqual(row["basis"], edited["basis"])
             with self.assertRaisesRegex(ValueError, "Unbekannte Kategorie"):
                 model.read_candidates(root, {"sonstige"})
-            source.write_text(template.format(hint=hint) + template.splitlines()[-1].format(hint=hint) + "\n")
+            source.write_text(template.format(hint=hint) + template.splitlines()[-1].format(hint=hint) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "doppelte Kandidaten-ID"):
                 model.read_candidates(root, {"essbar"})
 
@@ -75,6 +77,35 @@ class EditorialTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unbekanntem Rätsel"):
             model.link_produced({}, {"i1": idea}, {"i1": link})
 
+    def test_required_inventory_difficulty(self):
+        for value in (None, {}, {"rating": {"level": "L6"}}):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Bewertung: pz-tasse"):
+                model.difficulty(value, "pz-tasse")
+
+    def test_solved_grid_preserves_orientation_and_palette(self):
+        for palette, solution in (
+            (["112233"], [[0, 1, 0], [1, 0, 0]]),
+            (["0088ff", "aa3300"], [[2, 0, 1], [1, 2, 0]]),
+        ):
+            with self.subTest(palette=palette):
+                definition = {
+                    "solution": solution,
+                    "palette": [{"id": pos, "color": color} for pos, color in enumerate(palette, 1)],
+                }
+                raw = raster.render(definition, "pz-tasse", width=3, height=2)
+                width, height = struct.unpack_from(">II", raw, 16)
+                self.assertEqual((width, height), (25, 17))
+                size = struct.unpack_from(">I", raw, 33)[0]
+                pixels = zlib.decompress(raw[41:41 + size])
+                colors = [bytes.fromhex(color) for color in ["ffffff", *palette]]
+                for y, row in enumerate(solution):
+                    for x, cell in enumerate(row):
+                        offset = (y * 8 + 4) * (width * 3 + 1) + (x * 8 + 4) * 3 + 1
+                        self.assertEqual(pixels[offset:offset + 3], colors[cell])
+                self.assertEqual(pixels[1:4], bytes.fromhex("cbd9d5"))
+                with self.assertRaisesRegex(ValueError, "Rasterbreite: pz-tasse"):
+                    raster.render(definition, "pz-tasse", width=2, height=2)
+
     def test_javascript_filters_and_counts(self):
         subprocess.run(["node", str(Path(__file__).parent / "plan_web/report-test.mjs")], check=True)
 
@@ -90,8 +121,11 @@ class PublicationTest(unittest.TestCase):
     def fixture(self, run, *, kind="main", corrupt=False):
         snapshot = {"kind": kind, "commit": "a" * 40, "runNumber": run, "runAttempt": 1,
                     "generatedAt": "2026-01-01T10:00:00+00:00"}
-        images = {"images/pz-tasse.png": b"synthetic"}
-        data = {"puzzles": [{"preview": "images/pz-tasse.png"}]}
+        grid = raster.render({"palette": [{"id": 1, "color": "aabbcc"}], "solution": [[1]]},
+                             "pz-tasse", width=1, height=1)
+        images = {"images/pz-tasse.png": b"synthetic", "grids/pz-tasse.png": grid}
+        data = {"puzzles": [{"id": "pz-tasse", "preview": "images/pz-tasse.png",
+                             "grid": "grids/pz-tasse.png", "difficulty": "L2", "width": 1, "height": 1}]}
         source = self.work / f"report-{run}"
         with patch("tools.plan_web.model.compile_data", return_value=(data, images)):
             build(Path(__file__).resolve().parents[1], source, snapshot)
@@ -103,6 +137,31 @@ class PublicationTest(unittest.TestCase):
                 if path.is_file():
                     output.write(path, path.relative_to(source).as_posix())
         return archive
+
+    def test_manifest_binds_exact_grid_and_format(self):
+        source = self.root / "preview"
+        publication.extract(self.fixture(1), source)
+        report_file = source / "report.json"
+        report = publication.decode(report_file.read_bytes())
+        manifest = source / publication.MANIFEST
+
+        def rebind():
+            manifest.unlink()
+            manifest.write_bytes(publication.encode(publication.manifest_for(source, report["snapshot"])))
+
+        row = report["puzzles"][0]
+        row["grid"] = row["preview"]
+        report_file.write_bytes(publication.encode(report))
+        rebind()
+        with self.assertRaisesRegex(ValueError, "Fremde oder fehlende Bildreferenz"):
+            publication.validate(source)
+
+        row["grid"] = "grids/pz-tasse.png"
+        report_file.write_bytes(publication.encode(report))
+        (source / row["grid"]).write_bytes(b"not a PNG")
+        rebind()
+        with self.assertRaisesRegex(ValueError, "Ungültiges Raster-PNG"):
+            publication.validate(source)
 
     def publish(self, archive):
         return publication.activate(self.root, archive, publication.sha256(archive))

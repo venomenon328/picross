@@ -10,18 +10,21 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import sys
 import tempfile
 from zipfile import ZipFile
 
 FORMAT = "picross-plan-web-bundle-v1"
-REPORT_FORMAT = "picross-plan-web-report-v1"
+LEGACY_REPORT_FORMAT = "picross-plan-web-report-v1"
+REPORT_FORMAT = "picross-plan-web-report-v2"
 SHA = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SNAPSHOT = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})")
 STATIC = {"index.html", "style.css", "app.mjs", "report.mjs", "report.json"}
-IMAGE = re.compile(r"images/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
+IMAGE = re.compile(r"(?:images|grids)/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
 MANIFEST = "manifest.json"
+GRID_CELL_PIXELS = 8
 
 
 def require(condition, message):
@@ -70,12 +73,34 @@ def validate(source):
         require(not path.is_symlink() and ref == {"bytes": path.stat().st_size, "sha256": sha256(path)}, f"Dateibindung: {name}")
     report = decode((source / "report.json").read_bytes())
     snapshot = manifest["snapshot"]
-    require(report["format"] == REPORT_FORMAT and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
+    require(report["format"] in {LEGACY_REPORT_FORMAT, REPORT_FORMAT} and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
     require(isinstance(snapshot["commit"], str) and SHA.fullmatch(snapshot["commit"]), "Ungültiger Quellcommit")
     generated = datetime.fromisoformat(snapshot["generatedAt"])
     require(generated.utcoffset() is not None, "Erzeugungszeit ohne Zeitzone")
-    previews = [row["preview"] for row in report["puzzles"]]
-    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC, "Vorschauen sind nicht vollständig an den Bericht gebunden")
+    previews = []
+    for row in report["puzzles"]:
+        if report["format"] == LEGACY_REPORT_FORMAT:
+            preview = row["preview"]
+            require(preview.startswith("images/"), f"Ungültige Vorschau: {preview}")
+            previews.append(preview)
+            continue
+        identifier = row["id"]
+        preview, grid = f"images/{identifier}.png", f"grids/{identifier}.png"
+        require(row.get("preview") == preview and row.get("grid") == grid,
+                f"Fremde oder fehlende Bildreferenz: {identifier}")
+        require({preview, grid} <= names, f"Fehlendes Vorschaubild: {identifier}")
+        require(row.get("difficulty") in ("L1", "L2", "L3", "L4", "L5"),
+                f"Fehlende oder ungültige Bewertung: {identifier}")
+        width, height = row.get("width"), row.get("height")
+        require(all(type(edge) is int and 1 <= edge <= 100 for edge in (width, height)),
+                f"Ungültige Rastermaße: {identifier}")
+        expected_header = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR" + struct.pack(
+            ">IIBBBBB", width * GRID_CELL_PIXELS + 1, height * GRID_CELL_PIXELS + 1, 8, 2, 0, 0, 0)
+        with (source / grid).open("rb") as stream:
+            require(stream.read(len(expected_header)) == expected_header, f"Ungültiges Raster-PNG: {identifier}")
+        previews.extend((preview, grid))
+    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC,
+            "Vorschaubilder sind nicht vollständig an den Bericht gebunden")
     return snapshot
 
 
