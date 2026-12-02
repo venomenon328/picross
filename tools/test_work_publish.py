@@ -1596,6 +1596,14 @@ class PublisherTransportTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             guard.processes.run([sys.executable, '-c', 'import time; time.sleep(10)'], timeout=0.1)
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows windowed handles')
+    def test_windowed_unredirected_stderr_has_its_own_handle(self):
+        with patch.object(sys, 'frozen', True, create=True), patch.object(
+                subprocess, 'Popen', wraps=subprocess.Popen) as child:
+            guard.processes.check_output(['git', '--version'], stderr=None)
+            self.assertEqual(child.call_args.kwargs['stderr'], subprocess.DEVNULL)
+            self.assertTrue(child.call_args.kwargs['creationflags'] & subprocess.CREATE_NO_WINDOW)
+
     def test_auth_context_is_explicit_and_workspace_shielding_remains(self):
         with (patch.dict(os.environ, {'GH_TOKEN': 'one', 'GITHUB_TOKEN': 'two'}, clear=True),
               patch.object(github_rest, '_workspace_token', None)):

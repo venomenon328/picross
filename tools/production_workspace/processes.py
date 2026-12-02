@@ -44,6 +44,12 @@ def check_output(arguments, **kwargs):
 def run(arguments, *, timeout=30, env=None, input=None, capture_output=False, check=False, **kwargs):
     if capture_output:
         kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # A windowed Windows executable can have invalid native standard handles.
+    # Preserve explicit pipes/files and give unredirected output a valid handle.
+    if os.name == 'nt' and getattr(sys, 'frozen', False):
+        for stream in ('stdout', 'stderr'):
+            if kwargs.get(stream) is None:
+                kwargs[stream] = subprocess.DEVNULL
     kwargs.setdefault('stdin', subprocess.PIPE if input is not None else subprocess.DEVNULL)
     with system_dlls():
         process = subprocess.Popen(arguments, env=external_environment(env),
