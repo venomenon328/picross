@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Auftrag durch Codex
+changes: Keine; Generatororiginal
+source: Native Bildgenerierung in dieser Sitzung
+usage_basis: Für die beauftragte Rätselproduktion generiert

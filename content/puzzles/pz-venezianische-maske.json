@@ -1,0 +1,205 @@
+{
+  "added": {
+    "added_at": "2026-12-02T13:48:43Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-02T13:48:43Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 438154,
+      "file": "game/art/backgrounds/pz-venezianische-maske.png",
+      "sha256": "3329b19c12c8be8444fd6774dd7ade819c5df97a18bfa62bdf1ff6fd09a2af8c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 4072,
+    "file": "game/data/content/pz-venezianische-maske.json",
+    "sha256": "9b5fa7c1da81472a84c98ea7d4cb20a43c46114bf6cb5193509602704963e802"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "03000002bad05f66ce0a58051430df6ce48c7aafdf564ccea6538109f8c3cbbf",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 220,
+      "profiles_hash": "7a17b71bb959832cf8826d49115508a9a5162991b3c02ac12fee805f9f7ba386",
+      "r4": null,
+      "reason": null,
+      "result_hash": "d265f9c53a083a2fc00de61e3137ad92813719bb170e33c387e077019dae9d9b",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 94,
+        "cells": 220,
+        "clue_length_histogram": {
+          "1": 47,
+          "2": 61,
+          "3": 18,
+          "4": 10,
+          "5": 1,
+          "6": 2
+        },
+        "colors": 2,
+        "geometric_slack": 147,
+        "height": 10,
+        "mandatory_gaps": 13,
+        "short_blocks": 108,
+        "total_clue_length": 280,
+        "total_clues": 139,
+        "width": 22
+      },
+      "trace_hash": "5453081a260d4dd38d91fcdad0da7f3e818aa22c2770cb05af446ba8bee78161",
+      "wave_count": 21
+    },
+    "logic_binding": {
+      "matrix_hash": "5a691803d14f7998581a57cbb19253eebcb2bbf2ba291864127b24e6f3c616a7"
+    },
+    "rating": {
+      "analysis_result_hash": "d265f9c53a083a2fc00de61e3137ad92813719bb170e33c387e077019dae9d9b",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "93a13d2fd9a9e4bf82ab3a66bd69bfc4ab2bd4b56941c4f2bfc1f13ba7566990",
+      "result": {
+        "analysis_result_hash": "d265f9c53a083a2fc00de61e3137ad92813719bb170e33c387e077019dae9d9b",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1417,
+              15040
+            ],
+            "distance_upper": [
+              13623,
+              15040
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              1417,
+              15040
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              399,
+              188
+            ],
+            "search": [
+              61,
+              80
+            ],
+            "workload": [
+              67,
+              320
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 3,
+          "score": [
+            46537,
+            15040
+          ],
+          "signals": {
+            "context": [
+              23,
+              47
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 1,
+            "narrow_waves": 1,
+            "peak_search": [
+              7,
+              10
+            ],
+            "raw_workload": [
+              67,
+              320
+            ],
+            "spans": 174,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            10847,
+            3760
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 4072,
+        "definition_id": "pz-venezianische-maske",
+        "engine_logic_hash": "accdb70e2df79337d024b444b8ef3afe792ed58a5e24217c0a84b86438840e18",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "9b5fa7c1da81472a84c98ea7d4cb20a43c46114bf6cb5193509602704963e802"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-venezianische-maske",
+  "mode": "color",
+  "name": "Venezianische Maske",
+  "reveal": {
+    "asset": {
+      "bytes": 2355920,
+      "file": "game/art/content/pz-venezianische-maske.png",
+      "sha256": "84c5292ab11801adf59e24039077a75dcbc6fbe96850876322e95eb29195d8d6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 44120,
+            "file": "game/art/catalog/pz-venezianische-maske-ui100.png",
+            "sha256": "611f69cb547e3b1b0fb60e62e4e663253befcbab43e4961b538d144414a973a5"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 65505,
+            "file": "game/art/catalog/pz-venezianische-maske-ui125.png",
+            "sha256": "977f0fc1c5104ea247dc14e18a711c0ba64435586df9973f43491703cfb43ef0"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-venezianische-maske",
+  "visible": true
+}

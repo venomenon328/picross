@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Auftrag durch Codex
+changes: Unverändertes Generatororiginal; getrennte maßstäbliche HP-W2-Ableitung
+source: Native Bildgenerierung in dieser Sitzung
+usage_basis: Für die beauftragte Rätselproduktion generiert
