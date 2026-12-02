@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung auf Auftrag durch Codex
+changes: Keine Veraenderung der Originaldatei
+source: Native Bildgenerierung in dieser Sitzung
+usage_basis: Vom Auftraggeber zur Raetselproduktion beauftragte neu generierte Illustration

@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung auf Auftrag durch Codex
+changes: Original unverändert übernommen. Fertige Ausgabe aus proportionaler Skalierung der gesamten 3:1-Leinwand im Profil HG31.
+source: Native Bildgenerierung in dieser Sitzung mit dem gebundenen Kettenpoller-Original als Zeichenvorlage
+usage_basis: Vom Auftraggeber beauftragte neue Kontextzeichnung für pz-fahrrad

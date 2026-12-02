@@ -1,0 +1,203 @@
+{
+  "added": {
+    "added_at": "2026-12-02T14:26:14Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-02T14:26:14Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 397641,
+      "file": "game/art/backgrounds/pz-fahrrad.png",
+      "sha256": "1f5a2bd5e9d269745f8237907e118ef2adea9b563244c65ef436da49f22c419e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "fahrzeuge-verkehr",
+  "definition": {
+    "bytes": 3181,
+    "file": "game/data/content/pz-fahrrad.json",
+    "sha256": "718ceace2de163035e792e53736f0cd6b583c8fabfa3655261e1ca7a5f01107f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "68e25fce90a908abd138371b282bba2f44d25bf3b87761c4ebf26e3aae0f8790",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 26,
+      "profiles_hash": "f8317666cb745d602189854e68c68e79606088f49002f64fd8702bb94a0a69b9",
+      "r4": {
+        "baseline": {
+          "bytes": 6150,
+          "sha256": "352e1f31e17fae4f41433899d6e18400d2180c5e19d33e0247ab006616605660"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "stalled",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": "linienübergreifend / besonders hoher logischer Anspruch",
+        "necessity": "required",
+        "proof": {
+          "bytes": 26537,
+          "sha256": "7fd0ca314bef794eb3de50493b98cb928e1aa2a33c172c8337deb0f28958d747"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": true
+      },
+      "reason": null,
+      "result_hash": "9161065621ca1adfd93735265b396684d642b75c1923fcbac3b0c5a93110aba5",
+      "status": "stalled",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 273,
+        "clue_length_histogram": {
+          "1": 39,
+          "2": 40,
+          "3": 6,
+          "4": 11,
+          "5": 1,
+          "6": 1,
+          "8": 1
+        },
+        "colors": 1,
+        "geometric_slack": 281,
+        "height": 13,
+        "mandatory_gaps": 65,
+        "short_blocks": 79,
+        "total_clue_length": 200,
+        "total_clues": 99,
+        "width": 21
+      },
+      "trace_hash": "c735220b7701b4c28a93eabd0f2c77e13741538b544e610d77a6503d4d14ad90",
+      "wave_count": 8
+    },
+    "logic_binding": {
+      "matrix_hash": "37df489612c37662524f2f1da614d11a1e5af027cf6f893b19c44907451ac56e"
+    },
+    "rating": {
+      "analysis_result_hash": "9161065621ca1adfd93735265b396684d642b75c1923fcbac3b0c5a93110aba5",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "99b8dc2c3bc9d04aa21a05ed1c67b0f1fa5980eb27026096d1ab3f57faf011df",
+      "result": {
+        "analysis_result_hash": "9161065621ca1adfd93735265b396684d642b75c1923fcbac3b0c5a93110aba5",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1,
+              2
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              9,
+              2
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            9,
+            2
+          ],
+          "signals": {
+            "line_profiles_are_prefix": true,
+            "r4_required": true,
+            "search_and_workload": "fixed_anchor_not_full_pair_measurement"
+          },
+          "without_workload": [
+            9,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Required R4 uses a fixed anchor; line profiles are prefixes, not complete pair measurements.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "line_prefix",
+        "reason": "required_r4",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3181,
+        "definition_id": "pz-fahrrad",
+        "engine_logic_hash": "1c2860b100a603d1a9b2025537d5ce703d42624a2749fdd8b1903f0d3ddb6750",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 4,
+        "sha256": "718ceace2de163035e792e53736f0cd6b583c8fabfa3655261e1ca7a5f01107f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-fahrrad",
+  "mode": "mono",
+  "name": "Fahrrad",
+  "reveal": {
+    "asset": {
+      "bytes": 2571691,
+      "file": "game/art/content/pz-fahrrad.png",
+      "sha256": "aa2c0e176607b672d0b5dd0b01567c739f6f8d060d008cb4eb543f43c2b0316b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 38572,
+            "file": "game/art/catalog/pz-fahrrad-ui100.png",
+            "sha256": "c0724ff942f2332721c769bb64c0c45b17ab676d5fb185fe0babc57207cfe41b"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 56125,
+            "file": "game/art/catalog/pz-fahrrad-ui125.png",
+            "sha256": "84efe76e463535a05376d1335ce8fdf8c19e575d30144db207bd20a9c462956b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-fahrrad",
+  "visible": true
+}
