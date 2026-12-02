@@ -26,15 +26,16 @@ def require(ok, message):
         raise ValueError(message)
 
 
-# Independent offline reader pin. A real external role is provisioned in B.
-EXTERNAL_ASSET_ORIGIN = None
+# Deliberately independent: this reader also ships alone in offline deliveries.
+EXTERNAL_ASSET_ORIGIN = ('venomenon328/picross-production-assets', 1480862642,
+                         'dfc702e374ee07961dea8a3a8fb0fa1571154736')
 
 
 def asset_repository(record, work_repo, originals, tag_row, release, anchor):
     binding = record['work_release']
     expected = {'id': release['id'], 'anchor': anchor}
     if record.get('format') == 'picross-authoring-current-v4':
-        require(EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
+        require(work_repo == 'venomenon328/picross' and EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
         repository, repository_id, trusted_anchor = EXTERNAL_ASSET_ORIGIN
         expected.update(repository=repository, repository_id=repository_id)
         info = originals.get('asset_repository')

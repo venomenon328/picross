@@ -315,6 +315,10 @@ def start_frozen(app, state, work, *extra):
     env = {name: value for name, value in os.environ.items() if not name.upper().startswith('PYTHON')}
     git_path = Path(shutil.which('git')).parent
     env['PATH'] = os.pathsep.join((str(git_path), str(Path(os.environ['SystemRoot']) / 'System32')))
+    # Exercise the installed credential boundary without reading a personal
+    # Windows registry credential or making authenticated network requests.
+    env.pop('GITHUB_TOKEN', None)
+    env['GH_TOKEN'] = 'invalid synthetic credential'
     env['TEMP'] = env['TMP'] = str(work)
     return subprocess.Popen([str(app / 'Picross-Start.exe'), '--headless', '--no-browser', '--state', str(state), *extra],
                             cwd=work, env=env, creationflags=subprocess.CREATE_NO_WINDOW,
@@ -410,7 +414,7 @@ def stage_writer_probe(state, directory, main):
     from . import inbox_contract as contract
 
     # The candidate's isolated PATH contains only Git and Windows. A real
-    # receiver enters its installed writer and stops at the gh identity boundary.
+    # receiver enters its installed writer and stops at the environment credential boundary.
     directory.mkdir()
     job = 'pz-frozen-import'
     record = current.upgrade(brief_job(job, main))
@@ -456,7 +460,7 @@ def method_smoke(build, inspection, destination):
                 if order['step'] == 'blocked':
                     raise RuntimeError(order['status'])
                 if (state / 'import-writer').is_dir() and order['status'].startswith('Writer unterbrochen ('):
-                    if not order['status'].startswith('Writer unterbrochen (Selected gh login unavailable;'):
+                    if not order['status'].startswith('Writer unterbrochen (Missing or invalid publisher credential)'):
                         raise RuntimeError(order['status'])
                     return order
                 return None

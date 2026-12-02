@@ -1,5 +1,12 @@
 # PW-LOCAL: gemeinsame lokale Git-Arbeitsbasis
 
+Der Hauptrechner verwendet `--auth env` für CLI, Bildempfang und lokalen
+Schlusswriter. Bei ausdrücklicher Wahl von `gh` für CLI oder FINAL gilt
+diese Quelle für beide Rollen. Git und REST prüfen das konkrete Ziel.
+Bei v4 stammen Tag und Release aus der externen Rolle. Arbeitsrecord und
+Gitbasis liegen im Spielrepository. [Rollout und Rückweg](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten)
+gelten auch für wiederaufgenommene Jobs.
+
 Dokument-ID: `production-git-workspace`
 Status: Werkzeugvertrag PW-LOCAL-A
 Entscheidung: 23.11.2026 · [#859 / PW-LOCAL-A](https://github.com/venomenon328/picross/issues/859#pw-local-a)

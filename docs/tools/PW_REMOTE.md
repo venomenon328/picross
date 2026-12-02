@@ -1,5 +1,12 @@
 # Remote-Ausführung für Rasterangebote und Erstintegration
 
+Für externe v4-Jobs lesen Routing, Worker, Zustellung, Checkpoint,
+Continuation und bestätigte Entfernung die Herkunft aus dem gebundenen
+Record. Das Arbeitscredential bleibt beim Spielrepository. Der Worker erhält
+das separate Asset-App-Token ausschließlich im privaten Prozesskontext.
+Rollout, Sperre für Neuanlagen und Zuständigkeit bei Unterbrechung stehen
+im [B-Betriebsplan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
+
 PW-REMOTE-A verwendet den [portablen Arbeitsplatz](PRODUCTION_GIT_WORKSPACE.md),
 den [Publisher](PW_B_CONTRACT.md) und genau einen auf Main gebundenen
 [Actions-Worker](../../.github/workflows/pw-remote.yml). Der Produktionsakteur

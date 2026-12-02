@@ -1,0 +1,79 @@
+"""Temporary ISO-B-T01 driver. Load product modules from the inspected Windows EXE."""
+import importlib.abc
+import importlib.util
+import json
+from hashlib import sha256
+from pathlib import Path
+import sys
+import unittest
+
+from PyInstaller.archive.readers import CArchiveReader
+
+ROOT = Path(__file__).resolve().parents[1]
+APP, BUILD, OUTPUT = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+sys.path.insert(0, str(ROOT))
+sys.dont_write_bytecode = True
+
+
+class EmbeddedTools(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Use checkout test fixtures, and load every available product module from PYZ."""
+
+    def __init__(self, exe):
+        self.archive = CArchiveReader(str(exe)).open_embedded_archive('PYZ.pyz')
+        self.loaded = set()
+        self.internal = exe.parent / '_internal'
+
+    def find_spec(self, fullname, path=None, target=None):
+        if not fullname.startswith('tools.') and fullname != 'tools':
+            return None
+        if fullname not in self.archive.toc:
+            return None
+        package = self.archive.toc[fullname][0] == 1
+        spec = importlib.util.spec_from_loader(fullname, self, is_package=package)
+        if package:
+            # The separately checked-out test harness lives outside the shipped app.
+            spec.submodule_search_locations.append(str(ROOT.joinpath(*fullname.split('.'))))
+        return spec
+
+    def exec_module(self, module):
+        name = module.__name__
+        path = self.internal.joinpath(*name.split('.'))
+        module.__file__ = str(path / '__init__.py' if hasattr(module, '__path__') else path.with_suffix('.py'))
+        exec(self.archive.extract(name), module.__dict__)
+        self.loaded.add(name)
+
+
+delivery = json.loads((BUILD / 'delivery.json').read_bytes())
+exe, = [path for path in (BUILD / 'dist').glob('*/*.exe') if path.stem == path.parent.name]
+report = dict(head=delivery['commit'], version=delivery['version'], fingerprint=delivery['payload_fingerprint'],
+              executable=exe.name, exe_sha256=sha256(exe.read_bytes()).hexdigest())
+embedded = EmbeddedTools(exe)
+if APP == 'pe':
+    from tools.puzzle_editor.diagnostic import frozen
+    report['frozen_worker'] = frozen(BUILD, OUTPUT.parent)
+    if 'tools.work_refs' not in embedded.archive.toc:
+        raise RuntimeError('PE shared origin resolver absent')
+else:
+    sys.meta_path.insert(0, embedded)
+    cases = [
+        'tools.test_production_inbox.InboxTests.test_new_and_continued_external_inbox_generation',
+        'tools.test_production_final.FinalTests.test_external_final_start_and_restart_bind_the_original_generation',
+        'tools.test_production_final.FinalTests.test_unpublished_main_change_keeps_declarations_across_restart',
+        'tools.test_work_publish.PublisherTransportTests.test_role_credentials_are_scoped_and_actions_never_borrows_the_work_token',
+        'tools.test_production_remote_reader.ReaderTests.test_external_recovery_originals_bind_repository_tag_and_release',
+    ]
+    # The independent offline reader is checked against the real embedded pin.
+    from tools import work_refs, production_remote_reader as reader
+    role = work_refs.external_assets()
+    if reader.EXTERNAL_ASSET_ORIGIN != (role.repository, role.repository_id, role.anchor):
+        raise RuntimeError('Frozen independent reader pin differs')
+    result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromNames(cases))
+    if not result.wasSuccessful() or result.testsRun != len(cases) or result.skipped:
+        raise RuntimeError('Frozen role/Import/FINAL cases incomplete')
+    required = {'tools.work_refs', 'tools.work_publish', 'tools.puzzle_production.current_authoring',
+                'tools.production_remote_reader', 'tools.production_workspace.final_writer',
+                'tools.production_workspace.inbox_writer', 'tools.production_workspace.inbox_contract'}
+    if not required <= embedded.loaded:
+        raise RuntimeError('Expected writer/reader modules did not execute from PYZ')
+    report.update(tests=cases, embedded_modules=sorted(required), asset_origin=role.binding())
+OUTPUT.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')

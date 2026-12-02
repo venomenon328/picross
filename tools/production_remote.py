@@ -522,7 +522,7 @@ def event_request(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
-                                          'route', 'inspect-stage', 'inspect-verify', 'inspect-ack'))
+                                          'asset-role', 'route', 'inspect-stage', 'inspect-verify', 'inspect-ack'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Existing private work root for this actor')
     parser.add_argument('--auth', choices=pw.AUTH_SOURCES, default='env')
     parser.add_argument('--diagnose-only', action='store_true', help='Submit a read-only capability request')
@@ -536,6 +536,12 @@ def main():
         with pw.publisher_auth(args.auth, token):
             if args.action not in ('preflight', 'execute', 'recover', 'submit'):
                 req, mode, ref, source = event_request(root)
+                if args.action == 'asset-role':
+                    raw = pw.remote_record(req['expected'], req['job'])
+                    require(io.checksum(raw) == req['record_sha256'], 'Different request record')
+                    record = pw.bound_record(raw, req['job'])
+                    outputs({'external': str(pw.work_refs.asset_role(record['work_release']) is not None).lower()})
+                    return
                 diagnose = args.action == 'worker-preflight' or mode == 'preflight'
                 def check_invocation():
                     require(git.remote_head(root, ref) == source and git.remote_head(root, 'refs/heads/main') == req['main'],

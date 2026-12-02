@@ -698,6 +698,13 @@ def external_draft(job):
     return validate({**job, 'format': findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
 
 
+def new_draft(empty):
+    """Choose the versioned origin before attaching any originals to a new job."""
+    ap.require(empty.get('format') == findings.LOCAL and not empty['assets'] and not empty['rasters'],
+               'Expected an empty new v3 draft')
+    return external_draft(empty) if work_assets.work_refs.EXTERNAL_NEW_JOBS else validate(empty)
+
+
 def check_transition(previous, job):
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
@@ -821,6 +828,9 @@ def _build_locked(request, source_root, root):
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.
     request=io.json_bytes(encoded(request),4*LIMIT)
     validate(request['record'])
+    if (request['expected'] is None and request['record']['format'] == findings.LOCAL
+            and not request['record']['assets'] and not request['record']['rasters']):
+        request['record'] = new_draft(request['record'])
     ap.require(isinstance(request['files'],list) and len(request['files'])<=2048, 'Invalid current payload')
     for item in request['files']:exact_keys(item, {'path','source','sha256','bytes'})
     original_refs={r['file'] for r in references(request['record'])}
@@ -856,6 +866,9 @@ def _build_locked(request, source_root, root):
         journal_name='content/authoring/'+job['puzzle_id']+'/.current-operation.json'
         pending_raw=io.read(root,journal_name,20*LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
+        if before is None and pending_raw is None and request['expected'] is None:
+            ap.require((job['format'] in findings.V4) == work_assets.work_refs.EXTERNAL_NEW_JOBS,
+                       'Use the active new_draft origin for a new job')
         previous = validate(io.json_bytes(before, LIMIT)) if before is not None else None
         if pending_raw is None and io.checksum(before) != request['expected']:
             # Only an exact retry may already have installed builder-owned facts.

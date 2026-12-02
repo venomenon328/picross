@@ -98,8 +98,17 @@ class CurrentAuthoringTests(unittest.TestCase):
         from unittest.mock import patch
         from tools import work_publish, work_refs
 
+        from tools import production_remote_reader as independent
+        origin = work_refs.external_assets()
+        self.assertEqual(independent.EXTERNAL_ASSET_ORIGIN, (origin.repository, origin.repository_id, origin.anchor))
         legacy = current.upgrade(self.job)
-        with self.assertRaisesRegex(ValueError, 'not provisioned'):
+        self.assertEqual(current.new_draft(legacy), legacy)
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', True):
+            external = current.new_draft(legacy)
+            self.assertEqual(external['asset_origin'], origin.binding())
+            self.assertEqual(external['budgets'], legacy['budgets'])
+        self.assertEqual(current.validate(external), external)
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', None), self.assertRaisesRegex(ValueError, 'not provisioned'):
             current.external_draft(legacy)
         origin = work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
         with patch.object(work_refs, 'EXTERNAL_ASSETS', origin):

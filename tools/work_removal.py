@@ -8,7 +8,6 @@ import re
 from . import publish_git as transport, work_publish
 from .production_workspace import repository as pw
 from .production_workspace.release_channel import GitHub, app_catalog_writer
-from .puzzle_production import github_rest
 from .puzzle_production.authoring_package import require
 
 
@@ -27,6 +26,11 @@ def request_event(event):
 
 def service(root, event, api):
     name, main, job, expected = request_event(event)
+    with work_publish.publisher_auth('GH_TOKEN', api.token):
+        return _remove(root, event, api, name, main, job, expected)
+
+
+def _remove(root, event, api, name, main, job, expected):
     require(transport.git(root, 'rev-parse', 'HEAD').decode().strip() == main,
             'Worker must execute the triggering main commit')
     ref = 'refs/heads/' + name
@@ -46,26 +50,24 @@ def service(root, event, api):
                 'Pull request facts changed')
 
     def update_request(new):
-        transport.git(root, '-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential',
-                      'push', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
+        transport.git(root, 'push', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
                       '--force-with-lease=' + ref + ':' + main, '--', transport.REMOTE, new + ':' + ref)
 
     try:
         check_live()
-        with app_catalog_writer(api, main), github_rest.use_publisher_token(api.token):
+        record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
+        origin = work_publish.work_refs.asset_role(record['work_release'])
+        work_publish.check_asset_access(root, origin)
+        with app_catalog_writer(api, main):
             targets = work_publish.remove_bound_release(root, job, expected, main, confirmed=True, before_delete=check_live)
-            if targets:
-                record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
-                origin = work_publish.work_refs.asset_role(record['work_release'])
-                if origin and targets[3]:
-                    check_live()
-                    work_publish.delete_asset_tag(root, targets[2], targets[3], origin)
+            if targets and origin and targets[3]:
+                check_live()
+                work_publish.delete_asset_tag(root, targets[2], targets[3], origin)
             check_live()
             # Only acknowledge. The installed client owns work/tag ref removal.
             update_request(receipt)
     finally:
-        # A rejected run wakes the waiting client. A lost response to a
-        # successful receipt push must not revoke that receipt.
+        # A lost response to a successful receipt must not revoke it.
         if transport.remote_head(root, ref) == main:
             update_request('')
 
@@ -73,4 +75,16 @@ def service(root, event, api):
 if __name__ == '__main__':
     require(os.environ['GITHUB_REPOSITORY'] == work_publish.REPO and os.environ['GITHUB_REF'] == 'refs/heads/main'
             and os.environ['GITHUB_EVENT_NAME'] == 'workflow_run', 'Trusted default-branch workflow required')
-    service(Path.cwd(), json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes()), GitHub(os.environ['GH_TOKEN']))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--asset-role', action='store_true')
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+    if parser.parse_args().asset_role:
+        _, _, job, expected = request_event(event)
+        with work_publish.publisher_auth('GH_TOKEN'):
+            record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
+            external = work_publish.work_refs.asset_role(record['work_release']) is not None
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print('external=' + str(external).lower(), file=output)
+    else:
+        service(Path.cwd(), event, GitHub(os.environ['GH_TOKEN']))
