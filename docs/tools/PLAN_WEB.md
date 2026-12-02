@@ -8,13 +8,20 @@ Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 
 ## Lieferstand und freigegebene Folgepakete
 
-Die statische Erstfassung ist mit [PR #975](https://github.com/venomenon328/picross/pull/975)
-integriert. [PLAN-WEB-B](https://github.com/venomenon328/picross/issues/974#issuecomment-7358440061)
-definiert die Darstellungs- und Geografieanpassungen sowie die öffentliche
-Auslieferung. Der Implementierungs- und Prüfstand steht in
-[Draft-PR #977](https://github.com/venomenon328/picross/pull/977). Die Umstellung
-des laufenden Hosts gehört zum Liveauftrag. Die Schreibberechtigung für das
-gesonderte Folgepaket PLAN-WEB-C steht noch zur Entscheidung aus.
+Die statische Erstfassung ([PR #975](https://github.com/venomenon328/picross/pull/975)),
+[PLAN-WEB-B](https://github.com/venomenon328/picross/pull/977) und
+[PLAN-WEB-D](https://github.com/venomenon328/picross/pull/980) sind integriert.
+B enthält Darstellung und öffentliche statische Auslieferung, D die unten
+beschriebene Kapitel- und Ideenpflege. Der
+[bestätigte Livebericht zu B](https://github.com/venomenon328/picross/issues/974#issuecomment-7361354600)
+ist keine Behauptung einer späteren Liveaktivierung von D oder C.
+
+Für PLAN-WEB-C ist [D01 entschieden](https://github.com/venomenon328/picross/issues/974#issuecomment-7361506758):
+Lesen und Rohideen sind öffentlich; Vormerkungsmutationen benötigen den
+gemeinsamen Freischaltcode. Der [Schreibvertrag](PLAN_WEB_WRITES.md) konkretisiert
+Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
+C ist damit spezifiziert, weiterhin nicht implementiert oder aktiviert.
+Die Vorbereitung und spätere Umsetzung werden im zuständigen C-PR fortgeführt.
 
 ## Darstellungsvertrag ab PLAN-WEB-B
 
@@ -173,10 +180,14 @@ Freischaltgruppen bleibt redaktionell.
 | `plan-web-data:planning/reservations.json` | Ab C alleinige aktuelle Vormerkungsquelle nach einmaliger überprüfter Migration; kein Bestandteil der statischen Berichtswahrheit. |
 | `plan-web-data:planning/idea-inbox.json` | Ab C rohe Motivnamen und Bearbeitungsstatus; keine offiziellen Kandidaten. |
 
-Die folgenden Beurteilungsfelder beschreiben das gelieferte statische Format
-bis einschließlich B. C löst die Autorität von `preferred` für aktuelle
-Vormerkungen gemäß [Schreibvertrag](PLAN_WEB_WRITES.md#datenautorität-und-umstellung)
-ab; ein Berichtsbau darf danach keine alten Vormerkungen zurückimportieren.
+Die folgenden Beurteilungsfelder beschreiben die redaktionellen Quellen
+und das gelieferte statische Format bis einschließlich D. C löst die Autorität
+von `preferred` gemäß [Schreibvertrag](PLAN_WEB_WRITES.md#datenautorität-und-umstellung)
+ab: Das Altquellenfeld dient nur der einmaligen kontrollierten Übernahme;
+neue v3-Berichte geben es weder bei Rätseln noch bei Ideen aus. Berichtsbau
+liest keine Betriebsdaten und importiert keine alten Vormerkungen erneut.
+Die v3-Oberfläche erhält aktuelle Vormerkungen ausschließlich über den
+getrennten Dienst; Ausfall ist kein Anlass für einen Snapshotfallback.
 
 Jede Beurteilung hat die exakten Felder
 `basis,chapter_basis,outcome,note,matches,preferred`. `assessed` enthält
@@ -293,9 +304,10 @@ MIME-Typ und das Ausbleiben von `WWW-Authenticate` prüfen. Zusätzlich
 behält. Der Draft-PR dokumentiert die isolierte Referenzprobe. Die echte
 Entsperrung und ihr HTTP-Nachweis erfolgen im gesonderten Liveauftrag.
 
-Öffentlicher Lesezugriff entscheidet nicht über anonyme Schreibrechte.
-Für die spätere Zugriffsentscheidung der Schreibaktionen gilt ausschließlich
-[PLAN-WEB-C](PLAN_WEB_WRITES.md#öffentlicher-zugriff-und-schreibberechtigung);
-weder eine neue Passwortpflicht noch offene Schreibrechte sind vorentschieden.
-Der tatsächliche Betriebsstand bleibt beim zuständigen Betriebsauftrag.
+Für die Schreibaktionen gilt die entschiedene
+[D01-Zugriffstrennung](PLAN_WEB_WRITES.md#öffentlicher-zugriff-und-schreibberechtigung):
+Rohideen öffentlich, Vormerkungen mit Freischaltcode. Die C-Umsetzung ergänzt
+einen eng begrenzten API-Pfad, ohne den statischen Bereich wieder zu sperren.
+Dienst, echte Datenbranchinitialisierung und Geheimnisse benötigen anschließend
+den gesonderten Betriebsauftrag. Der tatsächliche Betriebsstand bleibt dort.
 Der [Spiel-Webhostingvertrag](../operations/WEB_HOSTING.md) gilt für das separate Spiel.

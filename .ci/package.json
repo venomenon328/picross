@@ -1,22 +1,15 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-D",
-  "modules": [
-    "tools"
-  ],
-  "purpose": "PLAN-WEB-D: offizielle Ideensammlung vom integrierten Bestand bereinigen, Süd- und Osteuropa trennen, offene Kapitelbeurteilungen großzügiger kuratieren, echte Berichtsvorschau am Head.",
-  "omitted": "Keine native.*, preflight, production.*, sync.server, delivery oder Chromium: ausschließlich Planungsdaten und Fachtexte, kein Spiel-, Produktions-, Server-, Generator- oder Frontendcode. Regulärer Windowsbau wegen Planungs-JSON unter tools. Bestehende Werkzeugtests und einmalige echte Vorschau; keine neue Dauerregression.",
+  "package": "PLAN-WEB-C",
+  "modules": [],
+  "purpose": "PLAN-WEB-C vorbereiten: fachlich freigegebene Vormerkungen und Rohideen mit D01 in geschlossenen Daten-, HTTP-, Freigabe-, Migrations- und Prüfvertrag überführen. Ausschließlich Dokumentation; keine Produktimplementierung.",
+  "omitted": "Reiner Spezifikationsdiff: Kern docs/ci-required, keine Zusatzmodule und kein Windowsbau. Noch kein Produkt-/HTTP-/Browser-/Provider-/Live-Nachweis. Vor Umsetzung Paketplan auf tools und den vollständigen Werkzeug-/Frontenddiff samt begründeten Dauer- und Einmalprüfungen umstellen; dann regulärer Windowsbau.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "PR-Reviewer: einmaliger realer manifestgeprüfter Planungsbericht am Produkt-Head zur Kontrolle von Kapitelzahl, bereinigten Ideen und Eignungen.",
-    "expires": "2026-12-09",
-    "files": {
-      "tools": [
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }
