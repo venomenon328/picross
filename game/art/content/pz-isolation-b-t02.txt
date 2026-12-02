@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Native PNG-Ausgabe unverändert kopiert.
+source: OpenAI ImageGen, separate T02-Erzeugung auf Basis eines Textprompts.
+usage_basis: Im bestätigten ISO-B-T02-Auftrag neu erzeugtes synthetisches Original für den temporären Prüfjob und dessen Draft-PR.

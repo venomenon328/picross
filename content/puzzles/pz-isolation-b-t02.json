@@ -1,0 +1,205 @@
+{
+  "added": {
+    "added_at": "2026-12-02T23:05:12Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-02T23:05:12Z"
+    }
+  },
+  "background": {
+    "asset": null,
+    "image_revision": 1,
+    "status": "none"
+  },
+  "category_id": "haushalt-alltag",
+  "definition": {
+    "bytes": 2717,
+    "file": "game/data/content/pz-isolation-b-t02.json",
+    "sha256": "15562b5428a516e62d8959def895bfaa45e542ddb13992b5af6e347337506d93"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "357ddc5ceb517b1610454ad3772ebbb111fc3496aa05449dfab43f26843ac077",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 220,
+      "profiles_hash": "273f127d1dd7b4d4236f4111ffef2f32ef95452423cdafc17561cd23afdbf835",
+      "r4": null,
+      "reason": null,
+      "result_hash": "8bb332e5f41c04d310f8fc1d931326f151b5c86085406bf32792ea0422b1232b",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 28,
+        "cells": 220,
+        "clue_length_histogram": {
+          "1": 29,
+          "11": 2,
+          "18": 2,
+          "2": 13,
+          "3": 8,
+          "4": 3,
+          "5": 4,
+          "6": 3,
+          "7": 12,
+          "9": 3
+        },
+        "colors": 2,
+        "geometric_slack": 122,
+        "height": 20,
+        "mandatory_gaps": 20,
+        "short_blocks": 42,
+        "total_clue_length": 298,
+        "total_clues": 79,
+        "width": 11
+      },
+      "trace_hash": "b0c8da533fe576a38757547035fa28de0c7ad5861d2df76edd89ae7b03e530ca",
+      "wave_count": 12
+    },
+    "logic_binding": {
+      "matrix_hash": "5fac3b5b5e49056f8e9a03609e7e3b52096a6003b5afae5353baa31a390c35bc"
+    },
+    "rating": {
+      "analysis_result_hash": "8bb332e5f41c04d310f8fc1d931326f151b5c86085406bf32792ea0422b1232b",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "980a78221109ec2a55ea53c152e9b5a0999985cca59ea6cf132b59159ec01efb",
+      "result": {
+        "analysis_result_hash": "8bb332e5f41c04d310f8fc1d931326f151b5c86085406bf32792ea0422b1232b",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              6307,
+              7040
+            ],
+            "distance_upper": [
+              733,
+              7040
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "nearest_distance": [
+              733,
+              7040
+            ],
+            "upper": [
+              2,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              295,
+              352
+            ],
+            "workload": [
+              37,
+              640
+            ]
+          },
+          "level": 2,
+          "level_without_workload": 2,
+          "score": [
+            13347,
+            7040
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 2,
+            "narrow_waves": 3,
+            "peak_search": [
+              15,
+              22
+            ],
+            "raw_workload": [
+              37,
+              640
+            ],
+            "spans": 77,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            647,
+            352
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2717,
+        "definition_id": "pz-isolation-b-t02",
+        "engine_logic_hash": "0e231bf3a329ebbd385692d1d57e83afba1fb37d68336d3b70ee66d3fd341805",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "15562b5428a516e62d8959def895bfaa45e542ddb13992b5af6e347337506d93"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-isolation-b-t02",
+  "mode": "color",
+  "name": "T02 – synthetische Betriebsprobe",
+  "reveal": {
+    "asset": {
+      "bytes": 1428383,
+      "file": "game/art/content/pz-isolation-b-t02.png",
+      "sha256": "419500d5207769b4617158487ccba42b3d0b58a87e09e43b7cdd9e445acae952"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13124,
+            "file": "game/art/catalog/pz-isolation-b-t02-ui100.png",
+            "sha256": "71ce6c115306430cdae98c1a07e2fdbc13d5e3f82a706ade0dd38ef5750d65a2"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 18804,
+            "file": "game/art/catalog/pz-isolation-b-t02-ui125.png",
+            "sha256": "e8635f60c6370ed21f88fd28edb4da9158a62dc4b91da814446e3f6442c4cdff"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-isolation-b-t02",
+  "visible": true
+}
