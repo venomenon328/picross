@@ -613,8 +613,9 @@ def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
     keys = ('id', 'run_number', 'run_attempt', 'status', 'conclusion')
     for row in (current, attempt):
         validate_run(req, head, workflow_id, row, repository_id=repository_id)
-        require(row['id'] == selected['id'] and row['run_number'] == selected['run_number']
-                and all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
+        require(any(row['id'] == r['id'] and row['run_number'] == r['run_number'] for r in runs),
+                'Foreign CI run')
+        require(all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
     if any(row[k] != selected[k] for row in (current, attempt) for k in keys):
         raise CIChanged('Changed CI run or attempt; refresh the original reads')
     if attempt['status'] != 'completed' or attempt['conclusion'] == 'action_required':

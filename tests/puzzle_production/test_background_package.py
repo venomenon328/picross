@@ -236,7 +236,7 @@ class BackgroundPackageTests(unittest.TestCase):
                 before = self.git(repo, "status", "--porcelain")
                 package_before = {p.relative_to(target).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
                                   for p in target.rglob("*") if p.is_file()}
-                with patch.object(package.subprocess, "run", wraps=subprocess.run) as commands:
+                with patch.object(package.processes, "run", wraps=package.processes.run) as commands:
                     result = package.validate(target, handoff, history_repo=repo)
                 self.assertEqual(result["status"], "selected")
                 self.assertTrue(result["ready"])

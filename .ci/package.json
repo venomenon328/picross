@@ -29,6 +29,11 @@
       "path": "tools/production_workspace/check_ui_loading.cjs",
       "disposition": "change-scoped",
       "reason": "Auswahlgebundenes Kopieren und stabiles aufklappbares Protokoll."
+    },
+    {
+      "path": "tests/puzzle_production/test_background_package.py",
+      "disposition": "change-scoped",
+      "reason": "Der History-Reader prüft die tatsächlichen lesenden Git-Aufrufe und die isolierte Umgebung am gemeinsamen Prozessadapter."
     }
   ],
   "core_change": "Der gemeinsame Leser der Diffmetadaten nutzt den fensterlosen Git-Adapter. Prüfauswahl und Ergebnisvertrag bleiben erhalten.",
