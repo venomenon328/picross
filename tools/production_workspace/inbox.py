@@ -181,7 +181,7 @@ class Inbox:
             require(not draft, 'Ein veröffentlichter Auftrag hat keinen lokalen Entwurf.')
             row = self.service.selected(body['jid'], body['snapshot'])
             require(row.get('_record') and row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4),
-                    'Aktuelle veröffentlichte v3-Quelle erforderlich.')
+                    'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             job, record = row['puzzle_id'], row['_record']
             head = row['commit']
         else:
@@ -278,7 +278,7 @@ class Inbox:
         if body['jid']:
             row = self.service.selected(body['jid'], body['snapshot'])
             require(not repo.availability(row) and row['puzzle_id'] == job and row['commit'] == head and
-                    row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4), 'Aktuelle veröffentlichte v3-Quelle erforderlich.')
+                    row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4), 'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             record = row['_record']
             require(record['operation'] == 'production' and not record['test_only'] and not record['integration'], 'Unzulässiger Produktionstyp.')
             source_hash = row['_projection']['record']['sha256']

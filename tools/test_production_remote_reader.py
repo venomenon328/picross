@@ -139,7 +139,7 @@ class ReaderTests(unittest.TestCase):
         release = dict(id=1, url=base + '/releases/1')
         with patch.object(reader, 'EXTERNAL_ASSET_ORIGIN', (target, 1, TAG)):
             def read(repo=info, original=release, ref=tag):
-                return reader.asset_repository(record, REPO, dict(asset_repository=repo), ref, original, TAG)
+                return reader.asset_repository(record, 'venomenon328/picross', dict(asset_repository=repo), ref, original, TAG)
             self.assertEqual(read(), target)
             for args in (dict(repo=dict(info, id=True)), dict(original=dict(release, id=True)),
                          dict(repo=dict(info, id=2)), dict(original=dict(release, id=2)),

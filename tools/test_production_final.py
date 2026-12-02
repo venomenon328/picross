@@ -272,6 +272,42 @@ class FinalTests(unittest.TestCase):
             controller.advance(JOB)
             self.assertEqual(final.Final(service).running, {JOB})
 
+    def test_external_final_start_and_restart_bind_the_original_generation(self):
+        from tools import work_refs
+        job = fw.current.upgrade(brief_job(JOB, MAIN))
+        record = dict(job, format=fw.current.findings.PUBLISHED_V4, state='background_review',
+                      work_release=dict(id=42, **work_refs.external_assets().binding()), test_only=False,
+                      qualification={'format': fw.current.qualification.FORMAT, 'facts': {}})
+        checksum = fw.io.checksum(fw.current.encoded(record))
+        op = fw.decision(JOB, record, MAIN, WORK, checksum, 'none', 'draft', 'env', {})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = Mock()
+            service.repository.state = root
+            fw.current._atomic(root, final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            saved = controller.orders[JOB]
+            self.assertEqual(saved, op)
+            with (patch.object(fw.pw, 'select_token', return_value='synthetic-local'),
+                  patch.dict('os.environ', {'GITHUB_ACTIONS': 'false'}),
+                  patch.object(fw.pw, 'api', return_value=dict(full_name=fw.pw.REPO,
+                               id=1381196633, permissions={'push': True})),
+                  patch.object(fw.ws, 'store_for', return_value=(root, root)),
+                  patch.object(fw.git, 'remote_head', side_effect=[MAIN, WORK]),
+                  patch.object(fw.pw, 'remote_record', return_value=fw.current.encoded(record)),
+                  patch.object(fw, 'compatible'), patch.object(fw, 'original') as mutation,
+                  patch.object(fw.pw, 'check_asset_access') as access):
+                def stop_at_verified_role(db, origin):
+                    self.assertEqual((db, origin), (root, work_refs.external_assets()))
+                    self.assertEqual(work_refs.asset_credential(origin), 'synthetic-local')
+                    raise ConnectionError('synthetic interruption')
+                access.side_effect = stop_at_verified_role
+                with self.assertRaisesRegex(ConnectionError, 'synthetic interruption'):
+                    controller.writer.advance(saved, controller.save)
+                access.assert_called_once()
+                mutation.assert_not_called()
+            self.assertEqual(final.Final(service).orders[JOB], op)
+
     def test_explicit_decision_reuses_bound_declarations(self):
         req = operation('draft')['request']
         self.assertEqual([d['scope'] for d in req['input']['decisions']], ['background', 'final', 'integration'])

@@ -32,10 +32,10 @@ class Writer:
         self.root = Path(state) / 'import-writer'
 
     def check_access(self):
-        with publisher.publisher_auth('gh'):
+        with publisher.publisher_auth('env'):
             metadata = publisher.request('', 'GET')
         require(metadata.get('full_name') == self.repository and metadata.get('permissions', {}).get('push') is True,
-                'Die Windows-gh-Anmeldung benötigt Schreibzugriff auf das Produktionsrepository.')
+                'Der gewählte Windows-Umgebungstoken benötigt Schreibzugriff auf das Produktionsrepository.')
 
     def bound_work(self, db, order):
         job = order['puzzle_id']
@@ -79,7 +79,7 @@ class Writer:
         self.root.mkdir(exist_ok=True)
         job = order['puzzle_id']
         expected = order['source']['work_head']
-        with publisher.publisher_auth('gh'), current.qualification.operation():
+        with publisher.publisher_auth('env'), current.qualification.operation():
             _, db = ws.store_for(self.root, self.repository)
             main = git.remote_head(db, 'refs/heads/main')
             actual = git.remote_head(db, 'refs/heads/content/pw/' + job)
@@ -136,7 +136,7 @@ class Writer:
                 order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
                 save()
             context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
-            head = publisher.push_job(work, job, expected, auth='gh', remote_request=context)
+            head = publisher.push_job(work, job, expected, auth='env', remote_request=context)
             raw = publisher.remote_record(head, job)
             result = publisher.bound_record(raw, job)
             require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and

@@ -225,12 +225,19 @@ class ProductionRemoval:
         leases = ['--force-with-lease=' + ref + ':' + old for ref, old, new in updates]
         specs = [new + ':' + ref for ref, old, new in updates]
         atomic = ['--atomic'] if len(updates) > 1 else []
-        git(self.repository.cached.root, '-c', 'http.followRedirects=false', '-c', 'protocol.allow=never',
+        args = ('-c', 'http.followRedirects=false', '-c', 'protocol.allow=never',
             '-c', 'protocol.https.allow=always', '-c', 'protocol.ssh.allow=always',
             '-c', 'protocol.file.allow=always', '-c', 'push.followTags=false',
             'push', *atomic, '--porcelain', '--no-verify', '--no-follow-tags', '--no-signed',
             '--recurse-submodules=no', '--receive-pack=git-receive-pack', *leases,
-            '--', self.repository.remote, *specs)
+            '--')
+        remote = self.repository.remote
+        if remote.startswith(('https://', 'ssh://', 'git@')) and github_identity(remote):
+            from tools import work_publish as publisher
+            with publisher.publisher_auth('env'):
+                publisher.transport.git(self.repository.cached.root, *args, publisher.transport.GITHUB_REMOTE, *specs)
+        else:
+            git(self.repository.cached.root, *args, remote, *specs)
 
     def remove_external(self, job, facts):
         expected, main = facts['sha'], facts['main']['commit']
@@ -238,6 +245,10 @@ class ProductionRemoval:
         receipt = removal_receipt(expected, main)
         binding = job['_record']['work_release']
         origin = github_rest.work_refs.asset_role(binding)
+        if origin is not None:
+            from tools import work_publish as publisher
+            with publisher.publisher_auth('env'):
+                publisher.check_asset_access(self.repository.cached.root, origin)
         options = {'origin': origin} if origin else {}
         tag = 'work-prod-' + facts['puzzle_id']
         tagref = 'refs/tags/' + tag

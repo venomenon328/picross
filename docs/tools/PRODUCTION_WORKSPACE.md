@@ -15,8 +15,9 @@ In der Auswahl zeigt der Assistent die gebundenen Angebote. Bei Hintergrundangeb
 
 Unter „Einstellungen für Google Drive“ speichert der Benutzer Stammordner-ID und
 synchronisierten Windows-Pfad. Der normale [Empfangsauftrag](PW_IMPORT.md)
-verwendet die ausgewählte Produktion, den v3-Builder, einen eigenen PW-LOCAL-Store
-und die lokale gh-Anmeldung. Die veröffentlichte Ansicht bleibt lesend. Der
+verwendet die ausgewählte Produktion, den strukturierten Builder, einen eigenen PW-LOCAL-Store
+und den beim Start übernommenen Windows-Umgebungstoken. FINAL zeigt die gewählte
+Quelle vor der Ausführung und behält sie beim Fortsetzen bei. Die veröffentlichte Ansicht bleibt lesend. Der
 [Schritt-5-Writer PW-FINAL](https://github.com/venomenon328/picross/issues/907)
 bleibt ein eigener anschließender Umfang.
 
