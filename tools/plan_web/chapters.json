@@ -1,0 +1,152 @@
+{
+  "format": "picross-plan-web-v1",
+  "targets": {
+    "regular": 26,
+    "master": 4,
+    "groups": [
+      {
+        "kind": "regular",
+        "count": 12,
+        "stars": 0
+      },
+      {
+        "kind": "regular",
+        "count": 8,
+        "stars": 8
+      },
+      {
+        "kind": "regular",
+        "count": 6,
+        "stars": 24
+      },
+      {
+        "kind": "master",
+        "count": 2,
+        "stars": 55
+      },
+      {
+        "kind": "master",
+        "count": 2,
+        "stars": 70
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "id": "nordeuropa",
+      "name": "Nordeuropa",
+      "kind": "geographic",
+      "scope": "Nordische Länder, Island, arktischer Nordatlantik und Svalbard."
+    },
+    {
+      "id": "west-mitteleuropa",
+      "name": "West- und Mitteleuropa",
+      "kind": "geographic",
+      "scope": "Britische Inseln, Frankreich, Benelux, deutschsprachiger Raum und mitteleuropäische Alpen."
+    },
+    {
+      "id": "sued-osteuropa",
+      "name": "Süd- und Osteuropa",
+      "kind": "geographic",
+      "scope": "Iberische und italienische Halbinsel, Balkan, Griechenland sowie mittel- und osteuropäische Bezüge etwa zu Polen und Ungarn."
+    },
+    {
+      "id": "nordafrika",
+      "name": "Nordafrika",
+      "kind": "geographic",
+      "scope": "Maghreb, Sahara und Ägypten."
+    },
+    {
+      "id": "afrika-suedlich-sahara",
+      "name": "Afrika südlich der Sahara",
+      "kind": "geographic",
+      "scope": "Afrikanische Regionen südlich der Sahara einschließlich Madagaskar."
+    },
+    {
+      "id": "west-zentralasien",
+      "name": "West- und Zentralasien",
+      "kind": "geographic",
+      "scope": "Anatolien, Levante, Arabische Halbinsel, Kaukasus, Iran und Zentralasien."
+    },
+    {
+      "id": "suedasien-himalaya",
+      "name": "Südasien und Himalaya",
+      "kind": "geographic",
+      "scope": "Indischer Subkontinent und Himalayaregion."
+    },
+    {
+      "id": "suedostasien-festland",
+      "name": "Südostasien – Festland",
+      "kind": "geographic",
+      "scope": "Festlandstaaten Südostasiens einschließlich der Malaiischen Halbinsel."
+    },
+    {
+      "id": "suedostasien-inselwelten",
+      "name": "Südostasien – Inselwelten",
+      "kind": "geographic",
+      "scope": "Malaiischer Archipel und Philippinen einschließlich Borneos, Sumatras und Javas."
+    },
+    {
+      "id": "ostasien",
+      "name": "Ostasien",
+      "kind": "geographic",
+      "scope": "China, Korea, Japan, Taiwan und Mongolei."
+    },
+    {
+      "id": "ozeanien-pazifik",
+      "name": "Ozeanien und Pazifik",
+      "kind": "geographic",
+      "scope": "Australien, Neuseeland und die Inseln und Meeresräume Ozeaniens."
+    },
+    {
+      "id": "nordamerika",
+      "name": "Nordamerika",
+      "kind": "geographic",
+      "scope": "Kanada und USA einschließlich Alaska. Mexiko steht in dieser Planung bei Mittelamerika und Karibik."
+    },
+    {
+      "id": "mittelamerika-karibik",
+      "name": "Mittelamerika und Karibik",
+      "kind": "geographic",
+      "scope": "Mexiko, die mittelamerikanischen Staaten und die Karibik."
+    },
+    {
+      "id": "suedamerika",
+      "name": "Südamerika",
+      "kind": "geographic",
+      "scope": "Südamerikanischer Kontinent und seine Inselregionen."
+    },
+    {
+      "id": "fantasy",
+      "name": "Fantasy",
+      "kind": "bonus",
+      "scope": "Fabelwesen, fantastische Schauplätze und Magie."
+    },
+    {
+      "id": "science-fiction-alienwelten",
+      "name": "Science Fiction & Alienwelten",
+      "kind": "bonus",
+      "scope": "Außerirdisches Leben, fiktive Zukunftswelten und spekulative Technik."
+    }
+  ],
+  "produced": {
+    "idee-makirollen": {
+      "puzzle_id": "pz-makirolle",
+      "reason": "Das registrierte Motiv zeigt japanisches Maki-Sushi mit dem im Hinweis prägenden Nori-Querschnitt.",
+      "candidate_basis": "73ec9038eb6ecdf015b7db066d7413bd6cb0ac307db33d8a254dcd3685a2e433",
+      "puzzle_basis": "9fd966c80bd3745a3831a785ee485bcee8f020e31f3e61bc2b532fb0789aa1cf"
+    },
+    "idee-pfingstrose": {
+      "puzzle_id": "pz-pfingstrose",
+      "reason": "Das registrierte Motiv deckt die als Rosa-Zierblüte beschriebene Pfingstrose ab.",
+      "candidate_basis": "039c50ae334df9c8f9ece45f0ec49c1fe2a95b66a8c58775b299fbc081a38fda",
+      "puzzle_basis": "0208898e314a44f648e75e344e8a6f9f5a6992b79e421fe2a42be30ebd4af73c"
+    },
+    "idee-venezianische-maske": {
+      "puzzle_id": "pz-venezianische-maske",
+      "reason": "Das registrierte Motiv deckt dieselbe venezianische Halbmaske als Karnevalsmotiv ab.",
+      "candidate_basis": "0ef60a3cf897ca4142314dfc06f44f7f187c32aab1c524b68b0c197877e03f61",
+      "puzzle_basis": "4c447aabb9aee3fb2e469f8947843b663302d371c901d982202a9123bde6b8ea"
+    }
+  }
+}

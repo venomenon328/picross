@@ -1,0 +1,100 @@
+name: PLAN-WEB Auswertung
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Auswertung nach erfolgreichem Bau am eingerichteten Ziel aktivieren
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Statischen Main-Snapshot bauen und prüfen
+        env:
+          PLAN_WEB_BASE_URL: ${{ vars.PLAN_WEB_BASE_URL }}
+        run: |
+          python3 -m tools.plan_web build --kind main --commit "$GITHUB_SHA" \
+            --base-url "$PLAN_WEB_BASE_URL" --output "$RUNNER_TEMP/plan-web.zip"
+      - name: Statisches Paket bereitstellen
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: plan-web-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan-web.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    needs: report
+    runs-on: ubuntu-24.04
+    environment: plan-web
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: plan-web-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan-web
+      - name: Geprüften Snapshot am separaten Ziel aktivieren
+        env:
+          PLAN_WEB_SSH_HOST: ${{ vars.PLAN_WEB_SSH_HOST }}
+          PLAN_WEB_SSH_USER: ${{ vars.PLAN_WEB_SSH_USER }}
+          PLAN_WEB_SSH_PORT: ${{ vars.PLAN_WEB_SSH_PORT }}
+          PLAN_WEB_REMOTE_ROOT: ${{ vars.PLAN_WEB_REMOTE_ROOT }}
+          PLAN_WEB_REMOTE_ACTIVATOR: ${{ vars.PLAN_WEB_REMOTE_ACTIVATOR }}
+          PLAN_WEB_SSH_KEY: ${{ secrets.PLAN_WEB_SSH_KEY }}
+          PLAN_WEB_KNOWN_HOSTS: ${{ secrets.PLAN_WEB_KNOWN_HOSTS }}
+        run: |
+          python3 - "$RUNNER_TEMP/plan-web/plan-web.zip" <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+          import shlex
+          import subprocess
+          import sys
+          import tempfile
+
+          bundle = Path(sys.argv[1])
+          with bundle.open('rb') as stream:
+              checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
+          cfg = {key: os.environ['PLAN_WEB_' + key] for key in
+                 ('SSH_HOST', 'SSH_USER', 'SSH_PORT', 'REMOTE_ROOT',
+                  'REMOTE_ACTIVATOR', 'SSH_KEY', 'KNOWN_HOSTS')}
+          if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]*', cfg['SSH_HOST']):
+              raise ValueError('PLAN_WEB_SSH_HOST erwartet einen DNS-Namen oder IPv4')
+          if not re.fullmatch(r'[a-z_][a-z0-9_-]*', cfg['SSH_USER']):
+              raise ValueError('PLAN_WEB_SSH_USER fehlt oder ist ungültig')
+          port = int(cfg['SSH_PORT'] or '22')
+          if not 1 <= port <= 65535:
+              raise ValueError('Ungültiger SSH-Port')
+          for key in ('REMOTE_ROOT', 'REMOTE_ACTIVATOR'):
+              path = PurePosixPath(cfg[key])
+              if not path.is_absolute() or path.as_posix() != cfg[key] or '..' in path.parts or path.as_posix() == '/':
+                  raise ValueError('Ungültiger Zielpfad: ' + key)
+          if not cfg['SSH_KEY'].strip() or not cfg['KNOWN_HOSTS'].strip():
+              raise ValueError('SSH-Schlüssel oder geprüfter Hostschlüssel fehlt')
+
+          command = shlex.join(['python3', cfg['REMOTE_ACTIVATOR'],
+                                '--root', cfg['REMOTE_ROOT'], '--sha256', checksum])
+          with tempfile.TemporaryDirectory(prefix='plan-web-ssh-', dir=os.environ['RUNNER_TEMP']) as scratch:
+              key, hosts = Path(scratch) / 'key', Path(scratch) / 'known_hosts'
+              for file, value in ((key, cfg['SSH_KEY']), (hosts, cfg['KNOWN_HOSTS'])):
+                  file.touch(mode=0o600)
+                  file.write_text(value.rstrip() + '\n', encoding='utf-8')
+              with bundle.open('rb') as stream:
+                  subprocess.run(['ssh', '-T', '-i', str(key), '-p', str(port),
+                                  '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
+                                  '-o', 'StrictHostKeyChecking=yes', '-o', f'UserKnownHostsFile={hosts}',
+                                  '-o', 'ConnectTimeout=15',
+                                  cfg['SSH_USER'] + '@' + cfg['SSH_HOST'], command], stdin=stream, check=True)
+          PY

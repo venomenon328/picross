@@ -1,0 +1,187 @@
+"""Validate a report archive and activate it atomically on a separate static host.
+
+This file also runs standalone on the publication host using the standard library.
+"""
+import argparse
+from datetime import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+from zipfile import ZipFile
+
+FORMAT = "picross-plan-web-bundle-v1"
+REPORT_FORMAT = "picross-plan-web-report-v1"
+SHA = re.compile(r"[0-9a-f]{40}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+SNAPSHOT = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})")
+STATIC = {"index.html", "style.css", "app.mjs", "report.mjs", "report.json"}
+IMAGE = re.compile(r"images/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
+MANIFEST = "manifest.json"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def encode(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+def decode(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, f"Doppelter JSON-Schlüssel: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=lambda value: require(False, value))
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def manifest_for(source, snapshot):
+    files = sorted(path for path in source.rglob("*") if path.is_file())
+    return {
+        "format": FORMAT,
+        "snapshot": snapshot,
+        "files": {path.relative_to(source).as_posix(): {"bytes": path.stat().st_size, "sha256": sha256(path)} for path in files},
+    }
+
+
+def validate(source):
+    manifest = decode((source / MANIFEST).read_bytes())
+    require(manifest.keys() == {"format", "snapshot", "files"} and manifest["format"] == FORMAT, "Unbekanntes Paketformat")
+    names = set(manifest["files"])
+    require(STATIC <= names and all(name in STATIC or IMAGE.fullmatch(name) for name in names), "Paketdateien stimmen nicht")
+    actual = {path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()}
+    require(names | {MANIFEST} == actual, "Fehlende oder zusätzliche Paketdateien")
+    for name in names:
+        ref, path = manifest["files"][name], source / name
+        require(not path.is_symlink() and ref == {"bytes": path.stat().st_size, "sha256": sha256(path)}, f"Dateibindung: {name}")
+    report = decode((source / "report.json").read_bytes())
+    snapshot = manifest["snapshot"]
+    require(report["format"] == REPORT_FORMAT and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
+    require(isinstance(snapshot["commit"], str) and SHA.fullmatch(snapshot["commit"]), "Ungültiger Quellcommit")
+    generated = datetime.fromisoformat(snapshot["generatedAt"])
+    require(generated.utcoffset() is not None, "Erzeugungszeit ohne Zeitzone")
+    previews = [row["preview"] for row in report["puzzles"]]
+    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC, "Vorschauen sind nicht vollständig an den Bericht gebunden")
+    return snapshot
+
+
+def extract(archive, destination):
+    with ZipFile(archive) as source:
+        names = source.namelist()
+        require(len(names) == len(set(names)) and all(name in STATIC or name == MANIFEST or IMAGE.fullmatch(name) for name in names),
+                "Unerwartete Archiveinträge")
+        for name in names:
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with source.open(name) as stream, target.open("xb") as output:
+                shutil.copyfileobj(stream, output)
+            target.chmod(0o644)
+    return validate(destination)
+
+
+def publication_id(snapshot):
+    require(snapshot.get("kind") == "main", "Nur manuelle Main-Auswertungen sind veröffentlichbar")
+    value = f"{snapshot['runNumber']}-{snapshot['runAttempt']}-{snapshot['commit']}"
+    require(SNAPSHOT.fullmatch(value), "Ungültige Publikationsreihenfolge")
+    return value
+
+
+def order(identifier):
+    match = SNAPSHOT.fullmatch(identifier)
+    require(match, "Beschädigte aktive Publikationskennung")
+    return int(match[1]), int(match[2])
+
+
+def entry_page(identifier):
+    target = f"./snapshots/{identifier}/index.html"
+    return (
+        f"<!doctype html>\n<!-- PLAN-WEB {identifier} -->\n"
+        '<html lang="de"><head><meta charset="utf-8"><title>Picross · Rätselplanung</title>'
+        f'<meta http-equiv="refresh" content="0; url={target}"></head>'
+        f'<body><a href="{target}">Rätselplanung öffnen</a></body></html>\n'
+    ).encode()
+
+
+def active_identifier(path):
+    if not path.exists():
+        return None
+    content = path.read_bytes()
+    marker = re.search(rb"^<!-- PLAN-WEB ([0-9a-f-]+) -->$", content, re.MULTILINE)
+    require(marker and content == entry_page(marker[1].decode()), "Ziel enthält eine fremde oder beschädigte Startseite")
+    identifier = marker[1].decode()
+    order(identifier)
+    return identifier
+
+
+def activate(root, archive, expected_sha):
+    import fcntl  # Nur der POSIX-Veröffentlichungshost benötigt Dateisperren.
+
+    require(root.is_dir(), "Separates Veröffentlichungsziel fehlt")
+    require(SHA256.fullmatch(expected_sha) and sha256(archive) == expected_sha, "ZIP-Übertragung ist unvollständig oder verändert")
+    with tempfile.TemporaryDirectory(prefix=".plan-web-", dir=root) as temporary:
+        stage = Path(temporary)
+        bundle = stage / "snapshot"
+        bundle.mkdir(mode=0o755)
+        identifier = publication_id(extract(archive, bundle))
+        bundle.chmod(0o755)
+        if (bundle / "images").exists():
+            (bundle / "images").chmod(0o755)
+        pending = stage / "index.html"
+        with pending.open("xb") as stream:
+            stream.write(entry_page(identifier))
+            stream.flush()
+            os.fsync(stream.fileno())
+        pending.chmod(0o644)
+        with (root / ".plan-web.lock").open("a+b") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            index = root / "index.html"
+            previous = active_identifier(index)
+            if previous is not None:
+                require(order(identifier) >= order(previous), "Ein jüngerer Lauf ist bereits aktiv")
+                require(order(identifier) != order(previous) or identifier == previous, "Laufnummer ist bereits anders gebunden")
+            snapshots = root / "snapshots"
+            snapshots.mkdir(mode=0o755, exist_ok=True)
+            snapshots.chmod(0o755)
+            destination = snapshots / identifier
+            if destination.exists():
+                validate(destination)
+                require((destination / MANIFEST).read_bytes() == (bundle / MANIFEST).read_bytes(),
+                        "Publikationskennung ist bereits mit anderen Bytes belegt")
+            else:
+                bundle.rename(destination)
+            if previous != identifier:
+                # The public entry point only moves after the complete immutable directory is in place.
+                os.replace(pending, index)
+    return identifier
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--sha256", required=True)
+    args = parser.parse_args()
+    require(args.root.resolve() == args.root and args.root.is_dir(), "Ein absolutes, vorhandenes Ziel ohne Links ist erforderlich")
+    with tempfile.TemporaryDirectory(prefix=".plan-web-upload-", dir=args.root) as temporary:
+        incoming = Path(temporary) / "report.zip"
+        with incoming.open("xb") as output:
+            shutil.copyfileobj(sys.stdin.buffer, output)
+        identifier = activate(args.root, incoming, args.sha256)
+    print(f"PLAN-WEB aktiviert: {identifier}")
+
+
+if __name__ == "__main__":
+    main()
