@@ -106,7 +106,9 @@ const run = code => vm.runInContext(code, context);
   const journal=document.getElementById('finalOperations'),log=document.getElementById('finalText');
   journal.open=true;log.scrollTop=13;await document.getElementById('copyFinal').onclick();
   assert.equal(copied,'12:00  Eigener Schritt');
-  run("renderFinal()");assert.equal(journal.open,true);assert.equal(log.scrollTop,13);
+  run("finalRows[1].label='Produktion abgeschlossen';renderFinal()");
+  assert.equal(document.getElementById('motifStatus').textContent,'Produktion abgeschlossen');
+  assert.equal(journal.open,true);assert.equal(log.scrollTop,13);
   run("localSelection='pz-other';renderFinal()");assert.equal(log.textContent,'Fremd');assert.equal(journal.open,false);
   run("localSelection=null;showFinal([])");copied='';
   if(mode==='inbox-resume'){

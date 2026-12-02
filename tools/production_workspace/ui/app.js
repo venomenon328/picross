@@ -592,7 +592,7 @@ function chooseMotif(puzzleId){
   view.append(node('p',origin,'sourceRole'));
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
- if(!motif&&!order){$('versions').hidden=true;setText($('motifStatus'),final.label);}
+ if(!motif&&!order)$('versions').hidden=true;
  if(order)receiptPanel(view);
  renderFinal();
 }
@@ -1193,6 +1193,7 @@ function renderFinal(){
  const gallery=$('backgroundOptions')?.querySelector?.('summary');
  if(gallery)setText(gallery,boundFinal(row)?'Gebundene Kontextzeichnungen ansehen':'Kontextzeichnungen vergleichen & wählen');
  if(!row)return;
+ if(!active&&!currentMotif()&&!orderById(row.job))setText($('motifStatus'),row.label);
  if(panel.dataset.job!==row.job){panel.open=false;panel.dataset.job=row.job;$('finalText').scrollTop=0;}
  setText(source,'Gebundene Quellenansicht · '+row.label+'. Der Verlauf steht im Integrationsprotokoll.');
  setText($('finalSummary'),'Integrationsprotokoll · '+(row.message||row.label));
