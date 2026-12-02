@@ -14,12 +14,12 @@ JOB = 'pz-final-unit'
 MAIN, WORK, PRODUCT, ORIGIN = (c * 40 for c in 'abcd')
 
 
-def operation(scope):
-    job = brief_job(JOB, MAIN)
+def operation(scope, job_id=JOB):
+    job = brief_job(job_id, MAIN)
     job = fw.current.upgrade(job)
     job.update(format=fw.current.findings.PUBLISHED, work_release={'id': 42, 'anchor': MAIN},
                state='background_review', qualification={'facts': {}}, test_only=False)
-    return fw.decision(JOB, job, MAIN, WORK, '1' * 64, 'none', scope, 'gh', {})
+    return fw.decision(job_id, job, MAIN, WORK, '1' * 64, 'none', scope, 'gh', {})
 
 
 class FinalTests(unittest.TestCase):
@@ -333,16 +333,16 @@ class FinalTests(unittest.TestCase):
                 steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')})
 
     def test_pr_scope_and_ci_gate(self):
-        for scope in ('draft', 'integrate'):
-            with self.subTest(scope=scope):
-                op = operation(scope)
+        for job, scope in ((fw.work_refs.PROBE_JOB, 'draft'), (JOB, 'draft'), (JOB, 'integrate')):
+            with self.subTest(job=job, scope=scope):
+                op = operation(scope, job)
                 op.update(origin=ORIGIN, step='pull', work=WORK, product=PRODUCT)
                 req = op['request']
                 repo = {'full_name': fw.pw.REPO, 'id': fw.reader.REPOSITORIES[fw.pw.REPO]}
                 pr = {'number': 7, 'state': 'open', 'draft': True, 'merged': False,
-                      'head': {'ref': fw.prs.product_branch(JOB), 'sha': PRODUCT, 'repo': repo},
+                      'head': {'ref': fw.prs.product_branch(job), 'sha': PRODUCT, 'repo': repo},
                       'base': {'ref': 'main', 'sha': MAIN, 'repo': repo},
-                      'body': fw.reader.marker(JOB, fw.reader.digest(req))}
+                      'body': fw.reader.marker(job, fw.reader.digest(req))}
                 origin = {'sha': ORIGIN, 'parents': [{'sha': MAIN}],
                           'message': fw.origin_message(req, op['execution'])}
                 def read(path, *args):
