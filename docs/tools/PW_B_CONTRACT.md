@@ -231,6 +231,12 @@ einfordern; technische Sicherheitsgrenzen nicht umgehen. Diese Auswahl ist
 keine Freigabe zum Löschen eines ganzen Arbeitsreleases/Produktionsbranches,
 zur abschließenden `retire`-Operation oder zum Merge.
 
+Verschachtelte `writer_wait.observe`-Bereiche vererben den Statuscallback
+und führen äußere und innere Quellenprüfungen aus. Der lokale Schlusscontroller
+gibt bei nachgewiesener Konkurrenz den Schreibplatz zwischen Versuchen frei.
+Die Erwerbsfrist begrenzt den einzelnen Versuch und lässt die gebundene
+Ausführungsbefugnis bestehen.
+
 ## Veröffentlichung und Ansichten
 
 Der Windows-Assistent kann die öffentliche REST-Abfrage der Originalmetadaten

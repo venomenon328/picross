@@ -22,6 +22,90 @@ def operation(scope):
 
 
 class FinalTests(unittest.TestCase):
+    def test_scheduled_rounds_ci_and_restart_keep_authority(self):
+        import threading
+        from tools.puzzle_production import writer_wait
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.operation = threading.Lock()
+            service.repository.state = Path(tmp)
+            jobs = {JOB: operation('integrate'), 'pz-other': operation('draft')}
+            for job, op in jobs.items():
+                op['request']['job'] = job
+                op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded(jobs))
+            controller = final.Final(service)
+            ticks, attempts, now = [], [], [0]
+            def advance(op, save):
+                job = op['request']['job']
+                attempts.append(job)
+                if job != JOB:
+                    op.update(step='draft', pr=8)
+                elif now[0] <= 915:
+                    with writer_wait.observe(check=lambda: None, timings={}), writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
+                        busy()
+                elif now[0] <= 1830:
+                    op.update(step='ci', ci={'status': 'pending', 'attempt': 2}, pr=9)
+                    save()
+                    return 'wait'
+                else:
+                    op.update(step='done', merge=MAIN)
+                save()
+            def tick(_):
+                if len(ticks) == 7:
+                    return True
+                ticks.append(True)
+                now[0] += 305
+                return False
+            controller.stop.wait = tick
+            controller.writer.advance = advance
+            with patch.object(final, 'monotonic', lambda: now[0]):
+                controller.run()
+            self.assertEqual(attempts[:3], [JOB, 'pz-other', JOB])
+            restored = final.Final(service)
+            self.assertFalse(restored.running)
+            rows = {r['job']: r for r in restored.view}
+            self.assertEqual((rows[JOB]['merge'], rows[JOB]['scope']), (MAIN, 'integrate'))
+            self.assertEqual((rows['pz-other']['pr'], rows['pz-other']['scope']), (8, 'draft'))
+            lines = [text for _, text in rows[JOB]['events']]
+            self.assertEqual(sum('andere Veröffentlichung' in line for line in lines), 1)
+            self.assertTrue(any('Versuch 2' in line for line in lines))
+            self.assertFalse(any('andere Veröffentlichung' in line for _, line in rows['pz-other']['events']))
+
+    def test_blocked_error_is_private_and_never_automatically_restarted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.repository.state = Path(tmp)
+            op = operation('draft')
+            op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            controller.writer.advance = Mock(side_effect=RuntimeError('synthetic-secret'))
+            controller.advance(JOB)
+            restored = final.Final(service)
+            self.assertTrue(restored.view[0]['resume'])
+            self.assertFalse(restored.running)
+            self.assertIn('Diagnose', restored.view[0]['message'])
+            self.assertNotIn(b'synthetic-secret', (Path(tmp)/final.STATE).read_bytes())
+            self.assertEqual(restored.orders[JOB]['request'], op['request'])
+
+    def test_stop_declines_new_acquisition_but_keeps_auto_permission(self):
+        from tools.puzzle_production import writer_wait
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.repository.state = Path(tmp)
+            op = operation('draft')
+            op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            def stop_before_claim(*args):
+                controller.stop.set()
+                with writer_wait.acquisition(writer_wait.REMOTE):
+                    self.fail('new claim after stop')
+            controller.writer.advance = stop_before_claim
+            controller.advance(JOB)
+            self.assertEqual(final.Final(service).running, {JOB})
+
     def test_explicit_decision_reuses_bound_declarations(self):
         req = operation('draft')['request']
         self.assertEqual([d['scope'] for d in req['input']['decisions']], ['background', 'final', 'integration'])
@@ -237,8 +321,7 @@ class FinalTests(unittest.TestCase):
             raise ConnectionError('lost response')
         with patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.github_rest, 'viewer_login', return_value='writer'):
             for body in ('remaining release 41', 'retirement complete'):
-                with self.assertRaisesRegex(ConnectionError, 'lost response'):
-                    fw.final_pr.receipt(req, op, 'closure', body)
+                fw.final_pr.receipt(req, op, 'closure', body)
                 fw.final_pr.receipt(req, deepcopy(op), 'closure', body)
                 self.assertEqual(len(comments), 1)
                 self.assertTrue(comments[0]['body'].endswith(body))

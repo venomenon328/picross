@@ -166,6 +166,7 @@ class Runtime:
             self.service.inbox = Inbox(self.service)
         self.service.start_refresh()
         self.service.inbox.start()
+        self.service.final.start_worker()
 
     def request_stop(self):
         if self.stop_thread is not None:

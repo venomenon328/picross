@@ -701,9 +701,25 @@ auch die lokale Ausführung möglich. Die Zugangsauswahl gilt gemeinsam für Git
 und GitHub. Die beschriftete Ausführungstaste bestätigt die angezeigte Kombination
 und den Umfang. Ein PR-Auftrag endet am verifizierten Draft. Der kombinierte
 Auftrag prüft die tatsächliche Paket-CI, hebt den Draftstatus auf und integriert
-per Squash mit gebundenem Head. Die Liste „Lokale Schlussaufträge“ zeigt bei
-Unterbrechung den offenen Schritt. Fortsetzen verwendet die ursprüngliche
-Erklärung, auch wenn ein registrierter Job aus der Produktionsliste fällt.
+per Squash mit gebundenem Head. Das standardmäßig geschlossene Integrationsprotokoll am Ende des
+Rätselbereichs zeigt die zeitlich geordneten Schritte. Nach der Registrierung
+bleibt es unter „Abschlussnachbereitung“ erreichbar. Die Bildansicht behält
+ihren Quellenstand. Integration, offenes Retirement und bestätigter Abschluss
+haben getrennte Anzeigen.
+
+In `final-operations-v1.json` bleiben offene oder angehaltene Aufträge samt
+Bindungen erhalten. Pro ID bleiben die jüngsten 48 Ereignisse. Nach Draft oder
+Abschluss genügen Umfang, Ergebnis, bestätigter PR/Mainbezug und Verlauf. Die
+jüngsten 16 Ergebnisse bleiben bis zur Verdrängung durch weitere Abschlüsse.
+Der Verlauf dient der Bedienung. Fachlich maßgeblich sind Record und Readbacks.
+Beim Neustart läuft nur ein ausdrücklich mit `automatic=true` gespeicherter
+Auftrag nach Zugangs- und Bindungsprüfung weiter. Ältere Aufträge und
+Konfliktstopps benötigen „Fortsetzen“ mit ihrer ursprünglichen Erklärung.
+
+Die Browseroption `pw-options.auth` speichert beim Auswählen ausschließlich
+`gh` oder `env`. Sie gilt für neue Aufträge im selben Browserprofil und
+derselben Loopback-Origin. Standard ist die aktive GitHub-CLI-Anmeldung.
+Der Umgebungstoken wird beim Programmstart übernommen.
 
 Ohne gültigen gespeicherten Mergewert ist der bedingte Merge eingeschaltet. Ein
 explizites gespeichertes `false` bleibt erhalten. Die Option und die Wirkung des

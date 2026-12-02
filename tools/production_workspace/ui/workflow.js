@@ -58,7 +58,7 @@ const PW = (()=>{
   for(const [step,executor] of Object.entries(defaultExecutors)){
    preferences[step]=executors.includes(selected[step])?selected[step]:executor;
   }
-  return {workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
+  return {auth:v.auth==='env'?'env':'gh',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
  }
  function executionOrder(route,action,opts){
   const n=route.step;

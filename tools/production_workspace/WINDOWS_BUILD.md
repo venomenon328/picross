@@ -97,6 +97,11 @@ Shutdown ist deaktiviert. MajorUpgrade nach InstallInitialize erlaubt
 transaktionalen Rollback. Installer schreiben weder in Datencheckout noch Zustand,
 Browserprofil oder portable Altordner.
 
+Die Git- und gh-Kinder des lokalen Schlusswriters einschließlich der
+Privatindexschritte laufen über `processes.py`. Der Adapter bereinigt
+auch explizite Kindumgebungen vom Bundlepfad, stellt das DLL-Verzeichnis
+nach dem Start wieder her und verwendet unter Windows CREATE_NO_WINDOW.
+
 ## Separater Workflow, Diagnose und Aktivierung
 
 Der Publisher benötigt für Planung und Bau nur den festgelegten Quellcommit:

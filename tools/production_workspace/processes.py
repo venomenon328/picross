@@ -9,8 +9,8 @@ import webbrowser
 _launch_lock = threading.RLock()
 
 
-def external_environment():
-    env = os.environ.copy()
+def external_environment(env=None):
+    env = dict(os.environ if env is None else env)
     bundle = getattr(sys, '_MEIPASS', None)
     if bundle:
         env['PATH'] = os.pathsep.join(p for p in env.get('PATH', '').split(os.pathsep)
@@ -37,18 +37,28 @@ def system_dlls():
             kernel.SetDllDirectoryW(buffer.value or None)
 
 
-def run(arguments, *, timeout=30, env=None, **kwargs):
+def check_output(arguments, **kwargs):
+    return run(arguments, stdout=subprocess.PIPE, check=True, **kwargs).stdout
+
+
+def run(arguments, *, timeout=30, env=None, input=None, capture_output=False, check=False, **kwargs):
+    if capture_output:
+        kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    kwargs.setdefault('stdin', subprocess.PIPE if input is not None else subprocess.DEVNULL)
     with system_dlls():
-        process = subprocess.Popen(arguments, env=env or external_environment(),
+        process = subprocess.Popen(arguments, env=external_environment(env),
                                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
-                                   stdin=subprocess.DEVNULL, **kwargs)
+                                   **kwargs)
     try:
-        out, err = process.communicate(timeout=timeout)
+        out, err = process.communicate(input, timeout=timeout)
     except BaseException:
         process.kill()  # Only this exact child; never a PID taken from state.
         process.communicate()
         raise
-    return subprocess.CompletedProcess(arguments, process.returncode, out, err)
+    result = subprocess.CompletedProcess(arguments, process.returncode, out, err)
+    if check:
+        result.check_returncode()
+    return result
 
 
 def open_browser(url):

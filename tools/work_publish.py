@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+from tools.production_workspace import processes
 import tempfile
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -41,7 +42,7 @@ def select_token(auth):
         return os.environ.get(auth, '').strip()
     env = {k: v for k, v in os.environ.items() if k.upper() not in (*github_rest.TOKEN_NAMES, 'GH_DEBUG')}
     try:
-        return subprocess.check_output(['gh', 'auth', 'token', '--hostname', 'github.com'], env=env,
+        return processes.check_output(['gh', 'auth', 'token', '--hostname', 'github.com'], env=env,
                                        stderr=subprocess.PIPE, timeout=15).decode('ascii').strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
         raise github_rest.Failure('auth', 'Selected gh login unavailable; check the active github.com login') from None
@@ -482,7 +483,7 @@ def metadata_commit(root, parent, files, message, *, commit_tree=None):
     with tempfile.TemporaryDirectory(prefix='work-index-', dir=workspace.gitdir(root)) as directory:
         env = {**os.environ, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
         def git(*args, data=None):
-            return subprocess.check_output(['git', '-C', str(root), *args], input=data, env=env).decode().strip()
+            return processes.check_output(['git', '-C', str(root), *args], input=data, env=env).decode().strip()
         git('read-tree', parent)
         for name, raw in files.items():
             blob = git('hash-object', '-w', '--stdin', data=raw)

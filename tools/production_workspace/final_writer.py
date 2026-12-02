@@ -8,6 +8,7 @@ from tools import production_remote as remote, production_remote_pr as prs, prod
 from tools import production_recovery as recovery, production_final_prepare as preparation, work_refs
 from tools.puzzle_production import current_delivery, github_rest
 from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production import writer_wait
 from . import final_pr
 from .sources import GitSource
 
@@ -101,7 +102,7 @@ def compatible(db, main, record):
         from .payload import PW_WRITER_MODULES
         build = remote.check_commit(build_id())
         git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, build)
-        paths = ['tools/production_workspace/final.py', 'tools/production_workspace/final_writer.py', 'tools/production_workspace/final_pr.py',
+        paths = ['tools/production_workspace/processes.py', 'tools/production_workspace/final.py', 'tools/production_workspace/final_writer.py', 'tools/production_workspace/final_pr.py',
                  'tools/work_refs.py', 'tools/puzzle_production', *sorted(n.replace('.', '/') + '.py'
                  for n in PW_WRITER_MODULES)]
         require(not git.git(db, 'diff', '--name-only', build, main, '--', *paths),
@@ -158,6 +159,7 @@ class Writer:
             metadata = pw.api('')
             require(metadata['id'] == reader.REPOSITORIES[pw.REPO] and metadata['full_name'] == pw.REPO and
                     metadata['permissions'].get('push') is True, 'Schreibzugriff auf das gebundene Repository fehlt.')
+            writer_wait.report('Repository und Anmeldung geprüft.')
             _, db = ws.store_for(self.root, pw.REPO)
             return self._advance(op, save, db, token)
 
@@ -198,6 +200,7 @@ class Writer:
                 op['origin'] = original(req, op['execution'])
                 save()
             if main == req['main']:
+                writer_wait.report('Quellen gebunden. Registrierung und Veröffentlichung vorbereiten.')
                 result = remote.local_step5(self.root, req, auth, token, check_main)
                 op.update(work=result['work'], product=result['head'], step='pull')
             else:
@@ -234,6 +237,8 @@ class Writer:
             else:
                 try:
                     remote.retire(self.root, {**bound, 'main': main}, auth, token)
+                except writer_wait.Contended:
+                    raise
                 except (ValueError, OSError, subprocess.SubprocessError):
                     op['step'] = 'retire-note'
                     save()
@@ -334,8 +339,17 @@ class Writer:
         fresh = pw.api('pulls/' + str(pr['number']))
         reader.associated(bound, fresh, op['product'], marker, repository_id=reader.REPOSITORIES[pw.REPO])
         observed_ci = prs.ci_status(bound, fresh, remote.workflow(prs.WORKFLOW), recovered=True)
-        require(not fresh['draft'] and observed_ci == ci and final_pr.merge_rules(bound, fresh, ci) == rules,
+        if observed_ci != ci:
+            raise reader.CIChanged('Changed CI run or attempt; refresh the original reads')
+        require(not fresh['draft'] and final_pr.merge_rules(bound, fresh, ci) == rules,
                 'PR, Schutzregeln oder CI seit dem Lieferbericht verändert.')
         check_main()
-        pw.api('pulls/' + str(pr['number']) + '/merge', 'PUT', dict(sha=op['product'], merge_method='squash'))
+        try:
+            pw.api('pulls/' + str(pr['number']) + '/merge', 'PUT', dict(sha=op['product'], merge_method='squash'))
+        except (OSError, github_rest.Failure) as exc:
+            if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
+                raise
+            actual = pw.api('pulls/' + str(pr['number']))
+            reader.associated(bound, actual, op['product'], marker, merged=True,
+                              repository_id=reader.REPOSITORIES[pw.REPO])
         # Even a successful PUT is followed by the same independent readback as a lost response.

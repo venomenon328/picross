@@ -1,1 +1,40 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-makirolle","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-makirolle","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/961",
+  "package": "PW-FINAL-FIX-A",
+  "modules": [
+    "tools",
+    "production.adapter",
+    "production.catalog"
+  ],
+  "purpose": "Lokalen Schlussauftrag, Sperrerwerb, Git-Kinder, Authwahl, Registrierung und Recovery prüfen.",
+  "omitted": "Solver, Bilder, native Gruppen, Preflight, Delivery und Sync sind fachlich unberührt. Windows-Spielerbau im Kern. Separater PW-Kandidat für T02.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Zwei terminierte Aufträge, Wiederaufnahme, CI-Wechsel, sichere Diagnose und bestätigter Ergebnisrest."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Echte fremde Kataloglease, Prozessadapter mit Binärdaten, Rückgabecode und Timeout."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Normalisierung der beiden Authquellen und ungültiger Einstellungen."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Auswahlgebundenes Kopieren und stabiles aufklappbares Protokoll."
+    }
+  ],
+  "core_change": "Der gemeinsame Leser der Diffmetadaten nutzt den fensterlosen Git-Adapter. Prüfauswahl und Ergebnisvertrag bleiben erhalten.",
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

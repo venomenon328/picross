@@ -587,6 +587,10 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
     return {**result, 'status': 'checks-passed', 'next': 'Review the complete product diff and actual merge authorization.'}
 
 
+class CIChanged(ValueError):
+    """Two reads of the same bound run crossed a state/attempt transition."""
+
+
 def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
     head = pr['head']['sha']
     if workflow_id is None:
@@ -609,8 +613,10 @@ def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
     keys = ('id', 'run_number', 'run_attempt', 'status', 'conclusion')
     for row in (current, attempt):
         validate_run(req, head, workflow_id, row, repository_id=repository_id)
-        require(all(row[k] == selected[k] for k in keys), 'Changed CI run or attempt; refresh the original reads')
-        require(all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
+        require(row['id'] == selected['id'] and row['run_number'] == selected['run_number']
+                and all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
+    if any(row[k] != selected[k] for row in (current, attempt) for k in keys):
+        raise CIChanged('Changed CI run or attempt; refresh the original reads')
     if attempt['status'] != 'completed' or attempt['conclusion'] == 'action_required':
         return gate(req, pr, attempt)
     return gate(req, pr, attempt, pages(evidence['jobs'], 'jobs'), merge_commit=evidence.get('test_merge'), strict=True)

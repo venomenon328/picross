@@ -279,3 +279,10 @@ Die installierte Werkstatt verwendet für den Abschluss denselben Store unter
 `import-writer` wie der Originaleingang. Der Jobworktree und der separate
 Integrationsworktree teilen Objekte, Builderlock und Publikationslease. Die App
 lädt Originale als Daten. Ausführbarer Schlusscode stammt aus der Installation.
+
+Bei bestätigter lokaler Sperre oder belegter Kataloglease gibt der lokale
+Schlusscontroller seinen Schreibplatz sofort frei. Frühestens 15 Sekunden
+später prüft er den gebundenen Auftrag erneut. Die 300 Sekunden begrenzen
+eine Erwerbsrunde einschließlich Git-I/O. Ein Timeout ohne bestätigten
+fremden Halter bleibt ein eigener Fehlerfall. Dieselben Nonce- und
+Readbackregeln gelten bei unterbrochenem Erwerb und beim Retirement.

@@ -136,10 +136,19 @@ def receipt(req, op, kind, message):
     prior = read()
     if prior and prior['body'] == body:
         return
-    if prior:
-        pw.api('issues/comments/' + str(prior['id']), 'PATCH', {'body': body})
-    else:
-        pw.api(path, 'POST', {'body': body})
+    try:
+        if prior:
+            pw.api('issues/comments/' + str(prior['id']), 'PATCH', {'body': body})
+        else:
+            pw.api(path, 'POST', {'body': body})
+    except (OSError, github_rest.Failure) as exc:
+        if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
+            raise
+        # A dropped response can follow a successful write. Only adopt the exact receipt.
+        saved = read()
+        if not saved or saved['body'] != body or (prior and saved['id'] != prior['id']):
+            raise
+        return
     saved = read()
     require(saved and saved['body'] == body and (not prior or saved['id'] == prior['id']),
             'Gebundene PR-Mitteilung noch nicht bestätigt.')
