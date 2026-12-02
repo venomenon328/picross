@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-makirolle","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-makirolle","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/963",
+  "package": "TOOLBOX-UI",
+  "modules": [],
+  "purpose": "Auswahlstriche bei Füllen und Radieren entfernen und beide Hilfetooltips auf die Funktionsbeschreibung begrenzen; regulärer Windows-Player.",
+  "omitted": "Keine Zusatzmodule: gezielter Anzeige-/Textfix ohne Änderung an Modell, Persistenz, Sync, Raster oder grundlegendem Layout. Gezielte persönliche Windows-Sichtung separat, kein Chromium und keine neue Dauerregression.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

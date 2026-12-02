@@ -96,6 +96,7 @@ func _draw() -> void:
 	var hovered: bool = is_hovered() if page_pointer_mode < 0 else page_pointer_mode == DRAW_HOVER
 	var pressed_visual: bool = is_pressed() if page_pointer_mode < 0 else page_pointer_mode == DRAW_PRESSED
 	var outer_emphasis: bool = hovered or (top_navigation and has_focus())
+	var selection_underline: bool = action_id != "fill" and action_id != "erase"
 	var u: float = ui_scale
 	var box: Rect2 = Rect2(Vector2.ZERO, size)
 	var body: Color = Color("f6eedb")
@@ -117,6 +118,7 @@ func _draw() -> void:
 		style.ink = INK if paper_transparent else PAPER if selected else Color("6d624d")
 		if paper_transparent:
 			style.selected = selected and not top_navigation
+			style.selection_underline = selection_underline
 			if disabled: style.ink = Color("8a887d")
 			elif pressed_visual: style.ink = Color("173e35")
 			elif outer_emphasis: style.ink = Color("376a60")
@@ -141,7 +143,7 @@ func _draw() -> void:
 			var font_size := roundi(15*u)
 			draw_string(UiText.small_font(font_size),Vector2(24,33)*u,str(remaining),HORIZONTAL_ALIGNMENT_CENTER,17*u,font_size,ink)
 		else: draw_texture_rect(image, Rect2(offset,Vector2(26,26)*u), false, ink)
-		if selected and not top_navigation:
+		if selected and not top_navigation and selection_underline:
 			draw_line(Vector2(11*u,size.y-6*u),size-Vector2(11,6)*u,INK if paper_transparent else PAPER,2*u,true)
 	if disabled:
 		draw_line(Vector2(6*u,size.y-7*u),Vector2(10*u,size.y-7*u),Color("757970"),1.5*u,true)
