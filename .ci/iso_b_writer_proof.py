@@ -15,9 +15,6 @@ OUTPUT = Path(sys.argv[2]).resolve()
 # Frozen imports take precedence over every added search path.
 sys.path.extend([str(CHECKOUT), *sys.argv[3:]])
 from unittest.mock import patch
-if getattr(sys, 'frozen', False):
-    import tools.puzzle_production
-    tools.puzzle_production.__path__.append(str(CHECKOUT / 'tools/puzzle_production'))
 from tools import work_refs, work_publish as pw, publish_git as git
 from tools.production_workspace import inbox_writer, final, final_writer as fw
 from tools.puzzle_production import current_authoring as current, catalog_io as io
@@ -40,6 +37,7 @@ class Transport:
         self.release = None
         self.assets = {}
         self.protected_reads = 0
+        self.build_oid = None
         self.origin_posts = 0
         self.tag = 'work-prod-' + JOB
 
@@ -54,6 +52,8 @@ class Transport:
             return (ROLE.anchor + '\t' + ref + '\n').encode() if exists else b''
         network = any(op in args for op in ('fetch', 'push', 'ls-remote'))
         local = [str(self.repo) if network and arg == git.REMOTE else arg for arg in args]
+        if self.build_oid and args[0] in ('fetch', 'diff'):
+            local = [self.main if arg == self.build_oid else arg for arg in local]
         if network:
             assert not any('://' in arg for arg in local)
         return subprocess.check_output(['git', '-C', str(root), *local], input=data, stderr=subprocess.PIPE)
@@ -139,7 +139,12 @@ class Transport:
 
 def exercise(external):
     case = fixtures.CurrentAuthoringTests()
-    case.setUp()
+    if FROZEN:
+        # Generation of the input raster is a source-side fixture producer task.
+        with patch.object(fixtures, 'make', return_value=OUTPUT.parent / 'input'):
+            case.setUp()
+    else:
+        case.setUp()
     with ExitStack() as stack:
         stack.callback(case.doCleanups)
         state = case.work / 'state'
@@ -167,10 +172,12 @@ def exercise(external):
         stack.enter_context(patch.object(fw.ws, 'git', historical))
         if FROZEN:
             from tools.production_workspace import runtime
-            stack.enter_context(patch.object(runtime, 'build_id', return_value=main))
+            server.build_oid = runtime.build_id()
+            assert server.build_oid == GIT(CHECKOUT, 'rev-parse', 'HEAD')
         writer = inbox_writer.Writer(state)
         writer.check_access()
-        case.input = fixtures.make(case.work / 'method04', method='picross-difficulty-0.4')
+        if not FROZEN:
+            case.input = fixtures.make(case.work / 'method04', method='picross-difficulty-0.4')
         case.incoming = json.loads((case.input / 'manifest.json').read_bytes())
         case.job = current.upgrade(brief_job(JOB, main))
         case.job['test_only'] = False
@@ -204,6 +211,7 @@ def exercise(external):
             assert io.checksum(pw.work_assets.read(ref, current.LIMIT)) == ref['sha256']
         # Prepare a qualified predecessor through the fixture's normal series of local builds.
         case.root = writer.bound_work(fw.ws.store_for(writer.root, pw.REPO)[1], order)
+        pw.resume(case.root, JOB, second['head'])
         case.job = pw.local_record(second_record)
         approved = second['head']
         build_phase = case.publish
@@ -211,6 +219,7 @@ def exercise(external):
             nonlocal approved
             build_phase()
             approved = pw.push_job(case.root, JOB, approved)
+            pw.resume(case.root, JOB, approved)
         case.publish = publish_phase
         with pw.publisher_auth('env'):
             case.approved()
@@ -246,8 +255,14 @@ def exercise(external):
         assert result['work_release'] == binding and result['state'] == 'registered'
         assert GIT(bare, 'rev-parse', 'refs/heads/content/integrate-' + JOB) == result['integration']['commit'] == done['product']
         assert GIT(bare, 'rev-parse', 'refs/heads/content/pw/' + JOB) == done['work']
+        repository = ROLE.repository if external else pw.REPO
+        release_row = dict(server.release, url='https://api.github.com/repos/' + repository + '/releases/11')
+        tag_row = dict(url='https://api.github.com/repos/' + repository + '/git/refs/tags/' + server.tag)
+        originals = dict(asset_repository=dict(full_name=repository, id=ROLE.repository_id)) if external else {}
+        for generation in (first_record, second_record, record, result):
+            assert fw.reader.asset_repository(generation, pw.REPO, originals, tag_row, release_row, binding['anchor']) == repository
         assert bool(server.protected_reads) == external
-        return dict(format=result['format'], binding=binding, protected_reads=server.protected_reads,
+        return dict(independent_reader=repository, generations_checked=4,format=result['format'], binding=binding, protected_reads=server.protected_reads,
                     import_first=first, import_continued=second, continued_with_new_jobs=False,
                     final_predecessor=approved, persisted_origin=saved['origin'], resumed_origin=done['origin'],
                     origin_creations=server.origin_posts, final_step=done['step'], final_state=result['state'],

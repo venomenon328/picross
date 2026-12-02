@@ -103,6 +103,12 @@ else:
     probe = diagnostic / 'dist' / exe.parent.name / exe.name
     pyz = CArchiveReader(str(exe)).extract('PYZ.pyz')
     assert pyz == CArchiveReader(str(probe)).extract('PYZ.pyz')
+    # The unmodified installed readers consume fixture data. The source-side
+    # analyzer writes it ahead of time, with its own complete producer resources.
+    subprocess.run([sys.executable, '-B', '-c',
+                    "from tests.puzzle_production.current_fixtures import make; from pathlib import Path; "
+                    "import sys; make(Path(sys.argv[1]), method='picross-difficulty-0.4')",
+                    str(diagnostic / 'input')], cwd=ROOT, check=True)
     output = diagnostic / 'operations.json'
     subprocess.run([str(probe), str(ROOT), str(output), sysconfig.get_path('stdlib'),
                     str(Path(sys.base_prefix) / 'DLLs')], check=True, cwd=diagnostic)
