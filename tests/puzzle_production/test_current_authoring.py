@@ -50,7 +50,7 @@ class CurrentAuthoringTests(unittest.TestCase):
     def file(self,name,raw):
         self.payload[name]=raw
         (self.sources/name).parent.mkdir(parents=True,exist_ok=True);(self.sources/name).write_bytes(raw)
-        return content.ref('content/authoring/pz-current/data/'+name,raw)
+        return content.ref('content/authoring/'+self.job['puzzle_id']+'/data/'+name,raw)
 
     def asset(self,id,role,filename='reveal.png'):
         return {'id':id,'role':role,'label':id,'file':self.file(id+'.png',(self.input/filename).read_bytes()),
@@ -59,22 +59,24 @@ class CurrentAuthoringTests(unittest.TestCase):
     def request(self):
         name=current.path(self.job['puzzle_id']);raw=io.read(self.root,name,current.LIMIT,missing=True)
         used={r['file'] for r in current.references(self.job)}
-        files=[{'path':'content/authoring/pz-current/data/'+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
-               for n,b in self.payload.items() if 'content/authoring/pz-current/data/'+n in used]
+        prefix = 'content/authoring/' + self.job['puzzle_id'] + '/data/'
+        files=[{'path':prefix+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
+               for n,b in self.payload.items() if prefix+n in used]
         return {'format':current.REQUEST,'record':deepcopy(self.job),'expected':io.checksum(raw),'files':files}
 
     def publish(self):
         result=authoring_builder.build(self.request(),self.sources,self.work,self.root)
-        self.job=json.loads((self.root/current.path('pz-current')).read_bytes())
+        self.job=json.loads((self.root/current.path(self.job['puzzle_id'])).read_bytes())
         return result
 
     def raster_ready(self):
         self.job['assets']=[self.asset('reveal-a','reveal'),self.asset('reveal-b','reveal'),self.asset('reveal-c','reveal')]
         self.job['state']='reveal_review';self.publish()
-        self.assertEqual(len(list((self.root/'content/authoring/pz-current/data').glob('*.png'))),3)
+        data = self.root/'content/authoring'/self.job['puzzle_id']/'data'
+        self.assertEqual(len(list(data.glob('*.png'))),3)
         self.job['selected']['reveal']='reveal-b';decide(self.job,'reveal')
         self.job['assets'].append(self.asset('motif-a','motif'));self.job['state']='motif_review';self.publish()
-        self.assertFalse((self.root/'content/authoring/pz-current/data/reveal-a.png').exists())
+        self.assertFalse((data/'reveal-a.png').exists())
         definition = json.loads((self.input/'definition.json').read_bytes())
         mode = self.incoming['entry']['mode']
         parameters={'width':definition['width'],'height':definition['height'],'mode':mode,'foreground_colors':len(definition['palette']),

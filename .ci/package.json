@@ -12,7 +12,12 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Bestätigter Plan, Belegung, Antwortverlust, gebundene Fortsetzung und eigener Rückbau am synthetischen Transport."
+      "reason": "Ref-Namenskonflikte und historischer Produkt-PR vor Erstpublikation, gebundene Recovery und Fortsetzung bis zur qualifizierten Draft-Grenze im synthetischen Zweirepo-Transport."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Der Prüfjob erreicht den Draft-Endzustand. Normale Aufträge behalten ihre Draft- und Integrationswege."
     },
     {
       "path": "tests/puzzle_production/test_current_authoring.py",

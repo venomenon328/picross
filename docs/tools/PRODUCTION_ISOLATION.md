@@ -351,7 +351,9 @@ für Anlage, Änderung, Unterbrechung und Entfernung der benannten Objekte.
    Anker `dfc702e374ee07961dea8a3a8fb0fa1571154736`, Main-/Tool-SHA,
    Arbeitsbaum, Prüfdraft, Objektgrenzen und Planhash. Der reguläre
    v4-Draft enthält ein synthetisches 8×8-PNG und `test_only=False`.
-   Jeder belegte Name und jede unklare Beobachtung stoppen den Erststart.
+   Vor Erstpublikation und unter der Kataloglease prüft der Publisher auch kollidierende
+   Ref-Vorfahren und -Nachfahren am jeweiligen Ursprung. Ein früherer geschlossener
+   Produkt-PR belegt den FINAL-Slot auch bei freiem Produktref und stoppt die Erstprobe.
 3. Nur mit diesem bestätigten Hash ausführen. Nach einem unklaren Ausgang
    denselben Werkzeugstand, Arbeitsbaum und privaten Vorgang beibehalten:
 
@@ -377,7 +379,8 @@ für Anlage, Änderung, Unterbrechung und Entfernung der benannten Objekte.
    Entscheidungen, Budgets, Arbeitsref und Bestand anderer Jobs vor/nach
    vergleichen. Bei FINAL erklärt der benannte Akteur die tatsächlichen Entscheidungen.
    Ausschließlich `scope=draft`, eigener Produktref `content/integrate-pz-isolation-b-t02`
-   und eigener Draft-PR. Jede Integration in main ist für diese Probe verboten.
+   und eigener Draft-PR. Der FINAL-Writer weist `integrate` für den reservierten Job
+   bei Auftragsanlage und bei Ausführung eines gespeicherten Auftrags vor der ersten Mutation ab.
 5. Den eigenen Draft-PR ungemergt schließen. Den separat beauftragten Produktref
    im Spielrepo mit Lease auf die dokumentierte volle SHA entfernen und seine
    Abwesenheit nachlesen. Anschließend im PW die **P2-Entfernung** für

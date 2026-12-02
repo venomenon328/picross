@@ -29,8 +29,14 @@ def check_main(db, expected):
         raise MainChanged()
 
 
+def check_scope(job, scope):
+    require(scope in SCOPES, 'Ausführung ausdrücklich wählen.')
+    require(job != work_refs.PROBE_JOB or scope == 'draft', 'Für den T02-Prüfjob ist nur Draft zulässig.')
+
+
 def decision(job, record, main, head, checksum, choice, scope, auth, edits):
-    require(scope in SCOPES and auth in ('gh', 'env'), 'Ausführung und Anmeldung ausdrücklich wählen.')
+    check_scope(job, scope)
+    require(auth in ('gh', 'env'), 'Anmeldung ausdrücklich wählen.')
     require(record['puzzle_id'] == job and record['operation'] == 'production' and
             record['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4) and
             record['state'] in ('background_review', 'content_ready', 'editorially_approved') and
@@ -165,8 +171,9 @@ class Writer:
 
     def advance(self, op, save):
         req, authority = op['request'], op['execution']
-        require(op['format'] == 'pw-local-final-v1' and req['repository'] == pw.REPO and
-                authority['scope'] in SCOPES, 'Ungültige lokale Operationsbindung.')
+        require(op['format'] == 'pw-local-final-v1' and req['repository'] == pw.REPO,
+                'Ungültige lokale Operationsbindung.')
+        check_scope(req['job'], authority['scope'])
         remote.request(req)
         token = pw.select_token(op['auth'])
         self.root.mkdir(exist_ok=True)

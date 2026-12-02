@@ -17,7 +17,7 @@ from uuid import uuid4
 from . import publish_git as transport, production_git_workspace as workspace
 from .production_worktree_publish import Publication, JOURNAL, previous_operation
 from .app_products import PRODUCTS
-from . import work_refs
+from . import production_remote_reader as pr_reader, work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
 from .puzzle_production.contract import digest
 from .puzzle_production.writer_wait import acquisition, admit_mutation, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
@@ -263,7 +263,23 @@ def fresh_generation(rows, job, anchor, binding, *, origin=None):
     return latest
 
 
-def probe_namespace(root, main):
+def check_probe_refs(root, refs, *, checked_separately=(), origin=None):
+    # The exact work head, catalog lease and external tag have separate ownership checks.
+    # Their ancestors and descendants still conflict, including on recovery.
+    blocked = set(refs) - set(checked_separately)
+    for ref in refs:
+        parts = ref.split('/')
+        blocked.update('/'.join(parts[:end]) for end in range(2, len(parts)))
+    patterns = [*sorted(blocked), *(ref + '/*' for ref in refs)]
+    descendants = tuple(ref.encode() + b'/' for ref in refs)
+    exact = {name.encode() for name in blocked}
+    for line in transport.remote_refs(root, *patterns, asset_origin=origin).splitlines():
+        _, name = line.split(b'\t')
+        # ls-remote patterns can also match at a slash inside an unrelated ref.
+        require(name not in exact and not name.startswith(descendants), 'Probe ref namespace occupied')
+
+
+def probe_namespace(root, main, origin):
     """Check names outside the ordinary work-ref / external release preflight."""
     job = work_refs.PROBE_JOB
     source = GitSource(root)
@@ -274,18 +290,19 @@ def probe_namespace(root, main):
             not any(row['puzzle_id'] == job for row in index['entries']) and
             not workspace.git(root, 'ls-tree', main, '--', 'content/authoring/' + job),
             'Probe name occupied in the main catalog or authoring tree')
-    branches = ('content/pw/' + job, 'content/integrate-' + job)
-    for branch in branches:
-        query = urlencode({'state': 'open', 'head': REPO.split('/')[0] + ':' + branch})
-        require(api('pulls?' + query) == [], 'Open PR occupies a probe branch')
+    branch = 'content/pw/' + job
+    query = urlencode({'state': 'open', 'head': REPO.split('/')[0] + ':' + branch})
+    require(api('pulls?' + query) == [], 'Open PR occupies the probe work branch')
+    require(api(pr_reader.pr_query(REPO, job)) == [], 'Probe product PR slot occupied')
+    work = 'refs/heads/' + branch
+    product = 'refs/heads/' + pr_reader.product_branch(job)
     controls = ['refs/heads/work-prod-control/' + action + '/' + job for action in ('remote', 'remove')]
-    require(not transport.git(root, 'ls-remote', '--refs', '--', transport.REMOTE,
-                              *controls, *(prefix + '/*' for prefix in controls)), 'Probe request ref occupied')
     tag = 'work-prod-' + job
-    require(transport.remote_head(root, 'refs/heads/content/integrate-' + job) is None and
-            transport.remote_head(root, 'refs/tags/' + tag) is None and
-            release_for(catalog()[0], tag) is None,
-            'Probe product ref or legacy work tag/release occupied')
+    tag_ref = 'refs/tags/' + tag
+    lease = 'refs/heads/' + release_catalog.LOCK_BRANCH
+    check_probe_refs(root, [work, product, tag_ref, lease, *controls], checked_separately=[work, lease])
+    check_probe_refs(root, [tag_ref], checked_separately=[tag_ref], origin=origin)
+    require(release_for(catalog()[0], tag) is None, 'Probe legacy work release occupied')
 
 
 def observe(root, operation, job, expected, repository, auth, *, read_record=None, recovery_parent=None, result_delivery=False, publication_snapshot=None, draft_origin=None, probe=None):
@@ -354,7 +371,7 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
                     'Stale probe main before first remote generation')
             # The original private journal and release can outlive an independent main advance.
             transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
-        probe_namespace(root, main)
+        probe_namespace(root, main, origin)
     if publication_snapshot is not None:
         publication_snapshot.update(work=actual, tag=anchor, release=release_signature(release, origin))
     if operation == 'publish' and not reading_result and origin is None:
@@ -697,7 +714,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
             operation.verify()
         checked.recheck()
         if probe is not None:
-            probe_namespace(root, main)
+            probe_namespace(root, main, origin)
         actual = publish_locked(root, job, expected, main, checked, operation, remote_request, snapshot, probe=probe)
         if operation:
             require(actual == operation.bind(actual), 'Different published work commit')

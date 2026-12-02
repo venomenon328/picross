@@ -44,7 +44,8 @@ def main():
     review.mkdir()
     tests = ['tools.test_work_publish.WorkPublicationTests.test_isolation_probe_confirmed_plan_and_lost_release_response',
              'tools.test_work_publish.WorkPublicationTests.test_disabled_first_external_publication_stops_before_mutation',
-             'tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_reserved_probe_requires_confirmed_builder_input']
+             'tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_reserved_probe_requires_confirmed_builder_input',
+             'tools.test_production_final.FinalTests.test_pr_scope_and_ci_gate']
     with tempfile.TemporaryDirectory(dir=review.parent) as tmp:
         env = dict(os.environ, TEMP=tmp, TMP=tmp)
         # Reproduce the local operator process, using only private fixture Git/HTTP endpoints.
