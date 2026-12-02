@@ -52,7 +52,7 @@ def select_token(auth):
 def publisher_auth(auth, token=None):
     require(auth in AUTH_SOURCES, 'Unknown publisher authentication context')
     token = select_token(auth) if token is None else token
-    with github_rest.use_publisher_token(token), transport.use_remote_token(token):
+    with github_rest.use_publisher_token(token), transport.use_remote_token(token), work_refs.asset_auth(token):
         yield
 
 
@@ -138,7 +138,7 @@ def asset_catalog(origin, job, binding):
             raise
     # A token-scoped 404 alone is ambiguous. Confirm independent public
     # visibility of this exact repository and an accessible release inventory.
-    info = io.json_bytes(work_assets.get('', MIB, origin=origin), MIB)
+    info = io.json_bytes(work_assets.get('', MIB, origin=origin, anonymous=True), MIB)
     require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id
             and info.get('private') is False, 'Unknown external release visibility')
     page = 1
@@ -153,9 +153,20 @@ def asset_catalog(origin, job, binding):
 
 def check_asset_access(root, origin):
     if origin is not None:
+        game = api('')
+        require(game.get('full_name') == REPO and game.get('id') == 1381196633,
+                'Different work repository identity for external assets')
         info = asset_api(origin, '')
-        require(info.get('full_name') == origin.repository and type(info.get('id')) is int
+        require(info.get('private') is False and info.get('full_name') == origin.repository and type(info.get('id')) is int
                 and info['id'] == origin.repository_id, 'Different asset repository identity')
+        if os.environ.get('GITHUB_ACTIONS') != 'true':
+            require(info.get('permissions', {}).get('push') is True,
+                    'Selected local credential lacks asset repository access')
+        # Public Git and metadata also succeed for an unrelated credential.
+        # This protected read proves access on this role without probing a write.
+        settings = asset_api(origin, 'actions/permissions')
+        require(isinstance(settings, dict) and type(settings.get('enabled')) is bool,
+                'Asset administration read access could not be confirmed')
         commit = asset_api(origin, 'git/commits/' + origin.anchor)
         head = asset_head(root, 'refs/heads/main', origin)
         require(commit.get('sha') == origin.anchor and head and transport.SHA.fullmatch(head),
@@ -176,6 +187,8 @@ def creation_setting(origin=None):
         access = asset_api(origin, 'actions/permissions')
         if isinstance(access, dict) and type(access.get('enabled')) is bool:
             return 'disabled'
+        return 'unknown'
+    if origin and isinstance(settings, dict) and settings.get('enforced_by_owner') is not False:
         return 'unknown'
     if isinstance(settings, dict) and type(settings.get('enabled')) is bool:
         return 'enabled' if settings['enabled'] else 'disabled'
@@ -212,6 +225,13 @@ def bound_record(raw, job):
     require(record['puzzle_id'] == job and record['format'] in current.PUBLISHED_FORMATS,
             'Published record does not match the requested job')
     return record
+
+
+def published_asset_role(expected, job, *, checksum=None):
+    raw = remote_record(expected, job)
+    if checksum is not None:
+        require(io.checksum(raw) == checksum, 'Different request record')
+    return work_refs.asset_role(bound_record(raw, job)['work_release'])
 
 
 def release_signature(release, origin=None):
@@ -276,6 +296,9 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
         require(binding in (None, recovered), 'Work release generation changed; refresh the bound record')
         binding = recovered
     origin = work_refs.asset_role(binding) if binding else draft_origin
+    if operation == 'publish' and expected is None and actual is None:
+        require(bool(origin) == work_refs.EXTERNAL_NEW_JOBS,
+                'New production draft differs from the active creation policy')
     if draft_origin is not None:
         require(draft_origin == origin, 'Draft and predecessor asset roles differ')
     check_asset_access(root, origin)
@@ -315,11 +338,12 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
 def preflight(root, operation, job, expected, *, repository=REPO, auth='env', token=None):
     """Read-only transport and generation diagnosis, independent of a local checkout."""
     with publisher_auth(auth, token):
-        origin = None
+        origin = work_refs.external_assets() if operation == 'publish' and expected is None and work_refs.EXTERNAL_NEW_JOBS else None
         if operation == 'publish' and expected is None:
             raw = io.read(root, current.path(job), MIB, missing=True)
             if raw:
                 draft = io.json_bytes(raw, MIB)
+                origin = None
                 if draft.get('format') in current.findings.V4:
                     current.validate(draft)
                     origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))

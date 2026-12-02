@@ -49,7 +49,7 @@ class AssetRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def get(path, limit, *, binary=False, origin=None):
+def get(path, limit, *, binary=False, origin=None, anonymous=False):
     # A byte request is derived from a validated release row and a hash-based
     # name. Browser downloads do not consume one API request per offered file.
     headers = {'Accept': 'application/octet-stream' if binary else 'application/vnd.github+json',
@@ -62,6 +62,8 @@ def get(path, limit, *, binary=False, origin=None):
         repository = origin.repository
         api = 'https://api.github.com/repos/' + repository
         options['origin'] = origin
+        if not binary and not anonymous:
+            options['token'] = github_rest.asset_metadata_token(origin)
     deadline = time.monotonic() + 60
     if binary and path.startswith('/releases/assets/'):
         with github_rest.open_api(api + path, headers, timeout=10, redirect=AssetRedirect(origin), **options) as response:

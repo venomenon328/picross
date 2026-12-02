@@ -5,8 +5,8 @@ Status: `approved-specification`
 Zuständigkeit: Transport und lokale Übernahme neuer kreativer Produktionsdateien.
 Umsetzung und Prüfplan: [PW-IMPORT / #910](https://github.com/venomenon328/picross/issues/910), Paket `PW-IMPORT-A`.
 
-Der lokale Empfänger verwendet für jeden aktivierten Auftrag den v3-Builder
-und den PW-LOCAL-Publisher. Der Browser zeigt den veröffentlichten Record. Die tatsächliche Lieferung
+Der lokale Empfänger verwendet für jeden aktivierten Auftrag den aktuellen Builder
+und den PW-LOCAL-Publisher mit dem beim Start gewählten Windows-Umgebungstoken. Der Browser zeigt den veröffentlichten Record. Die tatsächliche Lieferung
 und die Erfüllung der Startvoraussetzungen stehen im Issue/PR. Der schrittweise
 Produktionsabschluss bleibt bei [PW-FINAL / #907](https://github.com/venomenon328/picross/issues/907).
 
@@ -185,7 +185,7 @@ Format `picross-production-inbox-v1`, exakt folgende Felder:
 | `puzzle_id` | Geschlossene aktuelle PW-B-ID; bereits vom Auftrag gebunden, auch bei Neuanlage. |
 | `phase` | Genau `reveal`, `motif` oder `background`. |
 | `source` | Genau `main_commit,work_head,record_sha256`; volle kleine 40-stellige Commit-SHAs beziehungsweise 64-stelliger SHA-256. `work_head` und `record_sha256` sind gemeinsam null nur bei Neuanlage, sonst beide gesetzt. |
-| `request` | Vollständiger `picross-authoring-current-request-v1`-Request nach PW-B mit `format,record,expected,files`; aktueller v3-Draft. `expected` entspricht `source.record_sha256`. |
+| `request` | Vollständiger `picross-authoring-current-request-v1`-Request nach PW-B mit `format,record,expected,files`; lokaler Draft des gebundenen Vorgängers. Bei einem neuen Auftrag zuerst den leeren strukturierten Draft mit `current_authoring.new_draft()` erzeugen und dann Originale ergänzen. `expected` entspricht `source.record_sha256`. |
 
 `source.main_commit` bindet die gelesene Regel-/Katalogbasis; Workhead und
 Recordhash binden den bearbeiteten Job. Alle Werte müssen zum gespeicherten

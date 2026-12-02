@@ -216,6 +216,8 @@ class Writer:
                 prior = pw.bound_record(raw, job)
                 require(prior.get('qualification') and all(current.qualification.documented(row)
                         for row in prior['qualification']['facts'].values()), 'Kandidatenqualifikation fehlt.')
+                origin = work_refs.asset_role(prior['work_release'])
+                pw.check_asset_access(db, origin)
                 compatible(db, main, prior)
                 op['origin'] = original(req, op['execution'])
                 save()

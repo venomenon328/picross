@@ -5,7 +5,7 @@ Status: `active`
 Stand: 17.11.2026 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
 
 Das freigegebene Ziel für getrennte Assetherkunft und Schreibbereiche steht in
-[PW-ISOLATION](PRODUCTION_ISOLATION.md). Paket A ergänzt die geschlossenen v4-Formen aus §4.4. Ein externer Draft bezieht Repository, numerische ID und Anker aus der gebundenen Rolle. Der veröffentlichte Record ergänzt die konkrete Release-ID. Bei der Hydrierung bleiben Repositoryidentität und Anker erhalten. Produktive Neuanlagen verwenden v3.
+[PW-ISOLATION](PRODUCTION_ISOLATION.md). Paket A ergänzt die geschlossenen v4-Formen aus §4.4. Ein externer Draft bezieht Repository, numerische ID und Anker aus der gebundenen Rolle. Der veröffentlichte Record ergänzt die konkrete Release-ID. Bei der Hydrierung bleiben Repositoryidentität und Anker erhalten. Beim technischen B-Stand erzeugt `current_authoring.new_draft()` vor dem Cutover v3. Nach der separat versionierten Freigabe bindet derselbe Einstieg den leeren v4-Draft. Builder und Publisher prüfen die Freigabe bei der Erstanlage.
 
 Der Builder speichert `qualification` vom Format `picross-candidate-qualification-v1` im aktuellen strukturierten Produktionsrecord. Er übernimmt gebundene Befunde seines gespeicherten Vorgängers und erhebt fällige Maße und Rasterergebnisse an den Originalen. Ein Bauauftrag liefert die Kandidaten. Seine mitgesendeten Fakten sind keine Prüfquelle. Der getrennte Publisher und die Wiederaufnahme verwenden die im aktuellen Record gesicherten Ergebnisse nach Abgleich von Job, Inventar und Originalbytes. Für veröffentlichte Stände gelten zusätzlich die Arbeitsref-, Release- und Assetbindungen. Sichturteil und tatsächliche Entscheidung führt der Record getrennt.
 

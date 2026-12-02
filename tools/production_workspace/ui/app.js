@@ -389,7 +389,7 @@ function workflow(view,value){
   scope.append(label);
   if(value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
    const auth=node('select');auth.id='finalAuth';
-   for(const [id,title] of [['gh','GitHub-CLI-Anmeldung – für die normale lokale Nutzung empfohlen'],['env','Umgebungstoken']]){
+   for(const [id,title] of [['env','Windows-Umgebungstoken'],['gh','GitHub-CLI-Anmeldung']]){
     const option=node('option',title);option.value=id;auth.append(option);
    }
    auth.value=personal.auth;

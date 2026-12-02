@@ -60,6 +60,16 @@ def use_publisher_token(token):
         _publisher_token.reset(scope)
 
 
+def asset_metadata_token(origin):
+    if origin != work_refs.external_assets():
+        raise ValueError('Unbound asset metadata reader')
+    if publisher_token():
+        return work_refs.asset_credential(origin)
+    # The installed reader snapshots the selected local environment credential
+    # at startup. Actions never borrows a work/workspace token for this role.
+    return None if os.environ.get('GITHUB_ACTIONS') == 'true' else _workspace_token
+
+
 def publisher_environment_token():
     candidates = {os.environ.get(name, '').strip() for name in TOKEN_NAMES} - {''}
     if _workspace_token:

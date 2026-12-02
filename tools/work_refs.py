@@ -1,4 +1,6 @@
 """Closed production and explicitly selected synthetic Git origins."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 import os
 import re
@@ -31,9 +33,12 @@ class AssetOrigin:
         return dict(repository=self.repository, repository_id=self.repository_id, anchor=self.anchor)
 
 
-# Provisioning is a separate operational package. Neither records nor process
-# settings can install a role. Isolated tests substitute this trusted source.
-EXTERNAL_ASSETS = None
+# Both identities are program bindings. Only the admission of a *new* job
+# changes at cutover. The fixture repository has no production asset role.
+EXTERNAL_ASSETS = None if FIXTURE else AssetOrigin(
+    'venomenon328/picross-production-assets', 1480862642, 'dfc702e374ee07961dea8a3a8fb0fa1571154736')
+EXTERNAL_NEW_JOBS = False
+_asset_tokens = ContextVar('asset_tokens', default=None)
 
 
 def external_assets():
@@ -46,11 +51,34 @@ def external_assets():
     return origin
 
 
+@contextmanager
+def asset_auth(work_token):
+    # Capture once, before subprocesses start. A nested writer inherits the
+    # same pair, including a missing Actions credential on legacy jobs.
+    if _asset_tokens.get() is not None:
+        if _asset_tokens.get()[0] != work_token:
+            raise ValueError('Work credential changed during asset operation')
+        yield
+        return
+    separate = os.environ.get('GITHUB_ACTIONS') == 'true'
+    supplied = os.environ.pop('PW_ASSET_TOKEN', '').strip() if separate else None
+    token = supplied if separate else work_token
+    if separate and token == work_token:
+        raise ValueError('Actions asset and work credentials must be distinct')
+    scope = _asset_tokens.set((work_token, token))
+    try:
+        yield
+    finally:
+        _asset_tokens.reset(scope)
+
+
 def asset_credential(origin):
     if origin != external_assets():
         raise ValueError('Unbound asset credential')
-    # No external production credential is provisioned in this package.
-    return None
+    pair = _asset_tokens.get()
+    if not pair or not pair[1] or not re.fullmatch(r'[A-Za-z0-9._~+/\-]+=*', pair[1]):
+        raise ValueError('Missing or invalid credential for the bound asset repository')
+    return pair[1]
 
 
 def asset_role(binding):

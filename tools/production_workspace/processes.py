@@ -11,6 +11,7 @@ _launch_lock = threading.RLock()
 
 def external_environment(env=None):
     env = dict(os.environ if env is None else env)
+    env.pop('PW_ASSET_TOKEN', None)
     bundle = getattr(sys, '_MEIPASS', None)
     if bundle:
         env['PATH'] = os.pathsep.join(p for p in env.get('PATH', '').split(os.pathsep)

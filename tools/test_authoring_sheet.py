@@ -373,13 +373,13 @@ const v={puzzle_id:'pz-test',revision:'r02',commit:'b'.repeat(40),
 const selected={selection:'A',kind:'background'};
 for(const saved of [undefined,null,[],{}, {merge:null}, {merge:'false'}])assert.equal(P.options(saved).merge,true);
 for(const auth of ['gh','env'])assert.equal(P.options({auth}).auth,auth);
-assert.equal(P.options({auth:'synthetic-secret'}).auth,'gh');
+assert.equal(P.options({auth:'synthetic-secret'}).auth,'env');
 for(const merge of [false,true])assert.equal(P.options({merge}).merge,merge);
 const defaults={1:'Codex',2:'Codex',3:'ChatGPT',4:'Codex',5:'ChatGPT'};
-assert.deepEqual(P.options({workroot:'E:/Own',merge:false,cleanup:true}),{auth:'gh',workroot:'E:/Own',merge:false,executors:defaults});
+assert.deepEqual(P.options({workroot:'E:/Own',merge:false,cleanup:true}),{auth:'env',workroot:'E:/Own',merge:false,executors:defaults});
 for(const executors of [undefined,null,[],false,'ChatGPT'])assert.deepEqual(P.options({executors}).executors,defaults);
 assert.deepEqual(P.options({workroot:42,merge:'false',executors:{2:'ChatGPT',3:'Codex',4:'other',5:false,6:'Codex'}}),
- {auth:'gh',workroot:'',merge:true,executors:{...defaults,2:'ChatGPT',3:'Codex'}});
+ {auth:'env',workroot:'',merge:true,executors:{...defaults,2:'ChatGPT',3:'Codex'}});
 assert.equal(P.orderStep(v),5);assert.equal(P.step(v),4,'copy does not advance displayed Git phase');
 for(const intent of [selected,{selection:'none'}]){
  const before=JSON.stringify(v), text=P.prompt(v,intent,{});

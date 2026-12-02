@@ -1,7 +1,7 @@
 # PW-ISOLATION: Produktionsassets und Appverteilung entkoppeln
 
 Dokument-ID: `production-isolation`
-Status: technischer A-Stand im Draft-PR; Betriebsumstieg und B–D offen
+Status: A integriert. B bindet die externe Rolle. Der produktive Cutover ist gesperrt.
 Entscheidung: 30.11.2026 · [#931](https://github.com/venomenon328/picross/issues/931)
 Zuständigkeit: Repositoryrollen, Transportbindung, Schreibbereiche und Umstieg.
 
@@ -264,10 +264,46 @@ diese Spezifikation legt dafür noch kein Wireformat und keinen PG-Umstieg fest.
 | PW-ISOLATION-C | Remote- und lokale Schreibbereiche passend begrenzen; tatsächliche Parallelität unterschiedlicher Jobs und gegenseitiger Ausschluss desselben Jobs nachweisen | B; Legacy-/Mischbetrieb und sämtliche Writer berücksichtigt |
 | PW-ISOLATION-D | PW-/PE-Distribution mit eigenen Versionsautoritäten und manuellem Erstumstieg; Programmquellen zunächst gemeinsam | Eigenständig konkretisiertes Paket samt realen Ziel-/Betriebsbindungen |
 
-A führt die v4-Formen und die gebundene Assetrolle im Transport ein. Produktive Neuanlagen verwenden v3. Die unabhängige Prüfung und die einmaligen Laufbelege werden an PR #933 gebunden. B bis D benötigen vor Umsetzung
-jeweils ihren konkretisierten Paket- und Prüfplan. Ihre Reihenfolge darf bei
-erhaltenen Abhängigkeiten angepasst werden; A schafft die Transportgrundlage,
-behauptet aber noch keine kürzere Wartezeit.
+A ist mit [PR #933](https://github.com/venomenon328/picross/pull/933) integriert.
+Der [B-Paketplan](https://github.com/venomenon328/picross/issues/931#issuecomment-7348603416)
+und die [bestätigten Betriebsbindungen](https://github.com/venomenon328/picross/issues/931#issuecomment-7350722497)
+gelten für die Einführung. C und D haben eigene Paketentscheidungen.
+
+### B ausrollen und Neuanlagen anhalten
+
+Das Arbeitsrepository hat die ID `1381196633`. Die externe Rolle bindet
+`venomenon328/picross-production-assets`, ID `1480862642`, Initialcommit
+`dfc702e374ee07961dea8a3a8fb0fa1571154736`. Der eigenständige Offline-Reader
+trägt denselben Pin. Die installierte Ansicht verwendet den gewählten Windows-Zugang für
+gebundene API-Metadaten. Öffentliche externe Originalbytes liest sie anonym. Ein Actions-Worker ermittelt die Rolle aus dem gebundenen Record.
+Bei v4 erhält er für dieses eine Repository ein kurzlebiges Token der App
+`6027190`, Installation `188293804`. Lesende Jobs erhalten Contents read,
+Writer und bestätigte Entfernung Contents write. Der Hauptrechner verwendet
+für beide Rollen die ausdrücklich gewählte lokale Anmeldung. Zugriff auf das
+Repository und seine Gitrefs wird vor dem Schreiben geprüft. Ein lesender
+Preflight meldet Schreiboperationen bis zur tatsächlichen Ausführung als ungeprüft.
+
+1. Vor dem Cutover führen die Worker den geprüften Mainstand aus. Der
+   Betreiber prüft bei PW und PE die installierte Version, den Buildcommit und
+   den Payloadfingerprint gegen die bereitgestellten Releases. CLI, installierter
+   Import, FINAL und die beiden Actions-Workflows müssen diesen Rollenvertrag
+   enthalten. T01 dokumentiert die Diagnoserevisionen im PR. Die tatsächlich
+   ausgerollten Versionsnummern und Fingerprints gehören in A03. Der Laptop
+   ist vorerst außerhalb des Rollouts.
+2. Laut Betreiber sind beim geplanten Clean Cut keine Produktionen offen.
+   T02 verwendet separat genehmigte eigene Prüfobjekte für Upload und anonymen
+   Rückdownload, Fortschreibung, Wiederaufnahme und vollständigen Rückbau.
+   Nach diesem Nachweis bestätigt der Betreiber A03 und beauftragt den ersten
+   produktiven Job. Die versionierte Freigabe `EXTERNAL_NEW_JOBS` in
+   `tools/work_refs.py` gilt ausschließlich für Erstanlage und Erstpublikation.
+3. Zum Anhalten neuer externer Jobs den Eingang pausieren und die Freigabe
+   auf `False` setzen. Vor Auslieferung des geänderten Stands offene
+   Erstpublikationen mit ihrem jeweiligen Writer und seinem privaten Journal
+   klären. Die bereits veröffentlichten v4-Generationen behalten Readerpin,
+   Assetzugang und Fortschreibung. Ein lokaler Import/FINAL bleibt bei seinem
+   Besitzer und Zustand. Ein Remote-Checkpoint wird am gebundenen Request
+   und Lauf fortgesetzt. Bei der Entfernung liest der Besitzer Release,
+   Arbeitstag und Arbeitsref vor der Bestätigung erneut nach.
 
 Standard für den späteren Umstieg: Bereits veröffentlichte Jobs werden anhand
 ihrer bestehenden Herkunft am bisherigen Ort abgeschlossen. Neue Jobs wechseln

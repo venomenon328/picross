@@ -786,6 +786,22 @@ class InboxTests(unittest.TestCase):
         delivery = contract.envelope(current.encoded(value), self.manifest, order)
         contract.delta(order, delivery['request'], previous)
 
+    def test_new_and_continued_external_inbox_generation(self):
+        refs = current.work_assets.work_refs
+        request = self.value['request']
+        with patch.object(refs, 'EXTERNAL_NEW_JOBS', True):
+            with self.assertRaises(ValueError):
+                contract.delta(self.order, request, None)
+            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=refs.external_assets().binding())
+            contract.delta(self.order, request, None)
+        with self.assertRaises(ValueError):
+            contract.delta(self.order, request, None)
+        previous = deepcopy(request['record'])
+        old = previous['assets'].pop()
+        previous.update(state='brief_ready')
+        self.assertEqual(old, request['record']['assets'][0])
+        self.check_bound_delta(previous, request, 'reveal', 'offer')
+
     def test_role_scoped_offers_assessments_and_corrections(self):
         stream = BytesIO()
         Image.new('RGBA', (10, 10), 'purple').save(stream, format='PNG')

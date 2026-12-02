@@ -1,11 +1,45 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/970",
-  "package": "MOTIF-IDEAS-B",
-  "modules": [],
-  "purpose": "Noch nicht registrierte Vorschläge in die nicht normative Motiv-Ideensammlung übernehmen.",
-  "omitted": "Reine Dokumentation; kein Code, keine Spiel- oder Produktionsdaten, keine Zusatzmodule und kein Playerbau.",
-  "test_changes": [],
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-B",
+  "modules": [
+    "tools",
+    "production.adapter"
+  ],
+  "purpose": "Rollenbindung, Zugänge, Neuanlage, installierte Writer und externe Fortsetzung prüfen. Windows-Spielerbau im Paketkern. Einmaliger Windows-Frozen-Nachweis für R01 in PR #973, Kommentar 7353521683. Die temporären T01-Treiber wurden nach Zustellung der Originale entfernt.",
+  "omitted": "T02 und A03 erfordern eine gesonderte Betriebsfreigabe. Solver, Bildalgorithmen, Katalog, native Spielmodule, Distribution und Chromium liegen außerhalb des Pakets.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Getrennte lokale und Actions-Zugänge und Sperre vor der ersten Mutation."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Leeren externen Erstdraft, Herkunft und Fortschreibung nach Anlagestopp prüfen."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Gebundene Generation und gewählte Anmeldung nach Neustart des Schlusswriters."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Standard für den Hauptrechner und gespeicherte ausdrückliche Auswahl."
+    },
+    {
+      "path": "tools/test_production_remote_reader.py",
+      "disposition": "change-scoped",
+      "reason": "Unabhängiger Reader bindet externe Originale an das Produktionsrepository."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Readerpins, Freigabe und unveränderte Fachbindungen beim v4-Roundtrip."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",
