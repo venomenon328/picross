@@ -110,13 +110,24 @@ def recovery_pr_slot(req, pr, head, owner, repository_id):
     require(pr['state'] == 'open', 'Expected the original product PR to remain open')
 
 
+class BaseChanged(ValueError):
+    """The otherwise bound, open PR or protection read names a different main commit."""
+
+
+def same_base(observed, expected):
+    require(SHA.fullmatch(observed or ''), 'Invalid main commit')
+    if observed != expected:
+        raise BaseChanged('Product PR basis changed')
+
+
 def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None):
     product_pr_identity(req, pr, head, owner, repository_id)
     if merged:
         require(pr['state'] == 'closed' and pr['merged'] is True and pr['merged_at']
                 and SHA.fullmatch(pr.get('merge_commit_sha') or ''), 'Verified merged product PR required')
     else:
-        require(pr['state'] == 'open' and pr['base']['sha'] == req['main'], 'Product PR closed or basis changed')
+        require(pr['state'] == 'open', 'Product PR closed or basis changed')
+        same_base(pr['base']['sha'], req['main'])
         require(not draft or pr.get('draft') is True, 'Expected the associated draft PR')
     return pr
 
@@ -587,6 +598,10 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
     return {**result, 'status': 'checks-passed', 'next': 'Review the complete product diff and actual merge authorization.'}
 
 
+class CIChanged(ValueError):
+    """Two reads of the same bound run crossed a state/attempt transition."""
+
+
 def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
     head = pr['head']['sha']
     if workflow_id is None:
@@ -609,8 +624,11 @@ def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
     keys = ('id', 'run_number', 'run_attempt', 'status', 'conclusion')
     for row in (current, attempt):
         validate_run(req, head, workflow_id, row, repository_id=repository_id)
-        require(all(row[k] == selected[k] for k in keys), 'Changed CI run or attempt; refresh the original reads')
+        require(any(row['id'] == r['id'] and row['run_number'] == r['run_number'] for r in runs),
+                'Foreign CI run')
         require(all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
+    if any(row[k] != selected[k] for row in (current, attempt) for k in keys):
+        raise CIChanged('Changed CI run or attempt; refresh the original reads')
     if attempt['status'] != 'completed' or attempt['conclusion'] == 'action_required':
         return gate(req, pr, attempt)
     return gate(req, pr, attempt, pages(evidence['jobs'], 'jobs'), merge_commit=evidence.get('test_merge'), strict=True)

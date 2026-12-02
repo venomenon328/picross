@@ -7,6 +7,10 @@ import json
 import os
 import re
 import subprocess
+if __package__:
+    from .production_workspace import processes
+else:
+    from production_workspace import processes
 from pathlib import Path
 
 try:
@@ -51,7 +55,7 @@ def use_remote_token(token):
 
 def check_push_url(command, env, destination=None):
     try:
-        values = subprocess.run([*command, 'config', '-z', '--get-regexp', r'^url\..*\.pushinsteadof$'],
+        values = processes.run([*command, 'config', '-z', '--get-regexp', r'^url\..*\.pushinsteadof$'],
                                 env=env, capture_output=True, timeout=writer_wait.io_timeout(15))
     except (OSError, subprocess.SubprocessError):
         writer_wait.io_timeout()
@@ -75,7 +79,7 @@ def git(root, *args, data=None, asset_origin=None):
         token = work_refs.asset_credential(asset_origin)
     if (asset_origin is None and not token) or remote not in args:
         try:
-            return subprocess.check_output([*command, *args], input=data, timeout=writer_wait.io_timeout(),
+            return processes.check_output([*command, *args], input=data, timeout=writer_wait.io_timeout(180),
                                            stderr=subprocess.PIPE if 'push' in args else None)
         except subprocess.TimeoutExpired:
             writer_wait.io_timeout()
@@ -91,7 +95,7 @@ def git(root, *args, data=None, asset_origin=None):
     if remote == https_url and ('push' in args or args[-1] == 'refs/heads/main'):
         check_push_url(command, env, https_url)
     try:
-        target = subprocess.check_output([*command, 'ls-remote', '--get-url', remote],
+        target = processes.check_output([*command, 'ls-remote', '--get-url', remote],
                                          env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(15)).decode().strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
         writer_wait.io_timeout()
@@ -111,7 +115,7 @@ def git(root, *args, data=None, asset_origin=None):
         env[f'GIT_CONFIG_KEY_{idx}'] = key
         env[f'GIT_CONFIG_VALUE_{idx}'] = value
     try:
-        return subprocess.check_output([*command, *args], input=data, env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(180))
+        return processes.check_output([*command, *args], input=data, env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(180))
     except subprocess.CalledProcessError as exc:
         # Git, helpers and remote hooks may return sensitive text. Classify it
         # locally and only report the operation and a fixed recovery message.
@@ -146,9 +150,9 @@ def check_range(root, head, bases, *, anchor=None):
     if git(root, 'rev-parse', '--is-shallow-repository').strip() != b'false':
         raise ValueError('Complete Git history required')
     try:
-        partial = subprocess.run(['git', '-C', str(root), 'config', '--get-regexp',
+        partial = processes.run(['git', '-C', str(root), 'config', '--get-regexp',
                                   r'^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$'],
-                                 capture_output=True, timeout=writer_wait.io_timeout())
+                                 capture_output=True, timeout=writer_wait.io_timeout(180))
     except subprocess.TimeoutExpired:
         writer_wait.io_timeout()
         raise
@@ -249,7 +253,7 @@ def publish(root, branch, head, expected, *, api=False):
                    'variables': {'input': {'branch': {'repositoryNameWithOwner': REPOSITORY, 'branchName': branch},
                                  'expectedHeadOid': actual, 'message': {'headline': message[0], 'body': message[2]},
                                  'fileChanges': {'additions': additions, 'deletions': deletions}}}}
-        response = subprocess.check_output(['gh', 'api', '--hostname', 'github.com', 'graphql', '--input', '-'], input=json.dumps(payload).encode())
+        response = processes.check_output(['gh', 'api', '--hostname', 'github.com', 'graphql', '--input', '-'], input=json.dumps(payload).encode())
         result = json.loads(response)['data']['createCommitOnBranch']['commit']['oid']
         if not SHA.fullmatch(result):
             raise ValueError('Invalid API commit response')

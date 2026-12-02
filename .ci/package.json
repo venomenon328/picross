@@ -1,65 +1,45 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/940",
-  "package": "HZ-Kontur-B",
+  "issue": "https://github.com/venomenon328/picross/issues/961",
+  "package": "PW-FINAL-FIX-A",
   "modules": [
-    "native.graphics",
-    "native.core"
+    "tools",
+    "production.adapter",
+    "production.catalog"
   ],
-  "purpose": "Unabhängige Konturwahl und gemeinsame Vorschau. Native Pixel-, Fit-, Drag- und Overlayprüfung sowie Migration, Fehlerwiederholung und Wiederaufnahme. Regulärer Windows-x64-Player.",
-  "omitted": "Keine zusätzlichen Solver-, Produktions-, Katalog-, History-, Werkzeug-, Server- oder Deploymentmodule. HKB-W01 verwendet den regulären lokalen Webexport im echten Browser ohne automatischen Chromium-Lauf. HKB-R01 erfordert unabhängige Sichtung; HKB-M01 folgt auf integriertem main.",
+  "purpose": "Lokalen Schlussauftrag, Sperrerwerb, Git-Kinder, Authwahl, Registrierung und Recovery prüfen.",
+  "omitted": "Solver, Bilder, native Gruppen, Preflight, Delivery und Sync sind fachlich unberührt. Windows-Spielerbau im Kern. Separater PW-Kandidat für T02.",
   "test_changes": [
     {
-      "path": "game/tests/hs186_cases.gd",
+      "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Kompakte Font-/Konturwechsel mit Maximalfit, Rückweg und X-Geometrie."
+      "reason": "Auftragsannahme während eines anderen Writers, verschachtelte Dateisperren, Mainwechsel und Stop vor Ready/Merge, Wiederaufnahme und Readback."
     },
     {
-      "path": "game/tests/hs186_capture.gd",
+      "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Unveränderte HS-Schichten weiter prüfen und die kleine Konturmatrix im selben Grafikprozess ausführen."
+      "reason": "Echte fremde Kataloglease, Prozessadapter mit Binärdaten, Rückgabecode und Timeout."
     },
     {
-      "path": "game/tests/hkb_capture.gd",
+      "path": "tools/test_authoring_sheet.py",
       "disposition": "change-scoped",
-      "reason": "Dauerhafte kleine native Layerprobe; einmalige 1440p-Belegmontage nur bei gezielter Anforderung."
+      "reason": "Normalisierung der beiden Authquellen und ungültiger Einstellungen."
     },
     {
-      "path": "game/tests/hn192_probe.gd",
+      "path": "tools/production_workspace/check_ui_loading.cjs",
       "disposition": "change-scoped",
-      "reason": "Echter Hinweisdrag und Vollhinweis nach Konturwechsel mit festem semantischem Anker."
+      "reason": "Auswahlgebundenes Kopieren und stabiles aufklappbares Protokoll."
     },
     {
-      "path": "game/tests/run_tests.gd",
+      "path": "tests/puzzle_production/test_background_package.py",
       "disposition": "change-scoped",
-      "reason": "Migration, getrennte Einstellungen, Schreibfehler und letzte Auswahl einschließlich Vorschau absichern."
-    },
-    {
-      "path": "tools/hkb_verify.py",
-      "disposition": "change-scoped",
-      "reason": "Unabhängige Farbrechnung, AA-Randdeckung, Konturstärke und Innenräume nativ prüfen."
-    },
-    {
-      "path": "tools/web_tests/storage_contract.cjs",
-      "disposition": "change-scoped",
-      "reason": "Verspätete Callbacks, lokalen Schreibfehler nach älterem Flush und Retry mit echter Brücke prüfen."
-    },
-    {
-      "path": "game/tests/content_pack_probe.gd",
-      "disposition": "change-scoped",
-      "reason": "Regulären Webexport gegen das seit KAMP-B vorhandene Inventar von 30 Icons einschließlich beider Hilfezeichen prüfen."
+      "reason": "Der History-Reader prüft die tatsächlichen lesenden Git-Aufrufe und die isolierte Umgebung am gemeinsamen Prozessadapter."
     }
   ],
-  "core_change": null,
+  "core_change": "Der gemeinsame Leser der Diffmetadaten nutzt den fensterlosen Git-Adapter. Prüfauswahl und Ergebnisvertrag bleiben erhalten.",
   "evidence": {
-    "mode": "review",
-    "purpose": "HKB-R01: ein unverkleinertes Vergleichsoriginal für den unabhängigen PR-Reviewer. HKB-W01: regulärer Webexport für den manuellen Tester.",
-    "expires": "2026-12-07",
-    "files": {
-      "native.graphics": [
-        "native/groups/graphics/hs186/hz-kontur-b-comparison.png",
-        "web-review.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

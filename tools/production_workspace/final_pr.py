@@ -2,7 +2,7 @@
 from urllib.parse import quote
 
 from tools import production_remote_reader as reader, work_publish as pw
-from tools.puzzle_production import github_rest
+from tools.puzzle_production import github_rest, writer_wait
 from tools.puzzle_production.authoring_package import require
 
 
@@ -61,8 +61,8 @@ def resolved_threads(pr, ci):
 def merge_rules(req, pr, ci):
     name = 'main'
     branch = pw.api('branches/main')
-    require(branch['name'] == name and branch['commit']['sha'] == req['main'] and
-            type(branch['protected']) is bool, 'Branchobjekt stimmt nicht mit der geprüften Basis überein.')
+    require(branch['name'] == name and type(branch['protected']) is bool, 'Branchobjekt stimmt nicht mit der geprüften Basis überein.')
+    reader.same_base(branch['commit']['sha'], req['main'])
     rules = pages('rules/branches/main')
     reply = github_rest.pull_gate(pr['node_id'])
     require(not reply.get('errors'), 'PR- oder Schutzregeln nicht vollständig lesbar.')
@@ -70,8 +70,10 @@ def merge_rules(req, pr, ci):
     require(gate and gate['id'] == pr['node_id'] and gate['number'] == pr['number'] and
             gate['repository']['nameWithOwner'] == req['repository'] and gate['baseRefName'] == name and
             gate['headRefOid'] == ci['head'] == pr['head']['sha'] and
-            gate['baseRefOid'] == ci['base'] == req['main'] and ci['test_merge'] == pr['merge_commit_sha'],
+            ci['base'] == req['main'],
             'PR-Schutzprüfung gehört zu einem anderen Head, Testmerge oder Basisstand.')
+    reader.same_base(gate['baseRefOid'], req['main'])
+    require(ci['test_merge'] == pr['merge_commit_sha'], 'PR-Schutzprüfung gehört zu einem anderen Testmerge.')
     classic = gate['baseRef']['branchProtectionRule']
     require(not branch['protected'] or classic or rules, 'Gemeldeter Branchschutz nicht auflösbar.')
     checks = required_checks(branch['protection']['required_status_checks'])
@@ -136,10 +138,20 @@ def receipt(req, op, kind, message):
     prior = read()
     if prior and prior['body'] == body:
         return
-    if prior:
-        pw.api('issues/comments/' + str(prior['id']), 'PATCH', {'body': body})
-    else:
-        pw.api(path, 'POST', {'body': body})
+    writer_wait.admit_mutation()
+    try:
+        if prior:
+            pw.api('issues/comments/' + str(prior['id']), 'PATCH', {'body': body})
+        else:
+            pw.api(path, 'POST', {'body': body})
+    except (OSError, github_rest.Failure) as exc:
+        if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
+            raise
+        # A dropped response can follow a successful write. Only adopt the exact receipt.
+        saved = read()
+        if not saved or saved['body'] != body or (prior and saved['id'] != prior['id']):
+            raise
+        return
     saved = read()
     require(saved and saved['body'] == body and (not prior or saved['id'] == prior['id']),
             'Gebundene PR-Mitteilung noch nicht bestätigt.')

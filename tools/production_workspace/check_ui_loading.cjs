@@ -101,6 +101,16 @@ const run = code => vm.runInContext(code, context);
 (async () => {
   run(readFileSync(__dirname + '/ui/workflow.js', 'utf8'));
   run(readFileSync(__dirname + '/ui/app.js', 'utf8'));
+  // A poll updates the selected log in place and never copies a different job.
+  run("localSelection='pz-check';showFinal([{job:'pz-other',label:'Fremd'},{job:'pz-check',label:'CI läuft',events:[['12:00','Eigener Schritt']]}])");
+  const journal=document.getElementById('finalOperations'),log=document.getElementById('finalText');
+  journal.open=true;log.scrollTop=13;await document.getElementById('copyFinal').onclick();
+  assert.equal(copied,'12:00  Eigener Schritt');
+  run("finalRows[1].label='Produktion abgeschlossen';renderFinal()");
+  assert.equal(document.getElementById('motifStatus').textContent,'Produktion abgeschlossen');
+  assert.equal(journal.open,true);assert.equal(log.scrollTop,13);
+  run("localSelection='pz-other';renderFinal()");assert.equal(log.textContent,'Fremd');assert.equal(journal.open,false);
+  run("localSelection=null;showFinal([])");copied='';
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);
     await until(()=>run('inboxState?.folder&&readyImages.has("one")&&detail')&&get('copyOrder').onclick);

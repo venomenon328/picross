@@ -1533,12 +1533,25 @@ except BuildError:
         with patch.object(writer_wait, 'monotonic', lambda: now[0]):
             with writer_wait.acquisition(writer_wait.REMOTE) as (_, acquired):
                 now[0] = 299.75
-                with patch.object(guard.subprocess, 'check_output', return_value=b'') as command:
+                with patch.object(guard.processes, 'check_output', return_value=b'') as command:
                     guard.remote_head(self.root, 'refs/heads/main')
                     self.assertEqual(command.call_args.kwargs['timeout'], 0.25)
                 acquired()
                 now[0] = 450
                 self.assertEqual(writer_wait.io_timeout(180), 180)
+
+    def test_cooperative_remote_wait_preserves_foreign_lease(self):
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        fixtures.git(self.remote, 'update-ref', ref, self.main, '0' * 40)
+        with writer_wait.cooperative():
+            for _ in range(2):
+                with self.assertRaises(writer_wait.Contended), pub.catalog_writer(self.root, self.main):
+                    self.fail('foreign lease admitted')
+                self.assertEqual(guard.remote_head(self.root, ref), self.main)
+            fixtures.git(self.remote, 'update-ref', '-d', ref, self.main)
+            with pub.catalog_writer(self.root, self.main):
+                self.assertIsNotNone(guard.remote_head(self.root, ref))
+        self.assertIsNone(guard.remote_head(self.root, ref))
 
     def test_competing_creation_and_ambiguous_or_failed_transport(self):
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
@@ -1571,6 +1584,26 @@ except BuildError:
 
 
 class PublisherTransportTests(unittest.TestCase):
+    def test_process_adapter_binary_input_exit_and_timeout(self):
+        data = bytes(range(256))
+        with tempfile.TemporaryDirectory() as tmp:
+            git = guard.processes.check_output
+            git(['git', 'init', '-q', tmp])
+            oid = git(['git', '-C', tmp, 'hash-object', '-w', '--stdin'], input=data).strip().decode()
+            self.assertEqual(git(['git', '-C', tmp, 'cat-file', 'blob', oid]), data)
+            self.assertNotEqual(guard.processes.run(['git', '-C', tmp, 'rev-parse', '--verify', 'HEAD'],
+                                                    capture_output=True).returncode, 0)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            guard.processes.run([sys.executable, '-c', 'import time; time.sleep(10)'], timeout=0.1)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows windowed handles')
+    def test_windowed_unredirected_stderr_has_its_own_handle(self):
+        with patch.object(sys, 'frozen', True, create=True), patch.object(
+                subprocess, 'Popen', wraps=subprocess.Popen) as child:
+            guard.processes.check_output(['git', '--version'], stderr=None)
+            self.assertEqual(child.call_args.kwargs['stderr'], subprocess.DEVNULL)
+            self.assertTrue(child.call_args.kwargs['creationflags'] & subprocess.CREATE_NO_WINDOW)
+
     def test_auth_context_is_explicit_and_workspace_shielding_remains(self):
         with (patch.dict(os.environ, {'GH_TOKEN': 'one', 'GITHUB_TOKEN': 'two'}, clear=True),
               patch.object(github_rest, '_workspace_token', None)):
@@ -1586,7 +1619,7 @@ class PublisherTransportTests(unittest.TestCase):
                     with pub.publisher_auth('env', 'different'):
                         self.fail('Unexpected credential change')
             self.assertIsNone(github_rest.publisher_token())
-            with patch.object(pub.subprocess, 'check_output', side_effect=OSError) as gh:
+            with patch.object(pub.processes, 'check_output', side_effect=OSError) as gh:
                 with self.assertRaisesRegex(ValueError, 'Selected gh login unavailable'):
                     pub.select_token('gh')
                 self.assertNotIn('GH_TOKEN', gh.call_args.kwargs['env'])
@@ -1598,7 +1631,7 @@ class PublisherTransportTests(unittest.TestCase):
         token = 'synthetic-git-credential'
         with (guard.use_remote_token(token),
               patch.object(guard, 'check_push_url'),
-              patch.object(guard.subprocess, 'check_output', side_effect=[(guard.REMOTE + '\n').encode(), b'']) as run):
+              patch.object(guard.processes, 'check_output', side_effect=[(guard.REMOTE + '\n').encode(), b'']) as run):
             guard.git('.', 'ls-remote', '--refs', '--', guard.REMOTE, 'refs/heads/main')
         (resolve, remote) = run.call_args_list
         self.assertNotIn(token, repr(resolve))
@@ -1609,13 +1642,13 @@ class PublisherTransportTests(unittest.TestCase):
         self.assertEqual(remote.kwargs['env']['GIT_TERMINAL_PROMPT'], '0')
         with (guard.use_remote_token(token),
               patch.object(guard, 'check_push_url'),
-              patch.object(guard.subprocess, 'check_output', return_value=b'https://another.invalid/repo\n') as run,
+              patch.object(guard.processes, 'check_output', return_value=b'https://another.invalid/repo\n') as run,
               self.assertRaisesRegex(ValueError, 'Git destination differs')):
             guard.remote_head('.', 'refs/heads/main')
         self.assertEqual(run.call_count, 1)
         rewrite = SimpleNamespace(returncode=0, stdout=b'url.https://other.invalid/.pushinsteadof\nhttps://github.com/\0')
-        with (guard.use_remote_token(token), patch.object(guard.subprocess, 'run', return_value=rewrite),
-              patch.object(guard.subprocess, 'check_output') as network,
+        with (guard.use_remote_token(token), patch.object(guard.processes, 'run', return_value=rewrite),
+              patch.object(guard.processes, 'check_output') as network,
               self.assertRaisesRegex(ValueError, 'matching pushInsteadOf')):
             guard.remote_head('.', 'refs/heads/main')
         network.assert_not_called()

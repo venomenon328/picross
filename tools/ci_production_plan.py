@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 import re
 import subprocess
+if __package__:
+    from .production_workspace import processes
+else:
+    from production_workspace import processes
 
 FORMAT = 'production-ci-plan/v1'
 PLAN_PATH = '.ci/package.json'
@@ -16,7 +20,7 @@ def product_branch(job):
 
 
 def changed_metadata(base, head, *, root):
-    raw = subprocess.check_output(['git', '--no-replace-objects', '-C', str(root), 'diff', '--raw',
+    raw = processes.check_output(['git', '--no-replace-objects', '-C', str(root), 'diff', '--raw',
                                    '--no-abbrev', '--no-renames', '-z', base, head])
     fields = raw.split(b'\0')
     if fields.pop() != b'' or len(fields) % 2:

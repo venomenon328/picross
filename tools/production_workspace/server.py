@@ -371,6 +371,7 @@ class Handler(BaseHTTPRequestHandler):
                 ap.require(state == 'ready', 'Assistent wird beendet.')
                 runtime.open_requested.set()
             if request['action'] == 'stop':
+                self.server.service.begin_stop()
                 runtime.stop_requested.set()
         value = {'protocol': PROTOCOL, 'build': runtime.build, 'instance': runtime.metadata['instance'],
                  'challenge': request['challenge'], 'state': state}

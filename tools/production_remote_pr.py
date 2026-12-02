@@ -2,6 +2,7 @@
 from urllib.parse import urlencode
 
 from . import work_publish as pw
+from .puzzle_production import writer_wait
 from . import production_remote_reader as reader
 from .production_remote_reader import WORKFLOW, associated, draft_metadata, product_branch, require
 
@@ -26,6 +27,7 @@ def product_pr(req, head, owner, *, create=False, actor=False):
             return None
         require(create, 'Expected product PR missing')
         # After a lost response, the lookup is authoritative. Never POST twice here.
+        writer_wait.admit_mutation()
         try:
             pw.api('pulls', 'POST', draft_metadata(req, owner))
         except (ValueError, OSError):

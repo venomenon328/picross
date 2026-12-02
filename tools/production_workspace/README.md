@@ -22,6 +22,19 @@ ausgewählte Referenzdatei dort anhängen. Die Werkstatt zeigt den Empfang bis
 zur bestätigten Veröffentlichung. Dort den neuen Arbeitsstand öffnen oder einen
 angezeigten Bereinigungsrest fortsetzen.
 
+Für die lokale Endabnahme in Schritt 5 gilt die gewählte Anmeldung für Git
+und GitHub gemeinsam. „GitHub-CLI-Anmeldung“ verwendet die aktive Anmeldung
+für github.com. „Umgebungstoken“ verwendet GH_TOKEN oder GITHUB_TOKEN vom
+Programmstart. Nach Änderung eines Windows-Tokens die Werkstatt vollständig
+neu starten. Die Auswahl bleibt für neue Aufträge im selben Browserprofil
+unter derselben lokalen Adresse gespeichert.
+
+Unten im Rätselbereich lässt sich das Integrationsprotokoll öffnen und
+kopieren. Bei belegtem Schreibzugriff und laufender CI setzt die Werkstatt
+den Auftrag selbst fort. Bei einem Fehler den angegebenen Schritt prüfen und
+mit der gebundenen Anmeldung fortsetzen. Nach Integration ist der gespeicherte
+Verlauf unter „Abschlussnachbereitung“ erreichbar, auch bei offenem Retirement.
+
 PW2-B stellt Bilder, fällige Entscheidungen und relevante Parameter vor die
 technischen Originaldetails. Bei der Hintergrundwahl zeigt die Schlussübersicht
 gewähltes Raster, Reveal und Hintergrund/none. „Endabnahme & Integration: Auftrag

@@ -1,6 +1,7 @@
 """Local authority, exact delivery and resumable PR boundaries."""
 from copy import deepcopy
 from pathlib import Path
+import threading
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -22,6 +23,255 @@ def operation(scope):
 
 
 class FinalTests(unittest.TestCase):
+    def test_start_during_another_writer_binds_only_the_current_selection(self):
+        from tools.production_workspace.server import Service
+        with tempfile.TemporaryDirectory() as tmp:
+            repository = Mock(state=Path(tmp), remote='https://github.com/venomenon328/picross')
+            service = Service(repository)
+            controller = service.final = final.Final(service)
+            wait = controller.stop.wait
+            controller.stop.wait = lambda _: wait(.02)
+            record = fw.current.upgrade(brief_job(JOB, MAIN))
+            record.update(format=fw.current.findings.PUBLISHED, state='background_review',
+                          qualification={'facts': {}}, test_only=False)
+            service.current = dict(snapshot='new', completion=dict(main_commit=MAIN), remote_confirmed=True)
+            service.snapshots['new'] = ['selection']
+            service.jobs['selection'] = dict(puzzle_id=JOB, source='remote', ref='content/pw/'+JOB,
+                commit=WORK, current_view=True, _record=record, _projection={'record': {'sha256': '1'*64}})
+            body = dict(jid='selection', snapshot='new', scope='draft', auth='env', background='none', findings='{}')
+            other = 'pz-other'
+            controller.orders[other] = operation('integrate')
+            controller.orders[other]['request']['job'] = other
+            controller.orders[other]['automatic'] = True
+            controller.running.add(other)
+            reading, release = threading.Event(), threading.Event()
+
+            def advance(op, save):
+                if op['request']['job'] == other:
+                    op['pr'] = 7  # Not yet a confirmed checkpoint.
+                    reading.set()
+                    if not release.wait(10):
+                        raise RuntimeError('test writer timed out')
+                op.update(step='draft', pr=7)
+                save()
+
+            controller.writer.advance = advance
+            with patch.object(service, 'detail', return_value={'facts': {}}):
+                controller.start_worker()
+                try:
+                    self.assertTrue(reading.wait(8))
+                    self.assertTrue(service.operation.locked())
+                    with self.assertRaisesRegex(ValueError, 'veraltet'):
+                        controller.action('start', {**body, 'snapshot': 'old'})
+                    controller.action('start', body)
+                    saved = final.Final(service)
+                    self.assertIsNone(saved.orders[other]['pr'])
+                    self.assertEqual(saved.running, {JOB, other})
+                    op = saved.orders[JOB]
+                    self.assertIn('Schreibplatz', op['message'])
+                    self.assertEqual((op['auth'], op['execution']['scope'], op['request']['expected']),
+                                     ('env', 'draft', WORK))
+                    with self.assertRaisesRegex(ValueError, 'besteht bereits'):
+                        controller.action('start', body)
+                    release.set()
+                    for _ in range(80):
+                        if any(row['job'] == JOB and not row['running'] for row in controller.view):
+                            break
+                        threading.Event().wait(.1)
+                    self.assertEqual(final.Final(service).orders[JOB]['step'], 'draft')
+                finally:
+                    release.set()
+                    service.begin_stop()
+                    controller.thread.join(10)
+                with self.assertRaisesRegex(ValueError, 'beendet'):
+                    controller.action('start', body)
+
+    def test_nested_local_contention_ends_only_on_the_held_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = Mock()
+            service.repository.state = root
+            op = operation('draft')
+            op['automatic'] = True
+            fw.current._atomic(root, final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            first, second = root / ('final-'+JOB+'.lock'), root / 'authoring-builder.lock'
+            def advance(op, save):
+                with fw.ws.writer(first, wait=True), fw.ws.writer(second, wait=True):
+                    op.update(step='draft', pr=7)
+                    save()
+            with fw.ws.writer(second):
+                for _ in range(3):
+                    controller.writer.advance = advance
+                    controller.advance(JOB)
+                    controller = final.Final(service)  # Resource identity survives a restart.
+                    events = [msg for _, msg in controller.orders[JOB]['events']]
+                    self.assertEqual(len(events), 1)
+                    self.assertIn('Wartet auf lokalen', events[0])
+                    self.assertNotIn(str(root), (root/final.STATE).read_text(encoding='utf-8'))
+            controller.writer.advance = advance
+            controller.advance(JOB)
+            events = [msg for _, msg in controller.orders[JOB]['events']]
+            self.assertEqual(sum('Schreibzugriff erhalten' in msg for msg in events), 1)
+            self.assertEqual(controller.orders[JOB]['step'], 'draft')
+
+    def test_final_ci_boundary_main_change_stop_and_inflight_merge(self):
+        from tools.production_workspace.server import Service
+        for draft in (True, False):
+            for change in (('main', 'stop') if draft else ('main', 'stop', 'drain')):
+                with self.subTest(draft=draft, change=change), tempfile.TemporaryDirectory() as tmp:
+                    service = Service(Mock(state=Path(tmp)))
+                    op = operation('integrate')
+                    op.update(step='ci', automatic=True, pr=7, work=WORK, product=PRODUCT)
+                    authority = deepcopy(op['execution'])
+                    fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
+                    controller = service.final = final.Final(service)
+                    base = [MAIN]
+                    repo = dict(full_name=fw.pw.REPO, id=fw.reader.REPOSITORIES[fw.pw.REPO])
+                    pr = dict(number=7, node_id='P', state='open', draft=draft, merged=False,
+                              mergeable=True, mergeable_state='clean',
+                              head=dict(ref=fw.prs.product_branch(JOB), sha=PRODUCT, repo=repo),
+                              base=dict(ref='main', sha=MAIN, repo=repo),
+                              body=fw.reader.marker(JOB, fw.reader.digest(op['request'])))
+                    api_calls = []
+                    def api(path, method='GET', value=None):
+                        api_calls.append((path, method))
+                        if method == 'PUT':
+                            self.assertEqual((change, value), ('drain', dict(sha=PRODUCT, merge_method='squash')))
+                            service.begin_stop()
+                            pr.update(merged=True, state='closed', merged_at='now', merge_commit_sha='f'*40)
+                        return deepcopy(pr)
+                    def boundary():
+                        if change == 'stop':
+                            service.begin_stop()
+                        elif change == 'main':
+                            base[0] = 'e'*40
+                    def rules(*args):
+                        if rules_spy.call_count == 2:
+                            boundary()
+                        return {}
+                    def ci(*args, **kwargs):
+                        if draft:
+                            boundary()
+                        return dict(status='checks-passed', attempt=1)
+                    def head(db, ref):
+                        return base[0] if ref.endswith('/main') else WORK if '/pw/' in ref else PRODUCT
+                    controller.writer.advance = lambda op, save: controller.writer._advance(op, save, Path(tmp), None)
+                    with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.git, 'git'),
+                          patch.object(fw.ws, 'git') as ancestry, patch.object(fw.prs, 'lookup', return_value=pr),
+                          patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.remote, 'workflow'),
+                          patch.object(fw.prs, 'ci_status', side_effect=ci), patch.object(fw, 'delivery_note'),
+                          patch.object(fw.final_pr, 'receipt'), patch.object(fw.github_rest, 'ready_for_review') as ready,
+                          patch.object(fw.final_pr, 'merge_rules', side_effect=rules) as rules_spy):
+                        controller.advance(JOB)
+                        ready.assert_not_called()
+                        self.assertEqual(final.Final(service).running, {JOB})
+                        self.assertEqual(controller.orders[JOB]['execution'], authority)
+                        if change == 'drain':
+                            self.assertEqual(api_calls[-2:], [('pulls/7/merge','PUT'), ('pulls/7','GET')])
+                        else:
+                            self.assertTrue(all(method == 'GET' for _,method in api_calls))
+                        if change == 'main':
+                            self.assertIn(JOB, controller.poll_after)
+                            ancestry.assert_called_with(Path(tmp), 'merge-base', '--is-ancestor', MAIN, base[0])
+                            op = controller.orders[JOB]
+                            op['origin'] = ORIGIN
+                            origin = dict(sha=ORIGIN, parents=[dict(sha=MAIN)],
+                                          message=fw.origin_message(op['request'], authority))
+                            with (patch.object(fw.pw, 'api', side_effect=lambda path: origin if 'commits/' in path else pr),
+                                  patch.object(fw.pw, 'remote_record', return_value=b'record'),
+                                  patch.object(fw.recovery, 'inspect', return_value={'fresh': True}) as inspect,
+                                  patch.object(fw.recovery, 'execute', return_value=dict(work='1'*40, head='2'*40)) as execute):
+                                controller.advance(JOB)
+                                inspect.assert_called_once()
+                                self.assertEqual(execute.call_args.args[2], {'fresh': True})
+                            saved = final.Final(service).orders[JOB]
+                            self.assertEqual((saved['base'],saved['product'],saved['ci']), (base[0],'2'*40,None))
+                            self.assertEqual(saved['execution'], authority)
+
+    def test_scheduled_rounds_ci_and_restart_keep_authority(self):
+        from tools.puzzle_production import writer_wait
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.operation = threading.Lock()
+            service.repository.state = Path(tmp)
+            jobs = {JOB: operation('integrate'), 'pz-other': operation('draft')}
+            for job, op in jobs.items():
+                op['request']['job'] = job
+                op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded(jobs))
+            controller = final.Final(service)
+            ticks, attempts, now = [], [], [0]
+            def advance(op, save):
+                job = op['request']['job']
+                attempts.append(job)
+                if job != JOB:
+                    op.update(step='draft', pr=8)
+                elif now[0] <= 915:
+                    with writer_wait.observe(check=lambda: None, timings={}), writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
+                        busy()
+                elif now[0] <= 1830:
+                    op.update(step='ci', ci={'status': 'pending', 'attempt': 2}, pr=9)
+                    save()
+                    return 'wait'
+                else:
+                    op.update(step='done', merge=MAIN)
+                save()
+            def tick(_):
+                if len(ticks) == 7:
+                    return True
+                ticks.append(True)
+                now[0] += 305
+                return False
+            controller.stop.wait = tick
+            controller.writer.advance = advance
+            with patch.object(final, 'monotonic', lambda: now[0]):
+                controller.run()
+            self.assertEqual(attempts[:3], [JOB, 'pz-other', JOB])
+            restored = final.Final(service)
+            self.assertFalse(restored.running)
+            rows = {r['job']: r for r in restored.view}
+            self.assertEqual((rows[JOB]['merge'], rows[JOB]['scope']), (MAIN, 'integrate'))
+            self.assertEqual((rows['pz-other']['pr'], rows['pz-other']['scope']), (8, 'draft'))
+            lines = [text for _, text in rows[JOB]['events']]
+            self.assertEqual(sum('andere Veröffentlichung' in line for line in lines), 1)
+            self.assertTrue(any('Versuch 2' in line for line in lines))
+            self.assertFalse(any('andere Veröffentlichung' in line for _, line in rows['pz-other']['events']))
+
+    def test_blocked_error_is_private_and_never_automatically_restarted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.repository.state = Path(tmp)
+            op = operation('draft')
+            op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            controller.writer.advance = Mock(side_effect=RuntimeError('synthetic-secret'))
+            controller.advance(JOB)
+            restored = final.Final(service)
+            self.assertTrue(restored.view[0]['resume'])
+            self.assertFalse(restored.running)
+            self.assertIn('Diagnose', restored.view[0]['message'])
+            self.assertNotIn(b'synthetic-secret', (Path(tmp)/final.STATE).read_bytes())
+            self.assertEqual(restored.orders[JOB]['request'], op['request'])
+
+    def test_stop_declines_new_acquisition_but_keeps_auto_permission(self):
+        from tools.puzzle_production import writer_wait
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.repository.state = Path(tmp)
+            op = operation('draft')
+            op.update(automatic=True)
+            fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
+            controller = final.Final(service)
+            def stop_before_claim(*args):
+                controller.stop.set()
+                with writer_wait.acquisition(writer_wait.REMOTE):
+                    self.fail('new claim after stop')
+            controller.writer.advance = stop_before_claim
+            controller.advance(JOB)
+            self.assertEqual(final.Final(service).running, {JOB})
+
     def test_explicit_decision_reuses_bound_declarations(self):
         req = operation('draft')['request']
         self.assertEqual([d['scope'] for d in req['input']['decisions']], ['background', 'final', 'integration'])
@@ -237,8 +487,7 @@ class FinalTests(unittest.TestCase):
             raise ConnectionError('lost response')
         with patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.github_rest, 'viewer_login', return_value='writer'):
             for body in ('remaining release 41', 'retirement complete'):
-                with self.assertRaisesRegex(ConnectionError, 'lost response'):
-                    fw.final_pr.receipt(req, op, 'closure', body)
+                fw.final_pr.receipt(req, op, 'closure', body)
                 fw.final_pr.receipt(req, deepcopy(op), 'closure', body)
                 self.assertEqual(len(comments), 1)
                 self.assertTrue(comments[0]['body'].endswith(body))

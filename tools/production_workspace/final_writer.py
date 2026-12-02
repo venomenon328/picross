@@ -8,11 +8,25 @@ from tools import production_remote as remote, production_remote_pr as prs, prod
 from tools import production_recovery as recovery, production_final_prepare as preparation, work_refs
 from tools.puzzle_production import current_delivery, github_rest
 from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production import writer_wait
 from . import final_pr
 from .sources import GitSource
 
 pw, ws, git, current, io, require = remote.pw, remote.ws, remote.git, remote.current, remote.io, remote.require
 SCOPES = {'draft', 'integrate'}
+
+
+class MainChanged(Exception):
+    """Confirmed main fast-forward at a bound check. Re-enter through normal recovery."""
+
+
+def check_main(db, expected):
+    actual = git.remote_head(db, 'refs/heads/main')
+    require(actual, 'Main konnte nicht gelesen werden.')
+    if actual != expected:
+        git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, expected, actual)
+        ws.git(db, 'merge-base', '--is-ancestor', expected, actual)
+        raise MainChanged()
 
 
 def decision(job, record, main, head, checksum, choice, scope, auth, edits):
@@ -72,6 +86,7 @@ def original(req, execution):
     require(basis['sha'] == req['main'], 'Andere Mainbasis.')
     identity = {'name': 'Picross PW', 'email': 'pw@picross.invalid', 'date': execution['timestamp_utc']}
     message = origin_message(req, execution)
+    writer_wait.admit_mutation()
     result = pw.api('git/commits', 'POST', dict(tree=basis['tree']['sha'], parents=[req['main']], message=message,
                                                 author=identity, committer=identity))
     oid = remote.check_commit(result['sha'])
@@ -84,6 +99,7 @@ def original(req, execution):
 
 def ready(pr):
     # GitHub exposes ready-for-review only through GraphQL.
+    writer_wait.admit_mutation()
     result = github_rest.ready_for_review(pr['node_id'])
     require(not result.get('errors') and result['data']['markPullRequestReadyForReview']['pullRequest'] ==
             {'id': pr['node_id'], 'isDraft': False}, 'Draftstatus nicht bestätigt.')
@@ -101,7 +117,7 @@ def compatible(db, main, record):
         from .payload import PW_WRITER_MODULES
         build = remote.check_commit(build_id())
         git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, build)
-        paths = ['tools/production_workspace/final.py', 'tools/production_workspace/final_writer.py', 'tools/production_workspace/final_pr.py',
+        paths = ['tools/production_workspace/processes.py', 'tools/production_workspace/final.py', 'tools/production_workspace/final_writer.py', 'tools/production_workspace/final_pr.py',
                  'tools/work_refs.py', 'tools/puzzle_production', *sorted(n.replace('.', '/') + '.py'
                  for n in PW_WRITER_MODULES)]
         require(not git.git(db, 'diff', '--name-only', build, main, '--', *paths),
@@ -158,16 +174,22 @@ class Writer:
             metadata = pw.api('')
             require(metadata['id'] == reader.REPOSITORIES[pw.REPO] and metadata['full_name'] == pw.REPO and
                     metadata['permissions'].get('push') is True, 'Schreibzugriff auf das gebundene Repository fehlt.')
+            writer_wait.report('Repository und Anmeldung geprüft.')
             _, db = ws.store_for(self.root, pw.REPO)
-            return self._advance(op, save, db, token)
+            try:
+                return self._advance(op, save, db, token)
+            except reader.BaseChanged:
+                # A stale API response alone does not authorize a new basis.
+                check_main(db, op['base'])
+                raise
 
     def _advance(self, op, save, db, token):
         req, auth, scope = op['request'], op['auth'], op['execution']['scope']
         job = req['job']
         main = git.remote_head(db, 'refs/heads/main')
         require(main, 'Main konnte nicht gelesen werden.')
-        def check_main():
-            require(git.remote_head(db, 'refs/heads/main') == main, 'Main ist fortgeschritten. Fortsetzen.')
+        def check_basis():
+            check_main(db, main)
         if op['origin']:
             evidence = pw.api('git/commits/' + op['origin'])
             reader.commit_parents(evidence, op['origin'], [req['main']])
@@ -182,7 +204,7 @@ class Writer:
                     compatible(db, main, before)
                     with preparation.writer(self.root, req):
                         preparation.rebind(self.root, req, main)
-                    check_main()
+                    check_basis()
                     op.update(request={**req, 'main': main, 'tools': main}, base=main, origin=None)
                     save()
                     return
@@ -198,7 +220,8 @@ class Writer:
                 op['origin'] = original(req, op['execution'])
                 save()
             if main == req['main']:
-                result = remote.local_step5(self.root, req, auth, token, check_main)
+                writer_wait.report('Quellen gebunden. Registrierung und Veröffentlichung vorbereiten.')
+                result = remote.local_step5(self.root, req, auth, token, check_basis)
                 op.update(work=result['work'], product=result['head'], step='pull')
             else:
                 # A confirmed atomic publication may have lost its response before Main advanced.
@@ -234,6 +257,8 @@ class Writer:
             else:
                 try:
                     remote.retire(self.root, {**bound, 'main': main}, auth, token)
+                except writer_wait.Contended:
+                    raise
                 except (ValueError, OSError, subprocess.SubprocessError):
                     op['step'] = 'retire-note'
                     save()
@@ -292,7 +317,7 @@ class Writer:
                 save()
             change = op['recovery']
             report = recovery.inspect(self.root, change, auth)
-            result = recovery.execute(self.root, change, report, auth, check_main)
+            result = recovery.execute(self.root, change, report, auth, check_basis)
             op.update(base=change['main'], product=result['head'], work=result['work'], ci=None, recovery=None)
             save()
             return
@@ -325,7 +350,7 @@ class Writer:
             require(ci['status'] in ('missing-ci', 'pending', 'approval-or-start-pending'),
                     'Pflichtprüfung blockiert den Merge: ' + ci['status'])
             return 'wait'
-        check_main()
+        check_basis()
         if pr['draft']:
             ready(pr)
             return
@@ -334,8 +359,17 @@ class Writer:
         fresh = pw.api('pulls/' + str(pr['number']))
         reader.associated(bound, fresh, op['product'], marker, repository_id=reader.REPOSITORIES[pw.REPO])
         observed_ci = prs.ci_status(bound, fresh, remote.workflow(prs.WORKFLOW), recovered=True)
-        require(not fresh['draft'] and observed_ci == ci and final_pr.merge_rules(bound, fresh, ci) == rules,
+        if observed_ci != ci:
+            raise reader.CIChanged('Changed CI run or attempt; refresh the original reads')
+        require(not fresh['draft'] and final_pr.merge_rules(bound, fresh, ci) == rules,
                 'PR, Schutzregeln oder CI seit dem Lieferbericht verändert.')
-        check_main()
-        pw.api('pulls/' + str(pr['number']) + '/merge', 'PUT', dict(sha=op['product'], merge_method='squash'))
-        # Even a successful PUT is followed by the same independent readback as a lost response.
+        check_basis()
+        writer_wait.admit_mutation()
+        try:
+            pw.api('pulls/' + str(pr['number']) + '/merge', 'PUT', dict(sha=op['product'], merge_method='squash'))
+        except (OSError, github_rest.Failure) as exc:
+            if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
+                raise
+        actual = pw.api('pulls/' + str(pr['number']))
+        reader.associated(bound, actual, op['product'], marker, merged=True,
+                          repository_id=reader.REPOSITORIES[pw.REPO])

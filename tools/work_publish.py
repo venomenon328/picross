@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+from tools.production_workspace import processes
 import tempfile
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -19,7 +20,7 @@ from .app_products import PRODUCTS
 from . import work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
 from .puzzle_production.contract import digest
-from .puzzle_production.writer_wait import acquisition, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
+from .puzzle_production.writer_wait import acquisition, admit_mutation, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
 from .puzzle_production.authoring_builder import git_root, index_value, writer
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource
@@ -41,7 +42,7 @@ def select_token(auth):
         return os.environ.get(auth, '').strip()
     env = {k: v for k, v in os.environ.items() if k.upper() not in (*github_rest.TOKEN_NAMES, 'GH_DEBUG')}
     try:
-        return subprocess.check_output(['gh', 'auth', 'token', '--hostname', 'github.com'], env=env,
+        return processes.check_output(['gh', 'auth', 'token', '--hostname', 'github.com'], env=env,
                                        stderr=subprocess.PIPE, timeout=15).decode('ascii').strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
         raise github_rest.Failure('auth', 'Selected gh login unavailable; check the active github.com login') from None
@@ -428,6 +429,7 @@ def catalog_writer(root, main, *, owner=None):
                     nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
                     claim = save(nonce, 'claiming')
                 nonce = claim['nonce']
+                admit_mutation()
                 try:
                     transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
                 except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
@@ -482,7 +484,7 @@ def metadata_commit(root, parent, files, message, *, commit_tree=None):
     with tempfile.TemporaryDirectory(prefix='work-index-', dir=workspace.gitdir(root)) as directory:
         env = {**os.environ, 'GIT_INDEX_FILE': str(Path(directory) / 'index')}
         def git(*args, data=None):
-            return subprocess.check_output(['git', '-C', str(root), *args], input=data, env=env).decode().strip()
+            return processes.check_output(['git', '-C', str(root), *args], input=data, env=env).decode().strip()
         git('read-tree', parent)
         for name, raw in files.items():
             blob = git('hash-object', '-w', '--stdin', data=raw)

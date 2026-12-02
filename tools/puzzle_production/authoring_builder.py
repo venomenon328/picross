@@ -6,9 +6,11 @@ from contextlib import contextmanager, nullcontext
 import ctypes
 import errno
 from io import BytesIO
+import hashlib
 import os
 from pathlib import Path
 import subprocess
+from tools.production_workspace import processes
 import sys
 import tempfile
 import time
@@ -81,7 +83,11 @@ def _file_lock(stream, acquire):
 @contextmanager
 def writer(lock, *, wait=False):
     """Stable inode shared with older writers. Only current PW callers opt into waiting."""
-    phase = writer_wait.acquisition(writer_wait.LOCAL) if wait else nullcontext((None, None))
+    if wait:
+        key = hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(lock)))).hexdigest()
+        phase = writer_wait.acquisition(writer_wait.LOCAL, key)
+    else:
+        phase = nullcontext((None, None))
     with io.external(lock).open('a+b') as stream, phase as (busy, acquired):
         while not _file_lock(stream, True):
             if busy is None:
@@ -131,7 +137,7 @@ def index_value(raw):
 
 def git_root(root):
     def git(*args):
-        run = subprocess.run(['git', '-C', str(root), *args], capture_output=True, timeout=15)
+        run = processes.run(['git', '-C', str(root), *args], capture_output=True, timeout=15)
         ap.require(run.returncode == 0, 'Repository publication requires a verified Git checkout')
         return run.stdout.decode('utf-8').strip()
     ap.require(io.external(git('rev-parse', '--show-toplevel')) == root, 'publish-to must be the checkout root')
