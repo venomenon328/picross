@@ -949,8 +949,16 @@ except BuildError:
         fixtures.git(self.remote, 'update-ref', '-d', product, self.main)
         self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
         self.assertTrue(all(method == 'GET' for _, method in calls))
-        with self.assertRaisesRegex(ConnectionError, 'lost create'):
+        with patch.object(pub, 'catalog_writer', side_effect=InterruptedError('before acquisition')), self.assertRaises(InterruptedError):
             probe.run('execute', root, plan['confirm'])
+        # A local publication journal alone cannot authorize a stale first mutation.
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
+        with self.assertRaisesRegex(ValueError, 'Stale probe main'):
+            probe.run('recover', root)
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
+        self.assertTrue(all(method == 'GET' for _, method in calls))
+        with self.assertRaisesRegex(ConnectionError, 'lost create'):
+            probe.run('recover', root)
         with self.assertRaisesRegex(ValueError, 'active creation policy'):
             pub.push_job(root, job, None)
         actual_name = self.release['name']
@@ -958,7 +966,9 @@ except BuildError:
         with self.assertRaisesRegex(ValueError, 'Different probe release'):
             probe.run('recover', root)
         self.release['name'] = actual_name
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
         head = probe.run('recover', root)['head']
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
         self.assertEqual(probe.run('recover', root)['head'], head)
         self.assertEqual(calls.count(('releases', 'POST')), 1)
         self.assertEqual(self.assets, {101: probe.PIXELS})

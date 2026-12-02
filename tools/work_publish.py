@@ -327,7 +327,6 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
     if probe is not None:
         require(operation == 'publish' and expected is None and origin == probe.check(job),
                 'Probe admission only covers the external first generation')
-        probe_namespace(root, main)
     if draft_origin is not None:
         require(draft_origin == origin, 'Draft and predecessor asset roles differ')
     check_asset_access(root, origin)
@@ -347,6 +346,15 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
     else:
         release = fresh_generation(rows, job, anchor, binding, origin=origin)
         release_state = 'existing mutable generation' if release else require_creation_setting(origin)
+    if probe is not None:
+        if release is not None:
+            require(release.get('name') == probe.release_name, 'Different probe release generation')
+        if main != probe.main:
+            require(recovery_parent == probe.main and release is not None,
+                    'Stale probe main before first remote generation')
+            # The original private journal and release can outlive an independent main advance.
+            transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
+        probe_namespace(root, main)
     if publication_snapshot is not None:
         publication_snapshot.update(work=actual, tag=anchor, release=release_signature(release, origin))
     if operation == 'publish' and not reading_result and origin is None:

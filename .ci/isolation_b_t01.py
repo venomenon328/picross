@@ -16,6 +16,27 @@ sys.path.insert(0, str(ROOT))
 from tools.app_products import PW, PE
 
 
+def frozen_workspace(image, work, head):
+    from tools.production_workspace.repository import configure
+    from tools.production_workspace.smoke_windows import frozen_reader, raster_fixture, stage_writer_probe, wait_for
+    repo, state = work / 'data', work / 'state'
+    data, _, cases = raster_fixture(repo, work, authoring=True)
+    configure(repo, state, refs=['main'])
+    stage_writer_probe(state, work / 'inbox', data)
+    with frozen_reader(image, state, work, head) as (listing, request):
+        assert listing['update']['state'] == 'done' and {job['puzzle_id'] for job in listing['jobs']} == set(cases)
+        def stopped():
+            status, value = request('/api/inbox/status')
+            assert status == 200
+            order, = value['orders']
+            return order['status'] if order['status'].startswith('Writer unterbrochen (') else None
+        reason = wait_for(stopped)
+        assert reason.startswith('Writer unterbrochen (Missing or invalid publisher credential)')
+        status, final = request('/api/final/status')
+        assert status == 200 and not final
+    return dict(build=head, local_jobs=sorted(cases), inbox=reason, final=final, stopped=True)
+
+
 def main():
     head = os.environ['PROBE_HEAD']
     assert sys.platform == 'win32' and subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == head
@@ -44,6 +65,23 @@ def main():
                                  '--output', str(build)])
             image = build / 'dist' / app.executable
             run(key + '-start', [str(image / (app.executable + '.exe')), '--catalog-svg-self-test'])
+            if app == PW:
+                workspace = frozen_workspace(image, Path(tmp), head)
+                (review / 'pw-reader.json').write_text(json.dumps(workspace, indent=2) + '\n', encoding='utf8')
+            else:
+                from tools.isolation_b_probe import PIXELS
+                work = Path(tmp) / 'pe-worker'
+                work.mkdir()
+                (work / 'probe.png').write_bytes(PIXELS)
+                request = dict(root=str(work), work=str(work), action='validate_upload',
+                               body=dict(file='probe.png', kind='reveal'))
+                job = work / 'job.json'
+                job.write_text(json.dumps(request), encoding='utf8')
+                run('pe-worker', [str(image / (app.executable + '.exe')), '--worker', str(job)])
+                response = json.loads((work / 'result.json').read_bytes())
+                assert response['error'] is None and response['result']['sha256'] == sha256(PIXELS).hexdigest()
+                assert response['result']['width'] == response['result']['height'] == 8
+                (review / 'pe-worker.json').write_text(json.dumps(response['result'], indent=2) + '\n', encoding='utf8')
             modules = sorted(name for name in ZlibArchiveReader(str(build / 'work' / 'pyinstaller' /
                              app.executable / 'PYZ-00.pyz')).toc if name.startswith('tools.'))
             inputs = json.loads((build / 'inputs.json').read_bytes())
