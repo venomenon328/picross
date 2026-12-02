@@ -57,13 +57,18 @@ größere Textrolle. Beim Wechsel von Werten bleibt die Grundlinie ruhig;
 Abstände und Textbudgets gemeinsam. [HZ-C-Prüfstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/HZ_C_VERIFICATION.md).
 
 **Schrift und Lesbarkeit (PANG-A):** Normale Texte, Auswahlen, Hilfen und Tooltips
-verwenden Pangolin Regular. Bestehende Überschriften und Delight-Coffee-Hinweiszahlen
-bleiben unverändert. UI 100/125 % ändert Schrift und Textabstände gemeinsam;
+verwenden Pangolin Regular. Überschriften und Hinweiszahlen haben eigene Schriftrollen. UI 100/125 % ändert Schrift und Textabstände gemeinsam;
 bei schmalen Fenstern darf „Sortieren nach“ innerhalb der Kopfzeile umbrechen.
 Lange Kategorien bleiben über vollständig umgebrochene Tooltips lesbar; die
 native Auswahlliste scrollt vertikal. Pangolin und die lokale Plex-Ergänzung
 stehen offline bereit; die Original-OFL und Herkunft liegen unter
 `licenses/pangolin/` im Spielerpaket. [HZ](../docs/game/HAND_DRAWN_UI.md) bindet die Schriftrollen und Nachweise.
+
+**Hinweiszahlen:** Unter Einstellungen → Rätselansicht kannst du Schrift und
+Kontur unabhängig wählen. Bei farbigen Rätseln stehen „Bisherig“ (Standard),
+„Rundum (fein)“ und „Rundum (kräftig)“ zur Auswahl. Die Vorschau zeigt beide
+Wahlen sofort in zwei Größen. Das Spiel merkt sich die Wahlen lokal für den
+nächsten Start beziehungsweise für denselben Browser und dieselbe Adresse.
 
 **Rahmen, Menüs und Symbole (HZ-B):** Karten und kleine Papierbuttons haben
 ruhende handgezeichnete Konturen. Dropdowns öffnen auf opakem Papier; ein Haken

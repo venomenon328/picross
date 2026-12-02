@@ -135,6 +135,7 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
 	clue_font_preference.load_selection()
 	ClueTypography.active_face = clue_font_preference.selection
+	ClueTypography.active_contour = clue_font_preference.contour
 	var work_font: FontFile = WORK_TITLE_FONT
 	work_font.allow_system_fallback = false
 	# Bakso lacks only the middle dot in real work titles; all other title
@@ -870,6 +871,8 @@ func _web_lifecycle(_arguments: Array) -> void:
 	_cancel_interaction()
 	_flush_current()
 	if recent != null: recent.retry()
+	if not clue_font_preference.error.is_empty():
+		_save_clue_typeface()
 	JavaScriptBridge.eval("window.picrossStorage.clueFontRetry()", true)
 
 func recent_id() -> String:
@@ -1107,6 +1110,13 @@ func _build_information() -> void:
 	clue_font_choice.select(clue_font_preference.selection)
 	clue_font_choice.item_selected.connect(set_clue_typeface)
 	puzzle_group.add_child(_settings_field("Schrift für Hinweiszahlen", clue_font_choice))
+	var clue_contour_choice: BookChoice = BookChoice.new()
+	clue_contour_choice.name = "clue-contour"
+	for caption: String in ClueTypography.CONTOUR_LABELS:
+		clue_contour_choice.add_item(caption)
+	clue_contour_choice.select(clue_font_preference.contour)
+	clue_contour_choice.item_selected.connect(set_clue_contour)
+	puzzle_group.add_child(_settings_field("Kontur der Hinweiszahlen", clue_contour_choice))
 	clue_font_preview = ClueFontPreview.new()
 	clue_font_preview.configure(ui_scale)
 	puzzle_group.add_child(clue_font_preview)
@@ -1219,14 +1229,26 @@ func return_to_work() -> void:
 		open_puzzle()
 
 func set_clue_typeface(index: int) -> void:
-	if index != ClueTypography.active_face:
+	if index < 0 or index >= ClueTypography.LABELS.size():
+		return
+	clue_font_preference.selection = index
+	_apply_clue_appearance()
+
+func set_clue_contour(index: int) -> void:
+	if index < 0 or index >= ClueTypography.CONTOUR_LABELS.size():
+		return
+	clue_font_preference.contour = index
+	_apply_clue_appearance()
+
+func _apply_clue_appearance() -> void:
+	if ClueTypography.active_face != clue_font_preference.selection or ClueTypography.active_contour != clue_font_preference.contour:
 		_cancel_interaction()
-		ClueTypography.active_face = index
+		ClueTypography.active_face = clue_font_preference.selection
+		ClueTypography.active_contour = clue_font_preference.contour
 		clue_font_preview.configure(ui_scale)
 		help_panel.remember_reading()
 		help_panel.set_ui_scale(ui_scale)
-		board.refresh_clue_typeface()
-	clue_font_preference.selection = index
+		board.refresh_clue_appearance()
 	_save_clue_typeface()
 
 func _save_clue_typeface() -> void:

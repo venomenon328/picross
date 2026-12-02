@@ -5,6 +5,11 @@ const SOURCES: Array[FontFile] = [SOURCE,
 	preload("res://art/drawing/balsamiq-sans/BalsamiqSans-Regular.ttf"),
 	preload("res://art/drawing/patrick-hand/PatrickHand-Regular.ttf")]
 const LABELS: Array[String] = ["Delight Coffee", "Balsamiq Sans Regular", "Patrick Hand Regular"]
+enum Contour { LEGACY, ROUND_FINE, ROUND_BOLD }
+const CONTOUR_LABELS: Array[String] = ["Bisherig", "Rundum (fein)", "Rundum (kräftig)"]
+# The Godot grayscale outline rasterizer takes quarter-pixel stroke radii.
+const OUTLINE_STEPS_PER_PIXEL: int = 4
+const MAX_OUTLINE_STEPS: int = 5
 const REFERENCE = preload("res://ui/clue_font.tres")
 const SHA256: String = "4031afdb556558ffdecd48488fd1ae7eee857e804f4622ac5154cc7bb0c4cb23"
 # Filled silhouettes from the same glyph as the untouched color fill.
@@ -23,12 +28,15 @@ const MAX_REINFORCED_GRADE: int = 2
 const GLYPH_AA: float = 0.5
 const CROSS_AA: float = 1.0
 static var active_face: int = 0
+static var active_contour: int = Contour.LEGACY
 static var faces: Dictionary[int, FontFile] = {}
 static var vertical_cache: Dictionary = {}
 static var web_sizes: Dictionary = {}
 static var protection_faces: Dictionary = {}
 # Only the ten original digit outlines at the small grades enter this cache.
 static var counter_cache: Dictionary[Array, PackedVector3Array] = {}
+static var round_counter_cache: Dictionary[Array, PackedVector3Array] = {}
+static var round_glyph_cache: Dictionary[Array, Array] = {}
 
 static func retain_web_size(f: Font, fs: int) -> void:
 	if not OS.has_feature("web"):
@@ -42,7 +50,9 @@ static func retain_web_size(f: Font, fs: int) -> void:
 		sizes.erase(fs)
 		sizes.append(fs)
 		while sizes.size() > 8:
-			ts.font_remove_size_cache(rid, Vector2i(int(sizes.pop_front()), 0))
+			var expired: int = int(sizes.pop_front())
+			for outline: int in range(MAX_OUTLINE_STEPS + 1):
+				ts.font_remove_size_cache(rid, Vector2i(expired, outline))
 		web_sizes[rid] = sizes
 
 static func selected() -> Font:
@@ -60,7 +70,7 @@ static func cross_width(fs: int, stroke: int = 0) -> float:
 	return maxf(1.0, fs / 18.0) * (1.08 if stroke == 0 else 0.96)
 
 static func geometry_key(ui: float, colored: bool) -> String:
-	return str([active_face, ui, colored, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
+	return str([active_face, ui, colored, active_contour if colored else Contour.LEGACY, UNDERLAY_RADIUS, CONTOUR_RADIUS, CROSS_SKIRT, GLYPH_AA, CROSS_AA,
 		FULL_PROTECTION_GRADE, MIN_PROTECTION_SCALE])
 
 static func protection_scale(fs: int) -> float:
@@ -112,12 +122,52 @@ static func number_envelope(text: String, fs: int, ui: float, colored: bool = fa
 	var envelope: Rect2 = box.grow(margin)
 	if colored and numeric:
 		var face: Font = text_font(text)
+		if active_contour != Contour.LEGACY:
+			var widths: Vector2i = round_outline_steps(fs)
+			return envelope.merge(round_outline_ink(text, fs, face, widths.x))
 		for nominal_radius: float in [CONTOUR_RADIUS, UNDERLAY_RADIUS]:
 			var radius: float = nominal_radius * protection_scale(fs)
 			var silhouette: Rect2 = ink(text, fs, protection_face(face, fs, radius), true, face)
 			silhouette.position += protection_offset(radius)
 			envelope = envelope.merge(silhouette.grow(GLYPH_AA))
 	return envelope
+
+static func round_outline_steps(fs: int) -> Vector2i:
+	# Leave more of the counters and inter-digit gaps open at small grades.
+	# The outer light stroke is always one quarter-pixel wider.
+	var bold: bool = active_contour == Contour.ROUND_BOLD
+	var dark: int = clampi(roundi(fs * (4.0 / 14.0 if bold else 3.0 / 12.0)), 1, 4 if bold else 3)
+	return Vector2i(dark + 1, dark)
+
+static func round_outline_ink(text: String, fs: int, face: Font, steps: int) -> Rect2:
+	retain_web_size(face, fs)
+	var ts: TextServer = TextServerManager.get_primary_interface()
+	var box: Rect2
+	var advance: float = 0.0
+	for glyph: Dictionary in round_glyphs(face, fs, text):
+		var key := Vector2i(fs, steps)
+		var rid: RID = glyph.font_rid
+		var offset: Vector2 = ts.font_get_glyph_offset(rid, key, glyph.index)
+		var extent: Vector2 = ts.font_get_glyph_size(rid, key, glyph.index)
+		var part := Rect2(Vector2(advance, 0) + Vector2(glyph.offset) + offset, extent)
+		var uv: Rect2 = ts.font_get_glyph_uv_rect(rid, key, glyph.index)
+		# As for the fill and legacy silhouettes, discard the transparent atlas
+		# texel before reserving logical draw AA. It is not part of the glyph.
+		if uv.has_area():
+			part = part.grow(-extent.x / uv.size.x)
+		box = part if not box.has_area() else box.merge(part)
+		advance += float(glyph.advance) * int(glyph.repeat)
+	return box.grow(GLYPH_AA)
+
+static func round_glyphs(face: Font, fs: int, text: String) -> Array:
+	var key: Array = [face.get_instance_id(), fs, text]
+	if not round_glyph_cache.has(key):
+		if round_glyph_cache.size() >= 512:
+			round_glyph_cache.clear()
+		var line := TextLine.new()
+		line.add_string(text, face, fs)
+		round_glyph_cache[key] = TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid())
+	return round_glyph_cache[key]
 
 static func ink(text: String, fs: int, face: Font = null, trim_atlas: bool = false, advance_face: Font = null) -> Rect2:
 	var f: Font = text_font(text) if face == null else face
@@ -302,11 +352,86 @@ static func modulation_of(canvas: CanvasItem) -> Color:
 	return modulation
 
 static func paint_protection(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, fill: Color, faded: bool) -> void:
+	var dark: bool = needs_contour(fill, modulation_of(canvas))
+	if active_contour != Contour.LEGACY:
+		paint_round_protection(canvas, face, origin, text, fs, dark, faded)
+		return
 	paint_underlay(canvas, face, origin, text, fs)
-	if needs_contour(fill, modulation_of(canvas)):
+	if dark:
 		paint_contour(canvas, face, origin, text, fs, faded)
 	if fs > MAX_REINFORCED_GRADE and fs <= SMALL_COUNTER_GRADE:
 		paint_counters(canvas, face, origin, text, fs)
+
+static func paint_round_protection(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int, dark: bool, faded: bool) -> void:
+	paint_round_underlay(canvas, face, origin, text, fs)
+	if not dark:
+		return
+	var tint := Color(CONTOUR, FILLED_CONTOUR_ALPHA if faded else 1.0)
+	if fs <= MAX_REINFORCED_GRADE:
+		tint = UNDERLAY.lerp(CONTOUR, tint.a)
+	for pass_index: int in range(6 if fs <= MAX_REINFORCED_GRADE else 1):
+		canvas.draw_string_outline(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, round_outline_steps(fs).y, tint)
+	if fs > MAX_REINFORCED_GRADE:
+		paint_round_counters(canvas, face, origin, text, fs)
+
+static func paint_round_counters(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
+	var ts: TextServer = TextServerManager.get_primary_interface()
+	var advance: float = 0.0
+	var steps: int = round_outline_steps(fs).y
+	for glyph: Dictionary in round_glyphs(face, fs, text):
+		var key: Array = [glyph.font_rid, fs, glyph.index, steps]
+		if not round_counter_cache.has(key):
+			if round_counter_cache.size() >= 256:
+				round_counter_cache.clear()
+			var outline: Dictionary = ts.font_get_glyph_contours(glyph.font_rid, fs, glyph.index)
+			round_counter_cache[key] = round_counter_marks(outline, steps)
+		for mark: Vector3 in round_counter_cache[key]:
+			canvas.draw_circle(origin + Vector2(advance, 0) + Vector2(glyph.offset) + Vector2(mark.x, mark.y),
+				mark.z, UNDERLAY, true, -1.0, true)
+		advance += float(glyph.advance) * int(glyph.repeat)
+
+static func round_counter_marks(outline: Dictionary, steps: int) -> PackedVector3Array:
+	var ends: PackedInt32Array = outline.get("contours", PackedInt32Array())
+	var marks := PackedVector3Array()
+	if ends.size() < 2:
+		return marks
+	var points: PackedVector3Array = outline.points
+	# TrueType outer contours and holes have opposite winding. Determine
+	# the exterior from the largest outline independently of contour order.
+	var contours: Array[Dictionary] = []
+	var largest_area: float = 0.0
+	var exterior_clockwise: bool = false
+	var first: int = 0
+	for last: int in ends:
+		var polygon := PackedVector2Array()
+		var bounds := Rect2(Vector2(points[first].x, points[first].y), Vector2.ZERO)
+		for i: int in range(first, last + 1):
+			var point := Vector2(points[i].x, points[i].y)
+			polygon.append(point)
+			bounds = bounds.expand(point)
+		var clockwise: bool = Geometry2D.is_polygon_clockwise(polygon)
+		if bounds.get_area() > largest_area:
+			largest_area = bounds.get_area()
+			exterior_clockwise = clockwise
+		contours.append({"bounds": bounds, "clockwise": clockwise})
+		first = last + 1
+	var radius: float = float(steps) / OUTLINE_STEPS_PER_PIXEL
+	for contour: Dictionary in contours:
+		var box: Rect2 = contour.bounds
+		var span: float = minf(box.size.x, box.size.y)
+		# The control-point box overestimates clearance in tapered holes.
+		# Keep room for the inner stroke and the raster transition. The original fill still goes on top.
+		if contour.clockwise != exterior_clockwise and span > 0.0 and span < 2 * radius + 2.6:
+			var center: Vector2 = box.get_center()
+			marks.append(Vector3(center.x, center.y, minf(span * 0.48, 1.25)))
+	return marks
+
+static func paint_round_underlay(canvas: CanvasItem, face: Font, origin: Vector2, text: String, fs: int) -> void:
+	var steps: int = round_outline_steps(fs).x
+	var passes: int = 8 if fs <= MAX_REINFORCED_GRADE else 1
+	for pass_index: int in range(passes):
+		canvas.draw_string_outline(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, steps, UNDERLAY)
+		canvas.draw_string(face, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UNDERLAY)
 
 static func paint_number(canvas: CanvasItem, origin: Vector2, text: String, fs: int, color: Color, status: int, colored: bool, face: Font) -> void:
 	var numeric: bool = text.is_valid_int()

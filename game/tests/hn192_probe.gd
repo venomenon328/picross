@@ -332,6 +332,42 @@ func captures() -> void:
 		b._layout()
 		check(b.cursor_context() == Vector2i(-1,49), "A05 valid layout re-resolves stationary pointer")
 
+func contour_switch() -> void:
+	var b: Control = app.board
+	var typography: Script = b.Typography
+	b.size = Vector2(500, 520)
+	b._layout()
+	b.set_clue_step("row", 2, 2)
+	var before: Dictionary = Store.snapshot(app.session, b.capture_view())
+	var old_key: String = b.clue_geometry_key()
+	typography.active_contour = typography.Contour.ROUND_BOLD
+	b.refresh_clue_appearance()
+	check(b.layout_valid and b.clue_geometry_key() != old_key, "HKB contour change refits G")
+	check(Store.snapshot(app.session, b.capture_view()) == before, "HKB keeps confirmed hint reads, zoom, color and progress")
+	for axis: String in ["row", "column"]:
+		var p: Vector2 = source(axis, 2)
+		b.update_clue_hover(p - b.global_position)
+		check(b.clue_tooltip_rect.has_area(), "HKB contour overlay appears on " + axis)
+		var entries: Array = b.clue_layout(axis, 2).entries
+		var overlay: Dictionary = b.tooltip_geometry()
+		check(overlay.get("positions", []).size() == entries.size() and Rect2(Vector2.ZERO, b.size).encloses(overlay.get("rect", Rect2())),
+			"HKB contour overlay fits the complete sequence")
+		motion(p)
+		mouse(p, true)
+		motion(p + (Vector2(18, 0) if axis == "row" else Vector2(0, 18)), MOUSE_BUTTON_MASK_LEFT)
+		await settle()
+		check(b.pan_button == MOUSE_BUTTON_LEFT and b.pan_target == axis and
+			not b.visual_hint_units(axis, 2).units.is_empty(), "HKB contour keeps live drag geometry on " + axis)
+		mouse(p, false)
+		invariant(before, "HKB hint drag preserves gameplay")
+	b.set_mode("V")
+	await settle()
+	check(b.clue_tooltip_rect == Rect2() and b.clue_layout("row", 2).max_offset == 0,
+		"HKB full view reveals the entire sequence without overlay")
+	typography.active_contour = typography.Contour.LEGACY
+	install()
+	await settle()
+
 func run() -> void:
 	output = OS.get_environment("HN192_OUTPUT")
 	if output.is_empty(): quit(2); return
@@ -341,6 +377,7 @@ func run() -> void:
 	await settle()
 	install()
 	await settle()
+	await contour_switch()
 	routes()
 	install(true)
 	await settle()

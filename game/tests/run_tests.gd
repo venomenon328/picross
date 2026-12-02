@@ -98,31 +98,44 @@ func test_clue_font_preference() -> void:
 	var path: String = SaveStore.test_root_override.path_join("clue-font-test.txt")
 	var pref = Preference.new(path)
 	pref.load_selection()
-	check(pref.selection == 0, "missing clue font uses Delight Coffee")
-	pref.selection = 1
-	check(pref.save_selection(), "clue font saves in isolated profile")
+	check(pref.selection == 0 and pref.contour == 0, "missing clue preference uses Delight Coffee and legacy")
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("picross-clue-font-v1\nbalsamiq-sans\n")
+	file.close()
+	pref.load_selection()
+	check(pref.selection == 1 and pref.contour == 0, "v1 font selection survives migration")
+	pref.contour = 1
+	check(pref.save_selection() and pref.selection == 1, "contour switch saves without changing font")
 	var previous := FileAccess.get_file_as_string(path)
 	pref.selection = 2
+	pref.contour = 2
 	pref.fail_replace = true
 	check(not pref.save_selection() and not pref.message().is_empty(), "failed replacement is visible")
 	check(FileAccess.get_file_as_string(path) == previous, "failed replacement keeps the previous bytes")
 	pref.fail_replace = false
 	check(pref.save_selection(), "clue font can be retried")
 	pref.selection = 1
-	check(pref.save_selection(), "rapid next choice is accepted")
-	pref.selection = 0
-	check(pref.save_selection(), "last rapid choice is accepted")
+	check(pref.save_selection() and pref.contour == 2, "rapid font switch preserves bold contour")
+	pref.contour = 1
+	check(pref.save_selection() and pref.selection == 1, "last independent contour choice is accepted")
 	var restarted = Preference.new(path)
 	restarted.load_selection()
-	check(restarted.selection == 0 and restarted.saved == 0, "last choice survives reload")
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	check(restarted.selection == 1 and restarted.contour == 1, "last choice per setting survives reload")
+	for contour_value: String in ["", "unknown\n", "round-"]:
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string("picross-clue-font-v2\npatrick-hand\n" + contour_value)
+		file.close()
+		restarted.load_selection()
+		check(restarted.selection == 2 and restarted.contour == 0, "missing or unknown contour preserves the valid font")
+	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("picross-clue-font-v1\nunknown\n")
 	file.close()
 	restarted.load_selection()
-	check(restarted.selection == 0 and restarted.saved == -1, "unknown choice uses Delight Coffee")
+	check(restarted.selection == 0 and restarted.contour == 0 and restarted.saved == Preference.INVALID, "unknown choice uses Delight Coffee")
 	DirAccess.remove_absolute(path)
 	restarted.load_selection()
-	check(restarted.selection == 1, "valid backup recovers interrupted publication")
+	check(restarted.selection == 1 and restarted.contour == 2, "valid backup recovers both choices after interrupted publication")
 	DirAccess.remove_absolute(path + ".bak")
 
 func test_definition() -> void:
@@ -308,11 +321,21 @@ func test_scene() -> void:
 	app.show_information("settings")
 	var choice: OptionButton = app.find_child("clue-font", true, false)
 	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 14, "all three fonts and both samples are reachable from catalog settings")
+	var contours: OptionButton = app.find_child("clue-contour", true, false)
+	check(contours != null and contours.item_count == 3, "all three contours are reachable from catalog settings")
+	var preview_before: Array = app.clue_font_preview.samples.duplicate(true)
+	contours.select(2)
+	contours.item_selected.emit(2)
+	check(app.ClueTypography.active_contour == 2 and choice.selected == 0 and
+		app.clue_font_preview.samples != preview_before, "contour updates the real preview independently")
 	choice.select(2)
 	choice.item_selected.emit(2)
+	check(contours.selected == 2 and app.ClueTypography.active_contour == 2, "font choice keeps the contour")
 	check(app.board.clue_font().get_font_name() == "Patrick Hand", "settings change the board font immediately")
 	choice.select(0)
 	choice.item_selected.emit(0)
+	contours.select(0)
+	contours.item_selected.emit(0)
 	app.return_to_work()
 	app.open_puzzle()
 	await process_frame

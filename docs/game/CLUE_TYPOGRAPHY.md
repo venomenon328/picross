@@ -69,10 +69,27 @@ bleibt original. Mono-Zahlen und Plex-Marker erhalten keine farbige Schutzbehand
 Auf beiden Zweigen bleiben Zwischenräume und Innenräume der gewählten Schrift
 lesbar. Die Erledigtmarkierung folgt weiterhin HS-D02.
 
-Der integrierte [Ausgangsstand HK-A](https://github.com/venomenon328/picross/pull/926)
-zeichnete beide Schutzlagen für jede Farbe. Die hellen/dunklen Radien von
-1,05/0,70 logischen Pixeln gelten weiter. Die kleinen Innenraumkorrekturen
-verwenden die Konturen der aktiven Schrift in beiden Schutzzweigen.
+[HZ-Kontur-B](https://github.com/venomenon328/picross/issues/940#hz-kontur-b) ergänzt
+die von der Schrift unabhängige Wahl der Schutzgeometrie. „Bisherig“ ist Standard
+und Fallback und behält die integrierten HZ-Wahl-A-Silhouetten einschließlich der
+bisherigen Innenraumkorrektur. Beim automatischen C1-Kontrast gilt dieselbe
+Farbrechnung für alle drei Geometrien.
+
+| Kontur | Heller/dunkler Radius bei normalem Schriftgrad |
+| --- | --- |
+| Bisherig | 1,05 / 0,70 logische Pixel, wie im integrierten HZ-Wahl-A |
+| Rundum (fein) | 1,00 / 0,75 logische Pixel |
+| Rundum (kräftig) | 1,25 / 1,00 logische Pixel |
+
+Beide Rundumvarianten verwenden den nativen, zentrierten Godot-Konturstrich am
+selben geformten Token und derselben Grundlinie wie die Originalfüllung.
+Seine Viertelpixelstufen ergeben die Rundung der nominellen Radien. Bei kleinen
+Graden wird die dunkle Stärke begrenzt; der helle Radius bleibt bei beiden
+Rundumvarianten ein Viertelpixel größer. Wo der native Innenbogen den
+lichteren Kern eines kleinen Zifferninnenraums zu stark einengt, wird auf
+Basis der Innenkontur der tatsächlichen Schrift der helle Mittelpunkt
+vor der Originalfüllung gezeichnet. Der Kontrast bleibt vom Palettenplatz
+unabhängig. Vordergrundfarbe, Statusalpha und X-Geometrie folgen weiterhin HS.
 
 ## Zusammenhängende Geometrie
 
@@ -127,7 +144,12 @@ Typografie-, Reserve- und Glyphcaches sind transient und begrenzt; ihre Schlüss
 enthalten die aktive Schriftressource, relevante Tokens, Achse, Schriftgrad, Slotmaße, UI-Skalierung und
 geometriewirksame Schutzparameter. Ein Parameterwechsel darf keine alte Hülle
 weiterverwenden; Farbe und Status bleiben ohne Einfluss auf die reservierten Maße.
-Beim Schriftwechsel werden auch Innenraum-, Baseline-, Overlay- und Fitmaße der gewählten Ressource verwendet. Die maximale Hülle je Schrift umfasst beide Schutzvarianten. History, Farbwerte, Reveal und Zellrenderer bleiben erhalten.
+Beim Schriftwechsel werden Innenraum-, Baseline-, Overlay- und Fitmaße der
+gewählten Ressource verwendet. Beim Konturwechsel messen Fit und Overlay die
+native Hülle der gewählten Variante einschließlich AA und unveränderter X-Reserve.
+Pro Schrift und Variante reserviert sie das Maximum über beide C1-Zweige.
+Zoomwunsch, bestätigte semantische Hinweisanker, History, Farbwahl und
+Rätselfortschritt bleiben beim Wechsel erhalten.
 
 ## HF · vollständiges Hinweis-Overlay (#149)
 
@@ -151,8 +173,10 @@ Boxklicks und Lebenszyklus bei Geometrie-/Blattwechseln stehen in
 ## WEB-1: temporäre Glyphenatlanten
 
 Der Webexport behält bei der vollständigen Schriftgradsuche höchstens acht
-zuletzt gemessene Rastergrößen je Font-RID. Weitere Größenatlanten werden über
-TextServer freigegeben und bei Bedarf identisch neu erzeugt. Die numerischen
+zuletzt gemessene Rastergrößen je Font-RID einschließlich der zugehörigen
+Rundumkonturatlanten. Weitere Größenatlanten werden über TextServer freigegeben
+und bei Bedarf identisch neu erzeugt. Glyphenpositionen und Innenraummaße
+haben eigene begrenzte numerische Caches. Die numerischen
 Messwerte, Schriftwahl, Suchmenge und Fitgrenze bleiben unverändert; es gibt
 keine neue Schriftgradkappung. Dies verhindert Heaperschöpfung bei kleinen
 Rastern im begrenzten WebAssembly-Speicher. Der native Pfad bleibt unverändert.
