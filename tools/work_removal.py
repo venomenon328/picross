@@ -55,8 +55,7 @@ def _remove(root, event, api, name, main, job, expected):
 
     try:
         check_live()
-        record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
-        origin = work_publish.work_refs.asset_role(record['work_release'])
+        origin = work_publish.published_asset_role(expected, job)
         work_publish.check_asset_access(root, origin)
         with app_catalog_writer(api, main):
             targets = work_publish.remove_bound_release(root, job, expected, main, confirmed=True, before_delete=check_live)
@@ -82,8 +81,7 @@ if __name__ == '__main__':
     if parser.parse_args().asset_role:
         _, _, job, expected = request_event(event)
         with work_publish.publisher_auth('GH_TOKEN'):
-            record = work_publish.bound_record(work_publish.remote_record(expected, job), job)
-            external = work_publish.work_refs.asset_role(record['work_release']) is not None
+            external = work_publish.published_asset_role(expected, job) is not None
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
             print('external=' + str(external).lower(), file=output)
     else:

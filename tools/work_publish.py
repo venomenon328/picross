@@ -162,6 +162,11 @@ def check_asset_access(root, origin):
         if os.environ.get('GITHUB_ACTIONS') != 'true':
             require(info.get('permissions', {}).get('push') is True,
                     'Selected local credential lacks asset repository access')
+        # Public Git and metadata also succeed for an unrelated credential.
+        # This protected read proves access on this role without probing a write.
+        settings = asset_api(origin, 'actions/permissions')
+        require(isinstance(settings, dict) and type(settings.get('enabled')) is bool,
+                'Asset administration read access could not be confirmed')
         commit = asset_api(origin, 'git/commits/' + origin.anchor)
         head = asset_head(root, 'refs/heads/main', origin)
         require(commit.get('sha') == origin.anchor and head and transport.SHA.fullmatch(head),
@@ -220,6 +225,13 @@ def bound_record(raw, job):
     require(record['puzzle_id'] == job and record['format'] in current.PUBLISHED_FORMATS,
             'Published record does not match the requested job')
     return record
+
+
+def published_asset_role(expected, job, *, checksum=None):
+    raw = remote_record(expected, job)
+    if checksum is not None:
+        require(io.checksum(raw) == checksum, 'Different request record')
+    return work_refs.asset_role(bound_record(raw, job)['work_release'])
 
 
 def release_signature(release, origin=None):

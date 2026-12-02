@@ -8,6 +8,7 @@ import sys
 import unittest
 
 from PyInstaller.archive.readers import CArchiveReader
+from PyInstaller.loader.pyimod01_archive import PYZ_ITEM_NSPKG, PYZ_ITEM_PKG
 
 ROOT = Path(__file__).resolve().parents[1]
 APP, BUILD, OUTPUT = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
@@ -28,7 +29,7 @@ class EmbeddedTools(importlib.abc.MetaPathFinder, importlib.abc.Loader):
             return None
         if fullname not in self.archive.toc:
             return None
-        package = self.archive.toc[fullname][0] == 1
+        package = self.archive.toc[fullname][0] in (PYZ_ITEM_PKG, PYZ_ITEM_NSPKG)
         spec = importlib.util.spec_from_loader(fullname, self, is_package=package)
         if package:
             # The separately checked-out test harness lives outside the shipped app.
@@ -37,6 +38,8 @@ class EmbeddedTools(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
     def exec_module(self, module):
         name = module.__name__
+        if self.archive.toc[name][0] == PYZ_ITEM_NSPKG:
+            return
         path = self.internal.joinpath(*name.split('.'))
         module.__file__ = str(path / '__init__.py' if hasattr(module, '__path__') else path.with_suffix('.py'))
         exec(self.archive.extract(name), module.__dict__)
@@ -59,6 +62,7 @@ else:
         'tools.test_production_inbox.InboxTests.test_new_and_continued_external_inbox_generation',
         'tools.test_production_final.FinalTests.test_external_final_start_and_restart_bind_the_original_generation',
         'tools.test_production_final.FinalTests.test_unpublished_main_change_keeps_declarations_across_restart',
+        'tools.test_work_publish.PublisherTransportTests.test_external_access_requires_a_protected_read_on_the_pinned_repository',
         'tools.test_work_publish.PublisherTransportTests.test_role_credentials_are_scoped_and_actions_never_borrows_the_work_token',
         'tools.test_production_remote_reader.ReaderTests.test_external_recovery_originals_bind_repository_tag_and_release',
     ]

@@ -537,10 +537,8 @@ def main():
             if args.action not in ('preflight', 'execute', 'recover', 'submit'):
                 req, mode, ref, source = event_request(root)
                 if args.action == 'asset-role':
-                    raw = pw.remote_record(req['expected'], req['job'])
-                    require(io.checksum(raw) == req['record_sha256'], 'Different request record')
-                    record = pw.bound_record(raw, req['job'])
-                    outputs({'external': str(pw.work_refs.asset_role(record['work_release']) is not None).lower()})
+                    role = pw.published_asset_role(req['expected'], req['job'], checksum=req['record_sha256'])
+                    outputs({'external': str(role is not None).lower()})
                     return
                 diagnose = args.action == 'worker-preflight' or mode == 'preflight'
                 def check_invocation():

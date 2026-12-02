@@ -1634,6 +1634,26 @@ class PublisherTransportTests(unittest.TestCase):
                 with pub.publisher_auth('GH_TOKEN'):
                     self.fail('An absent explicit token fell back to the workspace')
 
+    def test_external_access_requires_a_protected_read_on_the_pinned_repository(self):
+        origin = pub.work_refs.external_assets()
+        paths = {
+            '': dict(full_name=origin.repository, id=origin.repository_id, private=False, permissions={'push': True}),
+            'git/commits/' + origin.anchor: {'sha': origin.anchor},
+            'actions/permissions': {},
+        }
+        def read(role, path):
+            self.assertEqual(role, origin)
+            return paths[path]
+        with (patch.object(pub, 'api', return_value=dict(full_name=pub.REPO, id=1381196633)),
+              patch.object(pub, 'asset_api', side_effect=read), patch.object(pub, 'asset_head', return_value=origin.anchor)):
+            with self.assertRaisesRegex(ValueError, 'administration read'):
+                pub.check_asset_access(Path('.'), origin)
+            paths['actions/permissions'] = {'enabled': False}
+            pub.check_asset_access(Path('.'), origin)
+            paths['']['id'] += 1
+            with self.assertRaisesRegex(ValueError, 'identity'):
+                pub.check_asset_access(Path('.'), origin)
+
     def test_role_credentials_are_scoped_and_actions_never_borrows_the_work_token(self):
         origin = pub.work_refs.external_assets()
         with patch.dict(os.environ, {}, clear=True), pub.publisher_auth('env', 'local'):
