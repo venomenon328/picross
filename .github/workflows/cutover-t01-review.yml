@@ -9,7 +9,7 @@ jobs:
   windows:
     runs-on: windows-2025
     env:
-      PRODUCT_HEAD: cfd05f5472711cefc90c1d23aad3b9e848349e10
+      PRODUCT_HEAD: f97960fca181732eb435341d2a08a1a606131d0a
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONUTF8: '1'
       GH_TOKEN: ''
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: cfd05f5472711cefc90c1d23aad3b9e848349e10
+          ref: f97960fca181732eb435341d2a08a1a606131d0a
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
@@ -90,7 +90,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: iso-b-cutover-t01-cfd05f5472711cefc90c1d23aad3b9e848349e10
+          name: iso-b-cutover-t01-f97960fca181732eb435341d2a08a1a606131d0a
           retention-days: 7
           path: ${{ runner.temp }}/cutover/artifact/*
           if-no-files-found: error
