@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag des Nutzers
+changes: Gespeichertes ImageGen-Original bytegleich. Fertige Ausgabe über die vollständige PNG-Ableitung nach HG31.
+source: In Codex integrierte Bildgenerierung, vollständiges originales PNG
+usage_basis: Vom Nutzer für dieses Rätsel beauftragte native Bildgenerierung

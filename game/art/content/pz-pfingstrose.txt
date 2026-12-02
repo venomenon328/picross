@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung auf Veranlassung des Nutzers
+changes: Keine Änderung der Originalbytes
+source: Codex integrierte Bildgenerierung, originale PNG-Datei
+usage_basis: Vom Nutzer für dieses Rätsel beauftragte native Bildgenerierung

@@ -1,15 +1,1 @@
-{
-  "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/940",
-  "package": "HZ-Kontur-C",
-  "modules": [],
-  "purpose": "Sichtbare Konturbezeichnung und horizontalen Auswahlstrich geöffneter Buch-Dropdowns korrigieren; regulärer Windows-Spieler.",
-  "omitted": "Keine Zusatzmodule: reine Beschriftungs- und StyleBox-Flag-Änderung ohne Eingriffs-, Geometrie-, Speicher- oder Spiellogik; gezielter Quell-/Diffabgleich und spätere Sichtprobe, keine neue Dauerregression.",
-  "test_changes": [],
-  "core_change": null,
-  "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
-  }
-}
+{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-pfingstrose","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-pfingstrose","test_changes":[]}
