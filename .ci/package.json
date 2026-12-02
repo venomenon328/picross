@@ -43,6 +43,11 @@
       "path": "tools/web_tests/storage_contract.cjs",
       "disposition": "change-scoped",
       "reason": "Verspätete Callbacks, lokalen Schreibfehler nach älterem Flush und Retry mit echter Brücke prüfen."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Regulären Webexport gegen das seit KAMP-B vorhandene Inventar von 30 Icons einschließlich beider Hilfezeichen prüfen."
     }
   ],
   "core_change": null,
