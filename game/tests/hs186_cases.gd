@@ -57,6 +57,7 @@ static func run(t: SceneTree) -> void:
 		t.check(Typography.cross_strokes("50", 22, b.clue_identity("column", 7, 1)) == Typography.cross_strokes("50", 22, restored.clue_identity("column", 7, 1)), "HS fresh session restores same original hint form")
 		restored.free()
 	check_typefaces(t, b)
+	check_contours(t, b)
 	b.queue_free()
 	await t.process_frame
 
@@ -68,7 +69,7 @@ static func check_typefaces(t: SceneTree, board: Board) -> void:
 	var cells: Array[int] = board.session.player.cells.duplicate()
 	for font_index: int in [0, 1, 2, 0]:
 		Typography.active_face = font_index
-		board.refresh_clue_typeface()
+		board.refresh_clue_appearance()
 		var fs: int = board.clue_font_size()
 		var hull: Rect2 = Typography.envelope("18", fs, board.ui_scale, true)
 		t.check(board.layout_valid and fs >= 1 and hull.has_area(), "selected font fits in the work board")
@@ -83,6 +84,29 @@ static func check_typefaces(t: SceneTree, board: Board) -> void:
 	t.check(not Typography.needs_contour(Color("737373")) and Typography.needs_contour(Color("747474")), "4.5:1 accepts only the upper side of the unrounded boundary")
 	t.check(not Typography.needs_contour(Color("19294e")) and Typography.needs_contour(Color(Color("19294e"), 0.6)), "dark blue switches protection when faded")
 	t.check(Typography.needs_contour(Color("737373"), Color(1, 1, 1, 0.6)), "effective parent alpha participates in protection")
+
+static func check_contours(t: SceneTree, board: Board) -> void:
+	board.layout_key = ""
+	var requested: float = board.requested_cell
+	var cross: Array[PackedVector2Array] = Typography.cross_strokes("18", 16, "same", null, 1.25, true)
+	for font: int in range(3):
+		Typography.active_face = font
+		var first: Array = []
+		for contour: int in [0, 1, 2, 0]:
+			Typography.active_contour = contour
+			board.refresh_clue_appearance()
+			var grade: int = board.clue_font_size()
+			var cell: float = board.view.cell_size
+			var measured: Array = [grade, cell, board.slot_pitch, Typography.envelope("18", grade, board.ui_scale, true)]
+			t.check(board.layout_valid and board.requested_cell == requested and
+				fits(board, grade, cell) and not fits(board, grade + 1, cell), "HKB largest fitting grade per font and contour")
+			if contour == 0:
+				if first.is_empty():
+					first = measured
+				else:
+					t.check(first == measured, "HKB contour roundtrip reproduces measurements")
+	Typography.active_face = 0
+	t.check(Typography.cross_strokes("18", 16, "same", null, 1.25, true) == cross, "HKB original cross geometry after switch")
 
 static func fits(board: Board, fs: int, cell: float) -> bool:
 	var limit: float = maxf(1, cell - 2 * board.ui_scale)

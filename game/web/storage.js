@@ -20,7 +20,8 @@ class PicrossStorage {
     this.clueFontGeneration = 0;
     this.clueFontSaved = 0;
     this.clueFontRunning = false;
-    this.clueFontError = '';
+    this.clueFontWriteError = '';
+    this.clueFontFlushError = '';
     this.recentGeneration = 0;
     this.recentSaved = 0;
     this.recentRunning = false;
@@ -109,9 +110,15 @@ class PicrossStorage {
     });
   }
   get clueFontPending() { return this.clueFontSaved !== this.clueFontGeneration; }
+  get clueFontError() { return this.clueFontWriteError || this.clueFontFlushError; }
+  clueFontWriteFailed() {
+    this.clueFontWriteError = 'Hinweiseinstellungen konnten nicht gespeichert werden.';
+    this.render();
+  }
   clueFontChanged() {
     this.clueFontGeneration++;
-    this.clueFontError = '';
+    this.clueFontWriteError = '';
+    this.clueFontFlushError = '';
     this.render();
     queueMicrotask(() => this.clueFontSync());
   }
@@ -124,7 +131,7 @@ class PicrossStorage {
       this.clueFontRunning = false;
       if (!error) this.clueFontSaved = generation;
       if (generation === this.clueFontGeneration)
-        this.clueFontError = error ? 'Hinweisschrift konnte nicht im Browser gespeichert werden.' : '';
+        this.clueFontFlushError = error ? 'Hinweiseinstellungen konnten nicht im Browser gespeichert werden.' : '';
       this.render();
       if (generation !== this.clueFontGeneration) this.clueFontSync();
     });

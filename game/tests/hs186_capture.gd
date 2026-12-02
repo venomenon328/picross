@@ -200,6 +200,8 @@ func run() -> void:
 	var hash: HashingContext = HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(board.clue_font().data)
+	board.free()
+	if not await preload("res://tests/hkb_capture.gd").run(self, canvas, output): failures += 1
 	var report: Dictionary = {"failures":failures,"display":DisplayServer.get_name(),"renderer":RenderingServer.get_video_adapter_name(),
 		"records":records,"help":help_file,"font_sha256":hash.finish().hex_encode()}
 	FileAccess.open(output.path_join("hs-native.json"),FileAccess.WRITE).store_string(JSON.stringify(report)+"\n")

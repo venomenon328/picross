@@ -14,7 +14,9 @@ Der freigegebene Folgevertrag [HZ-Wahl-A / #940](https://github.com/venomenon328
 bestimmt den Schutz aus der wirksamen Füllfarbe je Zustand gemäß
 [C1](CLUE_TYPOGRAPHY.md#c1--farbkontur). Für ausreichend dunkle Füllungen
 bilden Originalziffer und heller Saum das Schutzpaar. Andernfalls bilden
-die zusätzliche Kontur und der Saum das Schutzpaar.
+die zusätzliche Kontur und der Saum das Schutzpaar. Die [Konturwahl](CLUE_TYPOGRAPHY.md#c1--farbkontur)
+betrifft die Schutzgeometrie; dieselbe Zustands- und Kontrastregel gilt für alle
+drei Varianten.
 
 | Zustand | Füllung | Dunkle Kontur, sofern nach C1 erforderlich | Heller Saum | Erledigtmarkierung |
 | --- | --- | --- | --- | --- |
