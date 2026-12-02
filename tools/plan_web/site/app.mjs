@@ -1,4 +1,4 @@
-import { byName, chapterPools, filterRows, groupRows, levelName, levels, matches,
+import { byName, chapterPools, filterRows, groupRows, levels, matches,
   modeNames, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -8,7 +8,7 @@ const dialog = find("#detail");
 const dialogBody = find("#dialog-body");
 const number = new Intl.NumberFormat("de-DE");
 let data, chapterNames, categoryNames, allRows;
-let sort = "name";
+const sortByView = { bestand: "name", motivideen: "name" };
 let dialogOpener;
 const historyInDialog = [];
 
@@ -51,8 +51,14 @@ function statusBadge(row) {
   return badge(statusNames[status], status === "stale" ? "attention" : status === "assessed" ? "" : "neutral");
 }
 
-function levelBadge(row) {
-  return badge(row.difficulty || "Schwierigkeit unbekannt", row.difficulty ? "" : "neutral");
+function puzzleImages(row, detail) {
+  const pair = element("div", { class: detail ? "puzzle-images detail-images" : "puzzle-images" });
+  for (const [src, label] of [[row.grid, "Lösungsraster"], [row.preview, "Abschlussbild"]]) {
+    const image = element("img", { src, alt: detail ? "" : label, loading: detail ? "eager" : "lazy" });
+    if (detail) pair.append(element("figure", {}, image, element("figcaption", {}, label)));
+    else pair.append(image);
+  }
+  return pair;
 }
 
 function showDialog(title, body) {
@@ -75,9 +81,11 @@ function showDialog(title, body) {
 
 function showEntry(row) {
   const body = [];
-  if (row.preview) body.push(element("img", { class: "dialog-image", src: row.preview, alt: `Katalogvorschau zu ${row.name}` }));
+  if (row.preview) body.push(puzzleImages(row, true));
   body.push(element("p", { class: "muted" }, metrics(row)));
-  body.push(element("div", { class: "entry-info" }, levelBadge(row), statusBadge(row)));
+  const tags = element("div", { class: "entry-info" }, statusBadge(row));
+  if (row.preview) tags.prepend(badge(row.difficulty));
+  body.push(tags);
   if (row.visible === false) body.push(element("p", {}, "Im Spielkatalog ausgeblendet."));
   if (row.hint) body.push(element("h3", {}, "Zusätzlicher Motivhinweis"), element("p", {}, row.hint));
   const review = row.assessment;
@@ -112,12 +120,13 @@ function entries(rows, ordering = "name") {
   const list = element("div", { class: "entry-list" });
   const ordered = byName(rows);
   if (ordering === "size") ordered.sort((a, b) => a.width * a.height - b.width * b.height);
-  if (ordering === "level") ordered.sort((a, b) => levels.indexOf(a.difficulty ?? "unknown") - levels.indexOf(b.difficulty ?? "unknown"));
+  if (ordering === "level") ordered.sort((a, b) => levels.indexOf(a.difficulty) - levels.indexOf(b.difficulty));
   for (const row of ordered) {
     const contents = element("div", {}, button(row.name, "entry-title", () => showEntry(row)),
       element("p", { class: "meta muted" }, metrics(row)));
     if (row.hint) contents.append(element("p", { class: "hint" }, row.hint));
-    const tags = element("p", { class: "entry-info" }, levelBadge(row), statusBadge(row));
+    const tags = element("p", { class: "entry-info" }, statusBadge(row));
+    if (row.preview) tags.prepend(badge(row.difficulty));
     if (row.visible === false) tags.append(badge("Ausgeblendet", "neutral"));
     if (row.produced) tags.append(badge(row.produced.stale ? "Verknüpfung erneut prüfen" : "Bereits umgesetzt", row.produced.stale ? "attention" : ""));
     const possible = matches(row);
@@ -125,7 +134,7 @@ function entries(rows, ordering = "name") {
     if (row.assessment.preferred && row.assessment.status === "assessed") tags.append(badge(`Vorgemerkt: ${chapterNames.get(row.assessment.preferred)}`, "neutral"));
     contents.append(tags);
     const article = element("article", { class: row.preview ? "entry" : "entry no-image" });
-    if (row.preview) article.append(element("img", { class: "thumb", src: row.preview, loading: "lazy", alt: "" }));
+    if (row.preview) article.append(puzzleImages(row, false));
     article.append(contents);
     list.append(article);
   }
@@ -142,7 +151,7 @@ function groupCharts(chapter, rows) {
     ["Kategorie", (row) => row.category, categoryNames],
     ["Variante", (row) => row.mode, new Map(Object.entries(modeNames))],
     ["Längste Rasterseite", sizeClass, new Map(Object.entries(sizeNames))],
-    ["Schwierigkeit", (row) => row.difficulty ?? "unknown", new Map(levels.map((key) => [key, levelName(key)]))],
+    ["Schwierigkeit", (row) => row.difficulty, new Map(levels.map((level) => [level, level]))],
   ];
   for (const [heading, keyFor, labels] of groups) {
     blocks.append(element("h3", {}, heading));
@@ -175,10 +184,10 @@ function chapterCard(chapter, pools) {
     counts.append(count);
   }
   const distribution = element("div", { class: "distribution", "aria-label": "Schwierigkeit fertiger Rätsel" });
-  const grouped = groupRows(ready, (row) => row.difficulty ?? "unknown");
+  const grouped = groupRows(ready, (row) => row.difficulty);
   for (const key of levels) {
     const rows = grouped.get(key) || [];
-    distribution.append(button(`${levelName(key)} · ${rows.length}`, "", () => showList(`${chapter.name} · ${levelName(key)}`, rows)));
+    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, rows)));
   }
   const total = data.targets.regular + data.targets.master;
   const gap = Math.max(0, total - pools.reserved.length);
@@ -206,17 +215,19 @@ function campaign(puzzles, ideas, filter) {
   return root;
 }
 
-function listView(rows) {
+function listView(rows, view) {
   const select = element("select");
-  for (const [key, label] of [["name", "Name"], ["size", "Zellzahl"], ["level", "Schwierigkeit"]]) {
+  const orders = [["name", "Name"], ["size", "Zellzahl"]];
+  if (view === "bestand") orders.push(["level", "Schwierigkeit"]);
+  for (const [key, label] of orders) {
     select.append(element("option", { value: key }, label));
   }
-  select.value = sort;
+  select.value = sortByView[view];
   select.addEventListener("change", () => {
-    sort = select.value;
-    list.replaceChildren(entries(rows, sort));
+    sortByView[view] = select.value;
+    list.replaceChildren(entries(rows, select.value));
   });
-  const list = element("div", {}, entries(rows, sort));
+  const list = element("div", {}, entries(rows, select.value));
   return element("section", {},
     element("div", { class: "list-head" }, element("p", { class: "muted" }, `${number.format(rows.length)} Treffer`),
       element("label", { class: "sort" }, "Sortieren nach", select)), list);
@@ -226,16 +237,16 @@ function matrix(rows) {
   if (!rows.length) return empty();
   const table = element("table", { "aria-label": "Kategorie × Schwierigkeit, gefilterte Treffer" });
   const columns = element("tr", {}, element("th", { scope: "col" }, "Kategorie"));
-  for (const key of levels) columns.append(element("th", { scope: "col" }, levelName(key)));
+  for (const key of levels) columns.append(element("th", { scope: "col" }, key));
   table.append(element("thead", {}, columns));
   const body = element("tbody");
   const grouped = groupRows(rows, (row) => row.category);
   for (const [category, name] of categoryNames) {
-    const byLevel = groupRows(grouped.get(category) ?? [], (row) => row.difficulty ?? "unknown");
+    const byLevel = groupRows(grouped.get(category) ?? [], (row) => row.difficulty);
     const tr = element("tr", {}, element("th", { scope: "row" }, name));
     for (const level of levels) {
       const list = byLevel.get(level) || [];
-      const label = `${name} · ${levelName(level)}`;
+      const label = `${name} · ${level}`;
       const contents = list.length ? button(String(list.length), "cell", () => showList(label, list)) : "0";
       if (list.length) contents.setAttribute("aria-label", `${label}: ${list.length} Treffer`);
       tr.append(element("td", {}, contents));
@@ -254,6 +265,8 @@ function render() {
   const ideas = filterRows(data.candidates, filter, { ideas: true });
   const inIdeas = view === "motivideen";
   find("#visibility").hidden = inIdeas;
+  find("#difficulty").hidden = inIdeas;
+  find("#matrix").hidden = inIdeas;
   document.querySelectorAll(".tabs a").forEach((tab) => tab.hash === `#${view}`
     ? tab.setAttribute("aria-current", "page") : tab.removeAttribute("aria-current"));
   find("#view-title").textContent = views[view];
@@ -280,8 +293,10 @@ function render() {
   find("#summary").replaceChildren(...stats.map(([value, name]) =>
     element("div", { class: "stat" }, element("strong", {}, number.format(value)), name)));
   const rows = inIdeas ? ideas : puzzles;
-  find("#view-body").replaceChildren(view === "kampagne" ? campaign(puzzles, ideas, filter) : listView(rows));
-  find("#matrix-body").replaceChildren(matrix(rows));
+  find("#view-body").replaceChildren(view === "kampagne" ? campaign(puzzles, ideas, filter) : listView(rows, view));
+  const matrixBody = find("#matrix-body");
+  if (inIdeas) matrixBody.replaceChildren();
+  else matrixBody.replaceChildren(matrix(puzzles));
 }
 
 function metadata() {
@@ -296,7 +311,7 @@ function metadata() {
     snapshot.baseUrl ? link("Bereitstellungsziel", snapshot.baseUrl) : "",
     element("details", {}, element("summary", {}, "Quellen und Zählweise"),
       element("p", {}, `Kapitelreihenfolge offen. Planungswerte: ${target} Rätsel, davon ${data.targets.master * data.chapters.length} Meister, bis zu ${number.format(target * 3)} Sterne. ${groups.join(" · ")}.`),
-      element("p", {}, "Eignungspools können dasselbe Motiv enthalten. Die Gesamtsumme zählt jede Rätsel-ID einmal. Vorgemerkte fertige Rätsel werden kapitelweise unabhängig von den Filtern gezählt. Schwierigkeitsstufen stammen aus registrierten Bewertungen. Ideen haben keine nachgewiesene Schwierigkeit."),
+      element("p", {}, "Eignungspools können dasselbe Motiv enthalten. Die Gesamtsumme zählt jede Rätsel-ID einmal. Vorgemerkte fertige Rätsel werden kapitelweise unabhängig von den Filtern gezählt."),
       element("p", {}, sourceLink("Kategorien", "content/categories.json"), " · ", sourceLink("Motivideen", "docs/production/MOTIF_IDEAS.md"),
         " · ", sourceLink("Kapitelplanung", "tools/plan_web/chapters.json"))));
 }
@@ -312,7 +327,7 @@ async function start() {
     const response = await fetch("./report.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
-    if (data.format !== "picross-plan-web-report-v1") throw new Error("Unbekanntes Berichtsformat");
+    if (data.format !== "picross-plan-web-report-v2") throw new Error("Unbekanntes Berichtsformat");
     categoryNames = new Map(data.categories.map(({ id, name }) => [id, name]));
     chapterNames = new Map(data.chapters.map(({ id, name }) => [id, name]));
     allRows = new Map([...data.puzzles, ...data.candidates].map((row) => [row.id, row]));

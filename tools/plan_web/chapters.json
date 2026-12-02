@@ -52,13 +52,13 @@
     },
     {
       "id": "nordafrika",
-      "name": "Nordafrika",
+      "name": "Nordafrika und Arabien",
       "kind": "geographic",
-      "scope": "Maghreb, Sahara und Ägypten."
+      "scope": "Maghreb, Sahara, Ägypten und die Arabische Halbinsel."
     },
     {
       "id": "afrika-suedlich-sahara",
-      "name": "Afrika südlich der Sahara",
+      "name": "Subsahara-Afrika",
       "kind": "geographic",
       "scope": "Afrikanische Regionen südlich der Sahara einschließlich Madagaskar."
     },
@@ -66,7 +66,7 @@
       "id": "west-zentralasien",
       "name": "West- und Zentralasien",
       "kind": "geographic",
-      "scope": "Anatolien, Levante, Arabische Halbinsel, Kaukasus, Iran und Zentralasien."
+      "scope": "Anatolien, Levante, Kaukasus, Iran und Zentralasien."
     },
     {
       "id": "suedasien-himalaya",

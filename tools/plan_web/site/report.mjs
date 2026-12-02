@@ -1,4 +1,4 @@
-export const levels = ["L1", "L2", "L3", "L4", "L5", "unknown"];
+export const levels = ["L1", "L2", "L3", "L4", "L5"];
 
 export const statusNames = {
   assessed: "Beurteilt",
@@ -10,7 +10,6 @@ export const statusNames = {
 
 export const sizeNames = { small: "Bis 20", medium: "21–30", large: "Über 30" };
 export const modeNames = { mono: "Monochrom", color: "Farbig" };
-export const levelName = (level) => level === "unknown" || !level ? "Unbekannt" : level;
 
 export function sizeClass({ width, height }) {
   const edge = Math.max(width, height);
@@ -29,7 +28,6 @@ export function matches(row) {
 export function filterRows(rows, filter, { ideas = false } = {}) {
   const query = normalize((filter.search || "").trim());
   return rows.filter((row) => {
-    const level = row.difficulty ?? "unknown";
     return (ideas || !filter.visibility || filter.visibility === "all" || row.visible === (filter.visibility === "visible"))
       && (!query || normalize([row.name, row.id, row.hint].filter(Boolean).join(" ")).includes(query))
       && (!filter.category || row.category === filter.category)
@@ -37,7 +35,7 @@ export function filterRows(rows, filter, { ideas = false } = {}) {
       && (!filter.size || sizeClass(row) === filter.size)
       && (!filter.width || row.width === Number(filter.width))
       && (!filter.height || row.height === Number(filter.height))
-      && (!filter.difficulty || level === filter.difficulty || (ideas && filter.includeUnknown && level === "unknown"))
+      && (ideas || !filter.difficulty || row.difficulty === filter.difficulty)
       && (!filter.chapter || matches(row).some((item) => item.chapter === filter.chapter))
       && (!filter.status || row.assessment.status === filter.status);
   });

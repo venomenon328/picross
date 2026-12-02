@@ -58,9 +58,10 @@ def build(source, destination, snapshot):
         shutil.copyfile(source / "tools/plan_web/site" / path, destination / path)
     (destination / "report.json").write_bytes(publication.encode(
         data | {"format": publication.REPORT_FORMAT, "snapshot": snapshot}))
-    (destination / "images").mkdir()
     for name, raw in images.items():
-        (destination / name).write_bytes(raw)
+        path = destination / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(raw)
     (destination / publication.MANIFEST).write_bytes(publication.encode(publication.manifest_for(destination, snapshot)))
     publication.validate(destination)
     return data

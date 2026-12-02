@@ -1,26 +1,33 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-B-PROBE-CLEANUP",
-  "modules": [],
-  "purpose": "Einmaligen Windows-T01-Treiber und seinen branchgebundenen Workflow nach abgeschlossenem PROBE-R01 entfernen; Probe-Einstieg und Dauerregressionen unverändert erhalten. Pflichtkern einschließlich Windows-Spielerbau und einmaliger vollständiger Diff-/Referenzprüfung.",
-  "omitted": "Keine Zusatzmodule: Produktcode, App-Payload, produktive Actions und Dauerregressionen bleiben unverändert; die in PR #976 geprüfte Fachabdeckung bleibt erhalten. Kein erneuter synthetischer Zweirepo-/Frozen-Nachweis, kein Chromium, keine Liveprobe, kein T02 oder A03.",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-B",
+  "modules": [
+    "tools"
+  ],
+  "purpose": "PLAN-WEB-B: getrennte Motivideenfilter, Raster und Abschlussbild im gebundenen Snapshot, Kapitelabgleich und öffentliche statische Auslieferung.",
+  "omitted": "Keine native.*, preflight, production.*, sync.server oder Spiel-delivery: kein Eingriff in Spiel, Produktion oder Spielhosting. Regulärer Windowsbau erforderlich. Browser- und Hostingprobe einmalig außerhalb der CI.",
   "test_changes": [
     {
-      "path": ".ci/isolation_b_t01.py",
-      "disposition": "remove",
-      "reason": "Einmaliger Windows-/Frozen-Nachweis nach PROBE-R01 abgeschlossen; historische Originale bleiben befristet verfügbar."
+      "path": "tools/test_plan_web.py",
+      "disposition": "change-scoped",
+      "reason": "Synthetische Prüfungen für Pflichtbewertung, Mono-/Farbraster, Bildbindung und unveränderte Aktivierungsgrenzen."
     },
     {
-      "path": ".github/workflows/isolation-b-probe-t01.yml",
-      "disposition": "remove",
-      "reason": "Ausschließlich an den abgeschlossenen PROBE-PR-Branch gebundener T01-Workflow; kein aktiver Verbraucher."
+      "path": "tools/plan_web/report-test.mjs",
+      "disposition": "change-scoped",
+      "reason": "Gemeinsame Filter und unabhängige Ideenergebnisse bei vorheriger L1–L5-Auswahl."
     }
   ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "PR-Reviewer zu #977: reale statische Vorschau am Produkt-Head zur Wiederholung von PLAN-WEB-B-T03/T04 unter einem Unterpfad.",
+    "expires": "2026-12-09",
+    "files": {
+      "tools": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }

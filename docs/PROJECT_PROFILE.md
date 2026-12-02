@@ -26,6 +26,7 @@ Abschnitte werden zur Pflichtlektüre.
 | Darstellung | [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md) und geroutete UI-/Eingabeverträge |
 | Produktanforderungen und reguläre Größen | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md); technische Entwicklungsbindung ist keine abschließende Veröffentlichungspolitik |
 | Kampagnenziel, Hilfen und Fortschritt | [CAMPAIGN](game/CAMPAIGN.md) als beschlossenes Produktsoll; aktuelle Implementierung und Einführung werden im zuständigen Paket nachgewiesen |
+| Eigenständige Planungswebsite | [PLAN-WEB](tools/PLAN_WEB.md) für Bericht, Darstellung und öffentliche statische Auslieferung; [Schreibvertrag](tools/PLAN_WEB_WRITES.md) für freigegebene spätere Vormerkungen/Rohideen auf getrenntem Datenbranch; tatsächlicher Paketstand in [#974](https://github.com/venomenon328/picross/issues/974) |
 | Runtime-Inhalt | Ausschließlich aktuelle registrierte Daten; Inhaltsautorität und Runtimeprojektion nach [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
 | App-/Saveidentität | `picross · P1`, Raum `precampaign-v1`, Save v3 und Journal v5 für Gast und Konto. Schema 1 unter `user://p1/saves/` gehört zum Altpfad. Validierung und Wiederaufnahme nach [P1](game/PROTOTYPE_P1.md) |
 | Optionale Konten und Spielstandsync | [SYNC-Vertrag](game/SAVE_SYNC.md) und [Serverbetrieb](../server/save_sync/README.md); Fortschritt gemäß SYNC-P04, History/Farbe/Ansicht lokal. Der B2-Client verwendet eine feste Betreiberkonfiguration. Kontolose Speicherung bleibt getrennt; Liefer-/Betriebsstatus und Abnahmeentscheidungen in [#821](https://github.com/venomenon328/picross/issues/821) |
@@ -53,6 +54,7 @@ Für normale Inhalte gilt stattdessen die Authoringroute.
 | --- | --- |
 | Produkt, Regeln, Inhalte, Progression, UX/UI, Eingabe, Plattform oder Architektur | [Produktdefinition](project/PRODUCT_DEFINITION.md) |
 | Kampagne, Kapitel, Freischaltungen, Hilfen, Sterne oder dauerhafte Bestleistung | [Kampagnenvertrag](game/CAMPAIGN.md); bei Speicherung/Sync zusätzlich die unten gerouteten Speicher- und Kontoverträge |
+| Eigenständige Planungswebsite, Kapitelbeurteilung oder Motivideenpflege | [PLAN-WEB](tools/PLAN_WEB.md), zuständiges Paket in [#974](https://github.com/venomenon328/picross/issues/974); bei Vormerkung, Rohideeneingang oder dessen KI-Pflege zusätzlich [PLAN-WEB-C](tools/PLAN_WEB_WRITES.md). Der Planungsdienst ist kein Spielstandsync. |
 | Thematik, Album, Motiventhüllung, UX/UI oder Eingabe/Wertung | [Gestaltungskonzept](project/DESIGN_CONCEPT.md) |
 | Spieltechnik, P1-Verträge, Save/Recovery | [P1](game/PROTOTYPE_P1.md), einschlägige Entscheidungen in [#5](https://github.com/venomenon328/picross/issues/5), [Preflight](ci/TOOLCHAIN.md), [Spielanleitung](../game/README.md) |
 | Optionale Spielerkonten, Snapshotdienst, Synchronisierung oder Kontoprofile | [SYNC-Fachvertrag](game/SAVE_SYNC.md), [P1](game/PROTOTYPE_P1.md), [Webvertrag](operations/WEB_HOSTING.md), zuständiges Paket in [#821](https://github.com/venomenon328/picross/issues/821); bei Client-Revisionsreset zusätzlich [PE §9.3](tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart) |

@@ -1,9 +1,56 @@
 # PLAN-WEB · Rätselplanung
 
-Eigenständige statische Auswertung für Kampagnenplanung, registrierten Bestand
-und offizielle Motivideen. Umfang und erste Kapiteldefinition stehen in
-[PLAN-WEB #974](https://github.com/venomenon328/picross/issues/974). Das
-[Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
+Eigenständige Auswertung für Kampagnenplanung, registrierten Bestand und
+offizielle Motivideen. Zuständig für Bericht, Darstellung, redaktionelle Pflege
+und statische Veröffentlichung. Der [Schreibvertrag](PLAN_WEB_WRITES.md) besitzt
+die beiden freigegebenen Schreibaktionen und ihre getrennten Betriebsdaten.
+Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
+
+## Lieferstand und freigegebene Folgepakete
+
+Die statische Erstfassung ist mit [PR #975](https://github.com/venomenon328/picross/pull/975)
+integriert. [PLAN-WEB-B](https://github.com/venomenon328/picross/issues/974#issuecomment-7358440061)
+definiert die Darstellungs- und Geografieanpassungen sowie die öffentliche
+Auslieferung. Der Implementierungs- und Prüfstand steht in
+[Draft-PR #977](https://github.com/venomenon328/picross/pull/977). Die Umstellung
+des laufenden Hosts gehört zum Liveauftrag. Die Schreibberechtigung für das
+gesonderte Folgepaket PLAN-WEB-C steht noch zur Entscheidung aus.
+
+## Darstellungsvertrag ab PLAN-WEB-B
+
+- **Motivideen haben keine Schwierigkeit.** In ihren Listen, Details und
+  kapitelbezogenen Ideenansichten erscheinen weder Schwierigkeitswerte oder
+  -hinweise noch entsprechende Tags. In der Ideenansicht entfallen
+  Schwierigkeitsfilter, -sortierung und Kategorie-×-Schwierigkeit-Matrix.
+  Der bisherige Schalter zum Einbeziehen unbekannter Ideenschwierigkeit
+  entfällt vollständig. Ein internes nullable Feld darf erhalten bleiben.
+- **L1–L5 gelten für integrierte Rätsel.** In Kampagne und Bestand wirken
+  diese Filter nur auf fertige Rätsel. Ideen folgen den fachlich passenden
+  gemeinsamen Filtern; ein Ansichtswechsel übernimmt keine versteckte
+  Schwierigkeitsauswahl oder -sortierung auf Ideen. Keine reguläre
+  Unbekannt-Stufe in Bestandsfiltern, Matrizen oder Kapitelverteilungen und
+  kein Tag „Unbekannt · 0“. Fehlende gültige Bestandsbewertung ist ein
+  Datenfehler; es wird weder eine Stufe erfunden noch ein Rätsel still entfernt.
+- **Raster links, Abschlussbild rechts.** Jeder bisherige Abschlussbildkontext
+  eines integrierten Rätsels zeigt beide Darstellungen nebeneinander:
+  Bestandslisten, aus Kapiteln/Zahlen/Verteilungen/Matrix geöffnete
+  Rätsellisten und Rätseldetails, auch beim Aufruf aus einer verknüpften Idee.
+  Beide bleiben vollständig und proportional, einschließlich schmaler
+  Ansichten. Das Raster verwendet gespeicherte Lösung, Palette und Maße
+  derselben gebundenen Definition. Keine Neuproduktion, Solverläufe oder
+  Änderung von Spielassets. Beide Darstellungen gehören zum selben Snapshot.
+
+| Stabile Kapitel-ID | Name und geografischer Umfang ab B |
+| --- | --- |
+| `nordafrika` | **Nordafrika und Arabien**: bisheriges Nordafrika plus Arabische Halbinsel. |
+| `afrika-suedlich-sahara` | **Subsahara-Afrika**: nur Umbenennung, gleicher Umfang. |
+| `west-zentralasien` | **West- und Zentralasien**: ohne Arabische Halbinsel; Levante, Anatolien, Kaukasus, Iran und Zentralasien bleiben enthalten. |
+
+Kapitelzahl, Reihenfolge, Mengen und Freischaltplanung bleiben erhalten.
+Betroffene Beurteilungen und Vormerkungen tatsächlich neu prüfen, einschließlich
+`unresolved`/`no_fit` mit `chapter_basis.all`. Neue Hashes dürfen keine
+ungeprüften Aussagen bestätigen. Keine pauschale Verschiebung aller asiatischen
+Motive; begründet offene Fälle bleiben sichtbar.
 
 ## Vorschau aus einem Git-Commit
 
@@ -20,18 +67,24 @@ Danach [http://127.0.0.1:8765/planung/](http://127.0.0.1:8765/planung/) öffnen.
 Alternativ eine neue `.zip`-Datei als Ausgabe angeben und ihren Inhalt im
 statischen Zielordner entpacken. CI-Reviewpakete funktionieren auf demselben Weg.
 `manifest.json` bindet alle HTML-, CSS-, JavaScript-, JSON- und Bilddateien.
-Commit, Erzeugungszeit und verfügbarer Actions-Lauf stehen am Seitenende.
+Das Berichtsformat v2 bindet je Rätsel das Abschlussbild unter
+`images/<id>.png` und das gelöste Raster unter `grids/<id>.png` an die
+Rätsel-ID. Die Manifestprüfung prüft beide Ressourcen und den Rasterkopf mit
+den gebundenen Maßen. Commit, Erzeugungszeit und verfügbarer Actions-Lauf
+stehen am Seitenende.
 Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
 **Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
 
 Im Bestand greifen die Filter gemeinsam. Breite und Höhe beziehen sich auf die
 feste Orientierung (Spalten × Zeilen). In der Kampagne öffnen die Kapitel und
 Zahlen die Verteilungen beziehungsweise die zugrunde liegenden Listen. Die
-Matrix verwendet dieselben Filter und aggregiert Kategorie × Schwierigkeit.
+Matrix für integrierte Rätsel verwendet dieselben Filter und aggregiert
+Kategorie × Schwierigkeit. Für Ideen gilt ab B der obige Darstellungsvertrag.
 Die globalen Bestandszahlen zählen die Rätsel-IDs einmal. Die Zuordnungen in den
 Kapiteln dürfen sich überlappen. Das Planziel bezieht sich auf die separaten
-Vormerkungen für sichtbare fertige Rätsel. Vorgemerkte Ideen bleiben Ideen.
-Die Einschätzung von Meistereignung und Freischaltgruppen bleibt redaktionell.
+Vormerkungen für sichtbare fertige Rätsel. Ideen schließen keine
+Schwierigkeits- oder Meisterlücke. Die Einschätzung von Meistereignung und
+Freischaltgruppen bleibt redaktionell.
 
 ## Redaktionelle Pflege
 
@@ -39,15 +92,20 @@ Die Einschätzung von Meistereignung und Freischaltgruppen bleibt redaktionell.
    aktuelle Kapitel mit ihren Geltungsbereichen, betroffene registrierte
    Rätsel inklusive kleiner Ansicht und vorhandene Beurteilungen öffnen. Für
    maschinenlesbare Motiv- und Kapitelbindungen im aktuellen Arbeitsbaum
-   `python -m tools.plan_web basis` ausführen.
+   `python -m tools.plan_web basis` ausführen. Nach Einführung von C zusätzlich
+   `planning/idea-inbox.json` explizit am aktuellen Head von `plan-web-data`
+   lesen; eine Suche oder ein Checkout nur von `main` enthält diesen Eingang
+   nicht. Bis zur tatsächlichen Einführung keinen vorhandenen Eingang behaupten.
 2. **In ChatGPT oder Codex kuratieren.** Neue oder fachlich veränderte Ideen
    ausdrücklich mit Name, Hauptkategorie, Bildaufbau als zusätzlichem
    Motivhinweis, vorgeschlagener Breite × Höhe und Rastertyp bearbeiten.
    Passende und denkbare Kapitel mit konkretem Motivbezug begründen. Bei
    generischen Motiven regionalen Bezug offenlassen oder nachvollziehbar
    verneinen. Für betroffene vorhandene Rätsel ebenfalls das tatsächlich
-   registrierte Motiv beurteilen. Übernahme bereits realisierter Ideen und
-   Vormerkungen einzeln redaktionell entscheiden.
+   registrierte Motiv beurteilen. Rohe Eingänge gegen offizielle Ideen und
+   integrierten Bestand auf Doppelungen prüfen. Übernahme bereits realisierter
+   Ideen und Vormerkungen einzeln redaktionell entscheiden. Keine automatische
+   KI-Ausarbeitung durch Formular, Seitenaufruf oder Berichtsbau.
 3. **Offizielle Quellen pflegen.** Die Markdownzeile mit stabiler
    `idee-…`-ID ist die einzige pflegbare Kandidatenquelle. Kategorien werden
    per `<!-- category: stabile-id -->` an die aktuelle Kategorienquelle
@@ -61,6 +119,13 @@ Die Einschätzung von Meistereignung und Freischaltgruppen bleibt redaktionell.
    den [manuellen Workflow](../../.github/workflows/plan-web.yml) am Branch
    `main` erzeugen. Das Erstellen greift ausschließlich auf die
    bereits gespeicherten Daten zu.
+5. **Rohidee nach erfolgreicher Integration abschließen.** Ab C einen Eingang
+   erst nach verifizierter Integration der offiziellen Idee in `main` als
+   übernommen kennzeichnen und mit Ideen-ID und Main-Commit verknüpfen.
+   Entwurf, lokaler Stand oder offener PR reichen nicht. Bei Wiederaufnahme
+   zuerst eine möglicherweise bereits erfolgte Übernahme prüfen. Der
+   [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
+   Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
 
 ### Daten und Referenzen
 
@@ -70,7 +135,14 @@ Die Einschätzung von Meistereignung und Freischaltgruppen bleibt redaktionell.
 | [Rätselrecords](../../content/puzzles) und dort gebundene Definitionen | Name, Kategorie, Modus, Sichtbarkeit, Maße, gespeichertes Difficulty-Ergebnis und überprüftes Profil `catalog-ui100-v1`. |
 | [Motivideen](../production/MOTIF_IDEAS.md) | Stabile ID, Name, Kategorie, vorgeschlagene Maße, Variante und Motivhinweis. |
 | [Kapitelplan](../../tools/plan_web/chapters.json) | `format`, `targets`, `chapters`, `produced`. Kapitel haben `id,name,kind,scope`. Die Arrayreihenfolge ist die Anzeige. |
-| [Rätselbeurteilungen](../../tools/plan_web/puzzles.json), [Ideenbeurteilungen](../../tools/plan_web/candidates.json) | Objekte nach registrierter Rätsel-ID beziehungsweise offizieller Ideen-ID. |
+| [Rätselbeurteilungen](../../tools/plan_web/puzzles.json), [Ideenbeurteilungen](../../tools/plan_web/candidates.json) | Objekte nach registrierter Rätsel-ID beziehungsweise offizieller Ideen-ID; fachliche Eignungen bleiben in `main`. |
+| `plan-web-data:planning/reservations.json` | Ab C alleinige aktuelle Vormerkungsquelle nach einmaliger überprüfter Migration; kein Bestandteil der statischen Berichtswahrheit. |
+| `plan-web-data:planning/idea-inbox.json` | Ab C rohe Motivnamen und Bearbeitungsstatus; keine offiziellen Kandidaten. |
+
+Die folgenden Beurteilungsfelder beschreiben das gelieferte statische Format
+bis einschließlich B. C löst die Autorität von `preferred` für aktuelle
+Vormerkungen gemäß [Schreibvertrag](PLAN_WEB_WRITES.md#datenautorität-und-umstellung)
+ab; ein Berichtsbau darf danach keine alten Vormerkungen zurückimportieren.
 
 Jede Beurteilung hat die exakten Felder
 `basis,chapter_basis,outcome,note,matches,preferred`. `assessed` enthält
@@ -114,15 +186,24 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
   Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
   als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
-  wird Python 3.11+ mit `fcntl` benötigt.
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v2-Snapshot
+  das Aktivierungsskript aus dem entsprechenden Produktcommit installieren.
+  Bereits ausgelieferte v1-Snapshots bleiben unter ihren URLs lesbar.
 - GitHub-Environment `plan-web` für `main` konfigurieren. Dort
   `PLAN_WEB_SSH_HOST`, `PLAN_WEB_SSH_USER`, optional
   `PLAN_WEB_SSH_PORT` (Standard 22), `PLAN_WEB_REMOTE_ROOT` (absoluter
   dedizierter Webroot) und `PLAN_WEB_REMOTE_ACTIVATOR` (absoluter Skriptpfad)
   setzen. Als Environment-Secrets den dedizierten privaten
   `PLAN_WEB_SSH_KEY` und die separat geprüfte `PLAN_WEB_KNOWN_HOSTS` hinterlegen.
-- Den dedizierten Ordner unter der gewählten URL statisch ausliefern und
-  Zugriff, Sichtbarkeit und TLS separat festlegen. Das Hosting braucht
+- Den dedizierten Ordner unter der gewählten URL mit TLS **öffentlich ohne
+  vorgeschalteten Passwortschutz und ohne verpflichtende Ersatzanmeldung**
+  ausliefern. Dies gilt für Einstieg, Snapshotseiten und sämtliche benötigten
+  Ressourcen. Ab B die konkrete Webserveranleitung beziehungsweise vorhandene
+  Planungskonfiguration darauf abstimmen: bisherige Basic-Auth-Regeln für
+  diesen Bereich entfernen beziehungsweise geerbte Regeln dort gezielt
+  aufheben. Keine pauschale Änderung der Zugriffsregeln anderer Dienste.
+  Die tatsächliche Serveränderung bleibt Teil eines gesonderten Liveauftrags.
+  Das Hosting braucht
   `index.html` bei Verzeichnisaufrufen, `text/javascript` für `.mjs` und
   `application/json` für `.json`. Das Wurzel-`index.html` mit
   `Cache-Control: no-cache` ausliefern. `snapshots/` kann wegen
@@ -145,6 +226,41 @@ verfügbar. Ein fehlgeschlagener Build oder Transfer verändert den Einstieg
 nicht. Eine Reviewvorschau ist kein Main-Release und wird vom Aktivierungsskript
 abgewiesen.
 
-Der Stand für Entscheidungen zum tatsächlichen Webbetrieb bleibt beim
-zuständigen Betriebsauftrag. Der [Spiel-Webhostingvertrag](../operations/WEB_HOSTING.md)
-gilt für das separate Spiel.
+### Gezielte Umstellung eines passwortgeschützten Planungsbereichs
+
+Die [Nginx-Referenz](../../tools/plan_web/nginx-planning.conf) ist eine
+eigenständig prüfbare Vorlage für den Unterpfad `/planung/`. Die konkrete
+Webserverplattform und die bestehenden Regeln sind vor dem Liveeingriff am
+Ziel zu prüfen. Bei Nginx den bisherigen Planungspfadblock im zuständigen
+TLS-`server` durch ein Include der Vorlage ersetzen. Den Wert von `root`
+auf das Elternverzeichnis von `PLAN_WEB_REMOTE_ROOT` zeigen lassen. Der
+Ordnername muss zur URL passen. Bei abweichendem Unterpfad sämtliche
+`/planung`-Pfade der Vorlage entsprechend ändern. Eine nur für den Bereich
+geltende Passwortregel entfernen. `auth_basic off` im Planungsblock hebt
+eine geerbte Basic-Auth-Regel für den Einstieg und die freigegebenen
+Snapshotpfade auf. Einen gegebenenfalls vorgeschalteten Auth-Proxy ebenfalls
+gezielt nur für diese Pfade umstellen. TLS-, Server- und Zugangseinstellungen
+anderer Bereiche beibehalten.
+
+Bei einer anderen Serverplattform im zuständigen virtuellen Host denselben
+Pfadbereich ausdrücklich öffentlich konfigurieren. Den vorhandenen
+Authentifizierungsschutz für diesen Bereich auf der Ebene entfernen oder
+übersteuern, auf der er tatsächlich greift. Der Pfadvertrag umfasst
+`/planung/`, dessen `index.html` und die vollständig geprüften
+`snapshots/<lauf>-<versuch>-<commit>/` mit HTML, CSS, JS, JSON und PNGs.
+Staging-, Punktdateien und Verzeichnisauflistungen bleiben gesperrt.
+
+Bei Nginx die wirksame Konfiguration mit `nginx -t` prüfen und im
+Liveauftrag neu laden. Einstiegsseite, Ziel der Weiterleitung und sämtliche
+Einträge des Snapshotmanifests per HTTP ohne `Authorization` abrufen. Status,
+MIME-Typ und das Ausbleiben von `WWW-Authenticate` prüfen. Zusätzlich
+überprüfen, dass ein bisher geschützter Nachbarpfad seine Zugangskontrolle
+behält. Der Draft-PR dokumentiert die isolierte Referenzprobe. Die echte
+Entsperrung und ihr HTTP-Nachweis erfolgen im gesonderten Liveauftrag.
+
+Öffentlicher Lesezugriff entscheidet nicht über anonyme Schreibrechte.
+Für die spätere Zugriffsentscheidung der Schreibaktionen gilt ausschließlich
+[PLAN-WEB-C](PLAN_WEB_WRITES.md#öffentlicher-zugriff-und-schreibberechtigung);
+weder eine neue Passwortpflicht noch offene Schreibrechte sind vorentschieden.
+Der tatsächliche Betriebsstand bleibt beim zuständigen Betriebsauftrag.
+Der [Spiel-Webhostingvertrag](../operations/WEB_HOSTING.md) gilt für das separate Spiel.

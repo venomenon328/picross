@@ -42,8 +42,7 @@
               <label>Breite<input name="width" type="number" min="1" max="100" step="1" placeholder="Alle"></label>
               <label>Höhe<input name="height" type="number" min="1" max="100" step="1" placeholder="Alle"></label>
             </div>
-            <label>Schwierigkeit<select name="difficulty"><option value="">Alle Stufen</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option><option>L5</option><option value="unknown">Unbekannt</option></select></label>
-            <label class="checkbox"><input type="checkbox" name="includeUnknown"> Ideen mit unbekannter Schwierigkeit einbeziehen</label>
+            <label id="difficulty">Schwierigkeit<select name="difficulty"><option value="">Alle Stufen</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option><option>L5</option></select></label>
             <label>Mögliches Kapitel<select name="chapter"><option value="">Alle Kapitel</option></select></label>
             <label>Beurteilung<select name="status"><option value="">Alle Beurteilungen</option></select></label>
             <label id="visibility">Sichtbarkeit<select name="visibility"><option value="visible">Sichtbare Rätsel</option><option value="all">Alle registrierten</option><option value="hidden">Ausgeblendete Rätsel</option></select></label>
@@ -52,7 +51,7 @@
         </aside>
         <div class="workspace">
           <div id="view-body"></div>
-          <details class="matrix">
+          <details class="matrix" id="matrix">
             <summary>Verteilung nach Kategorie und Schwierigkeit</summary>
             <div id="matrix-body"></div>
           </details>
