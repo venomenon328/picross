@@ -6,7 +6,7 @@
     "tools",
     "production.adapter"
   ],
-  "purpose": "Rollenbindung, Zugänge, Neuanlage, installierte Writer und externe Fortsetzung prüfen. Windows-Spielerbau im Paketkern.",
+  "purpose": "Rollenbindung, Zugänge, Neuanlage, installierte Writer und externe Fortsetzung prüfen. Windows-Spielerbau im Paketkern. Einmaliger Windows-Frozen-Nachweis für R01 in PR #973, Kommentar 7353521683. Die temporären T01-Treiber wurden nach Zustellung der Originale entfernt.",
   "omitted": "T02 und A03 erfordern eine gesonderte Betriebsfreigabe. Solver, Bildalgorithmen, Katalog, native Spielmodule, Distribution und Chromium liegen außerhalb des Pakets.",
   "test_changes": [
     {
@@ -38,21 +38,6 @@
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
       "reason": "Readerpins, Freigabe und unveränderte Fachbindungen beim v4-Roundtrip."
-    },
-    {
-      "path": ".ci/iso_b_writer_proof.py",
-      "disposition": "temporary",
-      "reason": "Synthetische Writer-Transporte und Git-Daten nur für den Frozen-Nachweis. Rückbau am Integrationshead nach sicherer Zustellung der Originale."
-    },
-    {
-      "path": ".ci/pw-isolation-b-frozen.py",
-      "disposition": "temporary",
-      "reason": "ISO-B-T01 nur am B-Arbeitsbranch. Nach R01 entfernen. Gezielte Frozen-Originale für R01 sieben Tage, regulärer Spieler vierzehn Tage."
-    },
-    {
-      "path": ".github/workflows/pw-isolation-b-proof.yml",
-      "disposition": "temporary",
-      "reason": "ISO-B-T01 nur am B-Arbeitsbranch. Nach R01 entfernen. Gezielte Frozen-Originale für R01 sieben Tage, regulärer Spieler vierzehn Tage."
     }
   ],
   "core_change": null,
