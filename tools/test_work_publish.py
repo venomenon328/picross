@@ -859,6 +859,7 @@ except BuildError:
         self.assert_early_rejection(None, 'active creation policy')
 
     def test_first_external_publication_recovers_only_its_own_release(self):
+        self.enterContext(patch.dict(os.environ, {'GITHUB_ACTIONS': 'false'}))
         self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', True))
         self.managed()
         job = self.fixture.job['puzzle_id']
