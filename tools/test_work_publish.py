@@ -1,5 +1,6 @@
 """Bounded production transport regressions, using a private Git remote and synthetic pixels."""
 import base64
+from contextlib import contextmanager
 from copy import deepcopy
 from hashlib import sha1, sha256
 from io import BytesIO
@@ -13,6 +14,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.parse import parse_qs
 
 from tools import publish_git as guard, work_publish as pub
 from tools.puzzle_production import current_authoring as current, github_rest, work_assets, writer_wait
@@ -855,6 +857,250 @@ except BuildError:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(current.encoded(draft))
         self.assert_early_rejection(None, 'active creation policy')
+
+    def test_isolation_probe_confirmed_plan_and_lost_release_response(self):
+        from tools import isolation_b_probe as probe
+        self.managed()
+        job = probe.JOB
+        root = Path(pub.workspace.prepare(self.area, job, self.main, self.main, None)['job'])
+        self.root = root
+        origin = pub.work_refs.external_assets()
+        asset_git = str(self.fixture.work / 'assets.git')
+        subprocess.run(['git', 'clone', '-q', '--bare', self.remote, asset_git], check=True)
+        tag = 'work-prod-' + job
+        tag_ref = 'refs/tags/' + tag
+        self.repository['id'] = 1381196633
+        info = dict(full_name=origin.repository, id=origin.repository_id, private=False, permissions={'push': True})
+        calls = []
+        lose_response = True
+
+        local_git = guard.git
+        def probe_git(root, *args, asset_origin=None, **options):
+            if asset_origin is None:
+                return local_git(root, *args, **options)
+            self.assertEqual(asset_origin, origin)
+            url = 'https://github.com/' + origin.repository + '.git'
+            if args[0] == 'push':
+                self.assertEqual(args[-2:], (url, ':' + tag_ref))
+                self.assertIn('--force-with-lease=' + tag_ref + ':' + origin.anchor, args)
+                return fixtures.git(asset_git, 'update-ref', '-d', tag_ref, self.main)
+            self.assertEqual(args[:4], ('ls-remote', '--refs', '--', url))
+            raw = local_git(root, *args[:3], asset_git, *args[4:], **options)
+            return raw.replace(self.main.encode() + b'\t', origin.anchor.encode() + b'\t')
+
+        self.enterContext(patch.object(guard, 'git', probe_git))
+
+        def external(role, path, method='GET', value=None):
+            nonlocal lose_response
+            self.assertEqual(role, origin)
+            calls.append((path, method))
+            if path == '':
+                return info
+            if path == 'actions/permissions':
+                return {'enabled': True}
+            if path == 'git/commits/' + origin.anchor:
+                return {'sha': origin.anchor}
+            if path == 'immutable-releases':
+                return {'enabled': False, 'enforced_by_owner': False}
+            if path.startswith('releases?'):
+                return [self.release] if self.release else []
+            if path == 'releases' and method == 'POST':
+                self.assertIsNone(self.release)
+                self.assertEqual(value['target_commitish'], origin.anchor)
+                fixtures.git(asset_git, 'update-ref', tag_ref, self.main, '0' * 40)
+                self.release = dict(value, id=11, immutable=False, assets=[])
+                if lose_response:
+                    lose_response = False
+                    raise ConnectionError('lost create response')
+            if path.startswith('releases/assets/') and method == 'DELETE':
+                asset_id = int(path.rsplit('/', 1)[1])
+                del self.assets[asset_id]
+                self.release['assets'] = [row for row in self.release['assets'] if row['id'] != asset_id]
+                return None
+            if path == 'releases/11' and method == 'DELETE':
+                self.release = None
+                self.assets.clear()
+                return None
+            if path in ('releases/tags/' + tag, 'releases/11', 'releases'):
+                if self.release is None:
+                    raise github_rest.Failure('access', 'synthetic absence', 404)
+                return deepcopy(self.release)
+            self.fail((path, method))
+
+        def get(path, limit, *, binary=False, origin=None, anonymous=False):
+            self.assertEqual(origin, pub.work_refs.external_assets())
+            if path == '':
+                return json.dumps(info).encode()
+            if path == '/git/ref/tags/' + tag:
+                head = pub.asset_head(root, tag_ref, origin)
+                return current.encoded(dict(ref=tag_ref, object=dict(type='commit', sha=head)))
+            if binary:
+                raw = self.get(path, limit, binary=True)
+                self.assertEqual(path, '/releases/download/' + tag + '/original-' + sha256(raw).hexdigest())
+                return raw
+            return self.get(path, limit, binary=binary)
+
+        def upload(release_id, name, asset, data, *, origin):
+            self.assertEqual(origin, pub.work_refs.external_assets())
+            self.publisher_upload(release_id, name, asset, data)
+
+        self.enterContext(patch.object(probe, 'tool_head', return_value=self.main))
+        self.enterContext(patch.object(pub, 'asset_api', external))
+        self.enterContext(patch.object(work_assets, 'get', get))
+        self.enterContext(patch.object(pub, 'upload', upload))
+        product_prs = []
+        def work_api(path, *args):
+            if path.startswith('pulls?'):
+                query = parse_qs(path.split('?', 1)[1])
+                if query['head'] == ['venomenon328:content/integrate-' + job]:
+                    self.assertEqual(query['state'], ['all'])
+                    return product_prs
+                return []
+            if path.startswith('releases?'):
+                return []
+            return self.api(path, *args)
+        self.enterContext(patch.object(pub, 'api', work_api))
+        before = fixtures.git(self.remote, 'show-ref')
+        plan = probe.run('plan', root)
+        with self.assertRaisesRegex(ValueError, 'confirmation'):
+            probe.run('execute', root, '0' * 64)
+        info['id'] += 1
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            probe.run('execute', root, plan['confirm'])
+        info['id'] -= 1
+        product = plan['plan']['product_ref']
+        work_ref = plan['plan']['work_ref']
+        asset_before = fixtures.git(asset_git, 'show-ref')
+        for repo, collision in ((self.remote, work_ref + '/foreign'), (self.remote, 'refs/heads/content/pw'),
+                                (self.remote, product), (self.remote, product + '/foreign'),
+                                (self.remote, 'refs/heads/content'), (self.remote, tag_ref + '/foreign'),
+                                (self.remote, 'refs/heads/work-prod-control/remove'),
+                                (self.remote, 'refs/heads/' + pub.release_catalog.LOCK_BRANCH + '/foreign'),
+                                (asset_git, tag_ref + '/foreign')):
+            with self.subTest(repo=repo, collision=collision):
+                fixtures.git(repo, 'update-ref', collision, self.main, '0' * 40)
+                occupied = fixtures.git(repo, 'show-ref')
+                with self.assertRaisesRegex(ValueError, 'namespace occupied'):
+                    probe.run('execute', root, plan['confirm'])
+                self.assertEqual(fixtures.git(repo, 'show-ref'), occupied)
+                fixtures.git(repo, 'update-ref', '-d', collision, self.main)
+        product_prs.append(dict(number=7, state='closed', merged_at=None))
+        with self.assertRaisesRegex(ValueError, 'product PR slot occupied'):
+            probe.run('execute', root, plan['confirm'])
+        product_prs.clear()
+        self.assertEqual(asset_before, fixtures.git(asset_git, 'show-ref'))
+        self.assertIsNone(self.release)
+        self.assertFalse(self.assets)
+        self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
+        self.assertTrue(all(method == 'GET' for _, method in calls))
+        with patch.object(pub, 'catalog_writer', side_effect=InterruptedError('before acquisition')), self.assertRaises(InterruptedError):
+            probe.run('execute', root, plan['confirm'])
+        # A local publication journal alone cannot authorize a stale first mutation.
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
+        with self.assertRaisesRegex(ValueError, 'Stale probe main'):
+            probe.run('recover', root)
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
+        self.assertTrue(all(method == 'GET' for _, method in calls))
+        lease = pub.catalog_writer
+        late_ref = product + '/during-acquisition'
+        @contextmanager
+        def occupy_under_lease(*args, **kwargs):
+            with lease(*args, **kwargs):
+                fixtures.git(self.remote, 'update-ref', late_ref, self.main, '0' * 40)
+                yield
+        with patch.object(pub, 'catalog_writer', occupy_under_lease), self.assertRaisesRegex(ValueError, 'namespace occupied'):
+            probe.run('recover', root)
+        self.assertEqual(guard.remote_head(root, late_ref), self.main)
+        self.assertIsNone(self.release)
+        self.assertFalse(self.assets)
+        self.assertTrue(all(method == 'GET' for _, method in calls))
+        fixtures.git(self.remote, 'update-ref', '-d', late_ref, self.main)
+        with self.assertRaisesRegex(ConnectionError, 'lost create'):
+            probe.run('recover', root)
+        with self.assertRaisesRegex(ValueError, 'active creation policy'):
+            pub.push_job(root, job, None)
+        actual_name = self.release['name']
+        self.release['name'] = 'another generation'
+        with self.assertRaisesRegex(ValueError, 'Different probe release'):
+            probe.run('recover', root)
+        self.release['name'] = actual_name
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
+        head = probe.run('recover', root)['head']
+        fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
+        self.assertEqual(probe.run('recover', root)['head'], head)
+        self.assertEqual(calls.count(('releases', 'POST')), 1)
+        self.assertEqual(self.assets, {101: probe.PIXELS})
+        self.assertIsNone(guard.remote_head(root, tag_ref))
+        name = current.path(job)
+        record = json.loads(pub.remote_record(head, job))
+        self.assertEqual(record['work_release'], dict(id=11, **origin.binding()))
+        self.assertFalse(record['test_only'])
+        pub.resume(root, job, head)
+        raw = (root / name).read_bytes()
+        successor = json.loads(raw)
+        successor['brief'] += ' Synthetische Fortsetzung.'
+        current.build(dict(format=current.REQUEST, expected=sha256(raw).hexdigest(),
+                           files=[], record=successor), root, root)
+        second = pub.push_job(root, job, head)
+        after = json.loads(pub.remote_record(second, job))
+        self.assertNotEqual(second, head)
+        for key in ('work_release', 'decisions', 'budgets', 'assets'):
+            self.assertEqual(after[key], record[key])
+
+        # Continue the actual published v4 probe to a qualified FINAL selection.
+        from tools.production_workspace import final_writer
+        pub.resume(root, job, second)
+        f = self.fixture
+        f.root = root
+        f.job = json.loads((root / name).read_bytes())
+        f.input = fixtures.make(f.work / 'probe-final-input', identifier=job)
+        f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
+        f.job.update(title=f.incoming['metadata']['name'], category_id=f.incoming['metadata']['category_id'])
+        offered_head = second
+        build_offer = f.publish
+        def publish_offer():
+            nonlocal offered_head
+            build_offer()
+            if f.job['state'] in ('reveal_review', 'motif_review', 'raster_ready'):
+                offered_head = pub.push_job(root, job, offered_head)
+                pub.resume(root, job, offered_head)
+                f.job = json.loads((root / name).read_bytes())
+        with patch.object(f, 'publish', publish_offer):
+            f.raster_ready()
+        f.job['selected']['raster'] = 'raster-a'
+        fixtures.decide(f.job, 'raster')
+        f.job['state'] = 'background_review'
+        f.publish()
+        qualified_head = pub.push_job(root, job, offered_head)
+        qualified_raw = pub.remote_record(qualified_head, job)
+        qualified = pub.bound_record(qualified_raw, job)
+        facts = qualified['qualification']['facts']
+        self.assertEqual({row['kind'] for row in facts.values()}, {'image', 'raster'})
+        self.assertTrue(all(current.qualification.documented(row) for row in facts.values()))
+        def decision(scope):
+            return final_writer.decision(job, qualified, self.main, qualified_head, sha256(qualified_raw).hexdigest(),
+                                         'none', scope, 'env', {})
+        with self.assertRaisesRegex(ValueError, 'nur Draft'):
+            decision('integrate')
+        order = decision('draft')
+        self.assertEqual(order['execution']['scope'], 'draft')
+        order['execution']['scope'] = 'integrate'  # A persisted order from an older writer.
+        with patch.object(pub, 'select_token') as auth:
+            for step in ('publish', 'pull', 'ci'):
+                order['step'] = step
+                with self.subTest(step=step), self.assertRaisesRegex(ValueError, 'nur Draft'):
+                    final_writer.Writer(self.area).advance(order, self.fail)
+            auth.assert_not_called()
+
+        # Exercise the P2 worker's bound release/tag deletion against the two Git origins.
+        with pub.publisher_auth('env'), pub.catalog_writer(root, self.main):
+            branch, actual, bound_tag, anchor = pub.remove_bound_release(root, job, qualified_head, self.main, confirmed=True)
+            self.assertEqual((actual, bound_tag, anchor), (qualified_head, tag_ref, origin.anchor))
+            pub.delete_asset_tag(root, bound_tag, anchor, origin)
+            pub.delete_ref(root, branch, actual)
+        self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
+        self.assertIsNone(self.release)
+        self.assertIsNone(pub.asset_head(root, tag_ref, origin))
 
     def test_pushed_cleanup_requires_the_matching_private_asset_journal(self):
         f = self.fixture

@@ -50,7 +50,7 @@ class CurrentAuthoringTests(unittest.TestCase):
     def file(self,name,raw):
         self.payload[name]=raw
         (self.sources/name).parent.mkdir(parents=True,exist_ok=True);(self.sources/name).write_bytes(raw)
-        return content.ref('content/authoring/pz-current/data/'+name,raw)
+        return content.ref('content/authoring/'+self.job['puzzle_id']+'/data/'+name,raw)
 
     def asset(self,id,role,filename='reveal.png'):
         return {'id':id,'role':role,'label':id,'file':self.file(id+'.png',(self.input/filename).read_bytes()),
@@ -59,22 +59,24 @@ class CurrentAuthoringTests(unittest.TestCase):
     def request(self):
         name=current.path(self.job['puzzle_id']);raw=io.read(self.root,name,current.LIMIT,missing=True)
         used={r['file'] for r in current.references(self.job)}
-        files=[{'path':'content/authoring/pz-current/data/'+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
-               for n,b in self.payload.items() if 'content/authoring/pz-current/data/'+n in used]
+        prefix = 'content/authoring/' + self.job['puzzle_id'] + '/data/'
+        files=[{'path':prefix+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
+               for n,b in self.payload.items() if prefix+n in used]
         return {'format':current.REQUEST,'record':deepcopy(self.job),'expected':io.checksum(raw),'files':files}
 
     def publish(self):
         result=authoring_builder.build(self.request(),self.sources,self.work,self.root)
-        self.job=json.loads((self.root/current.path('pz-current')).read_bytes())
+        self.job=json.loads((self.root/current.path(self.job['puzzle_id'])).read_bytes())
         return result
 
     def raster_ready(self):
         self.job['assets']=[self.asset('reveal-a','reveal'),self.asset('reveal-b','reveal'),self.asset('reveal-c','reveal')]
         self.job['state']='reveal_review';self.publish()
-        self.assertEqual(len(list((self.root/'content/authoring/pz-current/data').glob('*.png'))),3)
+        data = self.root/'content/authoring'/self.job['puzzle_id']/'data'
+        self.assertEqual(len(list(data.glob('*.png'))),3)
         self.job['selected']['reveal']='reveal-b';decide(self.job,'reveal')
         self.job['assets'].append(self.asset('motif-a','motif'));self.job['state']='motif_review';self.publish()
-        self.assertFalse((self.root/'content/authoring/pz-current/data/reveal-a.png').exists())
+        self.assertFalse((data/'reveal-a.png').exists())
         definition = json.loads((self.input/'definition.json').read_bytes())
         mode = self.incoming['entry']['mode']
         parameters={'width':definition['width'],'height':definition['height'],'mode':mode,'foreground_colors':len(definition['palette']),
@@ -93,6 +95,30 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['selected']['background']=background;decide(self.job,'background')
         self.job['state']='content_ready';self.publish()
         decide(self.job,'final');decide(self.job,'integration');self.job['state']='editorially_approved';self.publish()
+
+    def test_reserved_probe_requires_confirmed_builder_input(self):
+        from tools import isolation_b_probe as driver, work_refs
+        from tools.puzzle_production.contract import digest
+        job = driver.draft(self.base)
+        probe = work_refs.ProbeAdmission(self.base, digest(job), 'a' * 32)
+        ref = job['assets'][0]['file']
+        (self.sources / 'input.png').write_bytes(driver.PIXELS)
+        item = {'path': ref['file'], 'source': 'input.png', 'bytes': ref['bytes'], 'sha256': ref['sha256']}
+        request = dict(format=current.REQUEST, expected=None, files=[item], record=job)
+        empty = current.upgrade({**self.job, 'puzzle_id': driver.JOB})
+        self.assertEqual(current.new_draft(empty)['format'], current.findings.LOCAL)
+        with self.assertRaisesRegex(ValueError, 'active new_draft'):
+            current.build(request, self.sources, self.root)
+        for field, wrong in [('puzzle_id', 'pz-another'), ('source_commit', '1' * 40), ('test_only', True),
+                             ('asset_origin', dict(job['asset_origin'], repository_id=1)),
+                             ('asset_origin', dict(job['asset_origin'], anchor='1' * 40))]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                current.build(dict(request, record={**job, field: wrong}), self.sources, self.root, probe=probe)
+        self.assertFalse((self.root / current.path(driver.JOB)).exists())
+        current.build(request, self.sources, self.root, probe=probe)
+        built = json.loads((self.root / current.path(driver.JOB)).read_bytes())
+        self.assertEqual(built['format'], current.findings.LOCAL_V4)
+        self.assertEqual(built['assets'], job['assets'])
 
     def test_bound_v4_roundtrip_and_closed_generation(self):
         from unittest.mock import patch

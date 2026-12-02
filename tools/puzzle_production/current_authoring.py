@@ -698,11 +698,11 @@ def external_draft(job):
     return validate({**job, 'format': findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
 
 
-def new_draft(empty):
+def new_draft(empty, *, probe=None):
     """Choose the versioned origin before attaching any originals to a new job."""
     ap.require(empty.get('format') == findings.LOCAL and not empty['assets'] and not empty['rasters'],
                'Expected an empty new v3 draft')
-    return external_draft(empty) if work_assets.work_refs.EXTERNAL_NEW_JOBS else validate(empty)
+    return external_draft(empty) if work_assets.work_refs.new_external(empty['puzzle_id'], probe) else validate(empty)
 
 
 def check_transition(previous, job):
@@ -812,15 +812,15 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
-def build(request, source_root, root):
+def build(request, source_root, root, *, probe=None):
     from .authoring_builder import git_root, writer
     root = io.external(root)
     with writer(git_root(root) / 'authoring-builder.lock', wait=True):
-        return _build_locked(request, source_root, root)
+        return _build_locked(request, source_root, root, probe=probe)
 
 
 @io.bounded
-def _build_locked(request, source_root, root):
+def _build_locked(request, source_root, root, *, probe=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -830,9 +830,13 @@ def _build_locked(request, source_root, root):
     validate(request['record'])
     if (request['expected'] is None and request['record']['format'] == findings.LOCAL
             and not request['record']['assets'] and not request['record']['rasters']):
-        request['record'] = new_draft(request['record'])
+        request['record'] = new_draft(request['record'], probe=probe)
     ap.require(isinstance(request['files'],list) and len(request['files'])<=2048, 'Invalid current payload')
     for item in request['files']:exact_keys(item, {'path','source','sha256','bytes'})
+    if probe is not None:
+        ap.require(request['expected'] is None and request['record']['source_commit'] == probe.main and
+                   request['record']['test_only'] is False and digest(request['record']) == probe.draft_sha256,
+                   'Different confirmed probe draft')
     original_refs={r['file'] for r in references(request['record'])}
     job=validate(compact(request['record'])); request['record']=job
     retained={r['file'] for r in references(job)}
@@ -867,7 +871,7 @@ def _build_locked(request, source_root, root):
         pending_raw=io.read(root,journal_name,20*LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
         if before is None and pending_raw is None and request['expected'] is None:
-            ap.require((job['format'] in findings.V4) == work_assets.work_refs.EXTERNAL_NEW_JOBS,
+            ap.require((job['format'] in findings.V4) == work_assets.work_refs.new_external(job['puzzle_id'], probe),
                        'Use the active new_draft origin for a new job')
         previous = validate(io.json_bytes(before, LIMIT)) if before is not None else None
         if pending_raw is None and io.checksum(before) != request['expected']:

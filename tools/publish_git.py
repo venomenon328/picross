@@ -198,13 +198,15 @@ def check_range(root, head, bases, *, anchor=None):
     return {'commits': len(commits), 'changed_paths': len(paths), 'blobs': len(sizes), 'bytes': sum(sizes.values())}
 
 
-def remote_head(root, ref, *, asset_origin=None):
+def remote_refs(root, *patterns, asset_origin=None):
     if asset_origin is None:
-        raw = git(root, 'ls-remote', '--refs', '--', REMOTE, ref)
-    else:
-        raw = git(root, 'ls-remote', '--refs', '--', 'https://github.com/' + asset_origin.repository + '.git',
-                  ref, asset_origin=asset_origin)
-    raw = raw.decode().splitlines()
+        return git(root, 'ls-remote', '--refs', '--', REMOTE, *patterns)
+    return git(root, 'ls-remote', '--refs', '--', 'https://github.com/' + asset_origin.repository + '.git',
+               *patterns, asset_origin=asset_origin)
+
+
+def remote_head(root, ref, *, asset_origin=None):
+    raw = remote_refs(root, ref, asset_origin=asset_origin).decode().splitlines()
     if not raw:
         return None
     oid, actual = raw[0].split('\t')

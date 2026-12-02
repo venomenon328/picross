@@ -40,6 +40,36 @@ EXTERNAL_ASSETS = None if FIXTURE else AssetOrigin(
 EXTERNAL_NEW_JOBS = False
 _asset_tokens = ContextVar('asset_tokens', default=None)
 
+PROBE_JOB = 'pz-isolation-b-t02'
+
+
+@dataclass(frozen=True)
+class ProbeAdmission:
+    """Process-local first-publication binding. Never decoded from a public request."""
+    main: str
+    draft_sha256: str
+    nonce: str
+
+    @property
+    def release_name(self):
+        return 'T02 ' + self.nonce
+
+    def check(self, job):
+        if (FIXTURE or REPOSITORY != 'venomenon328/picross' or job != PROBE_JOB or
+                not re.fullmatch(r'[0-9a-f]{40}', self.main) or
+                not re.fullmatch(r'[0-9a-f]{64}', self.draft_sha256) or not re.fullmatch(r'[0-9a-f]{32}', self.nonce)):
+            raise ValueError('Different isolation probe binding')
+        return external_assets()
+
+
+def new_external(job, probe=None):
+    if probe is None:
+        return EXTERNAL_NEW_JOBS
+    if type(probe) is not ProbeAdmission:
+        raise ValueError('Trusted probe admission required')
+    probe.check(job)
+    return True
+
 
 def external_assets():
     origin = EXTERNAL_ASSETS
