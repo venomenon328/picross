@@ -8,6 +8,15 @@ Die ID bleibt bei Namens- und Textänderungen bestehen. Neue und geänderte
 offizielle Einträge werden nach der [PLAN-WEB-Pflegeanleitung](../tools/PLAN_WEB.md#redaktionelle-pflege)
 in ChatGPT oder Codex kuratiert. Kapitelbeurteilungen stehen in den getrennten Planungsdaten.
 
+Der freigegebene [PLAN-WEB-Rohideenweg](../tools/PLAN_WEB_WRITES.md#ki-pflege-und-abschluss)
+sammelt künftig reine Motivnamen in `plan-web-data:planning/idea-inbox.json`.
+Dieser Eingang ist getrennt von der offiziellen Sammlung und noch nicht
+implementiert. Nach seiner Einführung bei jeder beauftragten Ideenpflege
+ausdrücklich den aktuellen Datenbranch lesen; ein Main-Checkout enthält ihn
+nicht. Erst KI-Ausarbeitung und verifizierte Main-Integration machen daraus
+eine offizielle Idee. Den Eingang anschließend mit Ideen-ID und
+Integrationscommit abschließen. Rohe Eingaben beauftragen keine Produktion.
+
 Rastergrößen sind Vorschläge in Spalten × Zeilen (Breite × Höhe). Typ bezeichnet
 das Lösungsraster, nicht das farbige Abschlussbild. Erkennbarkeit, tatsächliche
 Größe, Farben und Lösbarkeit sind erst bei der jeweiligen Produktion zu prüfen.
