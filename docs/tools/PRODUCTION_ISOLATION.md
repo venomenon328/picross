@@ -274,8 +274,8 @@ gelten für die Einführung. C und D haben eigene Paketentscheidungen.
 Das Arbeitsrepository hat die ID `1381196633`. Die externe Rolle bindet
 `venomenon328/picross-production-assets`, ID `1480862642`, Initialcommit
 `dfc702e374ee07961dea8a3a8fb0fa1571154736`. Der eigenständige Offline-Reader
-trägt denselben Pin. Der normale Reader liest öffentliche externe Originale
-anonym. Ein Actions-Worker ermittelt die Rolle aus dem gebundenen Record.
+trägt denselben Pin. Die installierte Ansicht verwendet den gewählten Windows-Zugang für
+gebundene API-Metadaten. Öffentliche externe Originalbytes liest sie anonym. Ein Actions-Worker ermittelt die Rolle aus dem gebundenen Record.
 Bei v4 erhält er für dieses eine Repository ein kurzlebiges Token der App
 `6027190`, Installation `188293804`. Lesende Jobs erhalten Contents read,
 Writer und bestätigte Entfernung Contents write. Der Hauptrechner verwendet

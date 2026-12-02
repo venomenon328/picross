@@ -42,6 +42,9 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $python = "$env:RUNNER_TEMP/env/Scripts/python.exe"
+          # The record reader rejects Windows 8.3 aliases in private state paths.
+          $state = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/isolated-state"
+          $env:TEMP = $env:TMP = $state.FullName
           $review = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/review"
           if ($env:APP -eq 'pw') {
             & $python -m tools.production_workspace.smoke_windows --method-build "$env:RUNNER_TEMP/build" --inspection "$env:RUNNER_TEMP/inspection" --output "$env:RUNNER_TEMP/smoke"

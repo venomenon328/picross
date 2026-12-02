@@ -1656,12 +1656,15 @@ class PublisherTransportTests(unittest.TestCase):
 
     def test_role_credentials_are_scoped_and_actions_never_borrows_the_work_token(self):
         origin = pub.work_refs.external_assets()
+        with patch.dict(os.environ, {}, clear=True), patch.object(github_rest, '_workspace_token', 'startup'):
+            self.assertEqual(github_rest.asset_metadata_token(origin), 'startup')
         with patch.dict(os.environ, {}, clear=True), pub.publisher_auth('env', 'local'):
             self.assertEqual(pub.work_refs.asset_credential(origin), 'local')
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'PW_ASSET_TOKEN': 'asset'}, clear=True):
             with pub.publisher_auth('GH_TOKEN', 'work'), pub.publisher_auth('GH_TOKEN', 'work'):
                 self.assertEqual(github_rest.publisher_token(), 'work')
                 self.assertEqual(pub.work_refs.asset_credential(origin), 'asset')
+                self.assertEqual(github_rest.asset_metadata_token(origin), 'asset')
                 self.assertNotIn('PW_ASSET_TOKEN', os.environ)
                 with self.assertRaisesRegex(ValueError, 'Unbound'):
                     pub.work_refs.asset_credential(pub.work_refs.AssetOrigin('other/assets', 2, 'a' * 40))

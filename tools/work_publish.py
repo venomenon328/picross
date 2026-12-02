@@ -138,7 +138,7 @@ def asset_catalog(origin, job, binding):
             raise
     # A token-scoped 404 alone is ambiguous. Confirm independent public
     # visibility of this exact repository and an accessible release inventory.
-    info = io.json_bytes(work_assets.get('', MIB, origin=origin), MIB)
+    info = io.json_bytes(work_assets.get('', MIB, origin=origin, anonymous=True), MIB)
     require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id
             and info.get('private') is False, 'Unknown external release visibility')
     page = 1
