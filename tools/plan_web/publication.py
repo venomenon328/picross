@@ -163,8 +163,9 @@ def activate(root, archive, expected_sha):
         bundle.mkdir(mode=0o755)
         identifier = publication_id(extract(archive, bundle))
         bundle.chmod(0o755)
-        if (bundle / "images").exists():
-            (bundle / "images").chmod(0o755)
+        for name in ("images", "grids"):
+            if (bundle / name).exists():
+                (bundle / name).chmod(0o755)
         pending = stage / "index.html"
         with pending.open("xb") as stream:
             stream.write(entry_page(identifier))

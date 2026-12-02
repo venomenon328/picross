@@ -1,5 +1,6 @@
 """Small synthetic PLAN-WEB regressions. Real report and Firefox checks are review evidence."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -165,6 +166,23 @@ class PublicationTest(unittest.TestCase):
 
     def publish(self, archive):
         return publication.activate(self.root, archive, publication.sha256(archive))
+
+    @unittest.skipUnless(os.name == "posix", "Die Zielaktivierung verwendet POSIX-Dateisperren")
+    def test_published_image_directories_ignore_restrictive_umask(self):
+        archive = self.fixture(1)
+        previous_umask = os.umask(0o077)
+        try:
+            identifier = self.publish(archive)
+        finally:
+            os.umask(previous_umask)
+        target = self.root / "snapshots" / identifier
+        for name in ("images", "grids"):
+            with self.subTest(directory=name):
+                self.assertEqual((target / name).stat().st_mode & 0o777, 0o755)
+                self.assertEqual((target / name / "pz-tasse.png").stat().st_mode & 0o777, 0o644)
+        self.assertEqual(publication.active_identifier(self.root / "index.html"), identifier)
+        publication.validate(target)
+        self.assertFalse(list(self.root.glob(".plan-web-*")))
 
     @unittest.skipUnless(__import__("os").name == "posix", "Die Zielaktivierung verwendet POSIX-Dateisperren")
     def test_concurrent_failed_and_preview_do_not_displace_current(self):
