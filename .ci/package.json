@@ -1,33 +1,20 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-B-PROBE",
-  "modules": [
-    "tools",
-    "production.adapter"
-  ],
-  "purpose": "Geschlossene Erstzulassung, synthetischer Zweirepo-Nachweis, Windows-/Frozen-Grenzen und ausführbarer T02-Betriebsplan.",
-  "omitted": "Keine Solver-, Bild-, Katalog-, nativen, Delivery- oder Chromium-Module. Unveränderte Spielsemantik. T02 und A03 folgen separat.",
+  "package": "PW-ISOLATION-B-PROBE-CLEANUP",
+  "modules": [],
+  "purpose": "Einmaligen Windows-T01-Treiber und seinen branchgebundenen Workflow nach abgeschlossenem PROBE-R01 entfernen; Probe-Einstieg und Dauerregressionen unverändert erhalten. Pflichtkern einschließlich Windows-Spielerbau und einmaliger vollständiger Diff-/Referenzprüfung.",
+  "omitted": "Keine Zusatzmodule: Produktcode, App-Payload, produktive Actions und Dauerregressionen bleiben unverändert; die in PR #976 geprüfte Fachabdeckung bleibt erhalten. Kein erneuter synthetischer Zweirepo-/Frozen-Nachweis, kein Chromium, keine Liveprobe, kein T02 oder A03.",
   "test_changes": [
     {
-      "path": "tools/test_work_publish.py",
-      "disposition": "change-scoped",
-      "reason": "Ref-Namenskonflikte und historischer Produkt-PR vor Erstpublikation, gebundene Recovery und Fortsetzung bis zur qualifizierten Draft-Grenze im synthetischen Zweirepo-Transport."
-    },
-    {
-      "path": "tools/test_production_final.py",
-      "disposition": "change-scoped",
-      "reason": "Der Prüfjob erreicht den Draft-Endzustand. Normale Aufträge behalten ihre Draft- und Integrationswege."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Builder weist fremde Plan-/Draftbindungen und gewöhnliche v4-Erstanlagen zurück."
-    },
-    {
       "path": ".ci/isolation_b_t01.py",
-      "disposition": "temporary",
-      "reason": "Windows-Transport und beide Frozen-Images samt befristeten Originalen für R01. Treiber und PR-Workflow enden nach R01."
+      "disposition": "remove",
+      "reason": "Einmaliger Windows-/Frozen-Nachweis nach PROBE-R01 abgeschlossen; historische Originale bleiben befristet verfügbar."
+    },
+    {
+      "path": ".github/workflows/isolation-b-probe-t01.yml",
+      "disposition": "remove",
+      "reason": "Ausschließlich an den abgeschlossenen PROBE-PR-Branch gebundener T01-Workflow; kein aktiver Verbraucher."
     }
   ],
   "core_change": null,
