@@ -321,6 +321,81 @@ ist bestätigt. [PW-FINAL](https://github.com/venomenon328/picross/issues/907)
 bleibt ein angrenzender Verbraucher des gemeinsamen Writers, keine Voraussetzung
 dieser Entkopplung.
 
+### T02 mit dem reservierten Prüfjob durchführen
+
+Der [PROBE-Auftrag](https://github.com/venomenon328/picross/issues/931#issuecomment-7356018813)
+liefert den technischen Einstieg. Der Windows-Nachweis T01 im Draft-PR verwendet
+zwei synthetische Ursprünge. Der folgende Ablauf benötigt einen eigenen Betriebsauftrag
+für Anlage, Änderung, Unterbrechung und Entfernung der benannten Objekte.
+
+1. Der Betreiber hält am Hauptrechner für installiertes PW **und** PE Version,
+   Buildcommit und Payloadfingerprint fest und vergleicht sie mit den bereitgestellten
+   Releases. CLI und Actions-Worker müssen den geprüften, kompatiblen Mainstand
+   verwenden. Im getrennten PW-Zustand und in eigenen Arbeits-/Eingangsordnern
+   arbeiten. Der lokale Zugang ist ausdrücklich `env` für beide Rollen. Actions
+   verwendet die bestehende kurzlebige Asset-App-Berechtigung. Der Laptop bleibt
+   außerhalb der Probe.
+2. Im sauberen Werkzeugcheckout den frischen Maincommit in `$main` und einen
+   neuen eigenen Arbeitsordner in `$area` binden. Unter PowerShell den verwalteten
+   Jobbaum vorbereiten und den rein lesenden Plan ausgeben:
+
+   ```powershell
+   $job = 'pz-isolation-b-t02'
+   $paths = python -m tools.production_git_workspace $job --root $area --tools $main --main $main --expected new --auth env | ConvertFrom-Json
+   $plan = python -m tools.isolation_b_probe plan --job-tree $paths.job | ConvertFrom-Json
+   $plan | ConvertTo-Json -Depth 8
+   ```
+
+   Prüfen und im Betriebsauftrag bestätigen: Arbeitsrepo `venomenon328/picross`
+   (1381196633), Assetrepo `venomenon328/picross-production-assets` (1480862642),
+   Anker `dfc702e374ee07961dea8a3a8fb0fa1571154736`, Main-/Tool-SHA,
+   Arbeitsbaum, Prüfdraft, Objektgrenzen und Planhash. Der reguläre
+   v4-Draft enthält ein synthetisches 8×8-PNG und `test_only=False`.
+   Jeder belegte Name und jede unklare Beobachtung stoppen den Erststart.
+3. Nur mit diesem bestätigten Hash ausführen. Nach einem unklaren Ausgang
+   denselben Werkzeugstand, Arbeitsbaum und privaten Vorgang beibehalten:
+
+   ```powershell
+   python -m tools.isolation_b_probe execute --job-tree $paths.job --confirm $plan.confirm
+   # Nur bei unterbrochener eigener Erstpublikation
+   python -m tools.isolation_b_probe recover --job-tree $paths.job
+   ```
+
+   Das private Journal im Git-Verwaltungsordner bindet Plan und Vorgangskennung.
+   Bei Antwortverlust vergleicht der Publisher eigenen Releasenamen, Taganker,
+   bestätigte Release-ID, Originalbytes und erwarteten Arbeitsref. Bei fremder
+   Generation stoppen und die Journale sichern. Weder neu planen noch ein
+   vorhandenes Objekt übernehmen. Den resultierenden v4-Record am zurückgelesenen
+   Arbeitscommit öffnen. Release-ID, Asset-ID, Länge und SHA-256 des anonymen
+   Originaldownloads unabhängig gegen den Record prüfen.
+4. Über installiertes PW den veröffentlichten Job fortsetzen und einen gebundenen
+   synthetischen Dateieingang mit dem regulären Import ausführen. Die vorgesehenen
+   Actions-Lese-, Schreib- und Continuationwege auf die konkreten Vorgänger-SHAs
+   binden. Für die Unterbrechungsprobe nach bestätigtem Upload und vor lokalem
+   Abschluss am ursprünglichen Writer unterbrechen. Dessen private Aufzeichnung
+   erhalten und denselben Vorgang fortsetzen. Gleiche Release-/Assetgeneration,
+   Entscheidungen, Budgets, Arbeitsref und Bestand anderer Jobs vor/nach
+   vergleichen. Bei FINAL erklärt der benannte Akteur die tatsächlichen Entscheidungen.
+   Ausschließlich `scope=draft`, eigener Produktref `content/integrate-pz-isolation-b-t02`
+   und eigener Draft-PR. Jede Integration in main ist für diese Probe verboten.
+5. Den eigenen Draft-PR ungemergt schließen. Den separat beauftragten Produktref
+   im Spielrepo mit Lease auf die dokumentierte volle SHA entfernen und seine
+   Abwesenheit nachlesen. Anschließend im PW die **P2-Entfernung** für
+   `content/pw/pz-isolation-b-t02` vorprüfen und den angezeigten Branch ausdrücklich
+   bestätigen. P2 bindet Arbeitsrelease und Tag `work-prod-pz-isolation-b-t02`
+   am Assetursprung, Arbeitsref und Quittung im Spielrepo. Der normale
+   `retire` benötigt eine echte Mainintegration. Weitere eigene Requestrefs nur
+   über ihren bestehenden bestätigten Lebenszyklus behandeln. Bei abweichender
+   SHA oder unbekanntem Rest anhalten und Objekt/Beobachtung dokumentieren.
+6. In #931 ursprünglichen Plan, Akteur, installierte App-/Toolstände, IDs/SHAs,
+   Originalhashes, Wiederaufnahme und Rückbau mit bestätigter Abwesenheit und
+   erhaltenem Fremdbestand berichten. Private Journale und Credentials verbleiben
+   beim Betreiber. Der befristete technische Windows-Treiber endet mit PROBE-R01.
+   Nach bestätigtem ISO-B-T02 den Probe-Einstieg in einer eigenen beauftragten
+   und geprüften Änderung schließen und die kleinen Regressionen bewerten.
+   Offene Vorgänge vorher aufklären. A03, der allgemeine Cutover und der erste
+   produktive Neujob benötigen die dafür vorgesehenen Folgeentscheidungen.
+
 ## 8. Nachweise
 
 Jedes Umsetzungspaket legt nach [CI v2](../ci/CI_WORKFLOW_V2.md) seine Auswahl,

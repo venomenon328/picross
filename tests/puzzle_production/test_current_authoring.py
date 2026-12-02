@@ -94,6 +94,30 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state']='content_ready';self.publish()
         decide(self.job,'final');decide(self.job,'integration');self.job['state']='editorially_approved';self.publish()
 
+    def test_reserved_probe_requires_confirmed_builder_input(self):
+        from tools import isolation_b_probe as driver, work_refs
+        from tools.puzzle_production.contract import digest
+        job = driver.draft(self.base)
+        probe = work_refs.ProbeAdmission(self.base, digest(job), 'a' * 32)
+        ref = job['assets'][0]['file']
+        (self.sources / 'input.png').write_bytes(driver.PIXELS)
+        item = {'path': ref['file'], 'source': 'input.png', 'bytes': ref['bytes'], 'sha256': ref['sha256']}
+        request = dict(format=current.REQUEST, expected=None, files=[item], record=job)
+        empty = current.upgrade({**self.job, 'puzzle_id': driver.JOB})
+        self.assertEqual(current.new_draft(empty)['format'], current.findings.LOCAL)
+        with self.assertRaisesRegex(ValueError, 'active new_draft'):
+            current.build(request, self.sources, self.root)
+        for field, wrong in [('puzzle_id', 'pz-another'), ('source_commit', '1' * 40), ('test_only', True),
+                             ('asset_origin', dict(job['asset_origin'], repository_id=1)),
+                             ('asset_origin', dict(job['asset_origin'], anchor='1' * 40))]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                current.build(dict(request, record={**job, field: wrong}), self.sources, self.root, probe=probe)
+        self.assertFalse((self.root / current.path(driver.JOB)).exists())
+        current.build(request, self.sources, self.root, probe=probe)
+        built = json.loads((self.root / current.path(driver.JOB)).read_bytes())
+        self.assertEqual(built['format'], current.findings.LOCAL_V4)
+        self.assertEqual(built['assets'], job['assets'])
+
     def test_bound_v4_roundtrip_and_closed_generation(self):
         from unittest.mock import patch
         from tools import work_publish, work_refs

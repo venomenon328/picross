@@ -856,6 +856,147 @@ except BuildError:
         path.write_bytes(current.encoded(draft))
         self.assert_early_rejection(None, 'active creation policy')
 
+    def test_isolation_probe_confirmed_plan_and_lost_release_response(self):
+        from tools import isolation_b_probe as probe
+        self.managed()
+        job = probe.JOB
+        root = Path(pub.workspace.prepare(self.area, job, self.main, self.main, None)['job'])
+        self.root = root
+        origin = pub.work_refs.external_assets()
+        asset_git = str(self.fixture.work / 'assets.git')
+        subprocess.run(['git', 'clone', '-q', '--bare', self.remote, asset_git], check=True)
+        tag = 'work-prod-' + job
+        tag_ref = 'refs/tags/' + tag
+        self.repository['id'] = 1381196633
+        info = dict(full_name=origin.repository, id=origin.repository_id, private=False, permissions={'push': True})
+        calls = []
+        lose_response = True
+
+        def asset_head(root, ref, role):
+            self.assertEqual(role, origin)
+            head = fixtures.git(asset_git, 'for-each-ref', '--format=%(objectname)', ref)
+            return origin.anchor if head == self.main else head or None
+
+        def external(role, path, method='GET', value=None):
+            nonlocal lose_response
+            self.assertEqual(role, origin)
+            calls.append((path, method))
+            if path == '':
+                return info
+            if path == 'actions/permissions':
+                return {'enabled': True}
+            if path == 'git/commits/' + origin.anchor:
+                return {'sha': origin.anchor}
+            if path == 'immutable-releases':
+                return {'enabled': False, 'enforced_by_owner': False}
+            if path.startswith('releases?'):
+                return [self.release] if self.release else []
+            if path == 'releases' and method == 'POST':
+                self.assertIsNone(self.release)
+                self.assertEqual(value['target_commitish'], origin.anchor)
+                fixtures.git(asset_git, 'update-ref', tag_ref, self.main, '0' * 40)
+                self.release = dict(value, id=11, immutable=False, assets=[])
+                if lose_response:
+                    lose_response = False
+                    raise ConnectionError('lost create response')
+            if path == 'releases/11' and method == 'DELETE':
+                self.release = None
+                self.assets.clear()
+                return None
+            if path in ('releases/tags/' + tag, 'releases/11', 'releases'):
+                if self.release is None:
+                    raise github_rest.Failure('access', 'synthetic absence', 404)
+                return deepcopy(self.release)
+            self.fail((path, method))
+
+        def get(path, limit, *, binary=False, origin=None, anonymous=False):
+            self.assertEqual(origin, pub.work_refs.external_assets())
+            if path == '':
+                return json.dumps(info).encode()
+            if path == '/git/ref/tags/' + tag:
+                head = asset_head(root, tag_ref, origin)
+                return current.encoded(dict(ref=tag_ref, object=dict(type='commit', sha=head)))
+            if binary:
+                self.assertEqual(path, '/releases/download/' + tag + '/original-' + sha256(probe.PIXELS).hexdigest())
+            return self.get(path, limit, binary=binary)
+
+        def upload(release_id, name, asset, data, *, origin):
+            self.assertEqual(origin, pub.work_refs.external_assets())
+            self.publisher_upload(release_id, name, asset, data)
+
+        self.enterContext(patch.object(probe, 'tool_head', return_value=self.main))
+        self.enterContext(patch.object(pub, 'asset_api', external))
+        work_head = guard.remote_head
+        def remote_head(root, ref, *, asset_origin=None):
+            return asset_head(root, ref, asset_origin) if asset_origin else work_head(root, ref)
+        self.enterContext(patch.object(guard, 'remote_head', remote_head))
+        self.enterContext(patch.object(work_assets, 'get', get))
+        self.enterContext(patch.object(pub, 'upload', upload))
+        self.enterContext(patch.object(pub, 'api', lambda path, *args:
+                                     [] if path.startswith(('releases?', 'pulls?')) else self.api(path, *args)))
+        before = fixtures.git(self.remote, 'show-ref')
+        plan = probe.run('plan', root)
+        with self.assertRaisesRegex(ValueError, 'confirmation'):
+            probe.run('execute', root, '0' * 64)
+        info['id'] += 1
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            probe.run('execute', root, plan['confirm'])
+        info['id'] -= 1
+        product = plan['plan']['product_ref']
+        fixtures.git(self.remote, 'update-ref', product, self.main)
+        with self.assertRaisesRegex(ValueError, 'occupied'):
+            probe.run('execute', root, plan['confirm'])
+        fixtures.git(self.remote, 'update-ref', '-d', product, self.main)
+        self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
+        self.assertTrue(all(method == 'GET' for _, method in calls))
+        with self.assertRaisesRegex(ConnectionError, 'lost create'):
+            probe.run('execute', root, plan['confirm'])
+        with self.assertRaisesRegex(ValueError, 'active creation policy'):
+            pub.push_job(root, job, None)
+        actual_name = self.release['name']
+        self.release['name'] = 'another generation'
+        with self.assertRaisesRegex(ValueError, 'Different probe release'):
+            probe.run('recover', root)
+        self.release['name'] = actual_name
+        head = probe.run('recover', root)['head']
+        self.assertEqual(probe.run('recover', root)['head'], head)
+        self.assertEqual(calls.count(('releases', 'POST')), 1)
+        self.assertEqual(self.assets, {101: probe.PIXELS})
+        self.assertIsNone(guard.remote_head(root, tag_ref))
+        name = current.path(job)
+        record = json.loads(pub.remote_record(head, job))
+        self.assertEqual(record['work_release'], dict(id=11, **origin.binding()))
+        self.assertFalse(record['test_only'])
+        pub.resume(root, job, head)
+        raw = (root / name).read_bytes()
+        successor = json.loads(raw)
+        successor['brief'] += ' Synthetische Fortsetzung.'
+        current.build(dict(format=current.REQUEST, expected=sha256(raw).hexdigest(),
+                           files=[], record=successor), root, root)
+        second = pub.push_job(root, job, head)
+        after = json.loads(pub.remote_record(second, job))
+        self.assertNotEqual(second, head)
+        for key in ('work_release', 'decisions', 'budgets', 'assets'):
+            self.assertEqual(after[key], record[key])
+
+        # Exercise the P2 worker's bound release/tag deletion against the two Git origins.
+        real_git = guard.git
+        def git(root, *args, asset_origin=None, **options):
+            if asset_origin is None:
+                return real_git(root, *args, **options)
+            self.assertEqual(asset_origin, origin)
+            self.assertEqual(args[-2:], ('https://github.com/' + origin.repository + '.git', ':' + tag_ref))
+            self.assertIn('--force-with-lease=' + tag_ref + ':' + origin.anchor, args)
+            fixtures.git(asset_git, 'update-ref', '-d', tag_ref, self.main)
+        with patch.object(guard, 'git', git), pub.publisher_auth('env'), pub.catalog_writer(root, self.main):
+            branch, actual, bound_tag, anchor = pub.remove_bound_release(root, job, second, self.main, confirmed=True)
+            self.assertEqual((actual, bound_tag, anchor), (second, tag_ref, origin.anchor))
+            pub.delete_asset_tag(root, bound_tag, anchor, origin)
+            pub.delete_ref(root, branch, actual)
+        self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
+        self.assertIsNone(self.release)
+        self.assertIsNone(asset_head(root, tag_ref, origin))
+
     def test_pushed_cleanup_requires_the_matching_private_asset_journal(self):
         f = self.fixture
         job = f.job['puzzle_id']
