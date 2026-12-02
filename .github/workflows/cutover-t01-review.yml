@@ -1,0 +1,96 @@
+name: ISO-B-CUTOVER-T01 evidence
+on:
+  push:
+    branches:
+      - chore/931-cutover-review-t01
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    env:
+      PRODUCT_HEAD: cfd05f5472711cefc90c1d23aad3b9e848349e10
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+      GH_TOKEN: ''
+      GITHUB_TOKEN: ''
+      PW_ASSET_TOKEN: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: cfd05f5472711cefc90c1d23aad3b9e848349e10
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.13.14'
+          architecture: x64
+      - name: Pinned Python and Windows dependencies
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          $review = "$env:RUNNER_TEMP/cutover"
+          New-Item -ItemType Directory "$review/artifact" -Force | Out-Null
+          python -m venv "$review/env"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $python = "$review/env/Scripts/python.exe"
+          & $python -m pip install --no-cache-dir pip==26.1.2 *> "$review/artifact/toolchain.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -m pip install --no-cache-dir --only-binary=:all: -r tools/production_workspace/requirements-windows.txt *>> "$review/artifact/toolchain.log"
+          exit $LASTEXITCODE
+      - name: Actual Windows writer, Inbox, and rollback regressions
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          $review = "$env:RUNNER_TEMP/cutover"
+          $env:TEMP = "$review/scratch"
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory $env:TEMP -Force | Out-Null
+          Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          $python = "$review/env/Scripts/python.exe"
+          $cases = @(
+            'tests.puzzle_production.test_current_authoring.NewDraftPolicyTests'
+            'tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_regular_first_builder_uses_the_bound_origin'
+            'tests.puzzle_production.test_current_authoring.CurrentAuthoringTests.test_retired_id_is_rejected_by_draft_and_builder'
+            'tools.test_work_publish.WorkPublicationTests.test_first_external_publication_recovers_only_its_own_release'
+            'tools.test_work_publish.WorkPublicationTests.test_disabled_first_external_publication_stops_before_mutation'
+            'tools.test_work_publish.WorkPublicationTests.test_retired_job_stops_before_writing'
+            'tools.test_production_inbox.InboxTests.test_new_and_continued_external_inbox_generation'
+            'tools.test_production_inbox.InboxTests.test_v4_inbox_writer_binds_first_delivery_and_preserves_a_rejected_draft'
+            'tools.test_production_final.FinalTests.test_retired_job_is_rejected_for_both_final_scopes'
+            'tools.test_production_final.FinalTests.test_pr_scope_and_ci_gate'
+          )
+          "Product Head $env:PRODUCT_HEAD on $([Environment]::OSVersion.VersionString)" | Out-File "$review/artifact/windows-tests.log" -Encoding utf8
+          "Cases: $($cases -join ', ')" | Out-File "$review/artifact/windows-tests.log" -Encoding utf8 -Append
+          & $python -m unittest -v @cases *>> "$review/artifact/windows-tests.log"
+          $result = $LASTEXITCODE
+          Get-Content -Tail 16 "$review/artifact/windows-tests.log"
+          exit $result
+      - name: Build unsigned PW and PE images, then start exact binaries
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          $review = "$env:RUNNER_TEMP/cutover"
+          $python = "$review/env/Scripts/python.exe"
+          Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          $env:PYTHONPATH = (Get-Location).Path
+          & $python -m tools.production_workspace.build_windows --output "$review/pw" *> "$review/artifact/pw-build.log"
+          if ($LASTEXITCODE) { Get-Content -Tail 30 "$review/artifact/pw-build.log"; exit $LASTEXITCODE }
+          & $python -m tools.puzzle_editor.build_windows --output "$review/pe" *> "$review/artifact/pe-build.log"
+          if ($LASTEXITCODE) { Get-Content -Tail 30 "$review/artifact/pe-build.log"; exit $LASTEXITCODE }
+          & $python "$env:GITHUB_WORKSPACE/diagnostic/tools/cutover_t01_review.py" --pw "$review/pw" --pe "$review/pe" --artifact "$review/artifact" --scratch "$review/scratch" --head $env:PRODUCT_HEAD *> "$review/artifact/frozen-starts.log"
+          $result = $LASTEXITCODE
+          Get-Content "$review/artifact/frozen-starts.log"
+          exit $result
+      - name: T01 original files for the independent reviewer
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: iso-b-cutover-t01-cfd05f5472711cefc90c1d23aad3b9e848349e10
+          retention-days: 7
+          path: ${{ runner.temp }}/cutover/artifact/*
+          if-no-files-found: error
