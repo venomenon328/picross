@@ -1,42 +1,12 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/961",
-  "package": "PW-FINAL-FIX-A",
-  "modules": [
-    "tools",
-    "production.adapter",
-    "production.catalog"
-  ],
-  "purpose": "Lokalen Schlussauftrag, Sperrerwerb, Git-Kinder, Authwahl, Registrierung und Recovery prüfen.",
-  "omitted": "Solver, Bilder, native Gruppen, Preflight, Delivery und Sync sind fachlich unberührt. Windows-Spielerbau im Kern. Separater PW-Kandidat für T02.",
-  "test_changes": [
-    {
-      "path": "tools/test_production_final.py",
-      "disposition": "change-scoped",
-      "reason": "Auftragsannahme während eines anderen Writers, verschachtelte Dateisperren, Mainwechsel und Stop vor Ready/Merge, Wiederaufnahme und Readback."
-    },
-    {
-      "path": "tools/test_work_publish.py",
-      "disposition": "change-scoped",
-      "reason": "Echte fremde Kataloglease, Prozessadapter mit Binärdaten, Rückgabecode und Timeout."
-    },
-    {
-      "path": "tools/test_authoring_sheet.py",
-      "disposition": "change-scoped",
-      "reason": "Normalisierung der beiden Authquellen und ungültiger Einstellungen."
-    },
-    {
-      "path": "tools/production_workspace/check_ui_loading.cjs",
-      "disposition": "change-scoped",
-      "reason": "Auswahlgebundenes Kopieren und stabiles aufklappbares Protokoll."
-    },
-    {
-      "path": "tests/puzzle_production/test_background_package.py",
-      "disposition": "change-scoped",
-      "reason": "Der History-Reader prüft die tatsächlichen lesenden Git-Aufrufe und die isolierte Umgebung am gemeinsamen Prozessadapter."
-    }
-  ],
-  "core_change": "Der gemeinsame Leser der Diffmetadaten nutzt den fensterlosen Git-Adapter. Prüfauswahl und Ergebnisvertrag bleiben erhalten.",
+  "issue": "https://github.com/venomenon328/picross/issues/940",
+  "package": "HZ-Kontur-C",
+  "modules": [],
+  "purpose": "Sichtbare Konturbezeichnung und horizontalen Auswahlstrich geöffneter Buch-Dropdowns korrigieren; regulärer Windows-Spieler.",
+  "omitted": "Keine Zusatzmodule: reine Beschriftungs- und StyleBox-Flag-Änderung ohne Eingriffs-, Geometrie-, Speicher- oder Spiellogik; gezielter Quell-/Diffabgleich und spätere Sichtprobe, keine neue Dauerregression.",
+  "test_changes": [],
+  "core_change": null,
   "evidence": {
     "mode": "none",
     "purpose": null,

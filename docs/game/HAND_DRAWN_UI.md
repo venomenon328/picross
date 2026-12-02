@@ -160,7 +160,7 @@ eine zusammengehörige Darstellung:
 
 | Bestandteil | Gestaltung und Verhalten |
 | --- | --- |
-| Geschlossenes Feld | Unregelmäßige Kontur; im regulären Buch transparente Füllung gemäß gemeinsamer Controldarstellung. |
+| Geschlossenes Feld | Unregelmäßige Kontur; im regulären Buch transparente Füllung gemäß gemeinsamer Controldarstellung. Beim Öffnen bleibt die farbig verstärkte Außenkontur, ohne zusätzlichen horizontalen Auswahlstrich (auch bei Hover). Fokus und Chevron bleiben erhalten. |
 | Popup-Außenrahmen | Warmes opakes Papier und unregelmäßige Kontur; darunterliegende Karten stören die Lesbarkeit des geöffneten Menüs nicht. |
 | Menüzeilen | Standardtext gemäß HZ-D01, lesbare Abstände und sichere Text-/Markierungsbudgets auch für lange Werte. |
 | Aktuelle Auswahl | Gezeichneter Haken, sichtbar von der gerade angefahrenen Zeile unterschieden. |

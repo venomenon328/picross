@@ -43,7 +43,9 @@ func _style() -> void:
 		for state: String in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 			var style: StyleBox = theme.get_stylebox(state,"OptionButton").duplicate()
 			style.paper = Color.TRANSPARENT
-			if state in ["pressed","hover_pressed"]: style.selected = true
+			if state in ["pressed","hover_pressed"]:
+				style.selected = true
+				style.selection_underline = false
 			elif state == "hover": style.ink = Color("376a60")
 			elif state == "disabled": style.ink = Color("8a887d")
 			theme.set_stylebox(state,"OptionButton",style)
