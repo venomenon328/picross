@@ -13,8 +13,6 @@ jobs:
         include:
           - app: pw
             package: tools.production_workspace
-          - app: pe
-            package: tools.puzzle_editor
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

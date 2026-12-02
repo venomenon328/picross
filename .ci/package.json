@@ -40,6 +40,11 @@
       "reason": "Readerpins, Freigabe und unveränderte Fachbindungen beim v4-Roundtrip."
     },
     {
+      "path": ".ci/iso_b_writer_proof.py",
+      "disposition": "temporary",
+      "reason": "Synthetische Writer-Transporte und Git-Daten nur für den Frozen-Nachweis. Rückbau am Integrationshead nach sicherer Zustellung der Originale."
+    },
+    {
       "path": ".ci/pw-isolation-b-frozen.py",
       "disposition": "temporary",
       "reason": "ISO-B-T01 nur am B-Arbeitsbranch. Nach R01 entfernen. Gezielte Frozen-Originale für R01 sieben Tage, regulärer Spieler vierzehn Tage."

@@ -80,4 +80,34 @@ else:
     if not required <= embedded.loaded:
         raise RuntimeError('Expected writer/reader modules did not execute from PYZ')
     report.update(tests=cases, embedded_modules=sorted(required), asset_origin=role.binding())
+
+    # Build a private console entry with the very same Analysis/PYZ as the MSI.
+    # The fixture runs in a native PyInstaller bootloader and all product imports
+    # are resolved by its regular frozen loader. The MSI was smoked separately.
+    import os
+    import subprocess
+    import sysconfig
+    work = BUILD / 'work'
+    diagnostic = BUILD / 'offline-writer'
+    diagnostic.mkdir()
+    spec = work / (exe.stem + '.spec')
+    template = spec.read_text(encoding='utf-8')
+    entry = ROOT / '.ci/iso_b_writer_proof.py'
+    assert template.count('a.scripts,') == template.count('console=False') == 1
+    replacement = "a.scripts[:-1] + [('iso_b_writer_proof', " + repr(str(entry)) + ", 'PYSOURCE')],"
+    private_spec = diagnostic / spec.name
+    private_spec.write_text(template.replace('a.scripts,', replacement).replace('console=False', 'console=True'), encoding='utf-8')
+    env = dict(os.environ, PYTHONHASHSEED='0', PYINSTALLER_CONFIG_DIR=str(work / 'cache'))
+    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(diagnostic / 'dist'),
+                    '--workpath', str(work / 'pyinstaller'), str(private_spec)], check=True, env=env)
+    probe = diagnostic / 'dist' / exe.parent.name / exe.name
+    pyz = CArchiveReader(str(exe)).extract('PYZ.pyz')
+    assert pyz == CArchiveReader(str(probe)).extract('PYZ.pyz')
+    output = diagnostic / 'operations.json'
+    subprocess.run([str(probe), str(ROOT), str(output), sysconfig.get_path('stdlib'),
+                    str(Path(sys.base_prefix) / 'DLLs')], check=True, cwd=diagnostic)
+    operations = json.loads(output.read_bytes())
+    assert operations['frozen'] and len(operations['scenarios']) == 2
+    report.update(operations=operations, product_pyz_sha256=sha256(pyz).hexdigest(),
+                  proof_exe_sha256=sha256(probe.read_bytes()).hexdigest(), msi_sha256=delivery['msi_sha256'])
 OUTPUT.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
