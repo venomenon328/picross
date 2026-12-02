@@ -1268,9 +1268,7 @@ func _update_actions() -> void:
 			elif kind == "reveal" and not session.player.cells.has(-1): reason = "Kein unbekanntes Feld."
 			item.disabled = not reason.is_empty()
 			item.accessibility_name = "%s · %d Einsätze übrig" % [caption,item.remaining]
-			item.tooltip_text = item.accessibility_name + ". " + reason
-			if not item.disabled and session.help_count < 2:
-				item.tooltip_text += "Nach dieser Hilfe sind höchstens %d Sterne erreichbar." % (2-session.help_count)
+			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Richtigen Zustand eines Feldes eintragen"
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):

@@ -107,10 +107,10 @@ Die [Kampagnenwertung](../game/CAMPAIGN.md) unterscheidet gezielt angeforderte
 Lösungshilfen von wertungsneutralem Bedienkomfort. Undo/Redo, Radieren und eigene
 Korrekturen benötigen deshalb keine Warnung vor einem Verlust der Höchstwertung.
 
-Zu gestalten sind der verständliche Zugang zu den beiden Hilfen und die Anzeige
-ihrer Wirkung auf die erreichbaren Sterne vor der Nutzung. Konkrete Platzierung,
-Beschriftung und Darstellung von Prüfergebnissen werden im zuständigen
-Bedienpaket festgelegt. Das Gestaltungskonzept begründet weder einen zusätzlichen
+Die beiden Hilfen sind verständlich zugänglich; ihre Tooltips beschreiben nur
+die jeweilige Funktion, ihre Restvorräte stehen an den Buttons. Die Wertungsregeln
+stehen im Kampagnenvertrag. Konkrete Platzierung, Beschriftung und Darstellung
+von Prüfergebnissen folgen dem zuständigen Bedienvertrag. Das Gestaltungskonzept begründet weder einen zusätzlichen
 Bestätigungsdialog noch eine dauerhafte automatische Fehleranzeige.
 
 Eine separate Ebene für „unsicher gesetzt/leer“, bei Farbrätseln mit vermuteter

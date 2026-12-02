@@ -214,7 +214,7 @@ eine bereits durchgeführte Umstellung noch eine Löschung vorhandener Spielstä
 
 Lösungsverratende Unterstützung wird gezielt angefordert: durch eine Prüfung des
 aktuellen Arbeitsstands oder die Vorgabe eines korrekten Felds. Ihr Verhalten,
-ihre Wertung und die verständliche Anzeige vor der Nutzung stehen im
+ihre Wertung und die Anzeige von Funktionen und Restvorräten stehen im
 [Kampagnenvertrag](../game/CAMPAIGN.md). Ein dauerhafter Modus mit automatischer
 Live-Fehleranzeige gehört nicht zum beschlossenen Kampagnenumfang.
 

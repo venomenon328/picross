@@ -86,9 +86,10 @@ aller Kampagnenrätsel, einschließlich bereits zugänglicher Bonuskapitel.
 
 Beide Hilfen kosten jeweils eine Verwendung im gemeinsamen Hilfenzähler. Ihre
 unterschiedliche Informationsmenge führt nicht zu verschiedenen Sternkosten.
-Die vierte Werkzeugreihe zeigt beide Restvorräte getrennt. Nur der Tooltip
-erläutert eine Verringerung der erreichbaren Abschlusswertung. Ein zusätzlicher Bestätigungsdialog bei jedem Aufruf ist
-keine Voraussetzung.
+Die vierte Werkzeugreihe zeigt beide Restvorräte getrennt. Die Tooltips
+beschreiben ausschließlich kurz die jeweilige Funktion, auch bei deaktiviertem
+Button; sie nennen weder Vorrat noch Sterne, Wertung oder Kosten. Ein zusätzlicher
+Bestätigungsdialog bei jedem Aufruf ist keine Voraussetzung.
 
 ### 4.1 Aktuellen Stand auf Fehler prüfen
 
