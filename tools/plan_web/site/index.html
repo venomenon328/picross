@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Picross · Rätselplanung</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Zur Auswertung</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#kampagne"><span class="mark" aria-hidden="true"></span>Picross <span>Rätselplanung</span></a>
+      <a class="rebuild" id="workflow" href="https://github.com/venomenon328/picross/actions/workflows/plan-web.yml">Auswertung neu erstellen – GitHub öffnen <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="content" class="shell">
+    <nav class="tabs" aria-label="Ansicht">
+      <a href="#kampagne">Kampagne</a>
+      <a href="#bestand">Bestand</a>
+      <a href="#motivideen">Motivideen</a>
+    </nav>
+    <p id="load-status" role="status">Auswertung wird geladen …</p>
+    <noscript><p>Für Filter und Detailansichten ist JavaScript erforderlich.</p></noscript>
+    <div id="report" hidden>
+      <section class="view-head" aria-labelledby="view-title">
+        <h1 id="view-title"></h1>
+        <div class="summary" id="summary"></div>
+      </section>
+      <div class="report-grid">
+        <aside class="filter-panel">
+          <h2>Filter</h2>
+          <form id="filters">
+            <label>Motiv suchen<input name="search" type="search" placeholder="Name, ID oder Motivhinweis"></label>
+            <label>Kategorie<select name="category"><option value="">Alle Kategorien</option></select></label>
+            <label>Variante<select name="mode"><option value="">Alle Varianten</option><option value="mono">Monochrom</option><option value="color">Farbig</option></select></label>
+            <label>Größenklasse<select name="size"><option value="">Alle Größen</option><option value="small">Bis 20 Zellen</option><option value="medium">21–30 Zellen</option><option value="large">Über 30 Zellen</option></select></label>
+            <div class="filter-pair">
+              <label>Breite<input name="width" type="number" min="1" max="100" step="1" placeholder="Alle"></label>
+              <label>Höhe<input name="height" type="number" min="1" max="100" step="1" placeholder="Alle"></label>
+            </div>
+            <label>Schwierigkeit<select name="difficulty"><option value="">Alle Stufen</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option><option>L5</option><option value="unknown">Unbekannt</option></select></label>
+            <label class="checkbox"><input type="checkbox" name="includeUnknown"> Ideen mit unbekannter Schwierigkeit einbeziehen</label>
+            <label>Mögliches Kapitel<select name="chapter"><option value="">Alle Kapitel</option></select></label>
+            <label>Beurteilung<select name="status"><option value="">Alle Beurteilungen</option></select></label>
+            <label id="visibility">Sichtbarkeit<select name="visibility"><option value="visible">Sichtbare Rätsel</option><option value="all">Alle registrierten</option><option value="hidden">Ausgeblendete Rätsel</option></select></label>
+            <button type="reset" class="quiet">Filter zurücksetzen</button>
+          </form>
+        </aside>
+        <div class="workspace">
+          <div id="view-body"></div>
+          <details class="matrix">
+            <summary>Verteilung nach Kategorie und Schwierigkeit</summary>
+            <div id="matrix-body"></div>
+          </details>
+        </div>
+      </div>
+      <footer id="source"></footer>
+    </div>
+  </main>
+  <dialog id="detail" aria-labelledby="dialog-title">
+    <div class="dialog-top">
+      <h2 id="dialog-title"></h2>
+      <div class="dialog-actions">
+        <button type="button" class="quiet" id="back-detail" hidden>Zurück</button>
+        <button type="button" class="quiet" id="close-detail" autofocus>Schließen</button>
+      </div>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+</body>
+</html>

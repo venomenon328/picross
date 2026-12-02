@@ -387,6 +387,11 @@ def execute(plan, output, cache, *, part=None):
                 if 'tools' in plan['modules']:
                     command([sys.executable, '-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py', '-v'],
                             'tools', work, rows)
+                    preview = 'plan-web-preview.zip'
+                    if (evidence['mode'] == 'review' and retain_evidence(evidence, True)
+                            and preview in evidence.get('files', {}).get('tools', [])):
+                        command([sys.executable, '-m', 'tools.plan_web', 'build', '--commit', plan['source_head'],
+                                 '--output', str(work / preview)], 'plan-web-preview', work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
                     args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
