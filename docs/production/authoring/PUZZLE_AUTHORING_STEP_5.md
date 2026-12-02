@@ -13,6 +13,14 @@ Bei der Fortsetzung liest der Main-Worker die gespeicherte Qualifikation und die
 
 Vor Benutzung [RI](../PUZZLE_INTEGRATION.md), den aktuellen Eingang in [ZA-1](../ZA1_ADAPTER.md) und die passende CLI-Anleitung lesen. Schritt 5 setzt vollständige aktuelle Raster-/Hintergrundbereitschaft und tatsächliche Endfreigabe voraus. Bestehende gültige Entscheidungen verwenden, fehlende Entscheidungen niemals technisch erzeugen. Der Finalizer führt vorhandene tatsächliche Entscheidungen im einen aktuellen Record nach; Arbeitsmaterial ist keine Katalogautorität.
 
+In der installierten Produktionswerkstatt kann der Nutzer die angezeigte
+Kombination lokal abnehmen und den Ausführungsumfang wählen. Die Ausführung
+übernimmt gültige Entscheidungen und speichert nur noch fehlende Erklärungen
+zum aktuellen Inhalt. Der PR-Auftrag endet mit dem Link auf den gebundenen
+Draft. Der kombinierte Auftrag führt bei erfüllten Gates den Squash-Merge,
+Main-Readback und das Retirement aus. Einen offenen Rest im Bereich
+„Lokale Schlussaufträge“ fortsetzen.
+
 Den aktuellen `picross-integration-input-v1` aus endgültiger Definition, Hinweisen/Palette, explizitem Mono-/Color-Modus, gewähltem Reveal, Hintergrund selected/none/standard, benötigten Notices/Rechten, Metadaten, geprüfter Difficulty, gültigem vollständigem Proof und wirklicher Inhalts-/Integrationsentscheidung zusammenstellen. Der unabhängige Linien- oder Paarliniennachweis und der Endmatrixvergleich gehören vor das Rasterangebot. In Schritt 5 die Identität und Bytes der gewählten Lieferung gegen diesen Stand prüfen. Für separat eingereichte Eingangsverzeichnisse gilt die vollständige Eingangsprüfung nach ZA-1.
 
 ```text

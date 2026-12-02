@@ -272,3 +272,10 @@ Die freigegebenen Produkt- und Befugnisgrenzen bestimmt dieses Repository.
 ### Arbeitsplatz für veröffentlichte Schritt-5-Lieferungen
 
 `recover-step5` nutzt den privaten Store, den gebundenen Jobbaum und den abgetrennten Integrationsbaum `recovery-<job>`. Die Projektion wird mit einem privaten Gitindex auf der erwarteten Basis aufgebaut. Der Operationszustand bindet vor dem Doppelpush den Request, beide Vorgänger und die vorbereiteten Ziel-SHAs. Der [Aufruf](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) gilt für lokale und Actions-Ausführung.
+
+## Lokaler Schlussauftrag
+
+Die installierte Werkstatt verwendet für den Abschluss denselben Store unter
+`import-writer` wie der Originaleingang. Der Jobworktree und der separate
+Integrationsworktree teilen Objekte, Builderlock und Publikationslease. Die App
+lädt Originale als Daten. Ausführbarer Schlusscode stammt aus der Installation.

@@ -88,6 +88,11 @@ function updatePrompt(){
  button.textContent=final?(detail.facts.state==='registered'?'Git-Abschluss: Auftrag kopieren':'Endabnahme & Integration: Auftrag kopieren'):'Auftrag kopieren';
  if(imageOrder)button.textContent='Auftrag starten und kopieren';
  if($('finalScope'))$('finalScope').hidden=!final;
+ const local=$('localFinal');
+ if(local){
+  local.disabled=true;
+  local.textContent=personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
+ }
  try{
   if(route.error)throw Error(route.error);
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor einem Cloudfolgeauftrag die Quellen erfolgreich aktualisieren.');
@@ -117,6 +122,7 @@ function updatePrompt(){
    if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
   }
   button.disabled=starting;
+  if(local)local.disabled=!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
  }catch(exc){
@@ -374,7 +380,28 @@ function workflow(view,value){
   const label=node('label'),merge=node('input');merge.type='checkbox';merge.id='finalMerge';merge.checked=personal.merge;
   merge.onchange=()=>{$('merge').checked=merge.checked;$('merge').onchange();};
   label.append(merge,node('span',' Nach erfüllten Pflichtgates nach main mergen und Produktion abschließen'));
-  scope.append(label,node('p','Erst der gesendete Auftrag erklärt die Endabnahme und den gewählten Umfang. Klicken, Kopieren und Aktualisieren bestätigen nichts.','hint'));section.append(scope);
+  scope.append(label);
+  if(value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
+   const auth=node('select');auth.id='finalAuth';
+   for(const [id,title] of [['','Anmeldung wählen'],['env','Windows-Umgebungstoken'],['gh','Aktive GitHub-CLI-Anmeldung']]){
+    const option=node('option',title);option.value=id;auth.append(option);
+   }
+   auth.onchange=updatePrompt;
+   const field=node('label','Git- und GitHub-Zugang');field.append(auth);scope.append(field);
+   const run=node('button');run.id='localFinal';run.disabled=true;
+   run.onclick=async()=>{
+    updatePrompt();if(run.disabled)return;
+    const source=active, background=PW.finalAssets(detail,intent).choice;
+    starting=true;updatePrompt();
+    try{
+     await finalAction('start',{jid:source.id,snapshot:listing.snapshot,background,
+      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{})});
+    }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
+    finally{starting=false;updatePrompt();}
+   };
+   scope.append(node('p','Mit der lokalen Ausführung bestätigst du die angezeigte Auswahl und den gewählten Umfang.','hint'),run);
+  }
+  section.append(scope);
  }
  orderControls(view,panel);
 }
@@ -1141,4 +1168,28 @@ async function pollInbox(){
  const timer=setTimeout(pollInbox,3000);
  timer.unref?.();
 }
+function showFinal(rows){
+ const panel=$('finalOperations');if(!panel)return;
+ const signature=JSON.stringify(rows);if(panel.dataset.state===signature)return;
+ panel.dataset.state=signature;panel.hidden=!rows.length;panel.replaceChildren();
+ for(const row of rows){
+  const block=node('div');block.append(node('strong',row.job+' · '+row.label));
+  if(row.ci||row.message)block.append(node('p',[row.ci,row.message].filter(Boolean).join(' · ')));
+  if(row.pr){const link=node('a','Produkt-PR #'+row.pr);link.href='https://github.com/venomenon328/picross/pull/'+row.pr;block.append(link);}
+  if(row.resume){const button=node('button','Fortsetzen');button.onclick=async()=>{
+   try{await finalAction('resume',{job:row.job});}catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
+  };block.append(button);}
+  panel.append(block);
+ }
+}
+async function finalAction(action,body){
+ const result=await request('/api/final/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ showFinal(await result.json());
+}
+async function pollFinal(){
+ if(!$('finalOperations'))return;
+ try{showFinal(await (await request('/api/final/status')).json());}catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
+ const timer=setTimeout(pollFinal,3000);timer.unref?.();
+}
+pollFinal();
 pollInbox().finally(pollSources);

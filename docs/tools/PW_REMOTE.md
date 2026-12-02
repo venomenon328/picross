@@ -652,3 +652,13 @@ dieselben Schritte mit aktuellen Refs und demselben `origin_request` ausführen.
 `integrated` enthält den nachgelesenen Integrationsstand und bei bestätigtem
 PR-Merge dessen SHA. Retirement erfordert den gebundenen Merge und seine
 bestehende Befugnis.
+
+## Lokale Schritt-5-Ausführung
+
+Die Werkstatt verwendet Finalizer, Registrierung und Paarpublikation im eigenen
+PW-LOCAL-Store. Der unveränderte Mainbaum und sein einziger Parent binden den
+lokalen Ursprungsauftrag im Gitcommit mit Titel `PW local final v1`. Der Body
+enthält kanonisches JSON mit `request` und `execution` (scope, actor, timestamp_utc).
+Die Recovery prüft diese Form zusätzlich zur bisherigen Remote-Invocation. Der
+lokale Controller bindet die tatsächlichen Refs, Completion, PR und CI bei jedem
+Übergang. Nach bestätigter Integration kann ausschließlich das Retirement offen sein.

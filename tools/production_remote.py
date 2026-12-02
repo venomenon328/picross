@@ -261,11 +261,29 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
     require(not recover_delivery or 'delivery' in req, 'Recovery requires the original v2 request with delivery')
     require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
             'Execute from the clean, explicitly pinned trusted tool checkout')
-    times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
-    def check_source():
+    def check_tools():
         check_invocation()
         require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
                 'Tool checkout changed during acquisition')
+    return _execute(root, req, auth, token, diagnose=diagnose, recover_delivery=recover_delivery,
+                    check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False)
+
+
+def local_step5(root, req, auth, token, check_invocation):
+    request(req)
+    require(req['format'] == delivery.WIRE_V2 and req['operation'] == 'step5',
+            'Only bound Step 5 requests may use the installed writer')
+    check_invocation()
+    from . import production_final_prepare as preparation
+    with preparation.writer(root, req):
+        return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
+                        check_invocation=check_invocation, checkpoint=None, shared_workspace=True)
+
+
+def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint, shared_workspace):
+    times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
+    def check_source():
+        check_invocation()
         require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
 
     with pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
@@ -291,9 +309,9 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                                             recovered=marker != owner(req['product'], parent=req['main'])))
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
-        area = io.safe(root, 'pw-' + req_id[:16])
+        area = root if shared_workspace else io.safe(root, 'pw-' + req_id[:16])
         replay_delivery = 'delivery' in req and report['work_head'] != expected
-        if not recover_delivery and not replay_delivery:
+        if not shared_workspace and not recover_delivery and not replay_delivery:
             try:
                 area.mkdir(mode=0o700)
             except FileExistsError:
@@ -301,7 +319,7 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
             else:
                 from .puzzle_production.authoring_builder import write_new
                 write_new(area / 'request-id', req_id.encode())
-        if area.exists() or recover_delivery or not replay_delivery:
+        if not shared_workspace and (area.exists() or recover_delivery or not replay_delivery):
             require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
                     'Original private request directory required')
         if op == 'retire':
@@ -313,7 +331,14 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
         replay = replay_delivery or replay_step5
         intent = None
-        if io.safe(area, 'picross-production').exists():
+        local_preparation = shared_workspace and work == expected
+        if shared_workspace:
+            from . import production_final_prepare as preparation
+        if local_preparation:
+            data, intent = preparation.prepare(area, req, auth, token, check_source)
+        elif shared_workspace and replay:
+            preparation.finish_pair(area, req, req['main'], work, product)
+        elif io.safe(area, 'picross-production').exists():
             base, db = ws.store_for(area, pw.REPO)
             data = io.safe(base, 'job-' + job)
             if data.exists():
@@ -332,7 +357,7 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                 'Resume the pushed successor with its original private intent and pending publisher journal')
         if intent:
             product = intent['product']
-            if product is not None:
+            if product is not None and not local_preparation:
                 ws.check_product(data, job, product)
             with measured(times, 'publication'):
                 check_invocation()
@@ -382,6 +407,8 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
         require(git.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 owner(work, parent=expected) == req_id, 'Work publication not confirmed')
         published = pw.remote_record(work, job)
+        if local_preparation:
+            preparation.finish_pair(area, req, req['main'], work, product)
         pw.verify_published_assets(root, job, expected, work, published)
         result.update(work=work, published_record_sha256=sha256(published).hexdigest(), status='published',
                       next='Inspect the published raster offer.')

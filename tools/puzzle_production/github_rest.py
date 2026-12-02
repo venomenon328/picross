@@ -165,3 +165,49 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
     with transport_errors(api=True, authenticated=bool(token)):
         with build_opener(ProxyHandler({}), redirect or NoRedirect()).open(request, timeout=timeout) as response:
             yield response
+
+
+def ready_for_review(node_id):
+    """The one graph mutation needed by the bound PR writer."""
+    if not isinstance(node_id, str) or not re.fullmatch(r'[A-Za-z0-9_=-]{1,200}', node_id):
+        raise ValueError('Ungültige Produkt-PR-Kennung.')
+    query = 'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id isDraft}}}'
+    return _graph(query, {'id': node_id})
+
+
+def pull_gate(node_id):
+    return _graph("""query($id:ID!){node(id:$id){... on PullRequest{
+        id number baseRefName baseRefOid headRefOid repository{nameWithOwner}
+        mergeable mergeStateStatus reviewDecision
+        baseRef{branchProtectionRule{id}}
+    }}}""", {'id': node_id})
+
+
+def review_threads(node_id, cursor):
+    return _graph("""query($id:ID!, $after:String){node(id:$id){... on PullRequest{
+        id baseRefOid headRefOid reviewThreads(first:100,after:$after){
+          nodes{isResolved} pageInfo{hasNextPage endCursor}
+        }
+    }}}""", {'id': node_id, 'after': cursor})
+
+
+def viewer_login():
+    reply = _graph('query{viewer{login}}', {})
+    if reply.get('errors') or not reply.get('data', {}).get('viewer', {}).get('login'):
+        raise Failure('auth', 'Eigene GitHub-Kommentaridentität fehlt.')
+    return reply['data']['viewer']['login']
+
+
+def _graph(query, variables):
+    token = publisher_token()
+    if not token:
+        raise Failure('auth', 'Publisheranmeldung fehlt.')
+    data = json.dumps({'query': query, 'variables': variables}).encode()
+    request = Request('https://api.github.com/graphql', data=data, headers={'Content-Type': 'application/json'})
+    request.add_unredirected_header('Authorization', 'Bearer ' + token)
+    with transport_errors(api=True, authenticated=True):
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=15) as response:
+            raw = response.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('Unerwartete Antwort zur PR-Freigabe.')
+    return json.loads(raw)

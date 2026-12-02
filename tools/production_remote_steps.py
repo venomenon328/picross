@@ -162,7 +162,7 @@ def step4(req, job, root, scratch):
     return {'backgrounds': list(offers)}
 
 
-def finalize(req, job, root, scratch):
+def final_decisions(req, job):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
@@ -192,6 +192,11 @@ def finalize(req, job, root, scratch):
     require(draft['selected']['background'] and {'background', 'final', 'integration'} <=
             {d['scope'] for d in draft['decisions']}, 'Actual final and integration decisions required')
     draft['state'] = 'editorially_approved'
+    return draft
+
+
+def finalize(req, job, root, scratch):
+    draft = final_decisions(req, job)
     authoring_builder.finalize_background({'format': current.REQUEST, 'record': draft,
         'expected': io.checksum(current.encoded(job)), 'files': []}, scratch, root)
     return draft
@@ -205,6 +210,19 @@ def package(req):
             'package': 'Integration-' + req['job'], 'modules': [], 'purpose': 'Gewählte finale Rätseldaten registrieren.',
             'omitted': 'Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.',
             'test_changes': [], 'core_change': None, 'evidence': {'mode': 'none', 'purpose': None, 'expires': None}}
+
+
+def verify_delivery(product, job, parent, commit, expected):
+    """Compare every committed change with the selected registration transaction."""
+    from . import ci_production_plan as plans
+    changes = plans.changed_metadata(parent, commit, root=product)
+    require(set(changes) == set(expected), 'Committed product paths differ from registration')
+    def read(name, *, old=False, raw=False):
+        data = publish_git.git(product, 'show', (parent if old else commit) + ':' + name)
+        return data if raw else io.json_bytes(data, current.LIMIT * 8)
+    for name, checksum in expected.items():
+        require(io.checksum(read(name, raw=True)) == checksum, 'Committed delivery bytes differ: ' + name)
+    plans.validate(read(plans.PLAN_PATH), changes, plans.product_branch(job), read)
 
 
 def step5(req, request_id, job, root, product, scratch):
@@ -235,5 +253,8 @@ def step5(req, request_id, job, root, product, scratch):
     commit = ws.git(product, 'rev-parse', 'HEAD')
     require(ws.git(product, 'show', '-s', '--format=%P', commit) == req['main'] and not ws.changes(product),
             'Committed product differs from the bound worktree')
+    if req['format'] == 'pw-remote-v2':
+        expected = {**operation.delivery_hashes, plan_path: io.checksum(current.encoded(package(req)))}
+        verify_delivery(product, req['job'], req['main'], commit, expected)
     current.complete(root, name, commit, current_input=exported)
     return commit
