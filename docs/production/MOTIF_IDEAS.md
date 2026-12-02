@@ -36,6 +36,9 @@ Formen, nicht die Definition des Motivs.
 | idee-apfel | Apfel | 15 × 15 | farbig | Ein leicht geneigter roter Apfel mit kurzem Stiel, grünem Blatt und deutlich ausgesparter Einbuchtung oben. |
 | idee-mangostane | Mangostane | 20 × 20 | farbig | Eine aufgeschnittene Frucht mit violetter Schale, weißen Fruchtsegmenten und grünem Kelch; drei deutlich getrennte Bildelemente. |
 | idee-rambutan | Rambutan | 20 × 20 | farbig | Eine teilweise geschälte Frucht mit rotem, weich bestacheltem Außenrand und großer weißer Fruchtfläche im Inneren. |
+| idee-dattel | Dattel | 15 × 10 | farbig | Zwei länglich-ovale braune Datteln leicht versetzt, eine längs geöffnet mit hellem Fruchtinneren und sichtbarem schmalem Kern. Wenige breite Falten statt kleinteiliger Oberflächenstruktur. |
+| idee-granatapfel | Granatapfel | 20 × 20 | farbig | Eine rote Frucht mit gezacktem Kelch neben einer aufgebrochenen Hälfte. Große dunkelrote Kernfelder und helle Trennhäute gliedern die Schnittfläche. |
+| idee-pistazie | Pistazie | 15 × 15 | farbig | Eine diagonal liegende, weit geöffnete beige Schale mit grünem Kern, daneben ein einzelner geschälter Kern. Die Schalenhälften und die Öffnung klar absetzen. |
 
 ## Gemüse, Pilze & Kräuter
 
@@ -44,6 +47,9 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-artischocke | Artischocke | 20 × 20 | farbig | Eine kompakte Knospe mit gestaffelten Hüllblättern; wenige große Blattgruppen statt vieler winziger Schuppen. |
+| idee-aubergine | Aubergine | 15 × 20 | farbig | Eine leicht schräg aufgerichtete violette Aubergine mit breitem, nach unten bauchigem Körper und gezacktem grünem Kelch. Ein großer heller Glanzbereich statt feiner Reflexe. |
+| idee-rote-bete | Rote Bete | 20 × 20 | farbig | Eine rundliche dunkelrote Knolle mit kurzem Wurzelfortsatz, zwei aufragenden grünen Blättern und einem angeschnittenen Stück davor. Wenige deutlich getrennte rote Ringe in der Schnittfläche. |
+| idee-okra | Okra | 15 × 15 | farbig | Zwei versetzte grüne Schoten mit spitzem Ende und kräftigen Längsrippen, davor eine dicke Querscheibe mit sternförmiger Innenstruktur. |
 
 ## Gerichte & Herzhaftes
 
@@ -55,6 +61,10 @@ Formen, nicht die Definition des Motivs.
 | idee-getrockneter-fisch-am-stab | Getrockneter Fisch am Stab | 20 × 15 | farbig | Ein länglicher, flach aufgespannter goldbrauner Fisch mit markanter Schwanzflosse und gut erkennbarem Holzstab. Fischkörper leicht gebogen, wenige dunklere Strukturflächen statt einzelner Schuppen. |
 | idee-gyoza | Gyoza | 20 × 15 | monochrom | Zwei versetzte Teigtaschen mit halbmondförmiger Kontur und einigen kräftigen Falten an der Oberkante. |
 | idee-pizza-margherita | Pizza Margherita | 20 × 20 | farbig | Eine runde Pizza mit einem leicht herausgezogenen Stück; Tomate, Mozzarella und Basilikum als prägende Farbflecken. |
+| idee-tajine | Tajine | 25 × 20 | farbig | Eine flache braune Tonschale mit großen orangefarbenen und grünen Gemüsestücken sowie einigen Fleischstücken. Der kegelförmige Deckel steht schräg angelehnt dahinter. |
+| idee-borschtsch | Borschtsch | 20 × 15 | farbig | Eine breite helle Schüssel in erhöhter Dreiviertelansicht mit dunkelroter Suppe, einem großen Klecks Schmand und wenigen grünen Dillspitzen. Ohne Besteck oder weitere Beilagen. |
+| idee-adjarisches-chatschapuri | Adjarisches Chatschapuri | 25 × 15 | farbig | Ein goldenes, längliches Teigschiffchen aus schräger Draufsicht mit hochgezogenen spitzen Enden, heller Käsefüllung und einem markanten gelben Eigelb in der Mitte. |
+| idee-plov | Plov | 20 × 15 | farbig | Eine niedrige Schale mit gehäuftem goldenem Reisbett, größeren braunen Fleischstücken und deutlich sichtbaren orangefarbenen Karottenstreifen. Zusammenhängende Flächen statt einzelner Reiskörner. |
 
 ## Süßes & Getränke
 
@@ -63,6 +73,9 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-heisse-schokolade | Heiße Schokolade | 15 × 15 | farbig | Eine breite Tasse mit Henkel, dunkler Getränkefläche und zwei hellen Marshmallows. |
+| idee-baklava | Baklava | 20 × 15 | farbig | Zwei rautenförmige goldbraune Gebäckstücke leicht übereinandergeschoben, eines mit gut sichtbarer grüner Nussfüllung zwischen wenigen breiten Teigschichten. |
+| idee-marokkanischer-minztee | Marokkanischer Minztee | 15 × 20 | farbig | Ein kleines geradwandiges Glas mit bernsteinfarbenem Tee, einer breiten ornamentierten Randzone und einem herausragenden grünen Minzzweig. Ohne Kanne oder Tablett. |
+| idee-tschurtschchela | Tschurtschchela | 15 × 20 | farbig | Zwei herabhängende längliche rotbraune und goldbraune Stücke an kurzen Schnüren, mit unregelmäßig gewellter Kontur. Ein angeschnittenes Ende zeigt wenige große helle Nusskerne. |
 
 ## Säugetiere
 
@@ -76,6 +89,9 @@ Formen, nicht die Definition des Motivs.
 | idee-schabrackentapir | Schabrackentapir | 25 × 20 | monochrom | Seitenansicht mit kurzem Rüssel und großem hellem Rückenfeld; die natürliche Zeichnung klar abgrenzen. |
 | idee-roter-panda | Roter Panda | 25 × 20 | farbig | Ein Tier auf einem Ast mit heller Gesichtszeichnung und deutlich geringeltem, seitlich herabhängendem Schwanz. |
 | idee-orang-utan | Orang-Utan | 25 × 25 | farbig | Ein sitzendes Tier mit langen Armen, kräftiger orangebrauner Körperfläche und großem, ruhigem Gesicht. |
+| idee-dromedar | Dromedar | 25 × 20 | monochrom | Ein stehendes Tier im Seitenprofil mit einem einzigen deutlich gewölbten Höcker, langem gebogenem Hals, kleinem Kopf und langen getrennten Beinen. Ohne Sattel oder Landschaft. |
+| idee-saiga-antilope | Saiga-Antilope | 20 × 20 | farbig | Kopf und Hals eines Männchens in leichter Dreiviertelansicht mit zwei aufragenden gerippten Hörnern und auffälliger breiter, herabhängender Nase. Helle Schnauze und braune Fellpartien klar trennen. |
+| idee-wisent | Wisent | 25 × 20 | monochrom | Ein stehendes Tier in leicht gedrehter Seitenansicht mit mächtigem Vorderkörper, hochgewölbtem Rücken, kurzem Bart und zwei kleinen gebogenen Hörnern. Hinterkörper und Beine deutlich schmaler halten. |
 
 ## Vögel
 
@@ -84,6 +100,9 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-mandarinente | Mandarinente | 25 × 20 | farbig | Ein Erpel im Seitenprofil; die aufgerichteten orangefarbenen Segelfedern und die Kopfzeichnung betonen. |
+| idee-wiedehopf | Wiedehopf | 20 × 20 | farbig | Ein Vogel im Profil auf einem kurzen Ast mit aufgerichteter orangefarbener Federhaube, langem leicht gebogenem Schnabel und wenigen breiten schwarz-hellen Flügelbändern. |
+| idee-rosaflamingo | Rosaflamingo | 15 × 25 | farbig | Ein einzelner stehender Vogel mit S-förmig gebogenem rosa Hals, kräftig abgewinkeltem Schnabel und einem angewinkelten langen Bein. Der kompakte Flügel erhält eine dunklere rosa Fläche. |
+| idee-steinadler | Steinadler | 30 × 20 | monochrom | Ein fliegender Adler aus leicht schräger Vorderansicht mit breit ausgebreiteten Flügeln, wenigen klar gespreizten Handschwingen und deutlich vorspringendem Kopf. Schwanz und Flügelkonturen asymmetrisch staffeln. |
 
 ## Wasserwelt
 
@@ -95,6 +114,9 @@ Formen, nicht die Definition des Motivs.
 | idee-manta | Manta | 20 × 15 | monochrom | Ansicht von oben mit breiten dreieckigen Flossen, schmalem Schwanz und zwei charakteristischen Kopflappen. |
 | idee-koi | Koi | 15 × 20 | farbig | Ansicht von oben mit leicht gebogenem Körper; große rote und dunkle Flecken statt kleinteiliger Schuppenzeichnung. |
 | idee-siamesischer-kampffisch | Siamesischer Kampffisch | 20 × 20 | farbig | Eine Zuchtform mit weit aufgefächerter Schwanzflosse; kräftige Farbflächen betonen die fließende Silhouette. |
+| idee-arabischer-kaiserfisch | Arabischer Kaiserfisch | 20 × 20 | farbig | Ein hochrückiger dunkelblauer Fisch im Seitenprofil mit großem gelbem Sichelband über der Körpermitte und gelber Schwanzflosse. Flossen mit wenigen breiten Konturabschnitten abgrenzen. |
+| idee-hausen | Hausen (Beluga-Stör) | 25 × 15 | monochrom | Ein langer Fisch im Profil mit breitem, leicht zugespitztem Kopf, unterständigem Maul und deutlich ungleich langen Schwanzflossenlappen. Wenige markante Knochenplatten entlang des Rückens. |
+| idee-unechte-karettschildkroete | Unechte Karettschildkröte | 20 × 20 | farbig | Schwimmende Schildkröte von schräg oben, mit ovalem braunem Panzer, kräftigem Kopf und vier seitlich ausgestreckten Flossen. Wenige große Panzerfelder und klare Außenkontur. |
 
 ## Insekten & kleine Tiere
 
@@ -104,6 +126,9 @@ Formen, nicht die Definition des Motivs.
 | --- | --- | --- | --- | --- |
 | idee-japanischer-nashornkaefer | Japanischer Nashornkäfer | 15 × 20 | monochrom | Ein Männchen mit kräftigem Körper und großem gegabeltem Kopfhorn; leicht schräge Ansicht für eine klare Silhouette. |
 | idee-atlasfalter | Atlasfalter | 30 × 20 | farbig | Ausgebreitete Flügel mit großen hellen Fensterflächen und markanten Spitzen; die breiten Flächen nutzen das Querformat. |
+| idee-skarabaeus | Skarabäus | 20 × 15 | monochrom | Ein seitlich gedrehter Mistkäfer, der mit den Hinterbeinen eine große runde Kugel schiebt. Kräftige Beine, gewölbter Körper und gezackter Kopfschild als deutlich getrennte Formen. |
+| idee-gelber-mittelmeerskorpion | Gelber Mittelmeerskorpion | 20 × 20 | monochrom | Schräg von oben mit zwei nach vorne geöffneten Scheren, kompaktem Körper und über den Rücken gebogenem gegliedertem Schwanz samt Stachel. Breite Zwischenräume zwischen Scheren und Körper. |
+| idee-apollofalter | Apollofalter | 20 × 20 | farbig | Draufsicht mit weit geöffneten hellen Flügeln, wenigen schwarzen Flecken und zwei großen roten Augenflecken auf den Hinterflügeln. Flügelränder leicht ungleichmäßig, Körper deutlich abgesetzt. |
 
 ## Blumen & Pflanzen
 
@@ -117,6 +142,9 @@ Formen, nicht die Definition des Motivs.
 | idee-farnwedel | Farnwedel | 15 × 20 | monochrom | Ein leicht gebogener Wedel mit kräftigem Mittelstiel und wenigen gut getrennten Blattpaaren. |
 | idee-lotosbluete | Lotosblüte | 20 × 20 | monochrom | Eine geöffnete Blüte mit wenigen breiten Blütenblättern über einem einzelnen runden Blatt. |
 | idee-rafflesia | Rafflesia | 20 × 20 | farbig | Draufsicht auf fünf breite rötliche Blütenlappen, helle Flecken und eine große zentrale Öffnung. |
+| idee-libanon-zeder | Libanon-Zeder | 25 × 20 | monochrom | Ein ausgewachsener Baum mit breitem, flach gestaffeltem Kronendach und waagerechten Astetagen. Der kräftige Stamm und mehrere große freie Zwischenräume unter den Ästen bleiben sichtbar. |
+| idee-damaszener-rose | Damaszener-Rose | 20 × 20 | farbig | Eine üppige geöffnete rosa Blüte in Dreiviertelansicht mit wenigen breit geschwungenen, ineinanderliegenden Blütenblattflächen, darunter ein kurzer Zweig mit zwei gezähnten grünen Blättern. |
+| idee-papyrusstaude | Papyrusstaude | 20 × 25 | monochrom | Drei schlanke, unterschiedlich hohe Stängel mit jeweils einer schirmartig auseinanderstrahlenden Krone. Die Kronen bestehen aus wenigen kräftigen Strahlen, freie Flächen trennen die Stängel. |
 
 ## Landschaften & Natur
 
@@ -125,6 +153,9 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-ha-long-bucht | Ha-Long-Bucht | 40 × 25 | farbig | Drei unterschiedlich geformte, bewachsene Kalksteininseln im Wasser; ihre Höhen und Abstände schaffen Tiefe. |
+| idee-sahara-duenen | Sahara-Dünen | 25 × 15 | farbig | Zwei sich überlagernde große Sanddünen mit geschwungenen Kammlinien, goldenen Lichtseiten und klar abgesetzten rotbraunen Leeseiten. Keine Sonne, Tiere oder ausgedehnte Himmelsfläche. |
+| idee-pamukkale | Pamukkale | 25 × 20 | farbig | Drei unregelmäßig gestaffelte helle Sinterterrassen in erhöhter Perspektive mit türkisfarbenen Wasserbecken und klar sichtbaren weißen Terrassenkanten. Die Terrassenkontur bildet den äußeren Bildabschluss. |
+| idee-plitvicer-wasserfaelle | Plitvicer Wasserfälle | 25 × 20 | farbig | Ein kompakter bewaldeter Felsabsatz mit zwei breiten hellen Wasserfällen, die in ein gemeinsames türkisfarbenes Becken münden. Wenige große dunkelgrüne Uferflächen rahmen das Wasser. |
 
 ## Gebäude & Bauwerke
 
@@ -138,6 +169,11 @@ Formen, nicht die Definition des Motivs.
 | idee-bet-giyorgis-in-lalibela | Bet Giyorgis in Lalibela | 30 × 30 | farbig | Der kreuzförmige Kirchenbau von schräg oben, einschließlich sichtbarer Außenwände und des tiefen Felsgrabens. |
 | idee-borobudur | Borobudur | 40 × 30 | monochrom | Der terrassierte Gesamtbau aus erhöhter Perspektive mit zentraler Hauptstupa und wenigen klar getrennten kleineren Stupas. |
 | idee-hagia-sophia | Hagia Sophia | 40 × 30 | farbig | Zentralkuppel, seitliche Halbkuppeln und schlanke Minarette; warmes Mauerwerk und kühlere Dachflächen gliedern das Ensemble. |
+| idee-pyramiden-von-gizeh | Pyramiden von Gizeh | 30 × 15 | monochrom | Drei unterschiedlich große Pyramiden mit versetzten Grundlinien aus leicht schräger Perspektive. Jede Pyramide erhält eine große dunkle Seitenfläche und eine klar ausgesparte helle Flanke, ohne Wüstenkulisse. |
+| idee-petra-schatzhaus | Schatzhaus von Petra | 25 × 30 | farbig | Frontansicht der rosaroten Felsfassade mit zwei klar gegliederten Geschossen, breiten Säulen, dreieckigem Giebel und rundem Mittelaufbau. Tiefe dunkle Portalöffnung, seitlicher Fels nur als schmaler unregelmäßiger Rand. |
+| idee-registan | Registan in Samarkand | 30 × 25 | farbig | Drei um einen Platz gruppierte Madrasa-Fassaden in leicht erhöhter Perspektive mit großen spitzbogigen Eingängen, türkisblauen Kuppelakzenten und sandfarbenen Mauerflächen. Dekor als breite Farbbänder statt Mosaikdetails. |
+| idee-basilius-kathedrale | Basilius-Kathedrale | 30 × 30 | farbig | Kompakte Frontansicht mit hohem mittlerem Turm und mehreren unterschiedlich hohen, farbig gemusterten Zwiebeltürmen. Rote Baukörper und wenige große Kuppelmuster klar voneinander trennen. |
+| idee-stari-most | Stari Most | 25 × 15 | monochrom | Seitliche Ansicht der einzelnen hochgewölbten Steinbrücke mit deutlich freiem Bogen, schlankem Brückendeck und zwei einfachen Uferansätzen. Ohne Stadt- oder Flusskulisse. |
 
 ## Fahrzeuge & Verkehr
 
@@ -148,6 +184,9 @@ Formen, nicht die Definition des Motivs.
 | idee-venezianische-gondel | Venezianische Gondel | 25 × 15 | monochrom | Eine einzelne schlanke Gondel im Seitenprofil mit langem geschwungenem Rumpf, hochgezogenem Bug und charakteristischem gezacktem Ferro. Sitzbereich als einfache erkennbare Form; ohne Gondoliere und Wasserfläche. |
 | idee-segelboot | Segelboot | 20 × 20 | monochrom | Ein einzelner Rumpf mit zwei unterschiedlich großen Segeln; eine leichte Schräglage bringt Bewegung hinein. |
 | idee-jeepney | Jeepney | 30 × 20 | farbig | Leichte Dreiviertelansicht mit langer Motorhaube, hohem Fahrgastraum und kräftigen farbigen Karosserieflächen. |
+| idee-dau | Dau | 25 × 20 | monochrom | Ein traditionelles Holzsegelboot in Seitenansicht mit hochgezogenem Bug und Heck, einem großen schräg gesetzten Lateinersegel und kräftiger Mastlinie. Rumpf und Segel klar unterscheiden, ohne Wasser. |
+| idee-tatra-t3 | Tatra T3 | 30 × 15 | farbig | Eine einzelne rot-cremefarbene Straßenbahn in leicht schräger Seitenansicht mit abgerundeter Front, großen rechteckigen Fenstern und einem klaren Stromabnehmer auf dem Dach. Ohne Schienen oder Straße. |
+| idee-lada-niva | Lada Niva | 25 × 15 | farbig | Ein kompakter dreitüriger Geländewagen in Dreiviertelansicht mit kantiger Motorhaube, großen runden Scheinwerfern, dunklem Kühlergrill und kräftigen Rädern. Einfarbige Karosserie, keine Umgebung. |
 
 ## Technik & Erfindungen
 
@@ -159,6 +198,8 @@ Formen, nicht die Definition des Motivs.
 | idee-gluehbirne | Glühbirne | 10 × 15 | monochrom | Rundlicher Glaskolben, vereinfachter Glühfaden und deutlich abgesetzter Schraubsockel. |
 | idee-waehlscheibentelefon | Wählscheibentelefon | 20 × 15 | farbig | Ein rotes Tischtelefon mit breitem Hörer und heller Wählscheibe; die Schnur bleibt ein zurückhaltendes Detail. |
 | idee-mikroskop | Mikroskop | 20 × 20 | monochrom | Seitenansicht mit schrägem Tubus, Objekttisch und kräftigem Fuß; die offene Form zwischen Arm und Tisch bleibt erhalten. |
+| idee-astrolabium | Astrolabium | 20 × 20 | monochrom | Frontalansicht eines runden Instruments mit Aufhängeöse, dickem Außenring, wenigen großen offenen Feldern des drehbaren Gitters und einem diagonal darüberliegenden Zeiger. Keine feine Gravur oder Schrift. |
+| idee-sputnik-1 | Sputnik 1 | 20 × 20 | monochrom | Eine kompakte runde Kugel in leicht schräger Ansicht mit ausgespartem Glanzbereich und vier langen, unterschiedlich geneigten Antennen, die zu einer Seite auslaufen. Keine Sterne oder Umlaufbahn. |
 
 ## Werkzeuge & Handwerk
 
@@ -171,6 +212,8 @@ Formen, nicht die Definition des Motivs.
 | idee-zange | Zange | 10 × 20 | monochrom | Eine aufrechte Kombizange mit leicht geöffneten Backen und auseinanderlaufenden Griffen. |
 | idee-pinsel | Pinsel | 20 × 15 | farbig | Ein breiter, diagonal liegender Pinsel mit Holzgriff, Metallzwinge und kräftiger Farbe an der Borstenspitze. |
 | idee-handhobel | Handhobel | 20 × 15 | monochrom | Seitenansicht eines Hobels mit erkennbarem Griff und einer einzigen größeren eingerollten Holzspäne davor. |
+| idee-teppichwebrahmen | Teppichwebrahmen | 20 × 25 | farbig | Ein aufrechter rechteckiger Holzrahmen mit wenigen deutlich sichtbaren senkrechten Kettfäden. Im unteren Bereich ein halbfertig gewebtes rotes und blaues Teppichstück mit großem Rautenmuster. |
+| idee-kalligraphie-rohrfeder | Kalligraphie-Rohrfeder mit Tintenfass | 20 × 15 | monochrom | Eine lange schräg liegende Rohrfeder mit sichtbar abgeschrägter breiter Schreibspitze neben einem kleinen bauchigen geöffneten Tintenfass. Die Feder hebt sich mit heller Innenfläche und kräftiger Spitze ab. |
 
 ## Haushalt & Alltag
 
@@ -183,6 +226,9 @@ Formen, nicht die Definition des Motivs.
 | idee-wecker | Wecker | 15 × 15 | monochrom | Ein klassischer runder Wecker mit zwei Glocken, kleinen Füßen und zwei kräftigen Zeigern. |
 | idee-giesskanne | Gießkanne | 20 × 15 | monochrom | Eine bauchige Kanne mit langem Ausguss und großer Henkelöffnung; Seitenansicht für eine klare Grundform. |
 | idee-buegeleisen | Bügeleisen | 20 × 15 | farbig | Leichte Dreiviertelansicht mit spitzer Sohle, farbigem Gehäuse und gut erkennbarer Grifföffnung. |
+| idee-matrjoschka | Matrjoschka | 20 × 20 | farbig | Zwei unterschiedlich große bemalte Puppen leicht versetzt nebeneinander, mit rundlicher Silhouette, rotem Kopftuch, heller Gesichtsfläche und wenigen großen Blumen auf dem Kleid. |
+| idee-dallah | Dallah | 20 × 20 | monochrom | Eine bauchige Kaffeekanne im Profil mit hohem spitzem Deckelknauf, geschwungenem Griff und langem, nach vorne gebogenem Ausguss. Die Grifföffnung und den Abstand zwischen Kannenhals und Ausguss deutlich herausarbeiten. |
+| idee-samowar | Samowar | 20 × 25 | farbig | Ein aufrechter messingfarbener Samowar mit breitem bauchigem Kessel, zwei seitlichen Griffen, kleinem Zapfhahn und klar abgesetztem Standfuß. Wenige dunkle Metallflächen statt feiner Verzierungen. |
 
 ## Kleidung & Accessoires
 
@@ -193,6 +239,9 @@ Formen, nicht die Definition des Motivs.
 | idee-faeustling | Fäustling | 10 × 15 | farbig | Ein einzelner gestrickter Handschuh mit deutlich abstehendem Daumen und andersfarbigem Bündchen. |
 | idee-zylinderhut | Zylinderhut | 15 × 15 | monochrom | Ein leicht gekippter Hut mit hoher Krone, breiter Krempe und ausgespartem Hutband. |
 | idee-gummistiefel | Gummistiefel | 15 × 20 | farbig | Ein gelber Stiefel im Profil mit kräftiger dunkler Sohle und schmalem oberen Rand. |
+| idee-fes | Fes | 15 × 15 | farbig | Ein leicht gedrehter dunkelroter, nach oben etwas schmalerer Hut mit flacher Oberseite und einer langen schwarzen seitlich herabhängenden Quaste. Ohne Kopf oder weitere Kleidung. |
+| idee-wyschywanka | Ukrainische Wyschywanka | 20 × 20 | farbig | Ein helles, frontal ausgebreitetes Hemd mit weiten Ärmeln, kurzer Kragenöffnung und großen roten und dunklen geometrischen Stickbändern an Brust und Bündchen. Keine kleinteiligen Einzelstiche. |
+| idee-kirgisischer-kalpak | Kirgisischer Kalpak | 15 × 20 | monochrom | Ein aufrecht stehender heller Filzhut in Dreiviertelansicht mit hoher, vierteiliger gewölbter Krone, breitem umgeschlagenem dunklem Rand und zwei einfachen geschwungenen Ornamenten. |
 
 ## Musik & Bühne
 
@@ -204,6 +253,9 @@ Formen, nicht die Definition des Motivs.
 | idee-e-gitarre | E-Gitarre | 10 × 20 | farbig | Ein farbiger Korpus mit klaren Ausschnitten, langem Hals und vereinfachter Kopfplatte; frontal oder leicht geneigt. |
 | idee-taiko-trommel | Taiko-Trommel | 20 × 20 | farbig | Eine große Trommel auf einem einfachen Ständer, mit heller Fellfläche und kräftigem dunklem Korpus. |
 | idee-angklung | Angklung | 20 × 25 | monochrom | Zwei unterschiedlich lange Bambusröhren in einem offenen Rahmen; die Zwischenräume machen das Instrument charakteristisch. |
+| idee-oud | Oud | 15 × 25 | monochrom | Eine Laute leicht diagonal von vorne mit großem birnenförmigem Korpus, rundem Schallloch, kurzem Hals und stark nach hinten geknicktem Wirbelkasten. Wenige kräftige Saitenlinien genügen. |
+| idee-balalaika | Balalaika | 15 × 25 | farbig | Ein aufrecht schräg angeordnetes Instrument mit großem dreieckigem hellbraunem Korpus, langem schmalem Hals und dunklem Schallloch. Drei Saiten als wenige durchgehende Linien. |
+| idee-duduk | Duduk | 10 × 20 | monochrom | Ein einzelnes gerades Holzblasinstrument leicht schräg, mit breitem flachem Doppelrohrblatt am oberen Ende und wenigen deutlich erkennbaren Grifflöchern entlang des schmalen Korpus. |
 
 ## Sport & Spiele
 
@@ -217,6 +269,8 @@ Formen, nicht die Definition des Motivs.
 | idee-fussball | Fußball | 15 × 15 | monochrom | Ein klassischer Ball mit wenigen kräftigen dunklen Feldern; die runde Außenform hat Vorrang. |
 | idee-tischtennisschlaeger-mit-ball | Tischtennisschläger mit Ball | 15 × 20 | farbig | Ein roter Schläger mit Holzgriff und einem hellen Ball daneben; zwei klar getrennte Hauptformen. |
 | idee-zauberwuerfel | Zauberwürfel | 20 × 20 | farbig | Dreiviertelansicht mit drei sichtbaren Seiten und einem übersichtlichen Muster aus großen farbigen Feldern. |
+| idee-backgammon | Backgammon | 25 × 20 | farbig | Ein geöffnetes Brett von oben mit zwei rechteckigen Hälften und abwechselnd hellen und dunklen spitzen Dreiecken. Wenige runde Spielsteine liegen in Gruppen auf ausgewählten Spitzen, zwei Würfel am Rand. |
+| idee-rhythmische-sportgymnastik | Rhythmische Sportgymnastik mit Band | 25 × 25 | monochrom | Eine einzelne Gymnastin in gestreckter Sprungpose mit deutlich getrennten Armen und Beinen. Das lange Band bildet zwei breite offene Schleifen neben dem Körper, keine Halle oder Tribüne. |
 
 ## Menschen & Berufe
 
@@ -236,6 +290,9 @@ Formen, nicht die Definition des Motivs.
 | idee-leonardo-da-vinci | Leonardo da Vinci | 30 × 40 | monochrom | Linkes Profil mit langem Haar und Bart, orientiert am Francesco Melzi zugeschriebenen historischen Porträt. |
 | idee-katsushika-hokusai | Katsushika Hokusai | 30 × 40 | farbig | Ein Altersbildnis mit klarer Kopfkontur und ruhiger Gewandfläche, angelehnt an eine überlieferte Darstellung. |
 | idee-louis-armstrong | Louis Armstrong | 30 × 40 | farbig | Gesicht und oberer Brustbereich mit angeschnittener Trompete am unteren Rand; das Instrument ergänzt das Porträt. |
+| idee-nikola-tesla | Nikola Tesla | 30 × 30 | monochrom | Enges Brustporträt nach einer historischen Aufnahme mit seitlich gescheiteltem Haar, schmalem Schnurrbart, markanter langer Gesichtskontur und dunklem Jackett. Wenige klare Schattenflächen modellieren das Gesicht. |
+| idee-umm-kulthum | Umm Kulthum | 30 × 30 | monochrom | Ein Bühnenporträt mit nach hinten frisiertem Haar, charakteristischer dunkler Brille und einem hellen Taschentuch in der erhobenen Hand am unteren Bildrand. Gesicht und Schulterkontur dominieren. |
+| idee-zaha-hadid | Zaha Hadid | 30 × 30 | monochrom | Kopf und Schultern in leichter Dreiviertelansicht nach einem dokumentierten Porträt. Breite dunkle Haarpartie, markante Augenbrauen, klare Wangenkonturen und ein schlichtes dunkles Oberteil. |
 
 ## Mythen & Fantasie
 
@@ -247,3 +304,6 @@ Formen, nicht die Definition des Motivs.
 | idee-maneki-neko | Maneki-neko | 20 × 20 | farbig | Eine sitzende Glückskatze mit erhobener Pfote, rotem Halsband und großer goldfarbener Münze. |
 | idee-phoenix | Phönix | 30 × 25 | farbig | Ein aufsteigender Vogel mit geöffneten Flügeln und wenigen langen, flammenartigen Schwanzfedern. |
 | idee-europaeischer-drache | Europäischer Drache | 30 × 25 | farbig | Ein seitlich sitzender Drache mit gefalteten Flügeln und eingerolltem Schwanz; Kopf, Beine und Flügel bleiben klar getrennt. |
+| idee-sphinx | Sphinx | 25 × 20 | monochrom | Eine liegende ägyptisch gestaltete Sphinx in Dreiviertelansicht mit langem Löwenkörper, ausgestreckten Vorderpfoten, menschlichem Kopf und breit herabfallendem gestreiftem Kopftuch. Ohne Sockel oder Pyramiden. |
+| idee-baba-jaga | Baba Jaga | 25 × 25 | monochrom | Eine alte Märchengestalt im Flug in einem großen Mörser mit gebogener Nase, flatterndem Kopftuch und seitlich gehaltenem Stößel. Die schräg angeordnete Gruppe bleibt ohne Wald oder weitere Figuren. |
+| idee-dschinn | Dschinn | 25 × 25 | farbig | Aus einer kleinen goldfarbenen Öllampe steigt eine große blauviolette Gestalt mit menschlichem Oberkörper und einer nach unten eingerollten Rauchform auf. Lampenhenkel, Gesicht und verschränkte Arme klar erkennbar. |
