@@ -28,6 +28,11 @@
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
       "reason": "Recovery und Remote-Ownership mit Job- und Requestbindung."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Bestehendes Retirement im Vollcheckout prüft zwei ausgewählte Jobs und die unveränderte fremde Indexzeile samt Record."
     }
   ],
   "core_change": null,

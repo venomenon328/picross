@@ -532,6 +532,12 @@ def production_writer(root, main, owner, binding, *, request=None, product=None)
             yield
 
 
+def verify_job_nonce(root, claim):
+    message = workspace.git(root, 'show', '-s', '--format=%B', claim['nonce'])
+    require('PW-Job-Owner: ' + digest([claim['owner'], claim['proof']]) in message.splitlines(),
+            'Private operation does not own the recorded job nonce')
+
+
 @contextmanager
 def claim_writer(root, main, branch, filename, owner):
     state = workspace.gitdir(root)
@@ -554,9 +560,7 @@ def claim_writer(root, main, branch, filename, owner):
         claim = read_claim()
         if job_scoped and claim:
             proof = claim['proof']
-            message = workspace.git(root, 'show', '-s', '--format=%B', claim['nonce'])
-            require('PW-Job-Owner: ' + digest([owner, proof]) in message.splitlines(),
-                    'Private operation does not own the recorded job nonce')
+            verify_job_nonce(root, claim)
 
         def release(held):
             nonce = held['nonce']

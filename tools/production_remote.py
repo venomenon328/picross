@@ -1,6 +1,6 @@
 """Run one closed PW request using trusted main tools. The request is data, never a command."""
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 import json
 import os
@@ -286,7 +286,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         check_invocation()
         require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
 
-    with pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
+    with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
             snapshot = {} if checkpoint else None
             report = preflight(root, req, auth, publication_snapshot=snapshot)
@@ -322,6 +322,14 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         if not shared_workspace and (area.exists() or recover_delivery or not replay_delivery):
             require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
                     'Original private request directory required')
+        if not shared_workspace and area.is_dir():
+            # Repeats of one remote request share its staged input and integration tree.
+            # Cover computation, intent, pair publication and final local readback together.
+            _, request_store = ws.store_for(area, pw.REPO)
+            locks.enter_context(ws.job_writer(request_store, job))
+            check_source()
+            require(git.remote_head(request_store, 'refs/heads/content/pw/' + job) == report['work_head'],
+                    'Work changed while waiting for the local request writer')
         if op == 'retire':
             with measured(times, 'publication'):
                 check_invocation()

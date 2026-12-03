@@ -145,7 +145,10 @@ def inspect(root, req, auth):
             return False
         owner = pw.job_owner(claim_owner(job, saved), prior['work_release'])
         claim = pw.catalog_claim(state, owner, filename=pw.job_claim_file(job))
-        return claim and claim['nonce'] == lease
+        if not claim or claim['nonce'] != lease:
+            return False
+        pw.verify_job_nonce(data, claim)
+        return True
 
     pw.verify_published_assets(root, job, parent, work, pw.remote_record(work, job), private_claim=private_claim)
     return {**report, 'request': reader.digest(req), 'record_sha256': req['record_sha256'],
