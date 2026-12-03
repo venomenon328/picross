@@ -1,39 +1,23 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-C",
+  "package": "PLAN-WEB-C-CAS-FIX",
   "modules": [
     "tools"
   ],
-  "purpose": "C-C01–C11: Öffentliche Rohideen, freigeschützte Vormerkungen, v3-Bericht, Datenbranch und Recovery. T01 mit regulärem Windowsbau.",
-  "omitted": "Kein Spiel-, Produktions-, Sync- oder Spielhostingdiff. T06/T07 einmalig mit synthetischem Provider, Firefox und isoliertem Proxy. A01/A02 vor Liveaktivierung.",
+  "purpose": "A01: tatsächlich beobachteten konkurrierenden GraphQL-Refkonflikt eindeutig als StaleHead klassifizieren; bisherige Fehler- und Mutationsgrenzen erhalten.",
+  "omitted": "Kein Spiel-, Produktions-, UI-, Hosting- oder Sync-Diff. Regulärer Windowsbau wegen Testdatei unter tools. Keine Native-, Production-, Delivery-, Sync- oder Chromium-Module; reale Providerprobe A01 bleibt Betreiber-Vor-Live-Gate.",
   "test_changes": [
-    {
-      "path": "tools/test_plan_web.py",
-      "disposition": "change-scoped",
-      "reason": "V3 ohne bevorzugtes Kapitel, historische Formate und Aktivierungssperre."
-    },
     {
       "path": "tools/test_plan_web_writes.py",
       "disposition": "change-scoped",
-      "reason": "T02–T05: synthetische HTTP-, Session-, Konkurrenz-, Recovery- und Pflegefälle."
-    },
-    {
-      "path": "tools/plan_web/report-test.mjs",
-      "disposition": "change-scoped",
-      "reason": "T05/B01: geordnete Zustandsübernahme, aktuelle Kapitelzählung und Erhalt der Retry-Identität bei nicht klärenden Fehlern."
+      "reason": "Kleine Adaptertests für STALE_DATA, eng gebundenes FORBIDDEN, andere Fehler und unveränderte Mutation ohne Netzwerk."
     }
   ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "PR-Reviewer: Werkzeugprotokoll und echte statische Vorschau am Produkt-Head.",
-    "expires": "2026-12-09",
-    "files": {
-      "tools": [
-        "tools.log",
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

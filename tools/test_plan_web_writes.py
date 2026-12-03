@@ -19,7 +19,7 @@ from server.plan_web import admin
 from server.plan_web.contracts import (FORMATS, RES, INBOX, Fault, decode, document, encode, utc)
 from server.plan_web.http import server
 from server.plan_web.local import Runtime
-from server.plan_web.provider import GitHub, BRANCH, MUTATION
+from server.plan_web.provider import GitHub, BRANCH, MUTATION, StaleHead
 from server.plan_web.security import Security, SHORT, LONG, b64
 from server.plan_web.service import Service
 from tools.plan_web import model, publication
@@ -32,6 +32,70 @@ def uid():
 
 def blob_id(raw):
     return hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+
+
+class ProviderCommitTest(unittest.TestCase):
+    """Real adapter, synthetic GraphQL replies; no credentials or network."""
+
+    def setUp(self):
+        self.provider = GitHub("test/planning", "synthetic")
+        self.expected, self.current = "1" * 40, "2" * 40
+        self.raw = encode({"format": FORMATS[INBOX], "entries": {}})
+
+    def commit_error(self, error, exception, code):
+        response = {"data": {"createCommitOnBranch": None}, "errors": [error]}
+        with patch.object(self.provider, "call", return_value=response) as call:
+            with self.assertRaises(exception) as raised:
+                self.provider.commit(self.expected, INBOX, self.raw)
+            self.assertIs(type(raised.exception), exception)
+            self.assertEqual(raised.exception.code, code)
+        call.assert_called_once()
+        self.assertEqual(call.call_args.args[0], "/graphql")
+        self.assertEqual(call.call_args.args[1]["variables"]["input"]["expectedHeadOid"], self.expected)
+
+    def test_explicit_head_conflicts(self):
+        # The first and third replies reproduce the two shapes observed at A01;
+        # the middle one retains the pre-existing fallback.
+        errors = [
+            {"type": "STALE_DATA", "path": ["createCommitOnBranch"],
+             "message": f'Expected branch to point to "{self.expected}" but it did not. Pull and try again.'},
+            {"type": "UNKNOWN", "message": f"Expected branch to point to {self.expected} but it did not"},
+            {"type": "FORBIDDEN", "path": ["createCommitOnBranch"],
+             "locations": [{"line": 2, "column": 3}],
+             "message": f"is at {self.current} but expected {self.expected}"},
+        ]
+        for error in errors:
+            with self.subTest(error=error):
+                self.commit_error(error, StaleHead, "write_conflict")
+
+    def test_other_errors_remain_unconfirmed(self):
+        conflict = {"type": "FORBIDDEN", "path": ["createCommitOnBranch"],
+                    "message": f"is at {self.current} but expected {self.expected}"}
+        errors = [
+            conflict | {"message": "Resource not accessible by personal access token"},
+            conflict | {"message": f"is at {self.current} but expected {'3' * 40}"},
+            conflict | {"message": f"is at {self.expected} but expected {self.expected}"},
+            conflict | {"message": f"is at 123 but expected {self.expected}"},
+            conflict | {"message": conflict["message"] + " (permission denied)"},
+            conflict | {"path": ["anotherMutation"]},
+            conflict | {"path": None},
+            conflict | {"type": "UNKNOWN"},
+        ]
+        for error in errors:
+            with self.subTest(error=error):
+                self.commit_error(error, Fault, "write_unconfirmed")
+
+    def test_success_and_exact_mutation(self):
+        with patch.object(self.provider, "call", return_value={
+            "data": {"createCommitOnBranch": {"commit": {"oid": self.current}}}
+        }) as call:
+            self.assertEqual(self.provider.commit(self.expected, INBOX, self.raw), self.current)
+        call.assert_called_once_with("/graphql", {"query": MUTATION, "variables": {"input": {
+            "branch": {"repositoryNameWithOwner": "test/planning", "branchName": BRANCH},
+            "expectedHeadOid": self.expected, "message": {"headline": "Update planning data"},
+            "fileChanges": {"additions": [{"path": INBOX,
+                                           "contents": base64.b64encode(self.raw).decode()}]},
+        }}})
 
 
 class SyntheticGitHub(GitHub):
