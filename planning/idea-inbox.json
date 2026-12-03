@@ -17,12 +17,18 @@
     },
     "1fa3d69f-c48d-4dd4-95d7-89b343a57768": {
       "created_at": "2026-12-03T14:42:21Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "88ac7755-89ac-44b8-995c-40a0a5c61506",
+        "payload_sha256": "5a9b36ebdca2035690ec000ca3faf1cf61081828a593558334cdeec3b0d9e32a"
+      },
       "name": "Lady Buddha",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T14:42:21Z"
+      "resolution": {
+        "candidate_id": "idee-lady-buddha-da-nang",
+        "integration_commit": "944b4b80c471f0d9a46ec3f814f18ea901f19734"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-03T18:25:32Z"
     },
     "2b8176a3-7ac7-45bb-9594-427d22e0d622": {
       "created_at": "2026-12-03T11:43:30Z",
