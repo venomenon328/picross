@@ -9,7 +9,7 @@ on:
 
 # Dispatch is ALWAYS diagnostic. Publication additionally needs the separately
 # authorized PE_RELEASE_ENABLED AND PE_UPDATE_SIGNING_ENABLED variables.
-# Production keys are provisioned later, only in the main-only pe-app-release environment.
+# Publication also requires PE_DISTRIBUTION_ENABLED. Production keys are only in the main-only pe-app-release environment.
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
     if: >-
       github.repository == 'venomenon328/picross' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
+       (vars.PE_DISTRIBUTION_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
@@ -143,7 +143,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
       github.repository == 'venomenon328/picross' &&
-      vars.PE_RELEASE_ENABLED == 'true' && vars.PE_UPDATE_SIGNING_ENABLED == 'true'
+      vars.PE_RELEASE_ENABLED == 'true' && vars.PE_UPDATE_SIGNING_ENABLED == 'true' &&
+      vars.PE_DISTRIBUTION_ENABLED == 'true'
     runs-on: ubuntu-24.04
     outputs:
       authorized: ${{ steps.authorize.outputs.authorized }}
@@ -175,6 +176,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PE_RELEASE_ENABLED: ${{ vars.PE_RELEASE_ENABLED }}
           PE_UPDATE_SIGNING_ENABLED: ${{ vars.PE_UPDATE_SIGNING_ENABLED }}
+          PE_DISTRIBUTION_ENABLED: ${{ vars.PE_DISTRIBUTION_ENABLED }}
         run: python -m tools.puzzle_editor.release_channel authorize --plan "$RUNNER_TEMP/pe-plan/plan.json" --build "$RUNNER_TEMP/pe-product"
 
   publish:
@@ -183,11 +185,12 @@ jobs:
       github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
       github.repository == 'venomenon328/picross' &&
       vars.PE_RELEASE_ENABLED == 'true' && vars.PE_UPDATE_SIGNING_ENABLED == 'true' &&
+      vars.PE_DISTRIBUTION_ENABLED == 'true' &&
       needs.publication-gate.outputs.authorized == 'true'
     environment: pe-app-release
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
       # Only default-branch code ever runs with write access. No PR artifacts.
@@ -211,10 +214,21 @@ jobs:
         with:
           name: Picross-Bestandseditor-${{ needs.plan.outputs.source }}
           path: ${{ runner.temp }}/pe-product
+      - name: Issue token for the fixed PE distribution only
+        id: distribution
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.PE_DISTRIBUTION_APP_ID }}
+          private-key: ${{ secrets.PE_DISTRIBUTION_APP_KEY }}
+          owner: venomenon328
+          repositories: picross-pe
+          permission-contents: write
       - name: Recheck source CI, main, authority, draft and every uploaded byte
         env:
           GH_TOKEN: ${{ github.token }}
           PE_RELEASE_ENABLED: ${{ vars.PE_RELEASE_ENABLED }}
           PE_UPDATE_SIGNING_ENABLED: ${{ vars.PE_UPDATE_SIGNING_ENABLED }}
+          PE_DISTRIBUTION_ENABLED: ${{ vars.PE_DISTRIBUTION_ENABLED }}
+          DISTRIBUTION_TOKEN: ${{ steps.distribution.outputs.token }}
           PE_UPDATE_SIGNING_KEY: ${{ secrets.PE_UPDATE_SIGNING_KEY }}
         run: python -m tools.puzzle_editor.release_channel publish --plan "$RUNNER_TEMP/pe-plan/plan.json" --build "$RUNNER_TEMP/pe-product"

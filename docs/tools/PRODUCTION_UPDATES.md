@@ -10,6 +10,57 @@
 - **PG:** feste dritte Produzenten-, Client- und Helferidentität mit eigenem [Windows-Spielvertrag](../operations/WINDOWS_GAME_APP.md), Runtime-Fingerprint und zustimmungsgebundenem Startgate. PG verwendet die gemeinsamen Netz-, Byte- und Zeitgrenzen aus diesem Vertrag. [GAME-APP-E](https://github.com/venomenon328/picross/issues/733) bindet die automatische Metadatensuche an sichtbare Launcheröffnung und Opt-in. Erst der ausdrückliche Installationsklick lädt den angebotenen Kandidaten. PG verwendet die passive MSI-Anzeige und kehrt zum authentisierten sichtbaren Launcher zurück. Bestehende Helfer behalten ihren privaten Spielwiederanlauf.
 - **Lieferhistorie und Abnahmen:** zuständige Issues, Pull Requests und Releases. Dieser Vertrag ersetzt keine historischen [P4-Liefernachweise](https://github.com/venomenon328/picross/issues/588).
 
+## PW-ISOLATION-D · PW-/PE-Distributionsbindung
+
+Die folgenden Regeln ergänzen die historischen APP-A-/APP-B-Formen für die
+feste neue PW-/PE-Distribution gemäß [#931](https://github.com/venomenon328/picross/issues/931#issuecomment-7386910423).
+Programmquelle, Main-CI und Signierumgebungen liegen in
+`venomenon328/picross` (ID 1381196633). PW verteilt ausschließlich über
+`venomenon328/picross-pw` (ID 1482489022, Anker
+`20d14e217ac8b95c26eacb3610ca66ddabe0b948`), PE ausschließlich über
+`venomenon328/picross-pe` (ID 1482489689, Anker
+`734afb36050f4893f4dcb70aea8feedb5f86a3d6`). PG führt die bestehenden
+Formen und die Versionsautorität im Spielrepository weiter.
+
+- `picross-{pw,pe}-release-v3` verwendet genau die Felder der jeweiligen
+  v1-Bauprovenienz sowie `repository_id` und `distribution`. `repository`
+  und `repository_id` bezeichnen die Programmquelle, `source_commit`
+  den Baueingang. `distribution` enthält genau `repository`, `repository_id`
+  und `anchor`. Releaseziel und leichtgewichtiger Tag verwenden diesen Anker.
+- `picross-{pw,pe}-release-v4` verwendet genau die Felder der jeweiligen
+  v3-Bauprovenienz sowie `platform`, `channel` und `signing_key_id`.
+  Die Signaturdomäne ist die jeweilige v4-Formatkennung in ASCII mit NUL.
+  Signaturhülle, Roots, Inspektion, Dateiinventar, Delivery- und Helferform
+  bleiben gleich. Die Manifestbytes und ihr Hash binden den Kanal bis zur
+  Helferübergabe. v1/v2 behalten ihre historische Bedeutung.
+- `picross-{pw,pe}-plan-v2` verwendet genau die v1-Planfelder plus
+  `repository`, `repository_id` und `distribution`. Die Autorität enthält
+  ID, Manifest, Manifesthash und Signaturhash des verifizierten veröffentlichten
+  Originals. Das erste Release setzt auf der fest gebundenen alten signierten
+  Autorität auf. Erst nach voll bestätigter Einführung regiert der neue Kanal.
+
+Nur erfolgreiche aktuelle Main-Push-CI des Quellrepos kann einen Release
+auslösen. Zusätzlich zu den bisherigen Flags muss der Betreiber nach dem
+abgestimmten Übergang `PW_DISTRIBUTION_ENABLED` bzw.
+`PE_DISTRIBUTION_ENABLED` setzen. Pro Signierumgebung wird eine gesondert
+provisionierte GitHub-App mit `PW_DISTRIBUTION_APP_ID` und
+`PW_DISTRIBUTION_APP_KEY` bzw. den entsprechenden PE-Namen verwendet.
+Ihr Installationstoken wird für genau ein Distributionsrepository und
+Contents write ausgestellt. Diagnose und Build lesen die fest gebundenen
+öffentlichen Ziele ohne dieses Token. Der Quellenworkflow behält nur
+Leserechte. Bei Teilfehlern nur unveränderte gebundene Drafts fortsetzen.
+Ein verbliebener Claim ist über Zielref, Commit, Vorgang und Nonce
+aufzuklären. Vor einer manuellen Bereinigung muss der Betreiber das Ende
+des ursprünglichen Vorgangs und den unveränderten Besitz bestätigen.
+
+Der erste Installer wird je Produkt einmal manuell über die vorhandene
+Installation aktualisiert. Anschließend sucht die App nur in ihrem neuen
+Kanal. Opt-in, Zustand, MSI-Identität und Start-/Stopgrenzen bleiben erhalten.
+Die persönlichen Installations- und Folgeupdateproben stehen in #931.
+Bei Rücknahme den betroffenen Publisher anhalten und seinen gebundenen
+Vorgang aufklären. Ein Rückkanal benötigt einen eigenen Auftrag und eine
+kompatible höhere Version.
+
 ## 1. Autorität und Grenzen
 
 Der Windows-Produktionsassistent ist eine installierte lokale Anwendung mit
@@ -338,9 +389,9 @@ zeigt die Oberfläche den geordneten Stop; ein begonnener P2-Vorgang läuft aus.
 
 [`update_client.py`](../../tools/production_workspace/update_client.py) verwendet
 HTTPS-Releases des festen Repositorys. Der installierte PW kann die
-Releasekatalogabfrage mit seiner
+Abfrage der Release-, Repository- und Tagmetadaten mit seiner
 [Windows-Benutzervariable](PRODUCTION_WORKSPACE.md#optionaler-rest-zugang-unter-windows)
-authentifizieren. Nur dieser PW-Katalogpfad lädt den Produktions-REST-Client
+authentifizieren. Nur dieser gebundene PW-Metadatenpfad lädt den Produktions-REST-Client
 und der PW-Fehlerpfad dessen Fehlertyp. PE, PG und sämtliche Downloadanfragen
 verwenden den anonymen Opener. Der Client verwendet weder Umgebungsproxys noch Git-Credentials oder
 Produktionsremotes. Höchstens vier Seiten à 100
@@ -348,13 +399,13 @@ Releases und 4 MiB, zehn Sekunden je Socketoperation, 60 Sekunden Metadatenbudge
 unvollständiger Katalog ist ein Fehler. Höchste veröffentlichte 0.1.x-Version
 entscheidet, ohne älteren Fallback. API-Redirects sind verboten; Assetredirects
 gehen höchstens zweimal an den expliziten GitHub-Releaseasset-Host mit festem
-Pfadmuster. v2-Metadaten werden vor Nutzdownloads mit `verify_metadata` geprüft.
+Pfadmuster. Die zum festen Kanal gehörenden signierten Metadaten werden vor Nutzdownloads mit `verify_metadata` geprüft.
 `VerifiedMetadata` ist keine Installationsfreigabe.
 
 Gemäß [APP-B2-N](https://github.com/venomenon328/picross/issues/612#issuecomment-6863885687)
 endet die Prüfung bei gleicher höchster veröffentlichter Version mit dem nativen
 Status „Keine neuere Appversion veröffentlicht.“, wenn die signiert authentifizierten
-v2-Metadaten einschließlich Release-/Assetmetadatenbindung zu sämtlichen genannten
+Metadaten einschließlich Release-/Assetmetadatenbindung zu sämtlichen genannten
 lokalen Identitätsmerkmalen passen. Die Installation wird vor dieser Meldung erneut
 geprüft. Kein Nutzassetdownload, Staging, Helfer oder MSI; Browser und initiales Git
 starten anschließend genau einmal. Zustimmung und übriger Zustand bleiben erhalten.

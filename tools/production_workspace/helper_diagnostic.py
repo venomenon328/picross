@@ -19,22 +19,39 @@ from .update_diagnostic import test_identity
 
 class SyntheticChannel:
     """No sockets, URL override, private key file or production trust change."""
-    def __init__(self, manifest, signature, files):
+    def __init__(self, manifest, signature, files, *, app=PW):
         value = strict_json(manifest)
         self.files = {**files, 'manifest.json': manifest, 'manifest.sig.json': signature}
         tag = value['tag']
+        self.base = client.repository_url(app)
+        self.download = client.download_prefix(app)
+        self.distribution = app.distribution
+        self.ref = None
+        if self.distribution:
+            self.ref = {'ref': 'refs/tags/' + tag,
+                        'object': {'type': 'commit', 'sha': self.distribution.anchor}}
         self.row = {'id': 1, 'tag_name': tag, 'draft': False, 'prerelease': False,
-                    'url': client.API + '/1', 'html_url': 'https://github.com/venomenon328/picross/releases/tag/' + tag,
+                    'url': self.base + '/releases/1', 'html_url': 'https://github.com/' + client.repository_name(app) + '/releases/tag/' + tag,
+                    'target_commitish': value.get('distribution', {}).get('anchor', value['source_commit']),
                     'published_at': 'synthetic-diagnostic', 'assets': []}
         for i, (name, raw) in enumerate(self.files.items(), 1):
             self.row['assets'].append({'id': i, 'name': name, 'size': len(raw), 'state': 'uploaded',
-                'url': 'https://api.github.com/repos/venomenon328/picross/releases/assets/' + str(i),
-                'browser_download_url': client.DOWNLOAD + tag + '/' + name})
+                'url': self.base + '/releases/assets/' + str(i),
+                'browser_download_url': self.download + tag + '/' + name})
         self.calls = []
 
     def read(self, url, limit, cancel, deadline):
         self.calls.append(url); client.checkpoint(cancel, deadline)
-        raw = canonical([self.row]) if url.startswith(client.API + '?') else self.files[url.rsplit('/', 1)[1]]
+        if url == self.base and self.distribution:
+            raw = canonical({'full_name': self.distribution.repository, 'id': self.distribution.repository_id,
+                             'private': False})
+        elif url == self.base + '/git/ref/tags/' + self.row['tag_name'] and self.ref:
+            raw = canonical(self.ref)
+        elif url.startswith(self.base + '/releases?'):
+            raw = canonical([self.row])
+        else:
+            require(url.startswith(self.download + self.row['tag_name'] + '/'), 'Foreign diagnostic download')
+            raw = self.files[url.rsplit('/', 1)[1]]
         require(len(raw) <= limit, 'Synthetic response limit')
         return raw
 
@@ -56,11 +73,11 @@ def run(build, output, *, app=PW):
     trust, secret = test_identity(app=app)
     raw, signature = verifier._sign(product, files, secret, trust, app=app)
     del secret
-    transport = SyntheticChannel(raw, signature, files)
+    transport = SyntheticChannel(raw, signature, files, app=app)
     cancel = threading.Event()
     metadata, assets = client._discover(app.anchor, cancel, transport,
         lambda raw, sig: verifier._verify_metadata(raw, sig, trust, app=app), app=app)
-    require(len(transport.calls) == 3 and not any(u.endswith('.msi') for u in transport.calls), 'Downloaded before signature decision')
+    require(len(transport.calls) == (5 if app.distribution else 3) and not any(u.endswith('.msi') for u in transport.calls), 'Downloaded before signature decision')
     with tempfile.TemporaryDirectory(prefix='b2-', dir=output) as temp:
         root = Path(temp)
         stage = Stage(root / ('.launcher' if app == PW else '.updates'))

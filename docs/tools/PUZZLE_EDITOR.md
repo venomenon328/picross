@@ -593,6 +593,8 @@ Der bestehende gezielte Editor aus §13 bleibt unverändert. MSI und portable
 Diagnoseausgabe enthalten dieselben privaten Programmbytes; der Entwicklerstart
 bleibt nutzbar. Der clientseitige Updateweg steht in §15.
 
+Die neue feste PE-Distribution verwendet die [D-Formen und Betriebsregeln](PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung). Die unten beschriebenen v1-/v2-Formen gelten für die Altveröffentlichungen.
+
 Die feste PE-UpgradeGUID lautet `6A6CBDE3-60BA-4A72-A44E-D1F3AF186985`.
 ProductCode ist UUIDv5 dieser GUID und der Version. Programmziel ist ausschließlich
 `%LOCALAPPDATA%/Programs/PicrossPuzzleEditor`, Zustand bleibt

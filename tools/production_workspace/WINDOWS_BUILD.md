@@ -30,6 +30,9 @@ behalten ihre damalige Bindung, einschließlich des gelieferten 0.1.0-Installers
 Launcherbau und regulärer Windows-Spieler der Package-CI bleiben getrennt.
 Das Nonogramm-Icon ist unter [assets](assets/README.md) gebunden.
 
+PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
+Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.
+
 ## Gebundener Bau und Version
 
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den

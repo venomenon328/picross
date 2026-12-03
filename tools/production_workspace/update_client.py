@@ -13,8 +13,20 @@ from .release_manifest import REPOSITORY, require, strict_json
 from . import update_verifier as verifier
 from .update_storage import no_links
 
-API = 'https://api.github.com/repos/' + REPOSITORY + '/releases'
-DOWNLOAD = 'https://github.com/' + REPOSITORY + '/releases/download/'
+def repository_url(app):
+    return 'https://api.github.com/repos/' + repository_name(app)
+
+
+def repository_name(app):
+    return app.distribution.repository if app.distribution else REPOSITORY
+
+
+def download_prefix(app):
+    return 'https://github.com/' + repository_name(app) + '/releases/download/'
+
+
+API = repository_url(PW) + '/releases'
+DOWNLOAD = download_prefix(PW)
 PAGE_LIMIT = 4
 PAGE_BYTES = 4 * 1024 * 1024
 TOTAL_BYTES = 512 * 1024 * 1024  # Functional resource bound, not a CI artifact gate.
@@ -52,8 +64,11 @@ class Redirects(urllib.request.HTTPRedirectHandler):
     max_redirections = 2
     max_repeats = 1
 
+    def __init__(self, app):
+        self.download = download_prefix(app)
+
     def redirect_request(self, request, fp, code, msg, headers, newurl):
-        require(request.full_url.startswith(DOWNLOAD) or
+        require(request.full_url.startswith(self.download) or
                 urllib.parse.urlsplit(request.full_url).hostname == 'release-assets.githubusercontent.com',
                 'Release API redirect rejected')
         allowed_url(newurl, initial=None)
@@ -61,23 +76,26 @@ class Redirects(urllib.request.HTTPRedirectHandler):
 
 
 class Transport:
-    def __init__(self, *, use_workspace_token=False):
-        self.use_workspace_token = use_workspace_token
+    def __init__(self, *, app=PW, use_workspace_token=False):
+        self.app = app
+        self.use_workspace_token = app == PW and use_workspace_token
         # PG/PE catalog reads and all downloads use the credential-free opener.
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirects())
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirects(app))
 
     def transfer(self, url, output, limit, cancel, deadline, *, expected=None, received=None):
-        require(url.startswith(API + '?') or url.startswith(DOWNLOAD), 'Foreign channel')
+        repo = repository_url(self.app)
+        api = (url.startswith(repo + '/releases?') or self.app.distribution is not None
+               and (url == repo or url.startswith(repo + '/git/ref/tags/' + self.app.prefix)))
+        require(api or url.startswith(download_prefix(self.app)), 'Foreign channel')
         allowed_url(url, initial=url)
         checkpoint(cancel, deadline)
-        api = url.startswith(API + '?')
         headers = {'Accept': 'application/vnd.github+json' if api else 'application/octet-stream',
                    'User-Agent': 'Picross-ProductionWorkspace-Updater', 'Accept-Encoding': 'identity'}
         timeout = min(10, max(0.1, deadline - time.monotonic()))
         if api and self.use_workspace_token:
             from tools.puzzle_production import github_rest
 
-            connection = github_rest.open_api(url, headers, timeout=timeout)
+            connection = github_rest.open_api(url, headers, timeout=timeout, app_update=True)
         else:
             connection = self.opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
         with connection as response:
@@ -113,13 +131,19 @@ class Transport:
 
 def latest_release(transport, cancel, deadline, *, app=PW):
     candidates, ids = {}, set()
+    catalog = repository_url(app) + '/releases'
     for page in range(1, PAGE_LIMIT + 1):
-        rows = strict_json(transport.read(API + '?per_page=100&page=' + str(page), PAGE_BYTES, cancel, deadline))
+        rows = strict_json(transport.read(catalog + '?per_page=100&page=' + str(page), PAGE_BYTES, cancel, deadline))
         require(type(rows) is list and len(rows) <= 100, 'Invalid release catalog')
         for row in rows:
             require(type(row) is dict and type(row.get('tag_name')) is str and
                     type(row.get('draft')) is bool and type(row.get('prerelease')) is bool, 'Invalid release row')
-            if row['draft'] or row['prerelease'] or not row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'):
+            if row['draft'] or not row['tag_name'].startswith(app.key + '-'):
+                continue
+            if app.distribution:
+                require(not row['prerelease'] and row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'),
+                        'Unexpected application release in distribution')
+            elif row['prerelease'] or not row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'):
                 continue
             version = row['tag_name'].removeprefix(app.prefix)
             key = version_tuple(version)
@@ -134,9 +158,9 @@ def latest_release(transport, cancel, deadline, *, app=PW):
     return candidates[max(candidates)]
 
 
-def release_assets(row):
-    require(row.get('url') == API + '/' + str(row['id']) and
-            row.get('html_url') == 'https://github.com/' + REPOSITORY + '/releases/tag/' + row['tag_name'] and
+def release_assets(row, *, app=PW):
+    require(row.get('url') == repository_url(app) + '/releases/' + str(row['id']) and
+            row.get('html_url') == 'https://github.com/' + repository_name(app) + '/releases/tag/' + row['tag_name'] and
             isinstance(row.get('published_at'), str) and row['published_at'] and
             type(row.get('assets')) is list, 'Foreign/incomplete release')
     assets, ids = {}, set()
@@ -146,15 +170,15 @@ def release_assets(row):
         require(re.fullmatch(r'[A-Za-z0-9.-]+', name) and name not in assets and
                 type(asset.get('id')) is int and asset['id'] > 0 and asset['id'] not in ids and
                 type(asset.get('size')) is int and asset['size'] > 0 and asset.get('state') == 'uploaded' and
-                asset.get('url') == 'https://api.github.com/repos/' + REPOSITORY + '/releases/assets/' + str(asset['id']) and
-                asset.get('browser_download_url') == DOWNLOAD + row['tag_name'] + '/' + name,
+                asset.get('url') == repository_url(app) + '/releases/assets/' + str(asset['id']) and
+                asset.get('browser_download_url') == download_prefix(app) + row['tag_name'] + '/' + name,
                 'Unbound/duplicate release asset')
         assets[name] = asset; ids.add(asset['id'])
     return assets
 
 
 def discover(local_version, cancel, *, transport=None, installation=None, app=PW):
-    return _discover(local_version, cancel, transport or Transport(use_workspace_token=app == PW),
+    return _discover(local_version, cancel, transport or Transport(app=app, use_workspace_token=app == PW),
                      lambda raw, sig: verifier.verify_metadata(raw, sig, app=app),
                      installation=installation, app=app)
 
@@ -162,15 +186,29 @@ def discover(local_version, cancel, *, transport=None, installation=None, app=PW
 def _discover(local_version, cancel, transport, authenticate, *, installation=None, app=PW):
     """Internal seam used by the excluded synthetic adapter, never user settings."""
     deadline = time.monotonic() + 60
+    distribution = app.distribution
+    base = repository_url(app)
+    if distribution:
+        repository = strict_json(transport.read(base, PAGE_BYTES, cancel, deadline))
+        require(type(repository) is dict and repository.get('full_name') == distribution.repository and
+                type(repository.get('id')) is int and repository['id'] == distribution.repository_id and repository.get('private') is False,
+                'Foreign distribution repository')
     row = latest_release(transport, cancel, deadline, app=app)
-    assets = release_assets(row)
+    assets = release_assets(row, app=app)
+    if distribution:
+        tag = 'refs/tags/' + row['tag_name']
+        ref = strict_json(transport.read(base + '/git/ref/tags/' + row['tag_name'], PAGE_BYTES, cancel, deadline))
+        require(type(ref) is dict and ref.get('ref') == tag and row.get('target_commitish') == distribution.anchor and
+                ref.get('object', {}).get('type') == 'commit' and
+                ref['object'].get('sha') == distribution.anchor, 'Foreign distribution release tag')
     for name, limit in (('manifest.json', verifier.MANIFEST_LIMIT), (verifier.SIGNATURE, verifier.SIGNATURE_LIMIT)):
         require(name in assets and assets[name]['size'] <= limit, 'Signed release metadata missing/too large')
     raw = transport.read(assets['manifest.json']['browser_download_url'], verifier.MANIFEST_LIMIT, cancel, deadline)
     signature = transport.read(assets[verifier.SIGNATURE]['browser_download_url'], verifier.SIGNATURE_LIMIT, cancel, deadline)
     metadata = authenticate(raw, signature)
     manifest = strict_json(metadata.manifest_bytes)
-    require(row['tag_name'] == manifest['tag'] and
+    require(manifest['format'] == (app.distribution_signed if distribution else app.signed) and
+            row['tag_name'] == manifest['tag'] and
             set(assets) == set(manifest['assets']) | {'manifest.json', verifier.SIGNATURE} and
             len(raw) == assets['manifest.json']['size'] and len(signature) == assets[verifier.SIGNATURE]['size'],
             'Release/manifest identity changed')
@@ -194,7 +232,7 @@ def _discover(local_version, cancel, transport, authenticate, *, installation=No
 
 
 def download(metadata, assets, stage, cancel, *, transport=None, app=PW, progress=None):
-    return _download(metadata, assets, stage, cancel, transport or Transport(),
+    return _download(metadata, assets, stage, cancel, transport or Transport(app=app),
                      lambda raw, sig, files: verifier.verify_candidate(raw, sig, files, app=app),
                      progress=progress)
 

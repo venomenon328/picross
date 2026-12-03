@@ -94,7 +94,7 @@ class GitHubRestTests(unittest.TestCase):
             self.assertEqual(work_assets.read(ref, 100), raw)
         self.assertEqual(self.requests, [
             (rest.API + '/releases/tags/' + tag, 'Bearer ' + TOKEN),
-            (update_client.DOWNLOAD + tag + '/' + asset['name'], None),
+            ('https://github.com/venomenon328/picross/releases/download/' + tag + '/' + asset['name'], None),
             (CDN, None),
         ])
         with self.responses(*rows, (200, {}, b'wrong bytes')), self.assertRaisesRegex(ValueError, 'bytes differ'):

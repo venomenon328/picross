@@ -62,7 +62,7 @@ enthält die signierten veröffentlichten Appversionen. Der dauerhaft freigegebe
 PW-Releasebetrieb und die tatsächlichen Abnahmeentscheidungen sind unter
 https://github.com/venomenon328/picross/issues/612#issuecomment-6878665809 gebunden.
 Versionen unter
-https://github.com/venomenon328/picross/releases enthalten MSI, Prüfsumme,
+https://github.com/venomenon328/picross-pw/releases enthalten MSI, Prüfsumme,
 Anleitung, delivery.json, inputs.json, manifest.json und manifest.sig.json mit
 signierter Quell-/Versions-/Dateibindung. Der feste öffentliche Trust ist in der
 App eingebaut; eine Metadatensignatur ist keine Windows-Codesignatur.

@@ -120,7 +120,7 @@ def frozen(build, output):
 
 
 def signatures(build, output):
-    from tools.test_production_installer import MemoryGitHub
+    from tests.release_channel_fixtures import DistributionGitHub, MemoryGitHub
     provenance=json.loads((build/'manifest.json').read_bytes())
     files={n:(build/n).read_bytes() for n in provenance['assets']}
     trust,secret=test_identity(app=PE)
@@ -134,6 +134,7 @@ def signatures(build, output):
         except ValueError: pass
         else: raise ValueError('Negative signature case accepted')
     api=MemoryGitHub(app=PE);api.source=provenance['source_commit'];api.run['head_sha']=api.source
+    target = DistributionGitHub(PE)
     major, minor, patch_number = channel.version_tuple(candidate.version)
     predecessor = None
     if patch_number > 1:
@@ -142,17 +143,17 @@ def signatures(build, output):
     with patch.object(verifier,'production_trust',return_value=trust):
         # Supply the predecessor only during the in-memory publication test.
         # Read back and verify the newly published synthetic release normally.
-        with patch.object(channel, 'authority', return_value=predecessor):
-            plan=channel.plan(api,Path(__file__).resolve().parents[2],api.source,9,app=PE)
+        with patch.object(channel, 'distribution_authority', return_value=predecessor):
+            plan=channel.plan(api,Path(__file__).resolve().parents[2],api.source,9,app=PE,target=target)
             require(plan['version'] == candidate.version and
                     plan['payload_fingerprint'] == provenance['payload_fingerprint'], 'Plan differs from real build')
-            api.fail_upload='START.txt'
-            try: channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE)
+            target.failure = ('DOWNLOAD', 'START.txt')
+            try: channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE,target=target)
             except RuntimeError: pass
-            else: raise ValueError('Expected lost synthetic upload response')
-            require(api.fail_upload is None, 'Synthetic upload failure did not occur')
-            channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE)
-        previous=channel.authority(api,app=PE)
+            else: raise ValueError('Expected failed synthetic binary readback')
+            require(target.failure is None and target.entries[0]['draft'], 'Draft recovery condition missing')
+            channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE,target=target)
+        previous=channel.authority(target,app=PE,bound=True)
         require(channel.next_version({'sha256':plan['payload_fingerprint']},previous,app=PE) is None,'Identical payload not noop')
         if patch_number < 65535:
             require(channel.next_version({'sha256':'changed'},previous,app=PE)

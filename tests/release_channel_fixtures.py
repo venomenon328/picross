@@ -1,5 +1,8 @@
 """Synthetic GitHub release and catalog-lease responses shared by tool tests."""
 import copy
+import hashlib
+import subprocess
+import threading
 import urllib.parse
 
 from tools.production_workspace import release_channel as channel
@@ -10,6 +13,8 @@ class MemoryGitHub(channel.GitHub):
     def __init__(self, *, app=None):
         from tools.app_products import PW
         self.app = app or PW
+        self.token = 'synthetic-source-read'
+        self.distribution = None
         self.source = 'a' * 40
         repo = {'id': channel.REPOSITORY_ID, 'full_name': channel.REPOSITORY}
         self.run = {'workflow_id': 8, 'path': '.github/workflows/ci-modular.yml', 'name': 'Package CI',
@@ -38,6 +43,8 @@ class MemoryGitHub(channel.GitHub):
             assert self.catalog_owner
             self.catalog_owner = None
             return None
+        if route == '':
+            return {'id': channel.REPOSITORY_ID, 'full_name': channel.REPOSITORY, 'private': False}
         if method != 'GET':
             self.writes.append((method, route))
         if route == '/environments/' + self.app.environment:
@@ -87,3 +94,82 @@ class MemoryGitHub(channel.GitHub):
                 self.tags[entry['tag_name']] = entry['target_commitish']
             return copy.deepcopy(entry)
         raise AssertionError((method, path))
+
+
+class DistributionGitHub(MemoryGitHub):
+    """Independent target inventory. API and Git writes share a stand-in origin."""
+    def __init__(self, app, *, git_root=None):
+        super().__init__(app=app)
+        self.token = 'synthetic-' + app.key + '-contents'
+        self.distribution = app.distribution
+        self.repository_id = self.distribution.repository_id
+        self.git_root = git_root
+        self.commits = {}
+        self.tree = self.git('rev-parse', 'HEAD^{tree}') if git_root else 'd' * 40
+        self.lock = threading.Lock()
+        self.journal = []
+        self.failure = None
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ['git', '-c', 'user.email=synthetic@example.invalid', '-c', 'user.name=Distribution Test', *args],
+            cwd=self.git_root, text=True, stderr=subprocess.PIPE).strip()
+
+    def asset(self, row):
+        raw = super().asset(row)
+        name = row['name']
+        if self.failure == ('DOWNLOAD', name):
+            self.failure = None
+            self.journal.append(('lost', 'DOWNLOAD', name))
+            raise RuntimeError('Synthetic failed binary readback')
+        return raw
+
+    def request(self, path, *, method='GET', value=None, raw=None, binary=False, upload=False):
+        prefix = channel.repository_prefix(self)
+        assert path == prefix or path.startswith(prefix + '/'), (self.app.key, method, path)
+        route = path.removeprefix(prefix)
+        assert not route.startswith(('/actions/', '/environments/')), route
+        with self.lock:
+            result = self._request(route, method=method, value=value, raw=raw, binary=binary, upload=upload)
+            if method != 'GET':
+                self.journal.append((method, route, value if value is not None else channel.digest(raw) if raw else None))
+                if self.failure == (method, route):
+                    self.failure = None
+                    self.journal.append(('lost', method, route))
+                    raise RuntimeError('Synthetic lost mutation response')
+            return result
+
+    def _request(self, route, *, method, value, **options):
+        anchor = self.distribution.anchor
+        if not route:
+            return {'full_name': self.distribution.repository, 'id': self.repository_id, 'private': False}
+        if route.startswith('/git/commits/') and method == 'GET':
+            sha = route.rsplit('/', 1)[-1]
+            return {'sha': anchor, 'tree': {'sha': self.tree}, 'parents': []} if sha == anchor else self.commits.get(sha)
+        if route == '/git/commits' and method == 'POST':
+            assert value['parents'] == [anchor] and value['tree'] == self.tree
+            sha = (self.git('commit-tree', self.tree, '-p', anchor, '-m', value['message']) if self.git_root
+                   else hashlib.sha1(value['message'].encode()).hexdigest())
+            commit = {'sha': sha, 'message': value['message'], 'tree': {'sha': self.tree}, 'parents': [{'sha': anchor}]}
+            self.commits[sha] = commit
+            return commit
+        if route == '/git/refs' and method == 'POST':
+            ref = value['ref']
+            if ref.startswith('refs/tags/'):
+                assert value['sha'] == anchor
+                tag = ref.removeprefix('refs/tags/')
+                if tag in self.tags:
+                    raise channel.RefAlreadyExists('Existing tag')
+                if self.git_root:
+                    self.git('update-ref', ref, anchor, '0' * 40)
+                self.tags[tag] = anchor
+                return {'ref': ref}
+            if self.catalog_owner is None and self.git_root:
+                self.git('update-ref', ref, value['sha'], '0' * 40)
+        if route.startswith('/git/refs/') and method == 'DELETE' and self.git_root:
+            self.git('update-ref', '-d', 'refs/' + route.removeprefix('/git/refs/'), self.catalog_owner)
+        result = super().request(channel.PREFIX + route, method=method, value=value, **options)
+        if route.startswith('/git/ref/') and method == 'GET' and result:
+            result['ref'] = 'refs/' + route.removeprefix('/git/ref/')
+            result['object']['type'] = 'commit'
+        return result

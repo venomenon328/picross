@@ -1,13 +1,40 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-F-UI",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-D",
   "modules": [
-    "tools.plan_web.generator"
+    "tools.updates",
+    "tools.pw.workspace"
   ],
-  "purpose": "Kompakte native Anmerkungs-Checkbox in schmaler und breiter Filteransicht; bestehender Generator und Darstellungsregressionen, regulärer Windows-Export wegen Werkzeug-Frontend.",
-  "omitted": "Keine Dienst-, API-, Daten-, Produktions- oder CI-Logikänderungen; keine weiteren Module oder Chromium. Einmalige CSS-Kaskadenprüfung und Betreiber-Sichtprobe, keine neue Dauerregression.",
-  "test_changes": [],
+  "purpose": "PW-/PE-Kanaltrennung nach https://github.com/venomenon328/picross/issues/931#issuecomment-7386910423. tools.updates prüft neue signierte Autorität, Publisher, Discovery und weiterhin PG. tools.pw.workspace prüft den gemeinsam geänderten GitHub-HTTP- und Windows-Tokenpfad. Regulärer Windows-x64-Spielerbau und getrennte Appdiagnosen.",
+  "omitted": "Keine Änderung an Produktionswriter, Editorzustand, CI-Auswahl, Spielregeln oder Inhaltsadaptern. Keine entsprechenden Zusatzmodule und kein Chromium. T01/T02 einmalig mit Windows-Laufprotokoll, Gitref- und Mutationsinventar. T03 mit vorhandenen PW-, PE- und PG-Diagnosedispatches. R01 und persönliche Betriebsgates folgen im jeweiligen Auftrag.",
+  "test_changes": [
+    {
+      "path": "tools/test_app_updates.py",
+      "disposition": "change-scoped",
+      "reason": "PW-/PE-Metadatenweg und gebundene Downloads, Regression für PG und die Zugangstrennung."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "D-Regressionen für Übernahmebindung, feste Rollen und Draft-Recovery im bestehenden Update-Modul."
+    },
+    {
+      "path": "tools/test_pw_github_rest.py",
+      "disposition": "change-scoped",
+      "reason": "Abgrenzung des bestehenden Produktionszugangs von den neuen fest gebundenen PW-Metadaten."
+    },
+    {
+      "path": "tools/test_editor_installer.py",
+      "disposition": "change-scoped",
+      "reason": "PE-Workflow erlaubt das schreibende Installationstoken ausschließlich im produktbezogenen Main-Publisher."
+    },
+    {
+      "path": ".github/workflows/pw-installer.yml",
+      "disposition": "temporary",
+      "reason": "Nur den ISO-D-T01/T02-Diagnoseschritt und dessen zusätzliche Uploadpfade nach R01 entfernen. Regulären Workflow und dauerhafte Regressionen erhalten."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",
