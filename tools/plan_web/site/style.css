@@ -136,3 +136,11 @@ meter { width: 100%; accent-color: var(--teal); }
   .mark { display: none; }
   .chapter-grid { grid-template-columns: 1fr; }
 }
+
+.operations { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1.25rem }
+.operations p { margin: .25rem 0 }
+.operations summary { cursor: pointer }
+.operations form, .reservation { display: grid; gap: .6rem; padding: .75rem 0 }
+.operations input:not([type=checkbox]), .reservation select { max-width: 100%; padding: .4rem; font: inherit }
+.operations label { display: block }
+.operations #orphans { flex-basis: 100% }

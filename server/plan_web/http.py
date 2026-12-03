@@ -1,0 +1,121 @@
+"""Loopback HTTP boundary for the planning reverse proxy."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import re
+
+from .contracts import Fault, PUZZLE, UUID, check, decode, encode, fields
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # URLs and headers may contain sensitive input.
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(12)
+
+    def send_json(self, status, value, headers=None):
+        raw = encode(value)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(raw)))
+        for key, val in (headers or {}).items():
+            self.send_header(key, val)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(raw)
+
+    def single(self, key, default=""):
+        values = self.headers.get_all(key) or []
+        if len(values) > 1:
+            raise Fault("invalid_request")
+        return values[0] if values else default
+
+    def request_body(self, mutation):
+        length = self.single("Content-Length", "0")
+        if self.single("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,12}", length):
+            raise Fault("invalid_request")
+        size = int(length)
+        if size > 4096:
+            raise Fault("body_too_large")
+        if not mutation:
+            if size:
+                raise Fault("invalid_request")
+            return None
+        if self.single("Origin") != self.server.security.origin or self.single("X-Plan-Web-Request") != "1":
+            raise Fault("origin_rejected")
+        if not re.fullmatch(r"application/json(?:\s*;\s*charset=utf-8)?", self.single("Content-Type"), re.I):
+            raise Fault("unsupported_media_type")
+        return decode(self.rfile.read(size).decode("utf-8"))
+
+    def dispatch(self):
+        service, security = self.server.service, self.server.security
+        prefix = security.cookie_path + "v1/"
+        if "?" in self.path or "#" in self.path:
+            raise Fault("invalid_request")
+        if not self.path.startswith(prefix):
+            raise Fault("not_found")
+        route = self.path[len(prefix):]
+        methods = {"state": "GET", "session": "GET", "ideas": "POST", "unlock": "POST", "logout": "POST"}
+        if re.fullmatch("ideas/" + UUID, route):
+            method = "GET"
+        elif re.fullmatch("reservations/" + PUZZLE, route):
+            method = "PUT"
+        elif route in methods:
+            method = methods[route]
+        else:
+            raise Fault("not_found")
+        if method != self.command:
+            self.extra["Allow"] = method
+            raise Fault("method_not_allowed")
+        body = self.request_body(method != "GET")
+        action = "read" if method == "GET" else "reservation" if method == "PUT" else route
+        if action == "unlock":
+            fields(body, "code remember")
+            check(isinstance(body["code"], str) and len(body["code"]) <= 128 and type(body["remember"]) is bool)
+        if action == "logout":
+            fields(body, "")
+        peer = self.client_address[0]
+        ip = self.single("X-Real-IP", peer) if peer == self.server.proxy else peer
+        session, cookie = security.authorize(action, self.single("Cookie"), self.single("X-CSRF-Token"), ip, body)
+        if cookie:
+            self.extra["Set-Cookie"] = cookie
+        if route in ("session", "unlock", "logout"):
+            return 200, session
+        if route == "state":
+            return 200, service.state()
+        if route == "ideas":
+            result = service.submit(body)
+            return 200 if result["replayed"] else 201, result
+        identifier = route.split("/")[1]
+        if method == "GET":
+            return 200, service.idea(identifier)
+        return 200, service.reserve(identifier, body)
+
+    def handle_api(self):
+        self.extra = {}
+        try:
+            status, value = self.dispatch()
+        except Exception as exc:
+            if isinstance(exc, Fault):
+                error = exc
+            elif isinstance(exc, (ValueError, UnicodeError, RecursionError)):
+                error = Fault("invalid_request")
+            else:
+                error = Fault("service_unavailable")
+            if error.code == "rate_limited":
+                self.extra["Retry-After"] = str(error.error["retry_after_seconds"])
+            status, value = error.status, {"api_version": 1, "error": error.error}
+        self.send_json(status, value, self.extra)
+
+    def __getattr__(self, name):
+        if name.startswith("do_"):
+            return self.handle_api
+        raise AttributeError(name)
+
+
+def server(service, security, port=8764, *, proxy="127.0.0.1"):
+    http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    http.service, http.security, http.proxy = service, security, proxy
+    return http

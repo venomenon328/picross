@@ -1,5 +1,5 @@
 import { byName, chapterPools, filterRows, groupRows, levels, matches,
-  modeNames, sizeClass, sizeNames, statusNames } from "./report.mjs";
+  LiveState, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -9,7 +9,9 @@ const dialogBody = find("#dialog-body");
 const number = new Intl.NumberFormat("de-DE");
 let data, chapterNames, categoryNames, allRows;
 const sortByView = { bestand: "name", motivideen: "name" };
-let dialogOpener;
+let dialogOpener, currentDialog, redrawing = false;
+let api, live, session, writing = false, sessionSequence = 0;
+const drafts = new Map();
 const historyInDialog = [];
 
 function element(tag, attributes = {}, ...items) {
@@ -61,13 +63,14 @@ function puzzleImages(row, detail) {
   return pair;
 }
 
-function showDialog(title, body) {
-  if (dialog.open) {
+function showDialog(title, body, redraw) {
+  if (dialog.open && !redrawing) {
     historyInDialog.push({
-      title: find("#dialog-title").textContent, body: [...dialogBody.childNodes],
+      redraw: currentDialog,
       opener: document.activeElement,
     });
   }
+  currentDialog = redraw;
   find("#dialog-title").textContent = title;
   dialogBody.replaceChildren(...body);
   find("#back-detail").hidden = !historyInDialog.length;
@@ -75,8 +78,10 @@ function showDialog(title, body) {
     dialogOpener = document.activeElement;
     dialog.showModal();
   }
-  dialog.scrollTop = 0;
-  find("#close-detail").focus();
+  if (!redrawing) {
+    dialog.scrollTop = 0;
+    find("#close-detail").focus();
+  }
 }
 
 function showEntry(row) {
@@ -99,7 +104,7 @@ function showEntry(row) {
     }
     body.push(element("h3", {}, title), list);
   }
-  if (review.preferred) body.push(element("p", {}, `${review.status === "stale" ? "Frühere Vormerkung" : "Vormerkung"} · ${chapterNames.get(review.preferred)}`));
+  if (row.preview) body.push(editor(row.id, row));
   if (row.produced) {
     const other = allRows.get(row.produced.id);
     body.push(element("h3", {}, "Registriertes Rätsel"),
@@ -112,7 +117,7 @@ function showEntry(row) {
   if (row.definition) sources.append(sourceLink("Definition", row.definition));
   sources.append(sourceLink("Planungsdaten", `tools/plan_web/${row.hint ? "candidates" : "puzzles"}.json`));
   body.push(sources);
-  showDialog(row.name, body);
+  showDialog(row.name, body, () => showEntry(row));
 }
 
 function entries(rows, ordering = "name") {
@@ -131,7 +136,8 @@ function entries(rows, ordering = "name") {
     if (row.produced) tags.append(badge(row.produced.stale ? "Verknüpfung erneut prüfen" : "Bereits umgesetzt", row.produced.stale ? "attention" : ""));
     const possible = matches(row);
     if (possible.length) tags.append(badge(possible.length > 1 ? `${possible.length} mögliche Kapitel` : chapterNames.get(possible[0].chapter), "neutral"));
-    if (row.assessment.preferred && row.assessment.status === "assessed") tags.append(badge(`Vorgemerkt: ${chapterNames.get(row.assessment.preferred)}`, "neutral"));
+    const reservation = live?.rows?.get(row.id);
+    if (reservation?.chapter_id) tags.append(badge(reservationLabel(reservation), "neutral"));
     contents.append(tags);
     const article = element("article", { class: row.preview ? "entry" : "entry no-image" });
     if (row.preview) article.append(puzzleImages(row, false));
@@ -141,8 +147,9 @@ function entries(rows, ordering = "name") {
   return list;
 }
 
-function showList(title, rows) {
-  showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)]);
+function showList(title, source) {
+  const rows = typeof source === "function" ? source() : source;
+  showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)], () => showList(title, source));
 }
 
 function groupCharts(chapter, rows) {
@@ -165,7 +172,7 @@ function groupCharts(chapter, rows) {
     }
   }
   showDialog(`${chapter.name} · Verteilungen`, [element("p", {}, chapter.scope), element("p", { class: "muted" }, `${rows.length} fertige Rätsel im gefilterten Eignungspool`),
-    rows.length ? blocks : empty()]);
+    rows.length ? blocks : empty()], () => groupCharts(chapter, rows));
 }
 
 function chapterCard(chapter, pools) {
@@ -192,8 +199,8 @@ function chapterCard(chapter, pools) {
   const total = data.targets.regular + data.targets.master;
   const gap = Math.max(0, total - pools.reserved.length);
   const foot = element("div", { class: "chapter-foot" },
-    button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, pools.reserved)),
-    element("span", { class: "muted" }, `${gap} bis zum Planziel`),
+    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved)) : element("span", {}, "Vormerkungen offen"),
+    live?.rows ? element("span", { class: "muted" }, `${gap} bis zum Planziel`) : "",
     button("Verteilungen", "link-button", () => groupCharts(chapter, ready)));
   return element("article", { class: "chapter" }, heading, counts, distribution, foot);
 }
@@ -207,7 +214,7 @@ function campaign(puzzles, ideas, filter) {
     const group = chapters.filter((chapter) => chapter.kind === kind);
     if (!group.length) continue;
     const grid = element("div", { class: "chapter-grid" });
-    for (const chapter of group) grid.append(chapterCard(chapter, chapterPools(chapter.id, puzzles, ideas, data.puzzles)));
+    for (const chapter of group) grid.append(chapterCard(chapter, chapterPools(chapter.id, puzzles, ideas, data.puzzles, live?.rows)));
     root.append(element("section", { class: "chapter-section" },
       element("div", { class: "section-head" }, element("h2", {}, title),
         element("p", { class: "muted" }, `Plan je Kapitel · ca. ${total} Rätsel (${targets.regular} regulär, ${targets.master} Meister)`)), grid));
@@ -327,7 +334,7 @@ async function start() {
     const response = await fetch("./report.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
-    if (data.format !== "picross-plan-web-report-v2") throw new Error("Unbekanntes Berichtsformat");
+    if (data.format !== "picross-plan-web-report-v3") throw new Error("Unbekanntes Berichtsformat");
     categoryNames = new Map(data.categories.map(({ id, name }) => [id, name]));
     chapterNames = new Map(data.chapters.map(({ id, name }) => [id, name]));
     allRows = new Map([...data.puzzles, ...data.candidates].map((row) => [row.id, row]));
@@ -341,19 +348,20 @@ async function start() {
     find("#close-detail").addEventListener("click", () => dialog.close());
     find("#back-detail").addEventListener("click", () => {
       const previous = historyInDialog.pop();
-      find("#dialog-title").textContent = previous.title;
-      dialogBody.replaceChildren(...previous.body);
+      redrawDialog(previous.redraw);
       find("#back-detail").hidden = !historyInDialog.length;
-      previous.opener.focus();
+      find("#close-detail").focus();
     });
     dialog.addEventListener("close", () => {
       historyInDialog.length = 0;
+      currentDialog = null;
       dialogOpener?.focus();
     });
     metadata();
     render();
     status.hidden = true;
     find("#report").hidden = false;
+    await startOperations();
   } catch (error) {
     status.textContent = `Die Auswertung konnte nicht geladen werden. ${error.message}`;
     status.setAttribute("role", "alert");
@@ -361,3 +369,228 @@ async function start() {
 }
 
 start();
+
+function redrawDialog(draw = currentDialog) {
+  if (!dialog.open || !draw) return;
+  redrawing = true;
+  try { draw(); } finally { redrawing = false; }
+}
+
+function updateOperations(message) {
+  if (message) find("#live-status").textContent = message;
+  find("#access").hidden = !api || Boolean(session?.editing);
+  find("#logout").hidden = !session?.editing;
+  find("#refresh").hidden = !api || live?.stale;
+  find("#latest").hidden = !live?.stale;
+  const orphans = find("#orphans");
+  orphans.replaceChildren();
+  for (const row of live?.rows?.values() || []) {
+    if (row.validity === "needs_review") {
+      const draw = () => showDialog(row.puzzle_id, [editor(row.puzzle_id, allRows.get(row.puzzle_id))], draw);
+      orphans.append(button("Vormerkung prüfen · " + row.puzzle_id, "quiet", draw));
+    }
+  }
+  render();
+  redrawDialog();
+}
+
+function reservationLabel(row) {
+  return row.validity === "needs_review" ? "Vormerkung prüfen · " + (row.chapter_name || row.chapter_id)
+    : "Bereits für " + row.chapter_name + " vorgemerkt";
+}
+
+async function request(path, method = "GET", body, csrf = false) {
+  const headers = {};
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    headers["X-Plan-Web-Request"] = "1";
+    if (csrf && session?.csrf_token) headers["X-CSRF-Token"] = session.csrf_token;
+  }
+  const response = await fetch(new URL(path, api), {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store", credentials: "same-origin", redirect: "error", signal: AbortSignal.timeout(60000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.error?.message || "Dienst nicht verfügbar."), result.error);
+  return result;
+}
+
+async function refreshSession() {
+  const sequence = ++sessionSequence;
+  try {
+    const value = await request("session");
+    if (sequence === sessionSequence) session = value;
+  } catch {
+    if (sequence === sessionSequence) session = null;
+  }
+}
+
+async function refreshState() {
+  if (!live || writing || live.stale) return;
+  const sequence = live.begin();
+  try {
+    const value = await request("state");
+    if (sequence !== live.sequence) return;
+    if (!live.accept(sequence, value)) {
+      updateOperations(live.stale ? "Dieser Bericht ist veraltet." : "Datenstand unklar. Bitte aktualisieren.");
+      return;
+    }
+    updateOperations("Vormerkungen gelesen · " + new Date(value.observed_at).toLocaleString("de-DE"));
+  } catch {
+    if (sequence !== live.sequence) return;
+    live.rows = null;
+    updateOperations("Aktuelle Vormerkungen nicht verfügbar.");
+  }
+}
+
+function editor(id, row) {
+  const box = element("section", { class: "reservation" }, element("h3", {}, "Vormerkung"));
+  if (!live?.rows) {
+    if (drafts.get(id)?.message) box.append(element("p", {role: "status"}, drafts.get(id).message));
+    box.append(element("p", {}, live?.stale ? "Bericht veraltet." : "Aktueller Stand nicht verfügbar."));
+    return box;
+  }
+  const entry = live.rows.get(id);
+  const revision = entry?.revision || 0;
+  box.append(element("p", {}, entry?.chapter_id ? reservationLabel(entry) : "Keine Vormerkung."));
+  const options = row?.visible ? matches(row) : [];
+  const draft = drafts.get(id);
+  if (!options.length && !entry?.chapter_id && !draft?.retry) return box;
+  const select = element("select", { "aria-label": "Gewünschte Vormerkung" });
+  select.append(element("option", { value: "" }, "Keine Vormerkung"));
+  for (const item of options) select.append(element("option", { value: item.chapter }, chapterNames.get(item.chapter)));
+  select.value = draft ? (draft.chapter_id || "") : (entry?.chapter_id || "");
+  select.onchange = () => {
+    drafts.set(id, { chapter_id: select.value || null, expected_revision: revision });
+    redrawDialog();
+  };
+  box.append(select);
+  if (!session?.editing) box.append(element("p", {}, "Zum Speichern Bearbeiten freischalten."));
+  const save = button(draft?.retry ? "Speicherung erneut prüfen" : "Vormerkung speichern", "quiet", async () => {
+    if (writing || !session?.editing || !live?.rows) return;
+    const intent = drafts.get(id) || { chapter_id: select.value || null, expected_revision: revision };
+    intent.payload ??= {
+      operation_id: crypto.randomUUID(), expected_revision: intent.expected_revision,
+      report: live.context, chapter_id: intent.chapter_id,
+    };
+    drafts.set(id, intent);
+    writing = true;
+    live.begin();
+    intent.message = "Wird gespeichert …";
+    redrawDialog();
+    try {
+      const value = await request("reservations/" + id, "PUT", intent.payload, true);
+      if (value.report.snapshot_id !== live.context.snapshot_id ||
+          value.report.manifest_sha256 !== live.context.manifest_sha256) {
+        live.stale = true;
+        live.rows = null;
+      } else {
+        live.revisions.set(id, Math.max(live.revisions.get(id) || 0, value.entry.revision));
+      }
+      drafts.delete(id);
+      find("#action-status").textContent = value.entry.revision > value.applied_revision
+        ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor." : "Vormerkung gespeichert.";
+    } catch (error) {
+      intent.retry = reservationNeedsRetry(Boolean(intent.retry), error);
+      intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
+      if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
+      if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
+      if (!intent.retry) delete intent.payload;
+    } finally {
+      writing = false;
+      await refreshState();
+      updateOperations(live.stale ? "Dieser Bericht ist veraltet." : null);
+    }
+  });
+  const changed = draft && draft.expected_revision !== revision;
+  save.disabled = writing || !session?.editing || (changed && !draft.retry) ||
+    (!draft?.retry && (select.value || null) === (entry?.chapter_id || null));
+  select.disabled = writing || Boolean(draft?.retry);
+  box.append(save);
+  if (draft?.message) box.append(element("p", { role: "status" }, draft.message));
+  if (changed && !draft.retry) box.append(element("p", {}, "Zwischenzeitlich geändert. Bitte Auswahl erneut bestätigen."),
+    button("Aktuellen Stand übernehmen", "quiet", () => { drafts.delete(id); redrawDialog(); }));
+  return box;
+}
+
+async function startOperations() {
+  const base = data.snapshot.baseUrl && new URL(data.snapshot.baseUrl);
+  if (!base || base.origin !== location.origin) {
+    updateOperations("Statische Vorschau · Aktuelle Vormerkungen nicht verfügbar.");
+    return;
+  }
+  api = new URL("api/v1/", base);
+  find("#latest").href = base.href;
+  find("#intake").hidden = false;
+  const feedback = find("#action-status");
+  find("#unlock").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    const body = { code: form.elements.code.value, remember: form.elements.remember.checked };
+    form.elements.code.value = "";
+    ++sessionSequence;
+    try {
+      session = await request("unlock", "POST", body);
+      feedback.textContent = "Bearbeitungsmodus aktiv.";
+      find("#access").open = false;
+    } catch (error) { feedback.textContent = error.message; }
+    await refreshSession();
+    updateOperations();
+  };
+  find("#logout").onclick = async () => {
+    ++sessionSequence;
+    try {
+      session = await request("logout", "POST", {}, true);
+      feedback.textContent = "Bearbeitungsmodus beendet.";
+    } catch (error) { feedback.textContent = error.message; }
+    await refreshSession();
+    updateOperations();
+  };
+  const form = find("#idea");
+  let pending, receipt;
+  try { pending = JSON.parse(sessionStorage.getItem("plan-web-pending-idea")); } catch {}
+  if (pending) form.elements.name.value = pending.name;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const name = form.elements.name.value;
+    if (pending?.name !== name) pending = { request_id: crypto.randomUUID(), name };
+    try { sessionStorage.setItem("plan-web-pending-idea", JSON.stringify(pending)); } catch {}
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    form.elements.name.disabled = true;
+    find("#receipt").textContent = "Eingang wird gespeichert …";
+    try {
+      const result = await request("ideas", "POST", pending);
+      receipt = result.entry.entry_id;
+      find("#receipt").textContent = "Eingang " + receipt + " · " + result.entry.status;
+      find("#receipt-refresh").hidden = false;
+      pending = null;
+      form.reset();
+      try { sessionStorage.removeItem("plan-web-pending-idea"); } catch {}
+    } catch (error) { find("#receipt").textContent = error.message + " · Erneut senden möglich."; }
+    finally { submit.disabled = false; form.elements.name.disabled = false; }
+  };
+  find("#receipt-refresh").onclick = async () => {
+    try {
+      const { entry } = await request("ideas/" + receipt);
+      find("#receipt").textContent = "Eingang " + entry.entry_id + " · " + entry.status;
+    } catch (error) { find("#receipt").textContent = error.message; }
+  };
+  try {
+    const manifest = await fetch("./manifest.json");
+    if (!manifest.ok) throw new Error();
+    const bytes = await manifest.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const hash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+    const id = location.pathname.match(/\/snapshots\/([1-9][0-9]*-[1-9][0-9]*-[0-9a-f]{40})\/(?:index\.html)?$/)?.[1];
+    if (!id) throw new Error();
+    live = new LiveState({ snapshot_id: id, manifest_sha256: hash });
+  } catch { updateOperations("Berichtskontext nicht verfügbar."); }
+  const refresh = async () => {
+    await Promise.all([refreshSession(), refreshState()]);
+    updateOperations();
+  };
+  find("#refresh").onclick = refresh;
+  window.addEventListener("focus", refresh);
+  await refresh();
+}

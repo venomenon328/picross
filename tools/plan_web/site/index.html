@@ -30,6 +30,22 @@
         <h1 id="view-title"></h1>
         <div class="summary" id="summary"></div>
       </section>
+      <section id="operations" class="operations" aria-label="Planungsaktionen">
+        <p id="live-status" role="status">Vormerkungen werden geladen …</p>
+        <a id="latest" hidden>Aktuellen Bericht öffnen</a>
+        <button id="refresh" type="button" class="quiet" hidden>Vormerkungen aktualisieren</button>
+        <details id="access" hidden><summary>Bearbeiten freischalten</summary>
+          <form id="unlock"><label>Freischaltcode<input type="password" name="code" maxlength="128" autocomplete="off" required></label>
+            <label><input type="checkbox" name="remember"> Auf diesem Gerät merken</label>
+            <button type="submit">Freischalten</button></form>
+        </details>
+        <button id="logout" type="button" class="quiet" hidden>Bearbeitungsmodus verlassen</button>
+        <details id="intake" hidden><summary>Motividee eintragen</summary>
+          <form id="idea"><label>Motivname<input name="name" required></label><button type="submit">Motividee senden</button></form>
+          <p id="receipt" role="status"></p><button id="receipt-refresh" type="button" class="quiet" hidden>Status abfragen</button>
+        </details>
+        <p id="action-status" role="status"></p><div id="orphans"></div>
+      </section>
       <div class="report-grid">
         <aside class="filter-panel">
           <h2>Filter</h2>

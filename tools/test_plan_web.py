@@ -55,8 +55,7 @@ class EditorialTest(unittest.TestCase):
         self.assertEqual(model.assessment(review, "p1", model.digest("neu"), chapters)["status"], "stale")
         with self.assertRaisesRegex(ValueError, "Unbekanntes oder doppeltes Kapitel"):
             model.assessment(review, "p1", basis, {"sued": chapters["sued"]})
-        with self.assertRaisesRegex(ValueError, "Vormerkung ohne Beziehung"):
-            model.assessment(review | {"preferred": "sued"}, "p1", basis, chapters)
+        self.assertNotIn("preferred", model.assessment(review | {"preferred": "absent"}, "p1", basis, chapters))
         rows = {"p1": {"basis": basis}}
         model.annotate(rows, {}, chapters, "puzzles")
         self.assertEqual(rows["p1"]["assessment"]["status"], "unreviewed")
@@ -118,6 +117,8 @@ class PublicationTest(unittest.TestCase):
         self.work = Path(scratch.name)
         self.root = self.work / "isolated"
         self.root.mkdir()
+        self.marker = self.work / "pending.json"
+        self.marker.write_bytes(publication.encode({"format": "picross-plan-web-pending-v1", "operation": None}))
 
     def fixture(self, run, *, kind="main", corrupt=False):
         snapshot = {"kind": kind, "commit": "a" * 40, "runNumber": run, "runAttempt": 1,
@@ -125,7 +126,7 @@ class PublicationTest(unittest.TestCase):
         grid = raster.render({"palette": [{"id": 1, "color": "aabbcc"}], "solution": [[1]]},
                              "pz-tasse", width=1, height=1)
         images = {"images/pz-tasse.png": b"synthetic", "grids/pz-tasse.png": grid}
-        data = {"puzzles": [{"id": "pz-tasse", "preview": "images/pz-tasse.png",
+        data = {"candidates": [], "puzzles": [{"assessment": {"status": "unreviewed", "note": None, "matches": []}, "id": "pz-tasse", "preview": "images/pz-tasse.png",
                              "grid": "grids/pz-tasse.png", "difficulty": "L2", "width": 1, "height": 1}]}
         source = self.work / f"report-{run}"
         with patch("tools.plan_web.model.compile_data", return_value=(data, images)):
@@ -164,8 +165,29 @@ class PublicationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Ungültiges Raster-PNG"):
             publication.validate(source)
 
+    def test_historical_formats_and_v3_assessments(self):
+        source = self.root / "legacy"
+        publication.extract(self.fixture(1), source)
+        report_file = source / "report.json"
+        report = publication.decode(report_file.read_bytes())
+        row = report["puzzles"][0]
+        row["assessment"]["preferred"] = "nord"
+        for version in [publication.REPORT_FORMAT, publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT]:
+            report["format"] = version
+            if version == publication.LEGACY_REPORT_FORMAT:
+                (source / row.pop("grid")).unlink()
+            report_file.write_bytes(publication.encode(report))
+            manifest = source / publication.MANIFEST
+            manifest.unlink()
+            manifest.write_bytes(publication.encode(publication.manifest_for(source, report["snapshot"])))
+            if version == publication.REPORT_FORMAT:
+                with self.assertRaisesRegex(ValueError, "v3-Beurteilung"):
+                    publication.validate(source)
+            else:
+                self.assertEqual(publication.validate(source), report["snapshot"])
+
     def publish(self, archive):
-        return publication.activate(self.root, archive, publication.sha256(archive))
+        return publication.activate(self.root, archive, publication.sha256(archive), self.marker)
 
     @unittest.skipUnless(os.name == "posix", "Die Zielaktivierung verwendet POSIX-Dateisperren")
     def test_published_image_directories_ignore_restrictive_umask(self):
