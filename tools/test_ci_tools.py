@@ -24,13 +24,15 @@ class ToolRunnerTests(unittest.TestCase):
         self.write('test_b_inventory')
         group = ToolGroup(('test_b_inventory.py',))
         validate_inventory(self.directory, {'group': group})
-        for groups, error in (
-            ({}, r"unassigned=\\['test_b_inventory.py'\\]"),
-            ({'group': ToolGroup(('test_b_missing.py',))}, r"absent=\\['test_b_missing.py'\\]"),
-            ({'group': group, 'other': group}, r"duplicate=\\['test_b_inventory.py'\\]"),
+        for groups, expected in (
+            ({}, "unassigned=['test_b_inventory.py']"),
+            ({'group': ToolGroup(('test_b_missing.py',))}, "absent=['test_b_missing.py']"),
+            ({'group': group, 'other': group}, "duplicate=['test_b_inventory.py']"),
         ):
-            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
-                validate_inventory(self.directory, groups)
+            with self.subTest(expected=expected):
+                with self.assertRaises(ValueError) as error:
+                    validate_inventory(self.directory, groups)
+                self.assertIn(expected, str(error.exception))
 
     def test_import_of_fixture_module_does_not_run_its_suite(self):
         self.write('test_b_fixture', '''
