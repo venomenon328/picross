@@ -545,6 +545,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:50:26Z"
+    },
+    "pz-pfingstrose": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "a3baf80e-7b16-4150-9ff7-9989d9c9c97f",
+        "payload_sha256": "389ca99c3dd2033f857a1980e18ee1bae4a46a077629566b72c0c2e8e4932763"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:51:03Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
