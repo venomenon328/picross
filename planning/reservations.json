@@ -65,6 +65,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:18Z"
     },
+    "pz-8ea7f3dacdcc428a9fcff7a735bc": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "00a6e968-ddb1-47ca-a359-45210c5a8a51",
+        "payload_sha256": "d290646221adaa70e1b72f111870b2b6749a017c5ccdc3b5f072e2f64461ac0b"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:45:07Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
