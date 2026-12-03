@@ -75,6 +75,21 @@
       },
       "text": "Kein sinnvolles Kapitel, vmtl. entfernen"
     },
+    "4c43683c-4fd0-46a1-b6b3-e9b724485561": {
+      "create_payload_sha256": "ec1c804724302824c22cbe5eecc6ec0e5661542e63c8f38694aab6ce36aeb3af",
+      "created_at": "2026-12-03T18:42:15Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "4c43683c-4fd0-46a1-b6b3-e9b724485561",
+        "payload_sha256": "ec1c804724302824c22cbe5eecc6ec0e5661542e63c8f38694aab6ce36aeb3af"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-schluessel",
+        "kind": "puzzle"
+      },
+      "text": "Schwaches Raster, kein sinnvolles Kapitel, kann weg"
+    },
     "75450d93-97ca-4ee7-8a6f-c42b4febad02": {
       "create_payload_sha256": "651d471675149995ee53bde98330dbd742259642e09786c18fe86c79d20ddb4f",
       "created_at": "2026-12-03T18:33:49Z",
