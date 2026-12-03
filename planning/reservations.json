@@ -194,6 +194,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:45:54Z"
+    },
+    "pz-geysir": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "8f8e2a76-6cf7-4947-aa53-1f2e0b95cdcc",
+        "payload_sha256": "597eadbb97602ec22fa37bffeb609467a8975ed700d2874b35eb85d44c72fc9f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:46:25Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
