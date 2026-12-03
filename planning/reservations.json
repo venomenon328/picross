@@ -65,6 +65,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:01Z"
     },
+    "pz-3e97c042f0bf474e8608a84ea034c246": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "86bfd128-84f0-4283-8a33-c84e5ff203fb",
+        "payload_sha256": "4dc9ba1bf9edea91ad4fda0af80ac0a05f15b178fcc06bb288e0e1bf4867fe74"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:53:19Z"
+    },
     "pz-51405ea1ad194507a60c9b6701d802f0": {
       "chapter_id": "ostasien",
       "last_operation": {
