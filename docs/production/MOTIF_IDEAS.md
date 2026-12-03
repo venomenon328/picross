@@ -167,6 +167,8 @@ Formen, nicht die Definition des Motivs.
 | idee-atlantischer-kabeljau | Atlantischer Kabeljau | 25 × 15 | monochrom | Seitlich schwimmender langgestreckter Fisch mit drei getrennten Rückenflossen, zwei Bauchflossenpartien, kräftigem Kopf und kleinem Bartfaden am Kinn. |
 | idee-axolotl | Axolotl | 20 × 15 | farbig | Hellrosa Axolotl in Dreiviertelansicht mit breitem rundem Kopf, drei kräftig verzweigten roten Außenkiemen je Seite, kurzen Beinen und seitlich gebogenem Flossenschwanz. |
 | idee-mekong-riesenwels | Mekong-Riesenwels | 25 × 15 | monochrom | Massiger seitlich schwimmender Wels mit breit gerundetem Kopf, kleiner Rückenflosse, kräftiger gegabelter Schwanzflosse und glatter langgezogener Körperkontur ohne Schuppenmuster. |
+| idee-blauwal | Blauwal | 25 × 15 | farbig | Ein einzelner Blauwal im Seitenprofil mit langem blaugrauem Körper, heller Bauchseite, kleiner Rückenflosse weit hinten und deutlich abgesetzter waagerechter Schwanzfluke. Ohne Wasserfontäne oder weitere Tiere. |
+| idee-koralle | Koralle | 20 × 20 | farbig | Eine einzelne verzweigte rotorange Korallenkolonie mit breiter Basis und mehreren kräftigen, gerundeten Astgabeln. Wenige helle Spitzen und dunklere Innenflächen, keine Fische oder Riffkulisse. |
 
 ## Insekten & kleine Tiere
 
@@ -193,7 +195,6 @@ Formen, nicht die Definition des Motivs.
 | idee-tanne | Tanne | 15 × 20 | monochrom | Ein einzelner aufrechter Nadelbaum mit schlanker Spitze, drei bis vier deutlich gestaffelten, nach unten breiteren Astetagen und sichtbarem Stamm. Keine Weihnachtsdekoration. |
 | idee-tulpe | Tulpe | 10 × 15 | farbig | Eine einzelne rote Blüte mit aufrechtem Stiel und zwei langen grünen Blättern. |
 | idee-kirschbluetenzweig | Kirschblütenzweig | 20 × 15 | farbig | Ein kurzer dunkler Zweig mit zwei oder drei großen rosa Blüten; genügend Abstand zwischen den Blütenformen. |
-| idee-farnwedel | Farnwedel | 15 × 20 | monochrom | Ein leicht gebogener Wedel mit kräftigem Mittelstiel und wenigen gut getrennten Blattpaaren. |
 | idee-lotosbluete | Lotosblüte | 20 × 20 | monochrom | Eine geöffnete Blüte mit wenigen breiten Blütenblättern über einem einzelnen runden Blatt. |
 | idee-rafflesia | Rafflesia | 20 × 20 | farbig | Draufsicht auf fünf breite rötliche Blütenlappen, helle Flecken und eine große zentrale Öffnung. |
 | idee-libanon-zeder | Libanon-Zeder | 25 × 20 | monochrom | Ein ausgewachsener Baum mit breitem, flach gestaffeltem Kronendach und waagerechten Astetagen. Der kräftige Stamm und mehrere große freie Zwischenräume unter den Ästen bleiben sichtbar. |
@@ -206,6 +207,7 @@ Formen, nicht die Definition des Motivs.
 | idee-venusfliegenfalle | Venusfliegenfalle | 20 × 20 | farbig | Zwei grüne Blattfallen an kurzen gebogenen Stielen, die größere weit geöffnet mit roter Innenfläche und wenigen kräftigen Zähnen entlang der Ränder. |
 | idee-dahlie | Dahlie | 20 × 20 | farbig | Große frontal geöffnete Dahlienblüte aus konzentrisch gestaffelten kräftigen rosa oder violetten Zungenblüten, dunklerem Zentrum und einem kurzen Stiel mit zwei Blättern. |
 | idee-padauk-blueten | Padauk-Blüten | 20 × 20 | farbig | Ein kurzer gebogener Zweig mit mehreren kompakten leuchtend gelben Blütentrauben und wenigen länglich-ovalen grünen Fiederblättchen; die Trauben bleiben klar voneinander getrennt. |
+| idee-silberfarn | Silberfarn | 20 × 25 | monochrom | Ein einzelner aufrechter, leicht gebogener Silberfarnwedel mit kräftiger Mittelrippe, paarweise ausladenden schmalen Fiedern und zur Spitze deutlich abnehmender Breite. Die charakteristische helle Unterseite durch ausgesparte Innenflächen in den größeren Fiedern andeuten; wenige gut getrennte Formen statt feiner Zähnung. |
 
 ## Landschaften & Natur
 
@@ -251,6 +253,8 @@ Formen, nicht die Definition des Motivs.
 | idee-golden-gate-bridge | Golden Gate Bridge | 30 × 20 | monochrom | Zwei hohe Portalpfeiler mit Querstreben, zwischen ihnen die geschwungene Hauptkabelkurve und ein klarer horizontaler Fahrbahnträger; Seitenansicht ohne Stadtpanorama. |
 | idee-el-castillo-chichen-itza | El Castillo in Chichén Itzá | 25 × 20 | monochrom | Maya-Stufenpyramide in leichter Dreiviertelansicht mit breitem Sockel, klar voneinander getrennten Terrassen, gerader zentraler Treppe und kleinem rechteckigem Gipfeltempel. |
 | idee-shwedagon-pagode | Shwedagon-Pagode | 20 × 25 | farbig | Goldene glockenförmige Stupa mit mehreren gestaffelten Sockelringen, schmal zulaufender hoher Spitze und kleinen seitlichen Stupas; isoliert ohne Tempelpanorama. |
+| idee-jurte | Jurte | 20 × 15 | monochrom | Eine freistehende runde Jurte in leicht erhöhter Dreiviertelansicht mit breiter zylindrischer Wand, flach ansteigendem Dach, zentraler Dachöffnung, dunkler rechteckiger Tür und wenigen kräftigen Spannbändern. |
+| idee-lady-buddha-da-nang | Lady Buddha von Đà Nẵng | 20 × 30 | monochrom | Die stehende Guanyin-Statue der Linh-Ứng-Pagode frontal als hohe, schmale Silhouette mit Kopfschmuck, erhobener Hand, langem herabfallendem Gewand und breitem Lotusblütensockel. Helle zusammenhängende Gewandflächen mit wenigen kräftigen Faltenlinien; ohne Pagode oder Landschaft. |
 
 ## Fahrzeuge & Verkehr
 
@@ -333,6 +337,7 @@ Formen, nicht die Definition des Motivs.
 | idee-lusekofte | Lusekofte | 20 × 20 | farbig | Frontalansicht eines norwegischen Strickpullovers mit kontrastierendem Schulterband, einfachen geometrischen Kreuzmotiven und klar abgesetztem Hals- und Ärmelabschluss. |
 | idee-guayabera | Guayabera | 20 × 20 | monochrom | Frontal gezeigtes kurzärmeliges Hemd mit offenem Kragen, gerader Knopfleiste, vier aufgesetzten Taschen und zwei breiten senkrechten Faltenstreifen. |
 | idee-non-la | Nón lá | 20 × 15 | monochrom | Vietnamesischer Kegelhut in schräger Dreiviertelansicht mit breiter elliptischer Krempe, klarer zentraler Spitze, wenigen radialen Streben und herabhängendem Kinnband. |
+| idee-facettierter-edelstein | Facettierter Edelstein | 15 × 15 | farbig | Ein einzelner satt violetter geschliffener Schmuckstein in leicht erhöhter Dreiviertelansicht mit breiter polygonaler Oberseite, klaren geometrischen Facetten und nach unten spitz zulaufender Form. Wenige helle, mittlere und dunkle Violettflächen lassen die Lichtbrechung erkennen; ohne Fassung. |
 
 ## Musik & Bühne
 
@@ -420,3 +425,4 @@ Formen, nicht die Definition des Motivs.
 | idee-garuda | Garuda | 30 × 30 | monochrom | Eine vogelköpfige menschliche Figur nach einer südasiatischen Garuda-Darstellung, mit symmetrisch ausgebreiteten Flügeln, kräftig gebeugten Beinen und klarer Kopfkrone. Wenige große Federgruppen und freie Zwischenräume statt filigraner Schmuckdetails. |
 | idee-mjoelnir | Mjölnir | 15 × 15 | monochrom | Frontaler nordischer Hammeranhänger mit kurzem schmalem Schaft, breit ausladendem kantigem Hammerkopf und kleinem Aufhängering; wenige große ausgesparte Ornamentflächen. |
 | idee-phaya-naga | Phaya Naga | 20 × 25 | farbig | Aufgerichtete mythische Schlange mit kräftig geschwungenem grünem Körper, goldener Bauchseite und rotem, hochkammigem Schlangenkopf; ein einzelner Kopf und klarer S-förmiger Aufbau. |
+| idee-ostasiatischer-drache | Ostasiatischer Drache | 30 × 25 | farbig | Ein geschwungener rotgoldener Drache in Seitenansicht mit langem schlangenartigem Körper, geweihartigen Hörnern, langen Bartfäden, vier kurzen Krallenbeinen und ohne Flügel. Zwei große offene Körperbögen statt vieler enger Windungen und einzelner Schuppen. |
