@@ -110,6 +110,8 @@ class Inbox:
                     raise
                 previous = updated
         actor.save = checkpoint
+        actor.check_order = self.check_order
+        actor.waiting = self.waiting
         if actor.advance(order) and not self.stop.is_set():
             try:
                 self.service.start_refresh()
@@ -472,6 +474,21 @@ class Inbox:
             require(observed == expected, 'Eingang während der Prüfung geändert.')
         return value
 
+    def check_order(self, order):
+        require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
+        with self.state_lock:
+            saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
+            if saved['orders'].get(order['puzzle_id']) != order:
+                self.data = saved
+                self.update_view()
+                raise OrderChanged('Empfangsauftrag verändert oder widerrufen.')
+
+    def waiting(self, order, message):
+        with self.view_lock:
+            for row in self.view['orders']:
+                if row['request_id'] == order['request_id']:
+                    row['status'] = message
+
     def advance(self, order):
         if order.get('paused'):
             return False
@@ -489,22 +506,8 @@ class Inbox:
                     require(io.checksum(raw) == order['manifest_hash'], 'Gesicherte Lieferbytes verändert.')
                     value = contract.envelope(raw, order['manifest'], order)
                 self.message(order, 'Übernahme läuft. Arbeitsstand und Originale werden geprüft und veröffentlicht.')
-                def check_order():
-                    require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
-                    saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
-                    if saved['orders'].get(order['puzzle_id']) != order:
-                        with self.state_lock:
-                            self.data = saved
-                            self.update_view()
-                        raise OrderChanged('Empfangsauftrag verändert oder widerrufen.')
-
-                def waiting(message):
-                    with self.view_lock:
-                        for row in self.view['orders']:
-                            if row['request_id'] == order['request_id']:
-                                row['status'] = message
-
-                with writer_wait.observe(status=waiting, check=check_order):
+                with writer_wait.observe(status=lambda msg: self.waiting(order, msg),
+                                         check=lambda: self.check_order(order)):
                     result = self.writer.publish(order, value['request'], self.stage(order), self.save)
                 order.update(step='cleanup', result=result, remaining=list(order['files']),
                              status='GitHub-Veröffentlichung bestätigt. Eingangsbereinigung läuft.')

@@ -1245,6 +1245,8 @@ except BuildError:
         self.repository['full_name'] = pub.REPO
         self.assert_early_rejection(self.main, 'Expected work ref is missing')
         with patch.object(pub, 'api', side_effect=lambda path: {'full_name': pub.REPO} if not path else {}):
+            self.assert_early_rejection(None, 'Different work repository identity')
+        with patch.object(pub, 'api', side_effect=lambda path: self.repository if not path else {}):
             self.assert_early_rejection(None, 'Git and REST main differ')
         with self.assertRaises(ValueError):
             pub.preflight(self.root, 'publish', '../invalid-job', None)
