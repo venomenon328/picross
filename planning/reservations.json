@@ -1,0 +1,11 @@
+{
+  "entries": {},
+  "format": "picross-plan-web-reservations-v1",
+  "migration": {
+    "candidates_sha256": "904bf92ee387d9682ffa17894174eb3f8e0b16a9419b5f7f50d06eb1242c8504",
+    "completed_at": "2026-12-03T11:24:31Z",
+    "imported_puzzles": 0,
+    "puzzles_sha256": "33bdb0846a78bbc6ff9a1e6c22905f2806e0bf6c66cfd027509203d5c905d4ae",
+    "source_main": "f7f6bbb79f3b0e473d91781758b1718215da9d57"
+  }
+}
