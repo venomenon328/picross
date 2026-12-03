@@ -24,6 +24,7 @@ from . import release_catalog, update_verifier
 from tools.app_products import PE, PG, PW, SOURCE_REPOSITORY_ID as REPOSITORY_ID
 MANIFEST = 'manifest.json'
 PREFIX = '/repos/' + REPOSITORY
+RESERVATION_PREFIX = 'refs/tags/picross-release-reserved/'
 
 # Exact previously verified v2 originals. Reverify before the first publication.
 # Deliberately refreshed only in a reviewed change after A02.
@@ -351,14 +352,72 @@ def legacy_authority(source_api, app, *, diagnostic=False):
     return previous
 
 
+def distribution_inventory(target, app):
+    prefix = repository_prefix(target)
+    rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
+    refs = target.request(prefix + '/git/matching-refs/tags/')
+    require(isinstance(refs, list) and len(refs) < 2 * release_catalog.PAGE_SIZE * release_catalog.PAGE_LIMIT,
+            'Invalid distribution tag inventory')
+    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+    version_prefix = app.prefix + '.'.join(map(str, app.line)) + '.'
+    tag_pattern = re.escape(version_prefix) + r'(?:0|[1-9][0-9]{0,4})'
+    reservation_pattern = re.escape(RESERVATION_PREFIX) + f'({tag_pattern})/([1-9][0-9]{{0,19}})/([0-9a-f]{{64}})'
+    reservations, tags = {}, set()
+    for ref in refs:
+        name = ref['ref']
+        obj = ref['object']
+        require(obj['type'] == 'commit' and obj['sha'] == app.distribution.anchor,
+                'Distribution tag is not at the bound anchor')
+        reservation = re.fullmatch(reservation_pattern, name)
+        if reservation:
+            tag, release_id, manifest_hash = reservation.groups()
+            require(tag not in reservations, 'Duplicate distribution version reservation')
+            reservations[tag] = (int(release_id), manifest_hash)
+        else:
+            tag = name.removeprefix('refs/tags/')
+            require(name == 'refs/tags/' + tag and re.fullmatch(tag_pattern, tag) and tag not in tags,
+                    'Unexpected distribution tag')
+            tags.add(tag)
+
+    published, drafts, ids = {}, {}, set()
+    for row in rows:
+        tag, release_id = row['tag_name'], row['id']
+        require(re.fullmatch(tag_pattern, tag) and tag not in published and tag not in drafts and
+                type(release_id) is int and release_id > 0 and release_id not in ids and
+                row['target_commitish'] == app.distribution.anchor and row['prerelease'] is False and
+                type(row['draft']) is bool and (not row['draft'] or row.get('published_at') is None),
+                'Invalid distribution release inventory')
+        ids.add(release_id)
+        (drafts if row['draft'] else published)[tag] = row
+
+    last_patch = floor + len(published)
+    require(last_patch <= 65535 and
+            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)},
+            'Distribution release history has a version gap')
+    next_tag = version_prefix + str(last_patch + 1)
+    require(not drafts or (last_patch < 65535 and set(drafts) == {next_tag}),
+            'Unexpected distribution draft version')
+    published_tags = set(published)
+    require(published_tags <= tags <= reservations.keys() <= published_tags | drafts.keys(),
+            'Distribution tag, version reservation and release inventories disagree')
+    for tag, (release_id, _) in reservations.items():
+        entry = published.get(tag) or drafts[tag]
+        require(entry['id'] == release_id, 'Distribution version is reserved for a different release')
+
+    previous = None
+    if published:
+        tag = version_prefix + str(last_patch)
+        previous = release_files(target, published[tag], app=app, authority_record=True)
+        require(previous['sha256'] == reservations[tag][1], 'Published manifest differs from its version reservation')
+    return previous, drafts.get(next_tag), reservations.get(next_tag)
+
+
 def distribution_authority(source_api, target, app):
     validate_distribution(target, app)
-    previous = authority(target, app=app, bound=True)
-    if previous:
-        floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))
-        require(version_tuple(previous['manifest']['version']) > floor, 'Distribution version did not advance')
-        return previous
-    return legacy_authority(source_api, app)
+    previous, draft, reservation = distribution_inventory(target, app)
+    if previous is None:
+        previous = legacy_authority(source_api, app)
+    return previous, draft, reservation
 
 
 def plan_version(inputs, previous, *, app):
@@ -390,7 +449,7 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
         # A diagnostic build uses a checked, fixed old baseline. It cannot
         # authorize a publish and is independent of anonymous target API quotas.
         previous = (legacy_authority(api, app, diagnostic=True) if run_id is None
-                    else distribution_authority(api, target, app))
+                    else distribution_authority(api, target, app)[0])
         version = plan_version(inputs, previous, app=app)
         binding = distribution_binding(app)
     else:
@@ -455,20 +514,22 @@ def _candidate(build, planned, *, app=PW, target=None):
 
 def _fresh(api, planned, *, app=PW, target=None):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
-    current = distribution_authority(api, target, app) if target is not None else authority(api, app=app)
+    current, draft, reservation = (distribution_authority(api, target, app) if target is not None
+                                   else (authority(api, app=app), None, None))
     require(current == planned['authority'], 'Published release authority changed; replan')
     select = plan_version if target is not None else next_version
     require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
             'Candidate version is not the next changed-payload version')
     require(digest(canonical(update_verifier.production_trust(app=app))) == planned['trust_sha256'],
             'Signing/trust configuration changed; replan')
+    return draft, reservation
 
 
 def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None):
     """Secret-free checks BEFORE a job may reference the signing environment."""
     require(enabled and signing_enabled and not planned['diagnostic'], 'Publication activation/source gate is closed')
     manifest, _ = _candidate(build, planned, app=app, target=target)
-    _fresh(api, planned, app=app, target=target)
+    pending = _fresh(api, planned, app=app, target=target)
     verify_tag(target if target is not None else api, manifest, allow_missing=True)
     trust = update_verifier.production_trust(app=app)
     require(trust['active_signer'] is not None, 'Production signing trust is unprovisioned')
@@ -480,6 +541,7 @@ def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=N
     rules = api.pages('/environments/' + app.environment + '/deployment-branch-policies', 'branch_policies')
     require(len(rules) == 1 and rules[0].get('name') == 'main' and rules[0].get('type') == 'branch',
             'Signing environment must allow only the main branch')
+    return pending
 
 
 @contextmanager
@@ -557,16 +619,48 @@ def distribution_writer(api, planned, app):
         require(owner is None or owner['object']['sha'] != sha, 'Distribution claim release not confirmed')
 
 
+def draft_body(app, manifest, manifest_raw, signature_raw, planned):
+    stage = 'APP-A' if app == PG else 'APP-B1'
+    return (f'{app.key.upper()} {stage} {manifest["tag"]}\nSource: {manifest["source_commit"]}\n'
+            f'Fingerprint: {manifest["payload_fingerprint"]}\nManifest: {digest(manifest_raw)}\n'
+            f'Trust: {planned["trust_sha256"]}\nSignature: {digest(signature_raw)}')
+
+
+def confirm_distribution_ref(api, ref, anchor, mutate):
+    path = repository_prefix(api) + '/git/ref/' + ref.removeprefix('refs/')
+    current = api.request(path)
+    if current is None:
+        try:
+            mutate('/git/refs', method='POST', value={'ref': ref, 'sha': anchor})
+        except RuntimeError:
+            current = api.request(path)
+            if current is None:
+                raise
+        else:
+            current = api.request(path)
+    require(current and current['ref'] == ref and current['object']['type'] == 'commit' and
+            current['object']['sha'] == anchor, 'Conflicting distribution ref')
+
+
 def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW, target=None):
     if target is not None:
         require(getattr(target, 'token', None) and target.token != getattr(api, 'token', None),
                 'Separate target write credential required')
-    authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=app, target=target)
+    draft, reservation = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled,
+                                   app=app, target=target)
     provenance, files = _candidate(build, planned, app=app, target=target)
     manifest_raw, signature_raw = update_verifier.sign_candidate(provenance, files, secret, app=app)
     manifest = validate_manifest(strict_json(manifest_raw), app=app)
 
     if target is not None:
+        if draft is not None:
+            require(draft['tag_name'] == manifest['tag'] and
+                    draft['body'] == draft_body(app, manifest, manifest_raw, signature_raw, planned),
+                    'Existing release is not this recoverable draft')
+            if reservation is not None:
+                require(reservation[1] == digest(manifest_raw) and
+                        release_files(target, draft, app=app, authority_record=True)['sha256'] == reservation[1],
+                        'Draft differs from its version reservation')
         with distribution_writer(target, planned, app) as confirm:
             return _publish_locked(api, build, planned, enabled, signing_enabled, app,
                                    manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm)
@@ -601,10 +695,7 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
     # Read by tag including drafts. Never overwrite or delete a foreign draft/tag.
     matches = [r for r in rows if r['tag_name'] == manifest['tag']]
     require(len(matches) <= 1, 'Ambiguous release candidate')
-    stage = 'APP-A' if app == PG else 'APP-B1'
-    body = (f'{app.key.upper()} {stage} {manifest["tag"]}\nSource: {manifest["source_commit"]}\n'
-            f'Fingerprint: {manifest["payload_fingerprint"]}\nManifest: {digest(manifest_raw)}\n'
-            f'Trust: {planned["trust_sha256"]}\nSignature: {digest(signature_raw)}')
+    body = draft_body(app, manifest, manifest_raw, signature_raw, planned)
     uploads = {**files, MANIFEST: manifest_raw, update_verifier.SIGNATURE: signature_raw}
     present = {a['name'] for a in matches[0]['assets']} if matches else set()
     release_catalog.capacity(rows, elapsed, manifest['tag'], len(uploads.keys() - present), reserved_apps=0)
@@ -650,13 +741,10 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
     require(release_files(catalog_api, current, app=app) == manifest,
             'Candidate round-trip mismatch')
     if target is not None:
-        tag = 'tags/' + manifest['tag']
-        if catalog_api.request(prefix + '/git/ref/' + tag) is None:
-            try:
-                mutate('/git/refs', method='POST', value={'ref': 'refs/' + tag, 'sha': target_commit})
-            except RuntimeError:
-                verify_tag(catalog_api, manifest, allow_missing=False)
-        verify_tag(catalog_api, manifest, allow_missing=False)
+        # Keep the version reserved independently of its release entry and ordinary tag.
+        ref = f'{RESERVATION_PREFIX}{manifest["tag"]}/{release_id}/{digest(manifest_raw)}'
+        confirm_distribution_ref(target, ref, target_commit, mutate)
+        confirm_distribution_ref(target, 'refs/tags/' + manifest['tag'], target_commit, mutate)
     fresh()
     rows, elapsed = catalog()
     release_catalog.capacity(rows, elapsed, manifest['tag'], 0, reserved_apps=0)

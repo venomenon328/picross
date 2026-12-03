@@ -36,8 +36,22 @@ Formen und die Versionsautorität im Spielrepository weiter.
 - `picross-{pw,pe}-plan-v2` verwendet genau die v1-Planfelder plus
   `repository`, `repository_id` und `distribution`. Die Autorität enthält
   ID, Manifest, Manifesthash und Signaturhash des verifizierten veröffentlichten
-  Originals. Das erste Release setzt auf der fest gebundenen alten signierten
-  Autorität auf. Erst nach voll bestätigter Einführung regiert der neue Kanal.
+  Originals. Nur der leere Zielkatalog kann mit der fest gebundenen alten
+  signierten Autorität starten. Ein Draft für genau die nächste Version darf
+  mit demselben gebundenen Kandidaten fortgesetzt werden.
+
+Der Publisher reserviert jede Version vor der Sichtbarkeit des geprüften
+Drafts dauerhaft am Distributionsanker. Der leichtgewichtige Ref
+`refs/tags/picross-release-reserved/<Release-Tag>/<Release-ID>/<Manifest-SHA256>`
+bindet Versionsnummer, Release-ID und Hash des signierten Manifests. Plan und
+Publisher gleichen das vollständige begrenzte Release- und Taginventar ab.
+Veröffentlichte Versionen müssen seit der Übernahme lückenlos belegt sein und
+je einen passenden Releasetag und Reservierungsref besitzen. Die höchste
+Autorität wird weiterhin anhand der signierten Originale verifiziert. Fehlt
+ein belegter Release oder widersprechen sich die Inventare, stoppt der
+Publisher vor jeder Mutation. Die Version bleibt reserviert, auch wenn der
+gewöhnliche Releasetag mit dem Release verschwindet. Reservierungsrefs und
+Releasetags gehören zur Distributionshistorie und bleiben erhalten.
 
 Nur erfolgreiche aktuelle Main-Push-CI des Quellrepos kann einen Release
 auslösen. Zusätzlich zu den bisherigen Flags muss der Betreiber nach dem
@@ -50,7 +64,13 @@ Contents write ausgestellt. Der Quellenworkflow behält nur Leserechte.
 Der Produktionsplan und das vorgeschaltete Gate prüfen den öffentlichen
 Zielkatalog. Ein Diagnosedispatch plant aus dem festen signierten
 Übernahmeoriginal am Quellrepo und baut für den fest gebundenen Zielkanal.
-Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung. Bei Teilfehlern nur unveränderte gebundene Drafts fortsetzen.
+Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung.
+Sieht der anonyme Pfad eine Reservierung ohne öffentlichen Release, stoppt er.
+Einen solchen unveröffentlichten Draft kann der authentisierte Publisher nur
+mit dem ursprünglichen Plan, identischer Release-ID und vollständig
+zurückgeprüften Kandidatenbytes fortsetzen. Dazu den fehlgeschlagenen
+Publisherjob des ursprünglichen Laufs wiederholen, solange Plan und
+Kandidat verfügbar und ihre Bindungen weiterhin gültig sind.
 Ein verbliebener Claim ist über Zielref, Commit, Vorgang und Nonce
 aufzuklären. Vor einer manuellen Bereinigung muss der Betreiber das Ende
 des ursprünglichen Vorgangs und den unveränderten Besitz bestätigen.

@@ -433,6 +433,98 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(sum(r[0] == 'PATCH' for r in target.journal), 1)
         self.trace('recovery', (info,))
 
+    def test_missing_published_authority_blocks_both_products_before_mutation(self):
+        source, api, channels = self.setup_channels()
+        first_plans = {}
+        for info in channels:
+            app, target, _, _ = info
+            self.assertEqual(target.entries, [])
+            self.assertEqual(target.tags, {})
+            first, _ = self.prepare(source, api, info)
+            first_plans[app.key] = first
+            self.assertEqual(first['version'], '.'.join(map(str, (*app.line, 11))))
+            self.publish(api, info, first)
+            self.assertIsNone(channel.plan(api, source, api.source, 9, app=app, target=target)['version'])
+
+        changed = source / 'tools/app_products.py'
+        changed.write_bytes(changed.read_bytes() + b'\n# Changed synthetic payload\n')
+        self.git(source, 'add', '.')
+        self.git(source, 'commit', '-qm', 'next synthetic payload')
+        api.source = api.run['head_sha'] = self.git(source, 'rev-parse', 'HEAD')
+
+        def assert_stopped(info, planned):
+            app, target, _, _ = info
+            journal = list(target.journal)
+            refs = self.git(target.git_root, 'show-ref')
+            with patch.object(channel, 'legacy_authority', side_effect=AssertionError('Unexpected legacy fallback')):
+                with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                    channel.plan(api, source, api.source, 9, app=app, target=target)
+                with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                    self.publish(api, info, planned)
+            self.assertEqual(target.journal, journal)
+            self.assertEqual(self.git(target.git_root, 'show-ref'), refs)
+
+        for info in channels:
+            app, target, _, _ = info
+            with self.subTest(app=app.key):
+                planned, manifest = self.prepare(source, api, info)
+                first_tag = app.prefix + first_plans[app.key]['version']
+                self.assertEqual(planned['version'], '.'.join(map(str, (*app.line, 12))))
+                first = target.entries.pop()
+                assert_stopped(info, planned)
+                ref = 'refs/tags/' + first_tag
+                self.git(target.git_root, 'update-ref', '-d', ref, target.tags.pop(first_tag))
+                assert_stopped(info, planned)  # The independent reservation survives ordinary tag loss.
+                self.git(target.git_root, 'update-ref', ref, app.distribution.anchor)
+                target.tags[first_tag] = app.distribution.anchor
+                target.entries.append(first)
+                self.publish(api, info, planned)
+                self.assertIsNone(channel.plan(api, source, api.source, 9, app=app, target=target)['version'])
+                latest = target.entries.pop()
+                self.assertEqual(latest['tag_name'], manifest['tag'])
+                assert_stopped(info, planned)
+                target.entries.append(latest)
+        self.trace('authority-loss', channels)
+
+    def test_reserved_draft_recovers_only_the_identical_candidate(self):
+        source, api, channels = self.setup_channels()
+        for info in channels:
+            app, target, _, _ = info
+            with self.subTest(app=app.key):
+                planned, manifest = self.prepare(source, api, info)
+                request = target.request
+
+                def interrupted(path, **options):
+                    if options.get('method') == 'PATCH':
+                        raise RuntimeError('Synthetic interrupted before publication')
+                    return request(path, **options)
+
+                with patch.object(target, 'request', side_effect=interrupted):
+                    with self.assertRaisesRegex(ValueError, 'Publication not confirmed'):
+                        self.publish(api, info, planned)
+                entry = target.entries[0]
+                self.assertTrue(entry['draft'])
+                self.assertEqual(target.tags[manifest['tag']], app.distribution.anchor)
+                self.assertEqual(sum(name.startswith('picross-release-reserved/') for name in target.tags), 1)
+                journal = list(target.journal)
+                with patch.object(target, 'token', None):
+                    with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                        channel.plan(api, source, api.source, 9, app=app, target=target)
+                body = entry['body']
+                entry['body'] = 'foreign candidate'
+                with self.assertRaisesRegex(ValueError, 'not this recoverable draft'):
+                    self.publish(api, info, planned)
+                entry['body'] = body
+                self.assertEqual(target.journal, journal)
+                original = dict(target.blobs)
+                target.failure = ('PATCH', '/releases/1')
+                self.publish(api, info, planned)
+                self.assertFalse(entry['draft'])
+                self.assertEqual(target.blobs, original)
+                self.assertEqual([row for row in target.journal if row[0] == 'POST' and row[1].startswith('/releases')],
+                                 [row for row in journal if row[0] == 'POST' and row[1].startswith('/releases')])
+        self.trace('reserved-draft', channels)
+
     def trace(self, name, channels):
         output = os.environ.get('ISO_D_REVIEW')
         if output:

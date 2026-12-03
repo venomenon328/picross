@@ -17,7 +17,7 @@
     {
       "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
-      "reason": "D-Regressionen für Übernahmebindung, feste Rollen und Draft-Recovery im bestehenden Update-Modul."
+      "reason": "D-Regressionen für Übernahmebindung, feste Rollen und Draft-Recovery. ISO-D-B01 deckt fehlende Versionsautorität und die Fortsetzung identischer reservierter Drafts für beide Produkte ab."
     },
     {
       "path": "tools/test_pw_github_rest.py",

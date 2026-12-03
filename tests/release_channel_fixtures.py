@@ -61,7 +61,7 @@ class MemoryGitHub(channel.GitHub):
         if route == '/git/ref/heads/main':
             return {'object': {'type': 'commit', 'sha': self.source}}
         if route.startswith('/git/ref/tags/'):
-            sha = self.tags.get(route.rsplit('/', 1)[-1])
+            sha = self.tags.get(route.removeprefix('/git/ref/tags/'))
             return {'object': {'type': 'commit', 'sha': sha}} if sha else None
         if route.startswith('/releases/assets/'):
             return self.blobs[int(route.rsplit('/', 1)[-1])]
@@ -69,7 +69,7 @@ class MemoryGitHub(channel.GitHub):
             if method == 'GET':
                 start = 100 * (int(query['page'][0]) - 1)
                 return copy.deepcopy(self.entries[start:start + 100])
-            entry = {**value, 'id': len(self.entries) + 1, 'assets': [], 'html_url': 'https://github.com/synthetic/release'}
+            entry = {**value, 'id': len(self.entries) + 1, 'assets': [], 'published_at': None, 'html_url': 'https://github.com/synthetic/release'}
             self.entries.append(entry)
             return copy.deepcopy(entry)
         match = __import__('re').fullmatch(r'/releases/(\d+)(/assets)?', route)
@@ -91,6 +91,8 @@ class MemoryGitHub(channel.GitHub):
                 return b'{}'
             if method == 'PATCH':
                 entry.update(value)
+                if value.get('draft') is False:
+                    entry['published_at'] = '2026-01-01T00:00:00Z'
                 self.tags[entry['tag_name']] = entry['target_commitish']
             return copy.deepcopy(entry)
         raise AssertionError((method, path))
@@ -143,6 +145,18 @@ class DistributionGitHub(MemoryGitHub):
         anchor = self.distribution.anchor
         if not route:
             return {'full_name': self.distribution.repository, 'id': self.repository_id, 'private': False}
+        if route.startswith('/releases?') and method == 'GET' and self.token is None:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(route).query)
+            start = 100 * (int(query['page'][0]) - 1)
+            visible = [row for row in self.entries if not row['draft']]
+            return copy.deepcopy(visible[start:start + 100])
+        if route == '/git/matching-refs/tags/' and method == 'GET':
+            if not self.git_root:
+                return [{'ref': 'refs/tags/' + name, 'object': {'sha': sha, 'type': 'commit'}}
+                        for name, sha in self.tags.items()]
+            rows = self.git('for-each-ref', '--format=%(refname) %(objectname) %(objecttype)', 'refs/tags/').splitlines()
+            return [{'ref': ref, 'object': {'sha': sha, 'type': kind}}
+                    for ref, sha, kind in (row.split() for row in rows)]
         if route.startswith('/git/commits/') and method == 'GET':
             sha = route.rsplit('/', 1)[-1]
             return {'sha': anchor, 'tree': {'sha': self.tree}, 'parents': []} if sha == anchor else self.commits.get(sha)
