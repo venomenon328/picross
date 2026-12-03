@@ -1,15 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/987",
-  "package": "GIT-FF",
-  "modules": [],
-  "purpose": "Konsistente lokale Regeländerung für geprüfte Fast-Forward-Fortschreibung eigener normaler Entwicklungsbranches; Vor-/Nachprüfung, Versions-/Quellenkonsistenz, keine Force-Veröffentlichung.",
-  "omitted": "Keine Zusatzmodule: ausschließlich Regel-/Vorlagen-/Versionsdokumente und Paketplan, kein Code oder Produktverhalten. Der endungslose VERSION-Pfad ist in der aktuellen ausführbaren Klassifikation nicht buildfrei; regulärer Windowsbau. Praktischer Fast-Forward-Durchstich separat am bestehenden PR #986 nach gültiger Regel-/Einstellungsbasis. Keine Dauerregressionen, kein Chromium.",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "MOTIF-REGIONS-NORTH",
+  "modules": [
+    "tools"
+  ],
+  "purpose": "Sechs no_fit-Motivideen und ihre Beurteilungen entfernen; 60 neue offizielle Motivideen ergänzen; vollständiger Tabellen-/ID-/Referenz- und Bestandsabgleich sowie einmalige Berichtsvorschau am Head.",
+  "omitted": "Keine native.*, preflight, production.*, sync.server, delivery oder Chromium: ausschließlich Ideen-/Planungsdaten und Paketplan, kein Spiel-, Produktions-, Generator-, Server- oder Frontendcode. Regulärer Windowsbau wegen Planungs-JSON unter tools. Keine neuen Dauerregressionen; keine Spiel- oder Liveprüfung.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "PR-Reviewer: einmaliger manifestgeprüfter Planungsbericht am Produkt-Head zur Kontrolle der 255 Ideen, 195 Beurteilungen und 60 noch nicht beurteilten Ideen.",
+    "expires": "2026-12-09",
+    "files": {
+      "tools": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
