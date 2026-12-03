@@ -103,6 +103,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
+    },
+    "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "2d2b11e9-3467-40fc-a79b-0199cee33ed6",
+        "payload_sha256": "59fc475e7d7655bf6de6423fddaf06691a874319230d3652c3ac7c77deb6a2f6"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:44:26Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
