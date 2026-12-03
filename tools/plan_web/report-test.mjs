@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { LiveState, chapterPools, filterRows, groupRows, sizeClass } from "./site/report.mjs";
+import { LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass } from "./site/report.mjs";
 
 const assessed = { status: "assessed", preferred: "nord", matches: [
   { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },
@@ -35,6 +35,17 @@ assert.equal(south.reserved.length, 0);
 assert.deepEqual(north.supply, [idea]);
 assert.deepEqual(south.supply, [idea]);
 assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1);
+
+const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
+assert.equal(unconfirmed, true);
+for (const code of ["service_unavailable", "editing_required", "csrf_rejected", "report_unavailable"]) {
+  const error = {code, retryable: false};
+  assert.equal(reservationNeedsRetry(unconfirmed, error), true, code);
+  assert.equal(reservationNeedsRetry(false, error), false, code);
+}
+for (const code of ["report_conflict", "revision_conflict", "operation_conflict", "write_conflict", "chapter_not_eligible"]) {
+  assert.equal(reservationNeedsRetry(unconfirmed, {code, retryable: false}), false, code);
+}
 
 const report = { snapshot_id: "one", manifest_sha256: "manifest" };
 const live = new LiveState(report);

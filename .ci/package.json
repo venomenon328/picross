@@ -21,7 +21,7 @@
     {
       "path": "tools/plan_web/report-test.mjs",
       "disposition": "change-scoped",
-      "reason": "T05: geordnete Zustandsübernahme und aktuelle Kapitelzählung."
+      "reason": "T05/B01: geordnete Zustandsübernahme, aktuelle Kapitelzählung und Erhalt der Retry-Identität bei nicht klärenden Fehlern."
     }
   ],
   "core_change": null,

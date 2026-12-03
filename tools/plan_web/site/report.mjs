@@ -66,6 +66,14 @@ export function byName(rows) {
   return rows.toSorted((a, b) => a.name.localeCompare(b.name, "de") || a.id.localeCompare(b.id));
 }
 
+export function reservationNeedsRetry(pending, error) {
+  // A conflict from the writer can resolve a pending attempt. An error
+  // before recovery (for example failed authorization) cannot resolve it.
+  const resolved = ["report_conflict", "revision_conflict", "operation_conflict",
+    "write_conflict", "chapter_not_eligible"].includes(error.code);
+  return !resolved && (!error.code || Boolean(error.retryable) || pending);
+}
+
 export class LiveState {
   constructor(context) {
     this.context = context;

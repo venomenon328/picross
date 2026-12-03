@@ -1,5 +1,5 @@
 import { byName, chapterPools, filterRows, groupRows, levels, matches,
-  LiveState, modeNames, sizeClass, sizeNames, statusNames } from "./report.mjs";
+  LiveState, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -454,8 +454,8 @@ function editor(id, row) {
   const revision = entry?.revision || 0;
   box.append(element("p", {}, entry?.chapter_id ? reservationLabel(entry) : "Keine Vormerkung."));
   const options = row?.visible ? matches(row) : [];
-  if (!options.length && !entry?.chapter_id) return box;
   const draft = drafts.get(id);
+  if (!options.length && !entry?.chapter_id && !draft?.retry) return box;
   const select = element("select", { "aria-label": "Gewünschte Vormerkung" });
   select.append(element("option", { value: "" }, "Keine Vormerkung"));
   for (const item of options) select.append(element("option", { value: item.chapter }, chapterNames.get(item.chapter)));
@@ -469,17 +469,17 @@ function editor(id, row) {
   const save = button(draft?.retry ? "Speicherung erneut prüfen" : "Vormerkung speichern", "quiet", async () => {
     if (writing || !session?.editing || !live?.rows) return;
     const intent = drafts.get(id) || { chapter_id: select.value || null, expected_revision: revision };
-    intent.operation_id ||= crypto.randomUUID();
+    intent.payload ??= {
+      operation_id: crypto.randomUUID(), expected_revision: intent.expected_revision,
+      report: live.context, chapter_id: intent.chapter_id,
+    };
     drafts.set(id, intent);
     writing = true;
     live.begin();
     intent.message = "Wird gespeichert …";
     redrawDialog();
     try {
-      const value = await request("reservations/" + id, "PUT", {
-        operation_id: intent.operation_id, expected_revision: intent.expected_revision,
-        report: live.context, chapter_id: intent.chapter_id,
-      }, true);
+      const value = await request("reservations/" + id, "PUT", intent.payload, true);
       if (value.report.snapshot_id !== live.context.snapshot_id ||
           value.report.manifest_sha256 !== live.context.manifest_sha256) {
         live.stale = true;
@@ -491,13 +491,11 @@ function editor(id, row) {
       find("#action-status").textContent = value.entry.revision > value.applied_revision
         ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor." : "Vormerkung gespeichert.";
     } catch (error) {
-      intent.message = error.message || "Speicherung unbestätigt.";
-      // Reauthentication does not resolve an earlier ambiguous write.
-      const authFailure = ["editing_required", "csrf_rejected"].includes(error.code);
-      intent.retry = !error.code || error.retryable || (intent.retry && authFailure);
-      if (authFailure) await refreshSession();
+      intent.retry = reservationNeedsRetry(Boolean(intent.retry), error);
+      intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
+      if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
-      if (!intent.retry) delete intent.operation_id;
+      if (!intent.retry) delete intent.payload;
     } finally {
       writing = false;
       await refreshState();
@@ -510,7 +508,7 @@ function editor(id, row) {
   select.disabled = writing || Boolean(draft?.retry);
   box.append(save);
   if (draft?.message) box.append(element("p", { role: "status" }, draft.message));
-  if (changed) box.append(element("p", {}, "Zwischenzeitlich geändert. Bitte Auswahl erneut bestätigen."),
+  if (changed && !draft.retry) box.append(element("p", {}, "Zwischenzeitlich geändert. Bitte Auswahl erneut bestätigen."),
     button("Aktuellen Stand übernehmen", "quiet", () => { drafts.delete(id); redrawDialog(); }));
   return box;
 }
