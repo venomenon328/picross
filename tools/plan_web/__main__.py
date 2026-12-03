@@ -103,8 +103,12 @@ def build_commit(commit, output, kind, base):
         root = Path(temporary)
         # git archive reads the tracked commit, even if the checkout is a PR test merge or has local edits.
         with subprocess.Popen(["git", "archive", "--format=tar", commit, "--", *SOURCE_PATHS], stdout=subprocess.PIPE) as archive:
-            with tarfile.open(fileobj=archive.stdout, mode="r|") as document:
-                document.extractall(root, filter="data")
+            with archive.stdout:
+                with tarfile.open(fileobj=archive.stdout, mode="r|") as document:
+                    document.extractall(root, filter="data")
+                # The tar reader may stop before Git finishes writing the final padded block.
+                with open(os.devnull, "wb") as discard:
+                    shutil.copyfileobj(archive.stdout, discard)
             if archive.wait() != 0:
                 raise RuntimeError("Quellcommit konnte nicht vollständig gelesen werden")
         write_bundle(root, output, metadata(commit, kind, base))
