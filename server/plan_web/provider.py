@@ -130,6 +130,15 @@ class GitHub:
                     error.get("message", ""), re.I
                 ):
                     raise StaleHead()
+                # GitHub can reject the concurrent ref update with FORBIDDEN
+                # rather than STALE_DATA. Require the exact mutation and
+                # expected SHA; ordinary permission errors remain unconfirmed.
+                if error.get("type") == "FORBIDDEN" and error.get("path") == ["createCommitOnBranch"]:
+                    conflict = re.fullmatch(
+                        rf"is at ({SHA}) but expected ({SHA})", error.get("message", "")
+                    )
+                    if conflict and conflict.group(2) == expected and conflict.group(1) != expected:
+                        raise StaleHead()
             raise Fault("write_unconfirmed", retryable=True)
         oid = result["data"]["createCommitOnBranch"]["commit"]["oid"]
         token(oid, SHA)
