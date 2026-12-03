@@ -60,6 +60,21 @@
       },
       "text": "Unterbrochener Nori-Rand triggert mich, evtl. überarbeiten"
     },
+    "379d82c2-a34d-4157-8f50-8dacbad587eb": {
+      "create_payload_sha256": "1d0d65218763b103d40a543bfae388b8e8ce539934fdedccfb10bbb236bdfa95",
+      "created_at": "2026-12-03T18:41:25Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "379d82c2-a34d-4157-8f50-8dacbad587eb",
+        "payload_sha256": "1d0d65218763b103d40a543bfae388b8e8ce539934fdedccfb10bbb236bdfa95"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-eedd1fe72af54714908d5b5aff34",
+        "kind": "puzzle"
+      },
+      "text": "Kein sinnvolles Kapitel, vmtl. entfernen"
+    },
     "75450d93-97ca-4ee7-8a6f-c42b4febad02": {
       "create_payload_sha256": "651d471675149995ee53bde98330dbd742259642e09786c18fe86c79d20ddb4f",
       "created_at": "2026-12-03T18:33:49Z",
