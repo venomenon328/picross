@@ -299,6 +299,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:50Z"
     },
+    "pz-e45e2e0d67a34f6aa8368f477454": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "53c19901-8a77-4905-ae9c-fd1559544900",
+        "payload_sha256": "bbb4339a31efc740a7a19057624bd9e0eb7cabebff38279ef4ff3ed1999f11eb"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:41Z"
+    },
     "pz-fuji": {
       "chapter_id": "ostasien",
       "last_operation": {
