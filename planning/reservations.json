@@ -143,6 +143,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:46:15Z"
     },
+    "pz-a358a1bf1b994efcbebeb55abf825789": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "7c3268d1-c06e-446c-8811-3777e7f86f01",
+        "payload_sha256": "40593dc81f3f1d2a58cf79e51586ee9f9c3727b778b55f2d99c277dbc774bb2c"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:22Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
