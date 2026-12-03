@@ -15,6 +15,21 @@
       },
       "text": "Vielleicht spezifischere Art raussuchen und neu erstellen, sonst schwierige Zuordnung"
     },
+    "29c6ca0f-8650-4e7f-98db-8c55e282138a": {
+      "create_payload_sha256": "93c4955caf32767e0a87d74270551c26f096b34f1a1b330891be9d4f1c4f240e",
+      "created_at": "2026-12-03T18:43:36Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "29c6ca0f-8650-4e7f-98db-8c55e282138a",
+        "payload_sha256": "93c4955caf32767e0a87d74270551c26f096b34f1a1b330891be9d4f1c4f240e"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-c71563f1b8c940de998afdd62f09",
+        "kind": "puzzle"
+      },
+      "text": "Raster überarbeiten, Schwanz verbessern, Leerzeilen entfernen"
+    },
     "2dcaf7ff-6bd8-463b-b3ec-657af9376453": {
       "create_payload_sha256": "9647efba0e85fa06f0a67991e21a08805b2de18b60864d24a242ad4f6b313ce9",
       "created_at": "2026-12-03T18:35:27Z",
