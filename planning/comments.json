@@ -105,6 +105,21 @@
       },
       "text": "Überarbeiten: Symmetrie und gleichmäßiger Rahmen"
     },
+    "a1dee68f-28aa-4525-85b3-11db3f0d47dc": {
+      "create_payload_sha256": "ea177fc4951e1b4ac2ff19e4eda6840f972885bc59ff4e72fd643a345d8c2764",
+      "created_at": "2026-12-03T18:40:53Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "a1dee68f-28aa-4525-85b3-11db3f0d47dc",
+        "payload_sha256": "ea177fc4951e1b4ac2ff19e4eda6840f972885bc59ff4e72fd643a345d8c2764"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-dad34b8331914c909e8ded79491dac94",
+        "kind": "puzzle"
+      },
+      "text": "Zuordnung schwierig, evtl. Fantasy, evtl. entfernen"
+    },
     "a5ee1252-ae76-478b-850e-21bf7f09919d": {
       "create_payload_sha256": "9760c7e86b2526774785c1d93a093bd4efe0b4603d393029af9e93a0fb54bd82",
       "created_at": "2026-12-03T18:30:54Z",
