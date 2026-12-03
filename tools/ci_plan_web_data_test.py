@@ -1,4 +1,4 @@
-"""Targeted PLAN-WEB CI checks using small committed editorial inputs."""
+"""Targeted PLAN-WEB CI checks, run explicitly by the data module."""
 from contextlib import redirect_stdout
 from datetime import date, timedelta
 from io import StringIO

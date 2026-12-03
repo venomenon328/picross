@@ -12,7 +12,7 @@
       "reason": "Pfadgrenzen, Git-Modi, Ereignisse und exakte Matrix-/Abhängigkeitsauswahl ohne reale Bestandsprüfung absichern."
     },
     {
-      "path": "tools/test_ci_plan_web_data.py",
+      "path": "tools/ci_plan_web_data_test.py",
       "disposition": "change-scoped",
       "reason": "Kleine Git-Fixtures für tatsächlichen Bericht, Readerfehler, offene Fälle und getrennte Commitbindungen; obligatorisch bei Auswahl des Datenmoduls."
     }

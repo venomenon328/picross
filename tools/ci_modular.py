@@ -434,7 +434,7 @@ def execute(plan, output, cache, *, part=None):
                 if PLAN_WEB_DATA in plan['modules']:
                     module_work = work / PLAN_WEB_DATA
                     run_plan_web_data(plan, module_work, rows)
-                    command([sys.executable, 'tools/test_ci_plan_web_data.py', '-v'],
+                    command([sys.executable, 'tools/ci_plan_web_data_test.py', '-v'],
                             'plan-web-data-tests', module_work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
