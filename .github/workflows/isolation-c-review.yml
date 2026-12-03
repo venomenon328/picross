@@ -12,7 +12,7 @@ jobs:
       matrix:
         lane: [processes, claim, recovery, frozen]
     env:
-      PRODUCT_HEAD: 70808e5b898fe20b6466b87c59451d020fa29887
+      PRODUCT_HEAD: 2d19b92a4d416c86d5e51fd96c5f21c1b11d0975
       LANE: ${{ matrix.lane }}
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONSAFEPATH: '1'
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 70808e5b898fe20b6466b87c59451d020fa29887
+          ref: 2d19b92a4d416c86d5e51fd96c5f21c1b11d0975
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
