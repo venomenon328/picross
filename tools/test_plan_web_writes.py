@@ -657,6 +657,7 @@ class WriteTest(unittest.TestCase):
             inbox = ask("ideas", dict(name="Probe", request_id=uid()))[1]["entry"]["entry_id"]
             for target in [dict(kind="idea", id=inbox), dict(kind="idea", id="idee-fehlt"), dict(kind="puzzle", id="pz-fehlt")]:
                 self.assertIn(ask("comments", add | {"subject": target})[0], (400, 404))
+            self.assertEqual(ask("comments", raw=b" " * 16385)[0], 413)
             for bad in ["", "x"*1001, "\0Text", "\ud800"]:
                 self.assertEqual(ask("comments", raw=json.dumps(add | {"text": bad}).encode())[0], 400)
             for expected_status, outcome in [(201, "created"), (200, "replayed")]:

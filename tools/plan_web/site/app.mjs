@@ -1,5 +1,5 @@
 import { byName, chapterPools, filterRows, groupRows, levels, matches,
-  CommentState, normalizedComment, validComment, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
+  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -184,7 +184,8 @@ function entries(rows, ordering = "name") {
 }
 
 function showList(title, source) {
-  const rows = typeof source === "function" ? source() : source;
+  const sourceRows = typeof source === "function" ? source() : source;
+  const rows = sourceRows.filter(matchesCommentFilter);
   showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)], () => showList(title, source));
 }
 
@@ -300,15 +301,19 @@ function matrix(rows) {
   return element("div", { class: "table-scroll", tabindex: "0" }, table);
 }
 
+function matchesCommentFilter(row) {
+  const toggle = find("#comment-filter");
+  return !toggle.checked || toggle.disabled || comments.groups.has(row.id);
+}
+
 function render() {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "kampagne";
   const filter = Object.fromEntries(new FormData(form));
   const toggle = find("#comment-filter");
   toggle.disabled = !comments.groups || live?.stale;
-  const include = row => !toggle.checked || toggle.disabled || comments.groups.has(row.id);
-  const puzzles = filterRows(data.puzzles, filter).filter(include);
-  const ideas = filterRows(data.candidates, filter, { ideas: true }).filter(include);
+  const puzzles = filterRows(data.puzzles, filter).filter(matchesCommentFilter);
+  const ideas = filterRows(data.candidates, filter, { ideas: true }).filter(matchesCommentFilter);
   const inIdeas = view === "motivideen";
   find("#suggestions").hidden = !inIdeas;
   find("#visibility").hidden = inIdeas;
@@ -612,10 +617,7 @@ async function sendComment() {
     const value = await request(intent.path, intent.method, intent.body);
     const adding = intent.method === "POST";
     const expectedId = adding ? intent.body.operation_id : intent.path.split("/")[1];
-    if (value.api_version !== 1 || value.operation_id !== intent.body.operation_id ||
-        value.comment_id !== expectedId ||
-        !(adding ? ["created", "replayed", "already_deleted"] : ["deleted", "replayed", "already_deleted"]).includes(value.outcome) ||
-        ![1, 2].includes(value.revision) || !value.observed_at) throw new Error("Ungültige Quittung.");
+    if (!validCommentReceipt(value, intent.body.operation_id, expectedId, adding)) throw new Error("Ungültige Quittung.");
     const current = value.report?.snapshot_id === live.context.snapshot_id &&
       value.report?.manifest_sha256 === live.context.manifest_sha256;
     if (current && !comments.accept(comments.begin(), value, live.context, allRows)) throw new Error("Ungültige Anmerkungsliste.");
@@ -628,7 +630,8 @@ async function sendComment() {
     commentIntent = null;
     commentFeedback = value.revision === 2 ? "Anmerkung gelöscht." : "Anmerkung gespeichert.";
   } catch (error) {
-    const unclear = writeStateUnavailable(error);
+    const unclear = writeStateUnavailable(error) || reservationNeedsRetry(Boolean(intent.unconfirmed), error);
+    intent.unconfirmed = unclear;
     commentFeedback = unclear ? "Speicherung unbestätigt · " + intent.row.name + "." : error.message;
     comments.unavailable(comments.begin(), "Bitte Planungsdaten aktualisieren.");
     if (!unclear) commentIntent = null;
