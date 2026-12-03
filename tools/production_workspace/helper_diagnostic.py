@@ -19,7 +19,7 @@ from .update_diagnostic import test_identity
 
 class SyntheticChannel:
     """No sockets, URL override, private key file or production trust change."""
-    def __init__(self, manifest, signature, files, *, app=PW):
+    def __init__(self, manifest, signature, files, *, app):
         value = strict_json(manifest)
         self.files = {**files, 'manifest.json': manifest, 'manifest.sig.json': signature}
         tag = value['tag']
