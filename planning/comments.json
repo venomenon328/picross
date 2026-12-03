@@ -135,6 +135,21 @@
       },
       "text": "Raster ist nicht geil und Copyright fraglich --> wahrscheinlich entfernen"
     },
+    "78837df1-d24a-4439-b64a-257bbce2ad6a": {
+      "create_payload_sha256": "43f18ba6b2a6456380807a5259f0ed98616f243e596018d8ba4cabe9f0deb1ad",
+      "created_at": "2026-12-03T18:46:03Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "78837df1-d24a-4439-b64a-257bbce2ad6a",
+        "payload_sha256": "43f18ba6b2a6456380807a5259f0ed98616f243e596018d8ba4cabe9f0deb1ad"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-6d980b0285604e22b8ecfce205aa008b",
+        "kind": "puzzle"
+      },
+      "text": "Zuordnung schwer, Farben tlw. schwer unterscheidbar, kann vmtl. weg"
+    },
     "7d4f1b51-e686-44f4-b754-45dc6501a6b0": {
       "create_payload_sha256": "eb1b0c2ac147534df392d6bc3368bc356fa97310e9010f07949e302cfcf908a8",
       "created_at": "2026-12-03T18:33:03Z",
