@@ -1,11 +1,14 @@
 """ISO-C-T03. Runs outside the committed product tree."""
+import runpy
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('probe_source.py')))['verify']()
+
 import argparse
 from copy import deepcopy
 from unittest.mock import patch
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import shutil
 import subprocess

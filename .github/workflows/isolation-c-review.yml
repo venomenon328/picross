@@ -15,6 +15,7 @@ jobs:
       PRODUCT_HEAD: 9333c37d9ce96c131b6f3e2c58cd0bdb6d63bbb9
       LANE: ${{ matrix.lane }}
       PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONSAFEPATH: '1'
       PYTHONUTF8: '1'
       GH_TOKEN: ''
       GITHUB_TOKEN: ''
@@ -65,7 +66,7 @@ jobs:
           git config --global core.autocrlf false
           Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
           function Run-Probe($log, [string[]]$arguments) {
-            & $python @arguments *> "$out/$log"
+            & $python -P @arguments *> "$out/$log"
             if ($LASTEXITCODE) { Get-Content -Tail 36 "$out/$log"; throw "Failed $log ($LASTEXITCODE)" }
           }
           switch ($env:LANE) {

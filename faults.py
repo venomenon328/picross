@@ -1,8 +1,11 @@
 """Disposable failure-observer for R01. Never stores original contents or authorization material."""
+import runpy
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('probe_source.py')))['verify']()
+
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys

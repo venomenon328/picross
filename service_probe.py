@@ -1,8 +1,11 @@
 """Temporary review probe. Only the authenticated external writer boundary is synthetic."""
+import runpy
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('probe_source.py')))['verify']()
+
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import threading

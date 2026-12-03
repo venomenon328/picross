@@ -1,9 +1,12 @@
 """T01 shared-index and multi-job retirement probes using separate Windows processes."""
+import runpy
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('probe_source.py')))['verify']()
+
 import hashlib
 import json
 import multiprocessing as mp
 import os
-from pathlib import Path
 import sys
 from unittest.mock import patch
 from tools.puzzle_production import current_authoring as cur, writer_wait

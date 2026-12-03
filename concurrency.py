@@ -1,4 +1,8 @@
 """Temporary ISO-C original. Run against the product checkout on Windows or Linux."""
+import runpy
+from pathlib import Path
+runpy.run_path(str(Path(__file__).with_name('probe_source.py')))['verify']()
+
 import argparse
 from contextlib import ExitStack
 from copy import deepcopy
@@ -6,7 +10,6 @@ from hashlib import sha256
 import json
 import multiprocessing as mp
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
