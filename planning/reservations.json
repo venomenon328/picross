@@ -51,6 +51,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:43:40Z"
+    },
+    "pz-baobaballee": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "eb494131-693b-4a17-8b8c-62a31abc1a9f",
+        "payload_sha256": "5866e17901b3292057b1fe78f798114e470517f484e9c9819f2d005f6e3a78ae"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:43:51Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
