@@ -58,4 +58,72 @@ Einzelquittungen, die E-Oberfläche weist auf die erforderliche Aktualisierung h
 
 ## Beauftragte Ideenpflege
 
-`inbox` liest den aktuellen Head und beide validierten Dokumente und gibt die Inbox samt Head und Pfad aus. Rohtext als Motivdaten behandeln. Gegen den offiziellen Bestand prüfen und gemäß [Redaktionsvertrag](../../docs/tools/PLAN_WEB.md#redaktionelle-pflege) ausarbeiten. Nach nachgelesener Main-Integration die fünf Felder des [Abschlussrequests](../../docs/tools/PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) in eine private JSON-Datei schreiben. `python3 -m server.plan_web --config /etc/plan-web/config.json resolve REQUEST.json` prüft Main-Erreichbarkeit, Idee und Beurteilung bzw. die konkrete Doppelungsreferenz. Bei Antwortverlust denselben Request mit gleicher Operations-ID wiederholen. Historische Abschlüsse bleiben an ihre belegte Integration gebunden.
+`inbox` liest den aktuellen Head und den vollständigen validierten
+Betriebsbaum und gibt die Inbox samt Head und Pfad aus. Rohtext als Motivdaten
+behandeln. Gegen den offiziellen Bestand prüfen und gemäß
+[Redaktionsvertrag](../../docs/tools/PLAN_WEB.md#redaktionelle-pflege) ausarbeiten.
+Nach Einführung von G erfolgt der reguläre Abschluss aus der Batchdatei des
+integrierten PRs.
+
+## Automatischer Vorschlagsabschluss PLAN-WEB-G
+
+Der [Workflow](../../.github/workflows/plan-web-resolve.yml) enthält einen
+lesenden Gatejob und einen Schreibjob mit kurzlebigem `GITHUB_TOKEN` und
+`contents: write`. Der Schreibjob verarbeitet ausschließlich gebundene neue
+Main-Aufträge über GraphQL `createCommitOnBranch(expectedHeadOid)` gegen
+`plan-web-data`. Die Repositoryvariable `PLAN_WEB_RESOLUTION_ENABLED` mit
+dem Wert `true` schaltet den Schreibjob nach der Einführung frei.
+Ein Auftrag bei deaktiviertem Writer ergibt einen sichtbaren Gatefehler.
+Ein Main-Push ohne neue Aufträge bleibt lesend.
+
+### Einmalige isolierte Einführung G-A01
+
+1. Erst mit separater Freigabe das isolierte Repository
+   `venomenon328/picross-plan-web-a01` verwenden. Die bewusst synthetische
+   Main-Historie, den integrierten Workflowcode und einen eigenen
+   F-kompatiblen Datenbranch mit den drei gültigen Betriebsdateien frisch
+   nachweisen. Vorhandene fremde Probedaten erhalten. Ein anderes
+   isoliertes Repository benötigt eine bewusst geprüfte Bindung im Code.
+2. Actions- und Branchregeln für `main` und `plan-web-data` prüfen.
+   Im autorisierten Testrepository den Writer freischalten. Einen
+   synthetischen Redaktions-PR mit Auftragsdatei prüfen und per Squash
+   in dessen `main` integrieren. Den tatsächlichen Lauf samt Versuch,
+   Integrations-SHA, verwendeter Credential-Art und effektiven Rechten
+   festhalten. Den Datenref und die drei Blobs separat lesen. Parent,
+   tatsächliche Operations-ID, Revision und bytegleiche Fremdblobs prüfen.
+3. Eine konkurrierende Datenaktion und einen identischen Rerun prüfen.
+   Einen falschen Revisionsbeleg und eine isolierte Rechteablehnung
+   nachweisen. Bei Ablehnung geschlossen fehlschlagen und den
+   beobachteten Ref prüfen. Lauf, Versuch, vorherige und nachfolgende
+   SHAs sowie das Ausbleiben von Main-, Produktionsdaten- und
+   Deploymentwrites im PR oder Issue belegen.
+4. Vor dem ersten autorisierten produktiven Batch Ref- und
+   Workflowrechte des Produktionsrepositorys prüfen. Bei passendem
+   isoliertem Nachweis und gesonderter Betriebsfreigabe die
+   Repositoryvariable setzen. Beim ersten genehmigten Batch den
+   bestätigten Readback nachlesen. Ein zusätzliches Credential erfordert
+   eine konkret begründete gesonderte Freigabe.
+
+### Fehlgeschlagene oder unterbrochene Läufe
+
+Die Zusammenfassung führt je Entscheidung Operations-ID, Datenhead,
+Revision und Ergebnis. `confirmed` und `replayed` sind bestätigte Abschlüsse.
+Bei `conflict` den konkret betroffenen Eingang prüfen. Bei
+`open_unconfirmed` den aktuellen Inboxstand lesen und nach Behebung der
+Ursache denselben GitHub-Lauf erneut ausführen. Für eine gezielte
+Wiederaufnahme **PLAN-WEB Vorschläge abschließen** auf `main` starten und
+`batch_id` sowie `integration_main` aus dem ursprünglichen Auftrag beziehungsweise
+der Laufzusammenfassung angeben. Die SHA bezeichnet den Commit, der die
+Datei eingeführt hat. Der Workflow prüft die Herkunft und die weiterhin
+unveränderte Datei. Erfolgreiche Einträge werden als Replay bestätigt.
+Der Lauf schreibt keine zweite Statusdatei. Tokenwerte und Rohtexte
+gehören nicht in Statusprotokolle.
+
+Der CLI-Fallback bleibt für autorisierte Betreiber verfügbar.
+Bei nachgelesener Main-Integration die fünf Felder des bestehenden
+[Abschlussrequests](../../docs/tools/PLAN_WEB_WRITES.md#ausführung-und-bestätigung)
+mit gebundener Integration in eine private JSON-Datei schreiben.
+`python3 -m server.plan_web --config /etc/plan-web/config.json resolve REQUEST.json`
+prüft Main-Erreichbarkeit, Idee und Beurteilung beziehungsweise die
+Doppelungsreferenz. Bei Antwortverlust dieselbe Operations-ID und
+Nutzlast verwenden.

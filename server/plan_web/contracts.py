@@ -6,6 +6,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 from tools.plan_web.publication import decode, encode, SNAPSHOT
+from tools.ci_paths import UUID4 as UUID
 
 RES = "planning/reservations.json"
 INBOX = "planning/idea-inbox.json"
@@ -13,7 +14,6 @@ COMMENTS = "planning/comments.json"
 FORMATS = {COMMENTS: "picross-plan-web-comments-v1", RES: "picross-plan-web-reservations-v1", INBOX: "picross-plan-web-idea-inbox-v1"}
 LIMIT = 8 * 1024**2
 MAX = 2**53 - 1
-UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 PUZZLE = r"pz-[a-z0-9][a-z0-9-]{0,59}"
 ID = r"(?=.{1,128}\Z)[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
 SHA = r"[0-9a-f]{40}"

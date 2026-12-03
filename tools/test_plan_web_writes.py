@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from uuid import uuid4
 
-from server.plan_web import admin, comments
+from server.plan_web import admin, comments, resolve_batch
 from server.plan_web.contracts import (FORMATS, RES, INBOX, COMMENTS, LIMIT, Fault, decode, document, encode, utc)
 from server.plan_web.http import server
 from server.plan_web.local import Runtime
@@ -26,6 +26,7 @@ from server.plan_web.provider import GitHub, BRANCH, MUTATION, READ_REF, READ_OI
 from server.plan_web.security import Security, SHORT, LONG, b64
 from server.plan_web.service import Service
 from tools.plan_web import model, publication
+from tools.plan_web.idea_resolution import FORMAT, parse_batch
 from tools import test_plan_web as publication_tests
 
 
@@ -388,6 +389,101 @@ class WriteTest(unittest.TestCase):
 
     def intent(self, revision=0, chapter="nord"):
         return dict(operation_id=uid(), expected_revision=revision, chapter_id=chapter, report=self.report)
+
+    def batch_decision(self, entry_id=None, *, status="rejected", **result):
+        if entry_id is None:
+            entry_id = uid()
+            self.service.submit({"request_id": entry_id, "name": 'Motiv $(false) <script>x</script>'})
+        return dict(entry_id=entry_id, expected_revision=1, operation_id=uid(), status=status,
+                    resolution=result or dict(reason="Redaktioneller Testfall"))
+
+    def batch_request(self, *rows, observed=None):
+        batch_id, main = uid(), "a" * 40
+        raw = encode(dict(format=FORMAT, batch_id=batch_id, observed_data_head=observed or self.github.head(),
+                          decisions=list(rows)))
+        return parse_batch(raw, batch_id, main)
+
+    def test_batch_partial_completion_lost_reply_and_replay(self):
+        admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
+        foreign = self.batch_decision()
+        accepted = self.batch_decision(status="accepted", candidate_id="idee-tasse")
+        duplicate = self.batch_decision(status="duplicate", kind="inbox", id=accepted["entry_id"], reason="Gleiches Motiv")
+        wrong_revision = self.batch_decision() | {"expected_revision": 2}
+        invalid_ref = self.batch_decision(status="duplicate", kind="inbox", id=uid(), reason="Fehlende Referenz")
+        rejected = self.batch_decision()
+        batch = self.batch_request(foreign, wrong_revision, accepted, duplicate, invalid_ref, rejected)
+        self.service.resolve(foreign | {"operation_id": uid()}, lambda *_: None)
+        before = self.github.read()
+        chapters = {"nord": model.digest("nord")}
+        assessment = dict(basis="d"*64, chapter_basis={"nord": chapters["nord"]}, outcome="assessed", note=None,
+                          matches=[dict(chapter="nord", strength="denkbar", reason="Form")], preferred=None)
+        tree = {"tools/plan_web/candidates.json": encode({"idee-tasse": assessment}), model.PLAN: b"{}"}
+        real_head = self.github.head
+        self.github.lose = True
+        with patch.object(self.github, "head", side_effect=lambda branch=BRANCH: (
+                batch.integration if branch == "main" else real_head(branch))), \
+                patch.object(self.github, "tree", return_value=([], tree)), \
+                patch.object(self.github, "bytes", side_effect=lambda value: value), \
+                patch.object(admin, "official", return_value={"idee-tasse": {"basis": "d"*64}}), \
+                patch.object(model, "chapter_data", return_value=chapters):
+            results = resolve_batch.run_batch(self.github, batch)
+        self.assertEqual([row["status"] for row in results],
+                         ["conflict", "conflict", "confirmed", "confirmed", "conflict", "confirmed"])
+        after = self.github.read()
+        self.assertEqual(after.docs[INBOX]["entries"][accepted["entry_id"]]["resolution"],
+                         dict(candidate_id="idee-tasse", integration_commit=batch.integration))
+        self.assertEqual(before.blobs[RES], after.blobs[RES])
+        self.assertEqual(before.blobs[COMMENTS], after.blobs[COMMENTS])
+        for item in (foreign, wrong_revision, invalid_ref):
+            item_id = item["entry_id"]
+            self.assertEqual(after.docs[INBOX]["entries"][item_id], before.docs[INBOX]["entries"][item_id])
+        with patch.object(self.github, "head", return_value="b" * 40), patch.object(self.github, "commit") as commit:
+            replay = resolve_batch.run_batch(self.github, batch)
+        self.assertEqual([row["status"] for row in replay],
+                         ["conflict", "conflict", "replayed", "replayed", "conflict", "replayed"])
+        commit.assert_not_called()
+        self.assertEqual(self.github.read().blobs, after.blobs)
+        self.assertTrue(all(row["code"] == "credential_missing" for row in resolve_batch.run_batch(None, batch)))
+        self.github.down = True
+        self.assertTrue(all(row["status"] == "open_unconfirmed" for row in resolve_batch.run_batch(self.github, batch)))
+
+    def test_batch_cas_preserves_concurrent_documents_and_competing_closure(self):
+        admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
+        end = self.batch_decision()
+        batch = self.batch_request(end)
+        real_commit = self.github.commit
+        adjacent = uid()
+        comment = dict(operation_id=uid(), report_context=self.report, subject=dict(kind="puzzle", id="pz-tasse"),
+                       text="Gleichzeitige Anmerkung")
+
+        def intervene(*args):
+            with patch.object(self.github, "commit", side_effect=real_commit):
+                self.service.submit(dict(request_id=adjacent, name="Gleichzeitiger Eingang"))
+                self.service.reserve("pz-tasse", self.intent())
+                comments.write(self.service, comment)
+            intervening.append(self.github.read())
+            return real_commit(*args)
+
+        intervening = []
+        with patch.object(self.github, "commit", side_effect=lambda *args: (
+                real_commit(*args) if intervening else intervene(*args))):
+            result, = resolve_batch.run_batch(self.github, batch)
+        self.assertEqual((result["status"], result["revision"]), ("confirmed", 2))
+        after = self.github.read()
+        concurrent, = intervening
+        self.assertEqual(after.parents, [concurrent.head])
+        self.assertEqual(after.blobs[RES], concurrent.blobs[RES])
+        self.assertEqual(after.blobs[COMMENTS], concurrent.blobs[COMMENTS])
+        self.assertEqual(after.docs[INBOX]["entries"][adjacent], concurrent.docs[INBOX]["entries"][adjacent])
+
+        end = self.batch_decision()
+        first = self.batch_request(end)
+        second = self.batch_request(end | {"operation_id": uid()})
+        self.github.barrier = threading.Barrier(2)
+        with ThreadPoolExecutor(2) as pool:
+            outcomes = list(pool.map(lambda value: resolve_batch.run_batch(self.github, value)[0], (first, second)))
+        self.assertCountEqual([row["status"] for row in outcomes], ["confirmed", "conflict"])
+        self.assertEqual(self.github.read().docs[INBOX]["entries"][end["entry_id"]]["revision"], 2)
 
     def test_http_access_quota_session_lifecycle_and_durability(self):
         intent = self.intent()

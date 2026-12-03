@@ -242,7 +242,7 @@ class Service:
             result.update(observed_at=utc(), open_ideas=open_ideas(after))
         return result
 
-    def resolve(self, request, verify):
+    def resolve(self, request, verify, *, with_confirmation=False):
         fields(request, "entry_id expected_revision operation_id status resolution")
         identifier, status, result = request["entry_id"], request["status"], request["resolution"]
         token(identifier, UUID)
@@ -261,5 +261,11 @@ class Service:
             return entry | dict(updated_at=utc(), revision=entry["revision"] + 1, status=status,
                                 resolution=result, last_operation=op)
 
-        after, _, _ = self.transact(Change(INBOX, identifier, lambda e: same_operation(e, op), apply))
-        return idea_view(identifier, after.docs[INBOX]["entries"][identifier])
+        after, replayed, revision = self.transact(Change(INBOX, identifier, lambda e: same_operation(e, op), apply))
+        entry = after.docs[INBOX]["entries"][identifier]
+        if with_confirmation:
+            if not (same_operation(entry, op) and entry["status"] == status and entry["resolution"] == result
+                    and revision == entry["revision"] == request["expected_revision"] + 1):
+                raise Fault("write_unconfirmed", retryable=True)
+            return dict(replayed=replayed, data_head=after.head, revision=revision)
+        return idea_view(identifier, entry)
