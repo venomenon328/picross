@@ -11,6 +11,7 @@ import unittest
 
 PUB='tools.test_work_publish.WorkPublicationTests.'
 CASES={
+    'upload':[PUB+'test_upload_readback_conflict_resume_selection_and_retirement'],
     'claim': [PUB+x for x in ('test_job_claim_binds_generation_secret_and_interrupted_release',
           'test_slow_catalog_read_and_late_push_never_admit_a_writer','test_late_unconfirmed_claim_preserves_foreign_ref_and_private_receipt',
           'test_competing_creation_and_ambiguous_or_failed_transport','test_nested_acquisition_has_one_deadline',

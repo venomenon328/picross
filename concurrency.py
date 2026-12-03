@@ -107,6 +107,7 @@ def actor(mode, home, main, anchor, state, held, release):
             mark('A-holds-upload-response')
             held.set()
             assert release.wait(240), 'barrier timed out'
+            raise ConnectionError('synthetic uploaded original response lost')
 
     def read_original(path, limit, *, binary=False, origin=None, anonymous=False):
         assert origin == external and not anonymous
@@ -161,6 +162,20 @@ def actor(mode, home, main, anchor, state, held, release):
                                     raise AssertionError('concurrent writer admitted')
                             except writer_wait.Contended:
                                 mark('same-job-denied', operation=kind, expected=main, held=local(work,'rev-parse','refs/heads/'+pw.job_branch(A)))
+                    # Attempt the real CLI first-publish entry from a different store.
+                    before=(inventory(work),inventory(assets),dict(state.releases),dict(state.originals))
+                    tree=Path(ws.prepare(area,A,main,main,None)['job'])
+                    foreign_draft=current.new_draft(current.upgrade(brief_job(A,main)))
+                    foreign_draft['brief'] += ' Independent activation.'
+                    current.build(dict(format=current.REQUEST,record=foreign_draft,expected=None,files=[]),tree,tree)
+                    with writer_wait.cooperative():
+                        try:
+                            pw.push_job(tree,A,None,token=token)
+                        except (writer_wait.Contended,ValueError) as err:
+                            assert isinstance(err,writer_wait.Contended) or 'release' in str(err).lower(),str(err)
+                            mark('competing-CLI-first-publish-denied',reason=str(err))
+                        else: raise AssertionError('foreign first activation admitted')
+                    assert before==(inventory(work),inventory(assets),dict(state.releases),dict(state.originals))
                     return
                 try:
                     ws.prepare(area, A, main, main, None)
@@ -185,6 +200,19 @@ def actor(mode, home, main, anchor, state, held, release):
             draft['assets'].append(dict(id='own-input',role='input',label='Synthetic input',file=ref,rights=None,review={}))
             current.build(dict(format=current.REQUEST,record=draft,expected=None,
                          files=[dict(path=ref['file'],source='input.png',bytes=ref['bytes'],sha256=ref['sha256'])]),source,tree)
+            if mode=='A':
+                try:
+                    pw.push_job(tree,job,None,token=token)
+                except ConnectionError as exc:
+                    assert str(exc)=='synthetic uploaded original response lost'
+                else:
+                    raise AssertionError('lost upload response did not interrupt publication')
+                assert git.remote_head(tree,'refs/heads/content/pw/'+job) is None
+                saved=ws.gitdir(tree)/pw.asset_journal_name(job)
+                persisted=json.loads(saved.read_bytes())
+                mark('after-upload-before-CAS',journal_sha256=sha256(saved.read_bytes()).hexdigest(),
+                     pending_draft_sha256=sha256((tree/current.path(job)).read_bytes()).hexdigest(),
+                     release_id=state.releases['work-prod-'+job]['id'],work=None)
             head=pw.push_job(tree,job,None,token=token)
             raw=git.git(work,'show',head+':'+current.path(job))
             rec=pw.bound_record(raw,job)
@@ -271,6 +299,7 @@ def probe(output):
             assert result['work']==dict(before['work'],**{'refs/heads/content/pw/'+e['actor'].replace('A',A).replace('B',B):e['head']
                        for e in state.events if e['event']=='published-and-verified'})
             assert result['assets']==dict(before['assets'],**{'refs/tags/work-prod-'+j:anchor for j in (A,B)})
+            assert sum(e['event']=='upload-applied' and e['actor']=='A' for e in state.events)==1
             assert result['releases'][foreign]==before['releases'][foreign]
             assert result['originals'][foreign+'/foreign-original']==before['originals'][foreign+'/foreign-original']
             events=list(state.events)

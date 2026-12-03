@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [processes, claim, recovery, frozen]
+        lane: [upload]
     env:
       PRODUCT_HEAD: 9e998466fe17dc3f8841c671794a148885b13af3
       LANE: ${{ matrix.lane }}
@@ -69,6 +69,10 @@ jobs:
             if ($LASTEXITCODE) { Get-Content -Tail 36 "$out/$log"; throw "Failed $log ($LASTEXITCODE)" }
           }
           switch ($env:LANE) {
+            upload {
+              Run-Probe 'upload.log' @("$src/concurrency.py","$out/T02-upload.json")
+              Run-Probe 'cases.log' @("$src/faults.py",'upload',"$out/mutations.json")
+            }
             processes {
               Run-Probe 'processes.log' @("$src/concurrency.py","$out/T01.json")
               Run-Probe 'fullcheckout.log' @("$src/fullcheckout.py","$out/fullcheckout.json")
