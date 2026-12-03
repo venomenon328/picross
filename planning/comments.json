@@ -1,5 +1,20 @@
 {
   "entries": {
+    "349c4711-ee54-4f06-bcc7-35fd4e2f2042": {
+      "create_payload_sha256": "b6d051023f124f837e236ef858d1dada49332a47defb23e883089d3dc4502aa6",
+      "created_at": "2026-12-03T18:34:22Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "349c4711-ee54-4f06-bcc7-35fd4e2f2042",
+        "payload_sha256": "b6d051023f124f837e236ef858d1dada49332a47defb23e883089d3dc4502aa6"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-9be288b9b5104da88fc8464184647ae7",
+        "kind": "puzzle"
+      },
+      "text": "Copyright fraglich --> wahrscheinlich entfernen"
+    },
     "75450d93-97ca-4ee7-8a6f-c42b4febad02": {
       "create_payload_sha256": "651d471675149995ee53bde98330dbd742259642e09786c18fe86c79d20ddb4f",
       "created_at": "2026-12-03T18:33:49Z",
