@@ -372,8 +372,11 @@ op.finish(target)
                     claim = json.loads((state / 'work-production-catalog-owner').read_bytes())
                     self.assertIsNotNone(nonce)
                     self.assertEqual(nonce, claim['nonce'])
+                    job_nonce = guard.remote_head(self.root, 'refs/heads/' + pub.job_branch(job))
+                    self.assertIsNotNone(job_nonce)
                     self.assertEqual(claim['owner'], {'operation': 'publish', 'job': job,
-                                                      'expected': previous, 'draft': current.io.checksum(draft)})
+                                                      'expected': previous, 'draft': current.io.checksum(draft),
+                                                      'job_nonce': job_nonce})
                     raise github_rest.Failure('access', 'synthetic deletion denied', 403)
                 return self.api(path, method, value)
 
