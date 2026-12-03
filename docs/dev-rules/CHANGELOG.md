@@ -1,5 +1,13 @@
 # Änderungen am Regelpaket
 
+## 0.2.0-rc.8 — 2026-12-03
+
+Picross #987 erlaubt den vollständig geprüften, serverseitig nicht
+erzwungenen Fast-Forward eigener normaler Entwicklungsbranches über den
+lokalen Git-Publikationsvertrag. Exakte atomare Leases für andere
+Refmutationen und gekoppelte oder sensible Publikationen bleiben erforderlich.
+Keine Änderung zentraler Regeln.
+
 ## 0.2.0-rc.7 — 2026-11-22
 
 Picross #824 bevorzugt in ChatGPT den verbundenen GitHub-Connector und bindet
