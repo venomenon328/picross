@@ -155,6 +155,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:44:50Z"
+    },
+    "pz-fuji": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "903b0b20-3e5f-4c1b-a381-f77605633cdc",
+        "payload_sha256": "48fe31109d839fcade2c2397260444d164511c7adcb703ffb3d82249d8a25032"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:45:54Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
