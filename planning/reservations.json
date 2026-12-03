@@ -25,6 +25,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T11:53:20Z"
+    },
+    "pz-angkor-wat": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "0018a647-c03f-4954-92c8-c6993bd66645",
+        "payload_sha256": "5ed72e25390a155b0865134dde3851dd5506bf95759d5c06dab17fc0dc3bd23d"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:43:28Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
