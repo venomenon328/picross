@@ -467,6 +467,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:42Z"
+    },
+    "pz-nashornvogel": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "c2396b5f-63bb-4861-841c-d4aa42e6be25",
+        "payload_sha256": "e8baec557470d47da4a79b79e01ef51fa522ac606dedc647491838a8a741ad73"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:52Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
