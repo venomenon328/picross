@@ -6,8 +6,6 @@ import sys
 from pathlib import Path
 import threading
 
-from tools.app_products import PW
-
 from .instance import StateLock, existing
 from .install_interlock import InstallInterlock
 from .runtime import Runtime, PortConflict, build_id, preflight
@@ -17,6 +15,7 @@ def launcher_version_text():
     if not getattr(sys, 'frozen', False):
         return 'Entwicklerversion'
     try:
+        from tools.app_products import PW
         from .release import version_tuple
         built = json.loads(Path(__file__).with_name('build.json').read_text(encoding='utf-8'))
         version = built['version']
