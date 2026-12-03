@@ -78,6 +78,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:34Z"
     },
+    "pz-72eb9b188896440c8a9a833e803835ec": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "1b2169f9-7db2-47ca-9ee9-b9e1e4110ff8",
+        "payload_sha256": "fb7671be9c443ce5ad3f8b714aa51c4a63ca03b2c7e57d1f528d4cc763ece85b"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:32Z"
+    },
     "pz-86d1d588a88a46e6ac1285f0097afbca": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
