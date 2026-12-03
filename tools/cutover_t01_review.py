@@ -93,7 +93,7 @@ def pw_inbox(build):
                     order = json.loads((state / 'inbox-v1.json').read_bytes())['orders'][first['puzzle_id']]
                     return order if order.get('paused') else None
                 order = wait_for(paused)
-                if 'Missing or invalid publisher credential' not in order['status']:
+                if 'No publisher credential in GH_TOKEN or GITHUB_TOKEN' not in order['status']:
                     raise RuntimeError('Unexpected frozen Inbox result: ' + order['status'])
                 stage = fixture.inbox.stage(order)
                 if (stage / fixture.filename).read_bytes() != original.read_bytes():
