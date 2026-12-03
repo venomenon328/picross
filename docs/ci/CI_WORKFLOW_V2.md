@@ -127,6 +127,91 @@ und laufinterne Entfernung eigener Testdaten/Compose-Ressourcen. Keine Dumps
 oder Testgeheimnisse als routinemäßige Downloads; gezielt erforderliche
 Revieworiginale folgen dem bestehenden Zustell-/Aufbewahrungsvertrag.
 
+## CI-SLIM: freigegebener Zielvertrag
+
+**Status: spezifiziert, noch nicht implementiert.**
+[#995](https://github.com/venomenon328/picross/issues/995) besitzt
+Paketschnitt, Akzeptanz und Prüfplan. Die obigen verfügbaren Module und
+Auswahlregeln beschreiben bis zur Integration von **CI-SLIM-A** den tatsächlichen
+Stand. Bei Umsetzung die betroffenen Hauptabschnitte direkt nachführen und
+diese Übergangskennzeichnung auflösen; keinen zweiten widersprüchlichen Vertrag
+beibehalten.
+
+### CI-SLIM-A: redaktionelle Planungsdaten
+
+Die Buildausnahme wird um exakt diese drei regulären Datenpfade erweitert:
+
+- `tools/plan_web/chapters.json`
+- `tools/plan_web/candidates.json`
+- `tools/plan_web/puzzles.json`
+
+Zusammen mit bereits buildfreien Dokumenten/Inhalten und dem Paketplan lösen
+sie allein in PR und Main-Nachlauf keinen Player aus. Der vollständige Diff
+einschließlich Löschungen, beider Rename-Seiten und Modi bleibt maßgeblich:
+`100644`, bei fehlender Seite `000000`. Keine Verzeichnis-/JSON-Ausnahme.
+Gemischter Werkzeug-/Workflow-/Spielcode, unbekannte Pfade und nicht reguläre
+Modi bleiben außerhalb; die separate Serverausnahme wird nicht erweitert.
+Ausdrückliche Toolchainmodule, regulärer manueller Bauauftrag und der getrennte
+`review_attachment`-Sonderweg behalten ihre bestehenden Regeln.
+
+Das neue explizite Modul **`tools.plan_web.data`** wird ein eigener Matrixteil
+für redaktionelle Änderungen an offiziellen Ideen, Kapiteln und Beurteilungen.
+Es erzeugt bei jeder Auswahl, auch bei `evidence.mode=none`, aus den realen
+Quellen des gebundenen `tested_checkout` einen vollständigen Bericht mit
+`kind=preview` und prüft das wirkliche Paket mit den vorhandenen Manifest-/
+Ausgabereadern. Erwarteten Commit und Kind kontrollieren. Fehlende oder
+inkonsistente Pflichtdateien, ungültige Daten/Referenzen und Readerfehler sind
+Fehler. `basis`, bloßer Befehls-Exitcode, Mockdaten oder alte Ergebnisse
+ersetzen diese Prüfung nicht. Keine feste reale Motiv-/Rätselzahl als Regression.
+
+Die [PLAN-WEB-Datensemantik](../tools/PLAN_WEB.md#daten-und-referenzen) bleibt
+unverändert: gültige offene oder veraltete Beurteilungen und
+`unresolved`/`no_fit` werden sichtbar ausgewiesen, nicht pauschal abgewiesen.
+Keine automatische Kuration, Hashbestätigung, Solverläufe, Neubewertungen,
+Neuproduktion oder Reads des Betriebsbranches.
+
+Für eine angeforderte Reviewvorschau nennt der Plan
+`evidence.files["tools.plan_web.data"] = ["plan-web-preview.zip"]`.
+Bei `mode=review` wird dieses Original an `source_head` gebunden und
+manifestgeprüft. Ein abweichender Testmerge-Bericht ist keine Produktvorschau;
+beide Zwecke und Commitbindungen getrennt ausweisen. Bei identischen Commits
+darf das bereits vollständig geprüfte Ergebnis wiederverwendet werden.
+Aufbewahrung bleibt optional, zweckgebunden und befristet. Kein Live-Publish.
+
+Der Daten-Matrixteil benötigt ausschließlich den vorhandenen Python-/Git-Weg:
+keine vollständige `tools`-Discovery, fachfremden Tests, Playererzeugung,
+Enginecache- oder Bild-/Kryptografieinstallation. Ein gesondert wegen des
+tatsächlichen Diffs oder ausdrücklich gewählter Module erforderlicher
+Playerteil bleibt erhalten. Der Implementierungs-PR von A ändert CI-Code und
+benötigt deshalb selbst den regulären Windowsbau.
+
+Head/Basis/Testcheckout/Lauf/Versuch, exakte Matrixzugehörigkeit und vollständiges
+Ergebnisgate bleiben verbindlich. Main erbt weiterhin keine Featuremodule.
+Das neue Modul ist kein Kernbestandstest und erzwingt keine automatische
+Modulauswahl für beliebige Datenänderungen; der Paketplan entscheidet.
+A erhält den bisherigen ausdrücklich gewählten `tools`-Umfang samt
+Previewweg, ohne neuen Vollsuite-Fallback. Kleine Auswahl-/Bindungsregressionen
+gehören begründet in den vorhandenen Kern, fachliche Modulprüfungen bleiben
+`change-scoped`; reale Durchstiche und Kostenvergleiche sind einmalige
+Paketnachweise nach #995.
+
+### CI-SLIM-B: gezielte Werkzeugsuiten
+
+Das freigegebene Folgepaket trennt nach tatsächlichen Abhängigkeiten
+Planungsdaten, Generator/Darstellung, Planungsschreibdienst, PW-Remote,
+PW-Workspace, PW-Publikation, Editor, Updates und CI-Werkzeuge.
+Außer `tools.plan_web.data` aus A sind Modulnamen und Dateigruppen vor
+B-Implementierung festzulegen. `tools` bleibt eine bewusst angeforderte
+vollständige Diagnose, kein redaktioneller Standard und kein Auswahlfallback.
+
+Teure Dauerfälle anhand ihres aktuellen Risikos und Zwecks prüfen: kleine
+Fixtures und gezielte Prüfungen bevorzugen, redundante oder abgeschlossene
+Einmalnachweise begründet entfernen. Keine Entfernung allein wegen Laufzeit
+und keine Pflicht zu einem gleich teuren Ersatz. Wesentliche Garantien
+bleiben auf der günstigsten geeigneten Ebene prüfbar. Die diskutierten
+30–60 Sekunden für einen redaktionellen Pfad sind eine ungemessene Erwartung,
+kein neues Erfolgsgate; Laufzeit und Byteumfang werden tatsächlich gemessen.
+
 ## Laufzeit und Artefakte
 
 Weiches Ziel: **600 Sekunden / zehn Minuten**. Der Runner warnt bei Überschreitung und arbeitet weiter. Die weiche Uhr beginnt vor dem ersten Checkout und umfasst Kernprüfung, Wartezeit zwischen Jobs, Setup und Verifikation bis zum Upload. Verifikation, Modulzeiten und Byteumfang werden getrennt gemessen; anfängliche Queuezeit und endgültige Gesamtlaufzeit einschließlich Upload kommen aus Actions. Es gibt keine maximale Gesamtlaufzeit oder Artefaktgröße als Projekt-Erfolgsgate. Bestehende Prozess-/Netzwerk-Hängerschutzgrenzen bleiben getrennt. Allgemeine Workflow-Timeouts des alten Browserpfads sind entfernt; Plattformgrenzen werden nicht umgangen.

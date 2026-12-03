@@ -178,6 +178,24 @@ Freischaltgruppen bleibt redaktionell.
    [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
    Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
 
+### CI bei redaktioneller Pflege
+
+Die freigegebene CI-Verschlankung
+[CI-SLIM-A in #995](https://github.com/venomenon328/picross/issues/995#ci-slim-a)
+ist noch nicht implementiert. Ihr technischer Zielvertrag steht ausschließlich
+in [CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#ci-slim-freigegebener-zielvertrag).
+Bis zu ihrer Integration gilt die vorhandene Auswahl mit `tools`; die
+drei Planungs-JSONs sind derzeit noch keine Player-Buildausnahme.
+
+Ab A wählen reine redaktionelle Planungsänderungen das eigenständige Modul
+`tools.plan_web.data`. Es baut und manifestprüft die wirklichen Daten auch
+ohne Uploadauftrag. Eine ausdrücklich angeforderte
+`plan-web-preview.zip`-Reviewdatei kommt aus dem Produkthead; der CI-Testmerge
+bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
+keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
+geänderten Beurteilungen bleibt Aufgabe des jeweiligen Redaktionspakets.
+Die CI erzeugt keine neue Kuration oder Liveveröffentlichung.
+
 ### Daten und Referenzen
 
 | Quelle | Autoritative Felder |
