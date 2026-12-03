@@ -14,6 +14,25 @@ from .server import Service
 from .settings import Settings
 
 
+def launcher_version_text():
+    if not getattr(sys, 'frozen', False):
+        return "Entwicklerversion"
+    from tools.production_workspace.release import version_tuple
+    try:
+        if version_tuple(VERSION)[:2] == PE.line:
+            return "Version " + VERSION
+    except ValueError:
+        pass
+    return "Version nicht verfügbar"
+
+
+def launcher_heading(frame, ttk):
+    heading = ttk.Frame(frame)
+    heading.pack(fill="x")
+    ttk.Label(heading, text="Picross · Bestandseditor", font=("Segoe UI", 18, "bold")).pack(side="left")
+    ttk.Label(heading, text=launcher_version_text()).pack(side="right", padx=(12, 0))
+
+
 def load_ui():
     # The controller is importable for platform-neutral lifecycle tests.
     # Actual window creation still requires the bundled Tcl/Tk runtime.
@@ -33,7 +52,7 @@ class Window:
         self.window.geometry("760x490"); self.window.minsize(700, 450)
         self.path, self.port, self.status = tk.StringVar(value=initial or ""), tk.StringVar(value=str(port)), tk.StringVar(value="Vorhandenes lokales Picross-Checkout bewusst auswählen.")
         frame = ttk.Frame(self.window, padding=24); frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="Picross · Bestandseditor", font=("Segoe UI", 18, "bold")).pack(anchor="w")
+        launcher_heading(frame, ttk)
         ttk.Label(frame, text="Lokale Dateien pflegen · Git und Veröffentlichung bleiben extern").pack(anchor="w", pady=(5, 18))
         ttk.Label(frame, text="Ausgewähltes bestehendes Checkout").pack(anchor="w")
         row = ttk.Frame(frame); row.pack(fill="x", pady=6)

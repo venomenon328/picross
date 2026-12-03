@@ -1,38 +1,18 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-D",
+  "issue": "https://github.com/venomenon328/picross/issues/1005",
+  "package": "APP-VERSION-A",
   "modules": [
     "tools.updates",
     "tools.pw.workspace"
   ],
-  "purpose": "PW-/PE-Kanaltrennung nach https://github.com/venomenon328/picross/issues/931#issuecomment-7386910423. tools.updates prüft neue signierte Autorität, Publisher, Discovery und weiterhin PG. tools.pw.workspace prüft den gemeinsam geänderten GitHub-HTTP- und Windows-Tokenpfad. Regulärer Windows-x64-Spielerbau und getrennte Appdiagnosen.",
-  "omitted": "Keine Änderung an Produktionswriter, Editorzustand, CI-Auswahl, Spielregeln oder Inhaltsadaptern. Keine entsprechenden Zusatzmodule und kein Chromium. T01/T02 einmalig nachgewiesen am Head fbba3099d1fb9c864283c28e9e7ea0a3806f87b2; Belegexport nach R01 entfernt. T03 mit vorhandenen PW-, PE- und PG-Diagnosedispatches. Produktbezogene Betriebsgates bleiben offen; erneute CI am integrierten Stand.",
+  "purpose": "Native PW-/PE-Versionsanzeige aus dem eigenen Programmpaket. Gezielte Anzeige-/Quellenregressionen, bestehende Installer-/Updateverträge und PW-Launcher-Lifecycle; regulärer Windows-x64-Spielerbau.",
+  "omitted": "Keine Änderung an Updateautorität, Publisher, Trust, PG-Payload, Editor-HTTP, Daten, Spiel oder Produktion. Keine Vollsuite tools, weiteren Module oder Chromium. Persönliche Sicht- und Selbstupdateprüfung mit den regulären Folgeinstallern nach Merge gemäß #931; kein zusätzlicher Diagnosetreiber.",
   "test_changes": [
     {
       "path": "tools/test_app_updates.py",
       "disposition": "change-scoped",
-      "reason": "PW-/PE-Metadatenweg und gebundene Downloads, Regression für PG und die Zugangstrennung."
-    },
-    {
-      "path": "tools/test_production_installer.py",
-      "disposition": "change-scoped",
-      "reason": "D-Regressionen für Übernahmebindung, feste Rollen und Draft-Recovery. ISO-D-B01 deckt fehlende Versionsautorität und die Fortsetzung identischer reservierter Drafts für beide Produkte ab. Der einmalige ISO_D_REVIEW-Export ist nach R01 entfernt; die fachlichen Assertions bleiben."
-    },
-    {
-      "path": "tools/test_pw_github_rest.py",
-      "disposition": "change-scoped",
-      "reason": "Abgrenzung des bestehenden Produktionszugangs von den neuen fest gebundenen PW-Metadaten."
-    },
-    {
-      "path": "tools/test_editor_installer.py",
-      "disposition": "change-scoped",
-      "reason": "PE-Workflow erlaubt das schreibende Installationstoken ausschließlich im produktbezogenen Main-Publisher."
-    },
-    {
-      "path": ".github/workflows/pw-installer.yml",
-      "disposition": "remove",
-      "reason": "ISO-D-R01 am Head fbba3099d1fb9c864283c28e9e7ea0a3806f87b2 positiv abgeschlossen: temporären T01/T02-Diagnoseschritt und zusätzlichen Uploadpfad entfernt; reguläre Installerdiagnosen und Publisher bleiben unverändert."
+      "reason": "Kleine synthetische Prüfung der tatsächlichen nativen Kopfzeilen, dynamischer Paketversionen, Entwickler- und ungültiger Buildwerte; keine neue Kernlast."
     }
   ],
   "core_change": null,
