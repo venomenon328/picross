@@ -31,7 +31,7 @@ def check_main(db, expected):
 
 def check_scope(job, scope):
     require(scope in SCOPES, 'Ausführung ausdrücklich wählen.')
-    require(job != work_refs.PROBE_JOB or scope == 'draft', 'Für den T02-Prüfjob ist nur Draft zulässig.')
+    work_refs.require_new_job(job)
 
 
 def decision(job, record, main, head, checksum, choice, scope, auth, edits):

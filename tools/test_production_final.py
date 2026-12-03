@@ -332,8 +332,13 @@ class FinalTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'bytes differ'):
                 steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')})
 
+    def test_retired_job_is_rejected_for_both_final_scopes(self):
+        for scope in ('draft', 'integrate'):
+            with self.subTest(scope=scope), self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                fw.check_scope(fw.work_refs.RETIRED_JOB, scope)
+
     def test_pr_scope_and_ci_gate(self):
-        for job, scope in ((fw.work_refs.PROBE_JOB, 'draft'), (JOB, 'draft'), (JOB, 'integrate')):
+        for job, scope in ((JOB, 'draft'), (JOB, 'integrate')):
             with self.subTest(job=job, scope=scope):
                 op = operation(scope, job)
                 op.update(origin=ORIGIN, step='pull', work=WORK, product=PRODUCT)

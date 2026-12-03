@@ -76,9 +76,11 @@ class Writer:
     def publish(self, order, request, stage, save):
         require(publisher.REPO == self.repository and git.REMOTE == 'https://github.com/' + self.repository + '.git',
                 'Abweichender Writer oder Git-Zielort.')
-        self.root.mkdir(exist_ok=True)
         job = order['puzzle_id']
         expected = order['source']['work_head']
+        if expected is None:
+            publisher.work_refs.require_new_job(job)
+        self.root.mkdir(exist_ok=True)
         with publisher.publisher_auth('env'), current.qualification.operation():
             _, db = ws.store_for(self.root, self.repository)
             main = git.remote_head(db, 'refs/heads/main')
