@@ -337,7 +337,7 @@ Formen, nicht die Definition des Motivs.
 | idee-lusekofte | Lusekofte | 20 × 20 | farbig | Frontalansicht eines norwegischen Strickpullovers mit kontrastierendem Schulterband, einfachen geometrischen Kreuzmotiven und klar abgesetztem Hals- und Ärmelabschluss. |
 | idee-guayabera | Guayabera | 20 × 20 | monochrom | Frontal gezeigtes kurzärmeliges Hemd mit offenem Kragen, gerader Knopfleiste, vier aufgesetzten Taschen und zwei breiten senkrechten Faltenstreifen. |
 | idee-non-la | Nón lá | 20 × 15 | monochrom | Vietnamesischer Kegelhut in schräger Dreiviertelansicht mit breiter elliptischer Krempe, klarer zentraler Spitze, wenigen radialen Streben und herabhängendem Kinnband. |
-| idee-facettierter-edelstein | Facettierter Edelstein | 15 × 15 | farbig | Ein einzelner satt violetter geschliffener Schmuckstein in leicht erhöhter Dreiviertelansicht mit breiter polygonaler Oberseite, klaren geometrischen Facetten und nach unten spitz zulaufender Form. Wenige helle, mittlere und dunkle Violettflächen lassen die Lichtbrechung erkennen; ohne Fassung. |
+| idee-facettierter-edelstein | Diamant | 20 × 16 | farbig | Ein einzelner farbloser Diamant ohne Fassung in leicht erhöhter Dreiviertelansicht. Der kompakte Schliff orientiert sich am historischen Old Single Cut: breite polygonale Tafel, wenige große, klar getrennte Facetten, schmale Rundiste und ein nach unten zulaufender Pavillon. Kühle Grau- und Blautöne mit wenigen hellen Lichtflächen lassen die Facetten im kleinen Raster klar hervortreten. |
 
 ## Musik & Bühne
 

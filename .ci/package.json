@@ -1,24 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1005",
-  "package": "APP-VERSION-A",
+  "issue": "https://github.com/venomenon328/picross/issues/1007",
+  "package": "PLAN-WEB-H-A",
   "modules": [
-    "tools.updates",
-    "tools.pw.workspace"
+    "tools.plan_web.data"
   ],
-  "purpose": "Native PW-/PE-Versionsanzeige aus dem eigenen Programmpaket. Gezielte Anzeige-/Quellenregressionen, bestehende Installer-/Updateverträge und PW-Launcher-Lifecycle; regulärer Windows-x64-Spielerbau.",
-  "omitted": "Keine Änderung an Updateautorität, Publisher, Trust, PG-Payload, Editor-HTTP, Daten, Spiel oder Produktion. Keine Vollsuite tools, weiteren Module oder Chromium. Persönliche Sicht- und Selbstupdateprüfung mit den regulären Folgeinstallern nach Merge gemäß #931; kein zusätzlicher Diagnosetreiber.",
-  "test_changes": [
-    {
-      "path": "tools/test_app_updates.py",
-      "disposition": "change-scoped",
-      "reason": "Kleine synthetische Prüfung der tatsächlichen nativen Kopfzeilen, dynamischer Paketversionen, Entwickler- und ungültiger Buildwerte; keine neue Kernlast."
-    }
-  ],
+  "purpose": "Redaktionelle Pflege von Fledermaus, Bier und Diamant. Vollständigen gebundenen Bericht, Manifest und statische Datenreferenzen prüfen. Bier gezielt mit PE-EDIT2 umbenennen und Record und Runtime unabhängig zurücklesen.",
+  "omitted": "Buildfreier Datendiff. Keine Änderung an Werkzeugcode, Spielmechanik, API, Bildern, Solver, Integration oder Hosting. Keine weiteren Module, Chromium-Diagnose oder neuen Dauerregressionen.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "redaktionelle Prüfung H-A",
+    "expires": "2026-12-10",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
