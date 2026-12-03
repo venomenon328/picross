@@ -23,6 +23,16 @@ Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
 Die v3-Umsetzung und ihre technischen Nachweise gehören zu [PR #983](https://github.com/venomenon328/picross/pull/983).
 Die [Betriebsanleitung](../../server/plan_web/README.md) beschreibt Einrichtung und Wiederaufnahme.
 
+## Eingegangene Vorschläge in Motivideen
+
+Unter den Filtern zeigt **Eingegangene Vorschläge** die noch offenen, unkuratierten
+Motivnamen. Acht Namen bilden eine Seite. Suche und Seitenwechsel arbeiten auf
+der vollständig gelesenen Liste im Browser. Offizielle Filter, Kapitelzahlen und
+Beurteilungen verwenden weiter die redaktionellen Quellen. **Motiv vorschlagen**
+öffnet das Formular. Eine bestätigte Einreichung zeigt ihre Seite und eine
+aufklappbare Quittung. Bei unterbrochener Bestätigung bleibt derselbe Entwurf
+im Tab für den nächsten Versuch erhalten.
+
 ## Darstellungsvertrag ab PLAN-WEB-B
 
 - **Motivideen haben keine Schwierigkeit.** In ihren Listen, Details und

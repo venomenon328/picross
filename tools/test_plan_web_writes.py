@@ -1,8 +1,10 @@
 """Change-scoped C tests. A small persistent, CAS-capable synthetic GitHub counterpart."""
 import base64
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 import hashlib
+from io import BytesIO
 from http.client import HTTPConnection
 import json
 import os
@@ -12,14 +14,15 @@ import sqlite3
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 from uuid import uuid4
 
 from server.plan_web import admin
-from server.plan_web.contracts import (FORMATS, RES, INBOX, Fault, decode, document, encode, utc)
+from server.plan_web.contracts import (FORMATS, RES, INBOX, LIMIT, Fault, decode, document, encode, utc)
 from server.plan_web.http import server
 from server.plan_web.local import Runtime
-from server.plan_web.provider import GitHub, BRANCH, MUTATION, StaleHead
+from server.plan_web.provider import GitHub, BRANCH, MUTATION, READ_REF, READ_OID, StaleHead
 from server.plan_web.security import Security, SHORT, LONG, b64
 from server.plan_web.service import Service
 from tools.plan_web import model, publication
@@ -52,6 +55,17 @@ class ProviderCommitTest(unittest.TestCase):
         call.assert_called_once()
         self.assertEqual(call.call_args.args[0], "/graphql")
         self.assertEqual(call.call_args.args[1]["variables"]["input"]["expectedHeadOid"], self.expected)
+
+    def test_rate_limit_blocks_retries_before_transport(self):
+        headers = {"Retry-After": "17", "X-RateLimit-Remaining": "23"}
+        error = HTTPError("https://api.github.com/graphql", 429, "Rate limit", headers, BytesIO())
+        with patch.object(self.provider.http, "open", side_effect=error) as transport:
+            for _ in range(2):
+                with self.assertRaisesRegex(Fault, "rate_limited") as limited:
+                    self.provider.read()
+                self.assertGreaterEqual(limited.exception.error["retry_after_seconds"], 1)
+            transport.assert_called_once()
+        self.assertEqual(self.provider.usage(), {"calls": {"graphql": 1}, "quota": {"graphql_remaining": 23}})
 
     def test_explicit_head_conflicts(self):
         # The first and third replies reproduce the two shapes observed at A01;
@@ -98,11 +112,30 @@ class ProviderCommitTest(unittest.TestCase):
         }}})
 
 
+def synthetic_snapshot(oid, parent, files):
+    def tree(rows):
+        contents = b"".join(("%o %s\0" % (r["mode"], r["name"])).encode() + bytes.fromhex(r["oid"])
+                            for r in sorted(rows, key=lambda row: row["name"]))
+        return dict(oid=hashlib.sha1(b"tree %d\0" % len(contents) + contents).hexdigest(), entries=rows)
+
+    rows = []
+    for path, value in files.items():
+        raw = value.encode()
+        blob = dict(oid=blob_id(raw), byteSize=len(raw), isTruncated=False, text=value)
+        rows.append(dict(name=path.split("/")[1], mode=0o100644, type="blob", oid=blob["oid"], object=blob))
+    folder = tree(rows)
+    return dict(oid=oid, parents=dict(totalCount=int(bool(parent)), nodes=[{"oid": parent}] if parent else [],
+                                     pageInfo={"hasNextPage": False}),
+                tree=tree([dict(name="planning", mode=0o40000, type="tree", oid=folder["oid"], object=folder)]))
+
+
 class SyntheticGitHub(GitHub):
     """Expose just the Git Data reads and GraphQL commit used by the real adapter."""
     def __init__(self, path):
         super().__init__("test/planning", "synthetic")
         self.path = path
+        self.requests = []
+        self.truncate = set()
         self.delay = self.lose = self.down = False
         self.barrier = None
         self.delayed = None
@@ -122,8 +155,26 @@ class SyntheticGitHub(GitHub):
                 db.commit()
 
     def call(self, endpoint, payload=None):
+        with self.lock:
+            self.requests.append(payload["query"].split()[1].split("(")[0] if endpoint == "/graphql" else endpoint)
         if self.down:
             raise Fault("upstream_unavailable", retryable=True)
+        if endpoint == "/graphql" and payload["query"] in (READ_REF, READ_OID):
+            variables = payload["variables"]
+            assert (variables["owner"], variables["name"]) == ("test", "planning")
+            with closing(sqlite3.connect(self.path)) as db:
+                oid = variables["oid"] if payload["query"] == READ_OID else db.execute("SELECT oid FROM ref").fetchone()[0]
+                parent, files = db.execute("SELECT parent, files FROM commits WHERE oid=?", (oid,)).fetchone()
+            target = synthetic_snapshot(oid, parent, json.loads(files))
+            for row in target["tree"]["entries"][0]["object"]["entries"]:
+                if "planning/" + row["name"] in self.truncate:
+                    row["object"].update(isTruncated=True, text=row["object"]["text"][:12])
+            repo = dict(nameWithOwner=self.repository)
+            if payload["query"] == READ_REF:
+                repo["ref"] = dict(name=BRANCH, prefix="refs/heads/", target=target)
+            else:
+                repo["object"] = target
+            return {"data": {"repository": repo, "rateLimit": {"cost": 1}}}
         if endpoint == "/graphql":
             self.assert_mutation(payload)
             if self.delay:
@@ -186,6 +237,83 @@ class SyntheticGitHub(GitHub):
         assert item["path"] in FORMATS
 
 
+class SnapshotTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.github = SyntheticGitHub(Path(tmp.name) / "provider.db")
+
+    def test_incomplete_or_unbound_response(self):
+        query = {"query": READ_REF, "variables": {"owner": "test", "name": "planning"}}
+        good = self.github.call("/graphql", query)
+        # Re-read with a warm cache; invalid upstream bytes/metadata must still fail.
+        self.github.read()
+        for case in ("partial", "repository", "branch", "head", "parent", "more", "count", "root",
+                     "extra", "missing", "tree_oid", "object_oid", "mode", "hash", "size", "text"):
+            value = deepcopy(good)
+            repo = value["data"]["repository"]
+            ref = repo["ref"]
+            target = ref["target"]
+            directory, = target["tree"]["entries"]
+            rows = directory["object"]["entries"]
+            blob = rows[0]["object"]
+            if case == "partial": value["errors"] = [{"message": "partial"}]
+            if case == "repository": repo["nameWithOwner"] = "other/repo"
+            if case == "branch": ref["prefix"] = "refs/tags/"
+            if case == "head": target["oid"] = "x"
+            if case == "parent": target["parents"].update(nodes=[{"oid": "x"}], totalCount=1)
+            if case == "more": target["parents"]["pageInfo"]["hasNextPage"] = True
+            if case == "count": target["parents"]["totalCount"] = 1
+            if case == "root": directory["name"] = "elsewhere"
+            if case == "extra": rows.append(rows[0] | {"name": "other"})
+            if case == "missing": rows.pop()
+            if case == "tree_oid": target["tree"]["oid"] = "9"*40
+            if case == "object_oid": blob["oid"] = "9"*40
+            if case == "mode": rows[0]["mode"] = 0o100755
+            if case == "hash": blob["text"] = blob["text"].replace("{", "[", 1)
+            if case == "size": blob["byteSize"] += 1
+            if case == "text": blob["text"] = blob["text"][:-1]
+            with self.subTest(case=case), patch.object(self.github, "call", return_value=value):
+                with self.assertRaises(Fault): self.github.read()
+
+    def test_oid_fallback_cache_isolation_and_capacity(self):
+        self.github.truncate.add(INBOX)
+        cold = self.github.read()
+        fallback = "/git/blobs/" + blob_id(cold.blobs[INBOX])
+        self.assertEqual(self.github.requests, ["PlanRead", fallback])
+        cold.docs[INBOX]["entries"]["bogus"] = {}
+        self.github.requests.clear()
+        warm = self.github.read()
+        self.assertEqual(warm.docs[INBOX]["entries"], {})
+        self.assertEqual(self.github.requests, ["PlanRead"])
+        self.github.cache_limit = 0
+        self.github.read()
+        self.github.requests.clear()
+        self.github.read()
+        self.assertEqual(self.github.requests, ["PlanRead", fallback])
+        raw = warm.blobs[INBOX][:-1].ljust(LIMIT - 1) + b"\n"
+        self.github.commit(warm.head, INBOX, raw)
+        self.github.requests.clear()
+        self.assertEqual(self.github.read().blobs[INBOX], raw)
+        self.assertEqual(self.github.requests, ["PlanRead", "/git/blobs/" + blob_id(raw)])
+        with self.assertRaisesRegex(Fault, "capacity_exceeded"):
+            self.github.blob_bytes(dict(byteSize=LIMIT + 1, oid=blob_id(raw), isTruncated=True))
+
+    def test_successor_after_mutation_uses_current_projection(self):
+        service = Service(self.github, Mock(pending=Mock(return_value=None)))
+        first, later = uid(), uid()
+        commit = self.github.commit
+        def followed(*args):
+            oid = commit(*args)
+            with patch.object(self.github, "commit", side_effect=commit):
+                service.submit(dict(request_id=later, name="Zweiter Eingang"))
+            return oid
+        with patch.object(self.github, "commit", side_effect=followed):
+            result = service.submit(dict(request_id=first, name="Erster Eingang"), expanded=True)
+        self.assertEqual(result["data_head"], self.github.head())
+        self.assertEqual({row["entry_id"] for row in result["open_ideas"]}, {first, later})
+
+
 def secrets_config():
     return dict(code=b64(secrets.token_bytes(16)), key=b64(secrets.token_bytes(32)),
                 auth_epoch=b64(secrets.token_bytes(16)), origin="https://planung.test", base_path="/planung/")
@@ -245,9 +373,11 @@ class WriteTest(unittest.TestCase):
         (self.folder / "manifest.json").unlink()
         (self.folder / "manifest.json").write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
 
-    def request(self, port, path, body=None, *, method=None, cookie="", csrf="", origin=None, raw=None):
+    def request(self, port, path, body=None, *, method=None, cookie="", csrf="", origin=None, raw=None, projection=None):
         headers = {"Content-Type": "application/json", "X-Plan-Web-Request": "1", "Cookie": cookie,
                    "X-CSRF-Token": csrf, "Origin": self.cfg["origin"] if origin is None else origin}
+        if projection is not None:
+            headers["X-Plan-Web-Projection"] = projection
         method = method or ("GET" if body is None and raw is None else "POST")
         with closing(HTTPConnection("127.0.0.1", port, timeout=15)) as http:
             http.request(method, "/planung/api/v1/" + path, raw if raw is not None else encode(body) if body is not None else None, headers)
@@ -304,6 +434,143 @@ class WriteTest(unittest.TestCase):
             self.assertEqual(self.github.head(), head)
             (self.runtime.state / "security.json").write_bytes(b"{}")
             self.assertEqual(self.request(port, "unlock", dict(code=self.cfg["code"], remember=False))[0], 503)
+
+    def test_projected_http_and_transport(self):
+        exp = {"projection": "expanded-v1"}
+        with running(self.service, self.security) as port:
+            def ask(*args, **kw):
+                self.github.requests.clear()
+                return self.request(port, *args, **kw)
+            self.github = self.service.provider = SyntheticGitHub(self.github.path)
+            for _ in range(2):
+                status, state, headers = ask("state", **exp)
+                self.assertEqual((status, headers["Vary"]), (200, "X-Plan-Web-Projection"))
+                self.assertEqual(set(state), set("api_version report data_head observed_at reservations open_ideas".split()))
+                self.assertEqual(self.github.requests, ["PlanRead"])
+            self.assertNotIn("open_ideas", ask("state")[1])
+            for route, body in [("ideas", None), ("session", None), ("ideas/" + uid(), None), ("unknown", {})]:
+                self.assertEqual(ask(route, body, **exp)[0], 400)
+            for bad in ["", "other", "expanded-v1, expanded-v1"]:
+                self.assertEqual(ask("state", projection=bad)[0], 400)
+            with closing(HTTPConnection("127.0.0.1", port)) as http:
+                http.putrequest("GET", "/planung/api/v1/state")
+                for _ in range(2):
+                    http.putheader("X-Plan-Web-Projection", "expanded-v1")
+                http.endheaders()
+                self.assertEqual(http.getresponse().status, 400)
+            ids = sorted(uid() for _ in range(3))
+            with patch("server.plan_web.service.utc", return_value="2026-12-01T10:00:00Z"):
+                for identifier in reversed(ids[:2]):
+                    body = dict(request_id=identifier, name="<Tasse>")
+                    status, result, _ = ask("ideas", body, **exp)
+                    self.assertEqual(status, 201)
+                    self.assertEqual(set(result), set("api_version replayed data_head entry observed_at open_ideas".split()))
+                    self.assertEqual(self.github.requests, ["PlanRead", "PlanWrite", "PlanRead"])
+            body = dict(request_id=ids[2], name="Neu")
+            with patch("server.plan_web.service.utc", return_value="2026-12-02T10:00:00Z"):
+                ask("ideas", body, **exp)
+            status, result, _ = ask("ideas", body, **exp)
+            self.assertEqual((status, self.github.requests), (200, ["PlanRead"]))
+            expected = [dict(entry_id=i, name="Neu" if i == ids[2] else "<Tasse>") for i in [ids[2], *ids[:2]]]
+            self.assertEqual(result["open_ideas"], expected)
+            _, session, headers = ask("unlock", dict(code=self.cfg["code"], remember=False))
+            intent = self.intent()
+            auth = dict(method="PUT", cookie=headers["Set-Cookie"].split(";")[0], csrf=session["csrf_token"])
+            for calls in [["PlanRead", "PlanWrite", "PlanRead"], ["PlanRead"]]:
+                status, value, _ = ask("reservations/pz-tasse", intent, **exp, **auth)
+                self.assertEqual((status, self.github.requests), (200, calls))
+                self.assertEqual(set(value), set("api_version operation_id replayed applied_revision data_head report entry observed_at reservations open_ideas".split()))
+                self.assertEqual(value["reservations"], [value["entry"]])
+                self.assertEqual(value["open_ideas"], expected)
+            self.assertEqual(set(ask("reservations/pz-tasse", intent, **auth)[1]),
+                             set("api_version operation_id replayed applied_revision data_head report entry".split()))
+            (self.runtime.root / "index.html").unlink()
+            self.assertEqual(ask("state", **exp)[1]["error"]["code"], "report_unavailable")
+            listing = ask("ideas")[1]
+            self.assertEqual(set(listing), set("api_version data_head observed_at open_ideas".split()))
+            self.assertEqual(listing["open_ideas"], expected)
+            self.service.resolve(dict(entry_id=ids[2], operation_id=uid(), status="rejected", expected_revision=1,
+                                      resolution={"reason": "Probe"}), lambda *args: None)
+            closed = ask("ideas", body, **exp)[1]
+            self.assertEqual((closed["entry"]["status"], closed["open_ideas"]), ("rejected", expected[1:]))
+            self.assertEqual(set(ask("ideas", body)[1]), {"api_version","data_head","replayed","entry"})
+
+    def test_http_write_committed_before_rate_limited_readback(self):
+        exp = {"projection": "expanded-v1"}
+        provider = self.service.provider = GitHub(self.github.repository, "synthetic")
+        clock = Mock()
+        clock.time.return_value = self.now
+        limited, wrote = None, False
+
+        def transport(request, *, timeout):
+            nonlocal wrote
+            payload = decode(request.data.decode())
+            if wrote and limited == "readback-429":
+                raise HTTPError(request.full_url, 429, "Rate limit", {"Retry-After": "17"}, BytesIO())
+            value = self.github.call("/graphql", payload)
+            response = BytesIO(encode(value))
+            response.headers = {}
+            if payload["query"] == MUTATION:
+                wrote = True
+                if limited == "remaining-zero":
+                    response.headers = {"X-RateLimit-Remaining": "0",
+                                        "X-RateLimit-Reset": str(int(clock.time()) + 16)}
+            return response
+
+        with (running(self.service, self.security) as port,
+              patch.object(provider.http, "open", side_effect=transport),
+              patch("server.plan_web.provider.time", clock)):
+            _, session, headers = self.request(port, "unlock", dict(code=self.cfg["code"], remember=False))
+            auth = dict(method="PUT", cookie=headers["Set-Cookie"].split(";")[0], csrf=session["csrf_token"])
+            for revision, limit in enumerate(("remaining-zero", "readback-429")):
+                reservation = self.intent(revision, chapter=("nord", "sued")[revision])
+                idea = dict(request_id=uid(), name="Probe " + limit)
+                for path, body, options in [("reservations/pz-tasse", reservation, auth), ("ideas", idea, {})]:
+                    with self.subTest(path=path, limit=limit):
+                        before = self.github.head()
+                        limited, wrote = limit, False
+                        calls = provider.calls["graphql"]
+                        status, failure, headers = self.request(port, path, body, **exp, **options)
+                        attempts = 2 if limit == "remaining-zero" else 3
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts)
+                        self.assertEqual((status, failure["error"]["code"]), (429, "rate_limited"))
+                        self.assertTrue(failure["error"]["retryable"])
+                        delay = failure["error"]["retry_after_seconds"]
+                        self.assertGreaterEqual(delay, 17)
+                        self.assertEqual(headers["Retry-After"], str(delay))
+                        head = self.github.head()
+                        self.assertNotEqual(head, before)
+                        snapshot = self.github.read()
+                        self.assertEqual(snapshot.parents, [before])
+                        marker = self.runtime.pending()
+                        if options:
+                            self.assertIsNotNone(marker)
+                            stored = snapshot.docs[RES]["entries"]["pz-tasse"]
+                            self.assertEqual(stored["last_operation"]["id"], body["operation_id"])
+                            self.assertEqual(marker, dict(kind="reservation", expected_head=before,
+                                             operation_id=body["operation_id"], puzzle_id="pz-tasse",
+                                             payload_sha256=stored["last_operation"]["payload_sha256"],
+                                             report=body["report"], started_at=marker["started_at"]))
+                        else:
+                            self.assertIsNone(marker)
+                            self.assertEqual(snapshot.docs[INBOX]["entries"][body["request_id"]]["name"], body["name"])
+
+                        self.assertEqual(self.request(port, path, body, **exp, **options)[0], 429)
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts)
+                        self.assertEqual(self.runtime.pending(), marker)
+                        limited = None
+                        clock.time.return_value += delay
+                        self.assertEqual(self.request(port, "state", **exp)[1]["data_head"], head)
+                        status, replay, _ = self.request(port, path, body, **exp, **options)
+                        self.assertEqual((status, replay["replayed"], replay["data_head"]), (200, True, head))
+                        if options:
+                            self.assertEqual(replay["operation_id"], body["operation_id"])
+                            self.assertEqual(replay["applied_revision"], revision + 1)
+                        else:
+                            self.assertEqual(replay["entry"]["entry_id"], body["request_id"])
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts + 2)
+                        self.assertEqual(self.github.head(), head)
+                        self.assertIsNone(self.runtime.pending())
 
     def test_rotation_and_strict_data(self):
         session, header = self.security.authorize("unlock", "", "", "127.0.0.1", dict(code=self.cfg["code"], remember=True))

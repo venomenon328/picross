@@ -1,17 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-B-RETIRE-AUTH",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-E",
   "modules": [
     "tools"
   ],
-  "purpose": "Authentifizierter Metadaten-Readback nach externem Release-404; Publisher- und Transportregressionen. Regulärer Windows-Spielerbau wegen Werkzeugdiff.",
-  "omitted": "Keine production.*, native.*, preflight, delivery, sync.server oder Chromium: unveränderte Fach-, Spiel-, Raster- und Bildlogik. Kein Live-Retirement und keine neue Frozen-/Betriebsabnahme im Fix.",
+  "purpose": "Gebündelten GitHub-Lesepfad, bestätigte Antwortprojektionen und lokale Vorschlagsliste prüfen.",
+  "omitted": "Gemischter Werkzeug-/Frontenddiff mit regulärem Windowsbau. Keine Spiel-, Produktions-, Sync-, Delivery- oder automatischen Browsermodule. HTTP-Vergleich und interaktive Bedienprobe einmalig isoliert. E-A01 vor Livebetrieb.",
   "test_changes": [
     {
-      "path": "tools/test_work_publish.py",
+      "path": "tools/test_plan_web_writes.py",
       "disposition": "change-scoped",
-      "reason": "Kleine Regression für ausgewählte Asset-Identität, Release-404/Inventar und Fehlergrenzen; bestehender Zweiorigin-Durchstich prüft weiterhin Erstpublikation und Entfernung ohne anonymen API-Metadatenweg."
+      "reason": "Transportzahlen, Baum-/Blobprüfung, Cache, CAS, limitierter Readback mit idempotenter Wiederaufnahme, HTTP-Projektionen und Zugriffsschutz am synthetischen Dienst."
+    },
+    {
+      "path": "tools/plan_web/report-test.mjs",
+      "disposition": "change-scoped",
+      "reason": "Antwortreihenfolge, Kennzeichnung der letzten Vorschlagsliste nach unbestätigtem Schreiben und lokale Suche/Seitenbegrenzung."
     }
   ],
   "core_change": null,

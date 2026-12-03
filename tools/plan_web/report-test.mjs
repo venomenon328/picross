@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass } from "./site/report.mjs";
+import { IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const assessed = { status: "assessed", preferred: "nord", matches: [
   { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },
@@ -38,6 +38,8 @@ assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1)
 
 const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
 assert.equal(unconfirmed, true);
+assert.equal(reservationNeedsRetry(false, {code: "rate_limited", retryable: true}), true);
+assert.equal(reservationNeedsRetry(false, new DOMException("Timeout", "TimeoutError")), true);
 for (const code of ["service_unavailable", "editing_required", "csrf_rejected", "report_unavailable"]) {
   const error = {code, retryable: false};
   assert.equal(reservationNeedsRetry(unconfirmed, error), true, code);
@@ -60,3 +62,48 @@ assert.equal(live.rows, null);
 assert.equal(live.accept(live.begin(), {...state(3), report: {...report, snapshot_id: "two"}}), false);
 assert.equal(live.stale, true);
 assert.equal(live.accept(live.begin(), state(2)), false);
+
+const inbox = new IdeaInbox();
+const names = Array.from({length: 19}, (_, i) => ({entry_id: String(i), name: "Motiv " + i}));
+names[18].name = "<Tasse> Ähre";
+const observed = rows => ({data_head: "b", observed_at: "now", open_ideas: rows});
+const beforeWrite = inbox.begin();
+const duringWrite = inbox.begin();
+assert.equal(inbox.accept(duringWrite, observed([])), true);
+assert.equal(inbox.confirm(observed(names)), true);
+for (const ticket of [beforeWrite, duringWrite]) {
+  assert.equal(inbox.accept(ticket, observed([])), false);
+  inbox.unavailable(ticket, "offline");
+}
+assert.equal(inbox.rows, names);
+assert.equal(inbox.message, "");
+assert.equal(inbox.head, "b");
+assert.equal(inbox.accept(inbox.begin(), {data_head: "other"}), false);
+assert.equal(inbox.rows, names);
+assert.equal(inbox.head, "b");
+const beforeFailure = inbox.begin();
+const duringFailure = inbox.begin();
+inbox.invalidate("offline");
+for (const ticket of [beforeFailure, duringFailure]) {
+  assert.equal(inbox.accept(ticket, observed([])), false);
+  inbox.unavailable(ticket, upgradeMessage);
+}
+assert.equal(inbox.rows, names);
+assert.equal(inbox.head, "b");
+assert.equal(inbox.message, "offline");
+assert.equal(inbox.accept(inbox.begin(), {...observed([]), data_head: "c"}), true);
+assert.equal(inbox.message, "");
+assert.equal(inbox.head, "c");
+
+const request = inbox.begin(), newer = inbox.begin();
+inbox.accept(newer, observed([]));
+assert.equal(inbox.accept(request, observed(names)), false);
+for (const count of [0, 1, 8, 9, 19]) {
+  const page = ideaPage(names.slice(0, count), "", 1);
+  assert.equal(page.rows.length, Math.min(8, count));
+  assert.equal(page.pages, Math.ceil(count / 8));
+}
+assert.deepEqual(ideaPage(names, "ahre", 3).rows, [names[18]]);
+assert.equal(ideaPage(names, "unbekannt", 2).page, 1);
+assert.deepEqual(ideaPage(names, "", 1, "18").rows, names.slice(16));
+assert.equal(ideaPage(names.slice(0, 9), "", 3).page, 2);
