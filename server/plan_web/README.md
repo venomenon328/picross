@@ -1,4 +1,4 @@
-# PLAN-WEB-C betreiben
+# PLAN-WEB betreiben
 
 Der Dienst liefert die [PLAN-WEB-API](../../docs/tools/PLAN_WEB_WRITES.md). Die statische Auswertung bleibt eigenständig. Der Dienst benötigt Python ab 3.11 auf POSIX, die Module dieses Produktcommits und einen unprivilegierten Benutzer. Befehle unten im Repository oder im installierten Modulverzeichnis ausführen.
 
@@ -40,6 +40,15 @@ gegen ihn prüfen. Danach den E-Snapshot unter demselben engen
 `/planung/api/v1/`-Proxy aktivieren. State, öffentliche Ideenliste und
 bestätigte Antwortprojektion prüfen. Ein älterer Dienst liefert weiterhin
 Einzelquittungen, die E-Oberfläche weist auf die erforderliche Aktualisierung hin.
+
+## Aktualisierung auf PLAN-WEB-F
+
+1. Im gesonderten Betriebsauftrag F-A01 zuerst mit der vorgesehenen Konfiguration im isolierten Provider-Testrepository ausführen. Die folgenden Kommandos verwenden das Präfix `python3 -m server.plan_web --config KONFIGURATION`. Alten Dienst stoppen, offene Operationen mit dem kompatiblen Dienst klären und dieselbe Sicherheitsdatei, Generation, Merker und Locks verwenden.
+2. F-Dienst und zugehörigen Aktivierer bereitstellen. Auf dem Zweidateistand die Altoberfläche mit Vormerkung und Rohideeneingang prüfen. `comments-upgrade` zeigt Datenhead und geplante Datei. Nach Prüfung `comments-upgrade --apply --expected-head SHA` ausführen. Bei Konflikt erneut planen. Bei unklarem Ausgang zunächst lesend klären. Der Befehl erhält vorhandene F-Daten bei Wiederaufnahme.
+3. Am bestätigten Migrationscommit Parent, beide unveränderten Altblobs, alte Historie und neue leere Datei prüfen. Im isolierten Repository Add, Delete und beide Replays mit der v2-API durchführen. Reale Quotenheader und GraphQL-Kosten im Betreiberbeleg festhalten. Altoberfläche erneut prüfen, anschließend F-Snapshot aktivieren und den realen HTTPS-/Proxyweg prüfen. Nach Migration bei Störung Writes stoppen und mit kompatibler F-Version wiederaufnehmen.
+4. Eine ausdrücklich beauftragte Zuordnung nach bestätigtem Motivabgleich mit `comments-transfer REQUEST.json` planen. Die Datei enthält `operation_id,idea_id,puzzle_id,source_main,target_main`. Beide Main-Belege, Ziel im aktiven Bericht, Datenhead und Anzahlen prüfen. Derselbe Request mit `--apply` speichert die Zuordnung. Eine Wiederholung verwendet dieselbe Operations-ID.
+
+Öffentliche Kommentarwrites haben eigene Zähler `comments_ip` und `comments_all`. Ein unklarer Kommentarwrite hält den Berichtswechsel gesperrt. Die betroffene Operation mit ihrer ursprünglichen ID und Nutzlast klären. [Datenvertrag und Rückfall](../../docs/tools/PLAN_WEB_COMMENTS.md) und [Betriebsgate F-A01](https://github.com/venomenon328/picross/issues/974#issuecomment-7382993569).
 
 ## Wiederaufnahme und Abschaltung
 

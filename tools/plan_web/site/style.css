@@ -159,3 +159,8 @@ meter { width: 100%; accent-color: var(--teal); }
 #idea button { justify-self: start; padding: .32rem .65rem; background: var(--teal); color: white; border: 0; border-radius: .38rem; }
 #idea button:disabled { opacity: .65; }
 #receipt-info { overflow-wrap: anywhere; }
+
+.comment-panel article { border-bottom: 1px solid currentColor; padding-block: .6rem; }
+.comment-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-panel textarea { display: block; width: 100%; max-width: 100%; font: inherit; }
+.comment-panel output { margin-inline-end: .75rem; }

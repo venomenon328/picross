@@ -2,7 +2,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 
-from .contracts import (Fault, INBOX, RES, ID, PUZZLE, UUID, check, context, fields, number,
+from .contracts import (Fault, COMMENTS, INBOX, RES, ID, PUZZLE, UUID, check, context, fields, number,
                         operation, plaintext, reason, resolution, serialized, token, utc)
 
 
@@ -13,6 +13,7 @@ class Change:
     replay: object
     apply: object
     marker: object = None
+    collection: str = "entries"
 
 
 def idea_view(identifier, entry):
@@ -73,8 +74,7 @@ class Service:
                     or not self.provider.contains(target.head, snapshot.head)):
                 raise Fault("write_unconfirmed", retryable=True)
         elif pending["expected_head"] == snapshot.head:
-            keys = ("operation_id", "puzzle_id", "payload_sha256", "report")
-            if retry and all(retry[k] == pending[k] for k in keys):
+            if retry and retry == {k: v for k, v in pending.items() if k not in ("expected_head", "started_at")}:
                 return
             raise Fault("write_unconfirmed", retryable=True)
         elif (pending["expected_head"] != proven_parent and pending["expected_head"] not in snapshot.parents
@@ -89,13 +89,17 @@ class Service:
         if change.marker:
             self.recover(before, change.marker)
         for attempt in range(3):
+            if change.path == COMMENTS and COMMENTS not in before.docs:
+                raise Fault("comments_not_initialized")
             doc = before.docs[change.path]
-            entry = doc["entries"].get(change.identifier)
+            entry = doc[change.collection].get(change.identifier)
             if change.replay(entry):
                 return before, True, current_revision(entry)
             replacement = change.apply(entry, before)
+            if replacement is None:
+                return before, True, current_revision(entry)
             updated = deepcopy(doc)
-            updated["entries"][change.identifier] = replacement
+            updated[change.collection][change.identifier] = replacement
             raw = serialized(change.path, updated)
             if change.marker:
                 self.runtime.write_marker(change.marker | {"expected_head": before.head, "started_at": utc()})
@@ -121,7 +125,7 @@ class Service:
                 if exc.code in ("data_invalid", "rate_limited"):
                     raise
                 raise Fault("write_unconfirmed", retryable=True) from exc
-            current = after.docs[change.path]["entries"].get(change.identifier)
+            current = after.docs[change.path][change.collection].get(change.identifier)
             if oid:
                 return after, False, replacement["revision"]
             if change.replay(current):
@@ -134,14 +138,14 @@ class Service:
                     candidate = provider.read(candidate.parents[0])
                 if candidate.blobs != before.blobs | {change.path: raw}:
                     # An equivalent concurrent request can win with its own time.
-                    if not change.replay(candidate.docs[change.path]["entries"].get(change.identifier)):
+                    if not change.replay(candidate.docs[change.path][change.collection].get(change.identifier)):
                         raise Fault("write_unconfirmed", retryable=True)
                     allowed = deepcopy(doc)
-                    allowed["entries"][change.identifier] = candidate.docs[change.path]["entries"][change.identifier]
+                    allowed[change.collection][change.identifier] = candidate.docs[change.path][change.collection][change.identifier]
                     if candidate.blobs != before.blobs | {change.path: serialized(change.path, allowed)}:
                         raise Fault("data_invalid")
                 return after, False, replacement["revision"]
-            if current != entry:
+            if current != entry and change.path != COMMENTS:
                 raise Fault("revision_conflict", current_revision=current_revision(current))
             if attempt == 2:
                 if before.head == after.head:
@@ -150,13 +154,16 @@ class Service:
             before = after
         raise AssertionError("unreachable")
 
-    def state(self, *, expanded=False):
-        with self.runtime.report() as (report, puzzles, chapters):
+    def state(self, *, expanded=False, comments=False):
+        from .comments import projection
+        with self.runtime.report() as (report, puzzles, chapters, ideas):
             snapshot = self.provider.read()
             result = dict(api_version=1, report=report, data_head=snapshot.head, observed_at=utc(),
                           reservations=reservations(snapshot, puzzles, chapters))
             if expanded:
                 result["open_ideas"] = open_ideas(snapshot)
+            if comments:
+                result["comments"] = projection(snapshot, puzzles, ideas)
             return result
 
     def ideas(self):
@@ -173,7 +180,7 @@ class Service:
             token(chapter, ID)
         op = operation(request["operation_id"], {"kind": "reservation", "puzzle_id": identifier,
                        **{k: v for k, v in request.items() if k != "operation_id"}})
-        with self.runtime.report() as (report, puzzles, chapters), self.runtime.writer():
+        with self.runtime.report() as (report, puzzles, chapters, _), self.runtime.writer():
             def apply(entry, snapshot):
                 if request["report"] != report:
                     raise Fault("report_conflict", report=report)

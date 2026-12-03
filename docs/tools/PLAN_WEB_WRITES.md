@@ -2,14 +2,18 @@
 
 Zuständigkeit: Schreibaktionen, getrennte Betriebsdaten, Freischaltcode und
 KI-Pflegeweg der [Planungswebsite](PLAN_WEB.md).
-**Umsetzung im [Draft-PR #983](https://github.com/venomenon328/picross/pull/983).**
+**C mit [PR #983](https://github.com/venomenon328/picross/pull/983), CAS-Fix mit
+[#989](https://github.com/venomenon328/picross/pull/989) und E mit
+[#992](https://github.com/venomenon328/picross/pull/992) integriert.**
 [Einrichtung und Wiederaufnahme](../../server/plan_web/README.md) gehören zum gesonderten Betriebsauftrag. Auftrag und Paketstand stehen in
 [#974](https://github.com/venomenon328/picross/issues/974).
 Die [fachliche C-Freigabe](https://github.com/venomenon328/picross/issues/974#issuecomment-7359065189)
 und [Zugriffsentscheidung D01](https://github.com/venomenon328/picross/issues/974#issuecomment-7361506758)
-sind entschieden. B und D sind integriert. Die Vorbereitung vom 03.12.2026
-bindet `main@3a7dc5ddd4e84054a2ccf0e87444ed299bd0ab8a`; bei Umsetzung
-und Betrieb die dann aktuellen Quellen prüfen.
+sind entschieden. Die bestehende C/E-Schnittstelle wird hier beschrieben.
+Der [F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) spezifiziert die öffentliche Kommentierung, dritte Datendatei und v2-Projektion.
+Für F gelten die dort explizit definierten Erweiterungen; bestehende
+C/E-Antworten und Vormerkungsrechte bleiben kompatibel. Bei Umsetzung und
+Betrieb den aktuellen Paketstand prüfen.
 
 C bleibt ein zusammenhängendes Paket aus Oberfläche, kleinem VPS-Dienst,
 geschlossenem Datenvertrag, gezielten Prüfungen und Betriebsanleitung.
@@ -23,6 +27,9 @@ Lesen der Website einschließlich aktueller Vormerkungen und Einreichen eines
 rohen Motivnamens sind öffentlich. Nur Setzen, Ändern und Aufheben einer
 Vormerkung erfordern eine gültige Bearbeitungsfreigabe. Kein Benutzerkonto,
 Benutzername oder erneuter Passwortschutz für den gesamten Planungsbereich.
+Die zusätzlich freigegebenen [F-Anmerkungen](PLAN_WEB_COMMENTS.md#f-d01--fachlicher-umfang-und-bedienung)
+werden öffentlich gelesen, hinzugefügt und gelöscht; ihr Schreibpfad
+benötigt ebenfalls keinen Bearbeitungsmodus.
 
 Die Oberfläche bietet dezent **Bearbeiten freischalten**, ein Codefeld und
 **Auf diesem Gerät merken** (standardmäßig aus). Aktive Freigabe und
@@ -116,8 +123,10 @@ Keine Requestbodies, Codes, Cookies, CSRF-/GitHub-Tokens in Logs.
 | Aktuelle Kapitelvormerkungen | `plan-web-data:planning/reservations.json`. |
 | Rohe Ideeneingänge und Bearbeitungsstand | `plan-web-data:planning/idea-inbox.json`. |
 
-`plan-web-data` hat einen kleinen eigenständigen Datenbaum mit genau den
-beiden regulären JSON-Dateien. Kein Main-Codebaum, keine Workflows, kein Merge
+C/E verwendet einen kleinen eigenständigen Datenbaum mit genau den beiden
+regulären JSON-Dateien. Die freigegebene [F-Einführung](PLAN_WEB_COMMENTS.md#f-d06--kompatible-einführung-der-dritten-datei)
+ergänzt ausschließlich `planning/comments.json` und erhält die Lesbarkeit der
+alten Zweidatei-Historie. Kein Main-Codebaum, keine Workflows, kein Merge
 nach `main` und kein PR pro Klick. Repository, Branch und Schreibpfade sind
 serverseitig festgelegt. Browserparameter können sie nicht verändern.
 Ein Branchname allein beschränkt einen GitHub-Token nicht auf diesen Branch.
@@ -497,7 +506,9 @@ Alle unten aufgeführten Antwortobjekte sind geschlossen.
 Ohne Projektionsheader gelten die bestehenden geschlossenen Antworten. Genau
 ein Requestheader `X-Plan-Web-Projection: expanded-v1` erweitert ausschließlich
 die folgenden Erfolge. Sie behalten `api_version=1` und setzen
-`Vary: X-Plan-Web-Projection`. Andere Verwendungen und doppelte Werte ergeben
+`Vary: X-Plan-Web-Projection`. Für die F-Erweiterung ist
+[`expanded-v2`](PLAN_WEB_COMMENTS.md#f-d03--öffentliche-http-schnittstelle-und-kompatibilität)
+gesondert definiert. Andere Verwendungen und doppelte Werte ergeben
 `400 invalid_request`.
 
 | Route | Zusätzliche Felder zur bisherigen Form |

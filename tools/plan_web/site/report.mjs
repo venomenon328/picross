@@ -41,6 +41,15 @@ export function filterRows(rows, filter, { ideas = false } = {}) {
   });
 }
 
+// Recompute the visible selection from the full report, never a previously filtered subset.
+export function reportSelection(data, filter, commentGroups) {
+  const acceptsComment = row => !filter.commented || !commentGroups || commentGroups.has(row.id);
+  return {
+    puzzles: filterRows(data.puzzles, filter).filter(acceptsComment),
+    ideas: filterRows(data.candidates, filter, { ideas: true }).filter(acceptsComment),
+  };
+}
+
 export function chapterPools(chapter, puzzles, ideas, fullInventory, reservations) {
   const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
   return {
@@ -72,6 +81,86 @@ export function reservationNeedsRetry(pending, error) {
   const resolved = ["report_conflict", "revision_conflict", "operation_conflict",
     "write_conflict", "chapter_not_eligible"].includes(error.code);
   return !resolved && (typeof error.code !== "string" || Boolean(error.retryable) || pending);
+}
+
+export function normalizedComment(text) {
+  return text.replace(/\r\n?/g, "\n").normalize("NFC").replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+}
+
+export function validComment(text) {
+  const size = [...normalizedComment(text)].length;
+  return size > 0 && size <= 1000 && !/[\p{Cs}\p{Cc}]/u.test(text.replace(/[\n\r\t]/g, ""));
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const exact = (obj, keys) => obj && typeof obj === "object" &&
+  Object.keys(obj).length === keys.length && keys.every(key => Object.hasOwn(obj, key));
+
+function utcTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().replace(".000Z", "Z") === value;
+}
+
+function validCommentList(rows, objects) {
+  if (!Array.isArray(rows)) return false;
+  const seen = new Set();
+  return rows.every(row => {
+    if (!exact(row, ["comment_id", "subject", "created_at", "revision", "text"]) ||
+        typeof row.comment_id !== "string" || !uuid.test(row.comment_id) || seen.has(row.comment_id) ||
+        row.revision !== 1 || !utcTime(row.created_at) || !exact(row.subject, ["id", "kind"]) ||
+        typeof row.subject.id !== "string" || !["idea", "puzzle"].includes(row.subject.kind) ||
+        typeof row.text !== "string" || !validComment(row.text) || normalizedComment(row.text) !== row.text) return false;
+    if (objects && (!objects.has(row.subject.id) ||
+        row.subject.kind !== (objects.get(row.subject.id).hint ? "idea" : "puzzle"))) return false;
+    seen.add(row.comment_id);
+    return true;
+  });
+}
+
+export function validCommentReceipt(value, operation, id, adding) {
+  if (!exact(value, ["api_version", "operation_id", "comment_id", "revision", "outcome",
+      "data_head", "report", "observed_at", "comments"]) ||
+      value.api_version !== 1 || value.operation_id !== operation || value.comment_id !== id ||
+      !/^[0-9a-f]{40}$/.test(value.data_head) || !utcTime(value.observed_at) ||
+      !exact(value.report, ["snapshot_id", "manifest_sha256"]) ||
+      !/^[1-9]\d*-[1-9]\d*-[0-9a-f]{40}$/.test(value.report.snapshot_id) ||
+      !/^[0-9a-f]{64}$/.test(value.report.manifest_sha256) || !validCommentList(value.comments)) return false;
+  const active = adding && value.outcome !== "already_deleted";
+  const allowed = adding ? ["created", "replayed", "already_deleted"] : ["deleted", "replayed", "already_deleted"];
+  return allowed.includes(value.outcome) && value.revision === (active ? 1 : 2) &&
+    (active || !value.comments.some(row => row.comment_id === id));
+}
+
+export class CommentState {
+  sequence = 0;
+  groups = null;
+  message = "Anmerkungen werden geladen …";
+
+  begin() { return ++this.sequence; }
+
+  unavailable(ticket, message) {
+    if (ticket === this.sequence) {
+      this.groups = null;
+      this.message = message;
+    }
+  }
+
+  accept(ticket, value, context, objects) {
+    if (ticket !== this.sequence) return false;
+    this.unavailable(ticket, "Anmerkungen nicht verfügbar.");
+    if (!validCommentList(value.comments, objects) || !/^[0-9a-f]{40}$/.test(value.data_head) ||
+        value.report?.snapshot_id !== context.snapshot_id ||
+        value.report?.manifest_sha256 !== context.manifest_sha256) return false;
+    const groups = new Map();
+    for (const row of value.comments) {
+      if (!groups.has(row.subject.id)) groups.set(row.subject.id, []);
+      groups.get(row.subject.id).push(row);
+    }
+    this.groups = groups;
+    this.message = "";
+    return true;
+  }
 }
 
 export const upgradeMessage = "Bitte den Planungsdienst aktualisieren.";

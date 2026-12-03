@@ -70,11 +70,12 @@ class Runtime:
                     token(op["target_commit"], SHA)
                     token(op["source_main"], SHA)
                 else:
-                    fields(op, "kind expected_head operation_id puzzle_id payload_sha256 report started_at")
-                    check(op["kind"] == "reservation")
+                    check(op["kind"] in ("reservation", "comment_create", "comment_delete"))
+                    key = "puzzle_id" if op["kind"] == "reservation" else "comment_id"
+                    fields(op, f"kind expected_head operation_id {key} payload_sha256 report started_at")
                     token(op["expected_head"], SHA)
                     token(op["operation_id"], UUID)
-                    token(op["puzzle_id"], PUZZLE)
+                    token(op[key], PUZZLE if key == "puzzle_id" else UUID)
                     token(op["payload_sha256"], HASH)
                 context(op["report"])
                 timestamp(op["started_at"])
@@ -91,17 +92,17 @@ class Runtime:
                     check(identifier)
                     folder = self.root / "snapshots" / identifier
                     check(folder.resolve() == folder and not (folder / publication.MANIFEST).is_symlink())
-                    snapshot = publication.validate(folder)
+                    snapshot, data, manifest_hash = publication.validate(folder, with_report=True)
                     check(publication.publication_id(snapshot) == identifier)
-                    data = decode((folder / "report.json").read_bytes())
                     if data["format"] != publication.REPORT_FORMAT:
                         raise Fault("report_incompatible")
-                    report = {"snapshot_id": identifier, "manifest_sha256": publication.sha256(folder / publication.MANIFEST)}
+                    report = {"snapshot_id": identifier, "manifest_sha256": manifest_hash}
                     puzzles = {row["id"]: row for row in data["puzzles"]}
+                    ideas = {row["id"] for row in data["candidates"]}
                     chapters = {row["id"]: row["name"] for row in data["chapters"]}
                 except (ValueError, KeyError, TypeError, OSError) as exc:
                     raise Fault("report_unavailable") from exc
-                yield report, puzzles, chapters
+                yield report, puzzles, chapters, ideas
         except FileNotFoundError as exc:
             raise Fault("report_unavailable") from exc
 

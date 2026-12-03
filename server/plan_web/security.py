@@ -18,6 +18,7 @@ COOKIE = "__Secure-plan_web_edit"
 SHORT = 12 * 3600
 LONG = 90 * 86400
 LIMITS = {"unlock_ip": (900, 10), "unlock_all": (900, 100),
+          "comments_ip": (600, 20), "comments_all": (3600, 200),
           "ideas_ip": (600, 20), "ideas_all": (3600, 200),
           "reservation_sid": (60, 60), "reservation_all": (60, 300), "read_ip": (60, 120)}
 
@@ -134,6 +135,7 @@ class Security:
                 if not hmac.compare_digest(csrf.encode(), self.csrf(session).encode()):
                     raise Fault("csrf_rejected")
             subjects = {"unlock": [("unlock_ip", ip), ("unlock_all", "")],
+                        "comments": [("comments_ip", ip), ("comments_all", "")],
                         "ideas": [("ideas_ip", ip), ("ideas_all", "")],
                         "read": [("read_ip", ip)], "logout": []}
             if action == "reservation":

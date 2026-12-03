@@ -5,9 +5,12 @@ import tempfile
 from uuid import uuid4
 
 from tools.plan_web import model
-from .contracts import (FORMATS, RES, INBOX, SHA, ID, PUZZLE, Fault, check, decode,
+from .contracts import (FORMATS, RES, INBOX, COMMENTS, empty_comments, SHA, ID, PUZZLE, Fault, check, decode,
                         operation, reason, token, utc)
-from .provider import BRANCH
+from .provider import BRANCH, StaleHead
+from .contracts import fields, idea_id, serialized
+from .comments import require_unused
+from .service import Change, same_operation
 
 
 def official(provider, tree):
@@ -52,6 +55,92 @@ def verify_closure(provider, snapshot, identifier, status, result):
         check(result["id"] in candidates)
 
 
+def upgrade_comments(service, *, apply=False, expected=None):
+    provider = service.provider
+    with service.runtime.report(), service.runtime.writer():
+        before = provider.read()
+        if apply:
+            token(expected, SHA)
+            service.recover(before)
+        if COMMENTS in before.docs:
+            return dict(head=before.head, initialized=True)
+        raw = serialized(COMMENTS, empty_comments())
+        if not apply:
+            return dict(head=before.head, initialized=False, add={COMMENTS: empty_comments()})
+        if expected != before.head:
+            raise Fault("write_conflict")
+        try:
+            oid = provider.commit(expected, COMMENTS, raw)
+        except StaleHead:
+            raise
+        except Fault as exc:
+            if exc.code == "rate_limited":
+                raise
+            oid = None
+        after = provider.read()
+        if COMMENTS not in after.docs:
+            raise Fault("write_unconfirmed", retryable=True)
+        if oid:
+            candidate = after if after.head == oid else provider.read(oid)
+            check(provider.contains(oid, after.head))
+        else:
+            candidate = after
+            while candidate.parents != [expected]:
+                if len(candidate.parents) != 1 or candidate.head == expected:
+                    raise Fault("write_unconfirmed", retryable=True)
+                candidate = provider.read(candidate.parents[0])
+        check(candidate.parents == [expected] and candidate.blobs == before.blobs | {COMMENTS: raw})
+        return dict(head=after.head, initialized=True, migration_commit=candidate.head)
+
+
+def transfer_comments(service, request, *, apply=False, present=None):
+    fields(request, "operation_id idea_id puzzle_id source_main target_main")
+    key, puzzle = request["idea_id"], request["puzzle_id"]
+    source, target = request["source_main"], request["target_main"]
+    idea_id(key)
+    token(puzzle, PUZZLE)
+    token(source, SHA)
+    token(target, SHA)
+    op = operation(request["operation_id"], {"kind": "comment_transfer", **request})
+    provider = service.provider
+
+    def replay(row):
+        if row and not same_operation(row, op):
+            raise Fault("operation_conflict")
+        return bool(row)
+
+    def plan(snapshot):
+        require_unused(snapshot.docs[COMMENTS], op["id"])
+        check(provider.contains(source, target) and provider.contains(target, provider.head("main")))
+        _, original = provider.tree(source)
+        _, integrated = provider.tree(target)
+        check(key in official(provider, original) and key not in official(provider, integrated))
+        record = integrated["content/puzzles/" + puzzle + ".json"]
+        check(decode(provider.bytes(record))["id"] == puzzle)
+        rows = [e for e in snapshot.docs[COMMENTS]["entries"].values()
+                if e["subject"] == dict(kind="idea", id=key)]
+        return dict(**request, head=snapshot.head, active=sum(e["deleted_at"] is None for e in rows),
+                    deleted=sum(e["deleted_at"] is not None for e in rows))
+
+    def replacement(row, snapshot):
+        checked = plan(snapshot)
+        if present:
+            present(checked)
+        return dict(puzzle_id=puzzle, source_main=source, target_main=target,
+                    transferred_at=utc(), revision=1, last_operation=op)
+
+    if apply:
+        snapshot, repeated, _ = service.transact(Change(COMMENTS, key, replay, replacement, collection="transfers"))
+    else:
+        snapshot = provider.read()
+        if COMMENTS not in snapshot.docs:
+            raise Fault("comments_not_initialized")
+        repeated = replay(snapshot.docs[COMMENTS]["transfers"].get(key))
+        if not repeated:
+            return plan(snapshot)
+    return dict(**request, head=snapshot.head, replayed=repeated)
+
+
 def migration_plan(provider, main, puzzles, chapters):
     token(main, SHA)
     check(provider.contains(main, provider.head("main")))
@@ -82,7 +171,7 @@ def migration_plan(provider, main, puzzles, chapters):
 
 def initialize(service, main, *, apply=False):
     runtime, provider = service.runtime, service.provider
-    with runtime.report() as (report, puzzles, chapters), runtime.writer():
+    with runtime.report() as (report, puzzles, chapters, _), runtime.writer():
         plan = migration_plan(provider, main, puzzles, chapters)
         if not apply:
             return plan
@@ -98,6 +187,7 @@ def initialize(service, main, *, apply=False):
                 root = provider.read(root.parents[0])
             migration = snapshot.docs[RES]["migration"]
             check(root.docs[RES]["migration"] == migration and not root.docs[INBOX]["entries"])
+            check(COMMENTS not in root.docs or root.docs[COMMENTS] == empty_comments())
             imported = root.docs[RES]["entries"]
             check(len(imported) == migration["imported_puzzles"])
             for key, entry in imported.items():
@@ -130,7 +220,7 @@ def initialize(service, main, *, apply=False):
                 entries[key] = dict(chapter_id=chapter, revision=1, updated_at=now, report_context=report,
                                     last_operation=operation(str(uuid4()), payload))
             docs = {RES: dict(format=FORMATS[RES], migration=plan["binding"] | {"completed_at": now}, entries=entries),
-                    INBOX: dict(format=FORMATS[INBOX], entries={})}
+                    INBOX: dict(format=FORMATS[INBOX], entries={}), COMMENTS: empty_comments()}
             target = provider.prepare_root(docs)
             runtime.write_marker(dict(kind="initialization", source_main=main, target_commit=target.head,
                                       report=report, started_at=now))

@@ -9,7 +9,8 @@ from tools.plan_web.publication import decode, encode, SNAPSHOT
 
 RES = "planning/reservations.json"
 INBOX = "planning/idea-inbox.json"
-FORMATS = {RES: "picross-plan-web-reservations-v1", INBOX: "picross-plan-web-idea-inbox-v1"}
+COMMENTS = "planning/comments.json"
+FORMATS = {COMMENTS: "picross-plan-web-comments-v1", RES: "picross-plan-web-reservations-v1", INBOX: "picross-plan-web-idea-inbox-v1"}
 LIMIT = 8 * 1024**2
 MAX = 2**53 - 1
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
@@ -24,7 +25,7 @@ STATUS = {
     "body_too_large": 413, "unsupported_media_type": 415, "invalid_name": 422,
     "chapter_not_eligible": 422, "rate_limited": 429, "upstream_unavailable": 502,
     "write_unconfirmed": 502, "service_unavailable": 503, "data_invalid": 503,
-    "capacity_exceeded": 503, "report_unavailable": 503, "report_incompatible": 503,
+    "capacity_exceeded": 503, "report_unavailable": 503, "report_incompatible": 503, "comments_not_initialized": 503,
 }
 
 
@@ -120,7 +121,70 @@ def resolution(status, obj, entry_id):
         check(obj["reason"] == plaintext(obj["reason"], 500))
 
 
+def comment_text(value):
+    check(isinstance(value, str))
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    check(all(c in "\n\t" or unicodedata.category(c) not in {"Cc", "Cs"} for c in value))
+    value = unicodedata.normalize("NFC", value).strip()
+    check(1 <= len(value) <= 1000)
+    return value
+
+
+def idea_id(value):
+    token(value, ID)
+    check(value.startswith("idee-"))
+
+
+def subject(obj):
+    fields(obj, "kind id")
+    if obj["kind"] == "idea":
+        idea_id(obj["id"])
+    else:
+        check(obj["kind"] == "puzzle")
+        token(obj["id"], PUZZLE)
+
+
+def empty_comments():
+    return dict(format=FORMATS[COMMENTS], entries={}, transfers={})
+
+
+def validate_comments(obj):
+    fields(obj, "format entries transfers")
+    check(obj["format"] == FORMATS[COMMENTS] and type(obj["entries"]) is dict and type(obj["transfers"]) is dict)
+    used = set(obj["entries"])
+    for identifier, e in obj["entries"].items():
+        token(identifier, UUID)
+        fields(e, "subject text created_at deleted_at revision create_payload_sha256 last_operation")
+        subject(e["subject"])
+        timestamp(e["created_at"])
+        token(e["create_payload_sha256"], HASH)
+        check_op(e["last_operation"])
+        number(e["revision"])
+        if e["deleted_at"] is None:
+            check(e["revision"] == 1 and e["text"] == comment_text(e["text"]))
+            check(e["last_operation"] == dict(id=identifier, payload_sha256=e["create_payload_sha256"]))
+        else:
+            timestamp(e["deleted_at"])
+            check(e["revision"] == 2 and e["text"] is None and e["last_operation"]["id"] not in used)
+            used.add(e["last_operation"]["id"])
+    for key, row in obj["transfers"].items():
+        idea_id(key)
+        fields(row, "puzzle_id source_main target_main transferred_at revision last_operation")
+        token(row["puzzle_id"], PUZZLE)
+        token(row["source_main"], SHA)
+        token(row["target_main"], SHA)
+        timestamp(row["transferred_at"])
+        number(row["revision"])
+        check(row["revision"] == 1)
+        check_op(row["last_operation"])
+        check(row["last_operation"]["id"] not in used)
+        used.add(row["last_operation"]["id"])
+
+
 def validate(path, obj):
+    if path == COMMENTS:
+        validate_comments(obj)
+        return
     fields(obj, "format migration entries" if path == RES else "format entries")
     check(obj["format"] == FORMATS[path] and type(obj["entries"]) is dict)
     if path == RES:
