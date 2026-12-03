@@ -1,5 +1,20 @@
 {
   "entries": {
+    "75450d93-97ca-4ee7-8a6f-c42b4febad02": {
+      "create_payload_sha256": "651d471675149995ee53bde98330dbd742259642e09786c18fe86c79d20ddb4f",
+      "created_at": "2026-12-03T18:33:49Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "75450d93-97ca-4ee7-8a6f-c42b4febad02",
+        "payload_sha256": "651d471675149995ee53bde98330dbd742259642e09786c18fe86c79d20ddb4f"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-9f7c59054ebb4f3f861e2bce3034320e",
+        "kind": "puzzle"
+      },
+      "text": "Raster ist nicht geil und Copyright fraglich --> wahrscheinlich entfernen"
+    },
     "7d4f1b51-e686-44f4-b754-45dc6501a6b0": {
       "create_payload_sha256": "eb1b0c2ac147534df392d6bc3368bc356fa97310e9010f07949e302cfcf908a8",
       "created_at": "2026-12-03T18:33:03Z",
