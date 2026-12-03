@@ -1834,6 +1834,28 @@ except BuildError:
             self.assertEqual(inner['owner']['job_nonce'], outer['nonce'])
             self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
             self.assertEqual(guard.remote_head(self.root, catalog_ref), inner['nonce'] if phase == 'releasing' else None)
+            if phase == 'claiming':
+                fixtures.git(self.remote, 'update-ref', catalog_ref, self.main, '0' * 40)
+                with writer_wait.cooperative(), self.assertRaisesRegex(ValueError, 'unresolved private claim'):
+                    with pub.production_writer(self.root, self.main, owner, binding):
+                        self.fail('Writer admitted under foreign catalog nonce')
+                self.assertEqual(guard.remote_head(self.root, catalog_ref), self.main)
+                self.assertEqual(json.loads(catalog_file.read_bytes()), inner)
+                fixtures.git(self.remote, 'update-ref', '-d', catalog_ref, self.main)
+            else:
+                remote_head = guard.remote_head
+                first_read = True
+                def expired_read(root, ref):
+                    nonlocal first_read
+                    if first_read and ref == job_ref:
+                        first_read = False
+                        raise writer_wait.BusyTimeout('retry deadline')
+                    return remote_head(root, ref)
+                with patch.object(guard, 'remote_head', side_effect=expired_read), self.assertRaises(writer_wait.BusyTimeout):
+                    with pub.production_writer(self.root, self.main, owner, binding):
+                        self.fail('Late retry admitted')
+                self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
+                self.assertEqual(guard.remote_head(self.root, catalog_ref), inner['nonce'])
             with self.assertRaisesRegex(ValueError, 'Different operation owns'):
                 with pub.production_writer(self.root, self.main, owner, dict(binding, id=18)):
                     self.fail('Changed generation admitted')

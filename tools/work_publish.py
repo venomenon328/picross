@@ -521,7 +521,6 @@ def production_writer(root, main, owner, binding, *, request=None, product=None)
                           work_refs.asset_role(supported['owner']['assets']) is None)
         require(current_legacy or io.read(state, CATALOG_OWNER, 8192, missing=True) is None,
                 'Old catalog claim present; resolve with its original writer')
-    claim = job_owner(owner, binding, request=request, product=product)
     def catalog_pending(job_nonce):
         raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
         if not raw or not raw.startswith(b'{'):
@@ -529,6 +528,7 @@ def production_writer(root, main, owner, binding, *, request=None, product=None)
         nested_owner = io.json_bytes(raw, 8192).get('owner')
         return nested_owner == dict(owner, job_nonce=job_nonce)
 
+    claim = job_owner(owner, binding, request=request, product=product)
     with claim_writer(root, main, job_branch(job), job_claim_file(job), claim,
                       dependent=catalog_pending if origin is None else None) as nonce:
         if owner['operation'] != 'remove':
@@ -656,7 +656,8 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                     require(read_claim() == claim, 'Local catalog claim changed')
                     actual = transport.remote_head(root, ref)
                     if actual == claim['nonce']:
-                        release(save(claim['nonce'], 'acquired'))
+                        if dependent is None or not dependent(actual):
+                            release(save(actual, 'acquired'))
                     else:
                         raise ValueError('Catalog acquisition timed out with an unresolved private claim; '
                                          'inspect the original publication journal before retrying') from None

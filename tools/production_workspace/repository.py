@@ -281,16 +281,18 @@ class ProductionRemoval:
         receipt = removal_receipt(expected, main)
         state = refs.get(request)
         ap.require(state in (None, main, receipt), 'Fremder Auftragsref. Entfernung gesperrt.')
+        acknowledged = state == receipt
         try:
             if state is None:
                 # Only the main commit just observed on this same remote is sent.
                 self._push_refs([(request, '', main)])
             deadline = monotonic() + 240
             state = self.remote_head(request)
-            while state == main and monotonic() < deadline:
+            while not acknowledged and state == main and monotonic() < deadline:
                 sleep(3)
                 state = self.remote_head(request)
             ap.require(state == receipt, 'Actions-Auftrag unbestätigt. Quellen und Lauf prüfen, dann erneut bestätigen.')
+            acknowledged = True
             ap.require(self.probe(job) == facts, 'Vorprüfungsbefunde nach Releaseabbau geändert. Neu vorprüfen.')
             if not origin:
                 ap.require(github_get('/releases/' + str(binding['id']), missing=True) is None and
@@ -322,7 +324,7 @@ class ProductionRemoval:
             # The receipt fences every writer until the client atomically consumes it.
             # Only an unacknowledged request may be withdrawn here.
             remaining = self.remote_head(request)
-            if state != receipt and remaining == main:
+            if not acknowledged and remaining == main:
                 self._push_refs([(request, remaining, '')])
             if self.remote_head(request) is None:
                 io.safe(self.repository.state, journal).unlink(missing_ok=True)
