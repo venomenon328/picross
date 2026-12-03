@@ -21,7 +21,7 @@ from . import production_remote_reader as pr_reader, work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
 from .puzzle_production.contract import digest
 from .puzzle_production.writer_wait import acquisition, admit_mutation, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
-from .puzzle_production.authoring_builder import git_root, index_value, writer
+from .puzzle_production.authoring_builder import git_root, index_value, write_new, writer
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource
 from .production_workspace import release_catalog
@@ -263,7 +263,7 @@ def fresh_generation(rows, job, anchor, binding, *, origin=None):
     return latest
 
 
-def check_probe_refs(root, refs, *, checked_separately=(), origin=None):
+def check_first_refs(root, refs, *, checked_separately=(), origin=None):
     # The exact work head, catalog lease and external tag have separate ownership checks.
     # Their ancestors and descendants still conflict, including on recovery.
     blocked = set(refs) - set(checked_separately)
@@ -276,12 +276,11 @@ def check_probe_refs(root, refs, *, checked_separately=(), origin=None):
     for line in transport.remote_refs(root, *patterns, asset_origin=origin).splitlines():
         _, name = line.split(b'\t')
         # ls-remote patterns can also match at a slash inside an unrelated ref.
-        require(name not in exact and not name.startswith(descendants), 'Probe ref namespace occupied')
+        require(name not in exact and not name.startswith(descendants), 'First-publication ref namespace occupied')
 
 
-def probe_namespace(root, main, origin):
-    """Check names outside the ordinary work-ref / external release preflight."""
-    job = work_refs.PROBE_JOB
+def first_namespace(root, main, job, origin):
+    """Reject occupied job names across both repositories."""
     source = GitSource(root)
     index = index_value(source.read(main, current.INDEX, 8*MIB))
     runtime = io.json_bytes(source.read(main, current.content.RUNTIME, current.content.RUNTIME_LIMIT), current.content.RUNTIME_LIMIT)
@@ -289,27 +288,30 @@ def probe_namespace(root, main, origin):
             not any(row['id'] == job for row in runtime['entries']) and
             not any(row['puzzle_id'] == job for row in index['entries']) and
             not workspace.git(root, 'ls-tree', main, '--', 'content/authoring/' + job),
-            'Probe name occupied in the main catalog or authoring tree')
+            'Production name occupied in the main catalog or authoring tree')
     branch = 'content/pw/' + job
     query = urlencode({'state': 'open', 'head': REPO.split('/')[0] + ':' + branch})
-    require(api('pulls?' + query) == [], 'Open PR occupies the probe work branch')
-    require(api(pr_reader.pr_query(REPO, job)) == [], 'Probe product PR slot occupied')
+    require(api('pulls?' + query) == [], 'Open PR occupies the production work branch')
+    require(api(pr_reader.pr_query(REPO, job)) == [], 'Production product PR slot occupied')
     work = 'refs/heads/' + branch
     product = 'refs/heads/' + pr_reader.product_branch(job)
     controls = ['refs/heads/work-prod-control/' + action + '/' + job for action in ('remote', 'remove')]
     tag = 'work-prod-' + job
     tag_ref = 'refs/tags/' + tag
     lease = 'refs/heads/' + release_catalog.LOCK_BRANCH
-    check_probe_refs(root, [work, product, tag_ref, lease, *controls], checked_separately=[work, lease])
-    check_probe_refs(root, [tag_ref], checked_separately=[tag_ref], origin=origin)
-    require(release_for(catalog()[0], tag) is None, 'Probe legacy work release occupied')
+    check_first_refs(root, [work, product, tag_ref, lease, *controls], checked_separately=[work, lease])
+    check_first_refs(root, [tag_ref], checked_separately=[tag_ref], origin=origin)
+    require(release_for(catalog()[0], tag) is None, 'Legacy work release occupies the production name')
 
 
-def observe(root, operation, job, expected, repository, auth, *, read_record=None, recovery_parent=None, result_delivery=False, publication_snapshot=None, draft_origin=None, probe=None):
+def observe(root, operation, job, expected, repository, auth, *, read_record=None, result_delivery=False, publication_snapshot=None, draft_origin=None, first_claim=None, prior=None, diagnose=False):
     current.path(job)
     require(operation in OPERATIONS and (
         operation == 'publish' and expected is None or isinstance(expected, str) and transport.SHA.fullmatch(expected)),
         'Operation requires the expected full work commit (new only for first publication)')
+    first = operation == 'publish' and expected is None
+    if first:
+        work_refs.require_new_job(job)
     repository_check(repository)
     require(not work_refs.FIXTURE or work_refs.fixture_job(job), 'Isolated fixture job required')
     main = transport.remote_head(root, 'refs/heads/main')
@@ -322,11 +324,12 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
     actual = transport.remote_head(root, 'refs/heads/content/pw/' + job)
     reader = read_record if read_record is not None else remote_record
     if operation == 'publish' and actual != expected:
+        first_owner = prior or first_claim
         require(actual, 'Expected work ref is missing; refresh the bound record')
         commit = api('git/commits/' + actual)
         parents = commit.get('parents') if isinstance(commit, dict) else None
         require(isinstance(parents, list) and len(parents) == 1 and isinstance(parents[0], dict) and
-                commit.get('sha') == actual and parents[0].get('sha') == (expected or recovery_parent or main),
+                commit.get('sha') == actual and parents[0].get('sha') == (expected or (first_owner['parent'] if first_owner else main)),
                 'Work ref changed; resume from the current record')
     elif operation == 'resume':
         require(actual == expected, 'Work ref changed; resume from the current record')
@@ -338,12 +341,12 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
         require(binding in (None, recovered), 'Work release generation changed; refresh the bound record')
         binding = recovered
     origin = work_refs.asset_role(binding) if binding else draft_origin
-    if operation == 'publish' and expected is None and actual is None:
-        require(bool(origin) == work_refs.new_external(job, probe),
+    if first and actual is None:
+        require(origin == work_refs.new_asset_origin(job),
                 'New production draft differs from the active creation policy')
-    if probe is not None:
-        require(operation == 'publish' and expected is None and origin == probe.check(job),
-                'Probe admission only covers the external first generation')
+    if first and origin and actual:
+        owner = prior or first_claim
+        require(owner and owner['target'] == actual, 'First work ref is occupied outside this publication')
     if draft_origin is not None:
         require(draft_origin == origin, 'Draft and predecessor asset roles differ')
     check_asset_access(root, origin)
@@ -363,15 +366,22 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
     else:
         release = fresh_generation(rows, job, anchor, binding, origin=origin)
         release_state = 'existing mutable generation' if release else require_creation_setting(origin)
-    if probe is not None:
-        if release is not None:
-            require(release.get('name') == probe.release_name, 'Different probe release generation')
-        if main != probe.main:
-            require(recovery_parent == probe.main and release is not None,
-                    'Stale probe main before first remote generation')
-            # The original private journal and release can outlive an independent main advance.
+    if first and origin:
+        if actual is None or first_claim is not None:
+            check_first_release(first_claim, release, tag)
+        if actual is None and release is None:
+            owner = prior or first_claim
+            require(owner is None or owner['parent'] == main,
+                    'Main changed before the first release; refresh the unpublished operation')
+        if diagnose:
+            with tempfile.TemporaryDirectory(prefix='pw-preflight-') as directory:
+                temp = Path(directory)
+                transport.git(temp, 'init', '--bare', '--quiet')
+                transport.git(temp, 'fetch', '--depth=1', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
+                first_namespace(temp, main, job, origin)
+        else:
             transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
-        probe_namespace(root, main, origin)
+            first_namespace(root, main, job, origin)
     if publication_snapshot is not None:
         publication_snapshot.update(work=actual, tag=anchor, release=release_signature(release, origin))
     if operation == 'publish' and not reading_result and origin is None:
@@ -392,16 +402,19 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
 def preflight(root, operation, job, expected, *, repository=REPO, auth='env', token=None):
     """Read-only transport and generation diagnosis, independent of a local checkout."""
     with publisher_auth(auth, token):
-        origin = work_refs.external_assets() if operation == 'publish' and expected is None and work_refs.EXTERNAL_NEW_JOBS else None
+        origin, claim, prior = None, None, None
         if operation == 'publish' and expected is None:
+            origin = work_refs.new_asset_origin(job)
             raw = io.read(root, current.path(job), MIB, missing=True)
             if raw:
-                draft = io.json_bytes(raw, MIB)
-                origin = None
-                if draft.get('format') in current.findings.V4:
-                    current.validate(draft)
-                    origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
-        return observe(root, operation, job, expected, repository, auth, draft_origin=origin)
+                draft = current.validate(io.json_bytes(raw, MIB))
+                require(draft['puzzle_id'] == job, 'Different production identity')
+                origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
+                if origin:
+                    prior = previous_operation(root, job, expected)
+                    claim = first_release_claim(root, origin, job, draft)
+        return observe(root, operation, job, expected, repository, auth, draft_origin=origin,
+                       first_claim=claim, prior=prior, diagnose=True)
 
 
 def catalog():
@@ -584,15 +597,15 @@ def release_for(rows, tag):
     return matches[0] if matches else None
 
 
-def push_job(root, job, expected, *, repository=REPO, auth='env', token=None, remote_request=None, probe=None):
+def push_job(root, job, expected, *, repository=REPO, auth='env', token=None, remote_request=None):
     with publisher_auth(auth, token), current.qualification.operation():
-        return _push_job(io.external(root), job, expected, repository, auth, remote_request, probe)
+        return _push_job(io.external(root), job, expected, repository, auth, remote_request)
 
 
-def _push_job(root, job, expected, repository, auth, remote_request=None, probe=None):
+def _push_job(root, job, expected, repository, auth, remote_request=None):
+    if expected is None:
+        work_refs.require_new_job(job)
     binding = workspace.read_binding(root)
-    if probe is not None:
-        require(binding and remote_request is None and expected is None, 'Probe requires its managed local job')
     if binding is None:
         require(remote_request is None, 'Remote requests require a managed job worktree')
         return _publish_draft(root, job, expected, repository, auth)
@@ -608,7 +621,7 @@ def _push_job(root, job, expected, repository, auth, remote_request=None, probe=
             prior = previous_operation(root, job, expected)
             require((prior['draft'] if prior else before) == remote_request['draft_sha256'],
                     'Activated draft changed before publication')
-        return _publish_draft(root, job, expected, repository, auth, managed=True, remote_request=remote_request, probe=probe)
+        return _publish_draft(root, job, expected, repository, auth, managed=True, remote_request=remote_request)
 
 
 def asset_journal_owner(origin, job, expected, draft):
@@ -616,17 +629,54 @@ def asset_journal_owner(origin, job, expected, draft):
                 job=job, expected=expected, draft=io.checksum(current.encoded(draft)))
 
 
-def verify_asset_journal(raw, owner, release_id, *, creating=False):
+def verify_asset_journal(raw, owner, release_id):
     saved = io.json_bytes(raw, 8192)
     require(isinstance(saved, dict) and 'release_id' in saved, 'Different private asset publication')
     generation = saved['release_id']
-    require((generation is None and creating or
-             type(generation) is int and generation > 0 and generation == release_id)
+    require(type(generation) is int and generation > 0 and generation == release_id
             and current.encoded(saved) == current.encoded({**owner, 'release_id': generation}),
             'Different private asset publication')
 
 
-def _publish_draft(root, job, expected, repository, auth, *, managed=False, remote_request=None, probe=None):
+def asset_journal_name(job):
+    return 'pw-local-asset-' + job + '.json'
+
+
+def first_release_claim(root, origin, job, draft):
+    state = workspace.gitdir(root)
+    raw = io.read(state, asset_journal_name(job), 8192, missing=True)
+    if raw is None:
+        return None
+    claim = io.json_bytes(raw, 8192)
+    require(isinstance(claim, dict) and claim.get('format') == 'pw-asset-publish-v2',
+            'First release journal uses an earlier writer; resolve with the original writer')
+    creation_id, release_id = claim.get('creation_id'), claim.get('release_id')
+    parent, target = claim.get('parent'), claim.get('target')
+    owner = asset_journal_owner(origin, job, None, current.compact(draft))
+    require(isinstance(creation_id, str) and re.fullmatch(r'[0-9a-f]{32}', creation_id)
+            and (release_id is None or type(release_id) is int and release_id > 0)
+            and isinstance(parent, str) and transport.SHA.fullmatch(parent)
+            and (target is None or release_id and isinstance(target, str) and transport.SHA.fullmatch(target))
+            and claim == {**owner, 'format': 'pw-asset-publish-v2', 'creation_id': creation_id,
+                          'release_id': release_id, 'parent': parent, 'target': target},
+            'Different private first release publication')
+    return claim
+
+
+def first_release_name(tag, claim):
+    return tag + ' (' + claim['creation_id'] + ')'
+
+
+def check_first_release(claim, release, tag):
+    if release is None:
+        require(claim is None or claim['release_id'] is None, 'Owned first release is missing; inspect remote state')
+    else:
+        require(claim is not None and release.get('name') == first_release_name(tag, claim) and
+                claim['release_id'] in (None, release['id']),
+                'Unowned or different first release; inspect remote state')
+
+
+def _publish_draft(root, job, expected, repository, auth, *, managed=False, remote_request=None):
     prior = previous_operation(root, job, expected) if managed else None
     raw = io.read(root, current.path(job), MIB, missing=True)
     draft = io.json_bytes(raw, MIB) if raw else {}
@@ -635,23 +685,17 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         current.validate(draft)
         origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
     state = workspace.gitdir(root)
-    saved = io.read(state, 'pw-local-asset-' + job + '.json', 8192, missing=True)
+    saved = io.read(state, asset_journal_name(job), 8192, missing=True)
+    first_external = origin is not None and expected is None
+    claim = first_release_claim(root, origin, job, draft) if first_external else None
     snapshot = {}
     report = observe(root, 'publish', job, expected, repository, auth, publication_snapshot=snapshot,
-                     recovery_parent=prior['parent'] if prior else None, draft_origin=origin, probe=probe)
+                     draft_origin=origin, first_claim=claim, prior=prior)
     main = report['main']
-    if origin and job == work_refs.PROBE_JOB and expected is None:
-        if report['work_head']:
-            require(prior and prior['target'] == report['work_head'], 'Probe work ref is already occupied')
-        if probe is not None:
-            require((prior['parent'] if prior else main) == probe.main, 'Stale probe main')
-            if report['release_id'] is not None:
-                require(prior and (saved is not None or report['work_head'] is not None),
-                        'External probe generation already occupied')
-    if saved is not None:
+    if saved is not None and not first_external:
         require(origin is not None, 'Different private asset publication')
         owner = asset_journal_owner(origin, job, expected, current.compact(draft))
-        verify_asset_journal(saved, owner, report['release_id'], creating=expected is None and report['work_head'] is None)
+        verify_asset_journal(saved, owner, report['release_id'])
     if expected and draft:
         parent_record = bound_record(remote_record(expected, job), job)
         require(work_refs.asset_role(parent_record['work_release']) == origin,
@@ -689,10 +733,6 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     name = current.path(job)
     raw = io.read(root, name, MIB)
     draft = current.compact(current.validate(io.json_bytes(raw, MIB)))
-    if probe is not None:
-        requested = {k: v for k, v in draft.items() if k != 'qualification'}
-        require(draft['source_commit'] == probe.main and draft['test_only'] is False and
-                digest(requested) == probe.draft_sha256, 'Draft differs from confirmed probe')
     require(draft['puzzle_id'] == job, 'Different production identity')
     require(not work_refs.FIXTURE or draft['test_only'] is True, 'Isolated fixture requires test-only data')
     if expected:
@@ -713,15 +753,13 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         if operation:
             operation.verify()
         checked.recheck()
-        if probe is not None:
-            probe_namespace(root, main, origin)
-        actual = publish_locked(root, job, expected, main, checked, operation, remote_request, snapshot, probe=probe)
+        actual = publish_locked(root, job, expected, main, checked, operation, remote_request, snapshot)
         if operation:
             require(actual == operation.bind(actual), 'Different published work commit')
     return operation.finish(actual) if operation else actual
 
 
-def publish_locked(root, job, expected, main, checked, operation=None, remote_request=None, snapshot=None, *, probe=None):
+def publish_locked(root, job, expected, main, checked, operation=None, remote_request=None, snapshot=None):
     draft = checked.job
     branch = 'content/pw/' + job
     ref = 'refs/heads/' + branch
@@ -733,7 +771,12 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     source = GitSource(root)
     if actual:
         transport.git(root, 'fetch', '--no-tags', '--', transport.REMOTE, actual)
-    parent = operation.value['parent'] if operation else expected or main
+    origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
+    first_external = origin is not None and expected is None
+    claim = first_release_claim(root, origin, job, draft) if first_external else None
+    parent = operation.value['parent'] if operation else expected or (claim['parent'] if claim else main)
+    if claim is not None:
+        require(parent == claim['parent'], 'Different first publication parent')
     previous_raw = source.read(parent, current.path(job), MIB, missing=True)
     previous = current.validate(io.json_bytes(previous_raw, MIB)) if previous_raw else None
     if actual != expected:
@@ -750,7 +793,6 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
             require(any(d['scope'] == 'budget' for d in draft['decisions']), 'Budget increase lacks approval')
     current.check_transition(previous, draft)
     checked.check_new_previews(previous)
-    origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
     check_asset_access(root, origin)
     rows, elapsed = asset_catalog(origin, job, previous.get('work_release') if previous else None)
     tag_ref = 'refs/tags/' + tag
@@ -764,6 +806,8 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     if snapshot is not None:
         require(snapshot == dict(work=actual, tag=anchor, release=release_signature(release, origin)),
                 'Work ref or release assets changed during acquisition; inspect the bound job')
+    if first_external:
+        first_namespace(root, main, job, origin)
     if remote_request and remote_request.get('product'):
         product_ref = 'refs/heads/content/integrate-' + job
         require(transport.remote_head(root, product_ref) == (remote_request['product'] if actual != expected else None),
@@ -781,41 +825,51 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     generation_file = None
     if origin:
         state = workspace.gitdir(root)
-        generation_file = 'pw-local-asset-' + job + '.json'
+        generation_file = asset_journal_name(job)
         journal = io.read(state, generation_file, 8192, missing=True)
         owner = asset_journal_owner(origin, job, expected, draft)
-        if journal is not None:
-            verify_asset_journal(journal, owner, release['id'] if release else None,
-                                 creating=binding is None and actual is None)
+        if first_external:
+            if actual is None:
+                check_first_release(claim, release, tag)
+                if claim is None:
+                    claim = {**owner, 'format': 'pw-asset-publish-v2',
+                             'creation_id': uuid4().hex, 'release_id': None, 'parent': parent, 'target': None}
+                    write_new(state / generation_file, current.encoded(claim))
+            elif claim is not None:
+                check_first_release(claim, release, tag)
+            owner = claim
+        elif journal is not None:
+            verify_asset_journal(journal, owner, release['id'])
         else:
-            require(binding or release is None, 'Unowned external release exists before first publication')
-            current._atomic(state, generation_file, current.encoded({**owner, 'release_id': binding['id'] if binding else None}))
-    if probe is not None and release is not None:
-        require(release.get('name') == probe.release_name, 'Different probe release generation')
-        allowed = {'original-' + sha for sha in own}
-        require(all(a['name'] in allowed and a['label'] == 'picross-original:' + tag for a in release['assets']),
-                'Foreign assets in probe generation')
+            current._atomic(state, generation_file, current.encoded({**owner, 'release_id': binding['id']}))
     if release is None:
         require_creation_setting(origin)
         require(asset_head(root, tag_ref, origin) is None and transport.remote_head(root, ref) == expected and
                 transport.remote_head(root, 'refs/heads/main') == main,
                 'Main, work ref or tag changed before release creation; refresh the bindings')
-        created = owned_release(asset_api(origin, 'releases', 'POST', {'tag_name': tag, 'target_commitish': origin.anchor if origin else main, 'name': probe.release_name if probe else tag,
+        created = owned_release(asset_api(origin, 'releases', 'POST', {'tag_name': tag, 'target_commitish': origin.anchor if origin else main, 'name': first_release_name(tag, owner) if first_external else tag,
                                'body': 'Picross production job ' + job, 'draft': False, 'prerelease': True,
                                'make_latest': 'false'}), job)
         anchor = asset_head(root, tag_ref, origin)
         require(anchor == (origin.anchor if origin else main), 'New work tag differs from the expected anchor')
         release = fresh_generation([created], job, anchor, None, origin=origin)
-        if probe is not None:
-            require(release.get('name') == probe.release_name and not release['assets'],
-                    'Created probe release readback differs')
+        if first_external:
+            check_first_release(owner, release, tag)
+            require(not release['assets'], 'New external release contains unowned assets')
     if origin:
         require(anchor == origin.anchor, 'Different external tag anchor')
-        current._atomic(state, generation_file, current.encoded({**owner, 'release_id': release['id']}))
+        if owner is not None:
+            owner = {**owner, 'release_id': release['id']}
+            current._atomic(state, generation_file, current.encoded(owner))
     else:
         transport.git(root, 'merge-base', '--is-ancestor', transport.CLEAN_MAIN, anchor)
         transport.git(root, 'merge-base', '--is-ancestor', anchor, main)
     attachments = {a['name']: a for a in release['assets']}
+    if first_external and actual is None:
+        allowed = {'original-' + sha for sha in own}
+        require(len(attachments) == len(release['assets']) and
+                all(name in allowed and asset.get('label') == 'picross-original:' + tag
+                    for name, asset in attachments.items()), 'Foreign assets in the first release')
     result = deepcopy(draft)
     result['format'] = current.findings.PUBLISHED if draft['format'] in current.findings.FORMATS else work_assets.FORMAT
     result['work_release'] = {'id':release['id'],'anchor':anchor}
@@ -870,6 +924,15 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
         head = metadata_commit(root, parent, {current.path(job):encoded,current.INDEX:current.encoded(index)}, message)
         if operation:
             head = operation.bind(head)
+        if first_external:
+            target = owner['target']
+            if target:
+                require(workspace.git(root, 'rev-parse', target + '^{tree}') ==
+                        workspace.git(root, 'rev-parse', head + '^{tree}'), 'Different first publication commit')
+                head = target
+            else:
+                owner = {**owner, 'target': head}
+                current._atomic(state, generation_file, current.encoded(owner))
         if remote_request and remote_request.get('product'):
             product = remote_request['product']
             require(draft['state'] == 'registered' and draft['integration']['commit'] == product,
@@ -882,7 +945,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     previous_ids = {r['asset']['asset_id'] for r in old.values() if r['asset']['release_id'] == release['id']}
     cleanup_obsolete(root, job, actual, release, result['work_release'], attachments.values(),
                      retained, previous_ids, remote_request)
-    if generation_file:
+    if generation_file and owner is not None:
         (state / generation_file).unlink()
     return actual
 
@@ -905,14 +968,19 @@ def finish_pushed_request(operation, main, *, remote_request):
     require(retained <= {a['id'] for a in release['assets']}, 'Missing bound assets after publication')
     require(transport.remote_head(root, ref) == actual and transport.remote_head(root, 'refs/heads/main') == main,
             'Work ref or Main changed during publication recovery')
-    name = 'pw-local-asset-' + job + '.json'
+    name = asset_journal_name(job)
     saved = io.read(operation.state, name, 8192, missing=True)
     if saved is not None:
         raw = io.read(root, current.path(job), MIB)
         require(origin is not None and io.checksum(raw) == operation.value['draft'],
                 'Different private asset publication draft')
         draft = current.compact(current.validate(io.json_bytes(raw, MIB)))
-        verify_asset_journal(saved, asset_journal_owner(origin, job, parent, draft), binding['id'])
+        if parent is None:
+            claim = first_release_claim(root, origin, job, draft)
+            require(claim is not None and claim['target'] == actual, 'Different private first publication target')
+            check_first_release(claim, release, 'work-prod-' + job)
+        else:
+            verify_asset_journal(saved, asset_journal_owner(origin, job, parent, draft), binding['id'])
     cleanup_obsolete(root, job, actual, release, binding, release['assets'], retained, previous_ids, remote_request)
     if saved is not None:
         (operation.state / name).unlink()

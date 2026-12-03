@@ -31,6 +31,8 @@ class InboxTests(unittest.TestCase):
         self.service = SimpleNamespace(repository=SimpleNamespace(state=state))
         self.inbox = Inbox(self.service)
         self.inbox.data['folder'] = {'directory': str(self.folder), 'id': 'fixture'}
+        # These fixtures cover the legacy order format; the v4 first delivery is covered separately.
+        self.enterContext(patch.object(current.work_assets.work_refs, 'EXTERNAL_NEW_JOBS', False))
         job = current.upgrade(brief_job('pz-current', 'a'*40))
         job['state'] = 'reveal_review'
         img = Image.new('RGBA', (10, 10))
@@ -801,6 +803,56 @@ class InboxTests(unittest.TestCase):
         previous.update(state='brief_ready')
         self.assertEqual(old, request['record']['assets'][0])
         self.check_bound_delta(previous, request, 'reveal', 'offer')
+
+    def test_v4_inbox_writer_binds_first_delivery_and_preserves_a_rejected_draft(self):
+        from contextlib import nullcontext
+        from tests.puzzle_production.current_fixtures import checkout
+        from tests.puzzle_production.test_current_authoring import git, commit
+        from tools.production_workspace import inbox_writer
+
+        source = checkout(self.root / 'data')
+        git(source, 'init', '-q', '-b', 'main')
+        git(source, 'config', 'user.email', 'synthetic@example.invalid')
+        git(source, 'config', 'user.name', 'Synthetic')
+        main = commit(source, 'Synthetic base')
+        self.order['source']['main_commit'] = main
+        self.value['source']['main_commit'] = main
+        request = self.value['request']
+        request['record']['source_commit'] = main
+        refs = current.work_assets.work_refs
+        job = self.order['puzzle_id']
+        real_git = inbox_writer.git.git
+        def local_git(root, *args, **kwargs):
+            if 'fetch' in args or 'ls-remote' in args:
+                args = tuple(str(source) if arg == inbox_writer.git.REMOTE else arg for arg in args)
+            return real_git(root, *args, **kwargs)
+        with (patch.object(refs, 'EXTERNAL_NEW_JOBS', True),
+              patch.object(inbox_writer.git, 'git', side_effect=local_git),
+              patch.object(inbox_writer.publisher, 'publisher_auth', return_value=nullcontext()),
+              patch.object(inbox_writer.publisher, 'check_asset_access',
+                           side_effect=ValueError('Selected local credential lacks asset repository access')) as access,
+              patch.object(inbox_writer.publisher, 'repository_check'),
+              patch.object(inbox_writer.publisher, 'api', side_effect=lambda endpoint: {
+                  'ref': 'refs/heads/main', 'object': {'type': 'commit', 'sha': main}}),
+              patch.object(inbox_writer.publisher, 'catalog_writer') as lease):
+            origin = refs.external_assets()
+            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=origin.binding())
+            self.deliver()
+            (self.folder / self.filename).write_bytes(self.png)
+            received = self.inbox.receive(self.order, self.folder)['request']
+            with self.assertRaisesRegex(ValueError, 'lacks asset repository access'):
+                self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
+            access.assert_called_once()
+            self.assertEqual(access.call_args.args[1], origin)
+            lease.assert_not_called()
+        work = self.inbox.writer.root / 'picross-production' / self.order['work_leaf']
+        raw = (work / current.path(job)).read_bytes()
+        self.assertEqual(current.io.checksum(raw), self.order['draft_sha256'])
+        draft = current.validate(json.loads(raw))
+        self.assertEqual(draft['asset_origin'], origin.binding())
+        self.assertEqual((work / draft['assets'][0]['file']['file']).read_bytes(), self.png)
+        self.assertEqual(self.order['step'], 'publish')
+        self.assertEqual(git(source, 'show-ref').splitlines(), [main + ' refs/heads/main'])
 
     def test_role_scoped_offers_assessments_and_corrections(self):
         stream = BytesIO()

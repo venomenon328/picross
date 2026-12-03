@@ -5,7 +5,7 @@ Status: `active`
 Stand: 17.11.2026 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
 
 Das freigegebene Ziel für getrennte Assetherkunft und Schreibbereiche steht in
-[PW-ISOLATION](PRODUCTION_ISOLATION.md). Paket A ergänzt die geschlossenen v4-Formen aus §4.4. Ein externer Draft bezieht Repository, numerische ID und Anker aus der gebundenen Rolle. Der veröffentlichte Record ergänzt die konkrete Release-ID. Bei der Hydrierung bleiben Repositoryidentität und Anker erhalten. Beim technischen B-Stand erzeugt `current_authoring.new_draft()` vor dem Cutover v3. Nach der separat versionierten Freigabe bindet derselbe Einstieg den leeren v4-Draft. Builder und Publisher prüfen die Freigabe bei der Erstanlage.
+[PW-ISOLATION](PRODUCTION_ISOLATION.md). Paket A ergänzt die geschlossenen v4-Formen aus §4.4. Ein externer Draft bezieht Repository, numerische ID und Anker aus der gebundenen Rolle. Der veröffentlichte Record ergänzt die konkrete Release-ID. Bei der Hydrierung bleiben Repositoryidentität und Anker erhalten. Der Cutover-Kandidat erzeugt reguläre Erstdrafts mit `current_authoring.new_draft()` als v4, bevor Bilddateien ergänzt werden. Builder, Preflight und Publisher prüfen dieselbe versionierte Herkunftspolitik. Der isolierte Fixtureweg bleibt v3 und test-only. Der kontrollierte Rückweg und die getrennte betriebliche Einführung stehen im [B-Rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
 Der Builder speichert `qualification` vom Format `picross-candidate-qualification-v1` im aktuellen strukturierten Produktionsrecord. Er übernimmt gebundene Befunde seines gespeicherten Vorgängers und erhebt fällige Maße und Rasterergebnisse an den Originalen. Ein Bauauftrag liefert die Kandidaten. Seine mitgesendeten Fakten sind keine Prüfquelle. Der getrennte Publisher und die Wiederaufnahme verwenden die im aktuellen Record gesicherten Ergebnisse nach Abgleich von Job, Inventar und Originalbytes. Für veröffentlichte Stände gelten zusätzlich die Arbeitsref-, Release- und Assetbindungen. Sichturteil und tatsächliche Entscheidung führt der Record getrennt.
 
@@ -148,7 +148,14 @@ Release-/Tagbindung und den Prüfstatus je Fähigkeit. Gitref-Zugriff und
 Release-/Assetzugriff werden einzeln ausgewiesen. Schreibrechte und der Zugriff
 auf Originalbytes bleiben bis zur jeweiligen Operation offen. Produkt-PR und
 seine CI haben einen eigenen Zugang. Der Preflight führt nur Leseoperationen aus
-und wird nicht im Record abgelegt.
+und wird nicht im Record abgelegt. Eine neue externe Publikation prüft die
+ID in Mainkatalog und Authoringbaum sowie Arbeits- und Produktrefs,
+PR-Slots, Kontrollrefs und Tags bzw. Releases an beiden Ursprüngen.
+Diese Grenzen werden unter der bestehenden Kataloglease erneut geprüft.
+Bei unterbrochener Erstpublikation bindet das private Journal ursprünglichen
+Draft, Herkunft und einen eindeutigen Releasenamen. Ein Readback bestätigt
+Release-ID, Taganker und Originalbytes. Bei unklarem Besitz denselben Writer
+und sein Journal behalten und den Ausgang vor weiterer Mutation klären.
 
 Die eigentlichen Operationen laufen im eigenen Checkout.
 
@@ -311,11 +318,11 @@ explizit historische Daten erkennbar; sie sind kein normaler Writerweg.
 
 ## PW-FIND · freigegebene Erweiterung der Entscheidungsdaten
 
-Neue Aufträge verwenden lokal `picross-authoring-draft-v3` und veröffentlicht
-`picross-authoring-current-v3`. Der Builderrequest und die gemessenen Dateirefs
-bleiben dieselben. Der lesende Dienst leitet die Ansicht
-`picross-production-presentation-v3` aus diesem Record ab. Für vorhandene
-v2-Bytes gilt weiterhin die oben beschriebene Feldmenge.
+Die v3-Entscheidungsdaten gelten auch in v4. Format und Ansicht folgen der
+gebundenen Jobherkunft: reguläre Neuanlagen im Cutover-Kandidaten verwenden
+Draft, Current und Presentation v4. Bei zurückgesetzter Neuanlagepolitik
+beginnen neue Jobs mit v3. Vorhandene v2-/v3-Bytes bleiben gültig. Builderrequest
+und gemessene Dateirefs behalten ihre Form.
 
 Zusätzliche Pflichtfelder sind `findings` (Liste) und `instructions` (aktuelle
 Kandidaten-ID → weiterhin geltende Behandlungstexte). Ein Befund enthält

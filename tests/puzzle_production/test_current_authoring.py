@@ -13,6 +13,7 @@ from tools.puzzle_production import current_authoring as current, current_conten
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
 from tools.production_workspace import presentation, projector
 from tools.production_workspace.sources import LocalSource
+from tools import work_refs
 from tools.puzzle_production.contract import InvalidInput
 
 
@@ -35,8 +36,24 @@ def decide(job,scope):
                              'timestamp_utc':'2026-11-17T00:00:00Z','statement':'Synthetic actual '+scope+' decision'})
 
 
+class NewDraftPolicyTests(unittest.TestCase):
+    def test_default_and_fixture_roles(self):
+        from tests.puzzle_production.current_fixtures import brief_job
+        empty = current.upgrade(brief_job('pz-current', 'a' * 40))
+        external = current.new_draft(empty)
+        self.assertEqual(external['asset_origin'], work_refs.external_assets().binding())
+        with (patch.object(work_refs, 'FIXTURE', True), patch.object(work_refs, 'EXTERNAL_ASSETS', None),
+              patch.object(work_refs, 'external_assets') as asset):
+            self.assertEqual(current.new_draft(empty), empty)
+            asset.assert_not_called()
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', False):
+            self.assertEqual(current.new_draft(empty), empty)
+
+
 class CurrentAuthoringTests(unittest.TestCase):
     def setUp(self):
+        # The existing lifecycle fixtures model legacy records and their continuation.
+        self.enterContext(patch.object(work_refs, 'EXTERNAL_NEW_JOBS', False))
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.work=Path(self.temp.name);self.root=checkout(self.work/'checkout')
         git(self.root,'init','-q','-b','main');git(self.root,'config','core.autocrlf','false');git(self.root,'config','user.email','test@example.invalid');git(self.root,'config','user.name','Synthetic test')
@@ -96,29 +113,34 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state']='content_ready';self.publish()
         decide(self.job,'final');decide(self.job,'integration');self.job['state']='editorially_approved';self.publish()
 
-    def test_reserved_probe_requires_confirmed_builder_input(self):
-        from tools import isolation_b_probe as driver, work_refs
-        from tools.puzzle_production.contract import digest
-        job = driver.draft(self.base)
-        probe = work_refs.ProbeAdmission(self.base, digest(job), 'a' * 32)
-        ref = job['assets'][0]['file']
-        (self.sources / 'input.png').write_bytes(driver.PIXELS)
-        item = {'path': ref['file'], 'source': 'input.png', 'bytes': ref['bytes'], 'sha256': ref['sha256']}
-        request = dict(format=current.REQUEST, expected=None, files=[item], record=job)
-        empty = current.upgrade({**self.job, 'puzzle_id': driver.JOB})
-        self.assertEqual(current.new_draft(empty)['format'], current.findings.LOCAL)
-        with self.assertRaisesRegex(ValueError, 'active new_draft'):
+    def test_retired_id_is_rejected_by_draft_and_builder(self):
+        empty = current.upgrade({**self.job, 'puzzle_id': work_refs.RETIRED_JOB})
+        request = dict(format=current.REQUEST, expected=None, files=[], record=empty)
+        for enabled in (False, True):
+            with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', enabled):
+                with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                    current.new_draft(empty)
+                with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                    current.build(request, self.sources, self.root)
+        self.assertFalse((self.root / current.path(work_refs.RETIRED_JOB)).exists())
+
+    def test_regular_first_builder_uses_the_bound_origin(self):
+        empty = current.upgrade(self.job)
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', True):
+            external = current.new_draft(empty)
+            ref = self.file('original.png', (self.input / 'reveal.png').read_bytes())
+            external['assets'].append(dict(id='input', role='input', label='Synthetic input',
+                                           file=ref, rights=None, review={}))
+            item = dict(path=ref['file'], source='original.png', bytes=ref['bytes'], sha256=ref['sha256'])
+            request = dict(format=current.REQUEST, record=external, expected=None, files=[item])
+            for binding in (dict(external['asset_origin'], repository_id=1),
+                            dict(external['asset_origin'], anchor='1' * 40)):
+                with self.assertRaises(ValueError):
+                    current.build(dict(request, record={**external, 'asset_origin': binding}), self.sources, self.root)
             current.build(request, self.sources, self.root)
-        for field, wrong in [('puzzle_id', 'pz-another'), ('source_commit', '1' * 40), ('test_only', True),
-                             ('asset_origin', dict(job['asset_origin'], repository_id=1)),
-                             ('asset_origin', dict(job['asset_origin'], anchor='1' * 40))]:
-            with self.subTest(field=field), self.assertRaises(ValueError):
-                current.build(dict(request, record={**job, field: wrong}), self.sources, self.root, probe=probe)
-        self.assertFalse((self.root / current.path(driver.JOB)).exists())
-        current.build(request, self.sources, self.root, probe=probe)
-        built = json.loads((self.root / current.path(driver.JOB)).read_bytes())
-        self.assertEqual(built['format'], current.findings.LOCAL_V4)
-        self.assertEqual(built['assets'], job['assets'])
+        built = json.loads((self.root / current.path(self.job['puzzle_id'])).read_bytes())
+        self.assertEqual(built['asset_origin'], work_refs.external_assets().binding())
+        self.assertEqual(built['assets'], external['assets'])
 
     def test_bound_v4_roundtrip_and_closed_generation(self):
         from unittest.mock import patch

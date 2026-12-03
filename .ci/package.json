@@ -1,22 +1,39 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-MOTIF-120",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-B-CUTOVER",
   "modules": [
-    "tools"
+    "tools",
+    "production.adapter"
   ],
-  "purpose": "120 neue offizielle Motivideen nach PLAN-WEB-D redaktionell beurteilen, vollständiger aktueller Motiv-/Kapitelbasisabgleich und einmalige reale Berichtsvorschau am Head.",
-  "omitted": "Keine native.*, preflight, production.*, sync.server, delivery oder Chromium: ausschließlich Planungsdaten und Paketplan, kein Spiel-, Produktions-, Server-, Generator- oder Frontendcode. Regulärer Windowsbau wegen Planungs-JSON unter tools. Bestehende Werkzeugtests und einmalige echte Vorschau; keine neue Dauerregression.",
-  "test_changes": [],
+  "purpose": "Reguläre v4-Erstanlage an der gebundenen Assetrolle, sichere Erstpublikation und getesteter Rückweg. Der Diff erfordert den regulären Windows-x64-Spielerbau.",
+  "omitted": "Solver, Bilder, Katalog, Native-Module, Delivery, Sync und Chromium ohne entsprechenden Diff. Windows- und Frozen-Prüfung mit synthetischen Eingängen separat für T01. Produktiver Rollout, OP01 und praktische PE-Abnahme sind getrennt.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Synthetische Zweiorigin-Erstpublikation mit Besitz-, Ref-, Byte- und Recoverygrenzen ersetzt den Probe-Treiber. Legacy- und v4-Fortsetzung sowie Stopppolitik bleiben abgedeckt."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Regulärer Erstdraft, Herkunftsbindung, isolierter Fixtureweg und Sperre der verbrauchten ID ersetzen die besondere Builder-Zulassung."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Gebundene reguläre Inbox-Erstlieferung und Fortsetzung während der Legacy-Rückkehr."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Normale Draft- und Integrate-Scopes bleiben geprüft. Der verbrauchte ID-Slot ist gesperrt."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "PR-Reviewer: einmaliger realer manifestgeprüfter Planungsbericht am Produkt-Head zur Kontrolle aller 201 Ideen und der 120 neuen Beurteilungen.",
-    "expires": "2026-12-09",
-    "files": {
-      "tools": [
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

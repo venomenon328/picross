@@ -37,38 +37,22 @@ class AssetOrigin:
 # changes at cutover. The fixture repository has no production asset role.
 EXTERNAL_ASSETS = None if FIXTURE else AssetOrigin(
     'venomenon328/picross-production-assets', 1480862642, 'dfc702e374ee07961dea8a3a8fb0fa1571154736')
-EXTERNAL_NEW_JOBS = False
+EXTERNAL_NEW_JOBS = True
 _asset_tokens = ContextVar('asset_tokens', default=None)
 
-PROBE_JOB = 'pz-isolation-b-t02'
+RETIRED_JOB = 'pz-isolation-b-t02'
 
 
-@dataclass(frozen=True)
-class ProbeAdmission:
-    """Process-local first-publication binding. Never decoded from a public request."""
-    main: str
-    draft_sha256: str
-    nonce: str
+def require_new_job(job):
+    if job == RETIRED_JOB:
+        raise ValueError('The retired T02 job ID is reserved')
 
-    @property
-    def release_name(self):
-        return 'T02 ' + self.nonce
 
-    def check(self, job):
-        if (FIXTURE or REPOSITORY != 'venomenon328/picross' or job != PROBE_JOB or
-                not re.fullmatch(r'[0-9a-f]{40}', self.main) or
-                not re.fullmatch(r'[0-9a-f]{64}', self.draft_sha256) or not re.fullmatch(r'[0-9a-f]{32}', self.nonce)):
-            raise ValueError('Different isolation probe binding')
+def new_asset_origin(job):
+    require_new_job(job)
+    if EXTERNAL_NEW_JOBS and not FIXTURE:
         return external_assets()
-
-
-def new_external(job, probe=None):
-    if probe is None:
-        return EXTERNAL_NEW_JOBS
-    if type(probe) is not ProbeAdmission:
-        raise ValueError('Trusted probe admission required')
-    probe.check(job)
-    return True
+    return None
 
 
 def external_assets():
