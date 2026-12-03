@@ -571,6 +571,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:51:03Z"
+    },
+    "pz-reisterrassen": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "fd721cf9-7d8d-4e01-924e-d946cebc432c",
+        "payload_sha256": "c8521b3112643237d8e41134dcd297fb80e3b308d87cfcb9f359a1493ccf82fc"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:51:31Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
