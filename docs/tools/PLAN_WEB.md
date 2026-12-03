@@ -190,7 +190,10 @@ ohne Uploadauftrag. Eine ausdrücklich angeforderte
 bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
 keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
 geänderten Beurteilungen bleibt Aufgabe des jeweiligen Redaktionspakets.
-Die CI erzeugt keine neue Kuration oder Liveveröffentlichung.
+Für Änderungen am Berichtsgenerator oder seiner Darstellung wählt der
+Paketplan `tools.plan_web.generator`. Der [Schreibdienst](PLAN_WEB_WRITES.md#technische-vorbereitung-und-prüfbedarf)
+hat eine eigene Werkzeugprüfung. Die CI erzeugt keine neue Kuration oder
+Liveveröffentlichung.
 
 ### Daten und Referenzen
 

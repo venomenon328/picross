@@ -1,23 +1,59 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/995",
-  "package": "CI-SLIM-A",
-  "modules": ["tools.plan_web.data"],
-  "purpose": "CI-SLIM-A prüft die exakte Player-Buildausnahme und den vollständigen PLAN-WEB-Bericht mit dem gebundenen Datenmodul. Der CI-Code-Diff erfordert den regulären Windowsbau.",
-  "omitted": "Keine Vollsuite tools, native.*, preflight, production.*, sync.server, delivery oder Chromium: ihre Fachimplementierungen sind unberührt. Der A-T04-Durchstich mit isoliertem Datendiff und Fehlreferenz ist einmaliger Paketnachweis.",
+  "package": "CI-SLIM-B",
+  "modules": [
+    "tools.plan_web.data",
+    "tools.plan_web.generator",
+    "tools.plan_web.writes",
+    "tools.pw.remote",
+    "tools.pw.workspace",
+    "tools.pw.publication",
+    "tools.editor",
+    "tools.updates",
+    "tools.production",
+    "tools.ci"
+  ],
+  "purpose": "Die neun Werkzeuggruppen und den bestehenden PLAN-WEB-Datenweg als eigene Matrixteile prüfen. Der CI- und Testcode-Diff erfordert den regulären Windows-x64-Spielerbau.",
+  "omitted": "Keine zweite tools-Vollsuite in Package CI: Die tatsächlich gesammelten IDs werden einmalig mit der früheren Discovery verglichen. Kein native.*, preflight, production.*, sync.server, delivery oder Chromium, da deren Fachimplementierungen unberührt sind. Vorher-/Nachhermessung sowie Isolationsproben sind einmalige Paketnachweise.",
   "test_changes": [
     {
       "path": "tools/test_ci_modular.py",
       "disposition": "core",
-      "reason": "Pfadgrenzen, Git-Modi, Ereignisse und exakte Matrix-/Abhängigkeitsauswahl ohne reale Bestandsprüfung absichern."
+      "reason": "Exakte Auswahl, Überlappung, Matrixteile und Setupflags mit kleinen Gegenproben absichern."
     },
     {
-      "path": "tools/ci_plan_web_data_test.py",
+      "path": "tools/test_ci_tools.py",
       "disposition": "change-scoped",
-      "reason": "Kleine Git-Fixtures für tatsächlichen Bericht, Readerfehler, offene Fälle und getrennte Commitbindungen; obligatorisch bei Auswahl des Datenmoduls."
+      "reason": "Geschlossene Dateizuordnung, fremde Imports, Loaderfehler und fehlende oder unzulässig übersprungene Testresultate mit synthetischen Modulen prüfen."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "L01: Drei unveränderte Wächtergarantien ohne qualifizierte Produktionsfixture prüfen. Reale Git-Konkurrenz und Recovery weiter in ihren bestehenden Fällen ausführen."
+    },
+    {
+      "path": "tools/test_ci2_c.py",
+      "disposition": "remove",
+      "reason": "L02: Ausschließlich den doppelten Node-Aufruf entfernen. Der Speichertreiber und seine acht PASS-Szenarien werden in test_web_storage_contract.py geprüft."
+    },
+    {
+      "path": "tools/test_web_storage_contract.py",
+      "disposition": "change-scoped",
+      "reason": "L02: Node-Verfügbarkeit, Erfolgsstatus und die vollständige exakte PASS-Markermenge des tatsächlichen Speichertreibers zusammen prüfen."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "L03: Zwei echte Bildleser bis zur nachgewiesenen Abbruch- und Retry-Grenze halten, anschließend freigeben und vor Cleanup beenden."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "L03: Testseitige Freigabe erst nach echten Fetch-Abbrüchen, Jobwechseln, freier Metadatenkapazität und mehr als vier Busy-Antworten. Die bestehenden Originalhash- und URL-Prüfungen bleiben wirksam."
     }
   ],
-  "core_change": "Die bestehende buildfreie Pfadklassifikation und exakte Matrixauswahl um das Datenmodul erweitern und mit kleinen Regressionen sichern.",
+  "core_change": "Bestehende Plan-/Matrixregressionen um die gezielten Modulnamen, überlappende Auswahl und getrennte Setupflags ergänzen. Inventur und fachliche Runnerregressionen gehören ausschließlich zu den gewählten Werkzeugprüfungen.",
   "evidence": {
     "mode": "none",
     "purpose": null,

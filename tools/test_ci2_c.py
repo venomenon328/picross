@@ -79,25 +79,6 @@ class ShortBrowser(unittest.TestCase):
                                 env={**os.environ, 'BROWSER_SCOPE':'short', 'INJECT_EXIT':'23'}, capture_output=True)
         self.assertEqual(result.returncode, 23)
 
-    def test_real_storage_bridge_below_browser(self):
-        # Node is supplied by the workstation/Ubuntu runner; no npm dependency.
-        result = subprocess.run(['node', str(ROOT/'tools/web_tests/storage_contract.cjs'),
-                                 str(ROOT/'game/web/storage.js')], capture_output=True, text=True, timeout=20)
-        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-        self.assertCountEqual(
-            [line for line in result.stdout.splitlines() if line.startswith('PASS ')],
-            [
-                'PASS unavailable persistent backend',
-                'PASS generations and unacknowledged view',
-                'PASS failed transaction and explicit retry',
-                'PASS slot-error isolation and thrown IDB construction',
-                'PASS isolated preference error, latest change and retry',
-                'PASS recent callback ownership, isolation and retry',
-                'PASS latest clue font, stale callbacks and retry',
-                'PASS account persistence ticket ownership and retry',
-            ],
-        )
-
 
 if __name__ == '__main__':
     unittest.main()
