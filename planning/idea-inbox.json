@@ -35,12 +35,18 @@
     },
     "5e3b2d18-e493-4d34-bdf1-d3506fb1af6c": {
       "created_at": "2026-12-03T14:36:32Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "e1d109b7-3b1a-4625-a6a2-4a8b9ea55e33",
+        "payload_sha256": "ec90e82ba3cecfaed903d33e5edde79ffc913acc42f8d2657ed85cd38653c74b"
+      },
       "name": "Jurte",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T14:36:32Z"
+      "resolution": {
+        "candidate_id": "idee-jurte",
+        "integration_commit": "944b4b80c471f0d9a46ec3f814f18ea901f19734"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-03T18:25:12Z"
     },
     "66048df2-68d7-4b87-be86-c9f8e68b3d35": {
       "created_at": "2026-12-03T14:52:58Z",
