@@ -30,7 +30,7 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "L01: Drei unveränderte Wächtergarantien ohne qualifizierte Produktionsfixture prüfen. Reale Git-Konkurrenz und Recovery weiter in ihren bestehenden Fällen ausführen."
+      "reason": "L01: Drei unveränderte Wächtergarantien ohne qualifizierte Produktionsfixture prüfen. Reale Git-Konkurrenz und Recovery weiter in ihren bestehenden Fällen ausführen. Die beiden P2-Fälle nutzen die unveränderte API-Fixture aus dem gemeinsamen Hilfsmodul ohne Signaturimporte."
     },
     {
       "path": "tools/test_ci2_c.py",
@@ -51,6 +51,16 @@
       "path": "tools/production_workspace/check_ui_loading.cjs",
       "disposition": "change-scoped",
       "reason": "L03: Testseitige Freigabe erst nach echten Fetch-Abbrüchen, Jobwechseln, freier Metadatenkapazität und mehr als vier Busy-Antworten. Die bestehenden Originalhash- und URL-Prüfungen bleiben wirksam."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Gemeinsame In-Memory-GitHub-Fixture aus der Installer-Suite auslagern. Bestehende Update-Tests und Fixturezugriffe über das Installer-Testmodul bleiben erhalten."
+    },
+    {
+      "path": "tests/release_channel_fixtures.py",
+      "disposition": "change-scoped",
+      "reason": "Unveränderte synthetische GitHub-Antworten für P2- und Updatetests ohne Abhängigkeit von der Installer-Suite oder Kryptografie bereitstellen."
     }
   ],
   "core_change": "Bestehende Plan-/Matrixregressionen um die gezielten Modulnamen, überlappende Auswahl und getrennte Setupflags ergänzen. Inventur und fachliche Runnerregressionen gehören ausschließlich zu den gewählten Werkzeugprüfungen.",

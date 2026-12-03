@@ -1410,7 +1410,7 @@ except BuildError:
         from tools.production_workspace import repository as pw
         from tools.production_workspace.release_channel import GitHub
         from tools.production_workspace.server import Service
-        from tools.test_production_installer import MemoryGitHub
+        from tests.release_channel_fixtures import MemoryGitHub
 
         self.fixture.approved()
         expected = pub.push_job(self.root, 'pz-current', None)
