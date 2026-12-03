@@ -441,6 +441,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:23Z"
+    },
+    "pz-makirolle": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "dadd8452-c61c-4c2e-a92a-c6792e60abbe",
+        "payload_sha256": "bd824bb215c62c25fd77ddd7fcc5713989e315abcbeb5a3e2ad3e1b4df1b49c1"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:31Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
