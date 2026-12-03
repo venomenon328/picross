@@ -121,25 +121,12 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP\pw-env\Scripts\python.exe" -m tools.production_workspace.smoke_windows --method-build "$env:RUNNER_TEMP\pw-product" --inspection "$env:RUNNER_TEMP\pw-inspection" --output "$env:RUNNER_TEMP\pw-method-review"
           if ($LASTEXITCODE -ne 0) { throw 'Frozen PW method diagnosis failed' }
-      - name: ISO-D-T01/T02 Windows transport and concurrency originals
-        if: github.event_name == 'workflow_dispatch'
-        shell: pwsh
-        run: |
-          $env:ISO_D_REVIEW = "$env:RUNNER_TEMP\iso-d-review"
-          New-Item -ItemType Directory -Path $env:ISO_D_REVIEW | Out-Null
-          $python = "$env:RUNNER_TEMP\pw-env\Scripts\python.exe"
-          cmd /d /c ver | Out-File "$env:ISO_D_REVIEW\windows.log" -Encoding utf8
-          "Source $(git rev-parse HEAD)" | Add-Content "$env:ISO_D_REVIEW\windows.log"
-          & $python -m unittest -v tools.test_production_installer.DistributionTests tools.test_app_updates 2>&1 |
-            Tee-Object -FilePath "$env:ISO_D_REVIEW\windows.log" -Append
-          if ($LASTEXITCODE -ne 0) { throw 'Distribution verification failed' }
       - name: Technical originals for independent PW review (no private key)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: pw-b2-review-${{ needs.plan.outputs.source }}
           path: |
-            ${{ runner.temp }}/iso-d-review/*
             ${{ runner.temp }}/pw-b1-review/*
             ${{ runner.temp }}/pw-b2-review/*
             ${{ runner.temp }}/pw-product/input-audit.json

@@ -337,7 +337,6 @@ class DistributionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Asset hash mismatch'):
                     update_verifier.verify_candidate(raw, signature, {**stored, 'START.txt': b'changed'}, app=app)
                 self.assertEqual(self.git(source, 'show-ref'), original)
-        self.trace('authority', channels)
 
     def test_isolated_writer_concurrency_and_lost_responses(self):
         source, api, channels = self.setup_channels()
@@ -396,7 +395,6 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue(any(row[0] == 'lost' for row in pe_target.journal))
         for info in channels:
             self.assertEqual(sum(r[0] == 'POST' and r[1] == '/releases' for r in info[1].journal), 1)
-        self.trace('concurrency', channels)
 
     def test_changed_source_authority_and_missing_target_credential_stop_before_mutation(self):
         source, api, channels = self.setup_channels()
@@ -433,7 +431,6 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(target.blobs, draft)
         self.assertIsNone(target.catalog_owner)
         self.assertEqual(sum(r[0] == 'PATCH' for r in target.journal), 1)
-        self.trace('recovery', (info,))
 
     def test_missing_published_authority_blocks_both_products_before_mutation(self):
         source, api, channels = self.setup_channels()
@@ -487,7 +484,6 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual(latest['tag_name'], manifest['tag'])
                 assert_stopped(info, planned)
                 target.entries.append(latest)
-        self.trace('authority-loss', channels)
 
     def test_reserved_draft_recovers_only_the_identical_candidate(self):
         source, api, channels = self.setup_channels()
@@ -526,15 +522,6 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual(target.blobs, original)
                 self.assertEqual([row for row in target.journal if row[0] == 'POST' and row[1].startswith('/releases')],
                                  [row for row in journal if row[0] == 'POST' and row[1].startswith('/releases')])
-        self.trace('reserved-draft', channels)
-
-    def trace(self, name, channels):
-        output = os.environ.get('ISO_D_REVIEW')
-        if output:
-            report = {info[0].key: {'journal': info[1].journal, 'refs': self.git(info[1].git_root, 'show-ref'),
-                                   'asset_hashes': {i: channel.digest(raw) for i, raw in info[1].blobs.items()}}
-                      for info in channels}
-            (Path(output) / (name + '.json')).write_bytes(payload.canonical(report))
 
 
 def source_request_by_environment(request):

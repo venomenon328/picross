@@ -1,0 +1,18 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "83b8e9b2-0b6d-48fb-947f-2147ed245163",
+  "observed_data_head": "3ec88daa69c7fbeddcddb8839d165f347ea1237c",
+  "decisions": [
+    {
+      "entry_id": "fa2f92bd-5fda-49c0-9187-b59ae59752e9",
+      "expected_revision": 1,
+      "operation_id": "463d88c6-6ce0-41c0-a4a0-64d3529429bd",
+      "status": "duplicate",
+      "resolution": {
+        "kind": "candidate",
+        "id": "idee-clownfisch",
+        "reason": "Clownfisch existiert bereits als offizielle Motividee (idee-clownfisch)."
+      }
+    }
+  ]
+}
