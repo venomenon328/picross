@@ -156,6 +156,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:45:07Z"
     },
+    "pz-8ecddf77e80c4543bf4ec714fe3d": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "469abdf9-0d39-49d9-a4b6-49a9a8c5749a",
+        "payload_sha256": "7de9b38c3ac08950ab3b27a4c3c214c2bdcf86a63850d25784b24b0be7332eae"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:53:08Z"
+    },
     "pz-985d36c1634644fbb2c8a0bf7de3aa9f": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
