@@ -1,28 +1,22 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-E",
+  "package": "PLAN-WEB-MOTIF-60",
   "modules": [
     "tools"
   ],
-  "purpose": "Gebündelten GitHub-Lesepfad, bestätigte Antwortprojektionen und lokale Vorschlagsliste prüfen.",
-  "omitted": "Gemischter Werkzeug-/Frontenddiff mit regulärem Windowsbau. Keine Spiel-, Produktions-, Sync-, Delivery- oder automatischen Browsermodule. HTTP-Vergleich und interaktive Bedienprobe einmalig isoliert. E-A01 vor Livebetrieb.",
-  "test_changes": [
-    {
-      "path": "tools/test_plan_web_writes.py",
-      "disposition": "change-scoped",
-      "reason": "Transportzahlen, Baum-/Blobprüfung, Cache, CAS, limitierter Readback mit idempotenter Wiederaufnahme, HTTP-Projektionen und Zugriffsschutz am synthetischen Dienst."
-    },
-    {
-      "path": "tools/plan_web/report-test.mjs",
-      "disposition": "change-scoped",
-      "reason": "Antwortreihenfolge, Kennzeichnung der letzten Vorschlagsliste nach unbestätigtem Schreiben und lokale Suche/Seitenbegrenzung."
-    }
-  ],
+  "purpose": "60 neue offizielle Motivideen nach PLAN-WEB-D beurteilen, realisierte Moai-Idee samt Beurteilung entfernen und integriertes Moai-Rätsel beurteilen; vollständiger Motiv-/Kapitelbasisabgleich und einmalige reale Berichtsvorschau am Head.",
+  "omitted": "Keine native.*, preflight, production.*, sync.server, delivery oder Chromium: ausschließlich redaktionelle Planungsdaten, Ideendokument und Paketplan, kein Spiel-, Generator-, Server- oder Frontendcode. Regulärer Windowsbau wegen Planungs-JSON unter tools. Bestehende Werkzeugtests und einmalige echte Vorschau; keine neue Dauerregression.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "PR-Reviewer: einmaliger realer manifestgeprüfter Planungsbericht am Produkt-Head zur Kontrolle der 254 Ideen, 60 neuen Beurteilungen und 97 registrierten Rätsel einschließlich Moai.",
+    "expires": "2026-12-09",
+    "files": {
+      "tools": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
