@@ -140,10 +140,12 @@ def signatures(build, output):
     if patch_number > 1:
         predecessor = {'manifest': {'version': f'{major}.{minor}.{patch_number - 1}',
                                     'payload_fingerprint': '0' * 64}}
-    with patch.object(verifier,'production_trust',return_value=trust):
-        # Supply the predecessor only during the in-memory publication test.
-        # Read back and verify the newly published synthetic release normally.
-        with patch.object(channel, 'distribution_authority', return_value=predecessor):
+    # Substitute the old authority only. Exercise the real distribution inventory
+    # and version reservation checks before and after the synthetic publication.
+    legacy_tag = PE.prefix + f'{major}.{minor}.{max(0, patch_number - 1)}'
+    with (patch.object(verifier, 'production_trust', return_value=trust),
+          patch.dict(channel.TAKEOVER, {PE.key: (None, legacy_tag, None, None)})):
+        with patch.object(channel, 'legacy_authority', return_value=predecessor):
             plan=channel.plan(api,Path(__file__).resolve().parents[2],api.source,9,app=PE,target=target)
             require(plan['version'] == candidate.version and
                     plan['payload_fingerprint'] == provenance['payload_fingerprint'], 'Plan differs from real build')
@@ -153,7 +155,7 @@ def signatures(build, output):
             else: raise ValueError('Expected failed synthetic binary readback')
             require(target.failure is None and target.entries[0]['draft'], 'Draft recovery condition missing')
             channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE,target=target)
-        previous=channel.authority(target,app=PE,bound=True)
+        previous, _, _ = channel.distribution_authority(api, target, PE)
         require(channel.next_version({'sha256':plan['payload_fingerprint']},previous,app=PE) is None,'Identical payload not noop')
         if patch_number < 65535:
             require(channel.next_version({'sha256':'changed'},previous,app=PE)
