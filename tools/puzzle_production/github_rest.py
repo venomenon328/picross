@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from tools import work_refs
+from tools.app_products import PW
 from tools.work_refs import REPOSITORY
 API = 'https://api.github.com/repos/' + REPOSITORY
 TOKEN_NAMES = ('GH_TOKEN', 'GITHUB_TOKEN')
@@ -151,11 +152,20 @@ def transport_errors(*, api=False, authenticated=False):
 
 @contextmanager
 def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
-             method='GET', data=None, upload=False, redirect=None, origin=None):
+             method='GET', data=None, upload=False, redirect=None, origin=None, app_update=False):
     parsed = urlsplit(url)
     if origin is not None and origin != work_refs.external_assets():
         raise ValueError('Unbound GitHub asset role')
     repo_path = '/repos/' + (origin.repository if origin else REPOSITORY)
+    if app_update:
+        repo_path = '/repos/' + PW.distribution.repository
+        route = parsed.path.removeprefix(repo_path)
+        allowed = (route == '' and not parsed.query or
+                   route == '/releases' and re.fullmatch(r'(?:per_page=100&)?page=[1-4]', parsed.query) or
+                   re.fullmatch(r'/git/ref/tags/pw-v0\.1\.(?:0|[1-9][0-9]*)', route) and not parsed.query)
+        if not (allowed and method == 'GET' and data is None and not upload and redirect is None
+                and origin is None and token is None):
+            raise ValueError('Unexpected PW update metadata route')
     host = 'uploads.github.com' if upload else 'api.github.com'
     if upload and (method != 'POST' or not re.fullmatch(repo_path + r'/releases/[1-9][0-9]*/assets', parsed.path)):
         raise ValueError('Unexpected GitHub upload URL')
@@ -165,7 +175,7 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
             re.search(r'[\s\x00-\x1f\x7f\\]', url)):
         raise ValueError('Unexpected GitHub API URL')
     if origin is None and token is None and use_workspace_token:
-        token = publisher_token() or _workspace_token
+        token = _workspace_token if app_update else publisher_token() or _workspace_token
     request = Request(url, headers=headers, method=method, data=data)
     if token:
         if not re.fullmatch(r'[A-Za-z0-9._~+/\-]+=*', token):

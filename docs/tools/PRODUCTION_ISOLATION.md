@@ -247,8 +247,8 @@ unter dem ursprünglichen Protokoll geklärt werden.
 
 ## 6. PW-/PE-Verteilung und Updateautorität
 
-Die Programmquellen und Builds bleiben zunächst in `picross`.
-Ein späteres Distributionspaket trennt vertrauenswürdiges Quellenrepository
+Die Programmquellen und Builds bleiben in `picross`. Der
+[Updatevertrag](PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung) für D trennt vertrauenswürdiges Quellenrepository
 samt Commit vom Releaseziel samt dessen eigener Repository-/Tagidentität.
 Dafür werden geschlossene, versionierte Manifest-, Provenienz- und
 Verifikationsformen konsistent angepasst. Ein Austausch der Download-URL

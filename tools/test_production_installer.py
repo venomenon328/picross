@@ -1,5 +1,8 @@
 """P4-T01: inexpensive source/metadata guards, never build or install an MSI."""
 import json
+from dataclasses import replace
+import subprocess
+from types import SimpleNamespace
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,7 +13,8 @@ import urllib.error
 from unittest.mock import patch, MagicMock
 import xml.etree.ElementTree as ET
 
-from tests.release_channel_fixtures import MemoryGitHub
+from tests.release_channel_fixtures import DistributionGitHub, MemoryGitHub
+from tools.app_products import PE, PW
 from tools.production_workspace import build_installer as installer
 from tools.production_workspace.release import release, version_tuple
 from tools.production_workspace import payload, release_channel as channel, verify_installer, update_verifier
@@ -176,8 +180,11 @@ class InstallerContractTests(unittest.TestCase):
         self.assertNotIn('secrets.PW_UPDATE_SIGNING_KEY', workflow.split('\n  publish:', 1)[0])
         self.assertIn("needs.publication-gate.outputs.authorized == 'true'", workflow)
         self.assertIn("github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'", workflow)
-        self.assertEqual(workflow.count('contents: write'), 1)
-        self.assertNotIn('contents: write', workflow.split('\n  publish:', 1)[0])
+        self.assertNotIn('\n      contents: write', workflow)
+        self.assertIn("vars.PW_DISTRIBUTION_ENABLED == 'true'", workflow)
+        self.assertIn('repositories: picross-pw', workflow)
+        self.assertEqual(workflow.count('permission-contents: write'), 1)
+        self.assertNotIn('permission-contents: write', workflow.split('\n  publish:', 1)[0])
         self.assertIn('-m tools.production_workspace.verify_installer', workflow)
         self.assertIn('--compare-build', workflow)
         self.assertNotIn('smoke-user.ps1', workflow)
@@ -208,6 +215,328 @@ class InstallerContractTests(unittest.TestCase):
             self.assertNotIn(b'\r', raw)
 
 
+class DistributionTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='iso-d-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def origin(self, name, files=None):
+        root = self.root / name
+        root.mkdir()
+        self.git(root, 'init', '-q')
+        for path, data in (files or {'marker': name.encode()}).items():
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        self.git(root, 'add', '.')
+        self.git(root, 'commit', '-qm', name)
+        return root, self.git(root, 'rev-parse', 'HEAD')
+
+    def git(self, root, *args):
+        return subprocess.check_output(
+            ['git', '-c', 'core.autocrlf=false', '-c', 'user.name=ISO D', '-c',
+             'user.email=iso-d@example.invalid', *args], cwd=root, text=True, stderr=subprocess.PIPE).strip()
+
+    def setup_channels(self):
+        read = lambda path: payload.git(ROOT, 'show', 'HEAD:' + path)
+        methods = payload.pw_method_files(read)
+        source, source_sha = self.origin('source', {
+            name: read(name) for name in methods | {'tools/app_products.py'}})
+        source_api = MemoryGitHub()
+        source_api.source = source_sha
+        source_api.run['head_sha'] = source_sha
+        channels, roots, floors = [], {}, {}
+        for app in (PW, PE):
+            path, anchor = self.origin(app.key)
+            app = replace(app, distribution=replace(app.distribution, anchor=anchor))
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.git(path, 'cat-file', '-e', source_sha)
+            target = DistributionGitHub(app, git_root=path)
+            trust, secret = test_identity(app=app)
+            roots[app.key] = trust
+            build = self.root / (app.key + '-candidate')
+            build.mkdir()
+            context = SimpleNamespace(api=source_api, root=build, trust=trust)
+            floor = '.'.join(map(str, (*app.line, 10)))
+            _, old = AppReleaseTests.candidate(context, floor, app=app)
+            files = {name: (build / name).read_bytes() for name in old['assets']}
+            raw, signature = update_verifier._sign(old, files, secret, trust, app=app)
+            entry = source_api.request(channel.PREFIX + '/releases', method='POST', value={
+                'draft': True, 'tag_name': old['tag'], 'target_commitish': source_sha, 'prerelease': False})
+            endpoint = channel.PREFIX + f'/releases/{entry["id"]}'
+            for name, data in {**files, channel.MANIFEST: raw, update_verifier.SIGNATURE: signature}.items():
+                source_api.request(endpoint + '/assets?name=' + name, method='POST', raw=data)
+            source_api.request(endpoint, method='PATCH', value={'draft': False})
+            floors[app.key] = (entry['id'], old['tag'], channel.digest(raw), channel.digest(signature))
+            channels.append((app, target, context, secret))
+        source_api.writes.clear()
+        # Substitute only the role pins for the two synthetic Git origins.
+        product_pins = patch.multiple(payload, PW=channels[0][0], PE=channels[1][0])
+        product_pins.start()
+        self.addCleanup(product_pins.stop)
+        trust_patch = patch.object(update_verifier, 'production_trust', side_effect=lambda *, app: roots[app.key])
+        trust_patch.start()
+        self.addCleanup(trust_patch.stop)
+        self.addCleanup(self.assertEqual, source_api.writes, [])
+        floor_patch = patch.dict(channel.TAKEOVER, floors)
+        floor_patch.start()
+        self.addCleanup(floor_patch.stop)
+        return source, source_api, channels
+
+    def prepare(self, source, api, channel_info):
+        app, target, context, _ = channel_info
+        api.app = app
+        plan = channel.plan(api, source, api.source, 9, app=app, target=target)
+        generated, manifest = AppReleaseTests.candidate(
+            context, plan['version'], previous=plan['authority'], app=app, separated=True,
+            inventory=payload.fingerprint(source, app=app))
+        self.assertEqual(generated, plan)
+        return plan, manifest
+
+    def publish(self, api, channel_info, plan):
+        app, target, context, secret = channel_info
+        return channel.publish(api, context.root, plan, enabled=True, signing_enabled=True,
+                               secret=secret, app=app, target=target)
+
+    def test_isolated_authority_and_verified_roundtrip(self):
+        from tools.production_workspace import update_client
+        from tools.production_workspace.helper_diagnostic import SyntheticChannel
+        source, api, channels = self.setup_channels()
+        original = self.git(source, 'show-ref')
+        for app, target, context, secret in channels:
+            with self.subTest(app=app.key):
+                target.repository_id += 1
+                with self.assertRaisesRegex(ValueError, 'repository identity'):
+                    channel.plan(api, source, api.source, 9, app=app, target=target)
+                target.repository_id -= 1
+                self.assertEqual(target.journal, [])
+                with patch.object(target, 'request', side_effect=AssertionError('Diagnostic read target API')):
+                    diagnostic = channel.plan(api, source, api.source, app=app, target=target)
+                self.assertTrue(diagnostic['diagnostic'])
+                self.assertEqual(diagnostic['distribution'], app.distribution.binding())
+                planned, manifest = self.prepare(source, api, (app, target, context, secret))
+                self.assertEqual(manifest['version'], '.'.join(map(str, (*app.line, 11))))
+                self.publish(api, (app, target, context, secret), planned)
+                previous = channel.authority(target, app=app, bound=True)
+                self.assertIsNone(channel.plan(api, source, api.source, 9, app=app, target=target)['version'])
+                self.assertEqual(channel.next_version({'sha256': 'changed'}, previous, app=app),
+                                 '.'.join(map(str, (*app.line, 12))))
+                self.assertEqual(self.git(target.git_root, 'rev-parse', manifest['tag']), app.distribution.anchor)
+                stored = {row['name']: target.asset(row) for row in target.entries[0]['assets']}
+                raw, signature = stored.pop(channel.MANIFEST), stored.pop(update_verifier.SIGNATURE)
+                transport = SyntheticChannel(raw, signature, stored, app=app)
+                metadata, assets = update_client.discover(app.anchor, threading.Event(), transport=transport, app=app)
+                self.assertEqual(metadata.manifest_bytes, raw)
+                self.assertEqual(set(assets), set(manifest['assets']) | {channel.MANIFEST, update_verifier.SIGNATURE})
+                tampered = channel.strict_json(signature)
+                encoded = tampered['signature']
+                tampered['signature'] = ('A' if encoded[0] != 'A' else 'B') + encoded[1:]
+                with self.assertRaisesRegex(ValueError, 'Invalid Ed25519'):
+                    update_verifier.verify_candidate(raw, payload.canonical(tampered), stored, app=app)
+                with self.assertRaisesRegex(ValueError, 'Asset hash mismatch'):
+                    update_verifier.verify_candidate(raw, signature, {**stored, 'START.txt': b'changed'}, app=app)
+                self.assertEqual(self.git(source, 'show-ref'), original)
+
+    def test_isolated_writer_concurrency_and_lost_responses(self):
+        source, api, channels = self.setup_channels()
+        pw, pe = channels
+        pw_plan, _ = self.prepare(source, api, pw)
+        pe_plan, _ = self.prepare(source, api, pe)
+        # Both environment replies need to refer to the product which requested them.
+        api.request = source_request_by_environment(api.request)
+        entered, unblock = threading.Event(), threading.Event()
+        pw_target, pe_target = pw[1], pe[1]
+        original = pw_target.asset
+        peer_ref = self.git(pe_target.git_root, 'show-ref', '--heads').splitlines()
+        errors = []
+
+        def hold(row):
+            if row['name'] == 'START.txt' and not entered.is_set():
+                entered.set()
+                if not unblock.wait(25):
+                    raise RuntimeError('Test rendezvous failed')
+            return original(row)
+
+        def publish_pw():
+            try:
+                self.publish(api, pw, pw_plan)
+            except Exception as error:
+                errors.append(error)
+
+        pw_target.asset = hold
+        pw_target.failure = ('POST', '/git/refs')
+        thread = threading.Thread(target=publish_pw)
+        thread.start()
+        try:
+            self.assertTrue(entered.wait(25))
+            owner = pw_target.catalog_owner
+            with patch.object(channel.time, 'monotonic', side_effect=[0, 301]):
+                with self.assertRaisesRegex(ValueError, 'claim busy'):
+                    with channel.distribution_writer(pw_target, pw_plan, pw[0]):
+                        self.fail('Competing writer acquired same target')
+            self.assertEqual(owner, pw_target.catalog_owner)
+            pe_target.failure = ('POST', '/releases')
+            self.publish(api, pe, pe_plan)
+            self.assertFalse(pe_target.entries[0]['draft'])
+            self.assertTrue(pw_target.entries[0]['draft'])
+            self.assertEqual(pw_target.catalog_owner, owner)
+            peer_heads = self.git(pe_target.git_root, 'show-ref', '--heads').splitlines()
+            self.assertEqual([row for row in peer_heads if not row.split()[1].startswith(channel.RESERVATION_PREFIX)],
+                             peer_ref)
+        finally:
+            unblock.set()
+            thread.join(30)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
+        self.assertTrue(all(info[1].catalog_owner is None for info in channels))
+        self.assertTrue(all(not info[1].entries[0]['draft'] for info in channels))
+        self.assertTrue(any(row[0] == 'lost' for row in pw_target.journal))
+        self.assertTrue(any(row[0] == 'lost' for row in pe_target.journal))
+        for info in channels:
+            self.assertEqual(sum(r[0] == 'POST' and r[1] == '/releases' for r in info[1].journal), 1)
+
+    def test_changed_source_authority_and_missing_target_credential_stop_before_mutation(self):
+        source, api, channels = self.setup_channels()
+        info = channels[0]
+        planned, _ = self.prepare(source, api, info)
+        app, target, context, secret = info
+        target.token = None
+        with self.assertRaisesRegex(ValueError, 'target write credential'):
+            self.publish(api, info, planned)
+        target.token = 'synthetic-target-write'
+        with patch.dict(api.run, {'event': 'pull_request'}):
+            with self.assertRaisesRegex(ValueError, 'main pushes'):
+                self.publish(api, info, planned)
+        old_id, tag, digest, signature = channel.TAKEOVER[app.key]
+        with patch.dict(channel.TAKEOVER, {app.key: (old_id + 1, tag, digest, signature)}):
+            with self.assertRaisesRegex(ValueError, 'Legacy release authority changed'):
+                self.publish(api, info, planned)
+        self.assertEqual(target.journal, [])
+
+    def test_isolated_draft_recovers_after_binary_failure_and_publish_response_loss(self):
+        source, api, channels = self.setup_channels()
+        info = channels[0]
+        planned, _ = self.prepare(source, api, info)
+        target = info[1]
+        target.fail_upload = 'START.txt'
+        target.failure = ('DOWNLOAD', 'delivery.json')
+        with self.assertRaisesRegex(RuntimeError, 'failed binary readback'):
+            self.publish(api, info, planned)
+        self.assertTrue(target.entries[0]['draft'])
+        draft = dict(target.blobs)
+        target.failure = ('PATCH', '/releases/1')
+        self.publish(api, info, planned)
+        self.assertFalse(target.entries[0]['draft'])
+        self.assertEqual(target.blobs, draft)
+        self.assertIsNone(target.catalog_owner)
+        self.assertEqual(sum(r[0] == 'PATCH' for r in target.journal), 1)
+
+    def test_missing_published_authority_blocks_both_products_before_mutation(self):
+        source, api, channels = self.setup_channels()
+        first_plans = {}
+        for info in channels:
+            app, target, _, _ = info
+            self.assertEqual(target.entries, [])
+            self.assertEqual(target.tags, {})
+            self.assertEqual(target.reservations, {})
+            first, _ = self.prepare(source, api, info)
+            first_plans[app.key] = first
+            self.assertEqual(first['version'], '.'.join(map(str, (*app.line, 11))))
+            self.publish(api, info, first)
+            self.assertIsNone(channel.plan(api, source, api.source, 9, app=app, target=target)['version'])
+
+        changed = source / 'tools/app_products.py'
+        changed.write_bytes(changed.read_bytes() + b'\n# Changed synthetic payload\n')
+        self.git(source, 'add', '.')
+        self.git(source, 'commit', '-qm', 'next synthetic payload')
+        api.source = api.run['head_sha'] = self.git(source, 'rev-parse', 'HEAD')
+
+        def assert_stopped(info, planned):
+            app, target, _, _ = info
+            journal = list(target.journal)
+            refs = self.git(target.git_root, 'show-ref')
+            with patch.object(channel, 'legacy_authority', side_effect=AssertionError('Unexpected legacy fallback')):
+                with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                    channel.plan(api, source, api.source, 9, app=app, target=target)
+                with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                    self.publish(api, info, planned)
+            self.assertEqual(target.journal, journal)
+            self.assertEqual(self.git(target.git_root, 'show-ref'), refs)
+
+        for info in channels:
+            app, target, _, _ = info
+            with self.subTest(app=app.key):
+                planned, manifest = self.prepare(source, api, info)
+                first_tag = app.prefix + first_plans[app.key]['version']
+                self.assertEqual(planned['version'], '.'.join(map(str, (*app.line, 12))))
+                first = target.entries.pop()
+                assert_stopped(info, planned)
+                ref = 'refs/tags/' + first_tag
+                self.git(target.git_root, 'update-ref', '-d', ref, target.tags.pop(first_tag))
+                assert_stopped(info, planned)  # The independent reservation survives ordinary tag loss.
+                self.git(target.git_root, 'update-ref', ref, app.distribution.anchor)
+                target.tags[first_tag] = app.distribution.anchor
+                target.entries.append(first)
+                self.publish(api, info, planned)
+                self.assertIsNone(channel.plan(api, source, api.source, 9, app=app, target=target)['version'])
+                latest = target.entries.pop()
+                self.assertEqual(latest['tag_name'], manifest['tag'])
+                assert_stopped(info, planned)
+                target.entries.append(latest)
+
+    def test_reserved_draft_recovers_only_the_identical_candidate(self):
+        source, api, channels = self.setup_channels()
+        for info in channels:
+            app, target, _, _ = info
+            with self.subTest(app=app.key):
+                planned, manifest = self.prepare(source, api, info)
+                request = target.request
+
+                def interrupted(path, **options):
+                    if options.get('method') == 'PATCH':
+                        raise RuntimeError('Synthetic interrupted before publication')
+                    return request(path, **options)
+
+                with patch.object(target, 'request', side_effect=interrupted):
+                    with self.assertRaisesRegex(ValueError, 'Publication not confirmed'):
+                        self.publish(api, info, planned)
+                entry = target.entries[0]
+                self.assertTrue(entry['draft'])
+                self.assertEqual(target.tags[manifest['tag']], app.distribution.anchor)
+                self.assertEqual(len(target.reservations), 1)
+                journal = list(target.journal)
+                with patch.object(target, 'token', None):
+                    with self.assertRaisesRegex(ValueError, 'inventories disagree'):
+                        channel.plan(api, source, api.source, 9, app=app, target=target)
+                body = entry['body']
+                entry['body'] = 'foreign candidate'
+                with self.assertRaisesRegex(ValueError, 'not this recoverable draft'):
+                    self.publish(api, info, planned)
+                entry['body'] = body
+                self.assertEqual(target.journal, journal)
+                original = dict(target.blobs)
+                target.failure = ('PATCH', '/releases/1')
+                self.publish(api, info, planned)
+                self.assertFalse(entry['draft'])
+                self.assertEqual(target.blobs, original)
+                self.assertEqual([row for row in target.journal if row[0] == 'POST' and row[1].startswith('/releases')],
+                                 [row for row in journal if row[0] == 'POST' and row[1].startswith('/releases')])
+
+
+def source_request_by_environment(request):
+    def bound(path, **options):
+        for app in (PW, PE):
+            prefix = channel.PREFIX + '/environments/' + app.environment
+            if path == prefix:
+                return {'name': app.environment, 'deployment_branch_policy':
+                        {'protected_branches': False, 'custom_branch_policies': True}}
+            if path.startswith(prefix + '/'):
+                return {'branch_policies': [{'name': 'main', 'type': 'branch'}]}
+        return request(path, **options)
+    return bound
+
+
 class AppReleaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='app-a-')
@@ -225,16 +554,18 @@ class AppReleaseTests(unittest.TestCase):
         files = {name: (self.root / name).read_bytes() for name in manifest['assets']}
         return channel.strict_json(update_verifier._sign(manifest, files, self.secret, self.trust)[0])
 
-    def candidate(self, version=None, previous=None, *, app=None):
+    def candidate(self, version=None, previous=None, *, app=None, separated=False, inventory=None):
         from tools.app_products import PW
         app = app or PW
         version = version or app.anchor[:-1] + '1'
         product = release(version=version, app=app)
         rows = [{'file': 'synthetic.py', 'mode': '100644', 'bytes': 1, 'sha256': '0' * 64}]
-        inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)), 'files': rows}
+        inputs = inventory or {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)), 'files': rows}
         planned = {'version': version, 'source_commit': self.api.source, 'run_id': 9, 'run_attempt': 1,
                    'payload_fingerprint': inputs['sha256'], 'diagnostic': False, 'authority': previous,
                    'trust_sha256': channel.digest(payload.canonical(self.trust))}
+        if separated:
+            planned.update(channel.distribution_binding(app), format='picross-' + app.key + '-plan-v2')
         raw = b'SYNTHETIC MSI; not an installation test'
         report = {'version': version, 'commit': self.api.source, 'payload_fingerprint': inputs['sha256'],
                   'product_code': product['product_code'], 'upgrade_code': product['upgrade_code'],

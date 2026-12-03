@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import time
+from uuid import uuid4
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,11 +21,29 @@ from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, require, diges
                                validate_manifest, verify_files)
 from . import release_catalog, update_verifier
 
-from tools.app_products import PG, PW
-
-REPOSITORY_ID = 1381196633
+from tools.app_products import PE, PG, PW, SOURCE_REPOSITORY_ID as REPOSITORY_ID
 MANIFEST = 'manifest.json'
 PREFIX = '/repos/' + REPOSITORY
+RESERVATION_PREFIX = 'refs/heads/picross-release-reserved/'
+
+# Exact previously verified v2 originals. Reverify before the first publication.
+# Deliberately refreshed only in a reviewed change after A02.
+TAKEOVER = {
+    'pw': (468021244, 'pw-v0.1.67',
+           'd589f9f7da67363e14efc84aa4d441572011172e683709dabc9cab2286ba233a',
+           '9ac056485df709acc62f58daf05253308f441165230f33bc61ad1ff23dc02f73'),
+    'pe': (468022184, 'pe-v0.2.34',
+           'b37ee366af69223879f2e5f6422f246146021870b4bff664f471d887dd96a84c',
+           'c3739094456ba02e2bab3ad665ad0aefe62c249823d20962a047903b8f749615'),
+}
+
+
+def repository_prefix(api):
+    return '/repos/' + api.distribution.repository if getattr(api, 'distribution', None) else PREFIX
+
+
+def target_commitish(manifest):
+    return manifest['distribution']['anchor'] if 'distribution' in manifest else manifest['source_commit']
 
 # Published release ID and SHA-256 of its original manifest -> tree-identical source.
 # Frozen REPO-SLIM-A transition, never consulted for a draft or a new publication.
@@ -111,9 +130,13 @@ MIGRATED_RELEASE_TAGS = {
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed):
+        self.allowed = allowed
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urllib.parse.urlsplit(newurl)
-        require(target.scheme == 'https' and target.hostname == 'release-assets.githubusercontent.com',
+        require(self.allowed and target.scheme == 'https' and target.netloc == 'release-assets.githubusercontent.com' and
+                not target.fragment and re.fullmatch(r'/github-production-release-asset/[0-9]+/[A-Za-z0-9-]+', target.path),
                 'Unexpected release asset redirect')
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         redirected.remove_header('Authorization')
@@ -125,35 +148,51 @@ class RefAlreadyExists(RuntimeError):
 
 
 class GitHub:
-    def __init__(self, token):
-        require(bool(token), 'GitHub token required')
+    def __init__(self, token, *, distribution=None):
+        require(token or distribution is not None, 'Source GitHub token required')
+        require(distribution is None or distribution in (PW.distribution, PE.distribution), 'Unknown distribution')
         self.token = token
+        self.distribution = distribution
 
     def request(self, path, *, method='GET', value=None, raw=None, binary=False, upload=False):
-        require(path.startswith(PREFIX + '/'), 'Fixed repository API only')
+        prefix = repository_prefix(self)
+        route = urllib.parse.urlsplit(path)
+        require((route.path == prefix and method == 'GET' or route.path.startswith(prefix + '/')) and
+                not route.scheme and not route.netloc and not route.fragment and '%' not in route.path and
+                not any(part in ('.', '..') for part in route.path.split('/')), 'Fixed repository API only')
+        require(method == 'GET' or self.token, 'Target write credential required')
         host = 'https://uploads.github.com' if upload else 'https://api.github.com'
-        headers = {'Authorization': 'Bearer ' + self.token, 'X-GitHub-Api-Version': '2022-11-28',
+        headers = {'X-GitHub-Api-Version': '2022-11-28',
                    'Accept': 'application/octet-stream' if binary else 'application/vnd.github+json',
                    'User-Agent': 'picross-pw-release'}
         data = raw if raw is not None else (canonical(value) if value is not None else None)
         if data is not None:
             headers['Content-Type'] = 'application/octet-stream' if upload else 'application/json'
         req = urllib.request.Request(host + path, data=data, headers=headers, method=method)
+        if self.token:
+            req.add_unredirected_header('Authorization', 'Bearer ' + self.token)
         for attempt in range(3):
             try:
-                with urllib.request.build_opener(SafeRedirect()).open(req, timeout=90) as response:
-                    result = response.read()
+                with urllib.request.build_opener(SafeRedirect(binary)).open(req, timeout=90) as response:
+                    if self.distribution is not None:
+                        limit = 512 * 1024 * 1024 if binary else 4 * 1024 * 1024
+                        result = response.read(limit + 1)
+                        require(len(result) <= limit, 'GitHub response exceeds distribution limit')
+                    else:
+                        result = response.read()
                 return result if binary or upload else (strict_json(result) if result else None)
             except urllib.error.HTTPError as error:
                 if method == 'GET' and error.code in {429, 500, 502, 503, 504} and attempt < 2:
                     time.sleep(attempt + 1)
                     continue
-                if method == 'POST' and path == PREFIX + '/git/refs' and error.code == 422:
+                if method == 'POST' and path == prefix + '/git/refs' and error.code == 422:
                     # Only a positively identified collision is eligible for waiting.
                     if strict_json(error.read(8192)).get('message') == 'Reference already exists':
                         raise RefAlreadyExists('Catalog ref already exists') from None
                 if error.code == 404 and method == 'GET':
                     return None
+                if method == 'GET' and error.code in {403, 429} and error.headers.get('X-RateLimit-Remaining') == '0':
+                    raise RuntimeError('GitHub API rate limit exhausted for the bound repository') from None
                 raise RuntimeError(f'GitHub {method} failed ({error.code}); state must be reconciled on rerun') from None
             except (TimeoutError, urllib.error.URLError):
                 if method == 'GET' and attempt < 2:
@@ -164,7 +203,7 @@ class GitHub:
     def pages(self, path, key=None):
         rows = []
         for page in range(1, 10001):
-            result = self.request(PREFIX + path + ('&' if '?' in path else '?') + f'per_page=100&page={page}')
+            result = self.request(repository_prefix(self) + path + ('&' if '?' in path else '?') + f'per_page=100&page={page}')
             require(result is not None, 'Missing GitHub collection')
             batch = result[key] if key else result
             require(isinstance(batch, list), 'Invalid GitHub collection')
@@ -175,7 +214,17 @@ class GitHub:
 
     def asset(self, row):
         require(type(row['id']) is int and row['id'] > 0 and row['state'] == 'uploaded', 'Incomplete release asset')
-        raw = self.request(PREFIX + '/releases/assets/' + str(row['id']), binary=True)
+        if self.distribution is not None and not self.token:
+            download = urllib.parse.urlsplit(row['browser_download_url'])
+            expected = '/' + self.distribution.repository + '/releases/download/'
+            require(download.scheme == 'https' and download.netloc == 'github.com' and
+                    re.fullmatch(re.escape(expected) + r'(?:pw|pe)-v[0-9.]+/[A-Za-z0-9.-]+', download.path) and
+                    not download.query and not download.fragment, 'Unbound anonymous asset URL')
+            request = urllib.request.Request(download.geturl(), headers={'User-Agent': 'picross-app-release'})
+            with urllib.request.build_opener(SafeRedirect(True)).open(request, timeout=90) as response:
+                raw = response.read(row['size'] + 1)
+        else:
+            raw = self.request(repository_prefix(self) + '/releases/assets/' + str(row['id']), binary=True)
         require(isinstance(raw, bytes) and len(raw) == row['size'], 'Release asset byte count mismatch')
         require(row.get('digest') == 'sha256:' + digest(raw), 'Release asset digest mismatch')
         return raw
@@ -204,7 +253,7 @@ def trusted_run(api, run_id, source):
     return run['run_attempt']
 
 
-def release_files(api, entry, *, app=PW):
+def release_files(api, entry, *, app=PW, authority_record=False):
     assets = api.pages('/releases/' + str(entry['id']) + '/assets')
     require(len({a['name'] for a in assets}) == len(assets), 'Duplicate release assets')
     by_name = {a['name']: a for a in assets}
@@ -212,25 +261,38 @@ def release_files(api, entry, *, app=PW):
     raw = api.asset(by_name[MANIFEST])
     manifest = validate_manifest(strict_json(raw), app=app)
     require(canonical(manifest) == raw and entry['tag_name'] == manifest['tag'] and
-            entry['target_commitish'] == manifest['source_commit'] and not entry['prerelease'], 'Release identity mismatch')
-    signed = manifest['format'] == app.signed
+            entry['target_commitish'] == target_commitish(manifest) and not entry['prerelease'], 'Release identity mismatch')
+    distribution = getattr(api, 'distribution', None)
+    expected = (app.distribution_signed,) if distribution else (app.provenance, app.signed)
+    require(manifest['format'] in expected, 'Manifest does not belong to this catalog')
+    signed = manifest['format'] != app.provenance
     require(app != PG or signed, 'PG authority requires signed releases')
     require(set(by_name) == set(manifest['assets']) | {MANIFEST} |
             ({update_verifier.SIGNATURE} if signed else set()), 'Unexpected release assets')
     migrated = None
-    if signed and not entry['draft']:
+    if signed and not entry['draft'] and not distribution:
         migrated = MIGRATED_RELEASE_TAGS.get((entry['id'], digest(raw)))
     verify_tag(api, manifest, allow_missing=entry['draft'], migrated_source=migrated)
     files = {name: api.asset(by_name[name]) for name in manifest['assets']}
+    signature = None
     if signed:
-        update_verifier.verify_candidate(raw, api.asset(by_name[update_verifier.SIGNATURE]), files, app=app)
+        signature = api.asset(by_name[update_verifier.SIGNATURE])
+        update_verifier.verify_candidate(raw, signature, files, app=app)
     else:
         verify_files(manifest, files, app=app)  # Historical version authority, never installation authority.
+    if authority_record:
+        return {'id': entry['id'], 'manifest': manifest, 'sha256': digest(raw),
+                'signature_sha256': digest(signature) if signature else None}
     return manifest
 
 
-def authority(api, *, app=PW):
-    entries = [r for r in api.pages('/releases') if r['tag_name'].startswith(app.key + '-') and not r['draft']]
+def authority(api, *, app=PW, bound=False):
+    catalog = (release_catalog.catalog(lambda path: api.request(repository_prefix(api) + '/' + path))[0]
+               if bound else api.pages('/releases'))
+    if getattr(api, 'distribution', None):
+        require(all(not r['tag_name'].startswith(tuple(p.key + '-' for p in (PW, PE, PG) if p.key != app.key))
+                    for r in catalog), 'Foreign application in distribution catalog')
+    entries = [r for r in catalog if r['tag_name'].startswith(app.key + '-') and not r['draft']]
     seen = set()
     for entry in entries:
         require(re.fullmatch(re.escape(app.prefix + '.'.join(map(str, app.line)) + '.') + r'(0|[1-9][0-9]*)', entry['tag_name']) and not entry['prerelease'],
@@ -241,6 +303,8 @@ def authority(api, *, app=PW):
     if not entries:
         return None
     latest = max(entries, key=lambda r: version_tuple(r['tag_name'][len(app.prefix):]))
+    if bound:
+        return release_files(api, latest, app=app, authority_record=True)
     manifest = release_files(api, latest, app=app)
     return {'id': latest['id'], 'manifest': manifest, 'sha256': digest(canonical(manifest))}
 
@@ -257,14 +321,146 @@ def next_version(inputs, previous, *, app=PW):
     return f'{major}.{minor}.{patch + 1}'
 
 
-def plan(api, root, source, run_id=None, *, app=PW):
+def validate_distribution(api, app):
+    require(app.distribution is not None and getattr(api, 'distribution', None) == app.distribution,
+            'Wrong distribution adapter')
+    prefix = repository_prefix(api)
+    repo = api.request(prefix)
+    require(repo and repo['full_name'] == app.distribution.repository and
+            type(repo['id']) is int and repo['id'] == app.distribution.repository_id and repo['private'] is False,
+            'Distribution repository identity changed')
+    anchor = api.request(prefix + '/git/commits/' + app.distribution.anchor)
+    require(anchor and anchor['sha'] == app.distribution.anchor and anchor['parents'] == [] and
+            re.fullmatch('[0-9a-f]{40}', anchor['tree']['sha']), 'Distribution anchor is missing or foreign')
+    return anchor['tree']['sha']
+
+
+def legacy_authority(source_api, app, *, diagnostic=False):
+    identity, tag, raw_hash, signature_hash = TAKEOVER[app.key]
+    repo = source_api.request(PREFIX)
+    require(repo and (repo['full_name'], repo['id']) == (REPOSITORY, REPOSITORY_ID),
+            'Legacy source repository identity changed')
+    if diagnostic:
+        entry = source_api.request(PREFIX + '/releases/' + str(identity))
+        require(entry and entry['draft'] is False, 'Diagnostic takeover release is not published')
+        previous = release_files(source_api, entry, app=app, authority_record=True)
+    else:
+        previous = authority(source_api, app=app, bound=True)
+    require(previous is not None and
+            (previous['id'], previous['manifest']['tag'], previous['sha256'], previous['signature_sha256']) ==
+            (identity, tag, raw_hash, signature_hash), 'Legacy release authority changed; refresh the reviewed takeover')
+    return previous
+
+
+def distribution_refs(target, app, namespace):
+    path = '/git/matching-refs/' + namespace.removeprefix('refs/')
+    rows = target.request(repository_prefix(target) + path)
+    require(isinstance(rows, list) and len(rows) < release_catalog.PAGE_SIZE * release_catalog.PAGE_LIMIT,
+            'Invalid distribution ref inventory')
+    names = set()
+    for row in rows:
+        ref, obj = row['ref'], row['object']
+        require(ref.startswith(namespace) and obj['type'] == 'commit' and obj['sha'] == app.distribution.anchor,
+                'Unexpected distribution ref or target')
+        names.add(ref.removeprefix(namespace))
+    require(len(names) == len(rows), 'Duplicate distribution ref')
+    return names
+
+
+def distribution_inventory(target, app):
+    prefix = repository_prefix(target)
+    rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
+    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+    version_prefix = app.prefix + '.'.join(map(str, app.line)) + '.'
+    tag_pattern = re.escape(version_prefix) + r'(?:0|[1-9][0-9]{0,4})'
+    tags = distribution_refs(target, app, 'refs/tags/')
+    require(all(re.fullmatch(tag_pattern, tag) for tag in tags), 'Unexpected distribution tag')
+    reservations = {}
+    for name in distribution_refs(target, app, RESERVATION_PREFIX):
+        reservation = re.fullmatch(rf'({tag_pattern})/([1-9][0-9]{{0,19}})/([0-9a-f]{{64}})', name)
+        require(reservation is not None, 'Invalid distribution version reservation')
+        tag, release_id, manifest_hash = reservation.groups()
+        require(tag not in reservations, 'Duplicate distribution version reservation')
+        reservations[tag] = (int(release_id), manifest_hash)
+
+    published, drafts, ids = {}, {}, set()
+    for row in rows:
+        tag, release_id = row['tag_name'], row['id']
+        require(re.fullmatch(tag_pattern, tag) and tag not in published and tag not in drafts and
+                type(release_id) is int and release_id > 0 and release_id not in ids and
+                row['target_commitish'] == app.distribution.anchor and row['prerelease'] is False and
+                type(row['draft']) is bool and (not row['draft'] or row.get('published_at') is None),
+                'Invalid distribution release inventory')
+        ids.add(release_id)
+        (drafts if row['draft'] else published)[tag] = row
+
+    last_patch = floor + len(published)
+    require(last_patch <= 65535 and
+            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)},
+            'Distribution release history has a version gap')
+    next_tag = version_prefix + str(last_patch + 1)
+    require(not drafts or (last_patch < 65535 and set(drafts) == {next_tag}),
+            'Unexpected distribution draft version')
+    published_tags = set(published)
+    require(published_tags <= tags <= reservations.keys() <= published_tags | drafts.keys(),
+            'Distribution tag, version reservation and release inventories disagree')
+    for tag, (release_id, _) in reservations.items():
+        entry = published.get(tag) or drafts[tag]
+        require(entry['id'] == release_id, 'Distribution version is reserved for a different release')
+
+    previous = None
+    if published:
+        tag = version_prefix + str(last_patch)
+        previous = release_files(target, published[tag], app=app, authority_record=True)
+        require(previous['sha256'] == reservations[tag][1], 'Published manifest differs from its version reservation')
+    return previous, drafts.get(next_tag), reservations.get(next_tag)
+
+
+def distribution_authority(source_api, target, app):
+    validate_distribution(target, app)
+    previous, draft, reservation = distribution_inventory(target, app)
+    if previous is None:
+        previous = legacy_authority(source_api, app)
+    return previous, draft, reservation
+
+
+def plan_version(inputs, previous, *, app):
+    if previous and app.distribution and 'distribution' not in previous['manifest']:
+        # A first distribution release always advances, even with an identical payload.
+        inputs = {'sha256': None}
+    return next_version(inputs, previous, app=app)
+
+
+def distribution_binding(app):
+    return {'repository': REPOSITORY, 'repository_id': REPOSITORY_ID, 'distribution': app.distribution.binding()}
+
+
+def validate_plan(planned, *, app, target):
+    if target is not None:
+        require(type(planned) is dict and set(planned) == set(distribution_binding(app)) | {
+            'format', 'source_commit', 'run_id', 'run_attempt', 'payload_fingerprint',
+            'authority', 'version', 'diagnostic', 'trust_sha256'} and
+            planned['format'] == 'picross-' + app.key + '-plan-v2' and
+            all(planned[k] == v for k, v in distribution_binding(app).items()), 'Invalid distribution plan')
+
+
+def plan(api, root, source, run_id=None, *, app=PW, target=None):
     require(git(root, 'rev-parse', 'HEAD').decode().strip() == source and not git(root, 'status', '--porcelain'),
             'Clean pinned source checkout required')
     attempt = trusted_run(api, run_id, source) if run_id else None
     inputs = fingerprint(root, app=app)
-    previous = None if app == PG and run_id is None else authority(api, app=app)
-    version = next_version(inputs, previous, app=app)
-    return {'format': 'picross-' + app.key + '-plan-v1', 'source_commit': source, 'run_id': run_id, 'run_attempt': attempt,
+    if target is not None:
+        # A diagnostic build uses a checked, fixed old baseline. It cannot
+        # authorize a publish and is independent of anonymous target API quotas.
+        previous = (legacy_authority(api, app, diagnostic=True) if run_id is None
+                    else distribution_authority(api, target, app)[0])
+        version = plan_version(inputs, previous, app=app)
+        binding = distribution_binding(app)
+    else:
+        previous = None if app == PG and run_id is None else authority(api, app=app)
+        version = next_version(inputs, previous, app=app)
+        binding = {}
+    return {**binding, 'format': 'picross-' + app.key + ('-plan-v2' if binding else '-plan-v1'), 'source_commit': source, 'run_id': run_id, 'run_attempt': attempt,
             'payload_fingerprint': inputs['sha256'], 'authority': previous, 'version': version,
             'diagnostic': run_id is None, 'trust_sha256': digest(canonical(update_verifier.production_trust(app=app)))}
 
@@ -274,7 +470,10 @@ def seal(build, inspection, planned, *, app=PW):
     product = release(version=planned['version'], app=app)
     names = (product['filename'], product['filename'] + '.sha256', 'delivery.json', 'START.txt', 'inputs.json')
     files = {name: (build / name).read_bytes() for name in names}
-    manifest = {'format': app.provenance, 'repository': REPOSITORY, 'status': 'production',
+    binding = distribution_binding(app) if 'distribution' in planned else {}
+    validate_plan(planned, app=app, target=app.distribution if binding else None)
+    manifest = {'format': app.distribution_provenance if binding else app.provenance,
+                'repository': REPOSITORY, **binding, 'status': 'production',
                 'version': planned['version'], 'tag': app.prefix + planned['version'],
                 'source_commit': planned['source_commit'], 'payload_fingerprint': planned['payload_fingerprint'],
                 'product_code': product['product_code'], 'upgrade_code': product['upgrade_code'],
@@ -290,44 +489,52 @@ def seal(build, inspection, planned, *, app=PW):
 
 
 def verify_tag(api, manifest, *, allow_missing, migrated_source=None):
-    ref = api.request(PREFIX + '/git/ref/tags/' + manifest['tag'])
+    ref = api.request(repository_prefix(api) + '/git/ref/tags/' + manifest['tag'])
     if ref is None:
         require(allow_missing, 'Published release tag missing')
         return
     obj = ref['object']
     # The publisher only creates lightweight tags; reject foreign/annotated refs.
-    expected = {manifest['source_commit']}
+    expected = {target_commitish(manifest)}
     if migrated_source is not None:
         expected.add(migrated_source)
     product = manifest['tag'].split('-', 1)[0].upper()
-    require(obj['type'] == 'commit' and obj['sha'] in expected, f'Conflicting {product} release tag')
+    require(obj['type'] == 'commit' and obj['sha'] in expected and
+            ('distribution' not in manifest or ref.get('ref') == 'refs/tags/' + manifest['tag']),
+            f'Conflicting {product} release tag')
 
 
-def _candidate(build, planned, *, app=PW):
+def _candidate(build, planned, *, app=PW, target=None):
+    validate_plan(planned, app=app, target=target)
     manifest_raw = (build / MANIFEST).read_bytes()
     manifest = validate_manifest(strict_json(manifest_raw), app=app)
-    require(manifest['format'] == app.provenance and manifest_raw == canonical(manifest), 'Noncanonical v1 build provenance')
+    expected = app.distribution_provenance if target is not None else app.provenance
+    require(manifest['format'] == expected and manifest_raw == canonical(manifest), 'Noncanonical build provenance')
     require(all(manifest[k] == planned[k] for k in ('source_commit', 'version', 'payload_fingerprint')), 'Candidate differs from plan')
     files = {name: (build / name).read_bytes() for name in manifest['assets']}
     verify_files(manifest, files, app=app)
     return manifest, files
 
 
-def _fresh(api, planned, *, app=PW):
+def _fresh(api, planned, *, app=PW, target=None):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
-    require(authority(api, app=app) == planned['authority'], 'Published release authority changed; replan')
-    require(next_version({'sha256': planned['payload_fingerprint']}, planned['authority'], app=app) == planned['version'],
+    current, draft, reservation = (distribution_authority(api, target, app) if target is not None
+                                   else (authority(api, app=app), None, None))
+    require(current == planned['authority'], 'Published release authority changed; replan')
+    select = plan_version if target is not None else next_version
+    require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
             'Candidate version is not the next changed-payload version')
     require(digest(canonical(update_verifier.production_trust(app=app))) == planned['trust_sha256'],
             'Signing/trust configuration changed; replan')
+    return draft, reservation
 
 
-def authorize(api, build, planned, *, enabled, signing_enabled, app=PW):
+def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None):
     """Secret-free checks BEFORE a job may reference the signing environment."""
     require(enabled and signing_enabled and not planned['diagnostic'], 'Publication activation/source gate is closed')
-    manifest, _ = _candidate(build, planned, app=app)
-    _fresh(api, planned, app=app)
-    verify_tag(api, manifest, allow_missing=True)
+    manifest, _ = _candidate(build, planned, app=app, target=target)
+    pending = _fresh(api, planned, app=app, target=target)
+    verify_tag(target if target is not None else api, manifest, allow_missing=True)
     trust = update_verifier.production_trust(app=app)
     require(trust['active_signer'] is not None, 'Production signing trust is unprovisioned')
     update_verifier._public_key(trust, trust['active_signer'], app=app)
@@ -338,6 +545,7 @@ def authorize(api, build, planned, *, enabled, signing_enabled, app=PW):
     rules = api.pages('/environments/' + app.environment + '/deployment-branch-policies', 'branch_policies')
     require(len(rules) == 1 and rules[0].get('name') == 'main' and rules[0].get('type') == 'branch',
             'Signing environment must allow only the main branch')
+    return pending
 
 
 @contextmanager
@@ -363,66 +571,198 @@ def app_catalog_writer(api, source):
         api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
 
 
-def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW):
-    authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=app)
-    provenance, files = _candidate(build, planned, app=app)
+@contextmanager
+def distribution_writer(api, planned, app):
+    prefix = repository_prefix(api)
+    ref = 'heads/' + release_catalog.LOCK_BRANCH
+    read_path = prefix + '/git/ref/' + ref
+    tree = validate_distribution(api, app)
+    nonce = uuid4().hex
+    message = f'Picross {app.key} distribution claim {digest(canonical(planned))} {nonce}'
+    created = api.request(prefix + '/git/commits', method='POST', value={
+        'message': message, 'tree': tree, 'parents': [app.distribution.anchor]})
+    sha = created['sha']
+    require(re.fullmatch('[0-9a-f]{40}', sha), 'Invalid claim commit')
+    commit = api.request(prefix + '/git/commits/' + sha)
+    require(commit and commit['sha'] == sha and commit['message'] == message and commit['tree']['sha'] == tree and
+            [row['sha'] for row in commit['parents']] == [app.distribution.anchor], 'Unbound claim commit')
+
+    def confirm():
+        owner = api.request(read_path)
+        require(owner and owner['ref'] == 'refs/' + ref and owner['object']['type'] == 'commit' and
+                owner['object']['sha'] == sha, 'Distribution claim is no longer owned')
+
+    deadline = time.monotonic() + 300
+    while True:
+        if api.request(read_path) is None:
+            try:
+                api.request(prefix + '/git/refs', method='POST', value={'ref': 'refs/' + ref, 'sha': sha})
+            except RefAlreadyExists:
+                pass
+            except RuntimeError:
+                confirm()  # A lost response only recovers this exact generation.
+                break
+            else:
+                confirm()
+                break
+        require(time.monotonic() < deadline, 'Distribution catalog claim busy')
+        time.sleep(2)
+
+    print(f'{app.key.upper()} distribution claim {sha}', flush=True)
+    try:
+        yield confirm
+    finally:
+        confirm()
+        try:
+            api.request(prefix + '/git/refs/' + ref, method='DELETE')
+        except RuntimeError:
+            if api.request(read_path) is not None:
+                raise
+        # A competing writer may acquire after release; its generation is never released here.
+        owner = api.request(read_path)
+        require(owner is None or owner['object']['sha'] != sha, 'Distribution claim release not confirmed')
+
+
+def draft_body(app, manifest, manifest_raw, signature_raw, planned):
+    stage = 'APP-A' if app == PG else 'APP-B1'
+    return (f'{app.key.upper()} {stage} {manifest["tag"]}\nSource: {manifest["source_commit"]}\n'
+            f'Fingerprint: {manifest["payload_fingerprint"]}\nManifest: {digest(manifest_raw)}\n'
+            f'Trust: {planned["trust_sha256"]}\nSignature: {digest(signature_raw)}')
+
+
+def confirm_distribution_ref(api, ref, anchor, mutate):
+    path = repository_prefix(api) + '/git/ref/' + ref.removeprefix('refs/')
+    current = api.request(path)
+    if current is None:
+        try:
+            mutate('/git/refs', method='POST', value={'ref': ref, 'sha': anchor})
+        except RuntimeError:
+            current = api.request(path)
+            if current is None:
+                raise
+        else:
+            current = api.request(path)
+    require(current and current['ref'] == ref and current['object']['type'] == 'commit' and
+            current['object']['sha'] == anchor, 'Conflicting distribution ref')
+
+
+def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW, target=None):
+    if target is not None:
+        require(getattr(target, 'token', None) and target.token != getattr(api, 'token', None),
+                'Separate target write credential required')
+    draft, reservation = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled,
+                                   app=app, target=target)
+    provenance, files = _candidate(build, planned, app=app, target=target)
     manifest_raw, signature_raw = update_verifier.sign_candidate(provenance, files, secret, app=app)
     manifest = validate_manifest(strict_json(manifest_raw), app=app)
+
+    if target is not None:
+        if draft is not None:
+            require(draft['tag_name'] == manifest['tag'] and
+                    draft['body'] == draft_body(app, manifest, manifest_raw, signature_raw, planned),
+                    'Existing release is not this recoverable draft')
+            if reservation is not None:
+                require(reservation[1] == digest(manifest_raw) and
+                        release_files(target, draft, app=app, authority_record=True)['sha256'] == reservation[1],
+                        'Draft differs from its version reservation')
+        with distribution_writer(target, planned, app) as confirm:
+            return _publish_locked(api, build, planned, enabled, signing_enabled, app,
+                                   manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm)
 
     with app_catalog_writer(api, manifest['source_commit']):
         return _publish_locked(api, build, planned, enabled, signing_enabled, app,
                                manifest, manifest_raw, signature_raw, files)
 
 
-def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw, signature_raw, files):
+def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw, signature_raw, files,
+                    *, target=None, confirm=None):
+    catalog_api = api if target is None else target
+    prefix = repository_prefix(catalog_api)
+    target_commit = target_commitish(manifest)
+
     def fresh():
-        authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=app)
+        authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=app, target=target)
         # The signed bytes must still be trusted at the final publication check.
         update_verifier.verify_candidate(manifest_raw, signature_raw, files, app=app)
-        verify_tag(api, manifest, allow_missing=True)
+        verify_tag(catalog_api, manifest, allow_missing=True)
+
+    def mutate(path, **options):
+        if confirm is not None:
+            confirm()
+        return catalog_api.request(prefix + path, **options)
+
+    def catalog():
+        return release_catalog.catalog(lambda path: catalog_api.request(prefix + '/' + path))
 
     fresh()
-    rows, elapsed = release_catalog.catalog(lambda path: api.request(PREFIX + '/' + path))
+    rows, elapsed = catalog()
     # Read by tag including drafts. Never overwrite or delete a foreign draft/tag.
     matches = [r for r in rows if r['tag_name'] == manifest['tag']]
     require(len(matches) <= 1, 'Ambiguous release candidate')
-    stage = 'APP-A' if app == PG else 'APP-B1'
-    body = (f'{app.key.upper()} {stage} {manifest["tag"]}\nSource: {manifest["source_commit"]}\n'
-            f'Fingerprint: {manifest["payload_fingerprint"]}\nManifest: {digest(manifest_raw)}\n'
-            f'Trust: {planned["trust_sha256"]}\nSignature: {digest(signature_raw)}')
+    body = draft_body(app, manifest, manifest_raw, signature_raw, planned)
     uploads = {**files, MANIFEST: manifest_raw, update_verifier.SIGNATURE: signature_raw}
     present = {a['name'] for a in matches[0]['assets']} if matches else set()
     release_catalog.capacity(rows, elapsed, manifest['tag'], len(uploads.keys() - present), reserved_apps=0)
     if matches:
         entry = matches[0]
-        require(entry['draft'] is True and entry['target_commitish'] == manifest['source_commit'] and
-                entry['body'] == body and not entry['prerelease'], 'Existing release is not this recoverable draft')
     else:
-        entry = api.request(PREFIX + '/releases', method='POST', value={'tag_name': manifest['tag'],
-            'target_commitish': manifest['source_commit'], 'name': manifest['tag'], 'body': body,
-            'draft': True, 'prerelease': False, 'make_latest': 'false'})
+        try:
+            entry = mutate('/releases', method='POST', value={'tag_name': manifest['tag'],
+                'target_commitish': target_commit, 'name': manifest['tag'], 'body': body,
+                'draft': True, 'prerelease': False, 'make_latest': 'false'})
+        except RuntimeError:
+            if target is None:
+                raise
+            matches = [row for row in catalog()[0] if row['tag_name'] == manifest['tag']]
+            if len(matches) != 1:
+                raise
+            entry = matches[0]
+    require(entry['draft'] is True and entry['target_commitish'] == target_commit and
+            entry['tag_name'] == manifest['tag'] and entry['body'] == body and not entry['prerelease'],
+            'Existing release is not this recoverable draft')
     release_id = entry['id']
-    existing = api.pages(f'/releases/{release_id}/assets')
+    existing = catalog_api.pages(f'/releases/{release_id}/assets')
     require(len({a['name'] for a in existing}) == len(existing), 'Duplicate draft assets')
     existing = {a['name']: a for a in existing}
     require(set(existing) <= set(uploads), 'Foreign assets on candidate draft')
     for name, raw in uploads.items():
         if name in existing:
-            require(api.asset(existing[name]) == raw, 'Conflicting existing asset; no overwrite')
+            require(catalog_api.asset(existing[name]) == raw, 'Conflicting existing asset; no overwrite')
         else:
-            api.request(PREFIX + f'/releases/{release_id}/assets?name=' + urllib.parse.quote(name),
-                        method='POST', raw=raw, upload=True)
+            try:
+                mutate(f'/releases/{release_id}/assets?name=' + urllib.parse.quote(name),
+                       method='POST', raw=raw, upload=True)
+            except RuntimeError:
+                if target is None:
+                    raise
+                recovered = [row for row in catalog_api.pages(f'/releases/{release_id}/assets') if row['name'] == name]
+                if len(recovered) != 1 or catalog_api.asset(recovered[0]) != raw:
+                    raise
     # Round-trip every uploaded byte before publication, not only metadata.
-    current = api.request(PREFIX + f'/releases/{release_id}')
+    path = f'/releases/{release_id}'
+    current = catalog_api.request(prefix + path)
     require(current['draft'] is True and current['body'] == body, 'Draft changed during upload')
-    require(release_files(api, current, app=app) == manifest,
+    require(release_files(catalog_api, current, app=app) == manifest,
             'Candidate round-trip mismatch')
+    if target is not None:
+        # Keep the version reserved independently of its release entry and ordinary tag.
+        ref = f'{RESERVATION_PREFIX}{manifest["tag"]}/{release_id}/{digest(manifest_raw)}'
+        confirm_distribution_ref(target, ref, target_commit, mutate)
+        confirm_distribution_ref(target, 'refs/tags/' + manifest['tag'], target_commit, mutate)
     fresh()
-    rows, elapsed = release_catalog.catalog(lambda path: api.request(PREFIX + '/' + path))
+    rows, elapsed = catalog()
     release_catalog.capacity(rows, elapsed, manifest['tag'], 0, reserved_apps=0)
-    published = api.request(PREFIX + f'/releases/{release_id}', method='PATCH',
-                            value={'draft': False, 'make_latest': 'true'})
-    require(not published['draft'] and release_files(api, published, app=app) == manifest, 'Publication not confirmed')
+    try:
+        published = mutate(path, method='PATCH', value={'draft': False, 'make_latest': 'true'})
+    except RuntimeError:
+        if target is None:
+            raise
+        published = catalog_api.request(prefix + path)
+    if target is not None:
+        published = catalog_api.request(prefix + path)
+    require(published and published['id'] == release_id and published['body'] == body and
+            not published['draft'] and release_files(catalog_api, published, app=app) == manifest,
+            'Publication not confirmed')
     return published['html_url']
 
 
@@ -445,7 +785,8 @@ def main(*, app=PW):
                     'Wrong triggering source')
         else:
             require(os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch', 'Unsupported release event')
-        result = plan(GitHub(os.environ['GH_TOKEN']), args.root, source, run_id, app=app)
+        target = GitHub(None, distribution=app.distribution) if app.distribution else None
+        result = plan(GitHub(os.environ['GH_TOKEN']), args.root, source, run_id, app=app, target=target)
         args.plan.write_bytes(canonical(result))
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
             output.write('version=' + (result['version'] or '') + '\n')
@@ -462,6 +803,13 @@ def main(*, app=PW):
                 'Publisher code must match the pinned main source')
         options = {'enabled': os.environ.get(app.key.upper() + '_RELEASE_ENABLED') == 'true',
                    'signing_enabled': os.environ.get(app.key.upper() + '_UPDATE_SIGNING_ENABLED') == 'true'}
+        if app.distribution:
+            options['enabled'] &= os.environ.get(app.key.upper() + '_DISTRIBUTION_ENABLED') == 'true'
+            token = os.environ.get('DISTRIBUTION_TOKEN') if args.command == 'publish' else None
+            if args.command == 'publish':
+                require(token and token.startswith('ghs_') and token != os.environ['GH_TOKEN'],
+                        'Separate scoped installation token required')
+            options['target'] = GitHub(token, distribution=app.distribution)
         if args.command == 'publish':
             options['secret'] = os.environ.get(app.key.upper() + '_UPDATE_SIGNING_KEY')
         result = operation(GitHub(os.environ['GH_TOKEN']), args.build, planned, app=app, **options)

@@ -63,7 +63,7 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
         del secret
     authenticate = lambda body, sig: verifier._verify_metadata(body, sig, trust, app=PG)
     verify = lambda body, sig, assets: verifier._verify(body, sig, assets, trust, app=PG)
-    transport = SyntheticChannel(raw, signature, files)
+    transport = SyntheticChannel(raw, signature, files, app=PG)
     cancel = threading.Event()
     metadata, assets = client._discover(PG.anchor, cancel, transport, authenticate, app=PG)
     require(len(transport.calls) == 3, 'Downloaded payload before metadata authorization')

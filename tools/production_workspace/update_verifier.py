@@ -62,7 +62,7 @@ def _public_key(trust, key_id, *, app=PW):
 def _manifest(raw, *, app=PW):
     require(type(raw) is bytes and 0 < len(raw) <= MANIFEST_LIMIT, 'Manifest exceeds 64 KiB or is missing')
     value = validate_manifest(strict_json(raw), app=app)
-    require(value['format'] == app.signed, 'Legacy provenance is not signed update authority')
+    require(value['format'] in (app.signed, app.distribution_signed), 'Legacy provenance is not signed update authority')
     require(canonical(value) == raw, 'Noncanonical manifest bytes')
     return value
 
@@ -101,7 +101,7 @@ def _verify_metadata(manifest_raw, signature_raw, trust, *, app=PW):
             signature['key_id'] == manifest['signing_key_id'], 'Signature algorithm/key mismatch')
     key = _public_key(trust, manifest['signing_key_id'], app=app)
     try:
-        key.verify(_base64(signature['signature'], 64), app.signed.encode('ascii') + b'\0' + manifest_raw)
+        key.verify(_base64(signature['signature'], 64), manifest['format'].encode('ascii') + b'\0' + manifest_raw)
     except InvalidSignature:
         raise ValueError('Invalid Ed25519 update signature') from None
     msi = manifest['assets'][release(version=manifest['version'], app=app)['filename']]
@@ -121,7 +121,7 @@ def _verify(manifest_raw, signature_raw, files, trust, *, app=PW):
 
 
 def verify_candidate(manifest_raw, signature_raw, files, *, app=PW):
-    """Authenticate v2 and the five exact asset bytes against packaged roots."""
+    """Authenticate the signed manifest and five exact asset bytes against packaged roots."""
     return _verify(manifest_raw, signature_raw, files, production_trust(app=app), app=app)
 
 
@@ -159,13 +159,14 @@ def _sign(provenance, files, secret, trust, *, app=PW):
         # Never include supplied secret or library decoding details in logs.
         raise ValueError('Invalid ' + app.key.upper() + '_UPDATE_SIGNING_KEY encoding or key pair') from None
     validate_manifest(provenance, app=app)
-    require(provenance['format'] == app.provenance, 'Expected verified v1 build provenance')
+    require(provenance['format'] in (app.provenance, app.distribution_provenance), 'Expected verified build provenance')
+    signed_format = app.signed if provenance['format'] == app.provenance else app.distribution_signed
     verify_files(provenance, files, app=app)
-    value = {**provenance, 'format': app.signed, 'platform': 'windows-x64', 'channel': 'stable',
+    value = {**provenance, 'format': signed_format, 'platform': 'windows-x64', 'channel': 'stable',
              'signing_key_id': active}
     raw = canonical(value)
     signed = canonical({'format': app.signature, 'algorithm': 'Ed25519', 'key_id': active,
-                        'signature': base64.b64encode(private.sign(app.signed.encode('ascii') + b'\0' + raw)).decode('ascii')})
+                        'signature': base64.b64encode(private.sign(signed_format.encode('ascii') + b'\0' + raw)).decode('ascii')})
     _verify(raw, signed, files, trust, app=app)
     return raw, signed
 
