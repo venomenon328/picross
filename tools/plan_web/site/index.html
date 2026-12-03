@@ -40,6 +40,7 @@
             <button type="submit">Freischalten</button></form>
         </details>
         <button id="logout" type="button" class="quiet" hidden>Bearbeitungsmodus verlassen</button>
+        <p id="comment-status" role="status"></p>
         <p id="action-status" role="status"></p><div id="orphans"></div>
       </section>
       <div class="report-grid">
@@ -47,6 +48,7 @@
           <h2>Filter</h2>
           <form id="filters">
             <label>Motiv suchen<input name="search" type="search" placeholder="Name, ID oder Motivhinweis"></label>
+            <label><input id="comment-filter" type="checkbox" name="commented" disabled> Mit Anmerkungen</label>
             <label>Kategorie<select name="category"><option value="">Alle Kategorien</option></select></label>
             <label>Variante<select name="mode"><option value="">Alle Varianten</option><option value="mono">Monochrom</option><option value="color">Farbig</option></select></label>
             <label>Größenklasse<select name="size"><option value="">Alle Größen</option><option value="small">Bis 20 Zellen</option><option value="medium">21–30 Zellen</option><option value="large">Über 30 Zellen</option></select></label>

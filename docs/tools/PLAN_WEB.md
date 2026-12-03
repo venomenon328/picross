@@ -3,7 +3,9 @@
 Eigenständige Auswertung für Kampagnenplanung, registrierten Bestand und
 offizielle Motivideen. Zuständig für Bericht, Darstellung, redaktionelle Pflege
 und statische Veröffentlichung. Der [Schreibvertrag](PLAN_WEB_WRITES.md) besitzt
-die beiden freigegebenen Schreibaktionen und ihre getrennten Betriebsdaten.
+Vormerkungen, Rohideen und ihre getrennten Betriebsdaten. Der freigegebene
+[F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) besitzt die
+öffentliche Kommentierung offizieller Objekte.
 Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 
 ## Lieferstand und freigegebene Folgepakete
@@ -22,6 +24,17 @@ gemeinsamen Freischaltcode. Der [Schreibvertrag](PLAN_WEB_WRITES.md) konkretisie
 Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
 Die v3-Umsetzung und ihre technischen Nachweise gehören zu [PR #983](https://github.com/venomenon328/picross/pull/983).
 Die [Betriebsanleitung](../../server/plan_web/README.md) beschreibt Einrichtung und Wiederaufnahme.
+
+PLAN-WEB-C, der [CAS-Fix](https://github.com/venomenon328/picross/pull/989) und
+[PLAN-WEB-E](https://github.com/venomenon328/picross/pull/992) sind integriert.
+E umfasst gebündelte GitHub-Reads und die kompakte Vorschlagsliste. Der aktuelle
+Betriebsstand wird in #974 anhand tatsächlicher Betreiberbelege geführt.
+
+**PLAN-WEB-F ist im [Draft-PR #997](https://github.com/venomenon328/picross/pull/997) umgesetzt.**
+[Anmerkungen](PLAN_WEB_COMMENTS.md) gelten für integrierte Rätsel und offizielle
+Motivideen, öffentlich ohne Bearbeitungsmodus. Eingegangene Rohvorschläge
+bleiben ausgeschlossen. Bedienung, dritte Betriebsdatei, Kompatibilität und
+expliziter Idee-zu-Rätsel-Transfer sind dort abschließend abgegrenzt.
 
 ## Eingegangene Vorschläge in Motivideen
 
@@ -177,6 +190,12 @@ Freischaltgruppen bleibt redaktionell.
    zuerst eine möglicherweise bereits erfolgte Übernahme prüfen. Der
    [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
    Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
+6. **Anmerkungen realisierter Ideen nachführen.**
+   Bei Entfernung einer offiziellen Idee deren stabile ID und den belegten
+   Main-Quellstand erhalten. Nur mit ausdrücklich bestätigtem Motivabgleich
+   auf ein integriertes Rätsel die [Anmerkungszuordnung](PLAN_WEB_COMMENTS.md#f-d05--explizite-zuordnung-von-idee-zu-rätsel)
+   separat im Datenbranch ausführen. Ohne eindeutige Zuordnung bleiben die
+   Anmerkungen erhalten; keine Namensheuristik und kein Produktionsdatenfeld.
 
 ### CI bei redaktioneller Pflege
 
@@ -202,6 +221,7 @@ Die CI erzeugt keine neue Kuration oder Liveveröffentlichung.
 | [Kapitelplan](../../tools/plan_web/chapters.json) | `format`, `targets`, `chapters`, `produced`. Kapitel haben `id,name,kind,scope`. Die Arrayreihenfolge ist die Anzeige. |
 | [Rätselbeurteilungen](../../tools/plan_web/puzzles.json), [Ideenbeurteilungen](../../tools/plan_web/candidates.json) | Objekte nach registrierter Rätsel-ID beziehungsweise offizieller Ideen-ID; fachliche Eignungen bleiben in `main`. |
 | `plan-web-data:planning/reservations.json` | Ab C alleinige aktuelle Vormerkungsquelle nach einmaliger überprüfter Migration; kein Bestandteil der statischen Berichtswahrheit. |
+| `plan-web-data:planning/comments.json` | Öffentliche Anmerkungen und ausdrücklich bestätigte Idee-zu-Rätsel-Zuordnungen ab F. |
 | `plan-web-data:planning/idea-inbox.json` | Ab C rohe Motivnamen und Bearbeitungsstatus; keine offiziellen Kandidaten. |
 
 Die folgenden Beurteilungsfelder beschreiben die redaktionellen Quellen

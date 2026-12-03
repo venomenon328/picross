@@ -1,38 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-C",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-F",
   "modules": [
-    "tools",
-    "production.adapter"
+    "tools"
   ],
-  "purpose": "Jobkoordination, Git-/Publisher-/Service- und Buildergrenzen. Pflichtkern docs/ci-required und regulärer Windows-x64-Spielerbau.",
-  "omitted": "Solver, Bilder, Produktkatalogalgorithmen, native Module, Sync, Delivery und Browser bleiben fachlich unverändert. Separate befristete T01–T03-Originale für R01.",
+  "purpose": "Öffentliche Anmerkungen, kompatible Datenmigration, CAS/Recovery, Transfer und lokale Anzeige auf dem v3-Bericht prüfen. Windowsbau wegen Frontendcode.",
+  "omitted": "Keine redaktionellen Planungsdaten, Spiel-, Inhalts-, Sync- oder Deliveryänderungen. F-T03 und F-T04 einmalig isoliert. Die reale Provider- und Betriebsprobe F-A01 folgt vor Liveaktivierung.",
   "test_changes": [
     {
-      "path": "tools/test_work_publish.py",
+      "path": "tools/test_plan_web_writes.py",
       "disposition": "change-scoped",
-      "reason": "Jobkey, verschachtelter Claim-Erwerb und -Abbau, Timeout, P2-Quittung nach Mainfortschritt und externe Originale mit bestehendem synthetischem Gitbestand."
+      "reason": "Kleine synthetische Regressionen für Historie, HTTP, Replay, Transferkonkurrenz und Recovery mit bestehendem Provider."
     },
     {
-      "path": "tools/test_production_final.py",
+      "path": "tools/plan_web/report-test.mjs",
       "disposition": "change-scoped",
-      "reason": "Zweiter autorisierter FINAL-Job erreicht seinen eigenen Checkpoint unter belegtem erstem Job. Bestehende CI-, Auswahl- und Stopgrenzen bleiben geprüft."
-    },
-    {
-      "path": "tools/test_production_inbox.py",
-      "disposition": "change-scoped",
-      "reason": "Empfangsfixture mit jobbezogener Zulassung und Zustandsveröffentlichung."
-    },
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Recovery und Remote-Ownership mit Job- und Requestbindung."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Bestehendes Retirement im Vollcheckout prüft zwei ausgewählte Jobs und die unveränderte fremde Indexzeile samt Record."
+      "reason": "Ungültige und verspätete Kommentarprojektionen, Unicode-Grenzen und aktualisierte Kapitel-/Filterquellen nach F-B01 lokal prüfen."
     }
   ],
   "core_change": null,

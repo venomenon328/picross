@@ -1,5 +1,5 @@
-import { byName, chapterPools, filterRows, groupRows, levels, matches,
-  IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
+import { byName, chapterPools, reportSelection, groupRows, levels, matches,
+  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -13,6 +13,10 @@ let dialogOpener, currentDialog, redrawing = false;
 let api, live, session, writing = false, sessionSequence = 0;
 const drafts = new Map();
 const inbox = new IdeaInbox();
+const comments = new CommentState();
+const commentDrafts = new Map();
+let commentIntent, commentWriting = false, commentFeedback = "";
+let projection = "expanded-v2", initialState = true;
 let page = 1, searchUsed = false, refreshInFlight;
 const ideaStatus = { open: "Offen", accepted: "Übernommen", duplicate: "Doppelung", rejected: "Abgelehnt" };
 
@@ -129,6 +133,7 @@ function showEntry(row) {
     }
     body.push(element("h3", {}, title), list);
   }
+  body.push(commentPanel(row));
   if (row.preview) body.push(editor(row.id, row));
   if (row.produced) {
     const other = allRows.get(row.produced.id);
@@ -163,6 +168,12 @@ function entries(rows, ordering = "name") {
     if (possible.length) tags.append(badge(possible.length > 1 ? `${possible.length} mögliche Kapitel` : chapterNames.get(possible[0].chapter), "neutral"));
     const reservation = live?.rows?.get(row.id);
     if (reservation?.chapter_id) tags.append(badge(reservationLabel(reservation), "neutral"));
+    const count = !live?.stale && comments.groups?.get(row.id)?.length;
+    if (count) {
+      const bubble = button("💬 " + count, "quiet", () => showEntry(row));
+      bubble.setAttribute("aria-label", row.name + " · Anmerkungen: " + count);
+      tags.append(bubble);
+    }
     contents.append(tags);
     const article = element("article", { class: row.preview ? "entry" : "entry no-image" });
     if (row.preview) article.append(puzzleImages(row, false));
@@ -173,11 +184,12 @@ function entries(rows, ordering = "name") {
 }
 
 function showList(title, source) {
-  const rows = typeof source === "function" ? source() : source;
+  const rows = source();
   showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)], () => showList(title, source));
 }
 
-function groupCharts(chapter, rows) {
+function groupCharts(chapter, source) {
+  const rows = source();
   const blocks = element("section", { class: "chart-group" });
   const groups = [
     ["Kategorie", (row) => row.category, categoryNames],
@@ -191,19 +203,27 @@ function groupCharts(chapter, rows) {
     const bars = heading === "Kategorie" ? [...labels].filter(([key]) => counts.has(key)) : [...labels];
     for (const [key, label] of bars) {
       const group = counts.get(key) || [];
-      const bar = button(element("span", {}, label), "bar-row", () => showList(`${chapter.name} · ${label}`, group));
+      const bar = button(element("span", {}, label), "bar-row", () => showList(`${chapter.name} · ${label}`, () => source().filter(row => keyFor(row) === key)));
       bar.append(element("meter", { min: "0", max: rows.length, value: group.length, "aria-hidden": "true" }), element("span", {}, String(group.length)));
       blocks.append(bar);
     }
   }
   showDialog(`${chapter.name} · Verteilungen`, [element("p", {}, chapter.scope), element("p", { class: "muted" }, `${rows.length} fertige Rätsel im gefilterten Eignungspool`),
-    rows.length ? blocks : empty()], () => groupCharts(chapter, rows));
+    rows.length ? blocks : empty()], () => groupCharts(chapter, source));
 }
 
 function chapterCard(chapter, pools) {
+  const currentPools = () => {
+    const { puzzles, ideas } = currentSelection();
+    return chapterPools(chapter.id, puzzles, ideas, data.puzzles, live?.rows);
+  };
+  const currentReady = () => {
+    const { passend, denkbar } = currentPools();
+    return [...passend, ...denkbar];
+  };
   const ready = [...pools.passend, ...pools.denkbar];
   const heading = element("h3", {}, button(chapter.name, "chapter-title",
-    () => groupCharts(chapter, ready)));
+    () => groupCharts(chapter, currentReady)));
   const counts = element("div", { class: "chapter-metrics" });
   for (const [key, label, title] of [
     ["passend", "Passend", "Passende fertige Rätsel"],
@@ -211,7 +231,7 @@ function chapterCard(chapter, pools) {
     ["supply", "Motivideen", "Unproduzierte Motivideen"],
   ]) {
     const rows = pools[key];
-    const count = button(element("strong", {}, String(rows.length)), "count-button", () => showList(`${chapter.name} · ${title}`, rows));
+    const count = button(element("strong", {}, String(rows.length)), "count-button", () => showList(`${chapter.name} · ${title}`, () => currentPools()[key]));
     count.append(label);
     counts.append(count);
   }
@@ -219,14 +239,14 @@ function chapterCard(chapter, pools) {
   const grouped = groupRows(ready, (row) => row.difficulty);
   for (const key of levels) {
     const rows = grouped.get(key) || [];
-    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, rows)));
+    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, () => currentReady().filter(row => row.difficulty === key))));
   }
   const total = data.targets.regular + data.targets.master;
   const gap = Math.max(0, total - pools.reserved.length);
   const foot = element("div", { class: "chapter-foot" },
-    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved)) : element("span", {}, "Vormerkungen offen"),
+    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved.filter(matchesCommentFilter))) : element("span", {}, "Vormerkungen offen"),
     live?.rows ? element("span", { class: "muted" }, `${gap} bis zum Planziel`) : "",
-    button("Verteilungen", "link-button", () => groupCharts(chapter, ready)));
+    button("Verteilungen", "link-button", () => groupCharts(chapter, currentReady)));
   return element("article", { class: "chapter" }, heading, counts, distribution, foot);
 }
 
@@ -279,7 +299,7 @@ function matrix(rows) {
     for (const level of levels) {
       const list = byLevel.get(level) || [];
       const label = `${name} · ${level}`;
-      const contents = list.length ? button(String(list.length), "cell", () => showList(label, list)) : "0";
+      const contents = list.length ? button(String(list.length), "cell", () => showList(label, () => currentSelection().puzzles.filter(row => row.category === category && row.difficulty === level))) : "0";
       if (list.length) contents.setAttribute("aria-label", `${label}: ${list.length} Treffer`);
       tr.append(element("td", {}, contents));
     }
@@ -289,12 +309,22 @@ function matrix(rows) {
   return element("div", { class: "table-scroll", tabindex: "0" }, table);
 }
 
+function matchesCommentFilter(row) {
+  const toggle = find("#comment-filter");
+  return !toggle.checked || toggle.disabled || comments.groups.has(row.id);
+}
+
+function currentSelection(filter = Object.fromEntries(new FormData(form))) {
+  return reportSelection(data, filter, live?.stale ? null : comments.groups);
+}
+
 function render() {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "kampagne";
+  const toggle = find("#comment-filter");
+  toggle.disabled = !comments.groups || live?.stale;
   const filter = Object.fromEntries(new FormData(form));
-  const puzzles = filterRows(data.puzzles, filter);
-  const ideas = filterRows(data.candidates, filter, { ideas: true });
+  const { puzzles, ideas } = currentSelection(filter);
   const inIdeas = view === "motivideen";
   find("#suggestions").hidden = !inIdeas;
   find("#visibility").hidden = inIdeas;
@@ -381,7 +411,8 @@ async function start() {
     dialog.addEventListener("close", () => {
       historyInDialog.length = 0;
       currentDialog = null;
-      dialogOpener?.focus();
+      if (dialogOpener?.isConnected) dialogOpener.focus();
+      else (Array.from(document.querySelectorAll(".entry-title")).find(b => b.textContent === dialogOpener?.textContent) || find(".tabs [aria-current]"))?.focus();
     });
     metadata();
     render();
@@ -399,10 +430,21 @@ start();
 function redrawDialog(draw = currentDialog) {
   if (!dialog.open || !draw) return;
   redrawing = true;
+  const focused = document.activeElement;
+  const editing = focused?.id === "comment-text";
+  const selection = editing && [focused.selectionStart, focused.selectionEnd];
   try { draw(); } finally { redrawing = false; }
+  if (editing && find("#comment-text")) {
+    find("#comment-text").focus({ preventScroll: true });
+    find("#comment-text").setSelectionRange(...selection);
+  }
 }
 
 function updateOperations(message) {
+  find("#comment-status").textContent = [commentFeedback, comments.message].filter(Boolean).join(" ");
+  if (commentIntent && !commentWriting) {
+    find("#comment-status").append(" ", button("Anmerkung öffnen", "link-button", () => showEntry(commentIntent.row)));
+  }
   if (message) find("#live-status").textContent = message;
   find("#access").hidden = !api || Boolean(session?.editing);
   find("#logout").hidden = !session?.editing;
@@ -428,8 +470,8 @@ function reservationLabel(row) {
 async function request(path, method = "GET", body, csrf = false) {
   const headers = {};
   if ((path === "state" && method === "GET") || (path === "ideas" && method === "POST") ||
-      (path.startsWith("reservations/") && method === "PUT")) {
-    headers["X-Plan-Web-Projection"] = "expanded-v1";
+      (path.startsWith("reservations/") && method === "PUT") || path === "comments" || path.startsWith("comments/")) {
+    headers["X-Plan-Web-Projection"] = projection;
   }
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -441,7 +483,7 @@ async function request(path, method = "GET", body, csrf = false) {
     cache: "no-store", credentials: "same-origin", redirect: "error", signal: AbortSignal.timeout(60000),
   });
   const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error?.message || "Dienst nicht verfügbar."), result.error);
+  if (!response.ok) throw Object.assign(new Error(result.error?.message || "Dienst nicht verfügbar."), result.error, { status: response.status });
   return result;
 }
 
@@ -494,10 +536,27 @@ async function refreshState(afterConflict = false) {
   if (writing && !afterConflict) return;
   const ticket = inbox.begin();
   if (!live || live.stale) return readIdeas(ticket);
-  const sequence = live.begin();
+  const sequence = live.begin(), commentTicket = comments.begin();
+  const first = initialState;
+  initialState = false;
   try {
-    applyState(sequence, ticket, await request("state"));
+    let value;
+    try {
+      value = await request("state");
+    } catch (error) {
+      const older = error.status === 400 && error.code === "invalid_request";
+      const migration = error.status === 503 && error.code === "comments_not_initialized";
+      if (!first || (!older && !migration)) throw error;
+      projection = "expanded-v1";
+      comments.unavailable(commentTicket, migration ? "Die Datenmigration für Anmerkungen steht aus." : upgradeMessage);
+      value = await request("state");
+    }
+    if (projection === "expanded-v2" && !commentWriting) {
+      comments.accept(commentTicket, value, live.context, allRows);
+    }
+    applyState(sequence, ticket, value);
   } catch (error) {
+    if (projection === "expanded-v2") comments.unavailable(commentTicket, "Anmerkungen nicht verfügbar.");
     if (sequence !== live.sequence) return;
     live.rows = null;
     updateOperations("Aktuelle Vormerkungen nicht verfügbar.");
@@ -507,6 +566,92 @@ async function refreshState(afterConflict = false) {
       inbox.unavailable(ticket, "Vorschläge nicht verfügbar.");
       renderInbox();
     }
+  }
+}
+
+function commentPanel(row) {
+  const box = element("section", { class: "comment-panel" }, element("h3", {}, "Anmerkungen"));
+  const available = comments.groups && !live?.stale;
+  const rows = available ? comments.groups.get(row.id) || [] : [];
+  if (!available) box.append(element("p", {}, live?.stale ? "Dieser Bericht ist veraltet." : comments.message));
+  else if (!rows.length) box.append(element("p", {}, "Noch keine Anmerkungen."));
+  for (const entry of rows) {
+    const time = element("time", { datetime: entry.created_at, title: entry.created_at },
+      new Date(entry.created_at).toLocaleString("de-DE"));
+    const remove = button("Löschen", "quiet", () => {
+      if (!window.confirm("Diese Anmerkung löschen?\n\n" + entry.text)) return;
+      commentIntent = { row, path: "comments/" + entry.comment_id, method: "DELETE",
+        body: { operation_id: crypto.randomUUID(), expected_revision: 1, report_context: live.context } };
+      sendComment();
+    });
+    remove.disabled = Boolean(commentIntent);
+    box.append(element("article", {}, time, element("p", { class: "comment-text" }, entry.text), remove));
+  }
+  if (commentIntent?.row.id === row.id) {
+    if (!commentWriting) box.append(button("Speicherung erneut prüfen", "quiet", sendComment));
+    box.append(element("p", { role: "status" }, commentFeedback));
+  }
+  if (!available && !commentDrafts.has(row.id)) return box;
+  const input = element("textarea", { id: "comment-text", rows: "3" });
+  input.value = commentDrafts.get(row.id) || "";
+  const count = element("output", { for: input.id });
+  const add = button("Anmerkung hinzufügen", "quiet", () => {
+    if (!validComment(input.value) || commentIntent || !available) return;
+    commentIntent = { row, path: "comments", method: "POST", body: { operation_id: crypto.randomUUID(),
+      report_context: live.context, subject: { kind: row.hint ? "idea" : "puzzle", id: row.id },
+      text: normalizedComment(input.value) } };
+    sendComment();
+  });
+  const updateCount = () => {
+    count.textContent = [...normalizedComment(input.value)].length + " / 1000";
+    add.disabled = !available || Boolean(commentIntent) || !validComment(input.value);
+  };
+  input.readOnly = Boolean(commentIntent?.row.id === row.id && commentIntent.method === "POST");
+  input.oninput = () => {
+    commentDrafts.set(row.id, input.value);
+    updateCount();
+  };
+  updateCount();
+  box.append(element("label", {}, "Neue Anmerkung", input), count, add);
+  return box;
+}
+
+async function sendComment() {
+  if (commentWriting || !commentIntent || projection !== "expanded-v2") return;
+  const intent = commentIntent;
+  commentWriting = true;
+  comments.begin();
+  refreshInFlight = null;
+  commentFeedback = "Anmerkung wird gespeichert …";
+  updateOperations();
+  try {
+    const value = await request(intent.path, intent.method, intent.body);
+    const adding = intent.method === "POST";
+    const expectedId = adding ? intent.body.operation_id : intent.path.split("/")[1];
+    if (!validCommentReceipt(value, intent.body.operation_id, expectedId, adding)) throw new Error("Ungültige Quittung.");
+    const current = value.report?.snapshot_id === live.context.snapshot_id &&
+      value.report?.manifest_sha256 === live.context.manifest_sha256;
+    if (current && !comments.accept(comments.begin(), value, live.context, allRows)) throw new Error("Ungültige Anmerkungsliste.");
+    if (!current) {
+      live.stale = true;
+      live.rows = null;
+      comments.unavailable(comments.begin(), "Dieser Bericht ist veraltet.");
+    }
+    if (adding) commentDrafts.delete(intent.row.id);
+    commentIntent = null;
+    commentFeedback = value.revision === 2 ? "Anmerkung gelöscht." : "Anmerkung gespeichert.";
+  } catch (error) {
+    const unclear = writeStateUnavailable(error) || reservationNeedsRetry(Boolean(intent.unconfirmed), error);
+    intent.unconfirmed = unclear;
+    commentFeedback = unclear ? "Speicherung unbestätigt · " + intent.row.name + "." : error.message;
+    comments.unavailable(comments.begin(), "Bitte Planungsdaten aktualisieren.");
+    if (!unclear) commentIntent = null;
+    if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
+  } finally {
+    commentWriting = false;
+    refreshInFlight = null;
+    updateOperations();
+    if (dialog.open) (find("#comment-text") || find("#close-detail")).focus();
   }
 }
 
@@ -586,6 +731,7 @@ function editor(id, row) {
 async function startOperations() {
   const base = data.snapshot.baseUrl && new URL(data.snapshot.baseUrl);
   if (!base || base.origin !== location.origin) {
+    comments.unavailable(comments.begin(), "In der statischen Vorschau sind Anmerkungen nicht verfügbar.");
     inbox.unavailable(inbox.begin(), "Vorschläge nicht verfügbar.");
     renderInbox();
     updateOperations("Statische Vorschau · Aktuelle Vormerkungen nicht verfügbar.");
@@ -691,7 +837,10 @@ async function startOperations() {
     const id = location.pathname.match(/\/snapshots\/([1-9][0-9]*-[1-9][0-9]*-[0-9a-f]{40})\/(?:index\.html)?$/)?.[1];
     if (!id) throw new Error();
     live = new LiveState({ snapshot_id: id, manifest_sha256: hash });
-  } catch { updateOperations("Berichtskontext nicht verfügbar."); }
+  } catch {
+    comments.unavailable(comments.begin(), "Berichtskontext nicht verfügbar.");
+    updateOperations("Berichtskontext nicht verfügbar.");
+  }
   const refresh = () => {
     if (refreshInFlight) return refreshInFlight;
     const work = Promise.all([refreshSession(), refreshState()]).then(() => updateOperations());
