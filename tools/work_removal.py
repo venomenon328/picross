@@ -7,7 +7,7 @@ import re
 
 from . import publish_git as transport, work_publish
 from .production_workspace import repository as pw
-from .production_workspace.release_channel import GitHub, app_catalog_writer
+from .production_workspace.release_channel import GitHub
 from .puzzle_production.authoring_package import require
 
 
@@ -55,9 +55,11 @@ def _remove(root, event, api, name, main, job, expected):
 
     try:
         check_live()
-        origin = work_publish.published_asset_role(expected, job)
+        binding = work_publish.bound_record(work_publish.remote_record(expected, job), job)['work_release']
+        origin = work_publish.work_refs.asset_role(binding)
         work_publish.check_asset_access(root, origin)
-        with app_catalog_writer(api, main):
+        owner = dict(operation='remove', job=job, expected=expected, request=name, main=main)
+        with work_publish.production_writer(root, main, owner, binding):
             targets = work_publish.remove_bound_release(root, job, expected, main, confirmed=True, before_delete=check_live)
             if targets and origin and targets[3]:
                 check_live()

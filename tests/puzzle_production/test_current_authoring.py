@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.puzzle_production.current_fixtures import checkout, make, json_file
+from tests.puzzle_production.current_fixtures import brief_job, checkout, make, json_file
 from tools.puzzle_production import current_authoring as current, current_content as content, catalog_io as io
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
 from tools.production_workspace import presentation, projector
@@ -676,12 +676,19 @@ with writer(Path(sys.argv[1])):
 
     def test_completion_and_retirement_without_work_in_integration_commit(self):
         product,_=self.registered()
+        other = 'pz-unselected'
+        draft = current.new_draft(current.upgrade(brief_job(other, self.base)))
+        current.build(dict(format=current.REQUEST, record=draft, expected=None, files=[]), self.sources, self.root)
+        foreign = (self.root / current.path(other)).read_bytes()
+        selected = ['pz-unopened', 'pz-current']
         # Resume after own committed definition/record were removed by a partial retirement.
         (self.root/self.job['rasters'][0]['definition']['file']).unlink()
         (self.root/current.path('pz-current')).unlink()
-        self.assertEqual(current.retire(self.root,['pz-current'],product)['status'],'retired')
-        self.assertEqual(current.retire(self.root,['pz-current'],product)['status'],'no-op')
-        self.assertEqual(json.loads((self.root/'content/authoring/index.json').read_bytes())['entries'],[])
+        self.assertEqual(current.retire(self.root,selected,product)['status'],'retired')
+        self.assertEqual(current.retire(self.root,selected,product)['status'],'no-op')
+        self.assertEqual((self.root / current.path(other)).read_bytes(), foreign)
+        entries = json.loads((self.root / current.INDEX).read_bytes())['entries']
+        self.assertEqual(entries, [dict(puzzle_id=other, revision='current', record=current.path(other))])
 
 
     def test_color_standard_and_accepted_editorial_result(self):

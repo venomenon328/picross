@@ -136,5 +136,5 @@ def handoff(root, puzzle_id, revision):
         current_authoring.detail(source, None, value)
         source.recheck()
         return {'status': 'reused', **reference(name, raw)}
-    with builder.writer(builder.git_root(root) / 'authoring-builder.lock'):
+    with builder.authoring_writer(root, [puzzle_id], wait=False):
         return publish(root, puzzle_id, revision, observe(root, puzzle_id))

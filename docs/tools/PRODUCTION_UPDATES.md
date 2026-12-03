@@ -444,3 +444,5 @@ Gemeinsame Payloadänderungen können nach Mainmerge und erfolgreicher Main-CI
 regulär eine neue PW-Version auslösen. Eine Änderung des gemeinsamen Kerns
 aktiviert weder PE-Publikation noch PE-Secrets/Environments. Die jeweiligen
 Betriebsentscheidungen bleiben produktbezogen.
+
+Vor der Wiederöffnung mutierender Produktion nach dem C-Übergang prüft der Betreiber den tatsächlich installierten PW-Buildcommit und Fingerprint zusammen mit CLI- und Actions-Writerstand. [Koordinierter Writerwechsel](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)

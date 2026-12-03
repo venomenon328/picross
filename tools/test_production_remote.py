@@ -653,8 +653,8 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(self.execute(req, fresh)['work'], after)
             raw, successor, result = inspect.result_publication(self.repo, req)
         fixtures.git(self.repo, 'update-ref', '-d', lock, self.main)
-        with pw.catalog_writer(self.f.root, self.main, owner={'operation': 'publish', 'job': self.job,
-                                                            'expected': head, 'draft': io.checksum(new_bytes)}):
+        with pw.production_writer(self.f.root, self.main, {'operation': 'publish', 'job': self.job,
+                                  'expected': head, 'draft': io.checksum(new_bytes)}, pw.bound_record(new_bytes, self.job)['work_release']):
             with self.assertRaisesRegex(ValueError, 'Own publication still holds'):
                 inspect.result_publication(self.repo, req)
         fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)

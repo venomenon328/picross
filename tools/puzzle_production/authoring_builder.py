@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, ExitStack, nullcontext
 import ctypes
 import errno
 from io import BytesIO
+from contextvars import ContextVar
+import threading
 import hashlib
 import os
 from pathlib import Path
@@ -100,6 +102,45 @@ def writer(lock, *, wait=False):
             yield
         finally:
             _file_lock(stream, False)
+
+
+_job_locks = ContextVar('authoring_job_locks', default=frozenset())
+
+
+@contextmanager
+def job_writer(db, job, *, wait=True):
+    """Same job, same common Git directory, including linked worktrees and nested FINAL."""
+    from . import current_authoring
+    current_authoring.path(job)
+    key = (os.getpid(), threading.get_ident(), db, job)
+    held = _job_locks.get()
+    if key in held:
+        yield
+        return
+    with writer(io.safe(db, 'authoring-job-' + job + '.lock'), wait=wait):
+        scope = _job_locks.set(held | {key})
+        try:
+            yield
+        finally:
+            _job_locks.reset(scope)
+
+
+@contextmanager
+def authoring_writer(root, jobs, *, wait=True):
+    db = git_root(root)
+    binding = None
+    if (root / '.git').is_file():
+        from tools import production_git_workspace as workspace
+        binding = workspace.read_binding(root)
+    ids = set(jobs)
+    if binding:
+        ap.require(binding['role'] == 'job' and ids == {binding['job']}, 'Wrong authoring worktree')
+    with ExitStack() as locks:
+        for job in sorted(ids):
+            locks.enter_context(job_writer(db, job, wait=wait))
+        if not binding:
+            locks.enter_context(writer(db / 'authoring-builder.lock', wait=wait))
+        yield
 
 
 def publish_directory(stage, target):
@@ -359,8 +400,9 @@ def build(request, source_root, output_root, publish_to=None, *, history_repo=No
             # Capture the index before the long validation, not only at commit.
             checkpoint('index-read')
             parent = mkdir(root, directory.rsplit('/', 1)[0])
-            lock = gitdir / 'authoring-builder.lock' if gitdir else output / '.authoring-builder.lock'
-            with writer(lock):
+            lock = (authoring_writer(root, [r['handoff']['puzzle_id']], wait=False) if gitdir else
+                    writer(output / '.authoring-builder.lock'))
+            with lock:
                 if current:
                     from tools.production_workspace import current_view
                     view_before = current_view.observe(root, r['handoff']['puzzle_id'])

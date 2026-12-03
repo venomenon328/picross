@@ -16,7 +16,7 @@ def project(request, root):
     from tools.puzzle_production import authoring_builder as builder
     from . import current_view
     root = io.external(root)
-    with builder.writer(builder.git_root(root) / 'authoring-builder.lock'):
+    with builder.authoring_writer(root, [request['puzzle_id']], wait=False):
         expected = current_view.observe(root, request['puzzle_id'])
         result = _project(request, root)
         current_view.publish(root, request['puzzle_id'], request['revision'], expected)

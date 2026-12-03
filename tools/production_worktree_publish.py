@@ -46,8 +46,12 @@ def recover(root, job, expected, main, check_refs):
         operation = Publication(root, job, prior, main, target)
         if not operation.value['confirmed']:
             owner = {'operation': 'publish', 'job': job, 'expected': prior, 'draft': value['draft']}
-            publisher.check_catalog_owner(root, owner)
-            with publisher.catalog_writer(root, main, owner=owner):
+            raw = operation.source.read(prior or target, current.path(job))
+            binding = publisher.bound_record(raw, job)['work_release']
+            if prior is None:
+                origin = publisher.work_refs.asset_role(binding)
+                binding = origin.binding() if origin else None
+            with publisher.production_writer(root, main, owner, binding):
                 check_refs()
                 operation.verify()
                 publisher.finish_pushed_request(operation, main, remote_request=False)
