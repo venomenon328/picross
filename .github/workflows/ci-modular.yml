@@ -85,10 +85,12 @@ jobs:
           echo "${{ runner.temp }}/module-env/bin" >> "$GITHUB_PATH"
       - name: Install the pinned image dependency
         if: steps.plan.outputs.images == 'true'
-        run: python3 -m pip install --only-binary=:all: -r tools/puzzle_production/requirements-image.txt
+        run: |
+          python3 -m pip install --only-binary=:all: -r tools/puzzle_production/requirements-image.txt
       - name: Install pinned cryptography
         if: steps.plan.outputs.cryptography == 'true'
-        run: python3 -m pip install --only-binary=:all: -r tools/production_workspace/requirements-update.txt
+        run: |
+          python3 -m pip install --only-binary=:all: -r tools/production_workspace/requirements-update.txt
       - name: Record sync.server container environment
         if: matrix.part == 'sync.server'
         run: |
