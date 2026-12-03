@@ -101,12 +101,19 @@
     },
     "849f8dd3-8e85-46d6-a32c-b23c30f3f1b6": {
       "created_at": "2026-12-03T14:51:54Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "df4b010f-85db-41cf-a949-e524ed3c9fc0",
+        "payload_sha256": "8a7069da5561aae1079d1e4f64481d8d69abfe78092868ea22bbad286563f5d8"
+      },
       "name": "Clownfisch",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T14:51:54Z"
+      "resolution": {
+        "id": "idee-clownfisch",
+        "kind": "candidate",
+        "reason": "Existiert bereits als offizielle Motividee Clownfisch (idee-clownfisch)."
+      },
+      "revision": 2,
+      "status": "duplicate",
+      "updated_at": "2026-12-03T18:25:43Z"
     },
     "f71a3bc7-1b38-436a-8507-a108507bf97a": {
       "created_at": "2026-12-03T11:54:47Z",
