@@ -38,6 +38,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:43:28Z"
+    },
+    "pz-banh-mi": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "fcc41a69-39d8-4aaa-b132-67cb5b5823b2",
+        "payload_sha256": "86cddba755286141a8a4111e313c0693f519ddefd317c27ac4fc56da3b86a0dc"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:43:40Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
