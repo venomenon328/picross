@@ -34,7 +34,7 @@ Dieser Vertrag ersetzt frühere automatische Vollauswahl, verpflichtende Gesamtl
 Die Auswahl bindet den vollständigen Ereignis-Diff, einschließlich Löschungen und
 beider Seiten einer Umbenennung. Dokumente (Markdown in den Dokumentationsbereichen,
 HTML-Sheets und ihre Dokumentressourcen), reine Produktionsdateien gemäß
-[`content_path`](../../tools/ci_paths.py), der aktuelle Paketplan und die drei
+[`content_path`](../../tools/ci_paths.py), der aktuelle Paketplan und die
 unten genannten Planungsdatenpfade lösen allein keinen Player-Build aus.
 Die Produktionsausnahme umfasst Authoringablage, registrierte Rätselinhalte,
 generierte Runtime-Daten/-Bilder und deren reine Datenbereinigung. Dazu gehören
@@ -53,6 +53,8 @@ Diese Planungsdatenpfade sind in PR und Main buildfrei, jeweils mit Git-Modus
 - `tools/plan_web/chapters.json`
 - `tools/plan_web/candidates.json`
 - `tools/plan_web/puzzles.json`
+- `tools/plan_web/idea-resolution-requests/<UUIDv4>.json` mit kanonischer
+  kleingeschriebener UUIDv4. Das Datenmodul prüft Neuanlage und Löschung.
 
 `player.required` und der Auswahlgrund stehen im Laufplan. Ohne Buildpflicht werden
 weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl eines Werkzeugmoduls oder von
@@ -70,9 +72,9 @@ klassifizierbaren Diff wird die Ausnahme nicht angenommen.
 | --- | --- |
 | `sync.server` | Isolierter Konto-/Snapshotdienst, HTTP, PostgreSQL und Restore gemäß SYNC-A |
 | `tools` | Ausdrücklich gewählte vollständige Python-Werkzeugdiagnose mit optionaler Produkthead-Vorschau |
-| `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung und kleine synthetische Modulregressionen |
+| `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung, statische Abschlussaufträge und kleine synthetische Modulregressionen |
 | `tools.plan_web.generator` | Berichtsgenerator und Darstellung mit Python, Node und POSIX |
-| `tools.plan_web.writes` | Schreibdienst mit SQLite, Threads und isoliertem Loopback |
+| `tools.plan_web.writes` | Schreibdienst und atomarer Vorschlagsabschluss mit synthetischem GitHub, SQLite, Threads und isoliertem Loopback |
 | `tools.pw.remote` | PW-Remote und Originalreader mit synthetischer API und lokalen Git-Remotes |
 | `tools.pw.workspace` | Workspace, Inbox, Entfernung, Lieferungen, Launcher, GitHub-HTTP und Authoring-Sheet |
 | `tools.pw.publication` | Arbeits- und FINAL-Publikation mit lokalen Git-/Worktree-/Lease-Fällen |
@@ -149,7 +151,7 @@ Revieworiginale folgen dem bestehenden Zustell-/Aufbewahrungsvertrag.
 
 [CI-SLIM-A in #995](https://github.com/venomenon328/picross/issues/995#ci-slim-a)
 legt Paketschnitt, Akzeptanz und Prüfplan fest. Pakete mit redaktionellen
-Änderungen an offiziellen Ideen, Kapiteln oder Beurteilungen wählen den
+Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder Abschlussaufträgen wählen den
 eigenständigen Matrixteil **`tools.plan_web.data`**.
 Es erzeugt bei jeder Auswahl, auch bei `evidence.mode=none`, aus den realen
 Quellen des gebundenen `tested_checkout` einen vollständigen Bericht mit
@@ -158,6 +160,17 @@ Ausgabereadern. Erwarteten Commit und Kind kontrollieren. Fehlende oder
 inkonsistente Pflichtdateien, ungültige Daten/Referenzen und Readerfehler sind
 Fehler. `basis`, bloßer Befehls-Exitcode, Mockdaten oder alte Ergebnisse
 ersetzen diese Prüfung nicht. Keine feste reale Motiv-/Rätselzahl als Regression.
+
+[PLAN-WEB-G](https://github.com/venomenon328/picross/issues/1002) bindet auch
+reine Abschlusslieferungen an dieses Modul. Es prüft die geänderten
+Auftragsdateien samt Modi, Form und Main-Referenzen im gebundenen Testmerge.
+Inboxbeleg und Revision werden erst beim tatsächlichen Abschluss geprüft.
+Das Modul verwendet keinerlei Betriebsdatenwrites.
+Der separate [Abschlussworkflow](../../.github/workflows/plan-web-resolve.yml)
+rechnet den Main-Pushbereich selbst nach. Er läuft unabhängig vom
+Package-CI-Nachlauf und benötigt weder Player noch Berichtsbau. Der
+Implementierungs-PR von G behält den regulären Windowsbau und wählt
+`tools.plan_web.data` sowie `tools.plan_web.writes`.
 
 Die [PLAN-WEB-Datensemantik](../tools/PLAN_WEB.md#daten-und-referenzen) bleibt
 unverändert: gültige offene oder veraltete Beurteilungen und

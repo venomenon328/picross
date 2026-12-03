@@ -16,7 +16,7 @@ import threading
 import time
 import zipfile
 
-from ci_paths import content_path
+from ci_paths import content_path, idea_request_path, idea_request_scope
 import ci_production_plan as production_plan
 from ci_tools import FULL_TOOLS, TOOL_GROUPS
 
@@ -79,6 +79,8 @@ def validate_package(plan, changed, *, repository, today=None):
     for name in ('package', 'purpose', 'omitted'):
         text(plan[name], name)
     selected_modules(plan['modules'])
+    if any(idea_request_scope(path) for path in changed) and PLAN_WEB_DATA not in plan['modules']:
+        raise ValueError('Resolution request changes require ' + PLAN_WEB_DATA)
     if CORE_PATHS.intersection(changed):
         text(plan['core_change'], 'reason for a core change')
     elif plan['core_change'] is not None and not isinstance(plan['core_change'], str):
@@ -137,6 +139,8 @@ def player_requirement(paths, modules, *, event, nonregular=()):
     if any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in modules):
         return {'required': True, 'reason': 'Explicit player/toolchain module'}
     def document(path):
+        if idea_request_scope(path):
+            return False
         suffix = PurePosixPath(path).suffix.lower()
         return (suffix == '.md' and (path.startswith(('docs/', 'game/', 'tools/', '.github/')) or '/' not in path)
                 or path.startswith('docs/') and suffix in {'.html', '.css', '.txt', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.pdf'})
@@ -145,7 +149,7 @@ def player_requirement(paths, modules, *, event, nonregular=()):
             re.fullmatch(r'server/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+', p)
             and not {'.', '..'}.intersection(p.split('/')) for p in paths):
         return {'required': False, 'reason': 'Only regular server files, documents and package plan'}
-    if (paths and not nonregular and all(p == PLAN_PATH or p in PLAN_WEB_PATHS
+    if (paths and not nonregular and all(p == PLAN_PATH or p in PLAN_WEB_PATHS or idea_request_path(p)
                                         or content_path(p) or document(p) for p in paths)):
         return {'required': False, 'reason': 'Only documents, inert puzzle content, planning data or package plan'}
     return {'required': True, 'reason': 'Development changes or no safely classifiable diff'}
@@ -343,11 +347,15 @@ def build_review_web(source_head, work, cache, rows):
 
 def run_plan_web_data(plan, work, rows, *, root=ROOT):
     from tools.plan_web import publication
+    from tools.plan_web.idea_resolution import validate_pr
 
     evidence = plan['package']['evidence']
     review = (evidence['mode'] == 'review' and retain_evidence(evidence, True)
               and PLAN_WEB_REVIEW_FILE in evidence['files'].get(PLAN_WEB_DATA, []))
     tested, source = plan['tested_checkout'], plan['source_head']
+    if plan['event'] == 'pull_request':
+        batches = validate_pr(root, plan['base_commit'], tested)
+        summary(f'PLAN-WEB resolution batches checked: {batches} at {tested}')
     checks = [(tested, ['tested_checkout'], review and tested == source)]
     if review:
         if tested == source:
