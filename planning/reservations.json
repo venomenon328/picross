@@ -597,6 +597,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:51:31Z"
+    },
+    "pz-shiitake": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "3470a7f3-1916-4608-9021-5a3d5c782f93",
+        "payload_sha256": "96396ca986488d92e11fd190aa16e6f1636af97f92a4d49ced43bd3a7c8a805f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:51:46Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
