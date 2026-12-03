@@ -454,6 +454,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:31Z"
+    },
+    "pz-moai": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "49bdbed3-c773-478e-a2bb-17fcc367ad3b",
+        "payload_sha256": "dbedec7c74d0fd9e912e3ed316a442b5ee310bfe28c1603a6cfd552efb2a0560"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:42Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
