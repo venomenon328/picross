@@ -1,23 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/931",
-  "package": "PW-ISOLATION-B-RETIRE-AUTH",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-MOTIF-60",
   "modules": [
     "tools"
   ],
-  "purpose": "Authentifizierter Metadaten-Readback nach externem Release-404; Publisher- und Transportregressionen. Regulärer Windows-Spielerbau wegen Werkzeugdiff.",
-  "omitted": "Keine production.*, native.*, preflight, delivery, sync.server oder Chromium: unveränderte Fach-, Spiel-, Raster- und Bildlogik. Kein Live-Retirement und keine neue Frozen-/Betriebsabnahme im Fix.",
-  "test_changes": [
-    {
-      "path": "tools/test_work_publish.py",
-      "disposition": "change-scoped",
-      "reason": "Kleine Regression für ausgewählte Asset-Identität, Release-404/Inventar und Fehlergrenzen; bestehender Zweiorigin-Durchstich prüft weiterhin Erstpublikation und Entfernung ohne anonymen API-Metadatenweg."
-    }
-  ],
+  "purpose": "60 neue offizielle Motivideen nach PLAN-WEB-D beurteilen, realisierte Moai-Idee samt Beurteilung entfernen und integriertes Moai-Rätsel beurteilen; vollständiger Motiv-/Kapitelbasisabgleich und einmalige reale Berichtsvorschau am Head.",
+  "omitted": "Keine native.*, preflight, production.*, sync.server, delivery oder Chromium: ausschließlich redaktionelle Planungsdaten, Ideendokument und Paketplan, kein Spiel-, Generator-, Server- oder Frontendcode. Regulärer Windowsbau wegen Planungs-JSON unter tools. Bestehende Werkzeugtests und einmalige echte Vorschau; keine neue Dauerregression.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "PR-Reviewer: einmaliger realer manifestgeprüfter Planungsbericht am Produkt-Head zur Kontrolle der 254 Ideen, 60 neuen Beurteilungen und 97 registrierten Rätsel einschließlich Moai.",
+    "expires": "2026-12-09",
+    "files": {
+      "tools": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
