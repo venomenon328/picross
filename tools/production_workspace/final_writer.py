@@ -335,7 +335,8 @@ class Writer:
                 'Gebundene Arbeits- oder Produktgeneration verändert.')
         if not pr:
             require(op['pr'] is None, 'Gebundener Produkt-PR fehlt.')
-            pr = prs.product_pr(bound, op['product'], marker, create=True)
+            binding = pw.bound_record(pw.remote_record(op['work'], job), job)['work_release']
+            pr = prs.create_bound(db, bound, op['work'], op['product'], marker, binding)
         reader.associated(bound, pr, op['product'], marker, draft=scope == 'draft',
                           repository_id=reader.REPOSITORIES[pw.REPO])
         if op['pr'] is None or op['step'] == 'pull':

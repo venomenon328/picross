@@ -218,18 +218,13 @@ Datenrettung durch neuen Checkout, blindes Pull, Hard-Reset, automatisches
 Stash oder pauschales Clean. Unzuordenbare Abweichungen bleiben als konkreter
 Konflikt erhalten.
 
-Gemeinsame Gitverwaltung, Jobwriter und Remote-Katalogtransaktion brauchen
-die Reihenfolge Administration → gemeinsamer Authoring-Builder → worktreespezifischer
-Publisher-OS-Lock → Remote-Kataloglease. Jeder Einstieg erwirbt nur die benötigten Sperren.
-Die aktuelle PW-Produktion wartet bei bestätigter Belegung innerhalb derselben
-monotonen Erwerbsfrist von 300 Sekunden. Nach Ablauf bleiben Auftrag, Draft und
-Journal für die gebundene Wiederaufnahme erhalten. Ein fremder Katalogwriter
-hindert den lokalen Nachzug und die Hydrierung unveränderter eigener Originale nicht. Der lokale Katalogbesitz und seine Nonce müssen einen Abbruch
-überstehen; ein anderer Job oder eine nicht zugeordnete Operation darf sie
-nicht übernehmen. Ein neuer Prozess darf ausschließlich die nachweislich
-zugeordnete unterbrochene Operation mit derselben Besitzbindung fortsetzen.
-Git-`worktree lock` zum Schutz der Worktreeverwaltung ersetzt keine
-Prozesssperre für fachliche Schreiboperationen.
+Job- und Integrationsworktrees derselben Gitbasis verwenden die kanonische
+Jobsperre. Der Store serialisiert nur gemeinsame Gitverwaltungsänderungen.
+Im Vollcheckout schützen sortierte Joblocks und die gemeinsame Buildersperre
+auch Mehrjobindex und gemeinsam referenzierte Dateien. Lokale Hydrierung
+prüft die gebundenen Quellen erneut vor der Übernahme. Remote schützt der
+Jobclaim die Publikation, bei Legacy zusätzlich die Kataloglease. Besitzbeleg,
+Erwerbsfolge, Frist und Wiederaufnahme stehen in der [Writerinventur](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg).
 
 ## 5. Integration, vorhandene Arbeit und Lebenszyklus
 
@@ -284,10 +279,10 @@ Die freigegebenen Produkt- und Befugnisgrenzen bestimmt dieses Repository.
 
 Die installierte Werkstatt verwendet für den Abschluss denselben Store unter
 `import-writer` wie der Originaleingang. Der Jobworktree und der separate
-Integrationsworktree teilen Objekte, Builderlock und Publikationslease. Die App
+Integrationsworktree teilen Objekte und die Sperre ihres Jobs. Die App
 lädt Originale als Daten. Ausführbarer Schlusscode stammt aus der Installation.
 
-Bei bestätigter lokaler Sperre oder belegter Kataloglease gibt der lokale
+Bei bestätigter lokaler Sperre oder belegtem Remoteclaim gibt der lokale
 Schlusscontroller seinen Schreibplatz sofort frei. Frühestens 15 Sekunden
 später prüft er den gebundenen Auftrag erneut. Die 300 Sekunden begrenzen
 eine Erwerbsrunde einschließlich Git-I/O. Ein Timeout ohne bestätigten
@@ -295,6 +290,5 @@ fremden Halter bleibt ein eigener Fehlerfall. Dieselben Nonce- und
 Readbackregeln gelten bei unterbrochenem Erwerb und beim Retirement.
 
 Ein gültiger Schlussauftrag wird auch bei belegtem Service-Schreibplatz an die
-aktuelle Auswahl und Befugnis gebunden und gespeichert. Erst den Writer-Schritt
-serialisiert die Werkstatt. Eine Erwerbsmeldung beendet das Warten auf genau
+aktuelle Auswahl und Befugnis gebunden und gespeichert. Die Werkstatt serialisiert Writer desselben Jobs. Andere gebundene Jobs können gleichzeitig fortschreiten. Eine Erwerbsmeldung beendet das Warten auf genau
 die betreffende Sperre. Ihr lokaler Pfad erscheint nicht im Protokoll.

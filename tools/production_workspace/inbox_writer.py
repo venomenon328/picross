@@ -52,11 +52,10 @@ class Writer:
         return work
 
     def check_build_successor(self, db, order, actual):
-        from tools.puzzle_production.authoring_builder import writer
         job = order['puzzle_id']
         expected = order['source']['work_head']
         parent = order.get('build_parent', expected or order['source']['main_commit'])
-        with writer(db / 'authoring-builder.lock', wait=True):
+        with ws.job_writer(db, job):
             work = self.bound_work(db, order)
             require(ws.git(work, 'rev-parse', 'HEAD') == parent and not previous_operation(work, job, expected),
                     'Publikationsausgang zuerst anhand des lokalen Journals klären.')
@@ -83,66 +82,70 @@ class Writer:
         self.root.mkdir(exist_ok=True)
         with publisher.publisher_auth('env'), current.qualification.operation():
             _, db = ws.store_for(self.root, self.repository)
-            main = git.remote_head(db, 'refs/heads/main')
-            actual = git.remote_head(db, 'refs/heads/content/pw/' + job)
-            require(main, 'GitHub-main ist nicht erreichbar.')
-            git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, main)
-            source = GitSource(db)
-            require(job not in deliveries.registered_ids(source, main), 'ID ist registriert. Bitte den Bestandseditor verwenden.')
-            if main != order['source']['main_commit']:
-                # Re-evaluate the pinned contracts and any catalog entry for this job.
-                pinned = order['source']['main_commit']
-                git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, pinned)
-                git.git(db, 'merge-base', '--is-ancestor', pinned, main)
-                rules_delta = git.git(db, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', pinned, main, '--', 'AGENTS.md',
-                                      'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md',
-                                      'content/authoring/' + job, 'content/puzzles/' + job + '.json')
-                require(rules_delta in COMPATIBLE_RULE_DIFFS, 'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
-            require(not source.read(main, current.path(job), current.LIMIT, missing=True),
-                    'Der Job hat bereits einen Arbeitsrecord auf main.')
-            name = current.path(job)
-            if order['step'] == 'publish':
+            with ws.job_writer(db, job):
+                return self.publish_locked(db, order, request, stage, save, job, expected)
+
+    def publish_locked(self, db, order, request, stage, save, job, expected):
+        main = git.remote_head(db, 'refs/heads/main')
+        actual = git.remote_head(db, 'refs/heads/content/pw/' + job)
+        require(main, 'GitHub-main ist nicht erreichbar.')
+        git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, main)
+        source = GitSource(db)
+        require(job not in deliveries.registered_ids(source, main), 'ID ist registriert. Bitte den Bestandseditor verwenden.')
+        if main != order['source']['main_commit']:
+            # Re-evaluate the pinned contracts and any catalog entry for this job.
+            pinned = order['source']['main_commit']
+            git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, pinned)
+            git.git(db, 'merge-base', '--is-ancestor', pinned, main)
+            rules_delta = git.git(db, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', pinned, main, '--', 'AGENTS.md',
+                                  'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md',
+                                  'content/authoring/' + job, 'content/puzzles/' + job + '.json')
+            require(rules_delta in COMPATIBLE_RULE_DIFFS, 'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
+        require(not source.read(main, current.path(job), current.LIMIT, missing=True),
+                'Der Job hat bereits einen Arbeitsrecord auf main.')
+        name = current.path(job)
+        if order['step'] == 'publish':
+            work = self.bound_work(db, order)
+            op = previous_operation(work, job, expected)
+            require(not op or op['draft'] == order['draft_sha256'], 'Publikationsjournal gehört zu einem anderen Draft.')
+            require(actual == expected or op and op['target'] == actual, 'Ein anderer Arbeitsstand wurde veröffentlicht.')
+            if actual == expected:
+                require(io.file_hash(work, name, current.LIMIT) == order['draft_sha256'], 'Lokaler Draft verändert.')
+        else:
+            if order['step'] == 'build' and actual and actual != expected:
+                self.check_build_successor(db, order, actual)
+            require(actual == expected, 'Arbeitsbranch ist fortgeschritten. Auftrag erneut binden.')
+            previous = None
+            raw = publisher.remote_record(expected, job) if expected else None
+            require(io.checksum(raw) == request['expected'], 'Gebundener Vorgängerrecord stimmt nicht überein.')
+            if raw:
+                previous = publisher.local_record(publisher.bound_record(raw, job))
+            delta(order, request, previous)
+            if order['step'] == 'build':
                 work = self.bound_work(db, order)
-                op = previous_operation(work, job, expected)
-                require(not op or op['draft'] == order['draft_sha256'], 'Publikationsjournal gehört zu einem anderen Draft.')
-                require(actual == expected or op and op['target'] == actual, 'Ein anderer Arbeitsstand wurde veröffentlicht.')
-                if actual == expected:
-                    require(io.file_hash(work, name, current.LIMIT) == order['draft_sha256'], 'Lokaler Draft verändert.')
             else:
-                if order['step'] == 'build' and actual and actual != expected:
-                    self.check_build_successor(db, order, actual)
-                require(actual == expected, 'Arbeitsbranch ist fortgeschritten. Auftrag erneut binden.')
-                previous = None
-                raw = publisher.remote_record(expected, job) if expected else None
-                require(io.checksum(raw) == request['expected'], 'Gebundener Vorgängerrecord stimmt nicht überein.')
-                if raw:
-                    previous = publisher.local_record(publisher.bound_record(raw, job))
-                delta(order, request, previous)
-                if order['step'] == 'build':
-                    work = self.bound_work(db, order)
-                else:
-                    paths = ws.prepare(self.root, job, main, main, expected, originals=expected is not None,
-                                       inbox=True, abandoned=order.get('abandoned_work'))
-                    work = Path(paths['job'])
-                    order.update(step='build', work_leaf=work.name, build_parent=expected or main)
-                    save()
-                # Hydration strips release locators. Translate the verified remote
-                # hash to the canonical local predecessor before the builder CAS.
-                local_hash = io.checksum(current.encoded(previous)) if previous else None
-                def check_build():
-                    require(git.remote_head(db, 'refs/heads/main') == main and
-                            git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
-                            'Main oder Arbeitsbranch während des Wartens verändert.')
-                with writer_wait.checking(check_build):
-                    current.build({**request, 'expected': local_hash}, stage, work)
-                order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
+                paths = ws.prepare(self.root, job, main, main, expected, originals=expected is not None,
+                                   inbox=True, abandoned=order.get('abandoned_work'))
+                work = Path(paths['job'])
+                order.update(step='build', work_leaf=work.name, build_parent=expected or main)
                 save()
-            context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
-            head = publisher.push_job(work, job, expected, auth='env', remote_request=context)
-            raw = publisher.remote_record(head, job)
-            result = publisher.bound_record(raw, job)
-            require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and
-                    raw == GitSource(work).read(head, name, current.LIMIT), 'Record-Readback weicht vom eigenen Draft ab.')
-            current.Checked(result, lambda n, limit: GitSource(work).read(head, n, limit))
-            require(git.remote_head(db, 'refs/heads/content/pw/' + job) == head, 'Arbeitsref nach Veröffentlichung fortgeschritten.')
-            return {'head': head, 'record_sha256': io.checksum(raw), 'release_id': result['work_release']['id']}
+            # Hydration strips release locators. Translate the verified remote
+            # hash to the canonical local predecessor before the builder CAS.
+            local_hash = io.checksum(current.encoded(previous)) if previous else None
+            def check_build():
+                require(git.remote_head(db, 'refs/heads/main') == main and
+                        git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
+                        'Main oder Arbeitsbranch während des Wartens verändert.')
+            with writer_wait.checking(check_build):
+                current.build({**request, 'expected': local_hash}, stage, work)
+            order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
+            save()
+        context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
+        head = publisher.push_job(work, job, expected, auth='env', remote_request=context)
+        raw = publisher.remote_record(head, job)
+        result = publisher.bound_record(raw, job)
+        require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and
+                raw == GitSource(work).read(head, name, current.LIMIT), 'Record-Readback weicht vom eigenen Draft ab.')
+        current.Checked(result, lambda n, limit: GitSource(work).read(head, n, limit))
+        require(git.remote_head(db, 'refs/heads/content/pw/' + job) == head, 'Arbeitsref nach Veröffentlichung fortgeschritten.')
+        return {'head': head, 'record_sha256': io.checksum(raw), 'release_id': result['work_release']['id']}

@@ -21,7 +21,7 @@ from . import production_remote_reader as pr_reader, work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
 from .puzzle_production.contract import digest
 from .puzzle_production.writer_wait import acquisition, admit_mutation, BusyTimeout, io_timeout, resolving_claim, REMOTE, validate as check_request
-from .puzzle_production.authoring_builder import git_root, index_value, write_new, writer
+from .puzzle_production.authoring_builder import authoring_writer, index_value, write_new, writer
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource
 from .production_workspace import release_catalog
@@ -109,8 +109,7 @@ def repository_check(repository):
     info = api('')
     require(isinstance(info, dict) and isinstance(info.get('full_name'), str) and info['full_name'].casefold() == REPO,
             'GitHub returned a different publisher repository')
-    if work_refs.FIXTURE:
-        require(info.get('id') == work_refs.TEST_ID, 'Different isolated fixture repository ID')
+    require(info.get('id') == pr_reader.REPOSITORIES[repository], 'Different work repository identity')
 
 
 def asset_api(origin, path, method='GET', value=None):
@@ -298,10 +297,10 @@ def first_namespace(root, main, job, origin):
     controls = ['refs/heads/work-prod-control/' + action + '/' + job for action in ('remote', 'remove')]
     tag = 'work-prod-' + job
     tag_ref = 'refs/tags/' + tag
-    lease = 'refs/heads/' + release_catalog.LOCK_BRANCH
+    lease = 'refs/heads/' + job_branch(job)
     check_first_refs(root, [work, product, tag_ref, lease, *controls], checked_separately=[work, lease])
     check_first_refs(root, [tag_ref], checked_separately=[tag_ref], origin=origin)
-    require(release_for(catalog()[0], tag) is None, 'Legacy work release occupies the production name')
+    github_rest.require_free_release_tag(REPO, pr_reader.REPOSITORIES[REPO], tag)
 
 
 def observe(root, operation, job, expected, repository, auth, *, read_record=None, result_delivery=False, publication_snapshot=None, draft_origin=None, first_claim=None, prior=None, diagnose=False):
@@ -434,7 +433,7 @@ def delete_ref(root, ref, expected):
         transport.git(root, 'push', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
                       '--force-with-lease=' + ref + ':' + expected, '--', transport.REMOTE, ':' + ref)
     observed = transport.remote_head(root, ref)
-    if ref == 'refs/heads/' + release_catalog.LOCK_BRANCH:
+    if ref == 'refs/heads/' + release_catalog.LOCK_BRANCH or ref.startswith('refs/heads/work-prod-control/job/'):
         require(observed != expected, 'Conditional catalog lease removal not confirmed')
     else:
         require(observed is None, 'Conditional ref removal not confirmed')
@@ -444,8 +443,25 @@ CATALOG_OWNER = 'work-production-catalog-owner'
 CLAIM_FORMAT = 'pw-catalog-claim-v2'
 
 
-def catalog_claim(state, owner):
-    raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
+def job_branch(job):
+    current.path(job)
+    return f'work-prod-control/job/{pr_reader.REPOSITORIES[REPO]}/{job}'
+
+
+def job_claim_file(job):
+    current.path(job)
+    return 'pw-job-claim-' + job + '.json'
+
+
+def pending_claim(state, job):
+    return any(io.safe(state, path).exists() for path in (CATALOG_OWNER, job_claim_file(job)))
+
+
+JOB_CLAIM = 'pw-job-claim-v1'
+
+
+def catalog_claim(state, owner, *, filename=CATALOG_OWNER):
+    raw = io.read(state, filename, 8192, missing=True)
     if raw is None:
         return None
     if transport.SHA.fullmatch(raw.decode('ascii', errors='replace')):
@@ -456,9 +472,16 @@ def catalog_claim(state, owner):
             'Different operation owns the local catalog nonce; resume its original request')
     require(isinstance(value.get('nonce'), str) and transport.SHA.fullmatch(value['nonce']),
             'Invalid local catalog owner identity')
-    if set(value) == {'owner', 'nonce'}:
+    if filename == CATALOG_OWNER and set(value) == {'owner', 'nonce'}:
         return {**value, 'state': 'legacy'}
-    require(set(value) == {'format', 'owner', 'nonce', 'state'} and value['format'] == CLAIM_FORMAT and
+    fields = {'format', 'owner', 'nonce', 'state'}
+    form = CLAIM_FORMAT
+    if filename != CATALOG_OWNER:
+        fields.add('proof')
+        form = JOB_CLAIM
+        require(isinstance(value.get('proof'), str) and re.fullmatch('[a-f0-9]{32}', value['proof']),
+                'Invalid private job claim')
+    require(set(value) == fields and value['format'] == form and
             value['state'] in ('claiming', 'acquired', 'releasing'), 'Invalid local catalog claim')
     return value
 
@@ -468,24 +491,89 @@ def check_catalog_owner(root, owner):
     catalog_claim(workspace.gitdir(root), owner)
 
 
-@contextmanager
 def catalog_writer(root, main, *, owner=None):
-    git_root(root)
+    return claim_writer(root, main, release_catalog.LOCK_BRANCH, CATALOG_OWNER, owner)
+
+
+def job_owner(owner, binding, *, request=None, product=None):
+    return dict(owner, repository_id=pr_reader.REPOSITORIES[REPO], assets=binding, request_id=request,
+                product=product)
+
+
+@contextmanager
+def production_writer(root, main, owner, binding, *, request=None, product=None):
+    """The work ref is shared independently of the release generation or calling process."""
+    job = owner['job']
+    origin = work_refs.asset_role(binding)
     state = workspace.gitdir(root)
-    pending = state / CATALOG_OWNER
-    ref = 'refs/heads/' + release_catalog.LOCK_BRANCH
+    catalog_raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
+    if catalog_raw:
+        # Legacy publishers share a catalog guard even in an unbound full checkout.
+        # Only a matching new-format job journal identifies a current legacy writer.
+        old = io.json_bytes(catalog_raw, 8192) if catalog_raw.startswith(b'{') else {}
+        prior = old.get('owner') or {}
+        prior_job = prior.get('job') if isinstance(prior, dict) else None
+        companion = io.read(state, job_claim_file(prior_job), 8192, missing=True) if prior_job else None
+        supported = io.json_bytes(companion, 8192) if companion else {}
+        current_legacy = (old.get('format') == CLAIM_FORMAT and supported.get('format') == JOB_CLAIM and
+                          prior.get('job_nonce') == supported['nonce'] and
+                          all(supported['owner'].get(k) == v for k, v in prior.items() if k != 'job_nonce') and
+                          work_refs.asset_role(supported['owner']['assets']) is None)
+        require(current_legacy or io.read(state, CATALOG_OWNER, 8192, missing=True) is None,
+                'Old catalog claim present; resolve with its original writer')
+    def catalog_pending(job_nonce):
+        raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
+        if not raw or not raw.startswith(b'{'):
+            return False
+        nested_owner = io.json_bytes(raw, 8192).get('owner')
+        return nested_owner == dict(owner, job_nonce=job_nonce)
+
+    claim = job_owner(owner, binding, request=request, product=product)
+    with claim_writer(root, main, job_branch(job), job_claim_file(job), claim,
+                      dependent=catalog_pending if origin is None else None) as nonce:
+        if owner['operation'] != 'remove':
+            prefix = 'refs/heads/work-prod-control/remove/' + job + '/'
+            require(not transport.remote_refs(root, prefix + '*'), 'Confirmed removal request pending')
+        if origin is None:
+            with catalog_writer(root, main, owner=dict(owner, job_nonce=nonce)):
+                yield
+        else:
+            yield
+
+
+def verify_job_nonce(root, claim):
+    message = workspace.git(root, 'show', '-s', '--format=%B', claim['nonce'])
+    require('PW-Job-Owner: ' + digest([claim['owner'], claim['proof']]) in message.splitlines(),
+            'Private operation does not own the recorded job nonce')
+
+
+@contextmanager
+def claim_writer(root, main, branch, filename, owner, *, dependent=None):
+    state = workspace.gitdir(root)
+    pending = io.safe(state, filename)
+    ref = 'refs/heads/' + branch
+    job_scoped = filename != CATALOG_OWNER
+    def read_claim():
+        return catalog_claim(state, owner, filename=filename)
+
+    proof = None
 
     def save(nonce, status):
-        value = {'format': CLAIM_FORMAT, 'owner': owner, 'nonce': nonce, 'state': status}
-        current._atomic(state, CATALOG_OWNER, current.encoded(value))
+        value = {'format': JOB_CLAIM if job_scoped else CLAIM_FORMAT, 'owner': owner, 'nonce': nonce, 'state': status}
+        if job_scoped:
+            value['proof'] = proof
+        current._atomic(state, filename, current.encoded(value))
         return value
 
-    with writer(state / 'work-production.lock', wait=True), acquisition(REMOTE) as (busy, acquired):
-        claim = catalog_claim(state, owner)
+    with writer(state / (filename + '.lock' if job_scoped else 'work-production.lock'), wait=True), acquisition(REMOTE, branch) as (busy, acquired):
+        claim = read_claim()
+        if job_scoped and claim:
+            proof = claim['proof']
+            verify_job_nonce(root, claim)
 
         def release(held):
             nonce = held['nonce']
-            require(catalog_claim(state, owner) == held and transport.remote_head(root, ref) == nonce,
+            require(read_claim() == held and transport.remote_head(root, ref) == nonce,
                     'Owned catalog lease changed before release; inspect own journal')
             releasing = save(nonce, 'releasing')
             try:
@@ -493,12 +581,19 @@ def catalog_writer(root, main, *, owner=None):
             except (transport.PushUnconfirmed, ConnectionError, TimeoutError):
                 if transport.remote_head(root, ref) == nonce:
                     raise
-            require(catalog_claim(state, owner) == releasing, 'Local catalog claim changed before release readback')
+            require(read_claim() == releasing, 'Local catalog claim changed before release readback')
             pending.unlink()
 
         try:
             while True:
                 actual = transport.remote_head(root, ref)
+                if claim and claim['state'] == 'releasing':
+                    if actual == claim['nonce']:
+                        release(claim)
+                    else:
+                        pending.unlink()
+                    claim = None
+                    continue
                 if claim and actual == claim['nonce']:
                     break
                 if claim and claim['state'] == 'acquired':
@@ -509,28 +604,34 @@ def catalog_writer(root, main, *, owner=None):
                 io_timeout()
                 check_request()
                 require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before catalog acquisition')
-                if not claim or claim['state'] == 'releasing':
+                if not claim:
                     tree = transport.git(root, 'rev-parse', main + '^{tree}').decode().strip()
-                    message = 'Production catalog lease ' + uuid4().hex
+                    message = 'Production writer ' + uuid4().hex
+                    if job_scoped:
+                        proof = uuid4().hex
+                        message += '\n\nPW-Job-Owner: ' + digest([owner, proof])
+
                     if owner and owner.get('operation') == 'publish':
                         current.path(owner['job'])
                         parent = owner['expected'] or 'new'
                         require(parent == 'new' or transport.SHA.fullmatch(parent), 'Invalid catalog parent')
                         message += f"\n\nPW-Catalog-Publish: {owner['job']} {parent}"
-                    nonce = transport.git(root, 'commit-tree', tree, '-p', main, '-m', message).decode().strip()
+                    nonce = transport.git(root, '-c', 'user.name=PW writer', '-c', 'user.email=pw@users.noreply.github.com',
+                                          'commit-tree', tree, '-p', main, '-m', message).decode().strip()
                     claim = save(nonce, 'claiming')
                 nonce = claim['nonce']
+                io_timeout()
                 admit_mutation()
                 try:
-                    transport.publish(root, release_catalog.LOCK_BRANCH, nonce, None)
+                    transport.publish(root, branch, nonce, None)
                 except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
                     # A failed readback may follow a successful push. Keep the claim
                     # unless we can independently exclude our nonce at the remote.
-                    if transport.remote_head(root, ref) != nonce and catalog_claim(state, owner) == claim:
+                    if transport.remote_head(root, ref) != nonce and read_claim() == claim:
                         pending.unlink()
                     raise
                 except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
-                    require(catalog_claim(state, owner) == claim, 'Local catalog claim changed during acquisition')
+                    require(read_claim() == claim, 'Local catalog claim changed during acquisition')
                     actual = transport.remote_head(root, ref)
                     if actual == nonce:
                         break
@@ -546,16 +647,17 @@ def catalog_writer(root, main, *, owner=None):
                     continue
                 require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
                 break
-            require(catalog_claim(state, owner) == claim, 'Local catalog claim changed')
+            require(read_claim() == claim, 'Local catalog claim changed')
             held = save(claim['nonce'], 'acquired')
         except BusyTimeout:
             # A timed-out push or readback can already have created our ref.
             with resolving_claim():
                 if claim:
-                    require(catalog_claim(state, owner) == claim, 'Local catalog claim changed')
+                    require(read_claim() == claim, 'Local catalog claim changed')
                     actual = transport.remote_head(root, ref)
                     if actual == claim['nonce']:
-                        release(save(claim['nonce'], 'acquired'))
+                        if dependent is None or not dependent(actual):
+                            release(save(actual, 'acquired'))
                     else:
                         raise ValueError('Catalog acquisition timed out with an unresolved private claim; '
                                          'inspect the original publication journal before retrying') from None
@@ -564,10 +666,12 @@ def catalog_writer(root, main, *, owner=None):
             check_request()
             require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
             acquired()
-            yield
+            yield held['nonce']
         finally:
             with resolving_claim():
-                release(held)
+                # The exact request resumes the outer lease before resolving its child.
+                if dependent is None or not dependent(held['nonce']):
+                    release(held)
 
 
 def metadata_commit(root, parent, files, message, *, commit_tree=None):
@@ -608,12 +712,13 @@ def _push_job(root, job, expected, repository, auth, remote_request=None):
     binding = workspace.read_binding(root)
     if binding is None:
         require(remote_request is None, 'Remote requests require a managed job worktree')
-        return _publish_draft(root, job, expected, repository, auth)
+        with authoring_writer(root, [job]):
+            return _publish_draft(root, job, expected, repository, auth)
     require(binding['role'] == 'job' and binding['job'] == job, 'Wrong publication worktree')
     name = current.path(job)
     before = io.file_hash(root, name, MIB)
     main = transport.remote_head(root, 'refs/heads/main')
-    with writer(git_root(root) / 'authoring-builder.lock', wait=True):
+    with authoring_writer(root, [job]):
         require(io.file_hash(root, name, MIB) == before and workspace.read_binding(root) == binding,
                 'Local draft or worktree changed during acquisition')
         require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed during acquisition')
@@ -696,10 +801,13 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         require(origin is not None, 'Different private asset publication')
         owner = asset_journal_owner(origin, job, expected, current.compact(draft))
         verify_asset_journal(saved, owner, report['release_id'])
-    if expected and draft:
+    binding = draft.get('asset_origin')
+    if expected:
         parent_record = bound_record(remote_record(expected, job), job)
+        binding = parent_record['work_release']
         require(work_refs.asset_role(parent_record['work_release']) == origin,
                 'Draft and predecessor asset roles differ')
+    authority = dict(request=remote_request['id'], product=remote_request.get('product')) if remote_request else {}
     if remote_request:
         require(main == remote_request['main'], 'Main changed before publication')
         if 'release_sha256' in remote_request:
@@ -726,7 +834,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
             return operation.finish(operation.target)
         if recover_pushed:
             owner = {'operation': 'publish', 'job': job, 'expected': expected, 'draft': operation.value['draft']}
-            with catalog_writer(root, main, owner=owner):
+            with production_writer(root, main, owner, binding, **authority):
                 operation.verify()
                 finish_pushed_request(operation, main, remote_request=True)
             return operation.finish(operation.target)
@@ -748,7 +856,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         operation = Publication(root, job, expected, main, report['work_head'])
     owner = {'operation': 'publish', 'job': job, 'expected': expected,
              'draft': operation.value['draft'] if operation else io.checksum(raw)}
-    with catalog_writer(root, main, owner=owner):
+    with production_writer(root, main, owner, binding, **authority):
         require(io.read(root, name, MIB) == raw, 'Local draft changed before publication')
         if operation:
             operation.verify()
@@ -1034,7 +1142,7 @@ def verify_published_assets(root, job, parent, head, raw, *, private_claim=None)
     require(not extra, f'Confirmed work {head}; release {release["id"]} asset cleanup open. '
             f'Predecessor IDs {sorted(extra & identities(previous))}, unbound IDs {sorted(extra - identities(previous))}. '
             'Inspect unbound IDs separately. Resume the identical request from the original private publication journal.')
-    lease = transport.remote_head(root, 'refs/heads/' + release_catalog.LOCK_BRANCH)
+    lease = transport.remote_head(root, 'refs/heads/' + job_branch(job))
     if lease:
         # Read the immutable occupant once. A foreign handover during the read
         # does not invalidate the fully bound result of this job.
@@ -1051,8 +1159,7 @@ def finish(root, job, expected, *, confirmed=False, repository=REPO, auth='env',
     with publisher_auth(auth, token):
         root = io.external(root)
         binding = workspace.read_binding(root)
-        lock = writer(git_root(root) / 'authoring-builder.lock', wait=True) if binding else nullcontext()
-        with lock:
+        with authoring_writer(root, [job]):
             return _finish(root, job, expected, confirmed, repository, auth, binding)
 
 
@@ -1074,12 +1181,13 @@ def _finish(root, job, expected, confirmed, repository, auth, binding):
     observed = observe(root, 'retire', job, expected, repository, auth, read_record=read_record)
     main = observed['main']
     if (observed['work_head'] is None and observed['tag_anchor'] is None and observed['release_id'] is None
-            and not (workspace.gitdir(root) / CATALOG_OWNER).exists()):
+            and not pending_claim(workspace.gitdir(root), job)):
         return 'no-op'
     transport.git(root,'fetch','--no-tags','--',transport.REMOTE,main)
     require(transport.remote_head(root, 'refs/heads/main') == main, 'Main advanced; refresh before retirement')
     owner = {'operation': 'retire', 'job': job, 'expected': expected, 'confirmed': confirmed}
-    with catalog_writer(root, main, owner=owner):
+    generation = bound_record(read_record(expected, job), job)['work_release']
+    with production_writer(root, main, owner, generation):
         require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before retirement')
         if binding:
             workspace.check_work(root, job)
@@ -1193,7 +1301,7 @@ def _resume(root, job, expected, repository, auth):
             'Refresh the current work ref')
     require(transport.git(root, 'rev-parse', 'HEAD').decode().strip() == expected,
             'Use a dedicated worktree at the selected work commit')
-    with writer(git_root(root) / 'authoring-builder.lock', wait=True):
+    with authoring_writer(root, [job]):
         require(transport.remote_head(root, 'refs/heads/main') == observed['main'] and
                 transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected and
                 workspace.git(root, 'rev-parse', 'HEAD') == expected, 'Main or work ref changed during resume')

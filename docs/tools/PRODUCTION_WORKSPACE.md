@@ -279,7 +279,7 @@ binden den Auftrag. Der erfolgreiche Arbeitsref-Check löst auf main den
 Ausführungsjob verwendet das eingebaute Repositorytoken mit `contents: write`
 und `pull-requests: read`. Er führt ausschließlich Code des bestätigten
 Mainstands aus und authentifiziert seine PR-Prüfungen mit diesem Token.
-Unter der gemeinsamen Katalogsperre prüft er erneut Main, Arbeitsref, offene
+Unter dem Jobclaim und bei Legacy zusätzlich unter der Katalogsperre prüft er erneut Main, Arbeitsref, offene
 und geschlossene PRs, Record, Indexdelta, Release-ID, Tag und zugehörige
 Asset-IDs. Nach dem gezielten Releaseabbau quittiert er am Auftragsref.
 PW verwendet für Git die vorhandene Git-/SSH-Anmeldung und für öffentliche
@@ -761,8 +761,8 @@ Snapshot-, Bildlade-, Quellwechsel-, P2- und Origin-Sicherheit bleibt erhalten.
 Der CMD-Fallback wird aus denselben Quellen regeneriert. Neue Originale der
 Browserprobe dienen nur PW2-B-T01/A01 im Liefer-PR, nicht einer Dauergalerie.
 
-Ein Klick bei belegtem Service-Schreibplatz speichert den gültigen, frisch
-gebundenen Schlussauftrag. Der Writer prüft Quellen und Anmeldung vor der
+Ein Klick während einer laufenden Produktion speichert den gültigen, frisch
+gebundenen Schlussauftrag. Verschiedene Jobs können gleichzeitig fortschreiten. Der Writer prüft Quellen und Anmeldung vor der
 Ausführung erneut. Ein bestätigter Main-Fast-Forward vor Ready oder Merge
 führt nach der Pollpause über die gebundene Recovery zu neuer Liefer-, PR- und
 CI-Prüfung. Stop schließt die Zulassung neuer Schreibabschnitte. Der Readback

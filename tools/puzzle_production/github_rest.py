@@ -177,6 +177,21 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
             yield response
 
 
+def require_free_release_tag(repository, identity, tag):
+    """Exact authenticated lookup includes drafts with a pending tag and no Git ref."""
+    owner, name = repository.split('/')
+    reply = _graph("""query($owner:String!, $name:String!, $tag:String!){
+        repository(owner:$owner, name:$name){
+          databaseId nameWithOwner viewerPermission release(tagName:$tag){tagName isDraft}
+        }}""", dict(owner=owner, name=name, tag=tag))
+    repo = reply.get('data', {}).get('repository') or {}
+    if (reply.get('errors') or repo.get('databaseId') != identity or repo.get('nameWithOwner') != repository
+            or repo.get('viewerPermission') not in ('WRITE', 'MAINTAIN', 'ADMIN') or 'release' not in repo):
+        raise ValueError('Legacy release visibility not confirmed')
+    if repo['release'] is not None:
+        raise ValueError('Legacy work release occupies the production name')
+
+
 def ready_for_review(node_id):
     """The one graph mutation needed by the bound PR writer."""
     if not isinstance(node_id, str) or not re.fullmatch(r'[A-Za-z0-9_=-]{1,200}', node_id):
