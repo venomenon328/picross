@@ -389,6 +389,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:47:22Z"
+    },
+    "pz-kranich": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "f004d217-2d94-48ce-bd1d-0337a764a45d",
+        "payload_sha256": "7425aa69e080838252af866cd84b3cfc2d5bc97990c8bcba654491d4e5f9518e"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:58Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
