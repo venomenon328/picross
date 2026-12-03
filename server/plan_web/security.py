@@ -59,8 +59,13 @@ class Security:
     def initial(self):
         return {"epoch": self.epoch, "revoked": {}, "counts": {}}
 
+    def state_signature(self, data):
+        # A partial configuration rotation must fail closed even if the old
+        # key and epoch were accidentally retained alongside a different code.
+        return self.mac("plan-web-security-v1|" + b64(self.code) + "|" + b64(canonical(data)))
+
     def save(self, data):
-        atomic(self.state / "security.json", {"data": data, "signature": self.mac(b64(canonical(data)))})
+        atomic(self.state / "security.json", {"data": data, "signature": self.state_signature(data)})
 
     def initialize(self):
         with locked(self.state / "security.lock"):
@@ -72,7 +77,7 @@ class Security:
             obj = decode((self.state / "security.json").read_bytes().decode())
             fields(obj, "data signature")
             data = obj["data"]
-            check(hmac.compare_digest(obj["signature"], self.mac(b64(canonical(data)))))
+            check(hmac.compare_digest(obj["signature"], self.state_signature(data)))
             fields(data, "epoch revoked counts")
             check(data["epoch"] == self.epoch)
             for key, expiry in list(data["revoked"].items()):

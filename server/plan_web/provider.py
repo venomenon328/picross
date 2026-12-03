@@ -3,6 +3,7 @@ import base64
 from dataclasses import dataclass
 import hashlib
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
@@ -13,6 +14,12 @@ BRANCH = "plan-web-data"
 MUTATION = """mutation PlanWrite($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }"""
+
+
+class StaleHead(Fault):
+    """The provider explicitly rejected the expected branch head."""
+    def __init__(self):
+        super().__init__("write_conflict")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -117,6 +124,12 @@ class GitHub:
                 "fileChanges": {"additions": [{"path": path, "contents": base64.b64encode(raw).decode()}]}}
         result = self.call("/graphql", {"query": MUTATION, "variables": {"input": data}})
         if result.get("errors"):
+            for error in result["errors"]:
+                if error.get("type") == "STALE_DATA" or re.search(
+                    r"expected (?:the )?branch to point to [0-9a-f]{7,40} but",
+                    error.get("message", ""), re.I
+                ):
+                    raise StaleHead()
             raise Fault("write_unconfirmed", retryable=True)
         oid = result["data"]["createCommitOnBranch"]["commit"]["oid"]
         token(oid, SHA)

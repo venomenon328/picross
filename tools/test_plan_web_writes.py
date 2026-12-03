@@ -76,7 +76,7 @@ class SyntheticGitHub(GitHub):
             if endpoint == "/graphql":
                 args = payload["variables"]["input"]
                 if args["expectedHeadOid"] != head:
-                    return {"errors": [{"message": "head changed"}]}
+                    return {"errors": [{"type": "STALE_DATA", "message": "head changed"}]}
                 addition, = args["fileChanges"]["additions"]
                 files = json.loads(db.execute("SELECT files FROM commits WHERE oid=?", (head,)).fetchone()[0])
                 files[addition["path"]] = base64.b64decode(addition["contents"]).decode()
@@ -243,12 +243,19 @@ class WriteTest(unittest.TestCase):
 
     def test_rotation_and_strict_data(self):
         session, header = self.security.authorize("unlock", "", "", "127.0.0.1", dict(code=self.cfg["code"], remember=True))
+        partial = Security(self.runtime.state, self.cfg | {"code": secrets_config()["code"]})
+        with self.assertRaises(Fault):
+            partial.load(self.now)
         rotated = Security(self.runtime.state, secrets_config(), clock=lambda: self.now)
         with self.assertRaises(Fault):
             rotated.load(self.now)
         rotated.save(rotated.initial())
         self.assertFalse(rotated.authorize("read", header.split(";")[0], "", "127.0.0.1", {})[0]["editing"])
         self.assertTrue(session["editing"])
+        from server.plan_web.__main__ import provider_probe
+        with patch.object(self.github, "head", wraps=self.github.head) as read_head:
+            read_head.side_effect = lambda branch=BRANCH: "f"*40 if branch == "main" else GitHub.head(self.github)
+            self.assertEqual(provider_probe(self.github, self.github.repository)["changed"], INBOX)
         raw = self.github.read().blobs[INBOX]
         for invalid in [b"\xef\xbb\xbf" + raw, raw.replace(b"\n", b"\r\n"), raw[:-1],
                         encode({"format": FORMATS[INBOX], "entries": [], "extra": 1})]:

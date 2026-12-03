@@ -492,8 +492,10 @@ function editor(id, row) {
         ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor." : "Vormerkung gespeichert.";
     } catch (error) {
       intent.message = error.message || "Speicherung unbestätigt.";
-      intent.retry = !error.code || error.retryable;
-      if (error.code === "editing_required") session = null;
+      // Reauthentication does not resolve an earlier ambiguous write.
+      const authFailure = ["editing_required", "csrf_rejected"].includes(error.code);
+      intent.retry = !error.code || error.retryable || (intent.retry && authFailure);
+      if (authFailure) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
       if (!intent.retry) delete intent.operation_id;
     } finally {

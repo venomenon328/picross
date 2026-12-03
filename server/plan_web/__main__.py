@@ -8,7 +8,7 @@ from . import admin
 from .contracts import Fault, INBOX, RES, check, decode, encode, serialized, utc
 from .http import server
 from .local import Runtime
-from .provider import GitHub
+from .provider import GitHub, StaleHead
 from .security import Security
 from .service import Service
 
@@ -28,6 +28,8 @@ def provider_probe(provider, confirmation):
         attempts.append(serialized(INBOX, doc | {"entries": doc["entries"] | {identifier: entry}}))
     with ThreadPoolExecutor(2) as pool:
         futures = [pool.submit(provider.commit, before.head, INBOX, raw) for raw in attempts]
+        failures = [future.exception() for future in futures if future.exception() is not None]
+        check(len(failures) == 1 and isinstance(failures[0], StaleHead))
         winners = [(f.result(), raw) for f, raw in zip(futures, attempts) if f.exception() is None]
     check(len(winners) == 1)
     oid, raw = winners[0]
