@@ -178,6 +178,20 @@ Freischaltgruppen bleibt redaktionell.
    [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
    Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
 
+### CI bei redaktioneller Pflege
+
+Bei Änderungen an offiziellen Ideen, Kapiteln oder Beurteilungen wählt der
+Paketplan das eigenständige Modul `tools.plan_web.data`.
+[CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#ci-slim-a-redaktionelle-planungsdaten)
+regelt den Prüfweg und die Buildausnahme für die drei Planungs-JSONs.
+Das Modul baut und manifestprüft die wirklichen Daten auch
+ohne Uploadauftrag. Eine ausdrücklich angeforderte
+`plan-web-preview.zip`-Reviewdatei kommt aus dem Produkthead; der CI-Testmerge
+bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
+keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
+geänderten Beurteilungen bleibt Aufgabe des jeweiligen Redaktionspakets.
+Die CI erzeugt keine neue Kuration oder Liveveröffentlichung.
+
 ### Daten und Referenzen
 
 | Quelle | Autoritative Felder |
