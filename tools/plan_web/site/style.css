@@ -51,11 +51,13 @@ h3 { font-size: 1rem; line-height: 1.25; }
 #filters, #filters label { display: grid; gap: .35rem; }
 #filters { gap: .6rem; }
 #filters label { font-size: .8rem; font-weight: 650; }
-#filters input, #filters select, #suggestions input, .sort select {
+#filters input:not([type="checkbox"]), #filters select, #suggestions input, .sort select {
   max-width: 100%; width: 100%; min-width: 0; min-height: 2.45rem;
   padding: .35rem .5rem; border: 1px solid #aebfba; border-radius: .38rem;
   background: #fff; color: var(--ink); font-size: .88rem; font-weight: 450;
 }
+#filters .checkbox-filter { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; }
+#filters .checkbox-filter input { flex: 0 0 auto; width: 1rem; height: 1rem; margin: 0; }
 .filter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .quiet, .link-button, .count-button { border: 0; background: transparent; padding: 0; color: var(--teal); text-align: left; }
 .quiet, .link-button { text-decoration: underline; text-underline-offset: .2em; }
@@ -120,7 +122,7 @@ meter { width: 100%; accent-color: var(--teal); }
 @media (max-width: 720px) {
   .report-grid { grid-template-columns: 1fr; }
   #filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  #filters > label:first-child { grid-column: 1/-1; }
+  #filters > label:first-child, #filters > .checkbox-filter { grid-column: 1/-1; }
   .top-inner { min-height: 4rem; }
   .brand { white-space: normal; gap: .43rem; font-size: .9rem; }
   .brand > span:last-child { padding-left: .43rem; }
