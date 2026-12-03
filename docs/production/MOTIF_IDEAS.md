@@ -167,6 +167,8 @@ Formen, nicht die Definition des Motivs.
 | idee-atlantischer-kabeljau | Atlantischer Kabeljau | 25 × 15 | monochrom | Seitlich schwimmender langgestreckter Fisch mit drei getrennten Rückenflossen, zwei Bauchflossenpartien, kräftigem Kopf und kleinem Bartfaden am Kinn. |
 | idee-axolotl | Axolotl | 20 × 15 | farbig | Hellrosa Axolotl in Dreiviertelansicht mit breitem rundem Kopf, drei kräftig verzweigten roten Außenkiemen je Seite, kurzen Beinen und seitlich gebogenem Flossenschwanz. |
 | idee-mekong-riesenwels | Mekong-Riesenwels | 25 × 15 | monochrom | Massiger seitlich schwimmender Wels mit breit gerundetem Kopf, kleiner Rückenflosse, kräftiger gegabelter Schwanzflosse und glatter langgezogener Körperkontur ohne Schuppenmuster. |
+| idee-blauwal | Blauwal | 25 × 15 | farbig | Ein einzelner Blauwal im Seitenprofil mit langem blaugrauem Körper, heller Bauchseite, kleiner Rückenflosse weit hinten und deutlich abgesetzter waagerechter Schwanzfluke. Ohne Wasserfontäne oder weitere Tiere. |
+| idee-koralle | Koralle | 20 × 20 | farbig | Eine einzelne verzweigte rotorange Korallenkolonie mit breiter Basis und mehreren kräftigen, gerundeten Astgabeln. Wenige helle Spitzen und dunklere Innenflächen, keine Fische oder Riffkulisse. |
 
 ## Insekten & kleine Tiere
 
@@ -251,6 +253,7 @@ Formen, nicht die Definition des Motivs.
 | idee-golden-gate-bridge | Golden Gate Bridge | 30 × 20 | monochrom | Zwei hohe Portalpfeiler mit Querstreben, zwischen ihnen die geschwungene Hauptkabelkurve und ein klarer horizontaler Fahrbahnträger; Seitenansicht ohne Stadtpanorama. |
 | idee-el-castillo-chichen-itza | El Castillo in Chichén Itzá | 25 × 20 | monochrom | Maya-Stufenpyramide in leichter Dreiviertelansicht mit breitem Sockel, klar voneinander getrennten Terrassen, gerader zentraler Treppe und kleinem rechteckigem Gipfeltempel. |
 | idee-shwedagon-pagode | Shwedagon-Pagode | 20 × 25 | farbig | Goldene glockenförmige Stupa mit mehreren gestaffelten Sockelringen, schmal zulaufender hoher Spitze und kleinen seitlichen Stupas; isoliert ohne Tempelpanorama. |
+| idee-jurte | Jurte | 20 × 15 | monochrom | Eine freistehende runde Jurte in leicht erhöhter Dreiviertelansicht mit breiter zylindrischer Wand, flach ansteigendem Dach, zentraler Dachöffnung, dunkler rechteckiger Tür und wenigen kräftigen Spannbändern. |
 
 ## Fahrzeuge & Verkehr
 

@@ -1,12 +1,12 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-F-UI",
+  "package": "PLAN-WEB-BESTAND-20261203-VORSCHLAEGE",
   "modules": [
-    "tools.plan_web.generator"
+    "tools.plan_web.data"
   ],
-  "purpose": "Kompakte native Anmerkungs-Checkbox in schmaler und breiter Filteransicht; bestehender Generator und Darstellungsregressionen, regulärer Windows-Export wegen Werkzeug-Frontend.",
-  "omitted": "Keine Dienst-, API-, Daten-, Produktions- oder CI-Logikänderungen; keine weiteren Module oder Chromium. Einmalige CSS-Kaskadenprüfung und Betreiber-Sichtprobe, keine neue Dauerregression.",
+  "purpose": "Redaktionelle Bestandsanalyse und Kuration eindeutig neuer offener Motivvorschläge; vollständiger gebundener PLAN-WEB-Bericht samt Manifestprüfung und Datenmodulregressionen.",
+  "omitted": "Ausschließlich offizielle Ideentabelle und Ideenbeurteilungen; kein Spielerbau, keine Generator-, Dienst-, Raster-, Produktions- oder CI-Codeänderung. Keine weiteren Module oder Chromium; keine neue Dauerregression. Getrennte Inbox-Abschlüsse erst mit gültiger atomarer Headbindung, akzeptierte Vorschläge erst nach Main-Integration.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
