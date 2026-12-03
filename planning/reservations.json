@@ -727,6 +727,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:53:00Z"
+    },
+    "pz-zitrone": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "0aa7373c-aa0a-4737-9d1c-00e677e64cf1",
+        "payload_sha256": "c3cd885f310ebb1034b07dbbf2fdf47463d3a2c0c8bafe945a27fb2d691e99c4"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:53:32Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
