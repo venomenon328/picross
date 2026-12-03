@@ -1,0 +1,100 @@
+name: PW-ISOLATION-C review originals
+on:
+  push:
+    branches: [chore/931-isolation-c-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [processes, claim, recovery, frozen]
+    env:
+      PRODUCT_HEAD: 119a3c8e00b17067f6b5fd1efd5f61f124f3cdda
+      LANE: ${{ matrix.lane }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+      GH_TOKEN: ''
+      GITHUB_TOKEN: ''
+      PW_ASSET_TOKEN: ''
+      GIT_AUTHOR_NAME: Synthetic
+      GIT_AUTHOR_EMAIL: synthetic@example.invalid
+      GIT_COMMITTER_NAME: Synthetic
+      GIT_COMMITTER_EMAIL: synthetic@example.invalid
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 119a3c8e00b17067f6b5fd1efd5f61f124f3cdda
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.13.14'
+          architecture: x64
+      - name: Pinned Windows toolchain
+        shell: pwsh
+        working-directory: candidate
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/c-review/originals","$env:RUNNER_TEMP/c-review/tmp" -Force | Out-Null
+          python -m venv "$env:RUNNER_TEMP/c-review/env"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $python = "$env:RUNNER_TEMP/c-review/env/Scripts/python.exe"
+          & $python -m pip install --no-cache-dir pip==26.1.2 *> "$env:RUNNER_TEMP/c-review/originals/toolchain.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -m pip install --no-cache-dir --only-binary=:all: -r tools/production_workspace/requirements-windows.txt *>> "$env:RUNNER_TEMP/c-review/originals/toolchain.log"
+          exit $LASTEXITCODE
+      - name: Execute against exact product head
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          $review = "$env:RUNNER_TEMP/c-review"
+          $out = "$review/originals"
+          $env:TEMP = "$review/tmp"
+          $env:TMP = $env:TEMP
+          $env:PYTHONPATH = (Get-Location).Path
+          $src = "$env:GITHUB_WORKSPACE/diagnostic"
+          $python = "$review/env/Scripts/python.exe"
+          if ((git rev-parse HEAD) -ne $env:PRODUCT_HEAD) { throw "Product Head differs" }
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+          Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          function Run-Probe($log, [string[]]$arguments) {
+            & $python @arguments *> "$out/$log"
+            if ($LASTEXITCODE) { Get-Content -Tail 36 "$out/$log"; throw "Failed $log ($LASTEXITCODE)" }
+          }
+          switch ($env:LANE) {
+            processes {
+              Run-Probe 'processes.log' @("$src/concurrency.py","$out/T01.json")
+              Run-Probe 'fullcheckout.log' @("$src/fullcheckout.py","$out/fullcheckout.json")
+              Run-Probe 'service.log' @("$src/service_probe.py","$out/service.json")
+            }
+            frozen {
+              Run-Probe 'pw-build.log' @('-m','tools.production_workspace.build_windows','--output',"$review/pw")
+              Run-Probe 'pe-build.log' @('-m','tools.puzzle_editor.build_windows','--output',"$review/pe")
+              Run-Probe 'starts.log' @("$src/frozen_probe.py",'--pw',"$review/pw",'--pe',"$review/pe",'--artifact',$out,'--scratch',$env:TEMP,'--head',$env:PRODUCT_HEAD)
+            }
+            default { Run-Probe 'cases.log' @("$src/faults.py",$env:LANE,"$out/mutations.json") }
+          }
+      - name: Bind individual originals
+        if: always()
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP/c-review/originals"
+          $rows = @(Get-ChildItem -LiteralPath $out -File | Sort-Object Name | ForEach-Object {
+            @{path=$_.Name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
+          })
+          @{head=$env:PRODUCT_HEAD;lane=$env:LANE;run=$env:GITHUB_RUN_ID;attempt=$env:GITHUB_RUN_ATTEMPT;windows=[Environment]::OSVersion.VersionString;utc=[DateTime]::UtcNow.ToString('o');files=$rows} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$out/inventory.json" -Encoding utf8NoBOM
+      - name: Temporary originals for ChatGPT R01
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: iso-c-${{ matrix.lane }}-${{ env.PRODUCT_HEAD }}
+          retention-days: 7
+          path: ${{ runner.temp }}/c-review/originals/*
+          if-no-files-found: error
