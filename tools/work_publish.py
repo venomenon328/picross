@@ -136,9 +136,9 @@ def asset_catalog(origin, job, binding):
     except github_rest.Failure as exc:
         if exc.status != 404:
             raise
-    # A token-scoped 404 alone is ambiguous. Confirm independent public
-    # visibility of this exact repository and an accessible release inventory.
-    info = io.json_bytes(work_assets.get('', MIB, origin=origin, anonymous=True), MIB)
+    # A token-scoped 404 alone is ambiguous. Check the bound repository's
+    # public metadata and release inventory with the selected asset credential.
+    info = asset_api(origin, '')
     require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id
             and info.get('private') is False, 'Unknown external release visibility')
     page = 1

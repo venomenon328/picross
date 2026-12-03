@@ -1,1 +1,23 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-moai","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-moai","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-B-RETIRE-AUTH",
+  "modules": [
+    "tools"
+  ],
+  "purpose": "Authentifizierter Metadaten-Readback nach externem Release-404; Publisher- und Transportregressionen. Regulärer Windows-Spielerbau wegen Werkzeugdiff.",
+  "omitted": "Keine production.*, native.*, preflight, delivery, sync.server oder Chromium: unveränderte Fach-, Spiel-, Raster- und Bildlogik. Kein Live-Retirement und keine neue Frozen-/Betriebsabnahme im Fix.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Kleine Regression für ausgewählte Asset-Identität, Release-404/Inventar und Fehlergrenzen; bestehender Zweiorigin-Durchstich prüft weiterhin Erstpublikation und Entfernung ohne anonymen API-Metadatenweg."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
