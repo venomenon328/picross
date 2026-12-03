@@ -741,9 +741,14 @@ const run = code => vm.runInContext(code, context);
   }
   await until(() => cards().length === 6 && active === 2);
   if (mode === 'abort') {
-    // Exact review trigger: five-second server work, two rapid job switches,
-    // and real fetch cancellation. Server work must outlive its transport.
-    await delay(200);
+    // Hold the real server readers through two job switches and transport cancellation.
+    async function readerCheckpoint(action) {
+      const response = await fetch(origin + '/_fixture/image-readers/' + action, {
+        method: 'POST', headers: {'X-Workspace-Session': token},
+      });
+      assert.equal(response.status, 204, 'fixture reader checkpoint: ' + action);
+    }
+    await readerCheckpoint('hold');
     const second = run('listing.jobs[1].id');
     await run('open(listing.jobs[1].id)');
     await until(() => fetched.some(path => path.includes('/' + second + '/')));
@@ -755,6 +760,8 @@ const run = code => vm.runInContext(code, context);
     await document.getElementById('refresh').onclick();
     await until(() => document.getElementById('load').hidden === false);
     assert(!document.getElementById('load').hidden, 'metadata refresh remains available');
+    await until(() => aborted >= 2 && imageBusy > 4);
+    await readerCheckpoint('release');
     await until(() => cards().length === 6 && cards().every(c => descendants(c).some(el => el.tag === 'img')), 30000);
     assert.equal(metadataBusy, 0, 'aborted images never exhaust metadata capacity');
     assert(aborted >= 2, 'fetch really honours AbortSignal');
@@ -764,7 +771,7 @@ const run = code => vm.runInContext(code, context);
     assert(new Set(hashes).size === 6 && hashes.every(hash => expectedHashes.includes(hash)), 'exact original PNG bytes');
     assert.equal(run('urls.length'), 6, 'no stale image URLs rendered');
     assert(cards().every(c => descendants(c).find(el => el.textContent === 'Großansicht öffnen').disabled === false));
-    console.log(JSON.stringify({probe: 'real transport abort, two job switches, five-second readers',
+    console.log(JSON.stringify({probe: 'real transport abort, two job switches, readers held through retries',
       third_open_seconds: thirdOpenSeconds, metadata_503: metadataBusy, image_503: imageBusy,
       aborted_fetches: aborted, client_image_peak: peak, exact_current_originals: hashes.length}));
     run('dispose()');

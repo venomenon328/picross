@@ -55,8 +55,8 @@ Diese Planungsdatenpfade sind in PR und Main buildfrei, jeweils mit Git-Modus
 - `tools/plan_web/puzzles.json`
 
 `player.required` und der Auswahlgrund stehen im Laufplan. Ohne Buildpflicht werden
-weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl von
-`tools`, `tools.plan_web.data` oder `production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
+weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl eines Werkzeugmoduls oder von
+`production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
 `native.*`, `preflight` und `delivery` benötigen dagegen die Toolchain und aktivieren
 den Build; das ist zusätzlicher technischer Prüfauftrag, keine Pflicht je Rätsel.
 Ein manueller Package-CI-Dispatch bleibt ein ausdrücklicher Bauauftrag. Ohne sicher
@@ -69,8 +69,17 @@ klassifizierbaren Diff wird die Ausnahme nicht angenommen.
 | Modul | Tatsächlicher Umfang |
 | --- | --- |
 | `sync.server` | Isolierter Konto-/Snapshotdienst, HTTP, PostgreSQL und Restore gemäß SYNC-A |
-| `tools` | Vorhandene Python-Werkzeugtests; nur bei passendem Paketbedarf |
+| `tools` | Ausdrücklich gewählte vollständige Python-Werkzeugdiagnose mit optionaler Produkthead-Vorschau |
 | `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung und kleine synthetische Modulregressionen |
+| `tools.plan_web.generator` | Berichtsgenerator und Darstellung mit Python, Node und POSIX |
+| `tools.plan_web.writes` | Schreibdienst mit SQLite, Threads und isoliertem Loopback |
+| `tools.pw.remote` | PW-Remote und Originalreader mit synthetischer API und lokalen Git-Remotes |
+| `tools.pw.workspace` | Workspace, Inbox, Entfernung, Lieferungen, Launcher, GitHub-HTTP und Authoring-Sheet |
+| `tools.pw.publication` | Arbeits- und FINAL-Publikation mit lokalen Git-/Worktree-/Lease-Fällen |
+| `tools.editor` | Bestandseditor mit synthetischen Bild- und Loopbackfällen |
+| `tools.updates` | Installer, Launchersmoke und signierte Update-/Release-Eingänge |
+| `tools.production` | Vorhandene top-level Produktions-, Katalog- und JS-Werkzeugtests |
+| `tools.ci` | CI-Auswahl, Offline-Harness-/Reader-, Speicherbrücken- und Git-Publikationsregressionen |
 | `preflight` | Gebundene Toolchain-/Smoke-/Exportprüfung |
 | `native.core`, `native.history`, `native.catalog`, `native.completion`, `native.adapters`, `native.graphics`, `native.export` | Unabhängige Gruppen des aktuellen nativen Harness; aktuelle Gruppenverträge und Reader |
 | `production.solver`, `production.images`, `production.adapter`, `production.catalog` | Bestehende synthetische Fachgruppen und zugeordnete Integrationen |
@@ -94,7 +103,7 @@ ID, den Paketplan und die bestehende Runtimeprojektion enthalten. Der Vergleich 
 Test-/Kernvertrag. In beiden Fällen folgt die Buildpflicht aus dem tatsächlichen
 Diff.
 
-Das Modul `tools` enthält die Offline-Regressionen zum
+Die Module `tools.ci` und `tools` enthalten die Offline-Regressionen zum
 [Git-Publikationsvertrag](../tools/GIT_PUBLICATION.md). Der Metadatencheck im
 Kern läuft nach Veröffentlichung. Die Objektprüfung vor dem ersten Upload
 gehört zum jeweiligen Publisher.
@@ -181,22 +190,44 @@ gehören begründet in den vorhandenen Kern, fachliche Modulprüfungen bleiben
 `change-scoped`; reale Durchstiche und Kostenvergleiche sind einmalige
 Paketnachweise nach #995.
 
-## CI-SLIM-B: geplante Aufteilung der Werkzeugsuite
+## CI-SLIM-B: gezielte Werkzeugprüfungen
 
-Das freigegebene Folgepaket trennt nach tatsächlichen Abhängigkeiten
-Planungsdaten, Generator/Darstellung, Planungsschreibdienst, PW-Remote,
-PW-Workspace, PW-Publikation, Editor, Updates und CI-Werkzeuge.
-Außer `tools.plan_web.data` aus A sind Modulnamen und Dateigruppen vor
-B-Implementierung festzulegen. `tools` bleibt eine bewusst angeforderte
-vollständige Diagnose, kein redaktioneller Standard und kein Auswahlfallback.
+Je nach Änderung wählt der Paketplan die betroffenen Werkzeugmodule
+aus der Tabelle. Der [Werkzeugrunner](../../tools/ci_tools.py) enthält
+die ausführbare Dateizuordnung und lädt nur die gewählten Suites mit ihren
+bisherigen Importnamen. Importierte Fixturemodule bleiben als Helfer nutzbar.
+`tools.ci` und `tools` gleichen zusätzlich die discoverbaren Dateien mit
+der Zuordnung ab. Jede Datei muss genau einmal zugeordnet sein. Der Runner
+prüft beim Laden eindeutige Test-IDs, Dateizugehörigkeit und Loaderfehler und
+gleicht sie nach dem Lauf mit den gestarteten Fällen und protokollierten
+Ergebnissen ab. Leere Ausführung und fehlende Ergebnisse verhindern Erfolg.
 
-Teure Dauerfälle anhand ihres aktuellen Risikos und Zwecks prüfen: kleine
-Fixtures und gezielte Prüfungen bevorzugen, redundante oder abgeschlossene
-Einmalnachweise begründet entfernen. Keine Entfernung allein wegen Laufzeit
-und keine Pflicht zu einem gleich teuren Ersatz. Wesentliche Garantien
-bleiben auf der günstigsten geeigneten Ebene prüfbar. Die diskutierten
-30–60 Sekunden für einen redaktionellen Pfad sind eine ungemessene Erwartung,
-kein neues Erfolgsgate; Laufzeit und Byteumfang werden tatsächlich gemessen.
+Ausdrücklich deklarierte Windows-Ausnahmen erscheinen mit Test-ID und
+Grund im Log des Linuxjobs. Dazu gehören die Windows-Dateidisposition
+im Inbox-Test, die liveness-Prüfung des Editors, der Kernelmutex des
+Installers und ein separater stderr-Handle im Windows-Fensterbetrieb des
+Publikationswerkzeugs.
+Fehlende Pflichtabhängigkeiten und sonstige Skips verhindern Erfolg.
+
+`tools` verwendet denselben Runner für die vollständige Python-Werkzeugdiagnose.
+Der bestehende optionale Vorschauweg am Produkthead bleibt für diese Auswahl
+verfügbar. Der Paketplan und der manuelle Dispatch weisen die Kombination
+mit einer bereits enthaltenen Werkzeuggruppe zurück. Die Kombination mit
+`tools.plan_web.data` ist zulässig, weil der gebundene Datenbericht und seine
+eigenen Regressionen einen separaten Prüfauftrag erfüllen.
+
+Bilder und Kryptografie werden getrennt anhand des tatsächlichen Matrixteils
+installiert. Die Daten-, Generator- und Schreibdienstteile benötigen weder
+Pillow noch Kryptografie. Kryptografie benötigen ausschließlich `tools.updates`
+und `tools`. Die Werkzeugteile setzen je nach Gruppe das vorhandene Git, Node
+oder Bash/POSIX voraus. Playerbau und Toolchain folgen dem tatsächlichen Diff
+und den ausdrücklichen Bauaufträgen.
+
+Die [Paketentscheidung](https://github.com/venomenon328/picross/issues/995#issuecomment-7383501388)
+legt die Vorher-/Nachhermessungen und den Testlebenszyklus der
+Publikationswächter, der Node-Speicherbrücke und der Workspace-Abbruchprüfung
+fest. Zeit- und Bytewerte dienen dem Vergleich. Das allgemeine Laufzeitziel
+bleibt weich.
 
 ## Laufzeit und Artefakte
 

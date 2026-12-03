@@ -1425,7 +1425,7 @@ except BuildError:
         from tools.production_workspace import repository as pw
         from tools.production_workspace.release_channel import GitHub
         from tools.production_workspace.server import Service
-        from tools.test_production_installer import MemoryGitHub
+        from tests.release_channel_fixtures import MemoryGitHub
 
         self.fixture.approved()
         expected = pub.push_job(self.root, 'pz-current', None)
@@ -1674,25 +1674,6 @@ except BuildError:
                 else:
                     git.assert_called_once_with(self.root, 'rev-parse', 'HEAD')
 
-    def test_capacity_checks_existing_and_new_releases(self):
-        capacity = pub.release_catalog.capacity
-        rows = [{'tag_name': 'work-prod-' + str(n), 'assets': []} for n in range(398)]
-        # A new job must leave room for all three signed app channels.
-        with self.assertRaisesRegex(ValueError, 'terminating page'):
-            capacity(rows, 1, 'work-prod-new', 1, reserved_apps=len(pub.PRODUCTS))
-        capacity(rows[:395], 1, 'work-prod-new', 1, reserved_apps=len(pub.PRODUCTS))
-        capacity(rows, 1, 'pw-v1', 7, reserved_apps=0)
-        rows.append({'tag_name': 'pw-v1', 'assets': []})
-        with self.assertRaisesRegex(ValueError, 'terminating page'):
-            capacity(rows, 1, 'pe-v1', 7, reserved_apps=0)
-        rows = rows[:100]
-        with self.assertRaisesRegex(ValueError, 'metadata budget'):
-            capacity(rows, 45, rows[0]['tag_name'], 0, reserved_apps=len(pub.PRODUCTS))
-        rows[1]['body'] = 'x' * (4 * 1024**2 - 180000)
-        capacity(rows, 1, rows[0]['tag_name'], 1, reserved_apps=0)
-        with self.assertRaisesRegex(ValueError, 'metadata page'):
-            capacity(rows, 1, rows[0]['tag_name'], 1, reserved_apps=len(pub.PRODUCTS))
-
     def test_app_writer_contends_with_actual_git_work_lease(self):
         from tools.production_workspace import release_channel as channel
         from unittest.mock import Mock
@@ -1874,21 +1855,6 @@ except BuildError:
                 self.assertIsNone(guard.remote_head(self.root, ref))
                 self.assertFalse(path.exists())
 
-    def test_nested_acquisition_has_one_deadline(self):
-        now = [0]
-        def advance(seconds):
-            now[0] += seconds
-        with patch.object(writer_wait, 'monotonic', side_effect=lambda: now[0]), patch.object(writer_wait, 'sleep', advance):
-            with writer_wait.acquisition(writer_wait.LOCAL) as (local_busy, entered):
-                local_busy()
-                entered()
-                now[0] = 297
-                with writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
-                    busy()
-                    with self.assertRaises(writer_wait.BusyTimeout):
-                        busy()
-            self.assertEqual(now[0], 300)
-
     def test_slow_catalog_read_and_late_push_never_admit_a_writer(self):
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
         read, push = guard.remote_head, guard.publish
@@ -1939,18 +1905,6 @@ except BuildError:
         self.assertNotEqual(claim['nonce'], self.main)
         self.assertEqual(guard.remote_head(self.root, ref), self.main)
 
-    def test_network_uses_remaining_budget_until_admission(self):
-        now = [0]
-        with patch.object(writer_wait, 'monotonic', lambda: now[0]):
-            with writer_wait.acquisition(writer_wait.REMOTE) as (_, acquired):
-                now[0] = 299.75
-                with patch.object(guard.processes, 'check_output', return_value=b'') as command:
-                    guard.remote_head(self.root, 'refs/heads/main')
-                    self.assertEqual(command.call_args.kwargs['timeout'], 0.25)
-                acquired()
-                now[0] = 450
-                self.assertEqual(writer_wait.io_timeout(180), 180)
-
     def test_cooperative_remote_wait_preserves_foreign_lease(self):
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
         fixtures.git(self.remote, 'update-ref', ref, self.main, '0' * 40)
@@ -1992,6 +1946,57 @@ except BuildError:
             with pub.catalog_writer(self.root, self.main):
                 self.assertIsNotNone(guard.remote_head(self.root, ref))
         self.assertFalse((state / pub.CATALOG_OWNER).exists())
+
+
+class PublicationGuardTests(unittest.TestCase):
+    def test_capacity_checks_existing_and_new_releases(self):
+        capacity = pub.release_catalog.capacity
+        rows = [{'tag_name': 'work-prod-' + str(n), 'assets': []} for n in range(398)]
+        # A new job must leave room for all three signed app channels.
+        with self.assertRaisesRegex(ValueError, 'terminating page'):
+            capacity(rows, 1, 'work-prod-new', 1, reserved_apps=len(pub.PRODUCTS))
+        capacity(rows[:395], 1, 'work-prod-new', 1, reserved_apps=len(pub.PRODUCTS))
+        capacity(rows, 1, 'pw-v1', 7, reserved_apps=0)
+        rows.append({'tag_name': 'pw-v1', 'assets': []})
+        with self.assertRaisesRegex(ValueError, 'terminating page'):
+            capacity(rows, 1, 'pe-v1', 7, reserved_apps=0)
+        rows = rows[:100]
+        with self.assertRaisesRegex(ValueError, 'metadata budget'):
+            capacity(rows, 45, rows[0]['tag_name'], 0, reserved_apps=len(pub.PRODUCTS))
+        rows[1]['body'] = 'x' * (4 * 1024**2 - 180000)
+        capacity(rows, 1, rows[0]['tag_name'], 1, reserved_apps=0)
+        with self.assertRaisesRegex(ValueError, 'metadata page'):
+            capacity(rows, 1, rows[0]['tag_name'], 1, reserved_apps=len(pub.PRODUCTS))
+
+    def test_nested_acquisition_has_one_deadline(self):
+        now = [0]
+        def advance(seconds):
+            now[0] += seconds
+        with patch.object(writer_wait, 'monotonic', side_effect=lambda: now[0]), patch.object(writer_wait, 'sleep', advance):
+            with writer_wait.acquisition(writer_wait.LOCAL) as (local_busy, entered):
+                local_busy()
+                entered()
+                now[0] = 297
+                with writer_wait.acquisition(writer_wait.REMOTE) as (busy, _):
+                    busy()
+                    with self.assertRaises(writer_wait.BusyTimeout):
+                        busy()
+            self.assertEqual(now[0], 300)
+
+    def test_network_uses_remaining_budget_until_admission(self):
+        now = [0]
+        with patch.object(writer_wait, 'monotonic', lambda: now[0]):
+            with writer_wait.acquisition(writer_wait.REMOTE) as (_, acquired):
+                now[0] = 299.75
+                remote = 'synthetic-remote'
+                with (patch.object(guard, 'REMOTE', remote),
+                      patch.object(guard.processes, 'check_output', return_value=b'') as command):
+                    self.assertIsNone(guard.remote_head(Path('synthetic-checkout'), 'refs/heads/main'))
+                    self.assertEqual(command.call_args.args[0][-2:], [remote, 'refs/heads/main'])
+                    self.assertEqual(command.call_args.kwargs['timeout'], 0.25)
+                acquired()
+                now[0] = 450
+                self.assertEqual(writer_wait.io_timeout(180), 180)
 
 
 class PublisherTransportTests(unittest.TestCase):

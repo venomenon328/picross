@@ -18,6 +18,7 @@ import zipfile
 
 from ci_paths import content_path
 import ci_production_plan as production_plan
+from ci_tools import FULL_TOOLS, TOOL_GROUPS
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -29,7 +30,8 @@ PRODUCTION = ('solver', 'images', 'adapter', 'catalog')
 PLAN_WEB_DATA = 'tools.plan_web.data'
 PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/candidates.json',
                             'tools/plan_web/puzzles.json'})
-MODULES = ('tools', PLAN_WEB_DATA, 'preflight', 'delivery', 'sync.server', *(f'native.{g}' for g in NATIVE),
+MODULES = (FULL_TOOLS, PLAN_WEB_DATA, *TOOL_GROUPS, 'preflight', 'delivery', 'sync.server',
+           *(f'native.{g}' for g in NATIVE),
            *(f'production.{g}' for g in PRODUCTION))
 CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test_ci_modular.py',
               '.github/workflows/ci-modular.yml', 'tools/build_main_player.py', 'tools/ci_paths.py',
@@ -62,6 +64,9 @@ def selected_modules(value):
     if (not isinstance(value, list) or any(not isinstance(v, str) or v not in MODULES for v in value)
             or len(value) != len(set(value))):
         raise ValueError('Unknown or duplicate CI module')
+    overlap = TOOL_GROUPS.keys() & set(value)
+    if FULL_TOOLS in value and overlap:
+        raise ValueError('tools already includes: ' + ', '.join(sorted(overlap)))
     return [module for module in MODULES if module in value]
 
 
@@ -385,6 +390,20 @@ def execution_plan(plan, part=None):
             'player': {**plan['player'], 'required': part in ('player', 'native.export')}}
 
 
+def setup_flags(selection):
+    modules = selection['modules']
+    player = selection['player']['required']
+    groups = [TOOL_GROUPS[module] for module in modules if module in TOOL_GROUPS]
+    return {
+        'player': player,
+        'toolchain': player or any(m in ('preflight', 'delivery') or m.startswith('native.') for m in modules),
+        'images': player or FULL_TOOLS in modules or any(group.images for group in groups)
+                  or any(m.startswith(('native.', 'production.')) for m in modules),
+        'cryptography': FULL_TOOLS in modules or any(group.cryptography for group in groups),
+        'delivery': 'delivery' in modules,
+    }
+
+
 def validate_sync_result(plan, result):
     binding = {key: plan[key] for key in ('source_head', 'base_commit', 'tested_checkout', 'run_id', 'run_attempt')}
     expected = {f'SYNC-A-{n:02}': 'passed' for n in range(1, 10)}
@@ -423,12 +442,13 @@ def execute(plan, output, cache, *, part=None):
                     command([sys.executable, 'tools/build_main_player.py', '--cache-dir', str(cache),
                              '--output-dir', str(player)], 'windows-player', work, rows)
                     player_ready = True
-                if 'tools' in plan['modules']:
-                    command([sys.executable, '-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py', '-v'],
-                            'tools', work, rows)
+                for module in plan['modules']:
+                    if module == FULL_TOOLS or module in TOOL_GROUPS:
+                        command([sys.executable, 'tools/ci_tools.py', module], module, work, rows)
+                if FULL_TOOLS in plan['modules']:
                     preview = PLAN_WEB_REVIEW_FILE
                     if (evidence['mode'] == 'review' and retain_evidence(evidence, True)
-                            and preview in evidence.get('files', {}).get('tools', [])):
+                            and preview in evidence.get('files', {}).get(FULL_TOOLS, [])):
                         command([sys.executable, '-m', 'tools.plan_web', 'build', '--commit', plan['source_head'],
                                  '--output', str(work / preview)], 'plan-web-preview', work, rows)
                 if PLAN_WEB_DATA in plan['modules']:
@@ -542,11 +562,7 @@ def main():
                 with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
                     for key, value in {'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
                                        'modules': ','.join(selected['modules']),
-                                       'tools': str('tools' in selected['modules']).lower(),
-                                       'player': str(selected['player']['required']).lower(),
-                                       'toolchain': str(selected['player']['required'] or any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in selected['modules'])).lower(),
-                                       'images': str(selected['player']['required'] or any(m == 'tools' or m.startswith(('native.', 'production.')) for m in selected['modules'])).lower(),
-                                       'delivery': str('delivery' in selected['modules']).lower()}.items():
+                                       **{flag: str(value).lower() for flag, value in setup_flags(selected).items()}}.items():
                         stream.write(key + '=' + value + '\n')
             return 0
         if not args.output_dir or not args.cache_dir:

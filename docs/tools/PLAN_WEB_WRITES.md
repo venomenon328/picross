@@ -695,7 +695,10 @@ Kein Rückweg über alte `preferred`-Werte und kein automatisches Löschen.
 ## Technische Vorbereitung und Prüfbedarf
 
 Der Issue-Prüfplan ordnet Kennungen, Akteur und Gate zu. Für die Implementierung gelten Kern `docs`/`ci-required`, regulärer Windowsbau wegen
-Werkzeug-/Frontendcode und Modul `tools`. `sync.server` gehört ausschließlich
+Werkzeug-/Frontendcode und das selektive Modul `tools.plan_web.writes`.
+Berichtsgenerator und redaktionelle Daten wählen bei entsprechendem Diff ihre
+[eigenen Module](../ci/CI_WORKFLOW_V2.md#paketplan-und-verfügbare-module).
+`sync.server` gehört ausschließlich
 zum Spielstanddienst. Keine automatischen Chromium-, Native-, Produktions-
 oder Spiel-Deliveryläufe.
 

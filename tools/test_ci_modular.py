@@ -82,8 +82,34 @@ class PackageContract(unittest.TestCase):
             values = dict(line.split('=', 1) for line in output.read_text().splitlines())
         self.assertEqual(json.loads(values['parts']), ['player', ci.PLAN_WEB_DATA])
         self.assertEqual(values['modules'], ci.PLAN_WEB_DATA)
-        for flag in ('player', 'toolchain', 'images', 'tools', 'delivery'):
+        for flag in ('player', 'toolchain', 'images', 'cryptography', 'delivery'):
             self.assertEqual(values[flag], 'false', flag)
+
+    def test_tool_groups_route_exact_parts_and_setup(self):
+        modules = ['tools.plan_web.generator', 'tools.plan_web.writes', 'tools.pw.remote',
+                   'tools.pw.workspace', 'tools.pw.publication', 'tools.editor',
+                   'tools.updates', 'tools.production', 'tools.ci']
+        plan = {'modules': [ci.PLAN_WEB_DATA, *modules], 'player': {'required': True}}
+        self.assertEqual(ci.execution_parts(plan), ['player', ci.PLAN_WEB_DATA, *modules])
+        for part in [ci.PLAN_WEB_DATA, *modules]:
+            with self.subTest(part=part):
+                selected = ci.execution_plan(plan, part)
+                self.assertEqual(selected['modules'], [part])
+                self.assertEqual(ci.setup_flags(selected), {
+                    'player': False, 'toolchain': False, 'delivery': False,
+                    'images': part in modules[2:], 'cryptography': part == 'tools.updates',
+                })
+                self.assertFalse(ci.player_requirement([ci.PLAN_PATH], [part], event='pull_request')['required'])
+        for part in modules:
+            with self.subTest(overlap=part), self.assertRaisesRegex(ValueError, 'tools already includes'):
+                ci.selected_modules(['tools', part])
+        self.assertEqual(ci.selected_modules(['tools', ci.PLAN_WEB_DATA]), ['tools', ci.PLAN_WEB_DATA])
+        self.assertEqual(ci.setup_flags(ci.execution_plan(plan, 'player')), {
+            'player': True, 'toolchain': True, 'delivery': False, 'images': True, 'cryptography': False,
+        })
+        self.assertEqual(ci.setup_flags({'modules': ['tools'], 'player': {'required': False}}), {
+            'player': False, 'toolchain': False, 'delivery': False, 'images': True, 'cryptography': True,
+        })
 
     def test_part_executes_only_its_work_but_reports_the_original_full_binding(self):
         plan = {'source_head': 'a'*40, 'base_commit': 'b'*40, 'tested_checkout': 'c'*40,
