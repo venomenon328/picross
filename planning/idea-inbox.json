@@ -2,12 +2,18 @@
   "entries": {
     "0baee1db-357d-48b8-819e-148d7c038358": {
       "created_at": "2026-12-03T14:54:01Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "0e98db46-29c7-444a-85e2-f089eb08af7c",
+        "payload_sha256": "e73f0d642152dc9111eac50be6785e677228a0bd1075ff3bb8b1163c2ab8b8ec"
+      },
       "name": "Blauwal",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T14:54:01Z"
+      "resolution": {
+        "candidate_id": "idee-blauwal",
+        "integration_commit": "944b4b80c471f0d9a46ec3f814f18ea901f19734"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-03T18:25:07Z"
     },
     "1fa3d69f-c48d-4dd4-95d7-89b343a57768": {
       "created_at": "2026-12-03T14:42:21Z",
