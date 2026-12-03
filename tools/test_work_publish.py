@@ -930,8 +930,9 @@ except BuildError:
 
         def get(path, limit, *, binary=False, origin=None, anonymous=False):
             self.assertEqual(origin, pub.work_refs.external_assets())
+            self.assertFalse(anonymous, 'Publisher metadata must use the bound asset credential')
             if path == '':
-                return json.dumps(info).encode()
+                self.fail('Unexpected unauthenticated repository metadata request')
             if path == '/git/ref/tags/' + tag:
                 head = pub.asset_head(root, tag_ref, origin)
                 return current.encoded(dict(ref=tag_ref, object=dict(type='commit', sha=head)))
@@ -1892,6 +1893,52 @@ class PublisherTransportTests(unittest.TestCase):
             paths['']['id'] += 1
             with self.assertRaisesRegex(ValueError, 'identity'):
                 pub.check_asset_access(Path('.'), origin)
+
+    def test_external_catalog_confirms_absence_with_the_bound_asset_token(self):
+        origin = pub.work_refs.external_assets()
+        job = 'pz-current'
+        tag = 'work-prod-' + job
+        binding = dict(id=11, **origin.binding())
+        base = 'https://api.github.com/repos/' + origin.repository
+        info = dict(full_name=origin.repository, id=origin.repository_id, private=False)
+        endpoint = base + '/releases/11'
+        inventory = base + '/releases?per_page=100&page=1'
+
+        def lookup(responses):
+            calls = []
+
+            def respond(req, **_):
+                self.assertEqual(req.get_header('Authorization'), 'Bearer synthetic-asset')
+                calls.append(req.full_url)
+                value = responses.pop(0)
+                if isinstance(value, Exception):
+                    raise value
+                return BytesIO(json.dumps(value).encode())
+
+            opener = SimpleNamespace(open=respond)
+            with (patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'PW_ASSET_TOKEN': 'synthetic-asset'}, clear=True),
+                  pub.publisher_auth('GH_TOKEN', 'synthetic-work'),
+                  patch.object(github_rest, 'build_opener', return_value=opener)):
+                result = pub.asset_catalog(origin, job, binding)
+            self.assertFalse(responses)
+            self.assertEqual(calls, [endpoint, base, inventory])
+            return result
+
+        def missing():
+            return HTTPError(endpoint, 404, '', {}, BytesIO(b''))
+
+        self.assertEqual(lookup([missing(), info, []]), ([], 0))
+        for changed in (dict(full_name='other/assets'), dict(id=1), dict(private=True)):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'visibility'):
+                lookup([missing(), {**info, **changed}])
+        for row in (dict(id=11, tag_name='other'), dict(id=12, tag_name=tag)):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, 'Inconsistent external release visibility'):
+                lookup([missing(), info, [row]])
+        for error, kind in ((HTTPError(base, 403, '', {}, BytesIO(b'')), 'access'),
+                            (HTTPError(base, 429, '', {'Retry-After': '60'}, BytesIO(b'')), 'rate_limit')):
+            with self.subTest(kind=kind), self.assertRaises(github_rest.Failure) as failure:
+                lookup([missing(), error])
+            self.assertEqual(failure.exception.kind, kind)
 
     def test_role_credentials_are_scoped_and_actions_never_borrows_the_work_token(self):
         origin = pub.work_refs.external_assets()

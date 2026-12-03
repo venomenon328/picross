@@ -188,6 +188,13 @@ mit Administration(read) für genau dieses Repository. 401, 403,
 ein uneindeutiges 404 und ungültige Antworten lassen die Neuanlage offen.
 [GitHub-Settings-Vertrag](https://docs.github.com/en/rest/repos/repos#check-if-immutable-releases-are-enabled-for-a-repository)
 
+Bei einem 404 für ein externes Release prüft der Publisher mit dem bereits
+gebundenen Asset-Token Repositoryname, numerische ID, öffentliche Sichtbarkeit
+laut Metadaten und das vollständige Releaseinventar auf Tag und Release-ID.
+Ein nicht bestätigter Zugriff oder ein widersprüchliches Inventar bleibt ein
+Stopgrund. Der unabhängige anonyme Download öffentlicher Originalbytes bleibt
+unverändert.
+
 Release- und Refbindungen werden vor der tatsächlichen Publikation erneut geprüft.
 Die Schreiboperation und ihr Readback entscheiden über den Erfolg. Der Publisher
 prüft beide Generationen im Katalogbudget der installierten Appclients.
