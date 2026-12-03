@@ -239,10 +239,20 @@ class ProductionRemoval:
         else:
             git(self.repository.cached.root, *args, remote, *specs)
 
+    def removal_refs(self, job):
+        prefix = 'refs/heads/' + REMOVAL_PREFIX + job + '/'
+        rows = git(self.repository.cached.root, '-c', 'http.followRedirects=false',
+                   'ls-remote', '--refs', '--', self.repository.remote, prefix + '*')
+        refs = {}
+        for line in rows.decode().splitlines():
+            sha, ref = line.split('\t')
+            ap.require(ref.startswith(prefix) and ref not in refs, 'Uneindeutige Auftragsrefs.')
+            refs[ref] = check_commit(sha)
+        return refs
+
     def remove_external(self, job, facts):
-        expected, main = facts['sha'], facts['main']['commit']
-        request = 'refs/heads/' + removal_request(facts['puzzle_id'], expected, main, facts['prs'])
-        receipt = removal_receipt(expected, main)
+        puzzle_id, expected, main = facts['puzzle_id'], facts['sha'], facts['main']['commit']
+        request = 'refs/heads/' + removal_request(puzzle_id, expected, main, facts['prs'])
         binding = job['_record']['work_release']
         origin = github_rest.work_refs.asset_role(binding)
         if origin is not None:
@@ -251,7 +261,25 @@ class ProductionRemoval:
                 publisher.check_asset_access(self.repository.cached.root, origin)
         tag = 'work-prod-' + facts['puzzle_id']
         tagref = 'refs/tags/' + tag
-        state = self.remote_head(request)
+        # Record the confirmed facts before the first push, including when its reply is lost.
+        journal = 'p2-removal-' + puzzle_id + '.json'
+        identity = dict(format='pw-p2-removal-v1', repository=facts['repository'], job=puzzle_id,
+                        expected=expected, release=binding)
+        refs = self.removal_refs(puzzle_id)
+        if refs and set(refs) != {request}:
+            raw = io.read(self.repository.state, journal, JSON_LIMIT, missing=True)
+            saved = p.parse(raw) if raw else {}
+            conflict = 'Anderer Entfernungsauftrag für diesen Job. Ursprünglichen Auftrag und Quittung klären.'
+            ap.require(isinstance(saved, dict) and set(saved) == set(identity) | {'main', 'prs'} and
+                       all(saved[key] == value for key, value in identity.items()), conflict)
+            main = check_commit(saved['main'])
+            request = 'refs/heads/' + removal_request(puzzle_id, expected, main, saved['prs'])
+            ap.require(refs == {request: removal_receipt(expected, main)}, conflict)
+        elif not refs:
+            saved = dict(identity, main=main, prs=facts['prs'])
+            current_authoring._atomic(self.repository.state, journal, p.data(saved))
+        receipt = removal_receipt(expected, main)
+        state = refs.get(request)
         ap.require(state in (None, main, receipt), 'Fremder Auftragsref. Entfernung gesperrt.')
         try:
             if state is None:
@@ -277,6 +305,8 @@ class ProductionRemoval:
                                'Externe Release- oder Tagentfernung nicht bestätigt.')
             anchor = None if origin else self.remote_head(tagref)
             ap.require(anchor in (None, binding['anchor']), 'Arbeitstag inzwischen geändert.')
+            ap.require(self.removal_refs(puzzle_id) == {request: receipt},
+                       'Auftragsrefs geändert. Quittung vor Entfernung klären.')
             updates = [(facts['ref'], expected, ''), (request, receipt, '')]
             if anchor:
                 updates.append((tagref, anchor, ''))
@@ -292,8 +322,10 @@ class ProductionRemoval:
             # The receipt fences every writer until the client atomically consumes it.
             # Only an unacknowledged request may be withdrawn here.
             remaining = self.remote_head(request)
-            if remaining == main:
+            if state != receipt and remaining == main:
                 self._push_refs([(request, remaining, '')])
+            if self.remote_head(request) is None:
+                io.safe(self.repository.state, journal).unlink(missing_ok=True)
 
     def remove(self, job, facts):
         fresh = self.probe(job)

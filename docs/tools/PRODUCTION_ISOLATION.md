@@ -218,6 +218,14 @@ beträgt 300 Sekunden. Bei bestätigter Belegung gibt FINAL den Schritt für
 einen späteren Versuch frei. Eine bereits zugelassene Mutation endet mit
 ihrem Readback. Der private `pw-job-claim-v1` unterscheidet Erwerb, Besitz
 und Freigabe und bindet einen privaten Besitznachweis an den Noncecommit.
+Bei Legacy bindet der private Katalogbeleg die Nonce des äußeren Jobclaims.
+Solange der innere Erwerb oder Abbau ungeklärt ist, behält der identische
+Vorgang beide Belege und den Jobclaim für die Wiederaufnahme.
+Der P2-Client sichert vor dem Anlegen des Auftragsrefs dessen Main-/PR-Fakten
+und Arbeits-/Releasegeneration im privaten PW-Zustand. Nach Faktenänderung
+und erneuter Bestätigung kann er genau seine ältere Quittung zusammen mit
+dem erwarteten Arbeitsref und gegebenenfalls Legacytag atomar verbrauchen.
+Mehrdeutige oder fremde Auftragsrefs sperren diesen Abschluss.
 Antwortverlust erfordert frischen Readback. Belege älterer Writer müssen
 unter dem ursprünglichen Protokoll geklärt werden.
 

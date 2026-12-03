@@ -515,18 +515,27 @@ def production_writer(root, main, owner, binding, *, request=None, product=None)
         prior_job = prior.get('job') if isinstance(prior, dict) else None
         companion = io.read(state, job_claim_file(prior_job), 8192, missing=True) if prior_job else None
         supported = io.json_bytes(companion, 8192) if companion else {}
-        current_legacy = (supported.get('format') == JOB_CLAIM and
-                          all(supported['owner'].get(k) == v for k, v in prior.items()) and
+        current_legacy = (old.get('format') == CLAIM_FORMAT and supported.get('format') == JOB_CLAIM and
+                          prior.get('job_nonce') == supported['nonce'] and
+                          all(supported['owner'].get(k) == v for k, v in prior.items() if k != 'job_nonce') and
                           work_refs.asset_role(supported['owner']['assets']) is None)
         require(current_legacy or io.read(state, CATALOG_OWNER, 8192, missing=True) is None,
                 'Old catalog claim present; resolve with its original writer')
     claim = job_owner(owner, binding, request=request, product=product)
-    with claim_writer(root, main, job_branch(job), job_claim_file(job), claim):
+    def catalog_pending(job_nonce):
+        raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
+        if not raw or not raw.startswith(b'{'):
+            return False
+        nested_owner = io.json_bytes(raw, 8192).get('owner')
+        return nested_owner == dict(owner, job_nonce=job_nonce)
+
+    with claim_writer(root, main, job_branch(job), job_claim_file(job), claim,
+                      dependent=catalog_pending if origin is None else None) as nonce:
         if owner['operation'] != 'remove':
             prefix = 'refs/heads/work-prod-control/remove/' + job + '/'
             require(not transport.remote_refs(root, prefix + '*'), 'Confirmed removal request pending')
         if origin is None:
-            with catalog_writer(root, main, owner=owner):
+            with catalog_writer(root, main, owner=dict(owner, job_nonce=nonce)):
                 yield
         else:
             yield
@@ -539,7 +548,7 @@ def verify_job_nonce(root, claim):
 
 
 @contextmanager
-def claim_writer(root, main, branch, filename, owner):
+def claim_writer(root, main, branch, filename, owner, *, dependent=None):
     state = workspace.gitdir(root)
     pending = io.safe(state, filename)
     ref = 'refs/heads/' + branch
@@ -656,10 +665,12 @@ def claim_writer(root, main, branch, filename, owner):
             check_request()
             require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
             acquired()
-            yield
+            yield held['nonce']
         finally:
             with resolving_claim():
-                release(held)
+                # The exact request resumes the outer lease before resolving its child.
+                if dependent is None or not dependent(held['nonce']):
+                    release(held)
 
 
 def metadata_commit(root, parent, files, message, *, commit_tree=None):

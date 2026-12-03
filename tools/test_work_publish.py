@@ -1407,7 +1407,10 @@ except BuildError:
     def test_confirmed_p2_worker_authenticates_and_fails_closed_before_deletion(self):
         self.confirmed_p2(lose_delete_reply=False)
 
-    def confirmed_p2(self, *, lose_delete_reply):
+    def test_confirmed_p2_resumes_own_receipt_after_main_advance(self):
+        self.confirmed_p2(lose_delete_reply=False, advance_main=True)
+
+    def confirmed_p2(self, *, lose_delete_reply, advance_main=False):
         from datetime import datetime, timezone
         from io import BytesIO
         import os
@@ -1520,7 +1523,7 @@ except BuildError:
             self.assertIsNotNone(self.release)
             self.assertTrue(self.assets)
 
-        if not lose_delete_reply:
+        if not lose_delete_reply and not advance_main:
             for fail_at in (1, 2):
                 with self.subTest(failed_pr_check=fail_at):
                     reject_worker('GitHub-Anfragelimit erreicht')
@@ -1570,12 +1573,53 @@ except BuildError:
             self.assertEqual(guard.remote_head(self.root, tag), self.main)
             self.assertEqual(guard.remote_head(self.root, work_ref), expected)
 
-        with patch.object(pw, 'sleep', side_effect=acknowledge):
-            self.assertTrue(confirm()['removed'])
+        final_main = self.main
+        if advance_main:
+            foreign_release = dict(id=19, tag_name='work-prod-pz-other',
+                                   assets=[dict(id=204, name='original', size=12)])
+            def shared_catalog(path, method='GET', value=None):
+                result = self.api(path, method, value)
+                if path.startswith('releases?'):
+                    return [*result, deepcopy(foreign_release)]
+                return result
+            self.enterContext(patch.object(pub, 'api', side_effect=shared_catalog))
+            tree = fixtures.git(self.root, 'rev-parse', self.main + '^{tree}')
+            final_main = fixtures.git(self.root, 'commit-tree', tree, '-p', self.main, '-m', 'independent production')
+
+            def acknowledge_then_advance(delay):
+                acknowledge(delay)
+                fixtures.git(self.root, 'push', self.remote, final_main + ':refs/heads/main')
+
+            with patch.object(pw, 'sleep', side_effect=acknowledge_then_advance):
+                result = confirm()
+            self.assertFalse(result['removed'])
+            self.assertIn('Vorprüfungsbefunde nach Releaseabbau geändert', result['message'])
+            self.assertEqual(guard.remote_head(self.root, request_ref), receipt)
+            self.assertEqual(guard.remote_head(self.root, work_ref), expected)
+            app = Service(pw.Repository(state))
+            foreign = request_ref[:-1] + ('0' if request_ref[-1] != '0' else '1')
+            fixtures.git(self.remote, 'update-ref', foreign, expected)
+            with patch.object(pw, 'sleep', side_effect=AssertionError('unexpected second worker')):
+                conflict = confirm()
+                self.assertFalse(conflict['removed'])
+                self.assertIn('Ursprünglichen Auftrag', conflict['message'])
+                self.assertEqual(guard.remote_head(self.root, foreign), expected)
+                self.assertEqual(guard.remote_head(self.root, request_ref), receipt)
+                self.assertEqual(guard.remote_head(self.root, work_ref), expected)
+                fixtures.git(self.remote, 'update-ref', '-d', foreign, expected)
+                with patch.object(app.removal, '_push_refs', wraps=app.removal._push_refs) as push:
+                    self.assertTrue(confirm()['removed'])
+                push.assert_called_once_with([(work_ref, expected, ''), (request_ref, receipt, ''),
+                                              (tag, self.main, '')])
+            self.assertFalse((state / 'p2-removal-pz-current.json').exists())
+            self.assertEqual([path for path, method in self.api_calls if method == 'DELETE'], ['releases/11'])
+        else:
+            with patch.object(pw, 'sleep', side_effect=acknowledge):
+                self.assertTrue(confirm()['removed'])
         for ref in (request_ref, work_ref, tag):
             self.assertIsNone(guard.remote_head(self.root, ref))
         self.assertEqual(guard.remote_head(self.root, 'refs/heads/content/pw/pz-other'), self.main)
-        self.assertEqual(guard.remote_head(self.root, 'refs/heads/main'), self.main)
+        self.assertEqual(guard.remote_head(self.root, 'refs/heads/main'), final_main)
 
     def test_removal_worker_requires_own_push_and_exact_request_namespace(self):
         from tools import work_removal
@@ -1756,6 +1800,54 @@ except BuildError:
         with self.assertRaisesRegex(ValueError, 'Old catalog claim'):
             with pub.production_writer(self.root, self.main, owner, binding):
                 self.fail('old receipt interpreted as job authority')
+
+    def test_nested_catalog_failure_keeps_job_authority_for_exact_retry(self):
+        job = 'pz-current'
+        owner = dict(operation='retire', job=job, expected=self.main)
+        binding = dict(id=17, anchor=self.main)
+        state = pub.workspace.gitdir(self.root)
+        job_file = state / pub.job_claim_file(job)
+        catalog_file = state / pub.CATALOG_OWNER
+        job_ref = 'refs/heads/' + pub.job_branch(job)
+        branch = pub.release_catalog.LOCK_BRANCH
+        catalog_ref = 'refs/heads/' + branch
+        publish, delete = guard.publish, pub.delete_ref
+
+        def fail_inner_acquire(root, target, nonce, expected):
+            if target == branch:
+                raise ConnectionError('unclear acquisition')
+            return publish(root, target, nonce, expected)
+
+        def fail_inner_release(root, ref, expected):
+            if ref == catalog_ref:
+                raise ConnectionError('interrupted release')
+            return delete(root, ref, expected)
+
+        for phase in ('claiming', 'releasing'):
+            fault = (patch.object(guard, 'publish', side_effect=fail_inner_acquire) if phase == 'claiming'
+                     else patch.object(pub, 'delete_ref', side_effect=fail_inner_release))
+            with self.subTest(phase=phase), fault, self.assertRaises(ConnectionError):
+                with pub.production_writer(self.root, self.main, owner, binding):
+                    self.assertEqual(phase, 'releasing')
+            outer, inner = (json.loads(path.read_bytes()) for path in (job_file, catalog_file))
+            self.assertEqual((outer['state'], inner['state']), ('acquired', phase))
+            self.assertEqual(inner['owner']['job_nonce'], outer['nonce'])
+            self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
+            self.assertEqual(guard.remote_head(self.root, catalog_ref), inner['nonce'] if phase == 'releasing' else None)
+            with self.assertRaisesRegex(ValueError, 'Different operation owns'):
+                with pub.production_writer(self.root, self.main, owner, dict(binding, id=18)):
+                    self.fail('Changed generation admitted')
+            with pub.production_writer(self.root, self.main, dict(owner, job='pz-other'),
+                                       dict(pub.work_refs.EXTERNAL_ASSETS.binding(), id=18)):
+                self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
+            with pub.production_writer(self.root, self.main, owner, binding):
+                self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
+                active = guard.remote_head(self.root, catalog_ref)
+                self.assertEqual(active, json.loads(catalog_file.read_bytes())['nonce'])
+                self.assertEqual(active == inner['nonce'], phase == 'claiming')
+            for ref, path in ((job_ref, job_file), (catalog_ref, catalog_file)):
+                self.assertIsNone(guard.remote_head(self.root, ref))
+                self.assertFalse(path.exists())
 
     def test_nested_acquisition_has_one_deadline(self):
         now = [0]

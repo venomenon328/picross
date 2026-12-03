@@ -12,7 +12,7 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Jobkey, Besitzbeleg, Timeout, P2-Quittung und externe Originale mit bestehendem synthetischem Gitbestand."
+      "reason": "Jobkey, verschachtelter Claim-Erwerb und -Abbau, Timeout, P2-Quittung nach Mainfortschritt und externe Originale mit bestehendem synthetischem Gitbestand."
     },
     {
       "path": "tools/test_production_final.py",
