@@ -190,6 +190,8 @@ class GitHub:
                         raise RefAlreadyExists('Catalog ref already exists') from None
                 if error.code == 404 and method == 'GET':
                     return None
+                if method == 'GET' and error.code in {403, 429} and error.headers.get('X-RateLimit-Remaining') == '0':
+                    raise RuntimeError('GitHub API rate limit exhausted for the bound repository') from None
                 raise RuntimeError(f'GitHub {method} failed ({error.code}); state must be reconciled on rerun') from None
             except (TimeoutError, urllib.error.URLError):
                 if method == 'GET' and attempt < 2:
@@ -332,22 +334,31 @@ def validate_distribution(api, app):
     return anchor['tree']['sha']
 
 
-def distribution_authority(source_api, target, app):
-    validate_distribution(target, app)
-    previous = authority(target, app=app, bound=True)
+def legacy_authority(source_api, app, *, diagnostic=False):
     identity, tag, raw_hash, signature_hash = TAKEOVER[app.key]
-    floor = version_tuple(tag.removeprefix(app.prefix))
-    if previous:
-        require(version_tuple(previous['manifest']['version']) > floor, 'Distribution version did not advance')
-        return previous
     repo = source_api.request(PREFIX)
     require(repo and (repo['full_name'], repo['id']) == (REPOSITORY, REPOSITORY_ID),
             'Legacy source repository identity changed')
-    previous = authority(source_api, app=app, bound=True)
+    if diagnostic:
+        entry = source_api.request(PREFIX + '/releases/' + str(identity))
+        require(entry and entry['draft'] is False, 'Diagnostic takeover release is not published')
+        previous = release_files(source_api, entry, app=app, authority_record=True)
+    else:
+        previous = authority(source_api, app=app, bound=True)
     require(previous is not None and
             (previous['id'], previous['manifest']['tag'], previous['sha256'], previous['signature_sha256']) ==
             (identity, tag, raw_hash, signature_hash), 'Legacy release authority changed; refresh the reviewed takeover')
     return previous
+
+
+def distribution_authority(source_api, target, app):
+    validate_distribution(target, app)
+    previous = authority(target, app=app, bound=True)
+    if previous:
+        floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))
+        require(version_tuple(previous['manifest']['version']) > floor, 'Distribution version did not advance')
+        return previous
+    return legacy_authority(source_api, app)
 
 
 def plan_version(inputs, previous, *, app):
@@ -376,7 +387,10 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
     attempt = trusted_run(api, run_id, source) if run_id else None
     inputs = fingerprint(root, app=app)
     if target is not None:
-        previous = distribution_authority(api, target, app)
+        # A diagnostic build uses a checked, fixed old baseline. It cannot
+        # authorize a publish and is independent of anonymous target API quotas.
+        previous = (legacy_authority(api, app, diagnostic=True) if run_id is None
+                    else distribution_authority(api, target, app))
         version = plan_version(inputs, previous, app=app)
         binding = distribution_binding(app)
     else:

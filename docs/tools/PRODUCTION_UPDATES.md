@@ -46,9 +46,11 @@ abgestimmten Übergang `PW_DISTRIBUTION_ENABLED` bzw.
 provisionierte GitHub-App mit `PW_DISTRIBUTION_APP_ID` und
 `PW_DISTRIBUTION_APP_KEY` bzw. den entsprechenden PE-Namen verwendet.
 Ihr Installationstoken wird für genau ein Distributionsrepository und
-Contents write ausgestellt. Diagnose und Build lesen die fest gebundenen
-öffentlichen Ziele ohne dieses Token. Der Quellenworkflow behält nur
-Leserechte. Bei Teilfehlern nur unveränderte gebundene Drafts fortsetzen.
+Contents write ausgestellt. Der Quellenworkflow behält nur Leserechte.
+Der Produktionsplan und das vorgeschaltete Gate prüfen den öffentlichen
+Zielkatalog. Ein Diagnosedispatch plant aus dem festen signierten
+Übernahmeoriginal am Quellrepo und baut für den fest gebundenen Zielkanal.
+Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung. Bei Teilfehlern nur unveränderte gebundene Drafts fortsetzen.
 Ein verbliebener Claim ist über Zielref, Commit, Vorgang und Nonce
 aufzuklären. Vor einer manuellen Bereinigung muss der Betreiber das Ende
 des ursprünglichen Vorgangs und den unveränderten Besitz bestätigen.

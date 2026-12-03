@@ -311,6 +311,10 @@ class DistributionTests(unittest.TestCase):
                     channel.plan(api, source, api.source, 9, app=app, target=target)
                 target.repository_id -= 1
                 self.assertEqual(target.journal, [])
+                with patch.object(target, 'request', side_effect=AssertionError('Diagnostic read target API')):
+                    diagnostic = channel.plan(api, source, api.source, app=app, target=target)
+                self.assertTrue(diagnostic['diagnostic'])
+                self.assertEqual(diagnostic['distribution'], app.distribution.binding())
                 planned, manifest = self.prepare(source, api, (app, target, context, secret))
                 self.assertEqual(manifest['version'], '.'.join(map(str, (*app.line, 11))))
                 self.publish(api, (app, target, context, secret), planned)
