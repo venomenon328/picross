@@ -27,15 +27,16 @@ Dieser Vertrag ersetzt frühere automatische Vollauswahl, verpflichtende Gesamtl
   übersprungene, abgebrochene oder fehlgeschlagene Teile sind kein Erfolg.
   Ohne Zusatzmodule und Baupflicht prüft ein expliziter `source`-Teil die Bindung.
 - Windows-Download: EXE, Konsolenhilfe, PCK, Anleitung und Lizenzen; ein flaches ZIP durch den Uploaddienst. Kein Technikbaum. Ein Linuxexport ist kein behaupteter nativer Windows-Start. Bei gewähltem `native.export` wird dessen geprüftes Paket wiederverwendet statt doppelt gebaut.
-- main führt nur diesen Kern aus und übernimmt keine Zusatzmodule des gerade abgeschlossenen Pakets. Reine Dokumentenänderungen und reine Rätselproduktion bleiben ohne Player-Build; das gilt auch im Main-Nachlauf. Quellen-/Planintegrität und Ergebnisgate bleiben erforderlich.
+- main führt nur diesen Kern aus und übernimmt keine Zusatzmodule des gerade abgeschlossenen Pakets. Die Buildausnahmen gelten auch im Main-Nachlauf. Quellen-/Planintegrität und Ergebnisgate bleiben erforderlich.
 
 ### Buildfreie Änderungen
 
 Die Auswahl bindet den vollständigen Ereignis-Diff, einschließlich Löschungen und
 beider Seiten einer Umbenennung. Dokumente (Markdown in den Dokumentationsbereichen,
 HTML-Sheets und ihre Dokumentressourcen), reine Produktionsdateien gemäß
-[`content_path`](../../tools/ci_paths.py) und der aktuelle Paketplan lösen allein
-keinen Player-Build aus. Das umfasst Authoringablage, registrierte Rätselinhalte,
+[`content_path`](../../tools/ci_paths.py), der aktuelle Paketplan und die drei
+unten genannten Planungsdatenpfade lösen allein keinen Player-Build aus.
+Die Produktionsausnahme umfasst Authoringablage, registrierte Rätselinhalte,
 generierte Runtime-Daten/-Bilder und deren reine Datenbereinigung. Dazu gehören
 auch die Rätselrecords `content/puzzles/pz-<id>.json`
 und ihre Assets `game/art/backgrounds/pz-<id>.png` / `.txt`. Diese vollständigen
@@ -43,12 +44,19 @@ Pfadmatches verwenden dieselbe geschlossene ID-Grammatik wie das flache Recordin
 `pz-[a-z0-9][a-z0-9-]{0,59}`. Capabilitydateien, Loader, Shader und `.import`-Dateien
 sind keine Produktionsdaten. Code, gemeinsame Spielgrafik, Werkzeug-/CI-Änderungen,
 unbekannte Pfade oder nicht reguläre Dateimodi
-fallen nicht unter die Ausnahme. Ein gemischter Dokument-/Inhalts-PR bleibt buildfrei,
-solange er ausschließlich diese Klassen enthält.
+fallen nicht unter die Ausnahme. Der Diff darf die erlaubten Klassen kombinieren.
+Die getrennte Serverausnahme behält ihren Umfang.
+
+Diese Planungsdatenpfade sind in PR und Main buildfrei, jeweils mit Git-Modus
+`100644` oder `000000` für die fehlende Seite:
+
+- `tools/plan_web/chapters.json`
+- `tools/plan_web/candidates.json`
+- `tools/plan_web/puzzles.json`
 
 `player.required` und der Auswahlgrund stehen im Laufplan. Ohne Buildpflicht werden
 weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl von
-`tools` oder `production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
+`tools`, `tools.plan_web.data` oder `production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
 `native.*`, `preflight` und `delivery` benötigen dagegen die Toolchain und aktivieren
 den Build; das ist zusätzlicher technischer Prüfauftrag, keine Pflicht je Rätsel.
 Ein manueller Package-CI-Dispatch bleibt ein ausdrücklicher Bauauftrag. Ohne sicher
@@ -62,6 +70,7 @@ klassifizierbaren Diff wird die Ausnahme nicht angenommen.
 | --- | --- |
 | `sync.server` | Isolierter Konto-/Snapshotdienst, HTTP, PostgreSQL und Restore gemäß SYNC-A |
 | `tools` | Vorhandene Python-Werkzeugtests; nur bei passendem Paketbedarf |
+| `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung und kleine synthetische Modulregressionen |
 | `preflight` | Gebundene Toolchain-/Smoke-/Exportprüfung |
 | `native.core`, `native.history`, `native.catalog`, `native.completion`, `native.adapters`, `native.graphics`, `native.export` | Unabhängige Gruppen des aktuellen nativen Harness; aktuelle Gruppenverträge und Reader |
 | `production.solver`, `production.images`, `production.adapter`, `production.catalog` | Bestehende synthetische Fachgruppen und zugeordnete Integrationen |
@@ -126,6 +135,68 @@ stehen im Paket. Standardmäßig `evidence.mode=none`, kompakte Actions-Ergebnis
 und laufinterne Entfernung eigener Testdaten/Compose-Ressourcen. Keine Dumps
 oder Testgeheimnisse als routinemäßige Downloads; gezielt erforderliche
 Revieworiginale folgen dem bestehenden Zustell-/Aufbewahrungsvertrag.
+
+## CI-SLIM-A: redaktionelle Planungsdaten
+
+[CI-SLIM-A in #995](https://github.com/venomenon328/picross/issues/995#ci-slim-a)
+legt Paketschnitt, Akzeptanz und Prüfplan fest. Pakete mit redaktionellen
+Änderungen an offiziellen Ideen, Kapiteln oder Beurteilungen wählen den
+eigenständigen Matrixteil **`tools.plan_web.data`**.
+Es erzeugt bei jeder Auswahl, auch bei `evidence.mode=none`, aus den realen
+Quellen des gebundenen `tested_checkout` einen vollständigen Bericht mit
+`kind=preview` und prüft das wirkliche Paket mit den vorhandenen Manifest-/
+Ausgabereadern. Erwarteten Commit und Kind kontrollieren. Fehlende oder
+inkonsistente Pflichtdateien, ungültige Daten/Referenzen und Readerfehler sind
+Fehler. `basis`, bloßer Befehls-Exitcode, Mockdaten oder alte Ergebnisse
+ersetzen diese Prüfung nicht. Keine feste reale Motiv-/Rätselzahl als Regression.
+
+Die [PLAN-WEB-Datensemantik](../tools/PLAN_WEB.md#daten-und-referenzen) bleibt
+unverändert: gültige offene oder veraltete Beurteilungen und
+`unresolved`/`no_fit` werden sichtbar ausgewiesen, nicht pauschal abgewiesen.
+Keine automatische Kuration, Hashbestätigung, Solverläufe, Neubewertungen,
+Neuproduktion oder Reads des Betriebsbranches.
+
+Für eine angeforderte Reviewvorschau nennt der Plan
+`evidence.files["tools.plan_web.data"] = ["plan-web-preview.zip"]`.
+Bei `mode=review` wird dieses Original an `source_head` gebunden und
+manifestgeprüft. Der Lauf protokolliert Zweck, Commit, Kind und Dateiumfang
+für jedes geprüfte Ergebnis. Bei identischen Commits erfüllt das einmal
+geprüfte ZIP beide Zwecke.
+Aufbewahrung bleibt optional, zweckgebunden und befristet. Kein Live-Publish.
+
+Der Daten-Matrixteil benötigt ausschließlich den vorhandenen Python-/Git-Weg:
+keine vollständige `tools`-Discovery, fachfremden Tests, Playererzeugung,
+Enginecache- oder Bild-/Kryptografieinstallation. Ein gesondert wegen des
+tatsächlichen Diffs oder ausdrücklich gewählter Module erforderlicher
+Playerteil bleibt erhalten. Der Implementierungs-PR von A ändert CI-Code und
+benötigt deshalb selbst den regulären Windowsbau.
+
+Head/Basis/Testcheckout/Lauf/Versuch, exakte Matrixzugehörigkeit und vollständiges
+Ergebnisgate bleiben verbindlich. Main erbt weiterhin keine Featuremodule.
+Das neue Modul ist kein Kernbestandstest und erzwingt keine automatische
+Modulauswahl für beliebige Datenänderungen; der Paketplan entscheidet.
+A erhält den bisherigen ausdrücklich gewählten `tools`-Umfang samt
+Previewweg, ohne neuen Vollsuite-Fallback. Kleine Auswahl-/Bindungsregressionen
+gehören begründet in den vorhandenen Kern, fachliche Modulprüfungen bleiben
+`change-scoped`; reale Durchstiche und Kostenvergleiche sind einmalige
+Paketnachweise nach #995.
+
+## CI-SLIM-B: geplante Aufteilung der Werkzeugsuite
+
+Das freigegebene Folgepaket trennt nach tatsächlichen Abhängigkeiten
+Planungsdaten, Generator/Darstellung, Planungsschreibdienst, PW-Remote,
+PW-Workspace, PW-Publikation, Editor, Updates und CI-Werkzeuge.
+Außer `tools.plan_web.data` aus A sind Modulnamen und Dateigruppen vor
+B-Implementierung festzulegen. `tools` bleibt eine bewusst angeforderte
+vollständige Diagnose, kein redaktioneller Standard und kein Auswahlfallback.
+
+Teure Dauerfälle anhand ihres aktuellen Risikos und Zwecks prüfen: kleine
+Fixtures und gezielte Prüfungen bevorzugen, redundante oder abgeschlossene
+Einmalnachweise begründet entfernen. Keine Entfernung allein wegen Laufzeit
+und keine Pflicht zu einem gleich teuren Ersatz. Wesentliche Garantien
+bleiben auf der günstigsten geeigneten Ebene prüfbar. Die diskutierten
+30–60 Sekunden für einen redaktionellen Pfad sind eine ungemessene Erwartung,
+kein neues Erfolgsgate; Laufzeit und Byteumfang werden tatsächlich gemessen.
 
 ## Laufzeit und Artefakte
 
