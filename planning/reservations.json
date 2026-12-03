@@ -26,6 +26,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T11:53:20Z"
     },
+    "pz-2a8481f61e6443bda174bd3da67c": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "056509a6-17f3-419a-84cb-43c612d7af48",
+        "payload_sha256": "5ee944b8bc247663c507f6af73966e0d8a8b7414e4e81bdfdf21360874fdbb7f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:44:01Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
