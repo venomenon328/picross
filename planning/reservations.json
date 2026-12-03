@@ -312,6 +312,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-c71563f1b8c940de998afdd62f09": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "60ccec6b-09c9-4182-9787-1b966b04eeb0",
+        "payload_sha256": "6acc0ef4710706d16e1b682c20e3c932a8d97f5e5380c63298b5b239a277f373"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:52:20Z"
+    },
     "pz-d2d41fd0fc604172a7586f7f41c55320": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
