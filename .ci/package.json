@@ -2,10 +2,23 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
   "package": "PLAN-WEB-F",
-  "modules": [],
-  "purpose": "Freigegebene Anmerkungsfunktion spezifizieren und erstes zusammenhängendes Umsetzungspaket mit Daten-/HTTP-/Migrationsvertrag und Prüfplan vorbereiten; ausschließlich normative Dokumentation.",
-  "omitted": "Reiner Dokumentationsstand: nur docs/ci-required, kein Windowsbau und keine Fachmodule. Keine Produktimplementierung, Produktprüfung, Datenbranchmutation oder Liveaktivierung. Das spätere Umsetzungspaket wählt tools und den regulären Windowsbau nach dann aktuellem CI-Vertrag; CI-SLIM ist auf dieser Basis noch nicht integriert.",
-  "test_changes": [],
+  "modules": [
+    "tools"
+  ],
+  "purpose": "Öffentliche Anmerkungen, kompatible Datenmigration, CAS/Recovery, Transfer und lokale Anzeige auf dem v3-Bericht prüfen. Windowsbau wegen Frontendcode.",
+  "omitted": "Keine redaktionellen Planungsdaten, Spiel-, Inhalts-, Sync- oder Deliveryänderungen. F-T03 und F-T04 einmalig isoliert. Die reale Provider- und Betriebsprobe F-A01 folgt vor Liveaktivierung.",
+  "test_changes": [
+    {
+      "path": "tools/test_plan_web_writes.py",
+      "disposition": "change-scoped",
+      "reason": "Kleine synthetische Regressionen für Historie, HTTP, Replay, Transferkonkurrenz und Recovery mit bestehendem Provider."
+    },
+    {
+      "path": "tools/plan_web/report-test.mjs",
+      "disposition": "change-scoped",
+      "reason": "Ungültige und verspätete Kommentarprojektionen sowie Unicode-Grenzen lokal prüfen."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

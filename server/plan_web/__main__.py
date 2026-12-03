@@ -48,6 +48,12 @@ def main():
     migration = commands.add_parser("migrate")
     migration.add_argument("--main", required=True)
     migration.add_argument("--apply", action="store_true")
+    upgrade = commands.add_parser("comments-upgrade")
+    upgrade.add_argument("--expected-head")
+    upgrade.add_argument("--apply", action="store_true")
+    transfer = commands.add_parser("comments-transfer")
+    transfer.add_argument("request", type=Path)
+    transfer.add_argument("--apply", action="store_true")
     resolve = commands.add_parser("resolve")
     resolve.add_argument("request", type=Path)
     probe = commands.add_parser("provider-probe")
@@ -85,6 +91,12 @@ def main():
             result = {"pending": runtime.pending()}
     elif args.action == "migrate":
         result = admin.initialize(service, args.main, apply=args.apply)
+    elif args.action == "comments-upgrade":
+        result = admin.upgrade_comments(service, apply=args.apply, expected=args.expected_head)
+    elif args.action == "comments-transfer":
+        request = decode(args.request.read_bytes().decode())
+        result = admin.transfer_comments(service, request, apply=args.apply,
+                                          present=lambda plan: print(encode(plan).decode(), flush=True))
     elif args.action == "inbox":
         snapshot = provider.read()
         result = {"head": snapshot.head, "path": INBOX, "document": snapshot.docs[INBOX]}

@@ -18,8 +18,8 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from uuid import uuid4
 
-from server.plan_web import admin
-from server.plan_web.contracts import (FORMATS, RES, INBOX, LIMIT, Fault, decode, document, encode, utc)
+from server.plan_web import admin, comments
+from server.plan_web.contracts import (FORMATS, RES, INBOX, COMMENTS, LIMIT, Fault, decode, document, encode, utc)
 from server.plan_web.http import server
 from server.plan_web.local import Runtime
 from server.plan_web.provider import GitHub, BRANCH, MUTATION, READ_REF, READ_OID, StaleHead
@@ -362,6 +362,7 @@ class WriteTest(unittest.TestCase):
         path = self.folder / "report.json"
         report = decode(path.read_bytes())
         report["chapters"] = [{"id": name, "name": name.title()} for name in ("nord", "sued")]
+        report["candidates"] = [dict(id="idee-tasse", assessment=dict(status="unreviewed", note=None, matches=[]))]
         if remove:
             report["puzzles"] = []
             for name in ("images", "grids"):
@@ -630,6 +631,122 @@ class WriteTest(unittest.TestCase):
         self.assertIsNone(self.runtime.pending())
         self.assertEqual(restarted.state()["reservations"][0]["validity"], "cleared")
         fixture.publish(newer)
+
+    def test_comments_history_http_and_replay(self):
+        exp = dict(projection="expanded-v2")
+        before = self.github.read()
+        add = dict(operation_id=uid(), report_context=self.report, subject=dict(kind="idea", id="idee-tasse"),
+                   text="  cafe\u0301\r\n<em>🔵</em> ")
+        with running(self.service, self.security) as port:
+            def ask(*args, **kwargs):
+                return self.request(port, *args, **exp, **kwargs)
+            self.assertEqual(ask("state")[1]["error"]["code"], "comments_not_initialized")
+            self.assertEqual(ask("comments", add)[1]["error"]["code"], "comments_not_initialized")
+            self.assertEqual(admin.upgrade_comments(self.service)["head"], before.head)
+            with self.assertRaisesRegex(Fault, "write_conflict"):
+                admin.upgrade_comments(self.service, apply=True, expected="d"*40)
+            self.github.lose = True
+            upgraded = admin.upgrade_comments(self.service, apply=True, expected=before.head)
+            fresh = self.github.read()
+            self.assertEqual((fresh.parents, fresh.head), ([before.head], upgraded["migration_commit"]))
+            self.assertEqual({p: fresh.blobs[p] for p in before.blobs}, self.github.read(before.head).blobs)
+            self.assertNotIn("comments", self.request(port, "state", projection="expanded-v1")[1])
+            self.assertEqual(ask("state")[1]["comments"], [])
+            self.assertEqual(self.request(port, "comments", add)[0], 400)
+            self.assertEqual(ask("reservations/pz-tasse", self.intent(), method="PUT")[0], 401)
+            inbox = ask("ideas", dict(name="Probe", request_id=uid()))[1]["entry"]["entry_id"]
+            for target in [dict(kind="idea", id=inbox), dict(kind="idea", id="idee-fehlt"), dict(kind="puzzle", id="pz-fehlt")]:
+                self.assertIn(ask("comments", add | {"subject": target})[0], (400, 404))
+            for bad in ["", "x"*1001, "\0Text", "\ud800"]:
+                self.assertEqual(ask("comments", raw=json.dumps(add | {"text": bad}).encode())[0], 400)
+            for expected_status, outcome in [(201, "created"), (200, "replayed")]:
+                self.github.requests.clear()
+                status, result, _ = ask("comments", add)
+                self.assertEqual((status, result["outcome"]), (expected_status, outcome))
+                self.assertEqual(self.github.requests, ["PlanRead", "PlanWrite", "PlanRead"] if status == 201 else ["PlanRead"])
+                self.assertEqual(result["comments"][0]["text"], "café\n<em>🔵</em>")
+            self.assertEqual(ask("comments", add | {"text": "anders"})[0], 409)
+            drop = dict(operation_id=uid(), expected_revision=1, report_context=self.report)
+            path = "comments/" + add["operation_id"]
+            for body, outcome in [(drop, "deleted"), (drop, "replayed"), (drop | {"operation_id": uid()}, "already_deleted")]:
+                value = ask(path, body, method="DELETE")[1]
+                self.assertEqual((value["outcome"], value["comments"]), (outcome, []))
+            self.assertEqual(ask(path, drop | {"expected_revision": 2}, method="DELETE")[0], 409)
+            self.assertEqual(ask("comments", add)[1]["outcome"], "already_deleted")
+            self.assertEqual(admin.upgrade_comments(self.service, apply=True, expected=before.head)["head"], value["data_head"])
+
+    def test_comment_recovery_and_transfer_races(self):
+        admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
+        target = dict(kind="idea", id="idee-tasse")
+        add = dict(operation_id=uid(), report_context=self.report, subject=target, text="Erste")
+        self.github.delay = True
+        with self.assertRaisesRegex(Fault, "write_unconfirmed"):
+            comments.write(self.service, add)
+        self.assertEqual(self.runtime.pending()["kind"], "comment_create")
+        restarted = Service(SyntheticGitHub(self.github.path), self.runtime)
+        with self.assertRaisesRegex(Fault, "write_unconfirmed"):
+            restarted.reserve("pz-tasse", self.intent())
+        fixture = publication_tests.PublicationTest()
+        fixture.work, fixture.root, fixture.marker = self.work, self.runtime.root, self.runtime.marker
+        with self.assertRaisesRegex(ValueError, "Schreibmerker"):
+            fixture.publish(fixture.fixture(2))
+        self.github.delay = False
+        self.github.call("/graphql", self.github.delayed)
+        self.assertEqual(comments.write(restarted, add)["outcome"], "replayed")
+        puzzle = dict(kind="puzzle", id="pz-tasse")
+        other = add | dict(operation_id=uid(), subject=puzzle)
+        comments.write(self.service, other)
+        transfer = dict(operation_id=uid(), idea_id=target["id"], puzzle_id=puzzle["id"],
+                        source_main="a"*40, target_main="b"*40)
+        # Bind the technical source proofs independently of the synthetic data branch.
+        original = {"ideas": {target["id"]}}
+        integrated = {"ideas": set(), "content/puzzles/pz-tasse.json": dict(mode="100644", type="blob")}
+        def tree(sha):
+            return [], original if sha == transfer["source_main"] else integrated
+        for parallel_delete in (False, True):
+            with self.subTest(delete=parallel_delete), patch.object(self.github, "tree", side_effect=tree), \
+                    patch.object(self.github, "head", return_value=transfer["target_main"]), \
+                    patch.object(self.github, "contains", return_value=True), \
+                    patch.object(self.github, "bytes", return_value=encode(dict(id="pz-tasse"))), \
+                    patch.object(admin, "official", side_effect=lambda _, t: t["ideas"]):
+                # Each run has an independent idea and immutable transfer.
+                if parallel_delete:
+                    target = dict(kind="idea", id="idee-zwei")
+                    original["ideas"].add(target["id"])
+                    transfer = transfer | dict(operation_id=uid(), idea_id=target["id"])
+                    add = add | dict(operation_id=uid(), subject=target)
+                    path = self.folder / "report.json"
+                    report = decode(path.read_bytes())
+                    report["candidates"].append(report["candidates"][0] | {"id": target["id"]})
+                    path.write_bytes(encode(report))
+                    manifest = self.folder / "manifest.json"
+                    manifest.unlink()
+                    manifest.write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
+                    add["report_context"] = self.service.state()["report"]
+                    comments.write(self.service, add)
+                self.assertEqual(admin.transfer_comments(self.service, transfer)["active"], 1)
+                self.github.barrier = threading.Barrier(2)
+                with ThreadPoolExecutor(2) as pool:
+                    mapped = pool.submit(admin.transfer_comments, self.service, transfer, apply=True)
+                    if parallel_delete:
+                        action = pool.submit(comments.write, self.service, dict(operation_id=uid(),
+                            report_context=add["report_context"], expected_revision=1), add["operation_id"])
+                    else:
+                        action = pool.submit(comments.write, self.service, add | dict(operation_id=uid()))
+                mapped.result()
+                if action.exception():
+                    self.assertFalse(parallel_delete)
+                    self.assertEqual(action.exception().code, "operation_conflict")
+                state = self.service.state(comments=True)["comments"]
+                self.assertTrue(all(row["subject"] == puzzle for row in state))
+                ids = {row["comment_id"] for row in state}
+                self.assertIn(other["operation_id"], ids)
+                self.assertEqual(add["operation_id"] in ids, not parallel_delete)
+                self.assertEqual(comments.write(self.service, add)["outcome"],
+                                 "already_deleted" if parallel_delete else "replayed")
+                self.assertTrue(admin.transfer_comments(self.service, transfer, apply=True)["replayed"])
+                with self.assertRaisesRegex(Fault, "operation_conflict"):
+                    admin.transfer_comments(self.service, transfer | {"target_main": "d"*40}, apply=True)
 
     def test_old_report_orphan_and_idea_outage(self):
         self.service.reserve("pz-tasse", self.intent())

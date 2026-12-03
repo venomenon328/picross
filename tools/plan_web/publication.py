@@ -63,17 +63,23 @@ def manifest_for(source, snapshot):
     }
 
 
-def validate(source):
-    manifest = decode((source / MANIFEST).read_bytes())
+def validate(source, *, with_report=False):
+    manifest_bytes = (source / MANIFEST).read_bytes()
+    manifest = decode(manifest_bytes)
     require(manifest.keys() == {"format", "snapshot", "files"} and manifest["format"] == FORMAT, "Unbekanntes Paketformat")
     names = set(manifest["files"])
     require(STATIC <= names and all(name in STATIC or IMAGE.fullmatch(name) for name in names), "Paketdateien stimmen nicht")
     actual = {path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()}
     require(names | {MANIFEST} == actual, "Fehlende oder zusätzliche Paketdateien")
+    report_bytes = (source / "report.json").read_bytes()
     for name in names:
         ref, path = manifest["files"][name], source / name
-        require(not path.is_symlink() and ref == {"bytes": path.stat().st_size, "sha256": sha256(path)}, f"Dateibindung: {name}")
-    report = decode((source / "report.json").read_bytes())
+        if name == "report.json":
+            actual_ref = {"bytes": len(report_bytes), "sha256": hashlib.sha256(report_bytes).hexdigest()}
+        else:
+            actual_ref = {"bytes": path.stat().st_size, "sha256": sha256(path)}
+        require(not path.is_symlink() and ref == actual_ref, f"Dateibindung: {name}")
+    report = decode(report_bytes)
     snapshot = manifest["snapshot"]
     require(report["format"] in {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT, REPORT_FORMAT} and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
     require(isinstance(snapshot["commit"], str) and SHA.fullmatch(snapshot["commit"]), "Ungültiger Quellcommit")
@@ -106,6 +112,8 @@ def validate(source):
         previews.extend((preview, grid))
     require(len(previews) == len(set(previews)) and set(previews) == names - STATIC,
             "Vorschaubilder sind nicht vollständig an den Bericht gebunden")
+    if with_report:
+        return snapshot, report, hashlib.sha256(manifest_bytes).hexdigest()
     return snapshot
 
 

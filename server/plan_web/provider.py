@@ -1,4 +1,4 @@
-"""GitHub transport. Only the two planning documents can enter a data commit."""
+"""GitHub transport. Only the fixed planning documents can enter a data commit."""
 import base64
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
-from .contracts import (FORMATS, RES, INBOX, LIMIT, SHA, Fault, check, decode,
+from .contracts import (FORMATS, COMMENTS, LIMIT, SHA, Fault, check, decode,
                         document, serialized, token)
 
 BRANCH = "plan-web-data"
@@ -131,8 +131,8 @@ class GitHub:
             self.calls[api] += 1
         try:
             with self.http.open(request, timeout=8) as response:
-                # JSON escaping can expand two complete UTF-8 documents on the wire.
-                ceiling = 12 * LIMIT + 65536 if api == "graphql" else 2 * LIMIT
+                # JSON escaping can expand three complete UTF-8 documents on the wire.
+                ceiling = 18 * LIMIT + 65536 if api == "graphql" else 2 * LIMIT
                 raw = response.read(ceiling + 1)
                 check(len(raw) <= ceiling)
                 result = decode(raw.decode("utf-8"))
@@ -239,7 +239,11 @@ class GitHub:
                 token(parent, SHA)
                 check(parent != head)
             root = entries(target["tree"], {"planning"}, 0o40000, "tree")
-            files = entries(root["planning"]["object"], {p.split("/")[1] for p in FORMATS}, 0o100644, "blob")
+            folder = root["planning"]["object"]
+            paths = set(FORMATS)
+            if len(folder["entries"]) == 2:
+                paths.remove(COMMENTS)
+            files = entries(folder, {p.split("/")[1] for p in paths}, 0o100644, "blob")
             blobs = {"planning/" + k: self.blob_bytes(row["object"]) for k, row in files.items()}
             docs = {p: document(p, raw) for p, raw in blobs.items()}
             cost = data["rateLimit"]["cost"]

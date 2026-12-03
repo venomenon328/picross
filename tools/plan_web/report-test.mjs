@@ -1,5 +1,26 @@
 import assert from "node:assert/strict";
-import { IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { CommentState, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+
+{
+const comments = new CommentState();
+const objects = new Map([["idee-a", { hint: "A" }]]);
+const commentContext = { snapshot_id: "1-1-" + "0".repeat(40), manifest_sha256: "a".repeat(64) };
+const row = { subject: { kind: "idea", id: "idee-a" }, text: "🔵", revision: 1,
+  comment_id: "00000000-0000-4000-8000-000000000001", created_at: "2026-01-01T10:00:00Z" };
+const state = { report: commentContext, data_head: "b".repeat(40), comments: [row] };
+const staleRead = comments.begin();
+assert.ok(comments.accept(comments.begin(), state, commentContext, objects));
+assert.equal(comments.accept(staleRead, { ...state, comments: [] }, commentContext, objects), false);
+assert.deepEqual(comments.groups.get("idee-a"), [row]);
+for (const invalid of [null, [{}], [row, row], [{ ...row, revision: 2 }]]) {
+  assert.equal(comments.accept(comments.begin(), { ...state, comments: invalid }, commentContext, objects), false);
+  assert.equal(comments.groups, null);
+}
+assert.equal(normalizedComment("  cafe\u0301\r\n🔵  "), "café\n🔵");
+assert.ok(validComment("🔵".repeat(1000)));
+assert.ok(!validComment("🔵".repeat(1001)) && !validComment("\ud800") && !validComment("\0x"));
+
+}
 
 const assessed = { status: "assessed", preferred: "nord", matches: [
   { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },

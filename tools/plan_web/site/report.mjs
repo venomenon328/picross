@@ -74,6 +74,58 @@ export function reservationNeedsRetry(pending, error) {
   return !resolved && (typeof error.code !== "string" || Boolean(error.retryable) || pending);
 }
 
+export function normalizedComment(text) {
+  return text.replace(/\r\n?/g, "\n").normalize("NFC").replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+}
+
+export function validComment(text) {
+  const size = [...normalizedComment(text)].length;
+  return size > 0 && size <= 1000 && !/[\p{Cs}\p{Cc}]/u.test(text.replace(/[\n\r\t]/g, ""));
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const exact = (obj, keys) => obj && typeof obj === "object" &&
+  Object.keys(obj).length === keys.length && keys.every(key => Object.hasOwn(obj, key));
+
+export class CommentState {
+  sequence = 0;
+  groups = null;
+  message = "Anmerkungen werden geladen …";
+
+  begin() { return ++this.sequence; }
+
+  unavailable(ticket, message) {
+    if (ticket === this.sequence) {
+      this.groups = null;
+      this.message = message;
+    }
+  }
+
+  accept(ticket, value, context, objects) {
+    if (ticket !== this.sequence) return false;
+    this.unavailable(ticket, "Anmerkungen nicht verfügbar.");
+    if (!Array.isArray(value.comments) || !/^[0-9a-f]{40}$/.test(value.data_head) ||
+        value.report?.snapshot_id !== context.snapshot_id ||
+        value.report?.manifest_sha256 !== context.manifest_sha256) return false;
+    const groups = new Map(), seen = new Set();
+    for (const row of value.comments) {
+      if (!exact(row, ["comment_id", "subject", "created_at", "revision", "text"]) ||
+          !uuid.test(row.comment_id) || seen.has(row.comment_id) || row.revision !== 1 ||
+          !exact(row.subject, ["id", "kind"]) || !objects.has(row.subject.id) ||
+          row.subject.kind !== (objects.get(row.subject.id).hint ? "idea" : "puzzle") ||
+          typeof row.text !== "string" || !validComment(row.text) || normalizedComment(row.text) !== row.text ||
+          !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(row.created_at) ||
+          !Number.isFinite(Date.parse(row.created_at))) return false;
+      seen.add(row.comment_id);
+      if (!groups.has(row.subject.id)) groups.set(row.subject.id, []);
+      groups.get(row.subject.id).push(row);
+    }
+    this.groups = groups;
+    this.message = "";
+    return true;
+  }
+}
+
 export const upgradeMessage = "Bitte den Planungsdienst aktualisieren.";
 
 export class IdeaInbox {

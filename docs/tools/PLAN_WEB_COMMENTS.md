@@ -1,7 +1,7 @@
 # PLAN-WEB-F · Anmerkungen
 
 Dokument-ID: `plan-web-comments`
-Status: `specified` · fachlich freigegeben, Produktumsetzung ausstehend.
+Status: `implemented` · Dienst, Pflegebefehle und Oberfläche in [PR #997](https://github.com/venomenon328/picross/pull/997).
 Zuständigkeit: Anmerkungen an integrierten Rätseln und offiziellen Motivideen,
 ihre öffentliche Bedienung und ihre getrennten Betriebsdaten.
 Paket, Akzeptanz und Prüfplan: [#974](https://github.com/venomenon328/picross/issues/974).
@@ -9,8 +9,7 @@ Grundvertrag: [PLAN-WEB](PLAN_WEB.md) und [C/E-Schreibvertrag](PLAN_WEB_WRITES.m
 
 Dieser Vertrag erweitert C/E um F. Bestehende Vormerkungen, Rohideeneingänge,
 deren Berechtigungen und alte Antwortformen behalten ihre bisherige Bedeutung.
-Die Vorbereitung ändert weder Produktcode noch Betriebsdaten. Eine Freigabe der
-Spezifikation ist kein Implementierungs-, Test-, Merge- oder Betriebsnachweis.
+Der Draft-PR führt die technischen Nachweise. Die Liveumstellung benötigt den gesonderten Betriebsauftrag.
 
 ## F-D01 · Fachlicher Umfang und Bedienung
 
@@ -232,7 +231,7 @@ Anmerkungen folgen einer realisierten Idee nur nach ausdrücklich beauftragter
 redaktioneller Zuordnung. Kein Namensvergleich, keine Ähnlichkeitssuche und
 kein automatischer Transfer durch Generator, Seitenaufruf oder Produktion.
 
-Vorgesehener administrativer CLI-Weg: `comments-transfer REQUEST.json`, ohne
+Administrativer CLI-Weg: `comments-transfer REQUEST.json`, ohne
 `--apply` ausschließlich Leseplan. Request exakt
 `operation_id,idea_id,puzzle_id,source_main,target_main`. Die vollständigen
 SHAs und die konkrete inhaltliche Zuordnung sind Teil der Auftragseingänge.

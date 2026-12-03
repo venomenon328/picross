@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import re
 
+from . import comments
 from .contracts import Fault, PUZZLE, UUID, check, decode, encode, fields
 
 
@@ -32,12 +33,12 @@ class Handler(BaseHTTPRequestHandler):
             raise Fault("invalid_request")
         return values[0] if values else default
 
-    def request_body(self, mutation):
+    def request_body(self, mutation, limit):
         length = self.single("Content-Length", "0")
         if self.single("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,12}", length):
             raise Fault("invalid_request")
         size = int(length)
-        if size > 4096:
+        if size > limit:
             raise Fault("body_too_large")
         if not mutation:
             if size:
@@ -59,16 +60,22 @@ class Handler(BaseHTTPRequestHandler):
         reservation = route and re.fullmatch("reservations/" + PUZZLE, route)
         method = self.command
         expanded = projection is not None
+        comment_id = re.fullmatch("comments/(" + UUID + ")", route or "")
+        comment_write = (method, route) == ("POST", "comments") or (method == "DELETE" and comment_id)
+        if comment_write and projection != "expanded-v2":
+            raise Fault("invalid_request")
         if expanded:
-            if projection != "expanded-v1" or not (
-                (method, route) in (("GET", "state"), ("POST", "ideas")) or method == "PUT" and reservation
-            ):
+            projected_route = (comment_write or (method, route) in (("GET", "state"), ("POST", "ideas"))
+                               or (method == "PUT" and reservation))
+            if projection not in ("expanded-v1", "expanded-v2") or not projected_route:
                 raise Fault("invalid_request")
             self.extra["Vary"] = "X-Plan-Web-Projection"
         routes = {"state": ["GET"], "session": ["GET"], "ideas": ["GET", "POST"],
-                  "unlock": ["POST"], "logout": ["POST"]}
+                  "unlock": ["POST"], "logout": ["POST"], "comments": ["POST"]}
         if reservation:
             allowed = ["PUT"]
+        elif comment_id:
+            allowed = ["DELETE"]
         elif route and re.fullmatch("ideas/" + UUID, route):
             allowed = ["GET"]
         elif route in routes:
@@ -78,8 +85,10 @@ class Handler(BaseHTTPRequestHandler):
         if method not in allowed:
             self.extra["Allow"] = ", ".join(allowed)
             raise Fault("method_not_allowed")
-        body = self.request_body(method != "GET")
+        body = self.request_body(method != "GET", 16384 if (method, route) == ("POST", "comments") else 4096)
         action = "read" if method == "GET" else "reservation" if method == "PUT" else route
+        if comment_write:
+            action = "comments"
         if action == "unlock":
             fields(body, "code remember")
             check(isinstance(body["code"], str) and len(body["code"]) <= 128 and type(body["remember"]) is bool)
@@ -93,7 +102,10 @@ class Handler(BaseHTTPRequestHandler):
         if route in ("session", "unlock", "logout"):
             return 200, session
         if route == "state":
-            return 200, service.state(expanded=expanded)
+            return 200, service.state(expanded=expanded, comments=projection == "expanded-v2")
+        if comment_write:
+            result = comments.write(service, body, comment_id[1] if comment_id else None)
+            return 201 if result["outcome"] == "created" else 200, result
         if route == "ideas":
             if method == "GET":
                 return 200, service.ideas()

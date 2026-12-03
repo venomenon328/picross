@@ -10,8 +10,7 @@ KI-Pflegeweg der [Planungswebsite](PLAN_WEB.md).
 Die [fachliche C-Freigabe](https://github.com/venomenon328/picross/issues/974#issuecomment-7359065189)
 und [Zugriffsentscheidung D01](https://github.com/venomenon328/picross/issues/974#issuecomment-7361506758)
 sind entschieden. Die bestehende C/E-Schnittstelle wird hier beschrieben.
-Der [F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) spezifiziert die noch
-umzusetzende öffentliche Kommentierung, dritte Datendatei und v2-Projektion.
+Der [F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) spezifiziert die öffentliche Kommentierung, dritte Datendatei und v2-Projektion.
 Für F gelten die dort explizit definierten Erweiterungen; bestehende
 C/E-Antworten und Vormerkungsrechte bleiben kompatibel. Bei Umsetzung und
 Betrieb den aktuellen Paketstand prüfen.
@@ -29,7 +28,7 @@ rohen Motivnamens sind öffentlich. Nur Setzen, Ändern und Aufheben einer
 Vormerkung erfordern eine gültige Bearbeitungsfreigabe. Kein Benutzerkonto,
 Benutzername oder erneuter Passwortschutz für den gesamten Planungsbereich.
 Die zusätzlich freigegebenen [F-Anmerkungen](PLAN_WEB_COMMENTS.md#f-d01--fachlicher-umfang-und-bedienung)
-werden öffentlich gelesen, hinzugefügt und gelöscht; ihr späterer Schreibpfad
+werden öffentlich gelesen, hinzugefügt und gelöscht; ihr Schreibpfad
 benötigt ebenfalls keinen Bearbeitungsmodus.
 
 Die Oberfläche bietet dezent **Bearbeiten freischalten**, ein Codefeld und
@@ -507,7 +506,7 @@ Alle unten aufgeführten Antwortobjekte sind geschlossen.
 Ohne Projektionsheader gelten die bestehenden geschlossenen Antworten. Genau
 ein Requestheader `X-Plan-Web-Projection: expanded-v1` erweitert ausschließlich
 die folgenden Erfolge. Sie behalten `api_version=1` und setzen
-`Vary: X-Plan-Web-Projection`. Für die noch umzusetzende F-Erweiterung ist
+`Vary: X-Plan-Web-Projection`. Für die F-Erweiterung ist
 [`expanded-v2`](PLAN_WEB_COMMENTS.md#f-d03--öffentliche-http-schnittstelle-und-kompatibilität)
 gesondert definiert. Andere Verwendungen und doppelte Werte ergeben
 `400 invalid_request`.
