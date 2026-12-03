@@ -547,6 +547,54 @@ class ChannelTests(unittest.TestCase):
             if stage.path.exists(): stage.cleanup()
 
 
+class LauncherVersionTests(unittest.TestCase):
+    def test_frozen_launcher_headings_use_packaged_versions(self):
+        from tools.production_workspace import desktop as pw
+        from tools.puzzle_editor import desktop as pe
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            (package / 'build.json').write_bytes(canonical({
+                'format': 'picross-windows-app-v1', 'version': '0.1.123'}))
+            with patch.object(sys, 'frozen', True, create=True), \
+                    patch.object(pw, '__file__', str(package / 'desktop.py')), \
+                    patch.object(pe, 'VERSION', '0.2.123'):
+                for title in ('Picross einmal einrichten', 'Picross Produktionsassistent'):
+                    with self.subTest(title=title):
+                        widgets = Mock()
+                        pw.launcher_heading(Mock(), widgets, title)
+                        self.assertEqual([call.kwargs['text'] for call in widgets.Label.call_args_list],
+                                         [title, 'Version 0.1.123'])
+                        widgets.Label.return_value.pack.assert_called_with(side='right', padx=(12, 0))
+                widgets = Mock()
+                pe.launcher_heading(Mock(), widgets)
+                self.assertEqual([call.kwargs['text'] for call in widgets.Label.call_args_list],
+                                 ['Picross · Bestandseditor', 'Version 0.2.123'])
+                widgets.Label.return_value.pack.assert_called_with(side='right', padx=(12, 0))
+
+    def test_launcher_versions_distinguish_development_and_invalid_builds(self):
+        from tools.production_workspace import desktop as pw
+        from tools.puzzle_editor import desktop as pe
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            manifest = package / 'build.json'
+            with patch.object(pw, '__file__', str(package / 'desktop.py')), \
+                    patch.object(pe, 'VERSION', '0.2.123'):
+                with patch.object(sys, 'frozen', False, create=True):
+                    manifest.write_bytes(canonical({'format': 'picross-windows-app-v1', 'version': '0.1.123'}))
+                    self.assertEqual(pw.launcher_version_text(), 'Entwicklerversion')
+                    self.assertEqual(pe.launcher_version_text(), 'Entwicklerversion')
+                with patch.object(sys, 'frozen', True, create=True):
+                    manifest.unlink()
+                    self.assertEqual(pw.launcher_version_text(), 'Version nicht verfügbar')
+                    for raw in (b'{invalid', canonical({'format': 'foreign', 'version': '0.1.123'}),
+                                canonical({'format': 'picross-windows-app-v1', 'version': '0.2.123'}),
+                                canonical({'format': 'picross-windows-app-v1', 'version': 'invalid'})):
+                        manifest.write_bytes(raw)
+                        self.assertEqual(pw.launcher_version_text(), 'Version nicht verfügbar')
+                    with patch.object(pe, 'VERSION', '0.1.123'):
+                        self.assertEqual(pe.launcher_version_text(), 'Version nicht verfügbar')
+
+
 class InstallationTests(unittest.TestCase):
     def test_identity_reads_packaged_build_and_registered_msi(self):
         with tempfile.TemporaryDirectory(prefix='app-b2-n-identity-') as folder:
