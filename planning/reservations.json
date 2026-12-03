@@ -260,6 +260,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-d2d41fd0fc604172a7586f7f41c55320": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "24c69546-b947-4250-87d5-755d854b7d2e",
+        "payload_sha256": "5b2fa73d484bdafec765cf7a63403ed9a52a522b0e795bc2ac1da7a698a02a8d"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:05Z"
+    },
     "pz-d6cb06cb41854b1da84f0ba2f043aa14": {
       "chapter_id": "ostasien",
       "last_operation": {
