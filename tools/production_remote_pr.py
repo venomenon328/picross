@@ -40,6 +40,17 @@ def product_pr(req, head, owner, *, create=False, actor=False):
     return associated(req, pw.api('pulls/' + str(row['number'])), head, owner)
 
 
+def create_bound(root, req, work, product, owner, binding):
+    job = req['job']
+    pw.transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', pw.transport.REMOTE, req['main'])
+    identity = dict(operation='product-pr', job=job, expected=work)
+    with pw.production_writer(root, req['main'], identity, binding, request=owner, product=product):
+        require(pw.transport.remote_head(root, 'refs/heads/content/pw/' + job) == work and
+                pw.transport.remote_head(root, 'refs/heads/' + product_branch(job)) == product,
+                'Product PR generation changed before creation')
+        return product_pr(req, product, owner, create=True)
+
+
 def ci_status(req, pr, workflow_id, *, recovered=False):
     if recovered:
         from .production_remote_continuation import ci_originals

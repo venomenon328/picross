@@ -1,22 +1,33 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-E",
+  "issue": "https://github.com/venomenon328/picross/issues/931",
+  "package": "PW-ISOLATION-C",
   "modules": [
-    "tools"
+    "tools",
+    "production.adapter"
   ],
-  "purpose": "Gebündelten GitHub-Lesepfad, bestätigte Antwortprojektionen und lokale Vorschlagsliste prüfen.",
-  "omitted": "Gemischter Werkzeug-/Frontenddiff mit regulärem Windowsbau. Keine Spiel-, Produktions-, Sync-, Delivery- oder automatischen Browsermodule. HTTP-Vergleich und interaktive Bedienprobe einmalig isoliert. E-A01 vor Livebetrieb.",
+  "purpose": "Jobkoordination, Git-/Publisher-/Service- und Buildergrenzen. Pflichtkern docs/ci-required und regulärer Windows-x64-Spielerbau.",
+  "omitted": "Solver, Bilder, Produktkatalogalgorithmen, native Module, Sync, Delivery und Browser bleiben fachlich unverändert. Separate befristete T01–T03-Originale für R01.",
   "test_changes": [
     {
-      "path": "tools/test_plan_web_writes.py",
+      "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Transportzahlen, Baum-/Blobprüfung, Cache, CAS, limitierter Readback mit idempotenter Wiederaufnahme, HTTP-Projektionen und Zugriffsschutz am synthetischen Dienst."
+      "reason": "Jobkey, Besitzbeleg, Timeout, P2-Quittung und externe Originale mit bestehendem synthetischem Gitbestand."
     },
     {
-      "path": "tools/plan_web/report-test.mjs",
+      "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Antwortreihenfolge, Kennzeichnung der letzten Vorschlagsliste nach unbestätigtem Schreiben und lokale Suche/Seitenbegrenzung."
+      "reason": "Zweiter autorisierter FINAL-Job erreicht seinen eigenen Checkpoint unter belegtem erstem Job. Bestehende CI-, Auswahl- und Stopgrenzen bleiben geprüft."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Empfangsfixture mit jobbezogener Zulassung und Zustandsveröffentlichung."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Recovery und Remote-Ownership mit Job- und Requestbindung."
     }
   ],
   "core_change": null,

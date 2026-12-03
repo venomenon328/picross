@@ -1,5 +1,5 @@
-"""One durable, explicit receipt per job. All mutations share the PW operation lock."""
-from copy import deepcopy
+"""One durable, explicit receipt per job. Only confirmed checkpoints enter the shared order file."""
+from copy import copy, deepcopy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -40,6 +40,7 @@ class Inbox:
         self.writer = Writer(self.root)
         self.stop = threading.Event()
         self.thread = None
+        self.state_lock = threading.RLock()
         self.view_lock = threading.Lock()
         self.update_view()
 
@@ -81,25 +82,82 @@ class Inbox:
 
     def run(self):
         while not self.stop.wait(2):
-            if not self.service.operation.acquire(blocking=False):
-                continue
-            refresh = False
-            try:
-                for order in list(self.data['orders'].values()):
-                    if self.stop.is_set():
-                        break
-                    if order['step'] in ACTIVE:
-                        refresh |= self.advance(order)
-            finally:
-                self.service.operation.release()
-            if refresh and not self.stop.is_set():
+            with self.state_lock:
+                ready = [job for job, order in self.data['orders'].items()
+                         if order['step'] in ACTIVE and not order.get('paused')]
+            for job in ready:
+                self.service.start_job(job, self.advance_job)
+
+    def advance_job(self, job):
+        with self.state_lock:
+            previous = deepcopy(self.data['orders'].get(job))
+            if not previous or previous['step'] not in ACTIVE or previous.get('paused'):
+                return
+            order = deepcopy(previous)
+            actor = copy(self)
+            actor.data = dict(folder=deepcopy(self.data['folder']))
+        def checkpoint():
+            nonlocal previous
+            with self.state_lock:
+                if self.data['orders'].get(job) != previous:
+                    raise OrderChanged('Empfangsauftrag verändert oder widerrufen.')
+                updated = deepcopy(order)
+                self.data['orders'][job] = updated
                 try:
-                    self.service.start_refresh()
-                except ValueError:
-                    pass
+                    self.save()
+                except BaseException:
+                    self.data['orders'][job] = previous
+                    raise
+                previous = updated
+        actor.save = checkpoint
+        if actor.advance(order) and not self.stop.is_set():
+            try:
+                self.service.start_refresh()
+            except ValueError:
+                pass
 
     def action(self, action, body):
         self.service.acquire_operation()
+        try:
+            if action != 'start':
+                with self.service.lock, self.state_lock:
+                    require(body.get('puzzle_id') not in self.service.active_jobs,
+                            'Aktive Schreiboperation zuerst abschließen.')
+                    return self.apply_action(action, body)
+            # Selection, original checks and access probes can take time. Commit just
+            # this admission's changes against the last confirmed state of its job.
+            with self.state_lock:
+                before = deepcopy(self.data)
+            actor = copy(self)
+            actor.data = deepcopy(before)
+            job = actor.start_order(body)
+            with self.service.lock, self.state_lock:
+                require(not self.stop.is_set(), 'Assistent wird beendet.')
+                status = self.service.status()
+                require(status['snapshot'] == body['snapshot'] and status.get('remote_confirmed'),
+                        'Auswahl ist veraltet. Neueren Stand laden.')
+                require(self.data['folder'] == before['folder'] and
+                        self.data['orders'].get(job) == before['orders'].get(job) and
+                        self.data['drafts'] == before['drafts'] and self.data['generations'] == before['generations'],
+                        'Empfangsauftrag inzwischen verändert.')
+                require(job not in self.service.active_jobs or actor.data['orders'][job] == before['orders'].get(job),
+                        'Aktive Schreiboperation zuerst abschließen.')
+                self.data['orders'][job] = actor.data['orders'][job]
+                self.data['drafts'] = actor.data['drafts']
+                try:
+                    self.save()
+                except BaseException:
+                    self.data['drafts'] = before['drafts']
+                    if job in before['orders']:
+                        self.data['orders'][job] = before['orders'][job]
+                    else:
+                        del self.data['orders'][job]
+                    raise
+                return {**self.view, 'started': job}
+        finally:
+            self.service.operation.release()
+
+    def apply_action(self, action, body):
         before = deepcopy(self.data)
         try:
             if action == 'configure':
@@ -115,10 +173,6 @@ class Inbox:
                 for order in self.data['orders'].values():
                     order.setdefault('folder', self.data['folder'])
                 self.data['folder'] = {'id': body['folder_id'], 'directory': str(folder)}
-            elif action == 'start':
-                job = self.start_order(body)
-                self.save()
-                return {**self.view, 'started': job}
             else:
                 exact_keys(body, {'puzzle_id', 'request_id'})
                 order = self.data['orders'].get(body['puzzle_id'])
@@ -162,8 +216,6 @@ class Inbox:
         except Exception:
             self.data = before
             raise
-        finally:
-            self.service.operation.release()
 
     def start_order(self, body):
         exact_keys(body, {'snapshot', 'jid', 'draft_id', 'action', 'candidate', 'inputs', 'findings', 'expected'})
@@ -441,8 +493,9 @@ class Inbox:
                     require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
                     saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
                     if saved['orders'].get(order['puzzle_id']) != order:
-                        self.data = saved
-                        self.update_view()
+                        with self.state_lock:
+                            self.data = saved
+                            self.update_view()
                         raise OrderChanged('Empfangsauftrag verändert oder widerrufen.')
 
                 def waiting(message):

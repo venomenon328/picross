@@ -120,7 +120,7 @@ assert code == 0 and not calls, (code, calls)
         self.next_id = 100
         self.api_calls = []
         self.immutability = {'enabled': False}
-        self.repository = {'full_name': pub.REPO, 'permissions': {'push': False}}
+        self.repository = {'full_name': pub.REPO, 'id': pub.pr_reader.REPOSITORIES[pub.REPO], 'permissions': {'push': False}}
         for module, name, value in [(guard,'REMOTE',self.remote),(guard,'CLEAN_MAIN',self.main),
                                     (pub,'api',self.api),(pub,'upload',self.publisher_upload),
                                     (pub,'remote_record',self.read_record),
@@ -481,7 +481,7 @@ op.finish(target)
         self.assertEqual(ignored.read_bytes(), b'unknown ignored original')
         ignored.unlink()
 
-        with writer(Path(paths['store']) / 'authoring-builder.lock'):
+        with writer(Path(paths['store']) / 'authoring-job-pz-current.lock'):
             with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
                 open_job(expected, originals=True)
         pinned_release = deepcopy(self.release)
@@ -588,7 +588,7 @@ op.finish(target)
         with self.assertRaises(ValueError):
             space.store_for(occupied, space.REPO)
         from tools.puzzle_production.authoring_builder import writer
-        lock = Path(paths['store']) / 'authoring-builder.lock'
+        lock = Path(paths['store']) / 'authoring-job-pz-current.lock'
         with writer(lock):
             code = """import sys
 from pathlib import Path
@@ -949,6 +949,9 @@ except BuildError:
         self.enterContext(patch.object(pub, 'asset_api', external))
         self.enterContext(patch.object(work_assets, 'get', get))
         self.enterContext(patch.object(pub, 'upload', upload))
+        graph = self.enterContext(patch.object(github_rest, '_graph', return_value={'data': {'repository': {
+            'databaseId': pub.pr_reader.REPOSITORIES[pub.REPO], 'nameWithOwner': pub.REPO,
+            'viewerPermission': 'WRITE', 'release': None}}}))
         product_prs = []
         def work_api(path, *args):
             if path.startswith('pulls?'):
@@ -958,7 +961,7 @@ except BuildError:
                     return product_prs
                 return []
             if path.startswith('releases?'):
-                return []
+                self.fail('External first publication scanned the game release catalog')
             return self.api(path, *args)
         self.enterContext(patch.object(pub, 'api', work_api))
         before = fixtures.git(self.remote, 'show-ref')
@@ -986,7 +989,7 @@ except BuildError:
                                 (self.remote, product), (self.remote, product + '/foreign'),
                                 (self.remote, 'refs/heads/content'), (self.remote, tag_ref + '/foreign'),
                                 (self.remote, 'refs/heads/work-prod-control/remove'),
-                                (self.remote, 'refs/heads/' + pub.release_catalog.LOCK_BRANCH + '/foreign'),
+                                (self.remote, 'refs/heads/' + pub.job_branch(job) + '/foreign'),
                                 (asset_git, tag_ref + '/foreign')):
             with self.subTest(repo=repo, collision=collision):
                 fixtures.git(repo, 'update-ref', collision, self.main, '0' * 40)
@@ -995,6 +998,10 @@ except BuildError:
                     pub.push_job(root, job, None)
                 self.assertEqual(fixtures.git(repo, 'show-ref'), occupied)
                 fixtures.git(repo, 'update-ref', '-d', collision, self.main)
+        graph.return_value['data']['repository']['release'] = {'tagName': tag, 'isDraft': True}
+        with self.assertRaisesRegex(ValueError, 'Legacy work release'):
+            pub.push_job(root, job, None)
+        graph.return_value['data']['repository']['release'] = None
         product_prs.append(dict(number=7, state='closed', merged_at=None))
         with self.assertRaisesRegex(ValueError, 'product PR slot occupied'):
             pub.push_job(root, job, None)
@@ -1004,7 +1011,7 @@ except BuildError:
         self.assertFalse(self.assets)
         self.assertEqual(before, fixtures.git(self.remote, 'show-ref'))
         self.assertTrue(all(method == 'GET' for _, method in calls))
-        with patch.object(pub, 'catalog_writer', side_effect=InterruptedError('before acquisition')), self.assertRaises(InterruptedError):
+        with patch.object(pub, 'production_writer', side_effect=InterruptedError('before acquisition')), self.assertRaises(InterruptedError):
             pub.push_job(root, job, None)
         # A local publication journal alone cannot authorize a stale first mutation.
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
@@ -1012,14 +1019,14 @@ except BuildError:
             pub.push_job(root, job, None)
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.main, self.tool)
         self.assertTrue(all(method == 'GET' for _, method in calls))
-        lease = pub.catalog_writer
+        lease = pub.production_writer
         late_ref = product + '/during-acquisition'
         @contextmanager
         def occupy_under_lease(*args, **kwargs):
             with lease(*args, **kwargs):
                 fixtures.git(self.remote, 'update-ref', late_ref, self.main, '0' * 40)
                 yield
-        with patch.object(pub, 'catalog_writer', occupy_under_lease), self.assertRaisesRegex(ValueError, 'namespace occupied'):
+        with patch.object(pub, 'production_writer', occupy_under_lease), self.assertRaisesRegex(ValueError, 'namespace occupied'):
             pub.push_job(root, job, None)
         self.assertEqual(guard.remote_head(root, late_ref), self.main)
         self.assertIsNone(self.release)
@@ -1078,7 +1085,7 @@ except BuildError:
 
         with patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', False):
             pub.resume(root, job, second)
-            with pub.publisher_auth('env'), pub.catalog_writer(root, self.main):
+            with pub.publisher_auth('env'), pub.production_writer(root, self.main, dict(operation='retire', job=job, expected=second), after['work_release']):
                 branch, actual, bound_tag, anchor = pub.remove_bound_release(root, job, second, self.main, confirmed=True)
                 self.assertEqual((actual, bound_tag, anchor), (second, tag_ref, origin.anchor))
                 pub.delete_asset_tag(root, bound_tag, anchor, origin)
@@ -1549,6 +1556,11 @@ except BuildError:
 
         def acknowledge(_delay):
             worker()
+            # Even after the worker released its lease the client still owns the handoff.
+            owner = dict(operation='publish', job='pz-current', expected=expected, draft='0' * 64)
+            with self.assertRaisesRegex(ValueError, 'removal request pending'):
+                with pub.production_writer(self.root, self.main, owner, {'id': 42, 'anchor': self.main}):
+                    self.fail('Writer crossed a confirmed removal receipt')
             self.assertEqual(len(worker_pages), 3)
             self.assertEqual(guard.remote_head(self.root, request_ref), receipt)
             self.assertIsNone(self.release)
@@ -1602,7 +1614,7 @@ except BuildError:
                 with (patch.object(guard, 'remote_head', side_effect=lambda _root, target: live[target]),
                       patch.object(guard, 'git', return_value=self.main.encode()) as git,
                       patch.object(work_removal.pw.ProductionRemoval, 'pull_requests') as prs,
-                      patch.object(work_removal, 'app_catalog_writer') as lock):
+                      patch.object(pub, 'production_writer') as lock):
                     with self.assertRaisesRegex(ValueError, 'Request expired, withdrawn or superseded'):
                         work_removal.service(self.root, event, SimpleNamespace(token='synthetic'))
                 prs.assert_not_called()
@@ -1709,6 +1721,39 @@ except BuildError:
             list(pool.map(publish, (self.root, other)))
         self.assertEqual(len(set(entered)), 2)
         self.assertIsNone(guard.remote_head(self.root, ref))
+
+    def test_job_claim_binds_generation_secret_and_interrupted_release(self):
+        job = 'pz-current'
+        owner = dict(operation='retire', job=job, expected=self.main)
+        binding = dict(pub.work_refs.EXTERNAL_ASSETS.binding(), id=17)
+        state = pub.workspace.gitdir(self.root)
+        filename = pub.job_claim_file(job)
+        path = state / filename
+        ref = 'refs/heads/' + pub.job_branch(job)
+        self.assertNotEqual(ref, 'refs/heads/' + pub.job_branch('pz-other'))
+        with patch.object(pub, 'delete_ref', side_effect=ConnectionError('offline')), self.assertRaises(ConnectionError):
+            with pub.production_writer(self.root, self.main, owner, binding):
+                pass
+        saved = path.read_bytes()
+        nonce = json.loads(saved)['nonce']
+        for claimant, generation in ((dict(owner, expected='a'*40), binding), (owner, dict(binding, id=18))):
+            with self.assertRaisesRegex(ValueError, 'Different operation owns'):
+                with pub.production_writer(self.root, self.main, claimant, generation):
+                    self.fail('wrong generation admitted')
+        path.write_bytes(current.encoded(dict(json.loads(saved), proof='0' * 32)))
+        with self.assertRaisesRegex(ValueError, 'does not own'):
+            with pub.production_writer(self.root, self.main, owner, binding):
+                self.fail('foreign proof admitted')
+        self.assertEqual(guard.remote_head(self.root, ref), nonce)
+        path.write_bytes(saved)
+        with pub.production_writer(self.root, self.main, owner, binding):
+            self.assertNotEqual(guard.remote_head(self.root, ref), nonce)
+        self.assertFalse(path.exists())
+        self.assertIsNone(guard.remote_head(self.root, ref))
+        (state / pub.CATALOG_OWNER).write_bytes(current.encoded(dict(owner=owner, nonce=nonce)))
+        with self.assertRaisesRegex(ValueError, 'Old catalog claim'):
+            with pub.production_writer(self.root, self.main, owner, binding):
+                self.fail('old receipt interpreted as job authority')
 
     def test_nested_acquisition_has_one_deadline(self):
         now = [0]

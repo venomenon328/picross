@@ -25,8 +25,8 @@ def layout(root, req):
 
 
 def writer(root, req):
-    base, _, _ = layout(root, req)
-    return ws.writer(base / ('final-' + req['job'] + '.lock'), wait=True)
+    _, db = ws.store_for(root, pw.REPO)
+    return ws.job_writer(db, req['job'])
 
 
 def saved(data, req):
@@ -115,7 +115,7 @@ def prepare(root, req, auth, token, check):
     before = predecessor(req)
     name = current.path(job)
     if state is None:
-        with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+        with ws.job_writer(db, req['job']):
             state = adopt(base, db, data, req, before)
     if state is None:
         ws.prepare(root, job, main, main, req['expected'])
@@ -131,7 +131,7 @@ def prepare(root, req, auth, token, check):
             output = Path(tmp) / 'export'
             incoming = current.prepare_input(data, name, output)
             if state['product'] is None:
-                with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+                with ws.job_writer(db, req['job']):
                     check()
                     clean = ws.recovery_target(base, db, job, main)
                     operation = catalog_integration.Registration(incoming)
@@ -169,7 +169,7 @@ def finish_pair(root, req, main, work, product):
     base, db, data = layout(root, req)
     if not data.exists():
         return
-    with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+    with ws.job_writer(db, req['job']):
         stage = saved(data, req)
         private = ws.gitdir(data)
         if (private / publication.JOURNAL).exists():
@@ -181,7 +181,8 @@ def finish_pair(root, req, main, work, product):
             if not op.value['confirmed']:
                 git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, main)
                 owner = dict(operation='publish', job=req['job'], expected=req['expected'], draft=op.value['draft'])
-                with pw.catalog_writer(data, main, owner=owner):
+                generation = pw.bound_record(pw.remote_record(req['expected'], owner['job']), owner['job'])['work_release']
+                with pw.production_writer(data, main, owner, generation, request=digest(req), product=product):
                     pw.finish_pushed_request(op, main, remote_request=True)
             op.finish(work)
         if stage:
@@ -205,10 +206,10 @@ def rebind(root, req, main):
     before = predecessor(req)
     stage = saved(data, req)
     if not stage:
-        with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+        with ws.job_writer(db, req['job']):
             if data.exists():
                 private = ws.gitdir(data)
-                pending = (publication.JOURNAL, pw.CATALOG_OWNER, 'pw-local-asset-' + job + '.json')
+                pending = (publication.JOURNAL, pw.CATALOG_OWNER, pw.job_claim_file(job), 'pw-local-asset-' + job + '.json')
                 if (io.read(data, current.path(job), current.LIMIT) == current.encoded(before)
                         and not any((private / path).exists() for path in pending)):
                     check()
@@ -225,7 +226,7 @@ def rebind(root, req, main):
         request = stage['completion'] or approved
         require(pending['request_sha256'] == digest({**request, 'record':current.compact(request['record'])}), 'Fremde lokale Bauoperation.')
         current.build(request, data, data)
-    with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+    with ws.job_writer(db, req['job']):
         check()
         require(saved(data, req) == stage and ws.git(data, 'rev-parse', 'HEAD') == req['expected'],
                 'Lokale Vorbereitung verändert.')
@@ -241,9 +242,10 @@ def rebind(root, req, main):
             require(actual['qualification']['facts'] == checked.facts, 'Ungesicherte fremde Qualifikation.')
         journal = private / publication.JOURNAL
         asset = 'pw-local-asset-' + job + '.json'
-        if journal.exists() or (private / pw.CATALOG_OWNER).exists() or (private / asset).exists():
+        if journal.exists() or pw.pending_claim(private, job) or (private / asset).exists():
             owner = dict(operation='publish', job=job, expected=req['expected'], draft=io.checksum(raw))
-            with pw.catalog_writer(data, main, owner=owner):
+            generation = pw.bound_record(pw.remote_record(req['expected'], job), job)['work_release']
+            with pw.production_writer(data, main, owner, generation, request=digest(req), product=stage['product']):
                 check()
                 if journal.exists():
                     op = publication.Publication(data, job, req['expected'], main, req['expected'])

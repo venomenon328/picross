@@ -37,7 +37,8 @@ class Service:
         self.update_thread = None
         self.update_id, self.update_started = 0, 0
         self.update_state, self.update_error = 'idle', None
-        self.operation = threading.Lock()
+        self.operation = threading.Lock()  # Source cache, P2 confirmation and configuration.
+        self.active_jobs = {}
         self.removal = ProductionRemoval(repository)
         self.plans, self.receipts = {}, {}
         self.stopping = False
@@ -53,6 +54,32 @@ class Service:
             if self.final:
                 self.final.stop.set()
             self.plans.clear()
+
+    def start_job(self, job, advance):
+        """One admitted Inbox or FINAL transition per job. Stop joins its readback."""
+        with self.lock:
+            if self.stopping or job in self.active_jobs:
+                return False
+            def run():
+                try:
+                    advance(job)
+                finally:
+                    with self.lock:
+                        del self.active_jobs[job]
+            worker = threading.Thread(target=run, name='PW-' + job)
+            self.active_jobs[job] = worker
+            try:
+                worker.start()
+            except RuntimeError:
+                del self.active_jobs[job]
+                raise
+            return True
+
+    def drain_jobs(self):
+        with self.lock:
+            threads = list(self.active_jobs.values())
+        for thread in threads:
+            thread.join()
 
     def acquire_operation(self):
         with self.lock:

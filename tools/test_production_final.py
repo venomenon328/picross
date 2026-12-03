@@ -44,7 +44,7 @@ class FinalTests(unittest.TestCase):
             controller.orders[other]['request']['job'] = other
             controller.orders[other]['automatic'] = True
             controller.running.add(other)
-            reading, release = threading.Event(), threading.Event()
+            reading, release, admit_b = threading.Event(), threading.Event(), threading.Event()
 
             def advance(op, save):
                 if op['request']['job'] == other:
@@ -52,6 +52,8 @@ class FinalTests(unittest.TestCase):
                     reading.set()
                     if not release.wait(10):
                         raise RuntimeError('test writer timed out')
+                elif not admit_b.wait(10):
+                    raise RuntimeError('second admission not observed')
                 op.update(step='draft', pr=7)
                 save()
 
@@ -60,7 +62,8 @@ class FinalTests(unittest.TestCase):
                 controller.start_worker()
                 try:
                     self.assertTrue(reading.wait(8))
-                    self.assertTrue(service.operation.locked())
+                    self.assertIn(other, service.active_jobs)
+                    self.assertFalse(service.start_job(other, lambda _: self.fail('Duplicate writer')))
                     with self.assertRaisesRegex(ValueError, 'veraltet'):
                         controller.action('start', {**body, 'snapshot': 'old'})
                     controller.action('start', body)
@@ -68,21 +71,23 @@ class FinalTests(unittest.TestCase):
                     self.assertIsNone(saved.orders[other]['pr'])
                     self.assertEqual(saved.running, {JOB, other})
                     op = saved.orders[JOB]
-                    self.assertIn('Schreibplatz', op['message'])
+                    self.assertFalse(op['message'])
                     self.assertEqual((op['auth'], op['execution']['scope'], op['request']['expected']),
                                      ('env', 'draft', WORK))
                     with self.assertRaisesRegex(ValueError, 'besteht bereits'):
                         controller.action('start', body)
-                    release.set()
+                    admit_b.set()
                     for _ in range(80):
                         if any(row['job'] == JOB and not row['running'] for row in controller.view):
                             break
                         threading.Event().wait(.1)
                     self.assertEqual(final.Final(service).orders[JOB]['step'], 'draft')
+                    self.assertIn(other, service.active_jobs)
                 finally:
                     release.set()
                     service.begin_stop()
                     controller.thread.join(10)
+                    service.drain_jobs()
                 with self.assertRaisesRegex(ValueError, 'beendet'):
                     controller.action('start', body)
 
@@ -193,7 +198,7 @@ class FinalTests(unittest.TestCase):
         from tools.puzzle_production import writer_wait
         with tempfile.TemporaryDirectory() as tmp:
             service = Mock()
-            service.operation = threading.Lock()
+            service.start_job = lambda job, advance: advance(job)
             service.repository.state = Path(tmp)
             jobs = {JOB: operation('integrate'), 'pz-other': operation('draft')}
             for job, op in jobs.items():

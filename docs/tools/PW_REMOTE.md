@@ -567,7 +567,7 @@ oder harter Runnerverlust begründet keine übertragbare Lease oder Zusage zur
 Wiederherstellung unveröffentlichter Bytes.
 
 Der eigene private Operationsordner enthält die Publish-Absicht und gegebenenfalls
-das PW-LOCAL-Journal sowie den Besitzbeleg für die Kataloglease. Dieselbe Operation
+das PW-LOCAL-Journal sowie den Besitzbeleg für den Jobclaim und bei Legacy für die zusätzliche Kataloglease. Dieselbe Operation
 mit derselben privaten Wurzel fortsetzen. Für einen bereits gepushten
 v2-Nachfolger mit ausstehendem Publisherabschluss den unveränderten Request
 auf stdin an `python -B -m tools.production_remote recover --auth gh --root PRIVAT`

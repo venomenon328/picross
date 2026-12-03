@@ -11,7 +11,7 @@ import tempfile
 from . import publish_git as transport
 from .puzzle_production import authoring_rulebook, catalog_io as io, current_authoring as current
 from .puzzle_production import current_content as content, current_registration as registration
-from .puzzle_production.authoring_builder import git_root, index_value, publish_directory, writer, write_new
+from .puzzle_production.authoring_builder import git_root, job_writer, index_value, publish_directory, writer, write_new
 from .puzzle_production.authoring_package import require
 from .production_workspace.sources import GitSource, check_commit
 
@@ -266,7 +266,8 @@ def open_tree(base, db, leaf, commit, job, role, branch=None):
             current._atomic(gitdir(path), BINDING, current.encoded(owner))
         return path
     lines = sparse_lines(db, commit, job, role)
-    git(db, 'worktree', 'add', '--no-checkout', *(['-b', branch] if branch else ['--detach']), str(path), commit)
+    with writer(io.safe(base, 'administration.lock'), wait=True):
+        git(db, 'worktree', 'add', '--no-checkout', *(['-b', branch] if branch else ['--detach']), str(path), commit)
     require(git_root(path) == db, 'Different common Git directory')
     git(path, 'config', '--worktree', 'core.sparseCheckout', 'true')
     git(path, 'config', '--worktree', 'core.sparseCheckoutCone', 'false')
@@ -324,7 +325,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         require(integration.startswith('content/') and not integration.startswith('content/pw/'),
                 'Expected separate content integration branch')
     base, db = store_for(root, repository)
-    with writer(io.safe(base, 'administration.lock'), wait=True), writer(db / 'authoring-builder.lock', wait=True):
+    with job_writer(db, job):
         def check_refs():
             require(transport.remote_head(db, 'refs/heads/main') == main and
                     transport.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
@@ -337,21 +338,24 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE,
                       *sorted({main, tools_commit, expected or main, integration_head or main}))
         check_refs()
-        tracking = 'refs/remotes/origin/main'
-        old_main = git(db, 'for-each-ref', '--format=%(objectname)', tracking)
-        if old_main != main:
-            if old_main:
-                git(db, 'merge-base', '--is-ancestor', old_main, main)
-            git(db, 'update-ref', tracking, main, old_main or '0' * 40)
+        with writer(io.safe(base, 'administration.lock'), wait=True):
+            tracking = 'refs/remotes/origin/main'
+            old_main = git(db, 'for-each-ref', '--format=%(objectname)', tracking)
+            if old_main != main:
+                if old_main:
+                    git(db, 'merge-base', '--is-ancestor', old_main, main)
+                git(db, 'update-ref', tracking, main, old_main or '0' * 40)
         if integration_head:
             git(db, 'merge-base', '--is-ancestor', main, integration_head)
         from . import production_worktree_publish as publication, production_worktree_resume as resume
         leaf = inbox_job_leaf(base, db, job, expected or main) if inbox else 'job-' + job
         data = io.safe(base, leaf)
 
+        from . import work_publish as publisher
+
         def check_resume_refs():
             check_refs()
-            require(not io.safe(gitdir(data), 'work-production-catalog-owner').exists(),
+            require(not publisher.pending_claim(gitdir(data), job),
                     'Own catalog operation pending; resume its original publisher')
 
         if data.exists():
@@ -384,7 +388,9 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             data = open_tree(base, db, leaf, expected or main, job, 'job')
             if originals:
                 resume.resume(data, job, expected, originals=True, check_refs=check_resume_refs)
-        toolbox = open_tree(base, db, 'tools-' + tools_commit, tools_commit, job, 'tools')
+        check_refs()
+        with writer(io.safe(db, 'tools-' + tools_commit + '.lock'), wait=True):
+            toolbox = open_tree(base, db, 'tools-' + tools_commit, tools_commit, job, 'tools')
         result = {'store': str(db), 'tools': str(toolbox), 'tool_commit': tools_commit, 'job': str(data),
                   'data_commit': expected or main, 'main': main, 'temporary': str(io.safe(base, 'tmp'))}
         if integration:

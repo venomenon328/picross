@@ -28,7 +28,7 @@ class InboxTests(unittest.TestCase):
         self.folder.mkdir()
         state = self.root / 'state'
         state.mkdir()
-        self.service = SimpleNamespace(repository=SimpleNamespace(state=state))
+        self.service = SimpleNamespace(repository=SimpleNamespace(state=state), lock=threading.RLock(), active_jobs={})
         self.inbox = Inbox(self.service)
         self.inbox.data['folder'] = {'directory': str(self.folder), 'id': 'fixture'}
         # These fixtures cover the legacy order format; the v4 first delivery is covered separately.

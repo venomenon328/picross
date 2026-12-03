@@ -183,7 +183,7 @@ def preflight(root, req, auth, *, publication_snapshot=None):
     work = observed['work_head']
     request_id = digest(req)
     product = git.remote_head(root, 'refs/heads/' + prs.product_branch(job))
-    lock = git.remote_head(root, 'refs/heads/' + pw.release_catalog.LOCK_BRANCH)
+    lock = git.remote_head(root, 'refs/heads/' + pw.job_branch(job))
     ci = workflow(prs.WORKFLOW) if op not in ('step3', 'step4') else None
     worker = workflow(WORKFLOW)
     if op in ('step3', 'step4', 'step5') and work != expected:
@@ -222,7 +222,7 @@ def preflight(root, req, auth, *, publication_snapshot=None):
         prs.associated(req, pw.api('pulls/' + str(req['pr'])), req['product'], pr_owner, merged=op == 'retire')
     return {**observed, 'auth_source': os.environ.get('PW_REMOTE_AUTH_KIND') or auth,
             'request': request_id, 'record_sha256': req['record_sha256'], 'tool_commit': req['tools'],
-            'product': product, 'worker': worker, 'package_ci': ci, 'catalog_lease': 'occupied' if lock else 'free',
+            'product': product, 'worker': worker, 'package_ci': ci, 'job_lease': 'occupied' if lock else 'free',
             'transport': {'invocation': 'expected-new request ref; verify upstream push and Main worker',
                           'originals': 'bound Git and release assets; hashes checked at resume',
                           'refs': 'Git expected-ref push and readback', 'product_pr': 'GitHub REST; write unverified',
@@ -248,7 +248,7 @@ def retire(root, req, auth, token):
     prs.associated(req, pr, req['product'], prs.pr_owner(req), merged=True)
     ws.git(db, 'merge-base', '--is-ancestor', pr['merge_commit_sha'], req['main'])
     require(git.remote_head(db, 'refs/heads/main') == req['main'], 'Refresh confirmed main before retirement')
-    with ws.writer(io.safe(base, 'administration.lock'), wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+    with ws.job_writer(db, req['job']):
         require(git.remote_head(db, 'refs/heads/content/pw/' + req['job']) in (req['expected'], None),
                 'Work changed before retirement')
         data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
@@ -441,7 +441,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                             'pr': pr['number'] if pr else None, 'draft_pr': metadata,
                             'next': 'Read the published generation and bind the product PR through the connector.'}
                 try:
-                    pr = prs.product_pr(req, product, req_id, create=True)
+                    _, db = ws.store_for(area, pw.REPO)
+                    pr = prs.create_bound(db, req, work, product, req_id, completed['work_release'])
                 except github_rest.Failure as exc:
                     if exc.status != 403 or os.environ.get('PW_REMOTE_AUTH_KIND') != 'workflow-token':
                         raise

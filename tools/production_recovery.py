@@ -26,7 +26,8 @@ def journal(state):
 
 
 def claim_owner(job, saved):
-    return dict(operation='publish', job=job, expected=saved['expected'], draft=saved['request'])
+    return dict(operation='publish', job=job, expected=saved['expected'], draft=saved['request'],
+                previous_product=saved['previous_product'], basis=saved['main'])
 
 
 def owned_pair(saved, work, product):
@@ -142,7 +143,8 @@ def inspect(root, req, auth):
         saved = journal(state)
         if not saved or not owned_pair(saved, work, product):
             return False
-        claim = pw.catalog_claim(state, claim_owner(job, saved))
+        owner = pw.job_owner(claim_owner(job, saved), prior['work_release'])
+        claim = pw.catalog_claim(state, owner, filename=pw.job_claim_file(job))
         return claim and claim['nonce'] == lease
 
     pw.verify_published_assets(root, job, parent, work, pw.remote_record(work, job), private_claim=private_claim)
@@ -255,7 +257,7 @@ def execute(root, req, report, auth, check):
                 git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) == remote_product,
                 'Recovery generation changed during local readback')
 
-    with ws.writer(base / 'administration.lock', wait=True), ws.writer(db / 'authoring-builder.lock', wait=True):
+    with ws.job_writer(db, job):
         data = io.safe(base, 'job-' + job)
         if data.exists():
             binding = ws.read_binding(data)
@@ -284,14 +286,14 @@ def execute(root, req, report, auth, check):
             def recheck_old():
                 recheck()
                 require(journal(state) == saved, 'Previous recovery journal changed')
-            if (state / pw.CATALOG_OWNER).exists():
-                with pw.catalog_writer(data, main, owner=claim_owner(job, saved)):
+            if pw.pending_claim(state, job):
+                with pw.production_writer(data, main, claim_owner(job, saved), record['work_release']):
                     recheck_old()
             recheck_old()
             (state / JOURNAL).unlink()
             saved = None
         lease_owner = claim_owner(job, intent)
-        pw.check_catalog_owner(data, lease_owner)
+        pw.catalog_claim(state, pw.job_owner(lease_owner, record['work_release']), filename=pw.job_claim_file(job))
         if integrated:
             recheck()
             return dict(status='integrated', main=main, head=head, work=work, pr=report['pr'], merge_commit=merge,
@@ -307,15 +309,15 @@ def execute(root, req, report, auth, check):
             verify_candidates(data, req, report, record, work, head)
             if not saved:
                 current._atomic(state, JOURNAL, current.encoded({**intent, 'work': work, 'head': head}))
-            with pw.catalog_writer(data, main, owner=lease_owner):
+            with pw.production_writer(data, main, lease_owner, record['work_release']):
                 check()
                 fresh = inspect_locked(data, req, report)
                 require(fresh == expected, 'Published predecessor changed under lease')
                 git.publish_completion(data, job, work, expected, head, main, previous_product=old)
         elif saved:
             require((work, head) == (saved['work'], saved['head']), 'Different published recovery')
-            if (state / pw.CATALOG_OWNER).exists():
-                with pw.catalog_writer(data, main, owner=lease_owner):
+            if pw.pending_claim(state, job):
+                with pw.production_writer(data, main, lease_owner, record['work_release']):
                     check()
         if report['work_head'] != expected:
             verify_candidates(data, req, report, record, work, head)

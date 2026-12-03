@@ -151,7 +151,7 @@ seine CI haben einen eigenen Zugang. Der Preflight führt nur Leseoperationen au
 und wird nicht im Record abgelegt. Eine neue externe Publikation prüft die
 ID in Mainkatalog und Authoringbaum sowie Arbeits- und Produktrefs,
 PR-Slots, Kontrollrefs und Tags bzw. Releases an beiden Ursprüngen.
-Diese Grenzen werden unter der bestehenden Kataloglease erneut geprüft.
+Diese Grenzen werden unter dem Jobclaim erneut geprüft, bei Legacy zusätzlich unter der Kataloglease.
 Bei unterbrochener Erstpublikation bindet das private Journal ursprünglichen
 Draft, Herkunft und einen eindeutigen Releasenamen. Ein Readback bestätigt
 Release-ID, Taganker und Originalbytes. Bei unklarem Besitz denselben Writer
@@ -196,31 +196,18 @@ Stopgrund. Der unabhängige anonyme Download öffentlicher Originalbytes bleibt
 unverändert.
 
 Release- und Refbindungen werden vor der tatsächlichen Publikation erneut geprüft.
-Die Schreiboperation und ihr Readback entscheiden über den Erfolg. Der Publisher
-prüft beide Generationen im Katalogbudget der installierten Appclients.
-Die kurzlebige Ref work-prod-control/catalog
-serialisiert Arbeitsänderungen und signierte PW-/PE-/PG-Veröffentlichungen. Jeder
-Arbeitswriter reserviert zusätzlich drei Releases mit je sieben Assets für die
-Appkanäle. Alle Writer prüfen Seitenzahl, Metadatenumfang
-und Abrufdauer innerhalb der Lease. Ein Appwriter prüft den vollständigen Draft
-erneut vor der Sichtbarschaltung. Nach Abbruch eines Arbeitswriters dieselbe
-Operation im selben Checkout fortsetzen. Arbeits- und Appwriter warten bis zu fünf
-Minuten auf die Lease. Bei PW teilen verschachtelte Erwerbe eine monotone Frist.
-Git-Abfragen, bedingter Erwerb und Besitzbestätigung verwenden deren Restzeit.
-Der letzte Quellenabgleich muss vor Fristende abgeschlossen sein. Bei verspäteter
-Bestätigung entfernt der Writer ausschließlich die eigene, frisch nachgewiesene
-Nonce bedingt. Ein unklarer Ausgang bleibt im privaten Besitzbeleg erhalten.
-Eine rechtzeitig begonnene Publikation kann regulär zu Ende laufen.
-Der Arbeitswriter persistiert seine Nonce vor dem bedingten Push und bestätigt
-den Besitz durch Ref-Readback. Erst dann beginnt der gesamte Mutationsabschnitt
-mit frischer Kapazitätsprüfung, Upload, Record-CAS und eigenem Assetabbau.
-Der private Beleg `pw-catalog-claim-v2` unterscheidet Erwerbsversuch,
-bestätigten Besitz und Freigabe. Bei Antwortverlust zählen die private Bindung
-und der tatsächlich gelesene Ref. Der Leasecommit eines Publishers nennt Job und
-Vorgänger für die lesende Abschlussprüfung. Ältere Belege verlangen denselben
-Operationskontext und einen bestätigten Erwerb. Bei hart beendetem Actions-Runner den beendeten Lauf und
-seinen Maincommit vor einer manuellen bedingten Freigabe der Lease abgleichen.
-Einen aktiven oder unklaren Besitzer niemals überschreiben.
+Der externe Publisher bindet den Remotejobclaim an die Arbeitsrepository-ID
+und Job-ID. Bei Legacy serialisiert zusätzlich `work-prod-control/catalog`
+Arbeitsänderungen und signierte Appveröffentlichungen. Diese Writer prüfen
+das Katalogbudget der installierten Appclients. Die bestehende Reserve für
+drei Appreleases mit je sieben Assets bleibt erhalten. Externe Writer prüfen
+den exakten Legacy-Releasenamen authentifiziert und den zugehörigen Tag.
+Die private Form `pw-job-claim-v1` bindet Besitz und Vorgang. Die bestehende
+Katalogform bleibt `pw-catalog-claim-v2`. Ein bestätigter Claim erlaubt
+die zugehörige Mutation mit Readback. Für die Wiederaufnahme zählen die
+privaten Belege und der frisch geprüfte Remotezustand. Die [Writerinventur
+und Übergangsregel](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg)
+gelten für CLI, installierte PW und Actions.
 
 Ein Job besitzt den Prerelease work-prod-<id> mit make_latest=false und einem
 Tag am bereinigten Maincommit. Neue Originale werden einzeln hochgeladen und

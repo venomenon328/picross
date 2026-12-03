@@ -397,3 +397,5 @@ Windows-Payload-/Updatevertrag und Werkzeuganleitung. Prüfbedarf, konkrete
 Einführungsnachweise und offene Gates stehen ausschließlich im Issue/Paket.
 
 Der lokale Empfänger prüft pro Durchlauf höchstens 1024 Verzeichniseinträge und 32 mögliche Manifeste. Bei Überschreitung bleibt die Lieferung zur Klärung stehen.
+
+Gleichzeitig autorisierte Inbox- und FINAL-Aufträge verschiedener Jobs können unabhängig bis zum bestätigten Checkpoint fortschreiten. Stop und Update warten auf aktive Writer und deren Readbacks. [Koordinierter Writerwechsel](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)

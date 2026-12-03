@@ -279,7 +279,7 @@ binden den Auftrag. Der erfolgreiche Arbeitsref-Check löst auf main den
 Ausführungsjob verwendet das eingebaute Repositorytoken mit `contents: write`
 und `pull-requests: read`. Er führt ausschließlich Code des bestätigten
 Mainstands aus und authentifiziert seine PR-Prüfungen mit diesem Token.
-Unter der gemeinsamen Katalogsperre prüft er erneut Main, Arbeitsref, offene
+Unter dem Jobclaim und bei Legacy zusätzlich unter der Katalogsperre prüft er erneut Main, Arbeitsref, offene
 und geschlossene PRs, Record, Indexdelta, Release-ID, Tag und zugehörige
 Asset-IDs. Nach dem gezielten Releaseabbau quittiert er am Auftragsref.
 PW verwendet für Git die vorhandene Git-/SSH-Anmeldung und für öffentliche

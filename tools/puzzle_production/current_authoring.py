@@ -815,9 +815,9 @@ def _atomic(root, name, raw):
 
 
 def build(request, source_root, root):
-    from .authoring_builder import git_root, writer
+    from .authoring_builder import authoring_writer
     root = io.external(root)
-    with writer(git_root(root) / 'authoring-builder.lock', wait=True):
+    with authoring_writer(root, [request['record']['puzzle_id']]):
         return _build_locked(request, source_root, root)
 
 
@@ -1348,7 +1348,7 @@ def _complete(root, record_path, commit, current_input, raw, job, source, verify
 def retire(root, ids, integrated_commit, *, source_commits=None):
     """Close selected work at its own work ref; require only final product in main."""
     from tools.production_workspace.sources import git, check_commit
-    from .authoring_builder import writer, git_root, index_value
+    from .authoring_builder import authoring_writer, index_value
     from . import current_delivery
     root=io.external(root); check_commit(integrated_commit)
     ap.require(ids and len(ids)==len(set(ids)), 'Select unique current jobs')
@@ -1356,7 +1356,7 @@ def retire(root, ids, integrated_commit, *, source_commits=None):
     removals={}; selected=[]
     source_commits=source_commits or {}
     ap.require(set(source_commits)<=set(ids), 'Foreign work source')
-    with writer(git_root(root)/'authoring-builder.lock', wait=True), io.budget():
+    with authoring_writer(root, ids), io.budget():
         main=git(root,'rev-parse','origin/main').decode().strip()
         index_raw=io.read(root,INDEX,8*LIMIT); index=index_value(index_raw)
         for identity_id in ids:
