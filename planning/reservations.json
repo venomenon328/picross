@@ -246,6 +246,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:46:58Z"
+    },
+    "pz-heissluftballon": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "04e4d669-d375-46b7-89cc-5215463c1d60",
+        "payload_sha256": "86ea2320fc8efc772d607a44375f7ca4e62155eca216348d340ccb7312d9c315"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:47:15Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
