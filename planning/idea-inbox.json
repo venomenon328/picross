@@ -1,4 +1,14 @@
 {
-  "entries": {},
+  "entries": {
+    "2b8176a3-7ac7-45bb-9594-427d22e0d622": {
+      "created_at": "2026-12-03T11:43:30Z",
+      "last_operation": null,
+      "name": "A02-Betriebsprobe (kein Motivvorschlag)",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-03T11:43:30Z"
+    }
+  },
   "format": "picross-plan-web-idea-inbox-v1"
 }
