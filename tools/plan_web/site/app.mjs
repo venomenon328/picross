@@ -1,5 +1,5 @@
 import { byName, chapterPools, filterRows, groupRows, levels, matches,
-  LiveState, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
+  IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -12,6 +12,31 @@ const sortByView = { bestand: "name", motivideen: "name" };
 let dialogOpener, currentDialog, redrawing = false;
 let api, live, session, writing = false, sessionSequence = 0;
 const drafts = new Map();
+const inbox = new IdeaInbox();
+let page = 1, searchUsed = false, refreshInFlight;
+const ideaStatus = { open: "Offen", accepted: "Übernommen", duplicate: "Doppelung", rejected: "Abgelehnt" };
+
+function renderInbox(reveal) {
+  const search = find("#idea-search");
+  const rows = inbox.rows || [];
+  const result = ideaPage(rows, search.value, page, reveal);
+  page = result.page;
+  find("#idea-count").textContent = inbox.rows ? String(rows.length) : "";
+  find("#idea-search-label").hidden = !searchUsed && rows.length <= 8;
+  const list = find("#idea-list");
+  list.replaceChildren(...result.rows.map(row => element("li", {}, row.name)));
+  list.hidden = !result.rows.length;
+  list.scrollTop = 0;
+  find("#idea-pages").hidden = result.pages <= 1;
+  find("#idea-prev").setAttribute("aria-disabled", String(page <= 1));
+  find("#idea-next").setAttribute("aria-disabled", String(page >= result.pages));
+  find("#idea-range").textContent = `${result.offset + 1}–${result.offset + result.rows.length} von ${result.total}`;
+  const status = find("#inbox-status");
+  status.textContent = inbox.message
+    ? inbox.message + (inbox.rows ? " Zuletzt gelesener Stand." : "")
+    : !rows.length ? "Noch keine offenen Vorschläge." : !result.total ? "Keine passenden Vorschläge." : "";
+  status.hidden = !status.textContent;
+}
 const historyInDialog = [];
 
 function element(tag, attributes = {}, ...items) {
@@ -271,6 +296,7 @@ function render() {
   const puzzles = filterRows(data.puzzles, filter);
   const ideas = filterRows(data.candidates, filter, { ideas: true });
   const inIdeas = view === "motivideen";
+  find("#suggestions").hidden = !inIdeas;
   find("#visibility").hidden = inIdeas;
   find("#difficulty").hidden = inIdeas;
   find("#matrix").hidden = inIdeas;
@@ -380,7 +406,7 @@ function updateOperations(message) {
   if (message) find("#live-status").textContent = message;
   find("#access").hidden = !api || Boolean(session?.editing);
   find("#logout").hidden = !session?.editing;
-  find("#refresh").hidden = !api || live?.stale;
+  find("#refresh").hidden = !api;
   find("#latest").hidden = !live?.stale;
   const orphans = find("#orphans");
   orphans.replaceChildren();
@@ -401,6 +427,10 @@ function reservationLabel(row) {
 
 async function request(path, method = "GET", body, csrf = false) {
   const headers = {};
+  if ((path === "state" && method === "GET") || (path === "ideas" && method === "POST") ||
+      (path.startsWith("reservations/") && method === "PUT")) {
+    headers["X-Plan-Web-Projection"] = "expanded-v1";
+  }
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     headers["X-Plan-Web-Request"] = "1";
@@ -415,6 +445,12 @@ async function request(path, method = "GET", body, csrf = false) {
   return result;
 }
 
+function writeStateUnavailable(error) {
+  return typeof error.code !== "string" || ["write_unconfirmed", "rate_limited", "upstream_unavailable",
+    "service_unavailable", "data_invalid", "capacity_exceeded",
+    "report_unavailable", "report_incompatible"].includes(error.code);
+}
+
 async function refreshSession() {
   const sequence = ++sessionSequence;
   try {
@@ -425,21 +461,52 @@ async function refreshSession() {
   }
 }
 
-async function refreshState() {
-  if (!live || writing || live.stale) return;
+async function readIdeas(ticket) {
+  try {
+    inbox.accept(ticket, await request("ideas"));
+  } catch (error) {
+    inbox.unavailable(ticket, error.code === "method_not_allowed" ? upgradeMessage : "Vorschläge nicht verfügbar.");
+  }
+  renderInbox();
+}
+
+function applyState(sequence, ticket, value) {
+  inbox.accept(ticket, value);
+  renderInbox();
+  if (sequence !== live.sequence) return;
+  if (!Array.isArray(value.reservations) || !value.observed_at) {
+    if (value.report?.snapshot_id !== live.context.snapshot_id ||
+        value.report?.manifest_sha256 !== live.context.manifest_sha256) live.stale = true;
+    if (value.entry) {
+      const row = value.entry;
+      live.revisions.set(row.puzzle_id, Math.max(live.revisions.get(row.puzzle_id) || 0, row.revision));
+    }
+    live.rows = null;
+    updateOperations(upgradeMessage);
+  } else if (live.accept(sequence, value)) {
+    updateOperations("Vormerkungen gelesen · " + new Date(value.observed_at).toLocaleString("de-DE"));
+  } else {
+    updateOperations(live.stale ? "Dieser Bericht ist veraltet." : "Datenstand unklar. Bitte aktualisieren.");
+  }
+}
+
+async function refreshState(afterConflict = false) {
+  if (writing && !afterConflict) return;
+  const ticket = inbox.begin();
+  if (!live || live.stale) return readIdeas(ticket);
   const sequence = live.begin();
   try {
-    const value = await request("state");
-    if (sequence !== live.sequence) return;
-    if (!live.accept(sequence, value)) {
-      updateOperations(live.stale ? "Dieser Bericht ist veraltet." : "Datenstand unklar. Bitte aktualisieren.");
-      return;
-    }
-    updateOperations("Vormerkungen gelesen · " + new Date(value.observed_at).toLocaleString("de-DE"));
-  } catch {
+    applyState(sequence, ticket, await request("state"));
+  } catch (error) {
     if (sequence !== live.sequence) return;
     live.rows = null;
     updateOperations("Aktuelle Vormerkungen nicht verfügbar.");
+    if (["report_unavailable", "report_incompatible"].includes(error.code)) {
+      if (ticket >= inbox.applied) await readIdeas(ticket);
+    } else {
+      inbox.unavailable(ticket, "Vorschläge nicht verfügbar.");
+      renderInbox();
+    }
   }
 }
 
@@ -475,18 +542,14 @@ function editor(id, row) {
     };
     drafts.set(id, intent);
     writing = true;
-    live.begin();
+    refreshInFlight = null;
+    const sequence = live.begin();
+    const ticket = inbox.begin();
     intent.message = "Wird gespeichert …";
     redrawDialog();
     try {
       const value = await request("reservations/" + id, "PUT", intent.payload, true);
-      if (value.report.snapshot_id !== live.context.snapshot_id ||
-          value.report.manifest_sha256 !== live.context.manifest_sha256) {
-        live.stale = true;
-        live.rows = null;
-      } else {
-        live.revisions.set(id, Math.max(live.revisions.get(id) || 0, value.entry.revision));
-      }
+      applyState(sequence, ticket, value);
       drafts.delete(id);
       find("#action-status").textContent = value.entry.revision > value.applied_revision
         ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor." : "Vormerkung gespeichert.";
@@ -495,10 +558,17 @@ function editor(id, row) {
       intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
       if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
+      if (writeStateUnavailable(error)) {
+        live.rows = null;
+        updateOperations("Aktuelle Vormerkungen nicht verfügbar. Bitte Planungsdaten aktualisieren.");
+      }
       if (!intent.retry) delete intent.payload;
+      if (["report_conflict", "revision_conflict", "operation_conflict", "write_conflict"].includes(error.code)) {
+        await refreshState(true);
+      }
     } finally {
       writing = false;
-      await refreshState();
+      refreshInFlight = null;
       updateOperations(live.stale ? "Dieser Bericht ist veraltet." : null);
     }
   });
@@ -516,6 +586,8 @@ function editor(id, row) {
 async function startOperations() {
   const base = data.snapshot.baseUrl && new URL(data.snapshot.baseUrl);
   if (!base || base.origin !== location.origin) {
+    inbox.unavailable(inbox.begin(), "Vorschläge nicht verfügbar.");
+    renderInbox();
     updateOperations("Statische Vorschau · Aktuelle Vormerkungen nicht verfügbar.");
     return;
   }
@@ -546,35 +618,69 @@ async function startOperations() {
     await refreshSession();
     updateOperations();
   };
+  const search = find("#idea-search");
+  search.oninput = () => { searchUsed = true; page = 1; renderInbox(); };
+  for (const [selector, delta] of [["#idea-prev", -1], ["#idea-next", 1]]) {
+    find(selector).onclick = event => {
+      if (event.currentTarget.getAttribute("aria-disabled") === "true") return;
+      page += delta;
+      renderInbox();
+    };
+  }
   const form = find("#idea");
-  let pending, receipt;
+  let pending, receipt, submitting = false;
   try { pending = JSON.parse(sessionStorage.getItem("plan-web-pending-idea")); } catch {}
-  if (pending) form.elements.name.value = pending.name;
+  if (pending) {
+    form.elements.name.value = pending.name;
+    find("#intake").open = true;
+  }
+  const showReceipt = entry => {
+    find("#receipt-info").textContent = entry.entry_id + " · " + ideaStatus[entry.status];
+    find("#receipt-details").hidden = false;
+  };
   form.onsubmit = async event => {
     event.preventDefault();
+    if (submitting) return;
     const name = form.elements.name.value;
     if (pending?.name !== name) pending = { request_id: crypto.randomUUID(), name };
     try { sessionStorage.setItem("plan-web-pending-idea", JSON.stringify(pending)); } catch {}
     const submit = form.querySelector("button");
-    submit.disabled = true;
+    submitting = submit.disabled = true;
     form.elements.name.disabled = true;
-    find("#receipt").textContent = "Eingang wird gespeichert …";
+    const message = find("#receipt");
+    message.textContent = "Vorschlag wird gespeichert …";
     try {
       const result = await request("ideas", "POST", pending);
+      if (result.entry?.entry_id !== pending.request_id || !Object.hasOwn(ideaStatus, result.entry.status)) {
+        throw new Error("Speicherung unbestätigt.");
+      }
       receipt = result.entry.entry_id;
-      find("#receipt").textContent = "Eingang " + receipt + " · " + result.entry.status;
-      find("#receipt-refresh").hidden = false;
+      find("#receipt-details").open = false;
+      showReceipt(result.entry);
+      const open = result.entry.status === "open";
+      message.textContent = open ? "Vorschlag gespeichert." : "Bereits bearbeitet · " + ideaStatus[result.entry.status] + ".";
+      const expanded = inbox.confirm(result);
+      refreshInFlight = null;
+      if (expanded && open) search.value = "";
+      renderInbox(expanded && open ? receipt : null);
       pending = null;
       form.reset();
       try { sessionStorage.removeItem("plan-web-pending-idea"); } catch {}
-    } catch (error) { find("#receipt").textContent = error.message + " · Erneut senden möglich."; }
-    finally { submit.disabled = false; form.elements.name.disabled = false; }
+    } catch (error) {
+      message.textContent = error.message + " · Erneut senden möglich.";
+      if (writeStateUnavailable(error)) {
+        inbox.invalidate("Vorschläge nicht verfügbar.");
+        refreshInFlight = null;
+        renderInbox();
+      }
+    } finally { submitting = submit.disabled = false; form.elements.name.disabled = false; }
   };
   find("#receipt-refresh").onclick = async () => {
+    const id = receipt;
     try {
-      const { entry } = await request("ideas/" + receipt);
-      find("#receipt").textContent = "Eingang " + entry.entry_id + " · " + entry.status;
-    } catch (error) { find("#receipt").textContent = error.message; }
+      const { entry } = await request("ideas/" + id);
+      if (receipt === id) showReceipt(entry);
+    } catch (error) { if (receipt === id) find("#receipt-info").textContent = id + " · " + error.message; }
   };
   try {
     const manifest = await fetch("./manifest.json");
@@ -586,9 +692,11 @@ async function startOperations() {
     if (!id) throw new Error();
     live = new LiveState({ snapshot_id: id, manifest_sha256: hash });
   } catch { updateOperations("Berichtskontext nicht verfügbar."); }
-  const refresh = async () => {
-    await Promise.all([refreshSession(), refreshState()]);
-    updateOperations();
+  const refresh = () => {
+    if (refreshInFlight) return refreshInFlight;
+    const work = Promise.all([refreshSession(), refreshState()]).then(() => updateOperations());
+    refreshInFlight = work;
+    return work.finally(() => { if (refreshInFlight === work) refreshInFlight = null; });
   };
   find("#refresh").onclick = refresh;
   window.addEventListener("focus", refresh);

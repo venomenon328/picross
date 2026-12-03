@@ -51,7 +51,7 @@ h3 { font-size: 1rem; line-height: 1.25; }
 #filters, #filters label { display: grid; gap: .35rem; }
 #filters { gap: .6rem; }
 #filters label { font-size: .8rem; font-weight: 650; }
-#filters input, #filters select, .sort select {
+#filters input, #filters select, #suggestions input, .sort select {
   max-width: 100%; width: 100%; min-width: 0; min-height: 2.45rem;
   padding: .35rem .5rem; border: 1px solid #aebfba; border-radius: .38rem;
   background: #fff; color: var(--ink); font-size: .88rem; font-weight: 450;
@@ -144,3 +144,18 @@ meter { width: 100%; accent-color: var(--teal); }
 .operations input:not([type=checkbox]), .reservation select { max-width: 100%; padding: .4rem; font: inherit }
 .operations label { display: block }
 .operations #orphans { flex-basis: 100% }
+#suggestions { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); font-size: .85rem; }
+#suggestions h2 { margin: 0; font-size: 1rem; }
+#idea-count { font-size: .8rem; font-weight: 500; }
+#suggestions label { display: grid; gap: .35rem; font-weight: 650; }
+#idea-search-label, #suggestions details, #inbox-status { margin-top: .5rem; }
+#idea-list { padding: 0 .25rem; margin: .4rem 0 0; list-style: none; max-height: 16rem; overflow-y: auto; }
+#idea-list li { padding: .2rem 0; overflow-wrap: anywhere; }
+#idea-list li + li { border-top: 1px solid var(--line); }
+#idea-pages { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; }
+#idea-pages [aria-disabled="true"] { color: var(--muted); text-decoration: none; cursor: default; }
+#suggestions summary { color: var(--teal); font-weight: 650; }
+#idea { display: grid; gap: .45rem; margin: .5rem 0; }
+#idea button { justify-self: start; padding: .32rem .65rem; background: var(--teal); color: white; border: 0; border-radius: .38rem; }
+#idea button:disabled { opacity: .65; }
+#receipt-info { overflow-wrap: anywhere; }

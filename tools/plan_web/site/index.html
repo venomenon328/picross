@@ -33,17 +33,13 @@
       <section id="operations" class="operations" aria-label="Planungsaktionen">
         <p id="live-status" role="status">Vormerkungen werden geladen …</p>
         <a id="latest" hidden>Aktuellen Bericht öffnen</a>
-        <button id="refresh" type="button" class="quiet" hidden>Vormerkungen aktualisieren</button>
+        <button id="refresh" type="button" class="quiet" hidden>Planungsdaten aktualisieren</button>
         <details id="access" hidden><summary>Bearbeiten freischalten</summary>
           <form id="unlock"><label>Freischaltcode<input type="password" name="code" maxlength="128" autocomplete="off" required></label>
             <label><input type="checkbox" name="remember"> Auf diesem Gerät merken</label>
             <button type="submit">Freischalten</button></form>
         </details>
         <button id="logout" type="button" class="quiet" hidden>Bearbeitungsmodus verlassen</button>
-        <details id="intake" hidden><summary>Motividee eintragen</summary>
-          <form id="idea"><label>Motivname<input name="name" required></label><button type="submit">Motividee senden</button></form>
-          <p id="receipt" role="status"></p><button id="receipt-refresh" type="button" class="quiet" hidden>Status abfragen</button>
-        </details>
         <p id="action-status" role="status"></p><div id="orphans"></div>
       </section>
       <div class="report-grid">
@@ -64,6 +60,26 @@
             <label id="visibility">Sichtbarkeit<select name="visibility"><option value="visible">Sichtbare Rätsel</option><option value="all">Alle registrierten</option><option value="hidden">Ausgeblendete Rätsel</option></select></label>
             <button type="reset" class="quiet">Filter zurücksetzen</button>
           </form>
+          <section id="suggestions" aria-labelledby="suggestions-title" hidden>
+            <h2 id="suggestions-title">Eingegangene Vorschläge <small id="idea-count"></small></h2>
+            <p class="muted">Noch nicht kuratiert</p>
+            <label id="idea-search-label" hidden>Vorschläge suchen<input id="idea-search" type="search"></label>
+            <p id="inbox-status" role="status">Vorschläge werden geladen …</p>
+            <ul id="idea-list" aria-labelledby="suggestions-title" tabindex="0" hidden></ul>
+            <nav id="idea-pages" aria-label="Vorschlagsseiten" hidden>
+              <button type="button" class="quiet" id="idea-prev">Zurück</button>
+              <span id="idea-range" role="status"></span>
+              <button type="button" class="quiet" id="idea-next">Weiter</button>
+            </nav>
+            <details id="intake" hidden><summary>Motiv vorschlagen</summary>
+              <form id="idea"><label>Motivname<input name="name" required></label>
+                <button type="submit">Vorschlag senden</button></form>
+              <p id="receipt" role="status"></p>
+              <details id="receipt-details" hidden><summary>Quittungsdetails</summary>
+                <p id="receipt-info"></p><button id="receipt-refresh" type="button" class="quiet">Status abfragen</button>
+              </details>
+            </details>
+          </section>
         </aside>
         <div class="workspace">
           <div id="view-body"></div>

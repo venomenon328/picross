@@ -484,13 +484,79 @@ Alle unten aufgeführten Antwortobjekte sind geschlossen.
 
 | Methode und relativer Pfad | Zugang, Anfrage und Erfolg |
 | --- | --- |
-| `GET state` | Öffentlich. Antwort `api_version,report,data_head,observed_at,reservations`; `api_version=1`, ReportContext, SHA, UTC, Array aller ReservationViews einschließlich aufgehobener/prüfbedürftiger Einträge. Frischer gebundener Datenbranchread; keine Rohideenliste. |
+| `GET state` | Öffentlich. Antwort `api_version,report,data_head,observed_at,reservations`; `api_version=1`, ReportContext, SHA, UTC, Array aller ReservationViews einschließlich aufgehobener/prüfbedürftiger Einträge. Frischer gebundener Datenbranchread. Erweiterte Projektion siehe unten. |
 | `GET session` | Öffentlich erreichbar, gleiche Origin. Antwort `api_version,editing,expires_at,remembered,csrf_token`; boolesche Freigabe, UTC oder null, boolesches Merken, Token oder null. Ohne gültige Freigabe false/null/false/null. |
 | `POST unlock` | Öffentlich, Herkunftsschutz. Exakt `code,remember`; Code als String mit höchstens 128 Zeichen, boolesches Merken. Erfolg 200 mit Sessionantwort und Cookie. Code niemals zurückgeben. |
 | `POST logout` | Leeres Objekt; Herkunftsschutz und bei gültiger Session CSRF. Dauerhafter Widerruf, Cookieablauf; 200 mit inaktiver Sessionantwort. Ohne gültige Session ebenfalls idempotent inaktiv, niemals neue Freigabe. |
 | `PUT reservations/<PuzzleID>` | Bearbeitungsfreigabe und CSRF. Exakt `operation_id,expected_revision,report,chapter_id`; UUID, nichtnegative Revision, ReportContext, ID oder null. Erfolg 200. |
 | `POST ideas` | Öffentlich, Herkunftsschutz. Exakt `request_id,name`; UUID und Motivname. Neuer bestätigter Eingang 201, identischer vorhandener Eingang 200. Keine weiteren fachlichen Formularfelder. |
-| `GET ideas/<UUID>` | Öffentliche Quittungsabfrage für die konkrete Eingangs-ID; 200 mit IdeaView in unten genanntem Antwortformat. Keine Auflistung und keine Statusmutation. |
+| `GET ideas/<UUID>` | Öffentliche Quittungsabfrage für die konkrete Eingangs-ID; 200 mit IdeaView in unten genanntem Antwortformat. Die Einzelquittung bleibt berichtsunabhängig. |
+
+### PLAN-WEB-E · Projektionen
+
+Ohne Projektionsheader gelten die bestehenden geschlossenen Antworten. Genau
+ein Requestheader `X-Plan-Web-Projection: expanded-v1` erweitert ausschließlich
+die folgenden Erfolge. Sie behalten `api_version=1` und setzen
+`Vary: X-Plan-Web-Projection`. Andere Verwendungen und doppelte Werte ergeben
+`400 invalid_request`.
+
+| Route | Zusätzliche Felder zur bisherigen Form |
+| --- | --- |
+| GET state | `open_ideas` |
+| PUT reservations/&lt;PuzzleID&gt; | `observed_at,reservations,open_ideas` |
+| POST ideas | `observed_at,open_ideas` |
+
+Öffentliches `GET ideas` ohne Projektionsheader liefert exakt
+`api_version,data_head,observed_at,open_ideas`, mit dem öffentlichen Leselimit,
+ohne Berichtssperre. Jede offene Liste umfasst alle offenen Eingänge, jeweils
+exakt `entry_id,name`, neueste Erstellungszeit zuerst, bei Gleichstand nach
+aufsteigender ID. Quittung und Listen einer Antwort stammen vom selben frisch
+validierten Head. Ein bereits abgeschlossener Eingang erscheint nur in seiner
+Quittung. Bei einem Berichtfehler kann der Client die Liste getrennt lesen.
+Ein erfolgreicher State mit abweichendem Bericht enthält sie bereits.
+Daten-/GitHub-Fehler führen zu einem sichtbaren Ausfall.
+
+Laden, erneuter Fensterfokus und manuelles Aktualisieren verwenden normalerweise
+den gemeinsamen State. Gleichzeitige Aktualisierungen teilen die laufende Anfrage.
+Der Client ordnet Vormerkungs- und Inboxantworten getrennt ihren Datenheads zu.
+Nach einer bestätigten oder unbestätigt gebliebenen Ideeneinreichung
+verwirft der Client Inboxantworten aus Reads, die vor Abschluss des POST
+gestartet wurden. Bei ausstehender Bestätigung kennzeichnet er die zuletzt
+gelesene Liste auch bei geschlossenem Formular. Nach einer unbestätigten
+Vormerkung mit blockiertem Readback zeigt er keine aktuellen Vormerkungszahlen
+und sperrt die Bearbeitung bis zum frischen Read. Bestätigte erweiterte
+Writes aktualisieren die zugehörigen Ansichten direkt. Bei einem älteren
+Dienst bleibt die Speicherquittung gültig und ein Hinweis auf die
+Dienstaktualisierung sichtbar.
+
+### Gebündelter Providerread
+
+Eine GraphQL-Abfrage folgt der festen Branchref zu Commit, Eltern, Rootbaum,
+Unterbaum und beiden Blobs. Modus, Pfade, Objektbindung, rekonstruierte
+Git-Baum- und Blob-SHAs, Bytezahlen und Dokumentformen werden geprüft.
+Trunkierter oder fehlender Blobtext wird ausschließlich nach der gebundenen
+Blob-SHA nachgeladen. Die Dateigrenze beträgt weiterhin 8 MiB je Datei.
+Ein threadsicherer Cache hält höchstens 16 MiB und 256 bereits verifizierte
+Bytefolgen. Jeder Request erhält eigene geparste Dokumente.
+
+Im Normalfall genügen ein frischer Read für beide Listen, ein Read für Replay
+und drei Aufrufe für eine Speicherung einschließlich Bestätigung. Nach
+`expectedHeadOid`-Mutation folgt ein unabhängiger Refread. Bei weitergerücktem
+Head wird der eigene Commit separat geprüft und nötigenfalls seine
+Erreichbarkeit verglichen. Der Merker verwendet den bereits bewiesenen
+Parentpfad unter den bestehenden Locks. Providerlimits verzögern weitere
+Upstreamaufrufe gemäß Retry-After bzw. Reset. Die isolierte Betreiberprobe
+liefert Aufrufzahlen, gemeldete Read-Kosten und vorhandene Restkontingente.
+REST-Aufrufe und GraphQL-Punkte werden getrennt ausgewertet.
+
+Der authentifizierte REST-Refendpunkt unterstützt bedingtes Lesen. Ein
+HTTP-304 setzt einen bereits am selben REST-Endpunkt erhaltenen Validator
+und einen vollständig dazu gebundenen Snapshot voraus. Der gebündelte
+GraphQL-Read liefert diesen Validator nicht. Der Dienst spart den zusätzlichen
+REST-Zugriff zum Aufbau dieser Bindung und liest den Ref direkt mit den
+Objekten. Es gibt keinen zeitbasierten Ersatz für den Frischenachweis.
+
+### Einzelquittungen ohne Projektionsheader
 
 Vormerkungserfolg hat exakt
 `api_version,operation_id,replayed,applied_revision,data_head,report,entry`;

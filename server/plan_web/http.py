@@ -54,20 +54,29 @@ class Handler(BaseHTTPRequestHandler):
         prefix = security.cookie_path + "v1/"
         if "?" in self.path or "#" in self.path:
             raise Fault("invalid_request")
-        if not self.path.startswith(prefix):
-            raise Fault("not_found")
-        route = self.path[len(prefix):]
-        methods = {"state": "GET", "session": "GET", "ideas": "POST", "unlock": "POST", "logout": "POST"}
-        if re.fullmatch("ideas/" + UUID, route):
-            method = "GET"
-        elif re.fullmatch("reservations/" + PUZZLE, route):
-            method = "PUT"
-        elif route in methods:
-            method = methods[route]
+        projection = self.single("X-Plan-Web-Projection", None)
+        route = self.path.removeprefix(prefix) if self.path.startswith(prefix) else None
+        reservation = route and re.fullmatch("reservations/" + PUZZLE, route)
+        method = self.command
+        expanded = projection is not None
+        if expanded:
+            if projection != "expanded-v1" or not (
+                (method, route) in (("GET", "state"), ("POST", "ideas")) or method == "PUT" and reservation
+            ):
+                raise Fault("invalid_request")
+            self.extra["Vary"] = "X-Plan-Web-Projection"
+        routes = {"state": ["GET"], "session": ["GET"], "ideas": ["GET", "POST"],
+                  "unlock": ["POST"], "logout": ["POST"]}
+        if reservation:
+            allowed = ["PUT"]
+        elif route and re.fullmatch("ideas/" + UUID, route):
+            allowed = ["GET"]
+        elif route in routes:
+            allowed = routes[route]
         else:
             raise Fault("not_found")
-        if method != self.command:
-            self.extra["Allow"] = method
+        if method not in allowed:
+            self.extra["Allow"] = ", ".join(allowed)
             raise Fault("method_not_allowed")
         body = self.request_body(method != "GET")
         action = "read" if method == "GET" else "reservation" if method == "PUT" else route
@@ -84,14 +93,16 @@ class Handler(BaseHTTPRequestHandler):
         if route in ("session", "unlock", "logout"):
             return 200, session
         if route == "state":
-            return 200, service.state()
+            return 200, service.state(expanded=expanded)
         if route == "ideas":
-            result = service.submit(body)
+            if method == "GET":
+                return 200, service.ideas()
+            result = service.submit(body, expanded=expanded)
             return 200 if result["replayed"] else 201, result
         identifier = route.split("/")[1]
         if method == "GET":
             return 200, service.idea(identifier)
-        return 200, service.reserve(identifier, body)
+        return 200, service.reserve(identifier, body, expanded=expanded)
 
     def handle_api(self):
         self.extra = {}
