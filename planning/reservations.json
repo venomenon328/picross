@@ -91,6 +91,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:46:04Z"
     },
+    "pz-9f7c59054ebb4f3f861e2bce3034320e": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "d8ec6a0f-16ba-4600-8bb5-a31c5a4f8800",
+        "payload_sha256": "065398301797573a85b59979a51f8aa487a725baf9e7c1733138da6c341659a2"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:46:15Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
