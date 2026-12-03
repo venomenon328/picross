@@ -480,6 +480,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:52Z"
+    },
+    "pz-nasi-lemak": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "def16f93-96b0-440b-bb5b-5f1299fe70d6",
+        "payload_sha256": "aae5d57c7b5b83e22dbd650e14be198aa436e4cf5abb97234a32a3e9ffcb1f3c"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:59Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
