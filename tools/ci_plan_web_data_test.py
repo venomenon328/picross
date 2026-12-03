@@ -248,6 +248,7 @@ class PlanWebData(unittest.TestCase):
         self.git('commit', '-qm', 'Executable batch')
         with self.assertRaisesRegex(ValueError, 'path, mode'):
             validate_pr(self.root, integration, self.git('rev-parse', 'HEAD'))
+        self.git('restore', '--worktree', '--', path)
         self.git('switch', '--detach', integration)
         self.write(f'{IDEA_REQUESTS}/bad.json', batch)
         with self.assertRaisesRegex(ValueError, 'path, mode'):
