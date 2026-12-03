@@ -27,15 +27,16 @@ Dieser Vertrag ersetzt frühere automatische Vollauswahl, verpflichtende Gesamtl
   übersprungene, abgebrochene oder fehlgeschlagene Teile sind kein Erfolg.
   Ohne Zusatzmodule und Baupflicht prüft ein expliziter `source`-Teil die Bindung.
 - Windows-Download: EXE, Konsolenhilfe, PCK, Anleitung und Lizenzen; ein flaches ZIP durch den Uploaddienst. Kein Technikbaum. Ein Linuxexport ist kein behaupteter nativer Windows-Start. Bei gewähltem `native.export` wird dessen geprüftes Paket wiederverwendet statt doppelt gebaut.
-- main führt nur diesen Kern aus und übernimmt keine Zusatzmodule des gerade abgeschlossenen Pakets. Reine Dokumentenänderungen und reine Rätselproduktion bleiben ohne Player-Build; das gilt auch im Main-Nachlauf. Quellen-/Planintegrität und Ergebnisgate bleiben erforderlich.
+- main führt nur diesen Kern aus und übernimmt keine Zusatzmodule des gerade abgeschlossenen Pakets. Die Buildausnahmen gelten auch im Main-Nachlauf. Quellen-/Planintegrität und Ergebnisgate bleiben erforderlich.
 
 ### Buildfreie Änderungen
 
 Die Auswahl bindet den vollständigen Ereignis-Diff, einschließlich Löschungen und
 beider Seiten einer Umbenennung. Dokumente (Markdown in den Dokumentationsbereichen,
 HTML-Sheets und ihre Dokumentressourcen), reine Produktionsdateien gemäß
-[`content_path`](../../tools/ci_paths.py) und der aktuelle Paketplan lösen allein
-keinen Player-Build aus. Das umfasst Authoringablage, registrierte Rätselinhalte,
+[`content_path`](../../tools/ci_paths.py), der aktuelle Paketplan und die drei
+unten genannten Planungsdatenpfade lösen allein keinen Player-Build aus.
+Die Produktionsausnahme umfasst Authoringablage, registrierte Rätselinhalte,
 generierte Runtime-Daten/-Bilder und deren reine Datenbereinigung. Dazu gehören
 auch die Rätselrecords `content/puzzles/pz-<id>.json`
 und ihre Assets `game/art/backgrounds/pz-<id>.png` / `.txt`. Diese vollständigen
@@ -43,12 +44,19 @@ Pfadmatches verwenden dieselbe geschlossene ID-Grammatik wie das flache Recordin
 `pz-[a-z0-9][a-z0-9-]{0,59}`. Capabilitydateien, Loader, Shader und `.import`-Dateien
 sind keine Produktionsdaten. Code, gemeinsame Spielgrafik, Werkzeug-/CI-Änderungen,
 unbekannte Pfade oder nicht reguläre Dateimodi
-fallen nicht unter die Ausnahme. Ein gemischter Dokument-/Inhalts-PR bleibt buildfrei,
-solange er ausschließlich diese Klassen enthält.
+fallen nicht unter die Ausnahme. Der Diff darf die erlaubten Klassen kombinieren.
+Die getrennte Serverausnahme behält ihren Umfang.
+
+Diese Planungsdatenpfade sind in PR und Main buildfrei, jeweils mit Git-Modus
+`100644` oder `000000` für die fehlende Seite:
+
+- `tools/plan_web/chapters.json`
+- `tools/plan_web/candidates.json`
+- `tools/plan_web/puzzles.json`
 
 `player.required` und der Auswahlgrund stehen im Laufplan. Ohne Buildpflicht werden
 weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl von
-`tools` oder `production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
+`tools`, `tools.plan_web.data` oder `production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
 `native.*`, `preflight` und `delivery` benötigen dagegen die Toolchain und aktivieren
 den Build; das ist zusätzlicher technischer Prüfauftrag, keine Pflicht je Rätsel.
 Ein manueller Package-CI-Dispatch bleibt ein ausdrücklicher Bauauftrag. Ohne sicher
@@ -62,6 +70,7 @@ klassifizierbaren Diff wird die Ausnahme nicht angenommen.
 | --- | --- |
 | `sync.server` | Isolierter Konto-/Snapshotdienst, HTTP, PostgreSQL und Restore gemäß SYNC-A |
 | `tools` | Vorhandene Python-Werkzeugtests; nur bei passendem Paketbedarf |
+| `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung und kleine synthetische Modulregressionen |
 | `preflight` | Gebundene Toolchain-/Smoke-/Exportprüfung |
 | `native.core`, `native.history`, `native.catalog`, `native.completion`, `native.adapters`, `native.graphics`, `native.export` | Unabhängige Gruppen des aktuellen nativen Harness; aktuelle Gruppenverträge und Reader |
 | `production.solver`, `production.images`, `production.adapter`, `production.catalog` | Bestehende synthetische Fachgruppen und zugeordnete Integrationen |
@@ -127,35 +136,12 @@ und laufinterne Entfernung eigener Testdaten/Compose-Ressourcen. Keine Dumps
 oder Testgeheimnisse als routinemäßige Downloads; gezielt erforderliche
 Revieworiginale folgen dem bestehenden Zustell-/Aufbewahrungsvertrag.
 
-## CI-SLIM: freigegebener Zielvertrag
+## CI-SLIM-A: redaktionelle Planungsdaten
 
-**Status: spezifiziert, noch nicht implementiert.**
-[#995](https://github.com/venomenon328/picross/issues/995) besitzt
-Paketschnitt, Akzeptanz und Prüfplan. Die obigen verfügbaren Module und
-Auswahlregeln beschreiben bis zur Integration von **CI-SLIM-A** den tatsächlichen
-Stand. Bei Umsetzung die betroffenen Hauptabschnitte direkt nachführen und
-diese Übergangskennzeichnung auflösen; keinen zweiten widersprüchlichen Vertrag
-beibehalten.
-
-### CI-SLIM-A: redaktionelle Planungsdaten
-
-Die Buildausnahme wird um exakt diese drei regulären Datenpfade erweitert:
-
-- `tools/plan_web/chapters.json`
-- `tools/plan_web/candidates.json`
-- `tools/plan_web/puzzles.json`
-
-Zusammen mit bereits buildfreien Dokumenten/Inhalten und dem Paketplan lösen
-sie allein in PR und Main-Nachlauf keinen Player aus. Der vollständige Diff
-einschließlich Löschungen, beider Rename-Seiten und Modi bleibt maßgeblich:
-`100644`, bei fehlender Seite `000000`. Keine Verzeichnis-/JSON-Ausnahme.
-Gemischter Werkzeug-/Workflow-/Spielcode, unbekannte Pfade und nicht reguläre
-Modi bleiben außerhalb; die separate Serverausnahme wird nicht erweitert.
-Ausdrückliche Toolchainmodule, regulärer manueller Bauauftrag und der getrennte
-`review_attachment`-Sonderweg behalten ihre bestehenden Regeln.
-
-Das neue explizite Modul **`tools.plan_web.data`** wird ein eigener Matrixteil
-für redaktionelle Änderungen an offiziellen Ideen, Kapiteln und Beurteilungen.
+[CI-SLIM-A in #995](https://github.com/venomenon328/picross/issues/995#ci-slim-a)
+legt Paketschnitt, Akzeptanz und Prüfplan fest. Pakete mit redaktionellen
+Änderungen an offiziellen Ideen, Kapiteln oder Beurteilungen wählen den
+eigenständigen Matrixteil **`tools.plan_web.data`**.
 Es erzeugt bei jeder Auswahl, auch bei `evidence.mode=none`, aus den realen
 Quellen des gebundenen `tested_checkout` einen vollständigen Bericht mit
 `kind=preview` und prüft das wirkliche Paket mit den vorhandenen Manifest-/
@@ -173,9 +159,9 @@ Neuproduktion oder Reads des Betriebsbranches.
 Für eine angeforderte Reviewvorschau nennt der Plan
 `evidence.files["tools.plan_web.data"] = ["plan-web-preview.zip"]`.
 Bei `mode=review` wird dieses Original an `source_head` gebunden und
-manifestgeprüft. Ein abweichender Testmerge-Bericht ist keine Produktvorschau;
-beide Zwecke und Commitbindungen getrennt ausweisen. Bei identischen Commits
-darf das bereits vollständig geprüfte Ergebnis wiederverwendet werden.
+manifestgeprüft. Der Lauf protokolliert Zweck, Commit, Kind und Dateiumfang
+für jedes geprüfte Ergebnis. Bei identischen Commits erfüllt das einmal
+geprüfte ZIP beide Zwecke.
 Aufbewahrung bleibt optional, zweckgebunden und befristet. Kein Live-Publish.
 
 Der Daten-Matrixteil benötigt ausschließlich den vorhandenen Python-/Git-Weg:
@@ -195,7 +181,7 @@ gehören begründet in den vorhandenen Kern, fachliche Modulprüfungen bleiben
 `change-scoped`; reale Durchstiche und Kostenvergleiche sind einmalige
 Paketnachweise nach #995.
 
-### CI-SLIM-B: gezielte Werkzeugsuiten
+## CI-SLIM-B: geplante Aufteilung der Werkzeugsuite
 
 Das freigegebene Folgepaket trennt nach tatsächlichen Abhängigkeiten
 Planungsdaten, Generator/Darstellung, Planungsschreibdienst, PW-Remote,

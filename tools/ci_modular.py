@@ -26,7 +26,10 @@ PLAN_PATH = production_plan.PLAN_PATH
 FORMAT = 'development-ci-plan/v1'
 NATIVE = ('core', 'history', 'catalog', 'completion', 'adapters', 'graphics', 'export')
 PRODUCTION = ('solver', 'images', 'adapter', 'catalog')
-MODULES = ('tools', 'preflight', 'delivery', 'sync.server', *(f'native.{g}' for g in NATIVE),
+PLAN_WEB_DATA = 'tools.plan_web.data'
+PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/candidates.json',
+                            'tools/plan_web/puzzles.json'})
+MODULES = ('tools', PLAN_WEB_DATA, 'preflight', 'delivery', 'sync.server', *(f'native.{g}' for g in NATIVE),
            *(f'production.{g}' for g in PRODUCTION))
 CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test_ci_modular.py',
               '.github/workflows/ci-modular.yml', 'tools/build_main_player.py', 'tools/ci_paths.py',
@@ -34,6 +37,7 @@ CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test
 SOFT_SECONDS = 600
 GRAPHICS_ORIGINALS = PurePosixPath('native/groups/graphics/hs186')
 WEB_REVIEW_FILE = 'web-review.zip'
+PLAN_WEB_REVIEW_FILE = 'plan-web-preview.zip'
 
 
 def strict_json(raw):
@@ -122,7 +126,7 @@ def git(*args, root=ROOT):
 
 
 def player_requirement(paths, modules, *, event, nonregular=()):
-    """Exempt only actual documents/inert puzzle output, never mixed code changes."""
+    """Classify the full diff against the closed build-free path classes."""
     if event == 'workflow_dispatch':
         return {'required': True, 'reason': 'Explicit manual build'}
     if any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in modules):
@@ -136,8 +140,9 @@ def player_requirement(paths, modules, *, event, nonregular=()):
             re.fullmatch(r'server/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+', p)
             and not {'.', '..'}.intersection(p.split('/')) for p in paths):
         return {'required': False, 'reason': 'Only regular server files, documents and package plan'}
-    if (paths and not nonregular and all(p == PLAN_PATH or content_path(p) or document(p) for p in paths)):
-        return {'required': False, 'reason': 'Only documents and/or inert puzzle production; no player build'}
+    if (paths and not nonregular and all(p == PLAN_PATH or p in PLAN_WEB_PATHS
+                                        or content_path(p) or document(p) for p in paths)):
+        return {'required': False, 'reason': 'Only documents, inert puzzle content, planning data or package plan'}
     return {'required': True, 'reason': 'Development changes or no safely classifiable diff'}
 
 
@@ -234,9 +239,10 @@ def command(args, name, work, rows, *, cwd=ROOT, env=None):
         process = subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, bufsize=1)
         try:
-            for line in process.stdout:
-                stream.write(line)
-                print(line, end='', flush=True)
+            with process.stdout:
+                for line in process.stdout:
+                    stream.write(line)
+                    print(line, end='', flush=True)
             result = process.wait()
         finally:
             if process.poll() is None:
@@ -330,6 +336,39 @@ def build_review_web(source_head, work, cache, rows):
         git('worktree', 'remove', str(checkout))
 
 
+def run_plan_web_data(plan, work, rows, *, root=ROOT):
+    from tools.plan_web import publication
+
+    evidence = plan['package']['evidence']
+    review = (evidence['mode'] == 'review' and retain_evidence(evidence, True)
+              and PLAN_WEB_REVIEW_FILE in evidence['files'].get(PLAN_WEB_DATA, []))
+    tested, source = plan['tested_checkout'], plan['source_head']
+    checks = [(tested, ['tested_checkout'], review and tested == source)]
+    if review:
+        if tested == source:
+            checks[0][1].append('source_head')
+        else:
+            checks.append((source, ['source_head'], True))
+    work.mkdir()
+    for commit, purposes, archive in checks:
+        label = 'plan-web-review' if purposes == ['source_head'] else 'plan-web-data'
+        bundle = work / label
+        output = bundle.with_suffix('.zip') if archive else bundle
+        command([sys.executable, '-m', 'tools.plan_web', 'build', '--kind', 'preview',
+                 '--commit', commit, '--output', str(output)], label, work, rows, cwd=root)
+        snapshot = publication.extract(output, bundle) if archive else publication.validate(bundle)
+        if snapshot.get('commit') != commit or snapshot.get('kind') != 'preview':
+            raise ValueError('Wrong PLAN-WEB preview commit or kind: ' + ', '.join(purposes))
+        files = publication.decode((bundle / publication.MANIFEST).read_bytes())['files']
+        summary('PLAN-WEB CHECKED ' + json.dumps({
+            'purposes': purposes, 'commit': commit, 'kind': snapshot['kind'],
+            'files': len(files), 'payload_bytes': sum(ref['bytes'] for ref in files.values()),
+            'archive_bytes': output.stat().st_size if archive else 0,
+        }))
+        if archive:
+            output.rename(work / PLAN_WEB_REVIEW_FILE)
+
+
 def execution_parts(plan):
     """Partition requested work without changing any module's proof obligations."""
     modules = selected_modules(plan['modules'])
@@ -387,11 +426,16 @@ def execute(plan, output, cache, *, part=None):
                 if 'tools' in plan['modules']:
                     command([sys.executable, '-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py', '-v'],
                             'tools', work, rows)
-                    preview = 'plan-web-preview.zip'
+                    preview = PLAN_WEB_REVIEW_FILE
                     if (evidence['mode'] == 'review' and retain_evidence(evidence, True)
                             and preview in evidence.get('files', {}).get('tools', [])):
                         command([sys.executable, '-m', 'tools.plan_web', 'build', '--commit', plan['source_head'],
                                  '--output', str(work / preview)], 'plan-web-preview', work, rows)
+                if PLAN_WEB_DATA in plan['modules']:
+                    module_work = work / PLAN_WEB_DATA
+                    run_plan_web_data(plan, module_work, rows)
+                    command([sys.executable, 'tools/test_ci_plan_web_data.py', '-v'],
+                            'plan-web-data-tests', module_work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
                     args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
@@ -445,8 +489,9 @@ def execute(plan, output, cache, *, part=None):
                     requested = package['evidence']['files']
                     parts = [part] if part else execution_parts(plan)
                     for item in parts:
+                        originals = work / item if item == PLAN_WEB_DATA else work
                         for name in requested.get(item, []):
-                            source = work / name
+                            source = originals / name
                             if source.resolve() != source.absolute() or not source.is_file():
                                 raise ValueError('Selected review original missing or indirect: ' + name)
                             if evidence['mode'] == 'review':
