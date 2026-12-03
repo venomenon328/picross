@@ -195,7 +195,6 @@ Formen, nicht die Definition des Motivs.
 | idee-tanne | Tanne | 15 × 20 | monochrom | Ein einzelner aufrechter Nadelbaum mit schlanker Spitze, drei bis vier deutlich gestaffelten, nach unten breiteren Astetagen und sichtbarem Stamm. Keine Weihnachtsdekoration. |
 | idee-tulpe | Tulpe | 10 × 15 | farbig | Eine einzelne rote Blüte mit aufrechtem Stiel und zwei langen grünen Blättern. |
 | idee-kirschbluetenzweig | Kirschblütenzweig | 20 × 15 | farbig | Ein kurzer dunkler Zweig mit zwei oder drei großen rosa Blüten; genügend Abstand zwischen den Blütenformen. |
-| idee-farnwedel | Farnwedel | 15 × 20 | monochrom | Ein leicht gebogener Wedel mit kräftigem Mittelstiel und wenigen gut getrennten Blattpaaren. |
 | idee-lotosbluete | Lotosblüte | 20 × 20 | monochrom | Eine geöffnete Blüte mit wenigen breiten Blütenblättern über einem einzelnen runden Blatt. |
 | idee-rafflesia | Rafflesia | 20 × 20 | farbig | Draufsicht auf fünf breite rötliche Blütenlappen, helle Flecken und eine große zentrale Öffnung. |
 | idee-libanon-zeder | Libanon-Zeder | 25 × 20 | monochrom | Ein ausgewachsener Baum mit breitem, flach gestaffeltem Kronendach und waagerechten Astetagen. Der kräftige Stamm und mehrere große freie Zwischenräume unter den Ästen bleiben sichtbar. |
@@ -208,7 +207,7 @@ Formen, nicht die Definition des Motivs.
 | idee-venusfliegenfalle | Venusfliegenfalle | 20 × 20 | farbig | Zwei grüne Blattfallen an kurzen gebogenen Stielen, die größere weit geöffnet mit roter Innenfläche und wenigen kräftigen Zähnen entlang der Ränder. |
 | idee-dahlie | Dahlie | 20 × 20 | farbig | Große frontal geöffnete Dahlienblüte aus konzentrisch gestaffelten kräftigen rosa oder violetten Zungenblüten, dunklerem Zentrum und einem kurzen Stiel mit zwei Blättern. |
 | idee-padauk-blueten | Padauk-Blüten | 20 × 20 | farbig | Ein kurzer gebogener Zweig mit mehreren kompakten leuchtend gelben Blütentrauben und wenigen länglich-ovalen grünen Fiederblättchen; die Trauben bleiben klar voneinander getrennt. |
-| idee-silberfarn | Silberfarn | 20 × 25 | farbig | Zwei leicht versetzte, fiederteilige Farnwedel mit langen verjüngten Spitzen: vorn ein silbrig weißer Wedel mit deutlich sichtbarer heller Unterseite und dunkelgrauer Mittelrippe, dahinter ein dunkelgrüner Wedel mit sichtbarer Oberseite. Die Blattfiedern zu klaren Gruppen vereinfachen. |
+| idee-silberfarn | Silberfarn | 20 × 25 | monochrom | Ein einzelner aufrechter, leicht gebogener Silberfarnwedel mit kräftiger Mittelrippe, paarweise ausladenden schmalen Fiedern und zur Spitze deutlich abnehmender Breite. Die charakteristische helle Unterseite durch ausgesparte Innenflächen in den größeren Fiedern andeuten; wenige gut getrennte Formen statt feiner Zähnung. |
 
 ## Landschaften & Natur
 
