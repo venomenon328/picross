@@ -552,6 +552,11 @@ function editor(id, row) {
       intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
       if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
+      if (!error.code || ["write_unconfirmed", "upstream_unavailable", "service_unavailable",
+        "data_invalid", "capacity_exceeded", "report_unavailable", "report_incompatible"].includes(error.code)) {
+        live.rows = null;
+        updateOperations("Aktuelle Vormerkungen nicht verfügbar. Bitte Planungsdaten aktualisieren.");
+      }
       if (!intent.retry) delete intent.payload;
       if (["report_conflict", "revision_conflict", "operation_conflict", "write_conflict"].includes(error.code)) {
         await refreshState(true);

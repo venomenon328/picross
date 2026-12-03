@@ -4,6 +4,7 @@ from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 import hashlib
+from io import BytesIO
 from http.client import HTTPConnection
 import json
 import os
@@ -13,7 +14,8 @@ import sqlite3
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 from uuid import uuid4
 
 from server.plan_web import admin
@@ -53,6 +55,17 @@ class ProviderCommitTest(unittest.TestCase):
         call.assert_called_once()
         self.assertEqual(call.call_args.args[0], "/graphql")
         self.assertEqual(call.call_args.args[1]["variables"]["input"]["expectedHeadOid"], self.expected)
+
+    def test_rate_limit_blocks_retries_before_transport(self):
+        headers = {"Retry-After": "17", "X-RateLimit-Remaining": "23"}
+        error = HTTPError("https://api.github.com/graphql", 429, "Rate limit", headers, BytesIO())
+        with patch.object(self.provider.http, "open", side_effect=error) as transport:
+            for _ in range(2):
+                with self.assertRaisesRegex(Fault, "rate_limited") as limited:
+                    self.provider.read()
+                self.assertGreaterEqual(limited.exception.error["retry_after_seconds"], 1)
+            transport.assert_called_once()
+        self.assertEqual(self.provider.usage(), {"calls": {"graphql": 1}, "quota": {"graphql_remaining": 23}})
 
     def test_explicit_head_conflicts(self):
         # The first and third replies reproduce the two shapes observed at A01;
@@ -287,12 +300,8 @@ class SnapshotTest(unittest.TestCase):
             self.github.blob_bytes(dict(byteSize=LIMIT + 1, oid=blob_id(raw), isTruncated=True))
 
     def test_successor_after_mutation_uses_current_projection(self):
-        service = Service(self.github, None)
+        service = Service(self.github, Mock(pending=Mock(return_value=None)))
         first, later = uid(), uid()
-        class Runtime:
-            def pending(self):
-                return None
-        service.runtime = Runtime()
         commit = self.github.commit
         def followed(*args):
             oid = commit(*args)

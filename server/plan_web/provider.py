@@ -88,7 +88,7 @@ class GitHub:
         self.cache_bytes = 0
         self.cache_limit = 2 * LIMIT
         self.calls = Counter()
-        self.quota = {}
+        self.quota = Counter()
         self.retry_at = 0
 
     def usage(self):
@@ -105,7 +105,7 @@ class GitHub:
         delay = integer("Retry-After")
         if remaining == 0 and reset:
             delay = max(delay or 0, int(reset - now) + 1)
-        if limited and not delay:
+        if limited and (delay is None or delay <= 0):
             delay = 60
         with self.lock:
             if remaining is not None:
@@ -245,7 +245,7 @@ class GitHub:
             cost = data["rateLimit"]["cost"]
             check(type(cost) is int and cost >= 0)
             with self.lock:
-                self.calls["read_points"] += cost
+                self.quota["read_points"] += cost
                 for name, row in files.items():
                     oid = row["oid"]
                     if oid not in self.cache:
