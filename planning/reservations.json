@@ -506,6 +506,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:59Z"
+    },
+    "pz-onigiri": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "efb622bf-fcc1-47be-aa8c-73ed88710402",
+        "payload_sha256": "b217726310be1ccefa3c1b00ac49a22bb2589a4bd43d28e591a1919df86a34fa"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:50:19Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
