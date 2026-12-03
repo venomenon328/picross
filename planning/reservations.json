@@ -519,6 +519,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:50:19Z"
+    },
+    "pz-pak-choi": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "d8171efc-b191-4c8b-8ac2-440cb66d9cd6",
+        "payload_sha256": "f8856a5191d6eb8b6dfbe72c6692f31f75788337cf0353deeae6997f6d36c288"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:50:26Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
