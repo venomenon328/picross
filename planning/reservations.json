@@ -129,6 +129,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:44:26Z"
+    },
+    "pz-durian": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "d5e2f993-94ae-400d-9d18-a62720df2456",
+        "payload_sha256": "e2856ca979693584f4a8b70d08ec651474d5fe7686f60552c7c044f2f5c16491"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:44:50Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
