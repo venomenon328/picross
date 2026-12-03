@@ -325,6 +325,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:48:04Z"
     },
+    "pz-d7e68d1138a3448c8b2a4b07e8632350": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "8d9acde3-ff7e-4ace-81e3-f8c8d7675946",
+        "payload_sha256": "467a35166fb28f26a7d5f157d8a353ccb8fa49fbc802123bad5f748c66b637a9"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:51:38Z"
+    },
     "pz-dbbebc72556d4f0c9a37ab69275480e9": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
