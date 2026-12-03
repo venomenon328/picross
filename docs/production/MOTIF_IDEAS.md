@@ -208,6 +208,7 @@ Formen, nicht die Definition des Motivs.
 | idee-venusfliegenfalle | Venusfliegenfalle | 20 × 20 | farbig | Zwei grüne Blattfallen an kurzen gebogenen Stielen, die größere weit geöffnet mit roter Innenfläche und wenigen kräftigen Zähnen entlang der Ränder. |
 | idee-dahlie | Dahlie | 20 × 20 | farbig | Große frontal geöffnete Dahlienblüte aus konzentrisch gestaffelten kräftigen rosa oder violetten Zungenblüten, dunklerem Zentrum und einem kurzen Stiel mit zwei Blättern. |
 | idee-padauk-blueten | Padauk-Blüten | 20 × 20 | farbig | Ein kurzer gebogener Zweig mit mehreren kompakten leuchtend gelben Blütentrauben und wenigen länglich-ovalen grünen Fiederblättchen; die Trauben bleiben klar voneinander getrennt. |
+| idee-silberfarn | Silberfarn | 20 × 25 | farbig | Zwei leicht versetzte, fiederteilige Farnwedel mit langen verjüngten Spitzen: vorn ein silbrig weißer Wedel mit deutlich sichtbarer heller Unterseite und dunkelgrauer Mittelrippe, dahinter ein dunkelgrüner Wedel mit sichtbarer Oberseite. Die Blattfiedern zu klaren Gruppen vereinfachen. |
 
 ## Landschaften & Natur
 
@@ -254,6 +255,7 @@ Formen, nicht die Definition des Motivs.
 | idee-el-castillo-chichen-itza | El Castillo in Chichén Itzá | 25 × 20 | monochrom | Maya-Stufenpyramide in leichter Dreiviertelansicht mit breitem Sockel, klar voneinander getrennten Terrassen, gerader zentraler Treppe und kleinem rechteckigem Gipfeltempel. |
 | idee-shwedagon-pagode | Shwedagon-Pagode | 20 × 25 | farbig | Goldene glockenförmige Stupa mit mehreren gestaffelten Sockelringen, schmal zulaufender hoher Spitze und kleinen seitlichen Stupas; isoliert ohne Tempelpanorama. |
 | idee-jurte | Jurte | 20 × 15 | monochrom | Eine freistehende runde Jurte in leicht erhöhter Dreiviertelansicht mit breiter zylindrischer Wand, flach ansteigendem Dach, zentraler Dachöffnung, dunkler rechteckiger Tür und wenigen kräftigen Spannbändern. |
+| idee-lady-buddha-da-nang | Lady Buddha von Đà Nẵng | 20 × 30 | monochrom | Die stehende Guanyin-Statue der Linh-Ứng-Pagode frontal als hohe, schmale Silhouette mit Kopfschmuck, erhobener Hand, langem herabfallendem Gewand und breitem Lotusblütensockel. Helle zusammenhängende Gewandflächen mit wenigen kräftigen Faltenlinien; ohne Pagode oder Landschaft. |
 
 ## Fahrzeuge & Verkehr
 
@@ -336,6 +338,7 @@ Formen, nicht die Definition des Motivs.
 | idee-lusekofte | Lusekofte | 20 × 20 | farbig | Frontalansicht eines norwegischen Strickpullovers mit kontrastierendem Schulterband, einfachen geometrischen Kreuzmotiven und klar abgesetztem Hals- und Ärmelabschluss. |
 | idee-guayabera | Guayabera | 20 × 20 | monochrom | Frontal gezeigtes kurzärmeliges Hemd mit offenem Kragen, gerader Knopfleiste, vier aufgesetzten Taschen und zwei breiten senkrechten Faltenstreifen. |
 | idee-non-la | Nón lá | 20 × 15 | monochrom | Vietnamesischer Kegelhut in schräger Dreiviertelansicht mit breiter elliptischer Krempe, klarer zentraler Spitze, wenigen radialen Streben und herabhängendem Kinnband. |
+| idee-facettierter-edelstein | Facettierter Edelstein | 15 × 15 | farbig | Ein einzelner satt violetter geschliffener Schmuckstein in leicht erhöhter Dreiviertelansicht mit breiter polygonaler Oberseite, klaren geometrischen Facetten und nach unten spitz zulaufender Form. Wenige helle, mittlere und dunkle Violettflächen lassen die Lichtbrechung erkennen; ohne Fassung. |
 
 ## Musik & Bühne
 
@@ -423,3 +426,4 @@ Formen, nicht die Definition des Motivs.
 | idee-garuda | Garuda | 30 × 30 | monochrom | Eine vogelköpfige menschliche Figur nach einer südasiatischen Garuda-Darstellung, mit symmetrisch ausgebreiteten Flügeln, kräftig gebeugten Beinen und klarer Kopfkrone. Wenige große Federgruppen und freie Zwischenräume statt filigraner Schmuckdetails. |
 | idee-mjoelnir | Mjölnir | 15 × 15 | monochrom | Frontaler nordischer Hammeranhänger mit kurzem schmalem Schaft, breit ausladendem kantigem Hammerkopf und kleinem Aufhängering; wenige große ausgesparte Ornamentflächen. |
 | idee-phaya-naga | Phaya Naga | 20 × 25 | farbig | Aufgerichtete mythische Schlange mit kräftig geschwungenem grünem Körper, goldener Bauchseite und rotem, hochkammigem Schlangenkopf; ein einzelner Kopf und klarer S-förmiger Aufbau. |
+| idee-ostasiatischer-drache | Ostasiatischer Drache | 30 × 25 | farbig | Ein geschwungener rotgoldener Drache in Seitenansicht mit langem schlangenartigem Körper, geweihartigen Hörnern, langen Bartfäden, vier kurzen Krallenbeinen und ohne Flügel. Zwei große offene Körperbögen statt vieler enger Windungen und einzelner Schuppen. |
