@@ -37,8 +37,9 @@ def retire(root,product,held,ready,release,events):
     ready.set()
     assert release.wait(90)
     result=cur.retire(root,ids,product)
-    assert result['retired']==['pz-current']
-    events.append(dict(event='multijob-retired',pid=os.getpid(),jobs=result['retired']))
+    assert result['status']=='retired' and cur.path('pz-current') in result['retired']
+    assert all(n.startswith('content/authoring/pz-current/') for n in result['retired'])
+    events.append(dict(event='multijob-retired',pid=os.getpid(),selected=ids,removed=result['retired']))
 
 if __name__=='__main__':
     ctx=mp.get_context('spawn')

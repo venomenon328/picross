@@ -105,8 +105,20 @@ def scenario(kinds):
                 folder=f.folder
                 order['folder']=dict(directory=str(folder),id=job)
                 ic.data['orders'][job]=order
+                raw=f.png
+                if job==b:
+                    from PIL import Image
+                    from io import BytesIO
+                    pixels=Image.open(BytesIO(raw)).convert('RGBA')
+                    pixels.putpixel((1,1),(255,0,0,255))
+                    png=BytesIO()
+                    pixels.save(png,format='PNG')
+                    raw=png.getvalue()
+                    item=value['request']['record']['assets'][0]['file']
+                    item.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                    value['request']['files'][0].update(bytes=item['bytes'],sha256=item['sha256'])
                 (folder/f.manifest).write_bytes(inbox.current.encoded(value))
-                (folder/f.filename).write_bytes(f.png)
+                (folder/f.filename).write_bytes(raw)
             else:
                 op=operation('draft',job)
                 op['automatic']=True
