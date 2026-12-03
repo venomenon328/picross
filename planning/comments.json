@@ -90,6 +90,21 @@
       },
       "text": "Andere mögliche Kapitelzuordnungen explizit beauftragen"
     },
+    "915bbb17-0cdf-4b06-a443-33850d43c6d8": {
+      "create_payload_sha256": "fc6f7714bb5ec5e9893d293e22a136ab7312ba9243288a826bdbe5ab99e56a10",
+      "created_at": "2026-12-03T18:39:10Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "915bbb17-0cdf-4b06-a443-33850d43c6d8",
+        "payload_sha256": "fc6f7714bb5ec5e9893d293e22a136ab7312ba9243288a826bdbe5ab99e56a10"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
+        "kind": "puzzle"
+      },
+      "text": "Überarbeiten: Symmetrie und gleichmäßiger Rahmen"
+    },
     "a5ee1252-ae76-478b-850e-21bf7f09919d": {
       "create_payload_sha256": "9760c7e86b2526774785c1d93a093bd4efe0b4603d393029af9e93a0fb54bd82",
       "created_at": "2026-12-03T18:30:54Z",
