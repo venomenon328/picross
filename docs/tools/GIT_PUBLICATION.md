@@ -8,6 +8,7 @@ verlangt die Vorabprüfung vor dem ersten Upload von Gitobjekten.
 | Situation | Geprüfter Einstieg |
 | --- | --- |
 | ChatGPT, neuer Entwicklungsbranch ohne lokalen Checkout | Direkter geprüfter Connector-Git-Data-Ablauf gemäß Abschnitt unten |
+| ChatGPT, eigener bestehender normaler Entwicklungsbranch | Geprüfte nicht erzwungene Fast-Forward-Fortschreibung gemäß Abschnitt unten |
 | ChatGPT mit bereits vorhandenem lokalen Checkout | Optional [Connector-Publisher](../../tools/publish_connector.py) mit Manifest und Git-Data-Operationen |
 | Neuer Arbeitsbranch über Git | `python -m tools.publish_git BRANCH --expected new` |
 | Bestehender Arbeitsbranch über Git | `python -m tools.publish_git BRANCH --expected SHA` |
@@ -19,10 +20,11 @@ ausgehenden Commits einschließlich Seitenlinien und benötigen dafür eine
 vollständige lokale Git-Datenbank. Diese darf mehreren Worktrees gemeinsam
 dienen; ein vollständiger eigener Clone je Arbeitsbaum ist keine Voraussetzung.
 Der Einstieg für Produktionsworktrees und ihre Wiederaufnahme steht in [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md).
-Der direkte Connector-Weg prüft dagegen
-seinen **einzigen neuen Commit** auf dem frisch gelesenen `main` anhand des
-vollständigen Remote-Baums, des Diffs und seiner einzigen Elternbindung.
-Beide Wege beachten dieselben verbotenen Dateiklassen. Ein lokaler Checkout
+Der direkte Connector-Weg prüft seinen **einzigen neuen Commit** anhand
+vollständiger Remote-Bäume, Diffs und expliziter Elternbindung. Bei einer
+Neuanlage ist der frisch gelesene `main` der einzige Parent; für eine
+Fortschreibung gelten die zusätzlichen Prüfungen unten. Beide Wege beachten
+dieselben verbotenen Dateiklassen. Ein lokaler Checkout
 ist für den direkten Connector-Weg **keine Voraussetzung**. Die Arbeitsref-/PR-CI
 diagnostiziert nach einem Upload und ersetzt keine Vorabkontrolle. Revieworiginale
 folgen dem [Zustellvertrag](../dev-rules/CI_CONTRACT.md#zustellung-an-einen-unabhängigen-reviewer).
@@ -68,14 +70,81 @@ Commit pauschal als unmöglich zu melden.
    auswerten. Noch nicht referenzierte Git-Objekte sind keine veröffentlichte
    Branchänderung.
 
-Bei **bestehenden PR-Branches** ist die Fortführung auf demselben Branch
-erforderlich. Ein Connector-Refupdate ist nur mit nachweislich **atomarer
-Headbindung in derselben Mutation** zulässig. Ein vorheriger SHA-Read oder
-ein nicht als atomar belegtes `expected_sha`-Feld am üblichen REST-Refupdate
-reicht nicht. Ohne solche Funktion für genau diese Branchfortschreibung den
-lokalen Publisher mit echter Lease verwenden und nur den betroffenen Schritt
-als blockiert melden. Nicht daraus auf generelle Connector-Unverfügbarkeit
-schließen und keinen neuen Ersatzbranch für denselben laufenden PR erfinden.
+## Geprüfte Fast-Forward-Fortschreibung eigener Entwicklungsbranches
+
+[Entscheidung GIT-FF #987](https://github.com/venomenon328/picross/issues/987)
+erlaubt die folgende begrenzte Alternative zur exakten atomaren Headbindung.
+Der bestehende PR bleibt auf seinem tatsächlichen Branch. Die Ausnahme
+betrifft ausschließlich eindeutig dem Auftrag und Bearbeiter zugeordnete
+eigene normale Entwicklungsbranches (`feat/`, `fix/`, `chore/`, `docs/`),
+wenn kein konkurrierender Bearbeiter bekannt oder vorgesehen ist. Der
+Branchname allein beweist weder Eigentum noch Berechtigung. Zielbranches,
+fremde/geteilte Branches, Produktions-, Review-, Integrations- und Datenrefs
+sowie gekoppelte Publikationen oder sensible externe Datenmutationen sind
+ausgeschlossen. Die bestehenden atomaren Verträge für diese Operationen
+(insbesondere PW und PLAN-WEB-Daten) bleiben unverändert.
+
+Der [REST-Refupdate](https://docs.github.com/en/rest/git/refs#update-a-reference)
+mit `force=false` schützt serverseitig vor Nicht-Fast-Forward-Updates.
+Diese Garantie muss für den verwendeten Connector-Aufruf gelten. Sie
+verhindert das Verwerfen nicht enthaltener Commits, ist aber keine exakte
+atomare Compare-and-Swap-Bindung an die erwartete SHA. Ein zwischenzeitlich
+auf einen bereits im Kandidaten enthaltenen Vorfahren bewegter Ref könnte
+den Fast-Forward weiterhin zulassen; fachliche Konkurrenz, Ref-Neuanlage
+oder externe Datenzustände werden dadurch nicht atomar abgesichert.
+`expected_sha` zusätzlich verwenden, soweit angeboten, aber ohne Beleg
+nicht als atomar behaupten.
+
+1. **Binden und vorab prüfen:** Aktuellen PR, Branchref (H), Zielref (B),
+   Mergebase, zugehörige Commits und vollständige Bäume lesen. Auftrag,
+   Branchzuordnung, Abwesenheit bekannter konkurrierender Bearbeitung
+   und bestehende fremde Änderungen prüfen. Den vorgesehenen Kandidatenbaum
+   vollständig aus diesen Quellen ableiten. Alle ausgehenden Pfade, Modi,
+   Blob-IDs und geänderten Bytes gegen Scope, Geheimnisse und
+   [verbotene Klassen](../../tools/ci_growth.py) vor dem ersten Upload prüfen.
+   Bei Merge von B auch dessen seit der bisherigen Basis hinzukommende
+   Commits einschließlich Seitenlinien und Änderungen prüfen; keine
+   ungeprüfte Nebenhistorie importieren.
+2. **Genau ein neuer Commit:** Für Nacharbeit H als einzigen Parent; für
+   eine Zielbranchintegration H als ersten und ausschließlich den frisch
+   gebundenen B als zweiten Parent. Bei einer Konfliktauflösung die
+   Überschneidungen beider Seiten einzeln begründen, alle nicht betroffenen
+   Änderungen beider Seiten erhalten und den Paketplan des eigenen PR
+   gegenüber B bewahren. Keine Rebase-/Force-Veröffentlichung über diese
+   Ausnahme. Nur geprüfte Blobs und Baum erzeugen, die Originale exakt
+   zurücklesen und den vollständigen Baum einschließlich unveränderter
+   Pfade vergleichen. Commit unabhängig lesen und Parentreihenfolge,
+   Baum und Nachricht prüfen. Vollständigen Vergleich H → Kandidat und
+   B → Kandidat sowie bei zwei Parents die tatsächlichen Parentdifferenzen
+   auf den zuvor geprüften Baum, den beauftragten PR-Diff und die
+   beabsichtigte Konfliktauflösung prüfen. Fehlende Diffdaten, unbekannte
+   Historie oder nicht verifizierbare Bytes blockieren.
+3. **Nicht erzwungen fortschreiben:** Unmittelbar vor der Mutation H, B,
+   PR-Zuordnung und Head erneut lesen. Bei Abweichung keine Mutation;
+   auf frischer Basis neu prüfen. Ausschließlich den geprüften Kandidaten
+   auf demselben Branch mit `force=false` und, soweit verfügbar,
+   `expected_sha=H` veröffentlichen. Keine erzwungene Aktualisierung und
+   kein automatischer Retry auf einen anderen Head.
+4. **Readback und Gates:** Zielref separat nachlesen, auch bei verlorener
+   Antwort. Nur exakt die geprüfte Kandidaten-SHA bestätigt die
+   Veröffentlichung. Bei anderer SHA, Ablehnung oder unerwartetem Zustand
+   keine weitere Mutation, sondern den aktuellen Stand prüfen. PR-Head,
+   Zielbasis, vollständigen PR-Diff, Konfliktfreiheit und erneute CI-/Review-
+   Gates am tatsächlich veröffentlichten Stand binden. Ein alter grüner
+   Lauf reicht nicht. Keine zusätzliche Mergefreigabe erfinden.
+
+Für alle anderen Fortschreibungen gilt weiterhin die nachweislich atomare
+Headbindung in derselben Mutation beziehungsweise der lokale Publisher mit
+echter Lease. Ein fehlender zulässiger Weg blockiert nur die betroffene
+Operation, rechtfertigt weder ein unsicheres Update noch einen Ersatzbranch.
+
+Bei einem bereits offenen älteren Entwicklungs-PR darf der Auftraggeber
+ausdrücklich die inzwischen in `main` integrierte neue Publikationsregel
+für diesen Transport freigeben. Die übrigen Fach- und Reviewquellen bleiben
+am tatsächlichen PR-Head gebunden. Die geänderte
+[ChatGPT-Projektvorlage](../project/CHATGPT_PROJECT_INSTRUCTIONS.md) muss
+auch in den tatsächlichen Projekteinstellungen widerspruchsfrei übernommen
+sein; ein Git-Merge allein ändert diese nicht.
 
 ## Optionaler lokaler Connector-Publisher
 
@@ -96,9 +165,11 @@ verwendet `POST /git/refs`. Der Connector-Aufruf erhält dabei direkt die geprü
 Kandidaten-SHA. Der normale [REST-Refupdate](https://docs.github.com/en/rest/git/refs#update-a-reference)
 hat nur Ziel-SHA und Fast-Forward-/Force-Option. Ein davor ausgeführter
 SHA-Abgleich oder ein Feld `expected_sha` ohne nachgewiesene atomare Semantik
-genügt für bestehende Branches nicht. Der lokale `--api`-Weg verwendet die
-serverseitige `expectedHeadOid`-Bindung seiner Commitmutation. Einen laufenden
-PR auf seinem Branch fortführen. Fehlt dafür die sichere Schreibfähigkeit,
+ersetzt keine exakte Lease. Die oben definierte Fast-Forward-Fortschreibung
+eigener normaler Entwicklungsbranches ist eine ausdrücklich begrenzte
+Alternative; der lokale `--api`-Weg verwendet weiterhin die serverseitige
+`expectedHeadOid`-Bindung seiner Commitmutation. Einen laufenden PR auf
+seinem Branch fortführen. Fehlt dafür die zulässige Schreibfähigkeit,
 bleiben Quellen-, Issue-, PR- und CI-Zugriff separat nutzbar.
 
 ### Lokaler Manifestablauf

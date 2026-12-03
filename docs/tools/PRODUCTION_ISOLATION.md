@@ -1,7 +1,7 @@
 # PW-ISOLATION: Produktionsassets und Appverteilung entkoppeln
 
 Dokument-ID: `production-isolation`
-Status: A integriert. B bindet die externe Rolle. Der produktive Cutover ist gesperrt.
+Status: A und die externe Rollenbindung B sind integriert. Der Cutover-Kandidat setzt den technischen v4-Default. Der Betriebsabschluss steht aus.
 Entscheidung: 30.11.2026 · [#931](https://github.com/venomenon328/picross/issues/931)
 Zuständigkeit: Repositoryrollen, Transportbindung, Schreibbereiche und Umstieg.
 
@@ -181,10 +181,10 @@ Innerhalb derselben Jobgeneration sind Ursprung und Anker unveränderlich.
 
 Aktuelle v2-/v3-Records und ihre lokalen Formen bleiben ausschließlich an den
 bisherigen Ursprung gebunden und unverändert unterstützt. Weder Resume noch
-Publish konvertieren sie implizit nach v4 oder umgekehrt. Die erstmalige
-externe v4-Generation ist eine Neuanlage nach dem späteren Betriebspaket.
-A prüft sie nur im isolierten synthetischen Adapter; produktive Neuanlagen
-verwenden weiterhin den bisherigen Default.
+Publish konvertieren sie implizit nach v4 oder umgekehrt. Der Cutover-Kandidat
+wählt für reguläre Neuanlagen die gebundene externe v4-Rolle. Der isolierte
+Fixture-Repositoryweg bleibt Legacy und test-only. Der spätere Rollout ist
+von der technischen Voreinstellung getrennt.
 
 Private Journal-/Besitzformen werden bei zusätzlichen Bindungsfeldern ebenfalls
 explizit versioniert. Ältere Belege dürfen ausschließlich ihren bisherigen
@@ -283,121 +283,49 @@ für beide Rollen die ausdrücklich gewählte lokale Anmeldung. Zugriff auf das
 Repository und seine Gitrefs wird vor dem Schreiben geprüft. Ein lesender
 Preflight meldet Schreiboperationen bis zur tatsächlichen Ausführung als ungeprüft.
 
-1. Vor dem Cutover führen die Worker den geprüften Mainstand aus. Der
-   Betreiber prüft bei PW und PE die installierte Version, den Buildcommit und
-   den Payloadfingerprint gegen die bereitgestellten Releases. CLI, installierter
-   Import, FINAL und die beiden Actions-Workflows müssen diesen Rollenvertrag
-   enthalten. T01 dokumentiert die Diagnoserevisionen im PR. Die tatsächlich
-   ausgerollten Versionsnummern und Fingerprints gehören in A03. Der Laptop
-   ist vorerst außerhalb des Rollouts.
-2. Laut Betreiber sind beim geplanten Clean Cut keine Produktionen offen.
-   T02 verwendet separat genehmigte eigene Prüfobjekte für Upload und anonymen
-   Rückdownload, Fortschreibung, Wiederaufnahme und vollständigen Rückbau.
-   Nach diesem Nachweis bestätigt der Betreiber A03 und beauftragt den ersten
-   produktiven Job. Die versionierte Freigabe `EXTERNAL_NEW_JOBS` in
-   `tools/work_refs.py` gilt ausschließlich für Erstanlage und Erstpublikation.
-3. Zum Anhalten neuer externer Jobs den Eingang pausieren und die Freigabe
-   auf `False` setzen. Vor Auslieferung des geänderten Stands offene
-   Erstpublikationen mit ihrem jeweiligen Writer und seinem privaten Journal
-   klären. Die bereits veröffentlichten v4-Generationen behalten Readerpin,
-   Assetzugang und Fortschreibung. Ein lokaler Import/FINAL bleibt bei seinem
-   Besitzer und Zustand. Ein Remote-Checkpoint wird am gebundenen Request
-   und Lauf fortgesetzt. Bei der Entfernung liest der Besitzer Release,
-   Arbeitstag und Arbeitsref vor der Bestätigung erneut nach.
+1. Vor einem gesondert beauftragten Merge oder Rollout alle Neueingänge pausieren,
+   einschließlich automatischer Inbox, lokaler CLI, laufender Produktionsaufträge
+   und Remote-Einstiege. Begonnene Erstpublikationen mit ihrem ursprünglichen
+   Writer und den privaten Journalen zu einem geklärten Stand bringen. Arbeits-
+   und Produktrefs, Requests, Assetreleases und Tags sowie offene lokale Vorgänge
+   und fremden Bestand erneut prüfen. Bereits veröffentlichte Jobs anhand ihrer
+   Recordbindung fortführen.
+2. Nach dem beauftragten Merge die erfolgreiche Main-CI und das regulär bereitgestellte
+   PW-Release zurücklesen. Installierte Version, Buildcommit, Payloadfingerprint
+   und CLI-/Actions-Worker-Bindungen am Hauptrechner prüfen. Alte Writer während
+   des Wechsels von neuen Jobs fernhalten. Laptop und PE bleiben außerhalb der
+   neuen Produktionswege. Der Betreiber bestätigt den kompatiblen Stand und den
+   verfügbaren Rückweg vor der betrieblichen Freigabe.
+3. **ISO-B-CUTOVER-OP01** folgt nach Rollout und einem ausdrücklichen Auftrag
+   für die erste reguläre Produktion mit frischer ID. Bevorzugt den installierten
+   PW-Dateiimport für die gewöhnliche Reveal-Erstlieferung verwenden. v4-Record
+   und Arbeitsref im Spielrepository sowie Tag, Release und Asset-IDs am
+   Assetrepository nachlesen. Länge und SHA-256 der öffentlichen Originalbytes
+   unabhängig prüfen und den tatsächlich ausgeführten Umfang in #931 berichten.
+   Erst nach OP01 B betrieblich abschließen. Den praktischen Actions-Continuation-
+   Nachweis bei der nächsten dafür geeigneten regulären externen Produktion führen.
+   Die persönliche PE-Betriebsabnahme bleibt offen.
 
-Standard für den späteren Umstieg: Bereits veröffentlichte Jobs werden anhand
-ihrer bestehenden Herkunft am bisherigen Ort abgeschlossen. Neue Jobs wechseln
-erst nach bestätigter Betriebsfreigabe. Eine Migration laufender Jobs oder
-historischer Originale ist kein beiläufiger Cleanupauftrag; sie benötigt einen
-eigenen gebundenen Plan und einen überprüften Rückweg. Vor Umschaltung muss
-für alle tatsächlich verwendeten Writer/Reader die nötige Version bereitstehen.
-Ein Rückweg nach externer Veröffentlichung muss die externen Jobs lesbar halten;
-bloß das alte Programm erneut zu starten ist kein nachgewiesener Rollback.
+**Rückweg.** Neueingänge pausieren und offene Erstpublikationen mit dem
+ursprünglichen Writer und seinem privaten Journal aufklären. Bei Bedarf
+die versionierte Erstanlagepolitik `EXTERNAL_NEW_JOBS` in
+[`tools/work_refs.py`](../../tools/work_refs.py) in einem gesondert beauftragten
+und geprüften Folgecommit auf `False` setzen. Kompatible Reader und Writer
+erneut ausrollen, bevor die Eingänge wieder öffnen. Bereits veröffentlichte v4-
+Jobs behalten Assetpin, Rechte und Reader-, Fortsetzungs-, Recovery-, Zustell-
+und Entfernungswege. v2/v3 bleiben an ihrem bisherigen Ursprung. Unklare
+Operationen anhalten und aufklären. Der Rückweg verwendet denselben
+kompatiblen Programmstand mit geänderter Erstanlagepolitik.
 
-Repositoryanlage, Berechtigungen, Secrets, Releaseflags, produktive Testdaten,
-Appreleases und bestehende Assets werden im Spezifikationsauftrag nicht verändert.
-Die frühere [lokale Werkzeugumstellung](https://github.com/venomenon328/picross/issues/895#issuecomment-7194279074)
-ist bestätigt. [PW-FINAL](https://github.com/venomenon328/picross/issues/907)
-bleibt ein angrenzender Verbraucher des gemeinsamen Writers, keine Voraussetzung
-dieser Entkopplung.
+### Abgeschlossene ISO-B-T02-Betriebsprobe
 
-### T02 mit dem reservierten Prüfjob durchführen
-
-Der [PROBE-Auftrag](https://github.com/venomenon328/picross/issues/931#issuecomment-7356018813)
-liefert den technischen Einstieg. Der Windows-Nachweis T01 im Draft-PR verwendet
-zwei synthetische Ursprünge. Der folgende Ablauf benötigt einen eigenen Betriebsauftrag
-für Anlage, Änderung, Unterbrechung und Entfernung der benannten Objekte.
-
-1. Der Betreiber hält am Hauptrechner für installiertes PW **und** PE Version,
-   Buildcommit und Payloadfingerprint fest und vergleicht sie mit den bereitgestellten
-   Releases. CLI und Actions-Worker müssen den geprüften, kompatiblen Mainstand
-   verwenden. Im getrennten PW-Zustand und in eigenen Arbeits-/Eingangsordnern
-   arbeiten. Der lokale Zugang ist ausdrücklich `env` für beide Rollen. Actions
-   verwendet die bestehende kurzlebige Asset-App-Berechtigung. Der Laptop bleibt
-   außerhalb der Probe.
-2. Im sauberen Werkzeugcheckout den frischen Maincommit in `$main` und einen
-   neuen eigenen Arbeitsordner in `$area` binden. Unter PowerShell den verwalteten
-   Jobbaum vorbereiten und den rein lesenden Plan ausgeben:
-
-   ```powershell
-   $job = 'pz-isolation-b-t02'
-   $paths = python -m tools.production_git_workspace $job --root $area --tools $main --main $main --expected new --auth env | ConvertFrom-Json
-   $plan = python -m tools.isolation_b_probe plan --job-tree $paths.job | ConvertFrom-Json
-   $plan | ConvertTo-Json -Depth 8
-   ```
-
-   Prüfen und im Betriebsauftrag bestätigen: Arbeitsrepo `venomenon328/picross`
-   (1381196633), Assetrepo `venomenon328/picross-production-assets` (1480862642),
-   Anker `dfc702e374ee07961dea8a3a8fb0fa1571154736`, Main-/Tool-SHA,
-   Arbeitsbaum, Prüfdraft, Objektgrenzen und Planhash. Der reguläre
-   v4-Draft enthält ein synthetisches 8×8-PNG und `test_only=False`.
-   Vor Erstpublikation und unter der Kataloglease prüft der Publisher auch kollidierende
-   Ref-Vorfahren und -Nachfahren am jeweiligen Ursprung. Ein früherer geschlossener
-   Produkt-PR belegt den FINAL-Slot auch bei freiem Produktref und stoppt die Erstprobe.
-3. Nur mit diesem bestätigten Hash ausführen. Nach einem unklaren Ausgang
-   denselben Werkzeugstand, Arbeitsbaum und privaten Vorgang beibehalten:
-
-   ```powershell
-   python -m tools.isolation_b_probe execute --job-tree $paths.job --confirm $plan.confirm
-   # Nur bei unterbrochener eigener Erstpublikation
-   python -m tools.isolation_b_probe recover --job-tree $paths.job
-   ```
-
-   Das private Journal im Git-Verwaltungsordner bindet Plan und Vorgangskennung.
-   Bei Antwortverlust vergleicht der Publisher eigenen Releasenamen, Taganker,
-   bestätigte Release-ID, Originalbytes und erwarteten Arbeitsref. Bei fremder
-   Generation stoppen und die Journale sichern. Weder neu planen noch ein
-   vorhandenes Objekt übernehmen. Den resultierenden v4-Record am zurückgelesenen
-   Arbeitscommit öffnen. Release-ID, Asset-ID, Länge und SHA-256 des anonymen
-   Originaldownloads unabhängig gegen den Record prüfen.
-4. Über installiertes PW den veröffentlichten Job fortsetzen und einen gebundenen
-   synthetischen Dateieingang mit dem regulären Import ausführen. Die vorgesehenen
-   Actions-Lese-, Schreib- und Continuationwege auf die konkreten Vorgänger-SHAs
-   binden. Für die Unterbrechungsprobe nach bestätigtem Upload und vor lokalem
-   Abschluss am ursprünglichen Writer unterbrechen. Dessen private Aufzeichnung
-   erhalten und denselben Vorgang fortsetzen. Gleiche Release-/Assetgeneration,
-   Entscheidungen, Budgets, Arbeitsref und Bestand anderer Jobs vor/nach
-   vergleichen. Bei FINAL erklärt der benannte Akteur die tatsächlichen Entscheidungen.
-   Ausschließlich `scope=draft`, eigener Produktref `content/integrate-pz-isolation-b-t02`
-   und eigener Draft-PR. Der FINAL-Writer weist `integrate` für den reservierten Job
-   bei Auftragsanlage und bei Ausführung eines gespeicherten Auftrags vor der ersten Mutation ab.
-5. Den eigenen Draft-PR ungemergt schließen. Den separat beauftragten Produktref
-   im Spielrepo mit Lease auf die dokumentierte volle SHA entfernen und seine
-   Abwesenheit nachlesen. Anschließend im PW die **P2-Entfernung** für
-   `content/pw/pz-isolation-b-t02` vorprüfen und den angezeigten Branch ausdrücklich
-   bestätigen. P2 bindet Arbeitsrelease und Tag `work-prod-pz-isolation-b-t02`
-   am Assetursprung, Arbeitsref und Quittung im Spielrepo. Der normale
-   `retire` benötigt eine echte Mainintegration. Weitere eigene Requestrefs nur
-   über ihren bestehenden bestätigten Lebenszyklus behandeln. Bei abweichender
-   SHA oder unbekanntem Rest anhalten und Objekt/Beobachtung dokumentieren.
-6. In #931 ursprünglichen Plan, Akteur, installierte App-/Toolstände, IDs/SHAs,
-   Originalhashes, Wiederaufnahme und Rückbau mit bestätigter Abwesenheit und
-   erhaltenem Fremdbestand berichten. Private Journale und Credentials verbleiben
-   beim Betreiber. Der befristete technische Windows-Treiber endet mit PROBE-R01.
-   Nach bestätigtem ISO-B-T02 den Probe-Einstieg in einer eigenen beauftragten
-   und geprüften Änderung schließen und die kleinen Regressionen bewerten.
-   Offene Vorgänge vorher aufklären. A03, der allgemeine Cutover und der erste
-   produktive Neujob benötigen die dafür vorgesehenen Folgeentscheidungen.
+Der einmalige Probe-Einstieg ist stillgelegt. Die ID `pz-isolation-b-t02`
+bleibt für Neuanlage, Erstpublikation und FINAL reserviert. [Der reale T02-Bericht](https://github.com/venomenon328/picross/issues/931#issuecomment-7361788818)
+und [der geschlossene Draft #979](https://github.com/venomenon328/picross/pull/979)
+dokumentieren den tatsächlichen Umfang. [ISO-B-A03](https://github.com/venomenon328/picross/issues/931#issuecomment-7362078911)
+ist mit zurückgestellter praktischer Actions-Continuation und ausgesetzter
+PE-Betriebsprobe erteilt. Der technische Kandidat, der kompatible Rollout
+und OP01 haben getrennte Nachweise.
 
 ## 8. Nachweise
 
