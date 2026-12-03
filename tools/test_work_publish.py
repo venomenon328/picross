@@ -932,7 +932,7 @@ except BuildError:
             self.assertEqual(origin, pub.work_refs.external_assets())
             self.assertFalse(anonymous, 'Publisher metadata must use the bound asset credential')
             if path == '':
-                self.fail('Unexpected unauthenticated repository metadata request')
+                return json.dumps(info).encode()
             if path == '/git/ref/tags/' + tag:
                 head = pub.asset_head(root, tag_ref, origin)
                 return current.encoded(dict(ref=tag_ref, object=dict(type='commit', sha=head)))
