@@ -688,6 +688,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:52:50Z"
+    },
+    "pz-walnuss": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "01ff9701-7426-4923-8cd6-ff45a6b00b3e",
+        "payload_sha256": "8f2ce16e4d26a2e8ccde8cea8b7444ae283c69ca3ff8383d1edaee5bf26399f5"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:53:00Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
