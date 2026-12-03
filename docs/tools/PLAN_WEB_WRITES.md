@@ -519,10 +519,15 @@ Daten-/GitHub-Fehler führen zu einem sichtbaren Ausfall.
 Laden, erneuter Fensterfokus und manuelles Aktualisieren verwenden normalerweise
 den gemeinsamen State. Gleichzeitige Aktualisierungen teilen die laufende Anfrage.
 Der Client ordnet Vormerkungs- und Inboxantworten getrennt ihren Datenheads zu.
-Eine bestätigte Ideeneinreichung sperrt auch alle während des POST gestarteten
-älteren Leseergebnisse. Bestätigte erweiterte Writes aktualisieren die
-zugehörigen Ansichten direkt. Bei einem älteren Dienst bleibt die Speicherquittung
-gültig und ein Hinweis auf die Dienstaktualisierung sichtbar.
+Nach einer bestätigten oder unbestätigt gebliebenen Ideeneinreichung
+verwirft der Client Inboxantworten aus Reads, die vor Abschluss des POST
+gestartet wurden. Bei ausstehender Bestätigung kennzeichnet er die zuletzt
+gelesene Liste auch bei geschlossenem Formular. Nach einer unbestätigten
+Vormerkung mit blockiertem Readback zeigt er keine aktuellen Vormerkungszahlen
+und sperrt die Bearbeitung bis zum frischen Read. Bestätigte erweiterte
+Writes aktualisieren die zugehörigen Ansichten direkt. Bei einem älteren
+Dienst bleibt die Speicherquittung gültig und ein Hinweis auf die
+Dienstaktualisierung sichtbar.
 
 ### Gebündelter Providerread
 

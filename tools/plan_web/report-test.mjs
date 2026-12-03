@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass } from "./site/report.mjs";
+import { IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const assessed = { status: "assessed", preferred: "nord", matches: [
   { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },
@@ -38,6 +38,8 @@ assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1)
 
 const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
 assert.equal(unconfirmed, true);
+assert.equal(reservationNeedsRetry(false, {code: "rate_limited", retryable: true}), true);
+assert.equal(reservationNeedsRetry(false, new DOMException("Timeout", "TimeoutError")), true);
 for (const code of ["service_unavailable", "editing_required", "csrf_rejected", "report_unavailable"]) {
   const error = {code, retryable: false};
   assert.equal(reservationNeedsRetry(unconfirmed, error), true, code);
@@ -79,6 +81,20 @@ assert.equal(inbox.head, "b");
 assert.equal(inbox.accept(inbox.begin(), {data_head: "other"}), false);
 assert.equal(inbox.rows, names);
 assert.equal(inbox.head, "b");
+const beforeFailure = inbox.begin();
+const duringFailure = inbox.begin();
+inbox.invalidate("offline");
+for (const ticket of [beforeFailure, duringFailure]) {
+  assert.equal(inbox.accept(ticket, observed([])), false);
+  inbox.unavailable(ticket, upgradeMessage);
+}
+assert.equal(inbox.rows, names);
+assert.equal(inbox.head, "b");
+assert.equal(inbox.message, "offline");
+assert.equal(inbox.accept(inbox.begin(), {...observed([]), data_head: "c"}), true);
+assert.equal(inbox.message, "");
+assert.equal(inbox.head, "c");
+
 const request = inbox.begin(), newer = inbox.begin();
 inbox.accept(newer, observed([]));
 assert.equal(inbox.accept(request, observed(names)), false);

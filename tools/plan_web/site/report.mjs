@@ -71,7 +71,7 @@ export function reservationNeedsRetry(pending, error) {
   // before recovery (for example failed authorization) cannot resolve it.
   const resolved = ["report_conflict", "revision_conflict", "operation_conflict",
     "write_conflict", "chapter_not_eligible"].includes(error.code);
-  return !resolved && (!error.code || Boolean(error.retryable) || pending);
+  return !resolved && (typeof error.code !== "string" || Boolean(error.retryable) || pending);
 }
 
 export const upgradeMessage = "Bitte den Planungsdienst aktualisieren.";
@@ -89,6 +89,11 @@ export class IdeaInbox {
     if (ticket < this.applied) return;
     this.applied = ticket;
     this.message = message;
+  }
+
+  invalidate(message) {
+    // A read started before the uncertain outcome can still show the old head.
+    this.unavailable(this.begin(), message);
   }
 
   accept(ticket, value) {

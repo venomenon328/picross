@@ -11,12 +11,12 @@
     {
       "path": "tools/test_plan_web_writes.py",
       "disposition": "change-scoped",
-      "reason": "Transportzahlen, Baum-/Blobprüfung, Cache, CAS, geschlossene HTTP-Projektionen und Zugriffsschutz am synthetischen Dienst."
+      "reason": "Transportzahlen, Baum-/Blobprüfung, Cache, CAS, limitierter Readback mit idempotenter Wiederaufnahme, HTTP-Projektionen und Zugriffsschutz am synthetischen Dienst."
     },
     {
       "path": "tools/plan_web/report-test.mjs",
       "disposition": "change-scoped",
-      "reason": "Antwortreihenfolge und lokale Suche/Seitenbegrenzung für offene Vorschläge."
+      "reason": "Antwortreihenfolge, Kennzeichnung der letzten Vorschlagsliste nach unbestätigtem Schreiben und lokale Suche/Seitenbegrenzung."
     }
   ],
   "core_change": null,

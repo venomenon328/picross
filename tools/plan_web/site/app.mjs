@@ -445,6 +445,12 @@ async function request(path, method = "GET", body, csrf = false) {
   return result;
 }
 
+function writeStateUnavailable(error) {
+  return typeof error.code !== "string" || ["write_unconfirmed", "rate_limited", "upstream_unavailable",
+    "service_unavailable", "data_invalid", "capacity_exceeded",
+    "report_unavailable", "report_incompatible"].includes(error.code);
+}
+
 async function refreshSession() {
   const sequence = ++sessionSequence;
   try {
@@ -552,8 +558,7 @@ function editor(id, row) {
       intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
       if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
-      if (!error.code || ["write_unconfirmed", "upstream_unavailable", "service_unavailable",
-        "data_invalid", "capacity_exceeded", "report_unavailable", "report_incompatible"].includes(error.code)) {
+      if (writeStateUnavailable(error)) {
         live.rows = null;
         updateOperations("Aktuelle Vormerkungen nicht verfügbar. Bitte Planungsdaten aktualisieren.");
       }
@@ -661,8 +666,14 @@ async function startOperations() {
       pending = null;
       form.reset();
       try { sessionStorage.removeItem("plan-web-pending-idea"); } catch {}
-    } catch (error) { message.textContent = error.message + " · Erneut senden möglich."; }
-    finally { submitting = submit.disabled = false; form.elements.name.disabled = false; }
+    } catch (error) {
+      message.textContent = error.message + " · Erneut senden möglich.";
+      if (writeStateUnavailable(error)) {
+        inbox.invalidate("Vorschläge nicht verfügbar.");
+        refreshInFlight = null;
+        renderInbox();
+      }
+    } finally { submitting = submit.disabled = false; form.elements.name.disabled = false; }
   };
   find("#receipt-refresh").onclick = async () => {
     const id = receipt;

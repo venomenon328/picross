@@ -495,6 +495,83 @@ class WriteTest(unittest.TestCase):
             self.assertEqual((closed["entry"]["status"], closed["open_ideas"]), ("rejected", expected[1:]))
             self.assertEqual(set(ask("ideas", body)[1]), {"api_version","data_head","replayed","entry"})
 
+    def test_http_write_committed_before_rate_limited_readback(self):
+        exp = {"projection": "expanded-v1"}
+        provider = self.service.provider = GitHub(self.github.repository, "synthetic")
+        clock = Mock()
+        clock.time.return_value = self.now
+        limited, wrote = None, False
+
+        def transport(request, *, timeout):
+            nonlocal wrote
+            payload = decode(request.data.decode())
+            if wrote and limited == "readback-429":
+                raise HTTPError(request.full_url, 429, "Rate limit", {"Retry-After": "17"}, BytesIO())
+            value = self.github.call("/graphql", payload)
+            response = BytesIO(encode(value))
+            response.headers = {}
+            if payload["query"] == MUTATION:
+                wrote = True
+                if limited == "remaining-zero":
+                    response.headers = {"X-RateLimit-Remaining": "0",
+                                        "X-RateLimit-Reset": str(int(clock.time()) + 16)}
+            return response
+
+        with (running(self.service, self.security) as port,
+              patch.object(provider.http, "open", side_effect=transport),
+              patch("server.plan_web.provider.time", clock)):
+            _, session, headers = self.request(port, "unlock", dict(code=self.cfg["code"], remember=False))
+            auth = dict(method="PUT", cookie=headers["Set-Cookie"].split(";")[0], csrf=session["csrf_token"])
+            for revision, limit in enumerate(("remaining-zero", "readback-429")):
+                reservation = self.intent(revision, chapter=("nord", "sued")[revision])
+                idea = dict(request_id=uid(), name="Probe " + limit)
+                for path, body, options in [("reservations/pz-tasse", reservation, auth), ("ideas", idea, {})]:
+                    with self.subTest(path=path, limit=limit):
+                        before = self.github.head()
+                        limited, wrote = limit, False
+                        calls = provider.calls["graphql"]
+                        status, failure, headers = self.request(port, path, body, **exp, **options)
+                        attempts = 2 if limit == "remaining-zero" else 3
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts)
+                        self.assertEqual((status, failure["error"]["code"]), (429, "rate_limited"))
+                        self.assertTrue(failure["error"]["retryable"])
+                        delay = failure["error"]["retry_after_seconds"]
+                        self.assertGreaterEqual(delay, 17)
+                        self.assertEqual(headers["Retry-After"], str(delay))
+                        head = self.github.head()
+                        self.assertNotEqual(head, before)
+                        snapshot = self.github.read()
+                        self.assertEqual(snapshot.parents, [before])
+                        marker = self.runtime.pending()
+                        if options:
+                            self.assertIsNotNone(marker)
+                            stored = snapshot.docs[RES]["entries"]["pz-tasse"]
+                            self.assertEqual(stored["last_operation"]["id"], body["operation_id"])
+                            self.assertEqual(marker, dict(kind="reservation", expected_head=before,
+                                             operation_id=body["operation_id"], puzzle_id="pz-tasse",
+                                             payload_sha256=stored["last_operation"]["payload_sha256"],
+                                             report=body["report"], started_at=marker["started_at"]))
+                        else:
+                            self.assertIsNone(marker)
+                            self.assertEqual(snapshot.docs[INBOX]["entries"][body["request_id"]]["name"], body["name"])
+
+                        self.assertEqual(self.request(port, path, body, **exp, **options)[0], 429)
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts)
+                        self.assertEqual(self.runtime.pending(), marker)
+                        limited = None
+                        clock.time.return_value += delay
+                        self.assertEqual(self.request(port, "state", **exp)[1]["data_head"], head)
+                        status, replay, _ = self.request(port, path, body, **exp, **options)
+                        self.assertEqual((status, replay["replayed"], replay["data_head"]), (200, True, head))
+                        if options:
+                            self.assertEqual(replay["operation_id"], body["operation_id"])
+                            self.assertEqual(replay["applied_revision"], revision + 1)
+                        else:
+                            self.assertEqual(replay["entry"]["entry_id"], body["request_id"])
+                        self.assertEqual(provider.calls["graphql"] - calls, attempts + 2)
+                        self.assertEqual(self.github.head(), head)
+                        self.assertIsNone(self.runtime.pending())
+
     def test_rotation_and_strict_data(self):
         session, header = self.security.authorize("unlock", "", "", "127.0.0.1", dict(code=self.cfg["code"], remember=True))
         partial = Security(self.runtime.state, self.cfg | {"code": secrets_config()["code"]})
