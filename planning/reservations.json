@@ -416,6 +416,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:48:41Z"
     },
+    "pz-f68e79ef419a4322b68d06817b39330d": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "819ea947-375b-44b6-a04d-21dc1d481a83",
+        "payload_sha256": "ec1e6678e7e6ece0561a1152cff3513b58dbb776f220557278f1f7b7954dc01f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:52:44Z"
+    },
     "pz-fuji": {
       "chapter_id": "ostasien",
       "last_operation": {
