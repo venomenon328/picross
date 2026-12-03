@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Bytegleiches PNG-Original. Separate deterministische Skalierung der gesamten Leinwand mit HG31 auf 2304 × 768 RGBA.
+source: Native Bildgenerierung aus einem Textbriefing zum vulkanischen Inselkontext. Keine Bildanlage oder fremden Bilddateien verwendet.
+usage_basis: Für diesen Produktionsauftrag erzeugter Output. Die Nutzungsgrundlage folgt den geltenden OpenAI-Bedingungen für den erzeugten Output.
