@@ -10,9 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [upload]
+        lane: [processes, claim, recovery, frozen]
     env:
-      PRODUCT_HEAD: 9e998466fe17dc3f8841c671794a148885b13af3
+      PRODUCT_HEAD: 9333c37d9ce96c131b6f3e2c58cd0bdb6d63bbb9
       LANE: ${{ matrix.lane }}
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONUTF8: '1'
@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 9e998466fe17dc3f8841c671794a148885b13af3
+          ref: 9333c37d9ce96c131b6f3e2c58cd0bdb6d63bbb9
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
@@ -69,10 +69,6 @@ jobs:
             if ($LASTEXITCODE) { Get-Content -Tail 36 "$out/$log"; throw "Failed $log ($LASTEXITCODE)" }
           }
           switch ($env:LANE) {
-            upload {
-              Run-Probe 'upload.log' @("$src/concurrency.py","$out/T02-upload.json")
-              Run-Probe 'cases.log' @("$src/faults.py",'upload',"$out/mutations.json")
-            }
             processes {
               Run-Probe 'processes.log' @("$src/concurrency.py","$out/T01.json")
               Run-Probe 'fullcheckout.log' @("$src/fullcheckout.py","$out/fullcheckout.json")
