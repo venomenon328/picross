@@ -198,15 +198,13 @@ def assessment(value, identifier, motif_basis, chapters):
         text(match["reason"], identifier)
         refs.add(chapter)
     require(bool(refs) == (value["outcome"] == "assessed"), f"Status und Kapitelbeziehungen widersprechen sich: {identifier}")
-    preferred = value["preferred"]
-    require(preferred is None or preferred in refs, f"Vormerkung ohne Beziehung: {identifier}")
     current = {key: chapters[key] for key in refs} if refs else {"all": digest(chapters)}
     bindings = value["chapter_basis"]
     require(isinstance(bindings, dict) and bindings.keys() == current.keys()
             and all(isinstance(item, str) and SHA256.fullmatch(item) for item in bindings.values()),
             f"Kapitelbindung: {identifier}")
     status = value["outcome"] if value["basis"] == motif_basis and bindings == current else "stale"
-    return {key: value[key] for key in ("note", "matches", "preferred")} | {"status": status}
+    return {key: value[key] for key in ("note", "matches")} | {"status": status}
 
 
 def annotate(rows, assessments, chapters, kind):
@@ -215,7 +213,7 @@ def annotate(rows, assessments, chapters, kind):
     require(not extra, f"Unbekannte Kennungen in {kind}: {', '.join(sorted(extra))}")
     for identifier, row in rows.items():
         row["assessment"] = (assessment(assessments[identifier], identifier, row["basis"], chapters)
-                             if identifier in assessments else {"status": "unreviewed", "note": None, "matches": [], "preferred": None})
+                             if identifier in assessments else {"status": "unreviewed", "note": None, "matches": []})
 
 
 def link_produced(puzzles, candidates, links):

@@ -2,8 +2,8 @@
 
 Zuständigkeit: Schreibaktionen, getrennte Betriebsdaten, Freischaltcode und
 KI-Pflegeweg der [Planungswebsite](PLAN_WEB.md).
-**Status: zur Umsetzung konkretisierter Vertrag; noch nicht implementiert,
-migriert oder aktiviert.** Auftrag und Paketstand stehen in
+**Umsetzung im [Draft-PR #983](https://github.com/venomenon328/picross/pull/983).**
+[Einrichtung und Wiederaufnahme](../../server/plan_web/README.md) gehören zum gesonderten Betriebsauftrag. Auftrag und Paketstand stehen in
 [#974](https://github.com/venomenon328/picross/issues/974).
 Die [fachliche C-Freigabe](https://github.com/venomenon328/picross/issues/974#issuecomment-7359065189)
 und [Zugriffsentscheidung D01](https://github.com/venomenon328/picross/issues/974#issuecomment-7361506758)
@@ -15,7 +15,7 @@ C bleibt ein zusammenhängendes Paket aus Oberfläche, kleinem VPS-Dienst,
 geschlossenem Datenvertrag, gezielten Prüfungen und Betriebsanleitung.
 Keine Spielkonten, Datenbankplattform, automatische KI oder Berichtserstellung,
 keine Kapitelneugliederung und keine Änderung von Spiel-/Produktionsdaten.
-Die hier beschriebenen neuen Formate sind ein Implementierungsziel.
+Prüfstand und Betriebsfreigaben sind im zuständigen PR und Issue dokumentiert.
 
 ## Öffentlicher Zugriff und Schreibberechtigung
 
@@ -576,7 +576,7 @@ benötigen einen eigenen ausdrücklich begründeten Auftrag.
 
 ## Betrieb und Liefergrenzen
 
-Umsetzung voraussichtlich unter `server/plan_web/` (Dienst, GitHub-Adapter,
+Umsetzung unter `server/plan_web/` (Dienst, GitHub-Adapter,
 Session-/Datenvalidierung, Initialisierung/Pflege und Betriebsanleitung)
 sowie den bestehenden Generator-/Frontend-/Aktivierungsdateien in
 `tools/plan_web/`. Kleine Tests bleiben im ausgewählten Werkzeugumfang.
@@ -617,8 +617,7 @@ Kein Rückweg über alte `preferred`-Werte und kein automatisches Löschen.
 
 ## Technische Vorbereitung und Prüfbedarf
 
-Der Issue-Prüfplan ordnet Kennungen, Akteur und Gate zu. Für die spätere
-Implementierung: Kern `docs`/`ci-required`, regulärer Windowsbau wegen
+Der Issue-Prüfplan ordnet Kennungen, Akteur und Gate zu. Für die Implementierung gelten Kern `docs`/`ci-required`, regulärer Windowsbau wegen
 Werkzeug-/Frontendcode und Modul `tools`. `sync.server` gehört ausschließlich
 zum Spielstanddienst. Keine automatischen Chromium-, Native-, Produktions-
 oder Spiel-Deliveryläufe.

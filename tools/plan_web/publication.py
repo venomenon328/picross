@@ -13,11 +13,13 @@ import shutil
 import struct
 import sys
 import tempfile
+import time
 from zipfile import ZipFile
 
 FORMAT = "picross-plan-web-bundle-v1"
 LEGACY_REPORT_FORMAT = "picross-plan-web-report-v1"
-REPORT_FORMAT = "picross-plan-web-report-v2"
+V2_REPORT_FORMAT = "picross-plan-web-report-v2"
+REPORT_FORMAT = "picross-plan-web-report-v3"
 SHA = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SNAPSHOT = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})")
@@ -73,10 +75,13 @@ def validate(source):
         require(not path.is_symlink() and ref == {"bytes": path.stat().st_size, "sha256": sha256(path)}, f"Dateibindung: {name}")
     report = decode((source / "report.json").read_bytes())
     snapshot = manifest["snapshot"]
-    require(report["format"] in {LEGACY_REPORT_FORMAT, REPORT_FORMAT} and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
+    require(report["format"] in {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT, REPORT_FORMAT} and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
     require(isinstance(snapshot["commit"], str) and SHA.fullmatch(snapshot["commit"]), "Ungültiger Quellcommit")
     generated = datetime.fromisoformat(snapshot["generatedAt"])
     require(generated.utcoffset() is not None, "Erzeugungszeit ohne Zeitzone")
+    if report["format"] == REPORT_FORMAT:
+        for row in [*report["puzzles"], *report["candidates"]]:
+            require(set(row["assessment"]) == {"status", "note", "matches"}, "Ungültige v3-Beurteilung")
     previews = []
     for row in report["puzzles"]:
         if report["format"] == LEGACY_REPORT_FORMAT:
@@ -152,7 +157,7 @@ def active_identifier(path):
     return identifier
 
 
-def activate(root, archive, expected_sha):
+def activate(root, archive, expected_sha, marker=None):
     import fcntl  # Nur der POSIX-Veröffentlichungshost benötigt Dateisperren.
 
     require(root.is_dir(), "Separates Veröffentlichungsziel fehlt")
@@ -173,9 +178,26 @@ def activate(root, archive, expected_sha):
             os.fsync(stream.fileno())
         pending.chmod(0o644)
         with (root / ".plan-web.lock").open("a+b") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            deadline = time.monotonic() + 15
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    require(time.monotonic() < deadline, "Berichtssperre belegt")
+                    time.sleep(.05)
             index = root / "index.html"
             previous = active_identifier(index)
+            if previous != identifier:
+                # A switch away from v3 also has to fence an outstanding write.
+                versions = {decode((bundle / "report.json").read_bytes())["format"]}
+                if previous:
+                    versions.add(decode((root / "snapshots" / previous / "report.json").read_bytes())["format"])
+                if REPORT_FORMAT in versions:
+                    marker = marker or root.parent / ".plan-web-state" / "pending.json"
+                    require(marker.is_file() and decode(marker.read_bytes()) ==
+                            {"format": "picross-plan-web-pending-v1", "operation": None},
+                            "Schreibmerker fehlt, ist beschädigt oder eine Aktion ist offen")
             if previous is not None:
                 require(order(identifier) >= order(previous), "Ein jüngerer Lauf ist bereits aktiv")
                 require(order(identifier) != order(previous) or identifier == previous, "Laufnummer ist bereits anders gebunden")
@@ -199,13 +221,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--sha256", required=True)
+    parser.add_argument("--marker", type=Path, default=os.environ.get("PLAN_WEB_PENDING_FILE"))
     args = parser.parse_args()
     require(args.root.resolve() == args.root and args.root.is_dir(), "Ein absolutes, vorhandenes Ziel ohne Links ist erforderlich")
     with tempfile.TemporaryDirectory(prefix=".plan-web-upload-", dir=args.root) as temporary:
         incoming = Path(temporary) / "report.zip"
         with incoming.open("xb") as output:
             shutil.copyfileobj(sys.stdin.buffer, output)
-        identifier = activate(args.root, incoming, args.sha256)
+        identifier = activate(args.root, incoming, args.sha256, args.marker)
     print(f"PLAN-WEB aktiviert: {identifier}")
 
 

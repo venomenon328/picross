@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chapterPools, filterRows, groupRows, sizeClass } from "./site/report.mjs";
+import { LiveState, chapterPools, filterRows, groupRows, sizeClass } from "./site/report.mjs";
 
 const assessed = { status: "assessed", preferred: "nord", matches: [
   { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },
@@ -25,8 +25,9 @@ assert.deepEqual(filterRows([idea], { ...ideaFilters, chapter: "west" }, { ideas
 assert.deepEqual(filterRows([puzzle], { difficulty: "L5" }), []);
 
 assert.deepEqual([20, 21, 30, 31].map((width) => sizeClass({ width, height: 10 })), ["small", "medium", "medium", "large"]);
-const north = chapterPools("nord", selection, [idea, made], puzzles);
-const south = chapterPools("sued", selection, [idea, made], puzzles);
+const reservations = new Map([["p1", {chapter_id: "nord", validity: "valid"}], ["p2", {chapter_id: "nord", validity: "needs_review"}]]);
+const north = chapterPools("nord", selection, [idea, made], puzzles, reservations);
+const south = chapterPools("sued", selection, [idea, made], puzzles, reservations);
 assert.deepEqual(north.passend, [puzzle]);
 assert.deepEqual(south.denkbar, [puzzle]);
 assert.deepEqual(north.reserved, [puzzle]);
@@ -34,3 +35,17 @@ assert.equal(south.reserved.length, 0);
 assert.deepEqual(north.supply, [idea]);
 assert.deepEqual(south.supply, [idea]);
 assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1);
+
+const report = { snapshot_id: "one", manifest_sha256: "manifest" };
+const live = new LiveState(report);
+const old = live.begin();
+const fresh = live.begin();
+const state = revision => ({report, reservations: [{puzzle_id: "p1", revision}]});
+assert.equal(live.accept(fresh, state(2)), true);
+assert.equal(live.accept(old, state(1)), false);
+assert.equal(live.rows.get("p1").revision, 2);
+assert.equal(live.accept(live.begin(), state(1)), false);
+assert.equal(live.rows, null);
+assert.equal(live.accept(live.begin(), {...state(3), report: {...report, snapshot_id: "two"}}), false);
+assert.equal(live.stale, true);
+assert.equal(live.accept(live.begin(), state(2)), false);

@@ -41,14 +41,14 @@ export function filterRows(rows, filter, { ideas = false } = {}) {
   });
 }
 
-export function chapterPools(chapter, puzzles, ideas, fullInventory) {
+export function chapterPools(chapter, puzzles, ideas, fullInventory, reservations) {
   const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
   return {
     passend: puzzles.filter((row) => strength(row) === "passend"),
     denkbar: puzzles.filter((row) => strength(row) === "denkbar"),
     supply: ideas.filter((row) => !row.produced && strength(row)),
     reserved: fullInventory.filter((row) =>
-      row.visible && row.assessment.status === "assessed" && row.assessment.preferred === chapter),
+      reservations?.get(row.id)?.validity === "valid" && reservations.get(row.id).chapter_id === chapter),
   };
 }
 
@@ -64,4 +64,36 @@ export function groupRows(rows, getKey) {
 
 export function byName(rows) {
   return rows.toSorted((a, b) => a.name.localeCompare(b.name, "de") || a.id.localeCompare(b.id));
+}
+
+export class LiveState {
+  constructor(context) {
+    this.context = context;
+    this.sequence = 0;
+    this.rows = null;
+    this.revisions = new Map();
+    this.stale = false;
+  }
+
+  begin() { return ++this.sequence; }
+
+  accept(sequence, state) {
+    if (sequence !== this.sequence || this.stale) return false;
+    if (state.report.snapshot_id !== this.context.snapshot_id ||
+        state.report.manifest_sha256 !== this.context.manifest_sha256) {
+      this.stale = true;
+      this.rows = null;
+      return false;
+    }
+    const rows = new Map(state.reservations.map(row => [row.puzzle_id, row]));
+    for (const [id, revision] of this.revisions) {
+      if (!rows.has(id) || rows.get(id).revision < revision) {
+        this.rows = null;
+        return false;
+      }
+    }
+    this.rows = rows;
+    this.revisions = new Map([...rows].map(([id, row]) => [id, row.revision]));
+    return true;
+  }
 }

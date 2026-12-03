@@ -20,8 +20,8 @@ Für PLAN-WEB-C ist [D01 entschieden](https://github.com/venomenon328/picross/is
 Lesen und Rohideen sind öffentlich; Vormerkungsmutationen benötigen den
 gemeinsamen Freischaltcode. Der [Schreibvertrag](PLAN_WEB_WRITES.md) konkretisiert
 Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
-C ist damit spezifiziert, weiterhin nicht implementiert oder aktiviert.
-Die Vorbereitung und spätere Umsetzung werden im zuständigen C-PR fortgeführt.
+Die v3-Umsetzung und ihre technischen Nachweise gehören zu [PR #983](https://github.com/venomenon328/picross/pull/983).
+Die [Betriebsanleitung](../../server/plan_web/README.md) beschreibt Einrichtung und Wiederaufnahme.
 
 ## Darstellungsvertrag ab PLAN-WEB-B
 
@@ -107,7 +107,7 @@ Danach [http://127.0.0.1:8765/planung/](http://127.0.0.1:8765/planung/) öffnen.
 Alternativ eine neue `.zip`-Datei als Ausgabe angeben und ihren Inhalt im
 statischen Zielordner entpacken. CI-Reviewpakete funktionieren auf demselben Weg.
 `manifest.json` bindet alle HTML-, CSS-, JavaScript-, JSON- und Bilddateien.
-Das Berichtsformat v2 bindet je Rätsel das Abschlussbild unter
+Seit Berichtsformat v2 bindet der Generator je Rätsel das Abschlussbild unter
 `images/<id>.png` und das gelöste Raster unter `grids/<id>.png` an die
 Rätsel-ID. Die Manifestprüfung prüft beide Ressourcen und den Rasterkopf mit
 den gebundenen Maßen. Commit, Erzeugungszeit und verfügbarer Actions-Lauf
