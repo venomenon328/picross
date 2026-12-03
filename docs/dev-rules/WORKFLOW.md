@@ -68,19 +68,25 @@ Stand zuordnen. Eine fehlende Branchangabe autorisiert keine Umsetzung auf dem Z
 
 Für Arbeits-, Integrations- und Reviewquellen gelten die unterstützten Wege im
 Git-Publikationsvertrag, den das Projektprofil verlinkt. Alle prüfen die
-ausgehenden Objekte vor dem ersten Upload, binden den erwarteten Refzustand bei
-der Mutation und lesen den veröffentlichten Remote-Commit zurück. In ChatGPT
+ausgehenden Objekte vor dem ersten Upload, sichern den erwarteten Refzustand
+nach dem jeweiligen Vertrag und lesen den veröffentlichten Remote-Commit zurück. In ChatGPT
 für geeignete eigene neue Entwicklungsbranches den direkt geprüften GitHub-
 Connector-Weg **auch ohne lokalen Git-Checkout, Git-Netz oder `gh`** bevorzugen.
 Die vorhandene Git-/Manifest-Publikation ist eine Alternative, keine Pflicht
-für den direkten Connector-Weg. Bei bestehendem Arbeitsbranch nur eine
-nachweislich atomare erwartete Headbindung für die Connector-Mutation nutzen;
-andernfalls gilt für dessen Fortschreibung der lokale Publisher mit Lease.
-Fehlende lokale Werkzeuge allein dürfen nicht als fehlende Connector-
-Commitfähigkeit ausgegeben werden. Ungesicherte per-Datei-Schreiboperationen
-und ungeprüfte Git-Data-Aufrufe sind unzulässig; der vollständig verifizierte
-direkte Git-Data-Ablauf ist ausdrücklich zulässig. Laufbelege und lokale
-Originale über den Zustellvertrag liefern.
+für den direkten Connector-Weg. Für eigene, eindeutig zugeordnete normale
+Entwicklungsbranches erlaubt der projektspezifische Git-Publikationsvertrag
+auch eine vollständig geprüfte, ausschließlich nicht erzwungene Fast-Forward-
+Fortschreibung. Sie bindet den vorher gelesenen Head und die Zielbasis durch
+Vor-/Nachprüfung, nicht durch eine behauptete atomare SHA-Lease. Diese
+begrenzte Ausnahme gilt nur bei nachweislich serverseitig geschütztem
+Fast-Forward und ohne Historienumschreibung; für alle anderen bestehenden
+Refs bleibt die nachweislich atomare erwartete Headbindung erforderlich.
+Andernfalls den lokalen Publisher mit Lease verwenden. Fehlende lokale
+Werkzeuge allein dürfen nicht als fehlende Connector-Commitfähigkeit
+ausgegeben werden. Ungesicherte per-Datei-Schreiboperationen und ungeprüfte
+Git-Data-Aufrufe sind unzulässig; der vollständig verifizierte direkte
+Git-Data-Ablauf ist ausdrücklich zulässig. Laufbelege und lokale Originale
+über den Zustellvertrag liefern.
 
 Vor Änderungen Arbeitsbaum und Fremdänderungen prüfen. Standardbranch `feat/<issue>-<kurzname>`, `fix/<issue>-<kurzname>` oder `chore/<issue>-<kurzname>`; vorhandene beauftragte Branches fortführen. Keine Leercommits für vorzeitige PRs. Relevante Scope-/Produktwidersprüche konkret lösen, ohne unabhängige Arbeit anzuhalten.
 
