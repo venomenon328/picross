@@ -1,5 +1,19 @@
 {
-  "entries": {},
+  "entries": {
+    "pz-00f37200bcee4d548e2c910ce551d077": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "10d5d90b-9a1d-4764-8329-6b1a4a7bd865",
+        "payload_sha256": "3c17603941f791830d4c63c021565ea0f959c2c3d6faadb59fb07184c55fb034"
+      },
+      "report_context": {
+        "manifest_sha256": "dc816ae9f536752a090460e3aa8a49c7085069cd9f91036d9b0f7860fabc8abe",
+        "snapshot_id": "6-1-f7f6bbb79f3b0e473d91781758b1718215da9d57"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T11:43:38Z"
+    }
+  },
   "format": "picross-plan-web-reservations-v1",
   "migration": {
     "candidates_sha256": "904bf92ee387d9682ffa17894174eb3f8e0b16a9419b5f7f50d06eb1242c8504",
