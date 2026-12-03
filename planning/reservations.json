@@ -156,6 +156,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-dbbebc72556d4f0c9a37ab69275480e9": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "8c0bfa23-c361-41da-8e66-3f611906505e",
+        "payload_sha256": "fa3302c3bfe8ea62b13f4fff227b0fb4b15658b919c3b5ac0d48b8596481874f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:46:35Z"
+    },
     "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
