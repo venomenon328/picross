@@ -42,7 +42,8 @@ def verify_closure(provider, snapshot, identifier, status, result):
     _, tree = provider.tree(commit)
     if status == "duplicate" and result["kind"] == "puzzle":
         ref = tree.get("content/puzzles/" + result["id"] + ".json", {})
-        check(ref.get("mode") == "100644" and ref.get("type") == "blob")
+        check(ref.get("mode") == "100644" and ref.get("type") == "blob"
+              and decode(provider.bytes(ref))["id"] == result["id"])
         return
     candidates = official(provider, tree)
     if status == "accepted":

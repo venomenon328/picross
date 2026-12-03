@@ -232,7 +232,9 @@ class PackageContract(unittest.TestCase):
         self.assertTrue(ci.player_requirement(BACKGROUND_PATHS, [], event='workflow_dispatch')['required'])
 
     def test_planning_data_build_exception_does_not_expand_other_classes(self):
-        for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json'):
+        request = 'tools/plan_web/idea-resolution-requests/12345678-9abc-4def-8abc-123456789abc.json'
+        for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json',
+                     request):
             for event in ('pull_request', 'push'):
                 for extra, required in (
                     ('docs/production/MOTIF_IDEAS.md', False), ('content/categories.json', False),
@@ -245,6 +247,12 @@ class PackageContract(unittest.TestCase):
             for modules in (['native.core'], ['delivery'], ['preflight']):
                 self.assertTrue(ci.player_requirement([path], modules, event='pull_request')['required'])
             self.assertTrue(ci.player_requirement([path], [ci.PLAN_WEB_DATA], event='workflow_dispatch')['required'])
+        for bad in (request.replace('4def', '3def'), request.upper(), request + '.md',
+                    request.replace('requests/', 'requests/nested/')):
+            self.assertTrue(ci.player_requirement([bad], [], event='pull_request')['required'])
+        self.assertTrue(ci.player_requirement([request], [], event='push', nonregular=[request])['required'])
+        with self.assertRaisesRegex(ValueError, 'require tools.plan_web.data'):
+            ci.validate_package(package(), {request}, repository='venomenon328/picross')
 
     def test_build_free_content_runs_selected_production_without_player_or_upload(self):
         from types import SimpleNamespace

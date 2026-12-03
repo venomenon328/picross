@@ -155,18 +155,18 @@ Freischaltgruppen bleibt redaktionell.
    aktuelle Kapitel mit ihren Geltungsbereichen, betroffene registrierte
    Rätsel inklusive kleiner Ansicht und vorhandene Beurteilungen öffnen. Für
    maschinenlesbare Motiv- und Kapitelbindungen im aktuellen Arbeitsbaum
-   `python -m tools.plan_web basis` ausführen. Nach Einführung von C zusätzlich
-   `planning/idea-inbox.json` explizit am aktuellen Head von `plan-web-data`
-   lesen; eine Suche oder ein Checkout nur von `main` enthält diesen Eingang
-   nicht. Bis zur tatsächlichen Einführung keinen vorhandenen Eingang behaupten.
+   `python -m tools.plan_web basis` ausführen. Wenn der Auftrag Vorschlagspflege
+   einschließt, zusätzlich `planning/idea-inbox.json` explizit am aktuellen
+   Head von `plan-web-data` lesen und den Beobachtungscommit festhalten.
 2. **In ChatGPT oder Codex kuratieren.** Neue oder fachlich veränderte Ideen
    ausdrücklich mit Name, Hauptkategorie, Bildaufbau als zusätzlichem
    Motivhinweis, vorgeschlagener Breite × Höhe und Rastertyp bearbeiten.
    Passende und denkbare Kapitel mit konkretem Motivbezug begründen. Bei
    generischen Motiven die Eignungen nach der Kapitel- und Ideenpflege ab D
    konkret prüfen; Mehrdeutigkeit allein ist kein Grund für `unresolved`. Für betroffene vorhandene Rätsel ebenfalls das tatsächlich
-   registrierte Motiv beurteilen. Rohe Eingänge gegen offizielle Ideen und
-   integrierten Bestand auf Doppelungen prüfen. Bereits realisierte
+   registrierte Motiv beurteilen. Bei beauftragter Vorschlagspflege die
+   Eingänge gegen offizielle Ideen und integrierten Bestand auf Doppelungen
+   prüfen. Bereits realisierte
    Ideen nach tatsächlichem Motivabgleich entfernen; etwaige Vormerkungen
    einzeln redaktionell prüfen. Keine automatische
    KI-Ausarbeitung durch Formular, Seitenaufruf oder Berichtsbau.
@@ -178,18 +178,20 @@ Freischaltgruppen bleibt redaktionell.
    ausführen und die tatsächlich neu beurteilten Zeilen in den getrennten
    Planungsdaten binden. Falls eine ID entfällt, auch ihre Beurteilung und
    referenzierenden Verknüpfungen nachführen.
-4. **Prüfen und manuell neu erstellen.** Den geplanten Commit lokal als
-   Vorschau bauen und offene Fälle prüfen. Nach Integration den Bericht über
-   den [manuellen Workflow](../../.github/workflows/plan-web.yml) am Branch
-   `main` erzeugen. Das Erstellen greift ausschließlich auf die
-   bereits gespeicherten Daten zu.
-5. **Rohidee nach erfolgreicher Integration abschließen.** Ab C einen Eingang
-   erst nach verifizierter Integration der offiziellen Idee in `main` als
-   übernommen kennzeichnen und mit Ideen-ID und Main-Commit verknüpfen.
-   Entwurf, lokaler Stand oder offener PR reichen nicht. Bei Wiederaufnahme
-   zuerst eine möglicherweise bereits erfolgte Übernahme prüfen. Der
-   [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
-   Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
+4. **Auftrag im normalen PR prüfen.** Bei Vorschlagspflege die beschlossenen
+   Übernahmen, Doppelungen und Ablehnungen als neue Batchdatei zusammen mit
+   den redaktionellen Änderungen prüfen lassen. Eine Lieferung kann auch
+   ausschließlich Doppelungen oder Ablehnungen enthalten. Der
+   [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) definiert Eingänge
+   und Bindung. Einen vollständigen Vorschau-Bericht am geprüften Stand lesen.
+5. **Abschlüsse nachlesen.** Nach Einführung von G verarbeitet der
+   [Abschlussworkflow](../../.github/workflows/plan-web-resolve.yml)
+   die gebundenen Entscheidungen nach dem freigegebenen Main-Merge. Den
+   Actions-Lauf und anschließend den aktuellen Inboxstand für die betroffenen
+   IDs nachlesen. Erst bestätigte Einzelabschlüsse als erledigt führen.
+   Für eine neue statische Auswertung den
+   [manuellen Berichtsworkflow](../../.github/workflows/plan-web.yml) am Branch
+   `main` gesondert starten. Die öffentliche Liste liest den Betriebsstand.
 6. **Anmerkungen realisierter Ideen nachführen.**
    Bei Entfernung einer offiziellen Idee deren stabile ID und den belegten
    Main-Quellstand erhalten. Nur mit ausdrücklich bestätigtem Motivabgleich
@@ -199,12 +201,13 @@ Freischaltgruppen bleibt redaktionell.
 
 ### CI bei redaktioneller Pflege
 
-Bei Änderungen an offiziellen Ideen, Kapiteln oder Beurteilungen wählt der
-Paketplan das eigenständige Modul `tools.plan_web.data`.
+Bei Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder
+Abschlussaufträgen wählt der Paketplan das Modul `tools.plan_web.data`.
 [CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#ci-slim-a-redaktionelle-planungsdaten)
-regelt den Prüfweg und die Buildausnahme für die drei Planungs-JSONs.
+regelt den Prüfweg und die Buildausnahme für die Planungsdaten.
 Das Modul baut und manifestprüft die wirklichen Daten auch
-ohne Uploadauftrag. Eine ausdrücklich angeforderte
+ohne Uploadauftrag. Es prüft neue Batchdateien und ihre Main-Referenzen im
+gebundenen Testmerge. Eine ausdrücklich angeforderte
 `plan-web-preview.zip`-Reviewdatei kommt aus dem Produkthead; der CI-Testmerge
 bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
 keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
@@ -213,6 +216,19 @@ Für Änderungen am Berichtsgenerator oder seiner Darstellung wählt der
 Paketplan `tools.plan_web.generator`. Der [Schreibdienst](PLAN_WEB_WRITES.md#technische-vorbereitung-und-prüfbedarf)
 hat eine eigene Werkzeugprüfung. Die CI erzeugt keine neue Kuration oder
 Liveveröffentlichung.
+
+### Wiederverwendbarer Einstieg für die Bestandsanalyse
+
+> Analysiere den aktuellen registrierten Rätselbestand und seine
+> Kapitelbeurteilungen nach PLAN-WEB. Pflege offizielle Ideen im beauftragten
+> Umfang. Beziehe offene Motivvorschläge nur ein, wenn ich diese Option
+> ausdrücklich wähle. Lies dann den aktuellen Datenhead und die daran
+> gebundene Inbox. Lege eindeutige Entscheidungen als Batchdatei in den
+> regulären PR und lass mehrdeutige Einträge offen. Der Auftrag zum
+> Redaktions-PR umfasst keine direkte Datenrefmutation. Prüfe nach einem
+> freigegebenen Merge den Abschlusslauf und den aktuellen Inboxstand.
+
+Auch bei älteren Arbeitsaufträgen gelten die aktuellen verlinkten Quellen.
 
 ### Daten und Referenzen
 

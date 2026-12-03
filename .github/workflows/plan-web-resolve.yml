@@ -1,0 +1,61 @@
+name: PLAN-WEB Vorschläge abschließen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      batch_id:
+        description: UUID des unveränderten Auftrags
+        type: string
+        required: true
+      integration_main:
+        description: Vollständige Main-SHA, die den Auftrag eingeführt hat
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    if: github.ref == 'refs/heads/main' && (github.repository == 'venomenon328/picross' || github.repository == 'venomenon328/picross-plan-web-a01')
+    runs-on: ubuntu-24.04
+    outputs:
+      has_batches: ${{ steps.bind.outputs.has_batches }}
+      binding: ${{ steps.bind.outputs.binding }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            server/plan_web
+            tools
+      - name: Bind new requests to their main integrations
+        id: bind
+        env:
+          PLAN_WEB_RESOLUTION_ENABLED: ${{ vars.PLAN_WEB_RESOLUTION_ENABLED }}
+        run: python3 -m server.plan_web.resolve_batch detect
+
+  resolve:
+    needs: detect
+    if: needs.detect.outputs.has_batches == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            server/plan_web
+            tools
+      - name: Resolve verified requests with the existing data-branch writer
+        env:
+          PLAN_WEB_ACTIONS_TOKEN: ${{ github.token }}
+          PLAN_WEB_BATCH_BINDING: ${{ needs.detect.outputs.binding }}
+        run: python3 -m server.plan_web.resolve_batch write
