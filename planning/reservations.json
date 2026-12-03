@@ -39,6 +39,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T11:53:20Z"
     },
+    "pz-25d245061b0c49c190788de8e5d0e45b": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "8db06cb3-842e-4e11-8c1f-03dc947749d6",
+        "payload_sha256": "fd46cdf26547d789b35fefeb4c71a79891822c06365b98d3145d9b067c003263"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:49Z"
+    },
     "pz-2a8481f61e6443bda174bd3da67c": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
