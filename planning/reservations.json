@@ -117,6 +117,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:18Z"
     },
+    "pz-87bf2975c82540a399a3d0c7fa180a25": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "630b2749-40f1-49be-bf33-903b71d294e3",
+        "payload_sha256": "65b9083fb33443b2df31bc94e6aeacf37c5b1ea45c3c48f61e343ef200b0dcb9"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:50:11Z"
+    },
     "pz-8ea7f3dacdcc428a9fcff7a735bc": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
