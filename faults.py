@@ -14,12 +14,14 @@ import unittest
 
 PUB='tools.test_work_publish.WorkPublicationTests.'
 CASES={
-    'claim': [PUB+x for x in ('test_job_claim_binds_generation_secret_and_interrupted_release',
+    'claim': [PUB+x for x in ('test_nested_catalog_failure_keeps_job_authority_for_exact_retry',
+          'test_job_claim_binds_generation_secret_and_interrupted_release',
           'test_slow_catalog_read_and_late_push_never_admit_a_writer','test_late_unconfirmed_claim_preserves_foreign_ref_and_private_receipt',
           'test_competing_creation_and_ambiguous_or_failed_transport','test_nested_acquisition_has_one_deadline',
           'test_workspace_conflicts_and_sparse_namespace','test_first_external_publication_recovers_only_its_own_release',
           'test_upload_readback_conflict_resume_selection_and_retirement')],
-    'recovery':[PUB+x for x in ('test_local_resume_finishes_owned_asset_cleanup_after_ref_push',
+    'recovery':[PUB+x for x in ('test_confirmed_p2_resumes_own_receipt_after_main_advance',
+          'test_local_resume_finishes_owned_asset_cleanup_after_ref_push',
           'test_external_successors_resume_in_the_same_worktree','test_confirmed_p2_without_local_gh_recovers_and_closes_only_bound_job')]
           +['tools.test_production_remote.RequestRefTests.test_concurrent_product_create_rejects_both_atomic_ref_changes',
           'tools.test_production_final.FinalTests.test_first_commit_and_completion_survive_interruption',
