@@ -41,6 +41,23 @@ gegen ihn prüfen. Danach den E-Snapshot unter demselben engen
 bestätigte Antwortprojektion prüfen. Ein älterer Dienst liefert weiterhin
 Einzelquittungen, die E-Oberfläche weist auf die erforderliche Aktualisierung hin.
 
+## Vorbereitete Erweiterung PLAN-WEB-F
+
+Der [Anmerkungsvertrag](../../docs/tools/PLAN_WEB_COMMENTS.md) ist als
+Spezifikation freigegeben; die neuen Routen und CLI-Befehle sind noch nicht
+implementiert. Der bestehende C/E-Dienst akzeptiert weiterhin nur die beiden
+bisherigen Datenfiles. `comments.json` deshalb nicht vorzeitig anlegen.
+
+Die spätere Betriebsumstellung folgt [F-D06](../../docs/tools/PLAN_WEB_COMMENTS.md#f-d06--kompatible-einführung-der-dritten-datei):
+kompatiblen F-Dienst bereitstellen, alten Dienst stoppen, vorhandenen Merker
+klären, Zweidateistand prüfen, dritte Datei mit gebundenem Migrations-CAS
+hinzufügen und unabhängig nachlesen, Altoberfläche erneut prüfen, dann
+F-Snapshot und realen HTTPS-Weg prüfen. Vorhandene Daten und Sicherheitsdateien
+bleiben erhalten. Nach Migration keinen reinen C/E-Dienst gegen den
+Dreidateibaum starten. Tatsächlicher Betreiberauftrag und F-A01-Nachweise in
+[#974](https://github.com/venomenon328/picross/issues/974); dieser Abschnitt
+behauptet keine bereits erfolgte Umstellung.
+
 ## Wiederaufnahme und Abschaltung
 
 - Der gemeinsame Berichtslock schützt die Klassifikation am aktiven Snapshot. Der Merker bleibt nach Timeout oder Prozessabbruch bestehen. `recover` prüft Ursprung, Datenhead und bei Initialisierung den Zielcommit. Bei unverändertem Head ist eine offene Vormerkung weiterhin unbestätigt. Denselben Request mit identischer ID, Revision und Auswahl erneut senden. Fehlt der Payload, lesend weiterklären und mit den gebundenen Commitdaten an den Betreiber geben. Den Merker bei unklarem Providerabschluss erhalten. Den Datenbranch nur vorwärts fortschreiben.

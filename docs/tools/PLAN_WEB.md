@@ -3,7 +3,9 @@
 Eigenständige Auswertung für Kampagnenplanung, registrierten Bestand und
 offizielle Motivideen. Zuständig für Bericht, Darstellung, redaktionelle Pflege
 und statische Veröffentlichung. Der [Schreibvertrag](PLAN_WEB_WRITES.md) besitzt
-die beiden freigegebenen Schreibaktionen und ihre getrennten Betriebsdaten.
+Vormerkungen, Rohideen und ihre getrennten Betriebsdaten. Der freigegebene
+[F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) besitzt die noch umzusetzende
+öffentliche Kommentierung offizieller Objekte.
 Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 
 ## Lieferstand und freigegebene Folgepakete
@@ -22,6 +24,17 @@ gemeinsamen Freischaltcode. Der [Schreibvertrag](PLAN_WEB_WRITES.md) konkretisie
 Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
 Die v3-Umsetzung und ihre technischen Nachweise gehören zu [PR #983](https://github.com/venomenon328/picross/pull/983).
 Die [Betriebsanleitung](../../server/plan_web/README.md) beschreibt Einrichtung und Wiederaufnahme.
+
+PLAN-WEB-C, der [CAS-Fix](https://github.com/venomenon328/picross/pull/989) und
+[PLAN-WEB-E](https://github.com/venomenon328/picross/pull/992) sind integriert.
+E umfasst gebündelte GitHub-Reads und die kompakte Vorschlagsliste. Der aktuelle
+Betriebsstand wird in #974 anhand tatsächlicher Betreiberbelege geführt.
+
+**PLAN-WEB-F ist als Spezifikation freigegeben; Umsetzung ausstehend.**
+[Anmerkungen](PLAN_WEB_COMMENTS.md) gelten für integrierte Rätsel und offizielle
+Motivideen, öffentlich ohne Bearbeitungsmodus. Eingegangene Rohvorschläge
+bleiben ausgeschlossen. Bedienung, dritte Betriebsdatei, Kompatibilität und
+expliziter Idee-zu-Rätsel-Transfer sind dort abschließend abgegrenzt.
 
 ## Eingegangene Vorschläge in Motivideen
 
@@ -177,6 +190,12 @@ Freischaltgruppen bleibt redaktionell.
    zuerst eine möglicherweise bereits erfolgte Übernahme prüfen. Der
    [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) regelt auch
    Doppelungen, begründete Ablehnung und sichere Datenbranchfortschreibung.
+6. **Anmerkungen realisierter Ideen nachführen (ab implementiertem F).**
+   Bei Entfernung einer offiziellen Idee deren stabile ID und den belegten
+   Main-Quellstand erhalten. Nur mit ausdrücklich bestätigtem Motivabgleich
+   auf ein integriertes Rätsel die [Anmerkungszuordnung](PLAN_WEB_COMMENTS.md#f-d05--explizite-zuordnung-von-idee-zu-rätsel)
+   separat im Datenbranch ausführen. Ohne eindeutige Zuordnung bleiben die
+   Anmerkungen erhalten; keine Namensheuristik und kein Produktionsdatenfeld.
 
 ### Daten und Referenzen
 
