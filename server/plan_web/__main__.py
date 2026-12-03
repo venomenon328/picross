@@ -36,7 +36,7 @@ def provider_probe(provider, confirmation):
     after = provider.read()
     check(after.head == oid and after.parents == [before.head] and after.blobs == before.blobs | {INBOX: raw}
           and provider.head("main") == main)
-    return dict(repository=confirmation, parent=before.head, commit=oid, changed=INBOX)
+    return dict(repository=confirmation, parent=before.head, commit=oid, changed=INBOX, usage=provider.usage())
 
 
 def main():

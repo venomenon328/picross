@@ -74,9 +74,57 @@ export function reservationNeedsRetry(pending, error) {
   return !resolved && (!error.code || Boolean(error.retryable) || pending);
 }
 
+export const upgradeMessage = "Bitte den Planungsdienst aktualisieren.";
+
+export class IdeaInbox {
+  sequence = 0;
+  applied = 0;
+  rows = null;
+  head = null;
+  message = "Vorschläge werden geladen …";
+
+  begin() { return ++this.sequence; }
+
+  unavailable(ticket, message) {
+    if (ticket < this.applied) return;
+    this.applied = ticket;
+    this.message = message;
+  }
+
+  accept(ticket, value) {
+    if (ticket < this.applied) return false;
+    if (!Array.isArray(value.open_ideas) || !value.data_head || !value.observed_at) {
+      this.unavailable(ticket, upgradeMessage);
+      return false;
+    }
+    this.applied = ticket;
+    this.rows = value.open_ideas;
+    this.head = value.data_head;
+    this.message = "";
+    return true;
+  }
+
+  confirm(value) {
+    // Even reads started *during* the write may have observed its parent.
+    return this.accept(this.begin(), value);
+  }
+}
+
+const pageSize = 8;
+export function ideaPage(rows, query, page, reveal) {
+  const term = normalize(query.trim());
+  const filtered = term ? rows.filter(row => normalize(row.name).includes(term)) : rows;
+  const index = reveal ? filtered.findIndex(row => row.entry_id === reveal) : -1;
+  const pages = Math.ceil(filtered.length / pageSize);
+  page = index < 0 ? Math.max(1, Math.min(page, pages)) : Math.floor(index / pageSize) + 1;
+  const offset = (page - 1) * pageSize;
+  return { rows: filtered.slice(offset, offset + pageSize), page, pages, total: filtered.length, offset };
+}
+
 export class LiveState {
   constructor(context) {
     this.context = context;
+    this.head = null;
     this.sequence = 0;
     this.rows = null;
     this.revisions = new Map();
@@ -101,6 +149,7 @@ export class LiveState {
       }
     }
     this.rows = rows;
+    this.head = state.data_head;
     this.revisions = new Map([...rows].map(([id, row]) => [id, row.revision]));
     return true;
   }

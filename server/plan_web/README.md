@@ -25,6 +25,22 @@ Alle Befehle verwenden denselben privaten Konfigurationspfad. Unter systemd beis
 4. `python3 -m server.plan_web --config /etc/plan-web/config.json migrate --main MAIN_SHA` zeigt den vollständigen Leseplan. Alle gesetzten Kandidatenwerte und ungeklärten Rätselwerte einzeln entscheiden. Nur nach bestätigtem Plan, gesicherter Ausgangslage und Betriebsfreigabe denselben Befehl um `--apply` ergänzen. Der Initialisierer prüft beide Dokumente am vorbereiteten parentlosen Commit und legt die Ref bedingt an. Bei Unterbrechung denselben Befehl auf derselben Quelle wiederholen.
 5. Dienst starten, [Nginx-Include](../../tools/plan_web/nginx-planning.conf) im TLS-Server für den Planungspfad laden. Für abweichenden Basisordner URL in Vorlage, Bericht und Dienst gemeinsam anpassen. `nginx -t`, danach Reload. Unter der tatsächlichen öffentlichen URL statischen Einstieg und Ressourcen, anonymen Rohideeneingang samt Quittung, verweigerte anonyme sowie freigeschaltete Vormerkung, Logout und Ausfallzustand prüfen. Eigens freigegebene Probeeinträge verwenden. Erst nach dokumentierter Prüfung für Besucher freigeben.
 
+## Aktualisierung auf PLAN-WEB-E
+
+Vor der späteren Liveaktivierung im bestehenden isolierten A01-Repository den
+gebündelten GraphQL-Read, eine gezielte Blob-Nachladung bei gekürztem Text,
+die CAS-Mutation und den unabhängigen Readback am E-Head prüfen. Die bestehende
+`provider-probe` meldet getrennte REST-/GraphQL-Aufrufzahlen, vom Reader
+beobachtete GraphQL-Punkte und verfügbare Kontingentheader. Zuordnung zum
+Test-Head und die tatsächlichen Kosten dort dokumentieren. Eine bestehende
+Installation verwendet ihren Datenstand und ihre vorhandenen Sicherheitsdateien.
+
+Zuerst den kompatiblen Dienst aktualisieren und die alte Snapshotoberfläche
+gegen ihn prüfen. Danach den E-Snapshot unter demselben engen
+`/planung/api/v1/`-Proxy aktivieren. State, öffentliche Ideenliste und
+bestätigte Antwortprojektion prüfen. Ein älterer Dienst liefert weiterhin
+Einzelquittungen, die E-Oberfläche weist auf die erforderliche Aktualisierung hin.
+
 ## Wiederaufnahme und Abschaltung
 
 - Der gemeinsame Berichtslock schützt die Klassifikation am aktiven Snapshot. Der Merker bleibt nach Timeout oder Prozessabbruch bestehen. `recover` prüft Ursprung, Datenhead und bei Initialisierung den Zielcommit. Bei unverändertem Head ist eine offene Vormerkung weiterhin unbestätigt. Denselben Request mit identischer ID, Revision und Auswahl erneut senden. Fehlt der Payload, lesend weiterklären und mit den gebundenen Commitdaten an den Betreiber geben. Den Merker bei unklarem Providerabschluss erhalten. Den Datenbranch nur vorwärts fortschreiben.

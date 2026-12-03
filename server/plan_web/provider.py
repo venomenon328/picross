@@ -1,9 +1,12 @@
 """GitHub transport. Only the two planning documents can enter a data commit."""
 import base64
+from collections import Counter, OrderedDict
 from dataclasses import dataclass
 import hashlib
 import json
 import re
+from threading import Lock
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
@@ -14,6 +17,44 @@ BRANCH = "plan-web-data"
 MUTATION = """mutation PlanWrite($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }"""
+
+
+SNAPSHOT = """fragment Snapshot on Commit {
+  oid
+  parents(first: 1) { totalCount pageInfo { hasNextPage } nodes { oid } }
+  tree { oid entries { name mode type oid object {
+    ... on Tree { oid entries { name mode type oid object {
+      ... on Blob { oid byteSize isTruncated text }
+    } } }
+  } } }
+}"""
+READ_REF = """query PlanRead($owner: String!, $name: String!) {
+  rateLimit { cost }
+  repository(owner: $owner, name: $name) {
+    nameWithOwner ref(qualifiedName: "refs/heads/plan-web-data") { prefix name target { ...Snapshot } }
+  }
+}""" + SNAPSHOT
+READ_OID = """query PlanCommit($owner: String!, $name: String!, $oid: GitObjectID!) {
+  rateLimit { cost }
+  repository(owner: $owner, name: $name) { nameWithOwner object(oid: $oid) { ...Snapshot } }
+}""" + SNAPSHOT
+
+
+def git_oid(kind, raw):
+    return hashlib.sha1(f"{kind} {len(raw)}\0".encode() + raw).hexdigest()
+
+
+def entries(tree, expected_names, mode, kind):
+    """Rebuild the tiny Git tree to detect omitted entries as well as extra ones."""
+    rows = {r["name"]: r for r in tree["entries"]}
+    check(len(rows) == len(tree["entries"]) and rows.keys() == expected_names)
+    body = bytearray()
+    for name, row in sorted(rows.items()):
+        check(row["mode"] == mode and row["type"] == kind and row["oid"] == row["object"]["oid"])
+        token(row["oid"], SHA)
+        body.extend(f"{mode:o} {name}\0".encode() + bytes.fromhex(row["oid"]))
+    check(git_oid("tree", body) == tree["oid"])
+    return rows
 
 
 class StaleHead(Fault):
@@ -42,6 +83,38 @@ class GitHub:
         self.repository = repository
         self.credential = credential
         self.http = build_opener(NoRedirect)
+        self.lock = Lock()
+        self.cache = OrderedDict()
+        self.cache_bytes = 0
+        self.cache_limit = 2 * LIMIT
+        self.calls = Counter()
+        self.quota = {}
+        self.retry_at = 0
+
+    def usage(self):
+        with self.lock:
+            return dict(calls=dict(self.calls), quota=dict(self.quota))
+
+    def observe_limits(self, api, headers, *, limited=False):
+        now = time.time()
+        def integer(key):
+            value = headers.get(key, "")
+            return int(value) if re.fullmatch(r"[0-9]{1,14}", value) else None
+
+        remaining, reset = integer("X-RateLimit-Remaining"), integer("X-RateLimit-Reset")
+        delay = integer("Retry-After")
+        if remaining == 0 and reset:
+            delay = max(delay or 0, int(reset - now) + 1)
+        if limited and not delay:
+            delay = 60
+        with self.lock:
+            if remaining is not None:
+                self.quota[api + "_remaining"] = remaining
+            if reset is not None:
+                self.quota[api + "_reset"] = reset
+            if delay:
+                self.retry_at = max(self.retry_at, now + delay)
+        return delay
 
     def call(self, endpoint, payload=None):
         url = "https://api.github.com" + (endpoint if endpoint == "/graphql" else
@@ -50,11 +123,33 @@ class GitHub:
                           headers={"Authorization": "Bearer " + self.credential,
                                    "Accept": "application/vnd.github+json", "Content-Type": "application/json",
                                    "User-Agent": "picross-plan-web"})
+        api = "graphql" if endpoint == "/graphql" else "rest"
+        with self.lock:
+            wait = self.retry_at - time.time()
+            if wait > 0:
+                raise Fault("rate_limited", retryable=True, retry_after_seconds=int(wait) + 1)
+            self.calls[api] += 1
         try:
             with self.http.open(request, timeout=8) as response:
-                raw = response.read(2 * LIMIT + 1)
-                check(len(raw) <= 2 * LIMIT)
-                return decode(raw.decode("utf-8"))
+                # JSON escaping can expand two complete UTF-8 documents on the wire.
+                ceiling = 12 * LIMIT + 65536 if api == "graphql" else 2 * LIMIT
+                raw = response.read(ceiling + 1)
+                check(len(raw) <= ceiling)
+                result = decode(raw.decode("utf-8"))
+                limited = api == "graphql" and any(
+                    e.get("type") == "RATE_LIMITED" for e in result.get("errors", []))
+                delay = self.observe_limits(api, response.headers, limited=limited)
+                if limited:
+                    raise Fault("rate_limited", retryable=True, retry_after_seconds=delay)
+                return result
+        except HTTPError as exc:
+            limited = exc.code == 429 or (exc.code == 403 and (
+                exc.headers.get("Retry-After") or exc.headers.get("X-RateLimit-Remaining") == "0"
+                or b"rate limit" in exc.read(4096).lower()))
+            delay = self.observe_limits(api, exc.headers, limited=limited)
+            if limited:
+                raise Fault("rate_limited", retryable=True, retry_after_seconds=delay) from exc
+            raise Fault("upstream_unavailable", retryable=True) from exc
         except (URLError, OSError, ValueError) as exc:
             raise Fault("upstream_unavailable", retryable=True) from exc
 
@@ -96,15 +191,71 @@ class GitHub:
               and hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest() == sha)
         return raw
 
+    def blob_bytes(self, obj):
+        oid, size = obj["oid"], obj["byteSize"]
+        check(type(size) is int and size >= 0 and type(obj["isTruncated"]) is bool)
+        if size > LIMIT:
+            raise Fault("capacity_exceeded")
+        if obj["isTruncated"] or obj["text"] is None:
+            with self.lock:
+                raw = self.cache.get(oid)
+                if raw is not None:
+                    self.cache.move_to_end(oid)
+            if raw is None:
+                raw = self.bytes(dict(mode="100644", type="blob", sha=oid, size=size))
+        else:
+            check(isinstance(obj["text"], str))
+            raw = obj["text"].encode("utf-8")
+        check(len(raw) == size and git_oid("blob", raw) == oid)
+        return raw
+
     def read(self, commit=None):
-        commit = commit or self.head()
+        owner, name = self.repository.split("/")
+        variables = dict(owner=owner, name=name)
+        if commit is not None:
+            token(commit, SHA)
+            variables["oid"] = commit
+        result = self.call("/graphql", {"query": READ_OID if commit else READ_REF, "variables": variables})
         try:
-            parents, tree = self.tree(commit)
-            check(tree.keys() == {"planning", RES, INBOX} and tree["planning"]["type"] == "tree"
-                  and tree["planning"]["mode"] == "040000")
-            blobs = {path: self.bytes(tree[path]) for path in FORMATS}
-            return Snapshot(commit, parents, blobs, {p: document(p, b) for p, b in blobs.items()})
-        except (ValueError, KeyError, TypeError) as exc:
+            if result.get("errors"):
+                raise Fault("upstream_unavailable", retryable=True)
+            data = result["data"]
+            repository = data["repository"]
+            check(repository["nameWithOwner"].lower() == self.repository.lower())
+            if commit:
+                target = repository["object"]
+                check(target["oid"] == commit)
+            else:
+                ref = repository["ref"]
+                check(ref["prefix"] == "refs/heads/" and ref["name"] == BRANCH)
+                target = ref["target"]
+            head = target["oid"]
+            token(head, SHA)
+            connection = target["parents"]
+            parents = [node["oid"] for node in connection["nodes"]]
+            check(connection["pageInfo"]["hasNextPage"] is False and type(connection["totalCount"]) is int
+                  and connection["totalCount"] == len(parents) <= 1)
+            for parent in parents:
+                token(parent, SHA)
+                check(parent != head)
+            root = entries(target["tree"], {"planning"}, 0o40000, "tree")
+            files = entries(root["planning"]["object"], {p.split("/")[1] for p in FORMATS}, 0o100644, "blob")
+            blobs = {"planning/" + k: self.blob_bytes(row["object"]) for k, row in files.items()}
+            docs = {p: document(p, raw) for p, raw in blobs.items()}
+            cost = data["rateLimit"]["cost"]
+            check(type(cost) is int and cost >= 0)
+            with self.lock:
+                self.calls["read_points"] += cost
+                for name, row in files.items():
+                    oid = row["oid"]
+                    if oid not in self.cache:
+                        raw = blobs["planning/" + name]
+                        self.cache[oid] = raw
+                        self.cache_bytes += len(raw)
+                while self.cache_bytes > self.cache_limit or len(self.cache) > 256:
+                    self.cache_bytes -= len(self.cache.popitem(last=False)[1])
+            return Snapshot(head, parents, blobs, docs)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise Fault("data_invalid") from exc
 
     def contains(self, ancestor, head):

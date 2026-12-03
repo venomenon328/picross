@@ -27,6 +27,19 @@ def reservation_view(identifier, entry, puzzles, chapters):
                 revision=entry["revision"], updated_at=entry["updated_at"], validity=validity, reason=issue)
 
 
+def open_ideas(snapshot):
+    entries = snapshot.docs[INBOX]["entries"]
+    # Stable second sort retains ascending IDs within each UTC second.
+    ids = sorted(key for key, entry in entries.items() if entry["status"] == "open")
+    ids.sort(key=lambda key: entries[key]["created_at"], reverse=True)
+    return [{"entry_id": key, "name": entries[key]["name"]} for key in ids]
+
+
+def reservations(snapshot, puzzles, chapters):
+    return [reservation_view(key, entry, puzzles, chapters)
+            for key, entry in snapshot.docs[RES]["entries"].items()]
+
+
 def current_revision(entry):
     return entry["revision"] if entry else 0
 
@@ -49,7 +62,7 @@ class Service:
         self.provider = provider
         self.runtime = runtime
 
-    def recover(self, snapshot, retry=None):
+    def recover(self, snapshot, retry=None, *, proven_parent=None):
         pending = self.runtime.pending()
         if pending is None:
             return
@@ -64,7 +77,8 @@ class Service:
             if retry and all(retry[k] == pending[k] for k in keys):
                 return
             raise Fault("write_unconfirmed", retryable=True)
-        elif not self.provider.contains(pending["expected_head"], snapshot.head):
+        elif (pending["expected_head"] != proven_parent and pending["expected_head"] not in snapshot.parents
+              and not self.provider.contains(pending["expected_head"], snapshot.head)):
             raise Fault("data_invalid")
         check(self.runtime.pending() == pending)
         self.runtime.write_marker(None)
@@ -87,20 +101,24 @@ class Service:
                 self.runtime.write_marker(change.marker | {"expected_head": before.head, "started_at": utc()})
             try:
                 oid = provider.commit(before.head, change.path, raw)
-            except (Fault, OSError, KeyError, ValueError, TypeError):
+            except Fault as exc:
+                if exc.code == "rate_limited":
+                    raise
+                oid = None
+            except (OSError, KeyError, ValueError, TypeError):
                 oid = None
             try:
+                after = provider.read()
                 if oid:
-                    written = provider.read(oid)
+                    written = after if after.head == oid else provider.read(oid)
                     if written.parents != [before.head] or written.blobs != before.blobs | {change.path: raw}:
                         raise Fault("data_invalid")
-                after = provider.read()
-                if oid and not provider.contains(oid, after.head):
-                    raise Fault("write_unconfirmed", retryable=True)
+                    if oid != after.head and oid not in after.parents and not provider.contains(oid, after.head):
+                        raise Fault("write_unconfirmed", retryable=True)
                 if change.marker and after.head != before.head:
-                    self.recover(after)
+                    self.recover(after, proven_parent=before.head if oid else None)
             except Fault as exc:
-                if exc.code == "data_invalid":
+                if exc.code in ("data_invalid", "rate_limited"):
                     raise
                 raise Fault("write_unconfirmed", retryable=True) from exc
             current = after.docs[change.path]["entries"].get(change.identifier)
@@ -132,13 +150,20 @@ class Service:
             before = after
         raise AssertionError("unreachable")
 
-    def state(self):
+    def state(self, *, expanded=False):
         with self.runtime.report() as (report, puzzles, chapters):
             snapshot = self.provider.read()
-            views = [reservation_view(k, v, puzzles, chapters) for k, v in snapshot.docs[RES]["entries"].items()]
-            return dict(api_version=1, report=report, data_head=snapshot.head, observed_at=utc(), reservations=views)
+            result = dict(api_version=1, report=report, data_head=snapshot.head, observed_at=utc(),
+                          reservations=reservations(snapshot, puzzles, chapters))
+            if expanded:
+                result["open_ideas"] = open_ideas(snapshot)
+            return result
 
-    def reserve(self, identifier, request):
+    def ideas(self):
+        snapshot = self.provider.read()
+        return dict(api_version=1, data_head=snapshot.head, observed_at=utc(), open_ideas=open_ideas(snapshot))
+
+    def reserve(self, identifier, request, *, expanded=False):
         fields(request, "operation_id expected_revision chapter_id report")
         token(identifier, PUZZLE)
         number(request["expected_revision"], 0)
@@ -165,8 +190,12 @@ class Service:
             after, replayed, revision = self.transact(Change(RES, identifier, lambda e: same_operation(e, op),
                                                              apply, marker))
             view = reservation_view(identifier, after.docs[RES]["entries"][identifier], puzzles, chapters)
-            return dict(api_version=1, operation_id=op["id"], replayed=replayed, applied_revision=revision,
-                        data_head=after.head, report=report, entry=view)
+            result = dict(api_version=1, operation_id=op["id"], replayed=replayed, applied_revision=revision,
+                          data_head=after.head, report=report, entry=view)
+            if expanded:
+                result.update(observed_at=utc(), reservations=reservations(after, puzzles, chapters),
+                              open_ideas=open_ideas(after))
+            return result
 
     def idea(self, identifier):
         token(identifier, UUID)
@@ -176,7 +205,7 @@ class Service:
             raise Fault("not_found")
         return dict(api_version=1, replayed=False, data_head=snapshot.head, entry=idea_view(identifier, entry))
 
-    def submit(self, request):
+    def submit(self, request, *, expanded=False):
         pending = self.runtime.pending()
         if pending and pending["kind"] == "initialization":
             raise Fault("service_unavailable")
@@ -200,8 +229,11 @@ class Service:
                         resolution=None, last_operation=None)
 
         after, replayed, _ = self.transact(Change(INBOX, identifier, replay, create))
-        return dict(api_version=1, replayed=replayed, data_head=after.head,
-                    entry=idea_view(identifier, after.docs[INBOX]["entries"][identifier]))
+        result = dict(api_version=1, replayed=replayed, data_head=after.head,
+                      entry=idea_view(identifier, after.docs[INBOX]["entries"][identifier]))
+        if expanded:
+            result.update(observed_at=utc(), open_ideas=open_ideas(after))
+        return result
 
     def resolve(self, request, verify):
         fields(request, "entry_id expected_revision operation_id status resolution")
