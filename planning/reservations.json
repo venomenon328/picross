@@ -208,6 +208,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-d6cb06cb41854b1da84f0ba2f043aa14": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "b2a5abaa-7888-456d-9900-36c3296230ef",
+        "payload_sha256": "72017eae4793094d05f35a6476b3e35fa2c31ca42ee374a4645c3147c6c8707f"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:48:04Z"
+    },
     "pz-dbbebc72556d4f0c9a37ab69275480e9": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
