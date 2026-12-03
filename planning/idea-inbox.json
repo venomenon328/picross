@@ -137,12 +137,19 @@
     },
     "fa2f92bd-5fda-49c0-9187-b59ae59752e9": {
       "created_at": "2026-12-03T19:33:30Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "463d88c6-6ce0-41c0-a4a0-64d3529429bd",
+        "payload_sha256": "d6fd97fdd8262294d41a9373f0c8e86ca14b7aedf3042e39f3d4a6889bb4b27f"
+      },
       "name": "Clownfisch",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T19:33:30Z"
+      "resolution": {
+        "id": "idee-clownfisch",
+        "kind": "candidate",
+        "reason": "Clownfisch existiert bereits als offizielle Motividee (idee-clownfisch)."
+      },
+      "revision": 2,
+      "status": "duplicate",
+      "updated_at": "2026-12-03T19:58:45Z"
     }
   },
   "format": "picross-plan-web-idea-inbox-v1"
