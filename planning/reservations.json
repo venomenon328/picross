@@ -675,6 +675,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:52:35Z"
+    },
+    "pz-venezianische-maske": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "2ed84098-31b1-45b7-855f-ba57093a9aac",
+        "payload_sha256": "934d37806df60cacf9803882d89921c2b895f703576e0e43cd2b6dfb20c12840"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:52:50Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
