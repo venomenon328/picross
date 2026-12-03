@@ -73,7 +73,7 @@ class Checkpoint:
         require(ws.git(data, 'rev-parse', 'HEAD') == expected and
                 ws.git(data, 'write-tree') == ws.git(data, 'rev-parse', expected + '^{tree}') and
                 git.remote_head(data, 'refs/heads/content/pw/' + job) == expected and
-                not io.safe(state, pw.CATALOG_OWNER).exists() and
+                not pw.pending_claim(state, job) and
                 not io.safe(state, 'pw-local-asset-' + job + '.json').exists(), 'Unresolved publication requires its private owner')
         raw = io.read(data, current.path(job), current.LIMIT)
         journal = pw.previous_operation(data, job, expected)

@@ -157,11 +157,7 @@ class Final:
                 self.orders[job] = deepcopy(existing)
                 event(self.orders[job], 'Fortsetzung beauftragt.')
             self.running.add(job)
-            message = ('Wartet auf den gemeinsamen Schreibplatz. Automatische Fortsetzung.'
-                       if self.service.operation.locked() else '')
-            self.orders[job].update(automatic=True, message=message)
-            if message:
-                event(self.orders[job], message)
+            self.orders[job].update(automatic=True, message='')
             self.poll_after.pop(job, None)
             try:
                 self.save()
@@ -179,7 +175,13 @@ class Final:
         # Only checkpoints enter the shared map. Concurrent admissions can persist
         # another job without serializing an unfinished writer transition.
         with self.lock:
+            if job not in self.running:
+                return
             op = deepcopy(self.orders[job])
+
+        def poll_later():
+            with self.lock:
+                self.poll_after[job] = monotonic() + POLL
 
         def persist():
             with self.lock:
@@ -237,7 +239,7 @@ class Final:
         try:
             with writer_wait.cooperative(self.stop.is_set, lock_status), writer_wait.observe(status=status):
                 if op['step'] not in TERMINAL and self.writer.advance(op, checkpoint) == 'wait':
-                    self.poll_after[job] = monotonic() + POLL
+                    poll_later()
             if op['step'] in TERMINAL:
                 with self.lock:
                     self.running.remove(job)
@@ -251,12 +253,12 @@ class Final:
         except writer_wait.AdmissionStopped:
             return
         except writer_wait.Contended:
-            self.poll_after[job] = monotonic() + POLL
+            poll_later()
         except (final_writer.reader.CIChanged, final_writer.MainChanged) as exc:
             subject = 'Main ist fortgeschritten' if isinstance(exc, final_writer.MainChanged) else 'CI-Stand wechselt'
             op['message'] = subject + '. Automatische Fortsetzung nach frischer Prüfung.'
             event(op, op['message'])
-            self.poll_after[job] = monotonic() + POLL
+            poll_later()
             persist()
         except Exception as exc:
             op.update(automatic=False, message=LABELS[op['step']] + ' · ' + diagnostic(exc, op))
@@ -267,17 +269,8 @@ class Final:
 
     def run(self):
         while not self.stop.wait(2):
-            if not self.service.operation.acquire(blocking=False):
-                continue
-            try:
-                if self.stop.is_set():
-                    return
-                with self.lock:
-                    job = next((key for key in self.orders if key in self.running
-                                and monotonic() >= self.poll_after.get(key, 0)), None)
-                    if job is not None:
-                        self.orders[job] = self.orders.pop(job)
-                if job is not None:
-                    self.advance(job)
-            finally:
-                self.service.operation.release()
+            with self.lock:
+                ready = [job for job in self.orders if job in self.running
+                         and monotonic() >= self.poll_after.get(job, 0)]
+            for job in ready:
+                self.service.start_job(job, self.advance)

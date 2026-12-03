@@ -1,7 +1,7 @@
 # PW-ISOLATION: Produktionsassets und Appverteilung entkoppeln
 
 Dokument-ID: `production-isolation`
-Status: A und die externe Rollenbindung B sind integriert. Der Cutover-Kandidat setzt den technischen v4-Default. Der Betriebsabschluss steht aus.
+Status: A und die externe Rollenbindung B sind integriert. Reguläre Neuanlagen verwenden v4. B ist betrieblich bestätigt, ausgenommen persönliche PE-Praxis und Laptop. C benötigt R01 und den koordinierten Writerwechsel. D bleibt offen.
 Entscheidung: 30.11.2026 · [#931](https://github.com/venomenon328/picross/issues/931)
 Zuständigkeit: Repositoryrollen, Transportbindung, Schreibbereiche und Umstieg.
 
@@ -25,9 +25,10 @@ muss im jeweiligen Paket belegt werden.
 
 Eigene Branches isolieren Gitstände. Sie isolieren weder eine gemeinsam
 verwendete lokale Gitbasis noch den repositoryweiten GitHub-Releasekatalog.
-Heute liegen Appreleases und Produktionsprereleases im selben Repository.
+Appreleases und bestehende v2-/v3-Produktionsprereleases teilen den Spielkatalog.
+Reguläre v4-Produktionsoriginale liegen seit dem B-Rollout im Assetrepository.
 Die Appclients lesen bis zu vier Seiten des gesamten Katalogs und filtern
-erst danach ihr Produkt. Arbeits- und Apppublisher schützen diese begrenzte
+erst danach ihr Produkt. Legacy-Arbeitswriter und Apppublisher schützen diese begrenzte
 Sicht mit derselben Kataloglease und Kapazitätsprüfung. Der lesende Updater
 selbst nimmt keine Schreibsperre.
 
@@ -181,10 +182,9 @@ Innerhalb derselben Jobgeneration sind Ursprung und Anker unveränderlich.
 
 Aktuelle v2-/v3-Records und ihre lokalen Formen bleiben ausschließlich an den
 bisherigen Ursprung gebunden und unverändert unterstützt. Weder Resume noch
-Publish konvertieren sie implizit nach v4 oder umgekehrt. Der Cutover-Kandidat
+Publish konvertieren sie implizit nach v4 oder umgekehrt. Der ausgerollte Writer
 wählt für reguläre Neuanlagen die gebundene externe v4-Rolle. Der isolierte
-Fixture-Repositoryweg bleibt Legacy und test-only. Der spätere Rollout ist
-von der technischen Voreinstellung getrennt.
+Fixture-Repositoryweg bleibt Legacy und test-only.
 
 Private Journal-/Besitzformen werden bei zusätzlichen Bindungsfeldern ebenfalls
 explizit versioniert. Ältere Belege dürfen ausschließlich ihren bisherigen
@@ -193,32 +193,57 @@ in Frozen-Images, normale CLI-/Appoptionen oder Umgebungsvariablen.
 
 ## 5. Schreibbereiche nach dem Assetumstieg
 
-Die globale Kataloglease wird erst für die externen Produktionen entfernt,
-wenn deren vollständiger Schreib- und Rückbauweg ohne Appkatalogscan arbeitet.
-Für noch im bisherigen Repository laufende Jobs bleibt der notwendige Schutz
-installierter Appclients erhalten. Keine teilweise Umstellung, bei der ein
-alter Writer weiterhin dieselben Ressourcen unkoordiniert verändern kann.
+Der Writer bestimmt den Schlüssel aus der fest gebundenen numerischen ID des
+Arbeitsrepositorys und der kanonischen Puzzle-ID. Vorgänger, Arbeitsort,
+Anmeldeart und Quelle beeinflussen den Schlüssel nicht. Der private Beleg
+bindet zusätzlich Operation, Erwartung, Assetherkunft und Generation sowie
+vorhandene Draft-, Produkt- und Requestbindung.
 
-| Bereich | Erforderliche Schutzwirkung |
+| Einstieg und veränderliche Ressource | Autorität und Übernahme |
 | --- | --- |
-| Eine Produktion | Exklusiver Writer für dieselbe Job-/Zielidentität, auch bei mehreren Worktrees, lokalen Importen, Remote-Aufrufen und Wiederaufnahme |
-| Unterschiedliche Produktionen | Unabhängige Berechnung, Hydrierung und Originaltransaktionen; keine globale Lease für deren lange Arbeit |
-| Gemeinsame lokale Gitverwaltung | Kurzer Schutz nur für tatsächlich gemeinsame Verwaltungsänderungen; keine darüber hinaus gehaltene Sperre während Bildtransfer oder Berechnung |
-| Produktintegration | Frische Produktbasis, eigene gebundene Integration und koordinierte Mainänderung nach bestehendem Integrationsvertrag |
-| Appveröffentlichung | Eigene Produkt-/Versionsautorität und Serialisierung innerhalb des betreffenden Distributionskanals |
+| CLI `production_git_workspace.prepare`, Inbox, Remote, FINAL und Recovery | Joblock im gemeinsamen Gitverzeichnis. Kurz geschützte Anlage von Worktrees und Aktualisierung gemeinsamer Trackingrefs. Der Werkzeugworktree hat einen separaten Schutz je Toolcommit. Sparse-Profil, eigener HEAD, Index und Record werden am gebundenen Arbeitsplatz geprüft. |
+| Aktueller und Legacybuilder, Projector, Finalisierung, lokales Retirement mehrerer Jobs | Kanonische Job-IDs sortiert erwerben. Ungebundene Vollcheckouts nehmen zusätzlich die bisherige gemeinsame Buildersperre für ihren Index und gemeinsame Dateien. Verschachtelte Aufrufe erkennen den eigenen Joblock nur im besitzenden Prozess und Thread. |
+| Erst-/Folgepublikation, Originale, Kandidatenabbau und Resume | `work-prod-control/job/<repository_id>/<job>` im Arbeitsrepository. Authentifizierte exakte Gleichnamensprüfung des Spielreleases und Git-Tagprüfung bei externer Erstanlage. Bindungen unmittelbar vor Mutation erneut lesen. Privates Assetjournal und lokaler Nachzug gehören ausschließlich zum selben Draft und Vorgänger. |
+| v2/v3-Publikation, P2-Worker, Retirement und Apppublisher | Legacyjobs erwerben nach dem Jobclaim zusätzlich die bisherige Kataloglease mit Kapazitätsprüfung. Apppublisher verwenden weiterhin direkt die gemeinsame Kataloglease. Externe v4-Originale belegen diese Lease nicht. |
+| Step5, Completion und recover-step5 | Joblock und Jobclaim schützen Vorbereitung bzw. Veröffentlichung. Privater Vorgang bindet Request, Basis, Arbeits- und Produktgeneration. Doppelpush mit beiden Erwartungen, getrennte Readbacks und unabhängiger Ergebnisreader. Produktregistrierung arbeitet im eigenen Integrationsworktree. Der Merge prüft frische Main-, PR- und CI-Bindungen. |
+| Bestätigte P2-Entfernung | Worker prüft Request, Main, Arbeitsref, PRs und Assetgeneration unter dem Jobclaim. Der bestätigte Requestref sperrt weitere Writer bis zum erwartungsgebundenen atomaren Clientabbau von Arbeitsref und Quittung, bei Legacy ggf. auch Tag. |
+| Installierte Inbox und FINAL, Status und Stop | Eine laufende Transition je Job. Checkpoints werden pro Job in die gemeinsame Zustandsdatei übernommen. Anmelde-, I/O- und Erwerbskontexte sind auf den aktiven Aufruf begrenzt. Stop schließt die Zulassung, wartet auf laufende Writer samt Readback und gibt dann den Instanzschutz frei. |
 
-Eine rein worktreebezogene Sperrdatei genügt nicht: Import und Produktion
-können mehrere Worktrees desselben Jobs haben. In nicht verwalteten
-Vollcheckouts kann der Authoringindex mehrere Jobs enthalten. Bestehende
-Legacy-/Mehrjobwriter, Finalisierung und Retirement dürfen nicht durch eine
-isolierte Umbenennung ihrer bisherigen Sperre unkoordiniert werden.
-Der konkrete Paketentwurf muss alle beteiligten Writer inventarisieren
-und diese Gegenfälle mit echten getrennten Prozessen prüfen.
+Die Erwerbsfolge beginnt mit der lokalen Auftragszulassung und den sortierten
+Joblocks. Es folgen bei Bedarf der Vollcheckout-Builderlock, der private
+Publisherguard, der Remotejobclaim und bei Legacy der Katalogguard mit
+Kataloglease. Kurze Gitverwaltung liegt innerhalb der lokalen Vorbereitung.
+Toolsperren rufen keinen Jobwriter auf. Die gemeinsame monotone Erwerbsfrist
+beträgt 300 Sekunden. Bei bestätigter Belegung gibt FINAL den Schritt für
+einen späteren Versuch frei. Eine bereits zugelassene Mutation endet mit
+ihrem Readback. Der private `pw-job-claim-v1` unterscheidet Erwerb, Besitz
+und Freigabe und bindet einen privaten Besitznachweis an den Noncecommit.
+Bei Legacy bindet der private Katalogbeleg die Nonce des äußeren Jobclaims.
+Solange der innere Erwerb oder Abbau ungeklärt ist, behält der identische
+Vorgang beide Belege und den Jobclaim für die Wiederaufnahme.
+Der P2-Client sichert vor dem Anlegen des Auftragsrefs dessen Main-/PR-Fakten
+und Arbeits-/Releasegeneration im privaten PW-Zustand. Nach Faktenänderung
+und erneuter Bestätigung kann er genau seine ältere Quittung zusammen mit
+dem erwarteten Arbeitsref und gegebenenfalls Legacytag atomar verbrauchen.
+Mehrdeutige oder fremde Auftragsrefs sperren diesen Abschluss.
+Antwortverlust erfordert frischen Readback. Belege älterer Writer müssen
+unter dem ursprünglichen Protokoll geklärt werden.
 
-Besitzprüfung, erwartete Vorgänger, monotone begrenzte Wartezeit,
-Timeout vor Mutation und private Recovery bleiben erhalten.
-Keine Übernahme einer fremden Sperre allein wegen ihres Alters.
-Ein Prozessabbruch oder verlorene Antwort ist kein Freigabenachweis.
+### C ausrollen und zurücknehmen
+
+1. **A01 vor Merge.** Der Betreiber pausiert Inbox, FINAL, CLI/Codex und
+   Actions einschließlich gebundener Wiederholungen. Versionen, Commits,
+   offene Vorgänge und deren Klärung mit ursprünglichem Writer und Journal
+   inventarisieren. Der spätere Merger prüft diesen Bericht.
+2. **A02 vor Wiederöffnung.** Main-CI, reguläre Appauslieferung, tatsächlich
+   installierten PW-Buildcommit und Fingerprint sowie CLI- und Actions-Bindung
+   bestätigen. Erst bei kompatiblem Protokoll für alle zugelassenen Writer
+   die Eingänge wieder öffnen. PE-Praxis und Laptop bleiben gesondert offen.
+3. **Rückweg.** Eingänge erneut pausieren, laufende Vorgänge mit ihrem
+   zugehörigen Writer klären und Claims sowie Journale sichern. Eine Rückkehr
+   zur globalen Koordination erfordert einen gesondert beauftragten, geprüften
+   und gemeinsam ausgelieferten kompatiblen Stand. V4-Originale und Legacy-
+   Herkunft bleiben gebunden. Der Implementierungs-PR löst keine Betriebspause aus.
 
 ## 6. PW-/PE-Verteilung und Updateautorität
 
@@ -283,28 +308,13 @@ für beide Rollen die ausdrücklich gewählte lokale Anmeldung. Zugriff auf das
 Repository und seine Gitrefs wird vor dem Schreiben geprüft. Ein lesender
 Preflight meldet Schreiboperationen bis zur tatsächlichen Ausführung als ungeprüft.
 
-1. Vor einem gesondert beauftragten Merge oder Rollout alle Neueingänge pausieren,
-   einschließlich automatischer Inbox, lokaler CLI, laufender Produktionsaufträge
-   und Remote-Einstiege. Begonnene Erstpublikationen mit ihrem ursprünglichen
-   Writer und den privaten Journalen zu einem geklärten Stand bringen. Arbeits-
-   und Produktrefs, Requests, Assetreleases und Tags sowie offene lokale Vorgänge
-   und fremden Bestand erneut prüfen. Bereits veröffentlichte Jobs anhand ihrer
-   Recordbindung fortführen.
-2. Nach dem beauftragten Merge die erfolgreiche Main-CI und das regulär bereitgestellte
-   PW-Release zurücklesen. Installierte Version, Buildcommit, Payloadfingerprint
-   und CLI-/Actions-Worker-Bindungen am Hauptrechner prüfen. Alte Writer während
-   des Wechsels von neuen Jobs fernhalten. Laptop und PE bleiben außerhalb der
-   neuen Produktionswege. Der Betreiber bestätigt den kompatiblen Stand und den
-   verfügbaren Rückweg vor der betrieblichen Freigabe.
-3. **ISO-B-CUTOVER-OP01** folgt nach Rollout und einem ausdrücklichen Auftrag
-   für die erste reguläre Produktion mit frischer ID. Bevorzugt den installierten
-   PW-Dateiimport für die gewöhnliche Reveal-Erstlieferung verwenden. v4-Record
-   und Arbeitsref im Spielrepository sowie Tag, Release und Asset-IDs am
-   Assetrepository nachlesen. Länge und SHA-256 der öffentlichen Originalbytes
-   unabhängig prüfen und den tatsächlich ausgeführten Umfang in #931 berichten.
-   Erst nach OP01 B betrieblich abschließen. Den praktischen Actions-Continuation-
-   Nachweis bei der nächsten dafür geeigneten regulären externen Produktion führen.
-   Die persönliche PE-Betriebsabnahme bleibt offen.
+Der Betreiber bestätigte den kompatiblen B-Umstieg am Hauptrechner. Für
+`pz-moai` sind reguläre v4-Produktion, Actions-Continuation und Retirement
+mit dem integrierten Authfix abgeschlossen. Die persönliche PE-Praxisabnahme
+bleibt offen. Der Laptop liegt außerhalb des Rollouts. Der erneute
+Writerwechsel für C folgt A01 und A02 in §5.
+[B-Betriebsabschluss](https://github.com/venomenon328/picross/issues/931#issuecomment-7379313838)
+· [Rolloutweg](https://github.com/venomenon328/picross/issues/931#issuecomment-7364297570)
 
 **Rückweg.** Neueingänge pausieren und offene Erstpublikationen mit dem
 ursprünglichen Writer und seinem privaten Journal aufklären. Bei Bedarf
@@ -323,9 +333,9 @@ Der einmalige Probe-Einstieg ist stillgelegt. Die ID `pz-isolation-b-t02`
 bleibt für Neuanlage, Erstpublikation und FINAL reserviert. [Der reale T02-Bericht](https://github.com/venomenon328/picross/issues/931#issuecomment-7361788818)
 und [der geschlossene Draft #979](https://github.com/venomenon328/picross/pull/979)
 dokumentieren den tatsächlichen Umfang. [ISO-B-A03](https://github.com/venomenon328/picross/issues/931#issuecomment-7362078911)
-ist mit zurückgestellter praktischer Actions-Continuation und ausgesetzter
-PE-Betriebsprobe erteilt. Der technische Kandidat, der kompatible Rollout
-und OP01 haben getrennte Nachweise.
+wurde zunächst mit zurückgestellter Actions-Continuation und ausgesetzter
+PE-Betriebsprobe erteilt. Der spätere [B-Abschluss](https://github.com/venomenon328/picross/issues/931#issuecomment-7379313838)
+dokumentiert die nachgeholte Actions-Continuation.
 
 ## 8. Nachweise
 
@@ -336,7 +346,7 @@ Synthetische Transportfälle bestätigen keine produktiven Crossrepo-Rechte.
 Quellenprüfung und ein erfolgreicher Dokumentkern bestätigen kein Spiel-,
 Update- oder Parallelitätsverhalten.
 
-Für die spätere Sperrenumstellung muss die Beobachtung zeigen, dass Job B
+Der Prozessnachweis für C muss zeigen, dass Job B
 vor Ende der langen eigenen Transaktion von Job A vorankommt. Getrennte
 Zeitstempel ohne nachgewiesene überlappende Operation genügen nicht.
 Derselbe Versuch muss eine konkurrierende Fortschreibung desselben Jobs
