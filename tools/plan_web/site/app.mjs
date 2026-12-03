@@ -1,4 +1,4 @@
-import { byName, chapterPools, filterRows, groupRows, levels, matches,
+import { byName, chapterPools, reportSelection, groupRows, levels, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -184,12 +184,12 @@ function entries(rows, ordering = "name") {
 }
 
 function showList(title, source) {
-  const sourceRows = typeof source === "function" ? source() : source;
-  const rows = sourceRows.filter(matchesCommentFilter);
+  const rows = source();
   showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)], () => showList(title, source));
 }
 
-function groupCharts(chapter, rows) {
+function groupCharts(chapter, source) {
+  const rows = source();
   const blocks = element("section", { class: "chart-group" });
   const groups = [
     ["Kategorie", (row) => row.category, categoryNames],
@@ -203,19 +203,27 @@ function groupCharts(chapter, rows) {
     const bars = heading === "Kategorie" ? [...labels].filter(([key]) => counts.has(key)) : [...labels];
     for (const [key, label] of bars) {
       const group = counts.get(key) || [];
-      const bar = button(element("span", {}, label), "bar-row", () => showList(`${chapter.name} · ${label}`, group));
+      const bar = button(element("span", {}, label), "bar-row", () => showList(`${chapter.name} · ${label}`, () => source().filter(row => keyFor(row) === key)));
       bar.append(element("meter", { min: "0", max: rows.length, value: group.length, "aria-hidden": "true" }), element("span", {}, String(group.length)));
       blocks.append(bar);
     }
   }
   showDialog(`${chapter.name} · Verteilungen`, [element("p", {}, chapter.scope), element("p", { class: "muted" }, `${rows.length} fertige Rätsel im gefilterten Eignungspool`),
-    rows.length ? blocks : empty()], () => groupCharts(chapter, rows));
+    rows.length ? blocks : empty()], () => groupCharts(chapter, source));
 }
 
 function chapterCard(chapter, pools) {
+  const currentPools = () => {
+    const { puzzles, ideas } = currentSelection();
+    return chapterPools(chapter.id, puzzles, ideas, data.puzzles, live?.rows);
+  };
+  const currentReady = () => {
+    const { passend, denkbar } = currentPools();
+    return [...passend, ...denkbar];
+  };
   const ready = [...pools.passend, ...pools.denkbar];
   const heading = element("h3", {}, button(chapter.name, "chapter-title",
-    () => groupCharts(chapter, ready)));
+    () => groupCharts(chapter, currentReady)));
   const counts = element("div", { class: "chapter-metrics" });
   for (const [key, label, title] of [
     ["passend", "Passend", "Passende fertige Rätsel"],
@@ -223,7 +231,7 @@ function chapterCard(chapter, pools) {
     ["supply", "Motivideen", "Unproduzierte Motivideen"],
   ]) {
     const rows = pools[key];
-    const count = button(element("strong", {}, String(rows.length)), "count-button", () => showList(`${chapter.name} · ${title}`, rows));
+    const count = button(element("strong", {}, String(rows.length)), "count-button", () => showList(`${chapter.name} · ${title}`, () => currentPools()[key]));
     count.append(label);
     counts.append(count);
   }
@@ -231,14 +239,14 @@ function chapterCard(chapter, pools) {
   const grouped = groupRows(ready, (row) => row.difficulty);
   for (const key of levels) {
     const rows = grouped.get(key) || [];
-    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, rows)));
+    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, () => currentReady().filter(row => row.difficulty === key))));
   }
   const total = data.targets.regular + data.targets.master;
   const gap = Math.max(0, total - pools.reserved.length);
   const foot = element("div", { class: "chapter-foot" },
-    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved)) : element("span", {}, "Vormerkungen offen"),
+    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved.filter(matchesCommentFilter))) : element("span", {}, "Vormerkungen offen"),
     live?.rows ? element("span", { class: "muted" }, `${gap} bis zum Planziel`) : "",
-    button("Verteilungen", "link-button", () => groupCharts(chapter, ready)));
+    button("Verteilungen", "link-button", () => groupCharts(chapter, currentReady)));
   return element("article", { class: "chapter" }, heading, counts, distribution, foot);
 }
 
@@ -291,7 +299,7 @@ function matrix(rows) {
     for (const level of levels) {
       const list = byLevel.get(level) || [];
       const label = `${name} · ${level}`;
-      const contents = list.length ? button(String(list.length), "cell", () => showList(label, list)) : "0";
+      const contents = list.length ? button(String(list.length), "cell", () => showList(label, () => currentSelection().puzzles.filter(row => row.category === category && row.difficulty === level))) : "0";
       if (list.length) contents.setAttribute("aria-label", `${label}: ${list.length} Treffer`);
       tr.append(element("td", {}, contents));
     }
@@ -306,14 +314,17 @@ function matchesCommentFilter(row) {
   return !toggle.checked || toggle.disabled || comments.groups.has(row.id);
 }
 
+function currentSelection(filter = Object.fromEntries(new FormData(form))) {
+  return reportSelection(data, filter, live?.stale ? null : comments.groups);
+}
+
 function render() {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "kampagne";
-  const filter = Object.fromEntries(new FormData(form));
   const toggle = find("#comment-filter");
   toggle.disabled = !comments.groups || live?.stale;
-  const puzzles = filterRows(data.puzzles, filter).filter(matchesCommentFilter);
-  const ideas = filterRows(data.candidates, filter, { ideas: true }).filter(matchesCommentFilter);
+  const filter = Object.fromEntries(new FormData(form));
+  const { puzzles, ideas } = currentSelection(filter);
   const inIdeas = view === "motivideen";
   find("#suggestions").hidden = !inIdeas;
   find("#visibility").hidden = inIdeas;

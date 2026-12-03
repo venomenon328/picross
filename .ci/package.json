@@ -16,7 +16,7 @@
     {
       "path": "tools/plan_web/report-test.mjs",
       "disposition": "change-scoped",
-      "reason": "Ungültige und verspätete Kommentarprojektionen sowie Unicode-Grenzen lokal prüfen."
+      "reason": "Ungültige und verspätete Kommentarprojektionen, Unicode-Grenzen und aktualisierte Kapitel-/Filterquellen nach F-B01 lokal prüfen."
     }
   ],
   "core_change": null,

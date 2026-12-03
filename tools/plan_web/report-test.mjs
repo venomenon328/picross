@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -60,6 +60,31 @@ assert.equal(south.reserved.length, 0);
 assert.deepEqual(north.supply, [idea]);
 assert.deepEqual(south.supply, [idea]);
 assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1);
+
+// Keep a full source for restored chapter views. After a confirmed deletion or a
+// new comment in another tab, both chart groups and drill-downs use the current pool.
+const secondPuzzle = { ...puzzle, id: "p4" };
+const fixture = { puzzles: [puzzle, secondPuzzle, hidden, stale], candidates: [idea, made] };
+const commentFilter = { commented: "on", visibility: "visible", status: "assessed", chapter: "nord" };
+let commentGroups = new Map([[puzzle.id, [row]], [hidden.id, [row]], [idea.id, [row]]]);
+const current = () => reportSelection(fixture, commentFilter, commentGroups);
+const currentNorth = () => {
+  const { puzzles: visible, ideas } = current();
+  return chapterPools("nord", visible, ideas, fixture.puzzles, reservations);
+};
+const currentLevel = () => currentNorth().passend.filter(p => p.difficulty === "L3");
+assert.deepEqual(currentLevel(), [puzzle]);
+assert.deepEqual(currentNorth().supply, [idea]);
+commentGroups = new Map([[secondPuzzle.id, [row]]]);
+assert.deepEqual(currentNorth().passend, [secondPuzzle]);
+assert.deepEqual(currentLevel(), [secondPuzzle]);
+assert.deepEqual(currentNorth().supply, []);
+assert.deepEqual(currentNorth().reserved, [puzzle]);
+commentGroups = new Map();
+assert.deepEqual(currentLevel(), []);
+commentGroups = null; // Disabled filter while unavailable: no stale filtered pool.
+assert.deepEqual(currentLevel(), [puzzle, secondPuzzle]);
+assert.deepEqual(currentNorth().reserved, [puzzle]);
 
 const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
 assert.equal(unconfirmed, true);

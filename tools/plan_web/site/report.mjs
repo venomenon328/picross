@@ -41,6 +41,15 @@ export function filterRows(rows, filter, { ideas = false } = {}) {
   });
 }
 
+// Recompute the visible selection from the full report, never a previously filtered subset.
+export function reportSelection(data, filter, commentGroups) {
+  const acceptsComment = row => !filter.commented || !commentGroups || commentGroups.has(row.id);
+  return {
+    puzzles: filterRows(data.puzzles, filter).filter(acceptsComment),
+    ideas: filterRows(data.candidates, filter, { ideas: true }).filter(acceptsComment),
+  };
+}
+
 export function chapterPools(chapter, puzzles, ideas, fullInventory, reservations) {
   const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
   return {
