@@ -259,6 +259,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:47:15Z"
+    },
+    "pz-himeji-jo": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "46c6806b-87d8-4f2b-8183-bfbdcf46d8f3",
+        "payload_sha256": "2d31f9231f06049075907d367ce4a34dc5d3dc2baff17092759007618d1364c9"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:47:22Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
