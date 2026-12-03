@@ -636,6 +636,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:51:46Z"
+    },
+    "pz-taipei-101": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "d454fdbc-c8ce-4cea-a234-82fbf8121c05",
+        "payload_sha256": "4efc2e2acbb09bba214fd2126376a4d7b8dea9011651e187b0516443ffed5b3a"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:52:28Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
