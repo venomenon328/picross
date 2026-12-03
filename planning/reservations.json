@@ -91,6 +91,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:34Z"
     },
+    "pz-72561c715dd741f9b0082c7ad24802c1": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "d545d052-c29e-452b-87e9-473f812804f9",
+        "payload_sha256": "c335d6dbd4729021a211fffdc46fec5668baaa49ec7ffb15ea16d3d5f61d79f7"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:51:12Z"
+    },
     "pz-72eb9b188896440c8a9a833e803835ec": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
