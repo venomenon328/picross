@@ -1,15 +1,17 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1002",
-  "package": "PLAN-WEB-G",
-  "modules": ["tools.plan_web.writes", "tools.plan_web.data"],
-  "purpose": "Main-Ereignisbindung und atomarer Vorschlagsabschluss mit synthetischen Konkurrenz-, Replay- und Recoveryfällen. Statische Auftragsprüfung und vollständiger gebundener Bericht mit Manifestprüfung. Regulärer Windowsbau wegen Werkzeug- und Workflowcode.",
-  "omitted": "Keine Vollsuite tools, Generator-, Native-, Produktions-, Sync-, Delivery-, Preflight- oder Browserdiagnose. Keine produktiven Datenwrites. Der einmalige reale G-A01-Durchstich gehört zur separat freigegebenen Einführung.",
-  "test_changes": [
-    {"path": "tools/test_plan_web_writes.py", "disposition": "change-scoped", "reason": "Synthetischer Providerpfad mit CAS, Konkurrenz und Wiederaufnahme."},
-    {"path": "tools/ci_plan_web_data_test.py", "disposition": "change-scoped", "reason": "Statische Prüfung neu integrierter Batchdateien und gebundener Referenzen mit Git-Fixtures."},
-    {"path": "tools/test_ci_modular.py", "disposition": "core", "reason": "Geschlossene Batchpfade und Dateimodi sowie erforderliche Datenmodulauswahl."}
+  "package": "PLAN-WEB-G-LIVE-CLOWNFISCH",
+  "modules": [
+    "tools.plan_web.data"
   ],
-  "core_change": "Kleine Pfad-/Modusproben im vorhandenen Kern. Kein Providerzugriff und kein neuer fachlicher Kernlauf.",
-  "evidence": {"mode": "none", "purpose": null, "expires": null}
+  "purpose": "Erster produktiver PLAN-WEB-G-Abschluss: einzelne gepruefte Dublettenentscheidung. Statische Batch- und Main-Referenzpruefung sowie vollstaendiger gebundener Bericht mit Manifestpruefung.",
+  "omitted": "Nur regulaere Batchdatei und Paketplan: buildfrei, kein Player, keine Code- oder Katalogaenderung. Keine weiteren Module oder Chromium; keine neue Dauerregression. PR-CI schreibt keine Betriebsdaten; produktiver Abschluss erst nach freigegebenem Merge.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
 }
