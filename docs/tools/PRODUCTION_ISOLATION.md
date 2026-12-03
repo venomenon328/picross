@@ -25,9 +25,10 @@ muss im jeweiligen Paket belegt werden.
 
 Eigene Branches isolieren Gitstände. Sie isolieren weder eine gemeinsam
 verwendete lokale Gitbasis noch den repositoryweiten GitHub-Releasekatalog.
-Heute liegen Appreleases und Produktionsprereleases im selben Repository.
+Appreleases und bestehende v2-/v3-Produktionsprereleases teilen den Spielkatalog.
+Reguläre v4-Produktionsoriginale liegen seit dem B-Rollout im Assetrepository.
 Die Appclients lesen bis zu vier Seiten des gesamten Katalogs und filtern
-erst danach ihr Produkt. Arbeits- und Apppublisher schützen diese begrenzte
+erst danach ihr Produkt. Legacy-Arbeitswriter und Apppublisher schützen diese begrenzte
 Sicht mit derselben Kataloglease und Kapazitätsprüfung. Der lesende Updater
 selbst nimmt keine Schreibsperre.
 
@@ -181,10 +182,9 @@ Innerhalb derselben Jobgeneration sind Ursprung und Anker unveränderlich.
 
 Aktuelle v2-/v3-Records und ihre lokalen Formen bleiben ausschließlich an den
 bisherigen Ursprung gebunden und unverändert unterstützt. Weder Resume noch
-Publish konvertieren sie implizit nach v4 oder umgekehrt. Der Cutover-Kandidat
+Publish konvertieren sie implizit nach v4 oder umgekehrt. Der ausgerollte Writer
 wählt für reguläre Neuanlagen die gebundene externe v4-Rolle. Der isolierte
-Fixture-Repositoryweg bleibt Legacy und test-only. Der spätere Rollout ist
-von der technischen Voreinstellung getrennt.
+Fixture-Repositoryweg bleibt Legacy und test-only.
 
 Private Journal-/Besitzformen werden bei zusätzlichen Bindungsfeldern ebenfalls
 explizit versioniert. Ältere Belege dürfen ausschließlich ihren bisherigen
@@ -300,28 +300,13 @@ für beide Rollen die ausdrücklich gewählte lokale Anmeldung. Zugriff auf das
 Repository und seine Gitrefs wird vor dem Schreiben geprüft. Ein lesender
 Preflight meldet Schreiboperationen bis zur tatsächlichen Ausführung als ungeprüft.
 
-1. Vor einem gesondert beauftragten Merge oder Rollout alle Neueingänge pausieren,
-   einschließlich automatischer Inbox, lokaler CLI, laufender Produktionsaufträge
-   und Remote-Einstiege. Begonnene Erstpublikationen mit ihrem ursprünglichen
-   Writer und den privaten Journalen zu einem geklärten Stand bringen. Arbeits-
-   und Produktrefs, Requests, Assetreleases und Tags sowie offene lokale Vorgänge
-   und fremden Bestand erneut prüfen. Bereits veröffentlichte Jobs anhand ihrer
-   Recordbindung fortführen.
-2. Nach dem beauftragten Merge die erfolgreiche Main-CI und das regulär bereitgestellte
-   PW-Release zurücklesen. Installierte Version, Buildcommit, Payloadfingerprint
-   und CLI-/Actions-Worker-Bindungen am Hauptrechner prüfen. Alte Writer während
-   des Wechsels von neuen Jobs fernhalten. Laptop und PE bleiben außerhalb der
-   neuen Produktionswege. Der Betreiber bestätigt den kompatiblen Stand und den
-   verfügbaren Rückweg vor der betrieblichen Freigabe.
-3. **ISO-B-CUTOVER-OP01** folgt nach Rollout und einem ausdrücklichen Auftrag
-   für die erste reguläre Produktion mit frischer ID. Bevorzugt den installierten
-   PW-Dateiimport für die gewöhnliche Reveal-Erstlieferung verwenden. v4-Record
-   und Arbeitsref im Spielrepository sowie Tag, Release und Asset-IDs am
-   Assetrepository nachlesen. Länge und SHA-256 der öffentlichen Originalbytes
-   unabhängig prüfen und den tatsächlich ausgeführten Umfang in #931 berichten.
-   Erst nach OP01 B betrieblich abschließen. Den praktischen Actions-Continuation-
-   Nachweis bei der nächsten dafür geeigneten regulären externen Produktion führen.
-   Die persönliche PE-Betriebsabnahme bleibt offen.
+Der Betreiber bestätigte den kompatiblen B-Umstieg am Hauptrechner. Für
+`pz-moai` sind reguläre v4-Produktion, Actions-Continuation und Retirement
+mit dem integrierten Authfix abgeschlossen. Die persönliche PE-Praxisabnahme
+bleibt offen. Der Laptop liegt außerhalb des Rollouts. Der erneute
+Writerwechsel für C folgt A01 und A02 in §5.
+[B-Betriebsabschluss](https://github.com/venomenon328/picross/issues/931#issuecomment-7379313838)
+· [Rolloutweg](https://github.com/venomenon328/picross/issues/931#issuecomment-7364297570)
 
 **Rückweg.** Neueingänge pausieren und offene Erstpublikationen mit dem
 ursprünglichen Writer und seinem privaten Journal aufklären. Bei Bedarf
@@ -340,9 +325,9 @@ Der einmalige Probe-Einstieg ist stillgelegt. Die ID `pz-isolation-b-t02`
 bleibt für Neuanlage, Erstpublikation und FINAL reserviert. [Der reale T02-Bericht](https://github.com/venomenon328/picross/issues/931#issuecomment-7361788818)
 und [der geschlossene Draft #979](https://github.com/venomenon328/picross/pull/979)
 dokumentieren den tatsächlichen Umfang. [ISO-B-A03](https://github.com/venomenon328/picross/issues/931#issuecomment-7362078911)
-ist mit zurückgestellter praktischer Actions-Continuation und ausgesetzter
-PE-Betriebsprobe erteilt. Der technische Kandidat, der kompatible Rollout
-und OP01 haben getrennte Nachweise.
+wurde zunächst mit zurückgestellter Actions-Continuation und ausgesetzter
+PE-Betriebsprobe erteilt. Der spätere [B-Abschluss](https://github.com/venomenon328/picross/issues/931#issuecomment-7379313838)
+dokumentiert die nachgeholte Actions-Continuation.
 
 ## 8. Nachweise
 
@@ -353,7 +338,7 @@ Synthetische Transportfälle bestätigen keine produktiven Crossrepo-Rechte.
 Quellenprüfung und ein erfolgreicher Dokumentkern bestätigen kein Spiel-,
 Update- oder Parallelitätsverhalten.
 
-Für die spätere Sperrenumstellung muss die Beobachtung zeigen, dass Job B
+Der Prozessnachweis für C muss zeigen, dass Job B
 vor Ende der langen eigenen Transaktion von Job A vorankommt. Getrennte
 Zeitstempel ohne nachgewiesene überlappende Operation genügen nicht.
 Derselbe Versuch muss eine konkurrierende Fortschreibung desselben Jobs

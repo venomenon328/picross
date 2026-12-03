@@ -185,7 +185,7 @@ Format `picross-production-inbox-v1`, exakt folgende Felder:
 | `puzzle_id` | Geschlossene aktuelle PW-B-ID; bereits vom Auftrag gebunden, auch bei Neuanlage. |
 | `phase` | Genau `reveal`, `motif` oder `background`. |
 | `source` | Genau `main_commit,work_head,record_sha256`; volle kleine 40-stellige Commit-SHAs beziehungsweise 64-stelliger SHA-256. `work_head` und `record_sha256` sind gemeinsam null nur bei Neuanlage, sonst beide gesetzt. |
-| `request` | Vollständiger `picross-authoring-current-request-v1`-Request nach PW-B mit `format,record,expected,files`; lokaler Draft des gebundenen Vorgängers. Bei einem neuen Auftrag zuerst den leeren strukturierten Draft mit `current_authoring.new_draft()` erzeugen und dann Originale ergänzen. Die reguläre Erstanlage bindet im Cutover-Kandidaten die externe v4-Rolle. Inbox-Delta und Writer prüfen dieselbe Erstdraftbindung. `expected` entspricht `source.record_sha256`. |
+| `request` | Vollständiger `picross-authoring-current-request-v1`-Request nach PW-B mit `format,record,expected,files`; lokaler Draft des gebundenen Vorgängers. Bei einem neuen Auftrag zuerst den leeren strukturierten Draft mit `current_authoring.new_draft()` erzeugen und dann Originale ergänzen. Die reguläre Erstanlage bindet die externe v4-Rolle. Inbox-Delta und Writer prüfen dieselbe Erstdraftbindung. `expected` entspricht `source.record_sha256`. |
 
 `source.main_commit` bindet die gelesene Regel-/Katalogbasis; Workhead und
 Recordhash binden den bearbeiteten Job. Alle Werte müssen zum gespeicherten
