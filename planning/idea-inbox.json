@@ -32,12 +32,17 @@
     },
     "2b8176a3-7ac7-45bb-9594-427d22e0d622": {
       "created_at": "2026-12-03T11:43:30Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "31b5d324-64b4-44cc-af6a-b976de2b738e",
+        "payload_sha256": "9e4aa1755330aa8810c8629900d71dc7dfcc6d983cbe610eee513d9cf9a1d37b"
+      },
       "name": "A02-Betriebsprobe (kein Motivvorschlag)",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-03T11:43:30Z"
+      "resolution": {
+        "reason": "Ausdrücklich als Betriebsprobe und nicht als Motivvorschlag eingereicht."
+      },
+      "revision": 2,
+      "status": "rejected",
+      "updated_at": "2026-12-03T18:25:45Z"
     },
     "5e3b2d18-e493-4d34-bdf1-d3506fb1af6c": {
       "created_at": "2026-12-03T14:36:32Z",
