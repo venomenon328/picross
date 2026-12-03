@@ -41,8 +41,8 @@ Formen und die Versionsautorität im Spielrepository weiter.
   mit demselben gebundenen Kandidaten fortgesetzt werden.
 
 Der Publisher reserviert jede Version vor der Sichtbarkeit des geprüften
-Drafts dauerhaft am Distributionsanker. Der leichtgewichtige Ref
-`refs/tags/picross-release-reserved/<Release-Tag>/<Release-ID>/<Manifest-SHA256>`
+Drafts dauerhaft am Distributionsanker. Der vom Taginventar getrennte Ref
+`refs/heads/picross-release-reserved/<Release-Tag>/<Release-ID>/<Manifest-SHA256>`
 bindet Versionsnummer, Release-ID und Hash des signierten Manifests. Plan und
 Publisher gleichen das vollständige begrenzte Release- und Taginventar ab.
 Veröffentlichte Versionen müssen seit der Übernahme lückenlos belegt sein und

@@ -107,6 +107,7 @@ class DistributionGitHub(MemoryGitHub):
         self.repository_id = self.distribution.repository_id
         self.git_root = git_root
         self.commits = {}
+        self.reservations = {}
         self.tree = self.git('rev-parse', 'HEAD^{tree}') if git_root else 'd' * 40
         self.lock = threading.Lock()
         self.journal = []
@@ -150,13 +151,20 @@ class DistributionGitHub(MemoryGitHub):
             start = 100 * (int(query['page'][0]) - 1)
             visible = [row for row in self.entries if not row['draft']]
             return copy.deepcopy(visible[start:start + 100])
-        if route == '/git/matching-refs/tags/' and method == 'GET':
+        if route.startswith('/git/matching-refs/') and method == 'GET':
+            namespace = 'refs/' + route.removeprefix('/git/matching-refs/')
+            assert namespace in ('refs/tags/', channel.RESERVATION_PREFIX)
             if not self.git_root:
-                return [{'ref': 'refs/tags/' + name, 'object': {'sha': sha, 'type': 'commit'}}
-                        for name, sha in self.tags.items()]
-            rows = self.git('for-each-ref', '--format=%(refname) %(objectname) %(objecttype)', 'refs/tags/').splitlines()
+                refs = self.tags if namespace == 'refs/tags/' else self.reservations
+                return [{'ref': namespace + name, 'object': {'sha': sha, 'type': 'commit'}}
+                        for name, sha in refs.items()]
+            rows = self.git('for-each-ref', '--format=%(refname) %(objectname) %(objecttype)', namespace).splitlines()
             return [{'ref': ref, 'object': {'sha': sha, 'type': kind}}
                     for ref, sha, kind in (row.split() for row in rows)]
+        if route.startswith('/git/ref/' + channel.RESERVATION_PREFIX.removeprefix('refs/')) and method == 'GET':
+            ref = 'refs/' + route.removeprefix('/git/ref/')
+            sha = self.reservations.get(ref.removeprefix(channel.RESERVATION_PREFIX))
+            return {'ref': ref, 'object': {'sha': sha, 'type': 'commit'}} if sha else None
         if route.startswith('/git/commits/') and method == 'GET':
             sha = route.rsplit('/', 1)[-1]
             return {'sha': anchor, 'tree': {'sha': self.tree}, 'parents': []} if sha == anchor else self.commits.get(sha)
@@ -169,15 +177,16 @@ class DistributionGitHub(MemoryGitHub):
             return commit
         if route == '/git/refs' and method == 'POST':
             ref = value['ref']
-            if ref.startswith('refs/tags/'):
-                assert value['sha'] == anchor
-                tag = ref.removeprefix('refs/tags/')
-                if tag in self.tags:
-                    raise channel.RefAlreadyExists('Existing tag')
-                if self.git_root:
-                    self.git('update-ref', ref, anchor, '0' * 40)
-                self.tags[tag] = anchor
-                return {'ref': ref}
+            for namespace, refs in (('refs/tags/', self.tags), (channel.RESERVATION_PREFIX, self.reservations)):
+                if ref.startswith(namespace):
+                    assert value['sha'] == anchor
+                    name = ref.removeprefix(namespace)
+                    if name in refs:
+                        raise channel.RefAlreadyExists('Existing distribution ref')
+                    if self.git_root:
+                        self.git('update-ref', ref, anchor, '0' * 40)
+                    refs[name] = anchor
+                    return {'ref': ref}
             if self.catalog_owner is None and self.git_root:
                 self.git('update-ref', ref, value['sha'], '0' * 40)
         if route.startswith('/git/refs/') and method == 'DELETE' and self.git_root:

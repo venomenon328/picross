@@ -349,7 +349,7 @@ class DistributionTests(unittest.TestCase):
         entered, unblock = threading.Event(), threading.Event()
         pw_target, pe_target = pw[1], pe[1]
         original = pw_target.asset
-        peer_ref = self.git(pe_target.git_root, 'show-ref')
+        peer_ref = self.git(pe_target.git_root, 'show-ref', '--heads').splitlines()
         errors = []
 
         def hold(row):
@@ -382,7 +382,9 @@ class DistributionTests(unittest.TestCase):
             self.assertFalse(pe_target.entries[0]['draft'])
             self.assertTrue(pw_target.entries[0]['draft'])
             self.assertEqual(pw_target.catalog_owner, owner)
-            self.assertEqual(self.git(pe_target.git_root, 'show-ref', '--heads'), peer_ref)
+            peer_heads = self.git(pe_target.git_root, 'show-ref', '--heads').splitlines()
+            self.assertEqual([row for row in peer_heads if not row.split()[1].startswith(channel.RESERVATION_PREFIX)],
+                             peer_ref)
         finally:
             unblock.set()
             thread.join(30)
@@ -440,6 +442,7 @@ class DistributionTests(unittest.TestCase):
             app, target, _, _ = info
             self.assertEqual(target.entries, [])
             self.assertEqual(target.tags, {})
+            self.assertEqual(target.reservations, {})
             first, _ = self.prepare(source, api, info)
             first_plans[app.key] = first
             self.assertEqual(first['version'], '.'.join(map(str, (*app.line, 11))))
@@ -505,7 +508,7 @@ class DistributionTests(unittest.TestCase):
                 entry = target.entries[0]
                 self.assertTrue(entry['draft'])
                 self.assertEqual(target.tags[manifest['tag']], app.distribution.anchor)
-                self.assertEqual(sum(name.startswith('picross-release-reserved/') for name in target.tags), 1)
+                self.assertEqual(len(target.reservations), 1)
                 journal = list(target.journal)
                 with patch.object(target, 'token', None):
                     with self.assertRaisesRegex(ValueError, 'inventories disagree'):

@@ -24,7 +24,7 @@ from . import release_catalog, update_verifier
 from tools.app_products import PE, PG, PW, SOURCE_REPOSITORY_ID as REPOSITORY_ID
 MANIFEST = 'manifest.json'
 PREFIX = '/repos/' + REPOSITORY
-RESERVATION_PREFIX = 'refs/tags/picross-release-reserved/'
+RESERVATION_PREFIX = 'refs/heads/picross-release-reserved/'
 
 # Exact previously verified v2 originals. Reverify before the first publication.
 # Deliberately refreshed only in a reviewed change after A02.
@@ -352,32 +352,36 @@ def legacy_authority(source_api, app, *, diagnostic=False):
     return previous
 
 
+def distribution_refs(target, app, namespace):
+    path = '/git/matching-refs/' + namespace.removeprefix('refs/')
+    rows = target.request(repository_prefix(target) + path)
+    require(isinstance(rows, list) and len(rows) < release_catalog.PAGE_SIZE * release_catalog.PAGE_LIMIT,
+            'Invalid distribution ref inventory')
+    names = set()
+    for row in rows:
+        ref, obj = row['ref'], row['object']
+        require(ref.startswith(namespace) and obj['type'] == 'commit' and obj['sha'] == app.distribution.anchor,
+                'Unexpected distribution ref or target')
+        names.add(ref.removeprefix(namespace))
+    require(len(names) == len(rows), 'Duplicate distribution ref')
+    return names
+
+
 def distribution_inventory(target, app):
     prefix = repository_prefix(target)
     rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
-    refs = target.request(prefix + '/git/matching-refs/tags/')
-    require(isinstance(refs, list) and len(refs) < 2 * release_catalog.PAGE_SIZE * release_catalog.PAGE_LIMIT,
-            'Invalid distribution tag inventory')
     floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
     version_prefix = app.prefix + '.'.join(map(str, app.line)) + '.'
     tag_pattern = re.escape(version_prefix) + r'(?:0|[1-9][0-9]{0,4})'
-    reservation_pattern = re.escape(RESERVATION_PREFIX) + f'({tag_pattern})/([1-9][0-9]{{0,19}})/([0-9a-f]{{64}})'
-    reservations, tags = {}, set()
-    for ref in refs:
-        name = ref['ref']
-        obj = ref['object']
-        require(obj['type'] == 'commit' and obj['sha'] == app.distribution.anchor,
-                'Distribution tag is not at the bound anchor')
-        reservation = re.fullmatch(reservation_pattern, name)
-        if reservation:
-            tag, release_id, manifest_hash = reservation.groups()
-            require(tag not in reservations, 'Duplicate distribution version reservation')
-            reservations[tag] = (int(release_id), manifest_hash)
-        else:
-            tag = name.removeprefix('refs/tags/')
-            require(name == 'refs/tags/' + tag and re.fullmatch(tag_pattern, tag) and tag not in tags,
-                    'Unexpected distribution tag')
-            tags.add(tag)
+    tags = distribution_refs(target, app, 'refs/tags/')
+    require(all(re.fullmatch(tag_pattern, tag) for tag in tags), 'Unexpected distribution tag')
+    reservations = {}
+    for name in distribution_refs(target, app, RESERVATION_PREFIX):
+        reservation = re.fullmatch(rf'({tag_pattern})/([1-9][0-9]{{0,19}})/([0-9a-f]{{64}})', name)
+        require(reservation is not None, 'Invalid distribution version reservation')
+        tag, release_id, manifest_hash = reservation.groups()
+        require(tag not in reservations, 'Duplicate distribution version reservation')
+        reservations[tag] = (int(release_id), manifest_hash)
 
     published, drafts, ids = {}, {}, set()
     for row in rows:
