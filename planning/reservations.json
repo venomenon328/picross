@@ -428,6 +428,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:49:15Z"
+    },
+    "pz-macaron": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "10abb1e5-0ffe-401b-b266-afbb00756902",
+        "payload_sha256": "b4937967361d3f3c71ea5ce77e227c4ca1c0144e83e62213741fa10bf97668d1"
+      },
+      "report_context": {
+        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
+        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-03T14:49:23Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
