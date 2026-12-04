@@ -1,0 +1,207 @@
+{
+  "added": {
+    "added_at": "2026-12-04T01:34:38Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-04T01:34:38Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 354555,
+      "file": "game/art/backgrounds/pz-schnabeltier.png",
+      "sha256": "cba7eaccd95b57a1d53537ceb604f71e4565112fd1cd6c5eb5174a8da45babb1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 2442,
+    "file": "game/data/content/pz-schnabeltier.json",
+    "sha256": "0847d3259854060230dac60b564b2b9648622728c3ad2606b1b2d6811a103477"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "466eaf45f3926ae0afed11e4adc91768630843ab265d83e41b02b5e02f4d0158",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 375,
+      "profiles_hash": "a3e6349452a80337df39ec3cde35ef30454d71ceacde45bae06f3c1f29adbdbf",
+      "r4": null,
+      "reason": null,
+      "result_hash": "497af9ad57e776e5edea3f2984fef3e282bc3d92ef806c40e3f256f263a6708c",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 375,
+        "clue_length_histogram": {
+          "1": 5,
+          "11": 1,
+          "12": 3,
+          "14": 3,
+          "19": 1,
+          "2": 5,
+          "22": 1,
+          "3": 8,
+          "4": 7,
+          "5": 9,
+          "6": 5,
+          "7": 5,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 401,
+        "height": 15,
+        "mandatory_gaps": 17,
+        "short_blocks": 10,
+        "total_clue_length": 332,
+        "total_clues": 56,
+        "width": 25
+      },
+      "trace_hash": "130513df1ea2b10a38c3bcb94292c4ba7a512794fcb7c08f8cf778d0a4f1aca2",
+      "wave_count": 21
+    },
+    "logic_binding": {
+      "matrix_hash": "b69d8be1edb692e8fd5a22866022f1d6d237c0f5a0f09d530a33089cbba03f4c"
+    },
+    "rating": {
+      "analysis_result_hash": "497af9ad57e776e5edea3f2984fef3e282bc3d92ef806c40e3f256f263a6708c",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "24af49194bdf6d45898de543b61233c226c34f6e1591be1e7e5f4e233e31c1f5",
+      "result": {
+        "analysis_result_hash": "497af9ad57e776e5edea3f2984fef3e282bc3d92ef806c40e3f256f263a6708c",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              8815,
+              19584
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              8815,
+              19584
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              61,
+              20
+            ],
+            "search": [
+              2957,
+              2448
+            ],
+            "workload": [
+              123,
+              640
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            87151,
+            19584
+          ],
+          "signals": {
+            "context": [
+              1,
+              5
+            ],
+            "fluent": false,
+            "highest_family": "E3",
+            "longest_narrow_run": 10,
+            "narrow_waves": 10,
+            "peak_search": [
+              2345,
+              2448
+            ],
+            "raw_workload": [
+              123,
+              640
+            ],
+            "spans": 163,
+            "workload_ceiling": 5,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            52117,
+            12240
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2442,
+        "definition_id": "pz-schnabeltier",
+        "engine_logic_hash": "618b7d0f8cbcc60bc988370ecad8ecc9b56442b1e26c654e89d96ec616a98f39",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "0847d3259854060230dac60b564b2b9648622728c3ad2606b1b2d6811a103477"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-schnabeltier",
+  "mode": "mono",
+  "name": "Schnabeltier",
+  "reveal": {
+    "asset": {
+      "bytes": 1817800,
+      "file": "game/art/content/pz-schnabeltier.png",
+      "sha256": "e69fb4b40f69a5fa21319a4fefeb3668b0f4436bf4e39c39bc1c726488bc341c"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28624,
+            "file": "game/art/catalog/pz-schnabeltier-ui100.png",
+            "sha256": "24bbc1d884834c85b30b6bf573f7803ea5635885ef98cd221180c008c986105a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 187
+        },
+        {
+          "asset": {
+            "bytes": 42457,
+            "file": "game/art/catalog/pz-schnabeltier-ui125.png",
+            "sha256": "ccab7cba2dc34676afc25bd49498aa4ac50f3af82c2aefd0d9a318c82b7d3bb7"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 234
+        }
+      ],
+      "source_height": 971,
+      "source_width": 1619
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-schnabeltier",
+  "visible": true
+}
