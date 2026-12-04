@@ -1,0 +1,148 @@
+# Refactoring program: inventory and progress
+
+Doc ID: `refactor`
+Status: `active` while [#1018](https://github.com/venomenon328/picross/issues/1018) and its follow-up phase issues are open.
+Scope: working data for the refactoring program. The program decisions RF-D1 to RF-D5 are in #1018. Not a norm for anything else, and it does not replace any current source.
+
+## Regenerate
+
+```sh
+python tools/refactor_inventory.py                     # rewrites the three TSV files here
+python tools/refactor_inventory.py --json <untracked>  # full edge data: who references what
+```
+
+The TSV files show the tree at the commit they were generated from. Regenerate them before you use them. The script reads only tracked files, uses only the stdlib and runs in about 5 s. It is removed when the program ends.
+
+## Files
+
+| File | Rows | Columns |
+| --- | --- | --- |
+| `code-inventory.tsv` | every tracked code file (py, gd, js/mjs/cjs, cs, sh, ps1, cmd, tscn, tres, gdshader, html, css, sql) outside `docs/` | `class`, `pkg_named` (named after a package ID), `lines`, inbound reference counts by source kind |
+| `doc-inventory.tsv` | every tracked `.md` | `chars`, `tokens_est` (chars/3.5, German text), inbound doc links, readers in code/tests/CI, broken links |
+| `route-costs.tsv` | development entry, each row of the [profile routing table](../PROJECT_PROFILE.md#pflichtquellen-nach-entwicklungsauftrag), production entry and each phase in [Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) | estimated mandatory-reading tokens. Issue bodies, Tool-README sections and operation references are not counted. |
+
+### Code classes
+
+Each file gets the first class that applies:
+
+| Class | Meaning |
+| --- | --- |
+| `one-off` | Named by function: `*_delivery`, `*_evidence`, `*_probe`, `*_verify`, `*_capture`, `*_measurements`, or under `study/`, `full_view_study/`, `evidence/`. Candidate for Phase 2. Some of these files are still referenced by CI. |
+| `test` | `test_*`, `*_test`, fixtures, `tests/`, `game/tests/`, `tools/web_tests/` |
+| `entry` | Referenced from a workflow or a config/data file (json, cfg, godot, Dockerfile …) |
+| `product` / `shared-lib` | Reachable from an `entry` over code references, test files excluded. `game/` and `server/` count as product. |
+| `test-only` | Non-test code that only tests reach |
+| `doc-cli` | Has a `__main__` and only docs refer to it |
+| `unreferenced` | `.py`/`.gd` with no inbound reference at all |
+| `unknown` | Anything else, such as static UI assets served by directory |
+
+Edges come from Python AST imports, `-m` module names, dotted `tools.*`/`server.*` names, path tokens (`res://` resolves to `game/`; a bare basename counts only if it is unique), relative JS specifiers and GDScript `class_name` usage. Dynamic path construction is not detected. So `unreferenced` and `test-only` are review leads, not proof.
+
+## Phase 0 findings (main `a8e6f56`)
+
+Code:
+
+| Class | Files | Lines |
+| --- | ---: | ---: |
+| test | 203 | 49,514 |
+| shared-lib | 194 | 47,209 |
+| product | 104 | 18,187 |
+| entry | 89 | 16,173 |
+| one-off | 57 | 10,921 |
+| test-only / doc-cli / unknown / unreferenced | 11 | 1,129 |
+
+Docs: 115 Markdown files, about 597k tokens in total. The biggest are legacy authoring 0.7.0 (45k), `tools/puzzle_production/README.md` (36k), `PUZZLE_BACKGROUNDS` (29k), `MOTIF_IDEAS` (18k), `PUZZLE_QUALITY` (17k), `PRODUCTION_WORKSPACE` (17k), `PW_REMOTE` (17k) and `CI_C_NATIVE_GROUPS` (16k).
+
+Mandatory reading per route, routed docs only:
+
+| Route | Tokens |
+| --- | ---: |
+| Development entry (AGENTS, WORKFLOW, PROFILE, CI v2) | 17k |
+| Development routes | 18k–70k; the highest are backgrounds 70k, production tools 62k, sync 60k, PW 57k, difficulty 56k |
+| Production entry (AGENTS, Authoring, image README) | 8k |
+| Production phases 1–5 | 10k–16k, plus operation references such as the Tool README (36k) |
+
+Broken anchors that `check_docs` does not detect:
+- `PRODUCTION_WORKSPACE.md` → `PW_B_CONTRACT.md#pw-perf-c--…`
+- `tools/production_workspace/README.md` → `PRODUCTION_WORKSPACE.md#pw2-c--aktive-lieferungen…`
+- `tools/puzzle_production/README.md` → `PUZZLE_EDITOR.md#71-…` and 4× `#pw-b-neue-produktion-080`
+
+### RF0-C legacy candidates
+
+These are for RF-D4. The decision for each item happens in Phase 2, after the owner approves it.
+
+| Candidate | Current readers (outside Markdown) | Risk note |
+| --- | --- | --- |
+| `docs/legacy/` incl. authoring 0.7.0 (45k tokens) | `batch_runner.py`, `zs1_delivery.py`, authoring builder/workflow tests, `batch_fixtures.py` | Batch runner still reads it, so the legacy batch path must be decided first |
+| `docs/evidence/kk/` | `ci_growth.py`, `ci_scope.py`, `kk_windows_probe.py` (+ tests) | Only diagnostic paths |
+| `docs/history/` | `test_ci_lifecycle.py` | Pointer doc only |
+| `examples/vs2`, `examples/rp3` | `vs2_delivery.py`, `vs2_windows_probe.py`; `test_repair.py` | rp3 is a test fixture, so move it rather than drop it |
+| `game/study/`, `game/full_view_study/` | `zs1_delivery.py`; `export_presets.cfg` (exclusion), study cases | Not part of the product scene graph |
+| Save schema 1 `user://p1/saves/` | `save_store.gd`, `ui/main.gd`, `web_tests/probe.gd` | Player data. Needs an explicit migration decision. |
+| Chromium workflows (`ci-chromium`, `web-chromium`, `browser-chromium`) | `check_docs.py` REQUIRED, `ci_lifecycle.json`, several CI tests | `ci-chromium.yml` is a required file in `check_docs` |
+| 57 `one-off` files | see TSV | Several are still wired into native groups or workflows (e.g. `vs2_delivery.py`, `zs2_evidence.py`, `native_delivery.py`) |
+| `game/model/space_sync.gd` | none found | Verify there is no dynamic load before removing it |
+
+### RF0-D performance baseline
+
+Method: `tools/refactor_bench.py` (driver) plus `game/tests/refactor_bench.gd` (in-engine timing). Every run gets fresh `APPDATA`/`LOCALAPPDATA`/`XDG_*`/`TEMP` and a separate save root, so real saves and the real PW state are never touched. The game always runs on a temporary copy of the working-tree `game/`, never inside the checkout, because Godot's import rewrites `.import` files and adds `.uid` files. The result is the median of 5 runs, with min/max kept.
+
+```sh
+python tools/refactor_bench.py game --godot <Godot_v4.7.2 console exe> [--headless] --out game.json
+<venv with tools/puzzle_production/requirements-image.txt> python tools/refactor_bench.py pw --out pw.json
+```
+
+Game metrics:
+
+| Metric | What it measures |
+| --- | --- |
+| `engine_to_script_ms` | Engine start until the bench script runs |
+| `catalog_definitions_ms` | Loading all registered definitions |
+| `scene_ready_ms` / `first_frame_ms` | Book scene instantiated and ready / first drawn frame |
+| `open_largest_ms` | Selecting and drawing the largest puzzle |
+| `return_album_ms` | Back to the catalog |
+| `album_idle`, `board_idle`, `board_hover` | Per-frame time (p50/p95/max), vsync off; hover moves the mouse over cells |
+| `memory_static_mib`, `video_mem_mib`, `objects`, `nodes` | Footprint after the cycle |
+
+PW metrics:
+
+| Metric | What it measures |
+| --- | --- |
+| `ready_ms` | Headless PW process until authenticated ready |
+| `jobs_sync_ms` | First (cold) sync against a local remote that holds the real HEAD tree plus one synthetic 0.8 job; the remote serves `blob:none` like GitHub |
+| `sync_ok` | 1 if that sync succeeded |
+| `jobs_cached_ms`, `job_detail_ms`, `job_assets_ms` | Listing, detail and image reads after a successful sync |
+| `stop_ms` | Shutdown |
+
+Python import cost is reported next to the PW metrics.
+
+**Local Windows baseline**: product state = main `a8e6f56`; Godot 4.7.2 windowed; Intel Arc Pro B390, 16 threads, Windows 11; files in `baseline/`.
+
+| Game | Median |
+| --- | ---: |
+| Engine start → script | 1.8 s |
+| Definitions (98) | 76 ms |
+| Scene ready / first frame | 2.2 s / 4.7 s |
+| Open largest (44×48) | 681 ms |
+| Back to catalog | 212 ms |
+| Frame p50/p95: catalog idle | 2.3 / 3.7 ms |
+| Frame p50/p95: board idle | 3.2 / 4.6 ms |
+| Frame p50/p95: board hover | 3.8 / 5.4 ms |
+| Static memory / video memory | 503 MiB / 191 MiB |
+
+| PW | Median |
+| --- | ---: |
+| Ready | 1.0 s |
+| Cold sync, real catalog | 25–30 s; **3 of 5 runs fail**: `Git antwortet nicht rechtzeitig` |
+| Cached listing / job detail / 3 images | 13 ms / 449 ms / 165 ms (successful runs) |
+| Stop | 132 ms |
+| Python import: PW server / authoring workflow / bare interpreter | 185 / 121 / 34 ms |
+
+The CI baseline (headless Linux) comes from `.github/workflows/refactor-bench.yml`. It can only be started manually once the workflow is on main.
+
+### Findings for later phases (not changed here)
+
+- **PW cold sync**: every blob read starts its own `git fetch <oid> --refetch` (`repository.py` `fetch_object`). Before each fetch the code also walks the whole cache with `rglob` to check its size. With the real catalog that means hundreds of sequential git processes, close to the 30 s per-call timeout. Phase 3 candidate: batch blob fetches and keep a running cache size.
+- **Windows 8.3 TEMP**: the authoring builder's path check (`catalog_io.safe`) rejects short TEMP paths such as `TOBIAS~1`. Users with a non-ASCII account name get those paths. Phase 3 candidate.
+- **Game startup**: about 2.5 s pass between scene ready and the first drawn frame, and static memory is about 500 MiB. Phase 4 candidates for profiling: shader/texture warm-up, atlas sizes.
+- **Local `tools.ci` results**: 3 tests fail on this Windows machine on unmodified main (Node missing, workflow/storage bridge checks). These failures existed before this program.
