@@ -276,6 +276,15 @@ Zahlen dezimal angeben. Gleichheit muss der Reader feststellen.
 | `slot`, `pr` | Über `pulls?head=OWNER%3Acontent%2Fintegrate-JOB&state=all&per_page=2` den leeren Slot als `empty` oder die eindeutige PR-Nummer lesen. Für einen gebundenen PR außerdem `number:state:draft:mergeable:mergeable_state:merge_commit_sha:base.sha:head.sha:REQUESTDIGEST` direkt aus dem einzelnen PR, einschließlich seines vollständigen Besitzmarkers und der erwarteten Head-/Basis-Repositories und Refs. |
 | `ci` | Nur für CI. Alle Seiten aus `actions/runs?event=pull_request&branch=content%2Fintegrate-JOB&head_sha=HEAD&per_page=100&page=N`. Nach `.github/workflows/ci-modular.yml` und gebundener Workflow-ID suchen. Den neuesten passenden `run_number` mit aktuell gelesenem Versuch als `workflow_id:id:run_attempt:status:conclusion` übergeben, ohne Treffer `missing`. |
 
+Der strikte Attempt-Reader meldet fehlende Jobs oder vollständig fehlende
+docs-Schritte eines erfolgreich abgeschlossenen, gebundenen Versuchs gesondert.
+Meldet der PR ausdrücklich noch unbekannte Mergefähigkeit, wartet der lokale
+Schlusscontroller auch auf die Testmerge-SHA oder das noch fehlende Original
+(404 beim Lesen dieses Commits). Ein Checkout-Schritt allein bestätigt den
+Testmerge nicht. Ein vorhandener abweichender Checkout, fremde Jobbindung oder doppelte Jobs
+sperren die Fortsetzung. Der lokale Schlusscontroller verwendet das begrenzte
+Nachprüfbudget aus [PW2-B](PRODUCTION_WORKSPACE.md#pw2-b--schlussübersicht-und-gebundener-auftrag).
+
 Das Archiv enthält ausschließlich `manifest.json`, `originals.json` und den
 Git-geprüften Reader. Der Sammler übernimmt vollständige erforderliche
 REST-Originale, alle gebundenen Job- und Assetseiten, die unveränderten

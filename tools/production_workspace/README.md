@@ -29,6 +29,18 @@ Programmstart. Nach Änderung eines Windows-Tokens die Werkstatt vollständig
 neu starten. Die Auswahl bleibt für neue Aufträge im selben Browserprofil
 unter derselben lokalen Adresse gespeichert.
 
+Bei einem neuen Halt zeigt das Integrationsprotokoll die betroffene Teilphase,
+die letzte Bestätigung und den nächsten Bedienungsschritt. Unter „Technische
+Diagnosedetails“ kopiert „Diagnose kopieren“ die angezeigte sichere Projektion.
+Die Details bleiben nach dem Neustart beim selben Rätsel. Je offenem Auftrag
+bleiben acht Diagnosen erhalten. Alte Meldungen können ohne Detail vorliegen.
+Bei grüner CI mit noch fehlenden Job- oder Checkoutdaten wartet der Assistent
+15 Sekunden und liest denselben gebundenen Versuch bis zu dreimal erneut.
+Das gilt auch während GitHub den Testmerge berechnet. Bleibt sein Original
+aus, nennt die Diagnose den fehlenden Testmerge.
+Bei dauerhaft fehlendem Nachweis lässt sich der bestehende Auftrag nach Prüfung
+der Ursache fortsetzen.
+
 Unten im Rätselbereich lässt sich das Integrationsprotokoll öffnen und
 kopieren. Bei belegtem Schreibzugriff und laufender CI setzt die Werkstatt
 den Auftrag selbst fort. Bei einem Fehler den angegebenen Schritt prüfen und
