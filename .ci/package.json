@@ -1,10 +1,10 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1033",
-  "package": "REFACTOR-5A",
+  "package": "REFACTOR-5B",
   "modules": [],
-  "purpose": "Rewrite tools/puzzle_production/README.md in English as a task-oriented operator guide (owner decision in #1033: technical production references become English and deduplicated). A routing table at the top maps each task to its section and governing contract. Every current command and rule stays; repeated contract text is replaced by links, and retired generations are condensed into one table. Compat anchors keep inbound links from pinned production docs working. The file shrinks from 126.6 kB to 92.6 kB.",
-  "omitted": "Documentation only; no code, test or workflow changes. The README is not one of the PW-pinned rule files (AGENTS.md, docs/production/**, PW_B_CONTRACT, PW_IMPORT), so open PW orders stay publishable. check_docs validates all links and anchors.",
+  "purpose": "Rewrite the three technical PW manuals in English (owner decision in #1033): PW_REMOTE (remote worker, original delivery, draft PR/CI, recovery), PRODUCTION_WORKSPACE (assistant interface, Git cache, P2 removal, P3 launcher, PW-FIND, PW2-B/C) and PRODUCTION_GIT_WORKSPACE (PW-LOCAL store, sparse worktrees, publisher resume). Every rule, field, command and limit stays; long paragraphs become labelled blocks and lists. The executable reader bootstrap in PW_REMOTE is byte-identical. German UI labels stay quoted as they appear in the app. Compat anchors keep every inbound German anchor working, including PW_REMOTE.md#originale-in-chatgpt-sichten, which inbox_contract.py puts into production prompts.",
+  "omitted": "Documentation only; no code, test or workflow changes. These manuals are not PW-pinned rule files (AGENTS.md, docs/production/**, PW_B_CONTRACT, PW_IMPORT), so open PW orders stay publishable. Pinned docs that link here keep their German anchors until the 5C bundle updates them. check_docs validates all links and anchors.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
