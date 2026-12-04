@@ -236,6 +236,8 @@ class FinalTests(unittest.TestCase):
             restored = final.Final(service)
             self.assertFalse(restored.running)
             rows = {r['job']: r for r in restored.view}
+            self.assertEqual(rows[JOB]['step'], 'done')
+            self.assertEqual(rows['pz-other']['step'], 'draft')
             self.assertEqual((rows[JOB]['merge'], rows[JOB]['scope']), (MAIN, 'integrate'))
             self.assertEqual((rows['pz-other']['pr'], rows['pz-other']['scope']), (8, 'draft'))
             lines = [text for _, text in rows[JOB]['events']]
@@ -687,6 +689,7 @@ class FinalTests(unittest.TestCase):
             controller = final.Final(service)
             row, = controller.view
             self.assertTrue(row['resume'])
+            self.assertEqual(row['step'], 'retire')
             self.assertIn('Integriert',row['label'])
             origin = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(op['request'], op['execution']))
             with patch.object(fw.git, 'remote_head', return_value=MAIN), patch.object(fw.pw, 'api', return_value=origin), \
@@ -697,7 +700,9 @@ class FinalTests(unittest.TestCase):
                 for step in ('retire-note', 'retire', 'close-note'):
                     restored = final.Final(service)
                     self.assertEqual(restored.orders[JOB]['step'], step)
+                    self.assertEqual(restored.view[0]['step'], step)
                     restored.writer._advance(restored.orders[JOB], restored.save, Path(tmp), None)
                 self.assertGreaterEqual(receipt.call_count, 2)
                 self.assertEqual(restored.orders[JOB]['step'], 'done')
+                self.assertEqual(final.Final(service).view[0]['step'], 'done')
                 self.assertEqual(retire.call_count, 2)

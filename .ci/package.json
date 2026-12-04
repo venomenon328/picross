@@ -1,1 +1,29 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-schnabeltier","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-schnabeltier","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1016",
+  "package": "PW-FINAL-UI-A",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.pw.publication"
+  ],
+  "purpose": "Kompakter Gitstatus, offene Produktionsnavigation und additive FINAL-Schrittprojektion mit gebundenem CMD-Fallback.",
+  "omitted": "Regulärer Kern und Windows-x64-Spieler; keine Spiel-, Remote-, Update-, Produktionsfach- oder Provideränderung. Kein Chromium, keine zusätzliche Installer-/Browserprobe.",
+  "test_changes": [
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Kompakte Statuszeile, Abschlussfilter, Auswahl und Snapshot-Gegenproben im vorhandenen UI-/HTTP-Harness."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Autoritativer FINAL-Schritt in der bestehenden Reload-/Retirementregression."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
