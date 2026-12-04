@@ -1,17 +1,18 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1025",
-  "package": "REFACTOR-2B",
+  "issue": "https://github.com/venomenon328/picross/issues/1029",
+  "package": "REFACTOR-3B",
   "modules": [
-    "tools.ci"
+    "production.adapter",
+    "tools.pw.workspace"
   ],
-  "purpose": "Remove the ZS1 delivery diagnosis approved as group B in #1025: tools/zs1_delivery.py, game/tests/zs1_capture.gd and docs/legacy/zs1, which only referenced each other. Legacy and history indexes follow.",
-  "omitted": "game/study/ and game/tests/zs1_tests.gd stay: the current native drawing test zs2_tests.gd (run by p1_product.py) extends zs1_tests.gd, which loads the study scene. The removed capture script is not part of any native group; the regular player build verifies the export.",
+  "purpose": "Windows 8.3 aliases (TOBIAS~1 for account names with umlauts) were rejected as case collisions by catalog_io.safe and by two checkout-root comparisons (authoring builder publish root, PW configure). The final long-path comparison now expands only alias components; all other components still must match the actual spelling. production.adapter runs the authoring suites and the new path test, tools.pw.workspace the PW configure path.",
+  "omitted": "No change on Linux/macOS or for paths without '~' (expand_short_names returns the path unchanged; no extra system call). Returned paths keep the caller's spelling. Local Windows evidence: with the owner's short TEMP, tools.pw.workspace drops from 86 to 3 failing tests and the authoring suites from 54 to 1 (pre-existing CLI test).",
   "test_changes": [
     {
-      "path": "game/tests/zs1_capture.gd",
-      "disposition": "remove",
-      "reason": "Only started by the removed zs1_delivery.py."
+      "path": "tests/puzzle_production/test_catalog_paths.py",
+      "disposition": "change-scoped",
+      "reason": "Real 8.3 alias of a temp directory with an umlaut: expansion, safe external/read through the alias, and a still-detected wrong-case component; identity on other platforms."
     }
   ],
   "core_change": null,
