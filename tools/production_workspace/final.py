@@ -2,6 +2,8 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 from uuid import uuid4
+import re
+import sys
 import subprocess
 import threading
 from time import monotonic
@@ -9,7 +11,7 @@ from time import monotonic
 from tools.puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import exact_keys
-from . import final_writer
+from . import final_writer, runtime
 from .repository import github_identity
 
 STATE = 'final-operations-v1.json'
@@ -29,6 +31,14 @@ CI = {'missing-ci': 'Wartet auf den Start der Pflicht-CI. Bei ausbleibendem Star
       'pending': 'CI läuft oder ist eingereiht.', 'checks-passed': 'CI bestanden.',
       'checks-incomplete': 'Pflichtprüfungen fehlen oder sind fehlgeschlagen.',
       'conflict': 'Der Produkt-PR hat einen Mergekonflikt.'}
+
+
+PHASES = {'source': 'Quellen und PR-Bindung', 'publish': 'Registrierung und Veröffentlichung',
+          'ci-read': 'CI-Abfrage', 'ci-validate': 'CI-Validierung', 'receipt': 'Lieferbericht',
+          'ready': 'Draft-Freigabe', 'gate': 'Vor-Merge-Prüfung', 'merge': 'Merge senden',
+          'merge-read': 'Merge nachlesen', 'retire': 'Retirement'}
+UNKNOWN = 'unbekannt'
+FOLLOWUPS = 3
 
 
 def diagnostic(exc, op):
@@ -61,10 +71,83 @@ def diagnostic(exc, op):
                  'Repositoryregeln oder Mergefähigkeit sperren die Integration.':
                      'Repositoryregeln oder Mergefähigkeit sperren die Integration. Produkt-PR prüfen.',
                  'Foreign product PR or changed head': 'Fremder Produkt-PR oder geänderter Head. Bindungen prüfen.'}
-        if str(exc) in known:
-            return known[str(exc)]
-    code = uuid4().hex[:10]
-    return f'Prüfung angehalten (Diagnose {code}). Quellen, Produkt-PR und letzten bestätigten Stand prüfen.'
+        known.update({
+            'Foreign CI run or source': 'Workflow, Quellrepository oder Head des CI-Laufs weicht ab.',
+            'Incomplete or foreign CI jobs': 'Job gehört zu einem anderen Head, Lauf oder Versuch oder ist unvollständig.',
+            'Package CI did not check this PR, head, basis and test merge': 'Checkout-Schritt bestätigt PR, Head, Basis und Testmerge nicht.',
+            'Missing current test merge original': 'Testmerge der aktuellen PR-Generation ist nicht belegt.',
+            'Missing bound CI mergeability': 'GitHub hat die Mergefähigkeit des gebundenen PR noch nicht bestätigt.',
+            'Missing bound CI jobs': 'Pflichtjobs des gebundenen erfolgreichen Versuchs fehlen.',
+            'Missing bound CI steps': 'Checkout-Schritte des erfolgreichen docs-Jobs fehlen.',
+            'Unexpected or duplicate CI job': 'Unerwarteter oder mehrfach vorhandener CI-Job.',
+            'Foreign PR in CI run': 'CI-Lauf gehört zu einem anderen Produkt-PR.',
+            'Draftstatus nicht bestätigt.': 'GitHub hat die Draft-Freigabe nicht bestätigt.',
+            'Verified merged product PR required': 'Der gebundene PR bestätigt den Merge noch nicht.'})
+        if len(exc.args) == 1 and type(exc.args[0]) is str:
+            return known.get(exc.args[0], 'Validierungsfehler. Technische Details prüfen.')
+    return 'Unerwarteter Fehler. Technische Details prüfen.'
+
+
+def positive(value):
+    return value if type(value) is int and 0 < value < 2**53 else UNKNOWN
+
+
+def hex_id(value, pattern):
+    return value if type(value) is str and pattern.fullmatch(value) else UNKNOWN
+
+
+def failure_detail(exc, op, job):
+    reader = final_writer.reader
+    ci = {**(op.get('ci') or {}), **(op.get('observed_ci') or {})}
+    phase = op.get('phase', 'source')
+    job = hex_id(job, reader.JOB)
+    site = UNKNOWN
+    trace = exc.__traceback__
+    while trace:
+        frame = trace.tb_frame
+        module = frame.f_globals.get('__name__')
+        # Render only code locations from loaded, shipped tools. No filenames or frame data.
+        if (type(module) is str and module.startswith('tools.') and not module.startswith('tools.test')
+                and getattr(sys.modules.get(module), '__dict__', None) is frame.f_globals
+                and re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_]{0,80}', frame.f_code.co_name)
+                and frame.f_code.co_name != 'require'):
+            site = f'{module}.{frame.f_code.co_name}:{trace.tb_lineno}'
+        trace = trace.tb_next
+    known_types = (github_rest.Failure, reader.CIIncomplete, reader.BaseChanged, writer_wait.BusyTimeout,
+                   final_writer.git.RefAccessDenied, final_writer.git.RefConflict, final_writer.git.PushUnconfirmed,
+                   subprocess.CalledProcessError, subprocess.TimeoutExpired, ConnectionError, OSError,
+                   PermissionError, FileNotFoundError, TimeoutError, ValueError, TypeError, KeyError,
+                   IndexError, AttributeError, RuntimeError, AssertionError, UnicodeDecodeError)
+    cls = type(exc)
+    kind = cls.__name__ if cls in known_types else UNKNOWN
+    http = UNKNOWN
+    code = UNKNOWN
+    if isinstance(exc, github_rest.Failure):
+        if exc.kind in ('network', 'access', 'auth', 'rate_limit', 'source'):
+            code = exc.kind
+        if type(exc.status) is int and 100 <= exc.status <= 599:
+            http = exc.status
+    elif isinstance(exc, subprocess.CalledProcessError) and type(exc.returncode) is int:
+        code = exc.returncode if -255 <= exc.returncode <= 255 else UNKNOWN
+    elif isinstance(exc, OSError):
+        code = positive(exc.errno)
+    try:
+        build = hex_id(runtime.build_id(), re.compile('[0-9a-f]{40}|[0-9a-f]{64}'))
+    except (OSError, ValueError, KeyError, TypeError):
+        build = UNKNOWN
+    confirmed = op.get('confirmed')
+    last = PHASES.get(confirmed, LABELS['retire'] if op.get('merge') else
+                      'Produkt-PR gebunden' if op.get('pr') else 'Veröffentlichung bestätigt' if op.get('product') else
+                      'Schlussauftrag angenommen')
+    return dict(id=uuid4().hex, utc=datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                app='Picross Produktionsassistent', build=build, job=job, phase=PHASES.get(phase, UNKNOWN),
+                cause=diagnostic(exc, op), exception=kind, site=site, code=code, http=http, confirmed=last,
+                next='Gebundenen Stand prüfen und „Fortsetzen“ wählen für ' + PHASES.get(phase, 'die offene Aktion') + '.',
+                pr=positive(op.get('pr')), work_ref='content/pw/' + job if job != UNKNOWN else UNKNOWN,
+                product_ref=reader.product_branch(job) if job != UNKNOWN else UNKNOWN,
+                work=hex_id(op.get('work'), reader.SHA), head=hex_id(op.get('product'), reader.SHA),
+                base=hex_id(op.get('base'), reader.SHA), test_merge=hex_id(ci.get('test_merge'), reader.SHA),
+                run=positive(ci.get('run')), attempt=positive(ci.get('attempt')))
 
 
 def event(op, message):
@@ -102,6 +185,9 @@ class Final:
                                          if job not in self.running and op['step'] == 'publish'
                                          and op['origin'] is None else None),
                           resume=job not in self.running and op['step'] not in TERMINAL,
+                          phase=PHASES.get(op.get('phase'), UNKNOWN),
+                          diagnosis=(deepcopy(op['diagnoses'][-1]) if job not in self.running and op.get('diagnoses')
+                                     and op['step'] not in TERMINAL else None),
                           message=op.get('message', ''), events=list(op.get('events', [])))
                      for job, op in self.orders.items()]
 
@@ -155,6 +241,7 @@ class Final:
                 require(job in self.orders and job not in self.running, 'Kein pausierter Schlussauftrag.')
                 require(self.orders[job]['step'] not in TERMINAL, 'Der Schlussauftrag ist beendet.')
                 self.orders[job] = deepcopy(existing)
+                self.orders[job].pop('ci_followup', None)
                 event(self.orders[job], 'Fortsetzung beauftragt.')
             self.running.add(job)
             self.orders[job].update(automatic=True, message='')
@@ -178,6 +265,7 @@ class Final:
             if job not in self.running:
                 return
             op = deepcopy(self.orders[job])
+            op['phase'] = 'source'
 
         def poll_later():
             with self.lock:
@@ -261,7 +349,27 @@ class Final:
             poll_later()
             persist()
         except Exception as exc:
-            op.update(automatic=False, message=LABELS[op['step']] + ' · ' + diagnostic(exc, op))
+            if isinstance(exc, final_writer.reader.CIIncomplete):
+                retry = op.get('ci_followup') or {}
+                count = retry.get('count', 0) if retry.get('binding') == exc.binding else 0
+                if count < FOLLOWUPS:
+                    op['ci_followup'] = dict(binding=exc.binding, count=count + 1)
+                    op['message'] = diagnostic(exc, op) + ' Automatische Nachprüfung.'
+                    event(op, op['message'])
+                    poll_later()
+                    persist()
+                    return
+            try:
+                detail = failure_detail(exc, op, job)
+            except Exception:
+                # Preserve the original halt and its confirmed checkpoints even if projection fails.
+                detail = dict(id=uuid4().hex, phase=PHASES.get(op.get('phase'), UNKNOWN),
+                              cause='Technische Ursache konnte nicht erfasst werden.', confirmed=UNKNOWN,
+                              next='Gebundene Quellen prüfen und fortsetzen.')
+            history = op.setdefault('diagnoses', [])
+            history.append(detail)
+            del history[:-8]
+            op.update(automatic=False, message=f"{detail['phase']} · {detail['cause']} (Diagnose {detail['id']})")
             event(op, op['message'])
             with self.lock:
                 self.running.remove(job)

@@ -130,6 +130,22 @@ def compatible(db, main, record):
                 'Der installierte Schlusswriter ist veraltet. Verifiziertes PW-Update ausführen.')
 
 
+def read_ci(op, bound, pr):
+    op['phase'] = 'ci-read'
+    op.pop('observed_ci', None)
+
+    def validate(evidence):
+        op['phase'] = 'ci-validate'
+        attempt = evidence.get('attempt', {})
+        merge = pr.get('merge_commit_sha')
+        op['observed_ci'] = {'test_merge': merge if type(merge) is str and reader.SHA.fullmatch(merge) else None}
+        for source, field in (('id', 'run'), ('run_attempt', 'attempt')):
+            value = attempt.get(source)
+            op['observed_ci'][field] = value if type(value) is int and 0 < value < 2**53 else None
+
+    return prs.ci_status(bound, pr, remote.workflow(prs.WORKFLOW), recovered=True, validate=validate)
+
+
 def delivery_note(db, req, op, ci, rules):
     work, product, base, job = op['work'], op['product'], op['base'], req['job']
     git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, work, product, base)
@@ -170,6 +186,7 @@ class Writer:
         self.root = state / 'import-writer'
 
     def advance(self, op, save):
+        op['phase'] = 'source'
         req, authority = op['request'], op['execution']
         require(op['format'] == 'pw-local-final-v1' and req['repository'] == pw.REPO,
                 'Ungültige lokale Operationsbindung.')
@@ -202,6 +219,7 @@ class Writer:
             reader.commit_parents(evidence, op['origin'], [req['main']])
             require(evidence['message'] == origin_message(req, op['execution']), 'Abweichender Schlussauftrag.')
         if op['step'] == 'publish':
+            op['phase'] = 'publish'
             if main != req['main']:
                 work = git.remote_head(db, 'refs/heads/content/pw/' + job)
                 product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
@@ -251,6 +269,7 @@ class Writer:
         marker = reader.digest(req)
         bound = dict(req, main=op['base'], product=op['product'], expected=op['work'], pr=op['pr'])
         if op['step'] in ('retire', 'retire-note', 'close-note'):
+            op['phase'] = 'retire'
             require(scope == 'integrate' and op['merge'], 'Retirement benötigt bestätigte Integration.')
             read = lambda commit, job: GitSource(db, fetch_commit=lambda oid: git.git(
                 db, 'fetch', '--no-tags', '--', git.REMOTE, oid)).read(commit, current.path(job))
@@ -288,6 +307,7 @@ class Writer:
             op.update(pr=pr['number'])
             save()
         if pr and pr.get('merged'):
+            op['phase'] = 'merge-read'
             require(scope == 'integrate' and op['pr'] == pr['number'], 'Unerwartete Integration.')
             reader.associated(bound, pr, op['product'], marker, merged=True, repository_id=reader.REPOSITORIES[pw.REPO])
             merge = pr['merge_commit_sha']
@@ -344,42 +364,64 @@ class Writer:
             save()
             return
         require((scope, op['step']) in (('integrate', 'ci'), ('draft', 'draft-note')), 'Befugnis für den Merge fehlt.')
-        ci = prs.ci_status(bound, pr, remote.workflow(prs.WORKFLOW), recovered=True)
+        op['confirmed'] = 'source'
+        ci = read_ci(op, bound, pr)
+        op['confirmed'] = 'ci-validate'
         op['ci'] = {k: ci[k] for k in ('status', 'head', 'base', 'test_merge', 'run', 'attempt') if k in ci}
         save()
         rules = None
         if scope == 'integrate' and ci['status'] == 'checks-passed' and not pr['draft']:
+            op['phase'] = 'gate'
             rules = final_pr.merge_rules(bound, pr, ci)
+        op['phase'] = 'receipt'
         note = delivery_note(db, req, op, ci, rules)
         final_pr.receipt(req, op, 'delivery', note)
+        op['confirmed'] = 'receipt'
         if scope == 'draft':
             op['step'] = 'draft'
             save()
             return
         if ci['status'] != 'checks-passed':
+            op['phase'] = 'ci-validate'
             require(ci['status'] in ('missing-ci', 'pending', 'approval-or-start-pending'),
                     'Pflichtprüfung blockiert den Merge: ' + ci['status'])
             return 'wait'
+        op['phase'] = 'gate'
         check_basis()
         if pr['draft']:
-            ready(pr)
+            op['phase'] = 'ready'
+            # Only an exact, same-generation readback can settle a lost mutation reply.
+            try:
+                ready(pr)
+            except (OSError, github_rest.Failure) as exc:
+                if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
+                    raise
+            observed = pw.api('pulls/' + str(pr['number']))
+            reader.associated(bound, observed, op['product'], marker, repository_id=reader.REPOSITORIES[pw.REPO])
+            require(observed['draft'] is False, 'Draftstatus nicht bestätigt.')
+            op['confirmed'] = 'ready'
+            save()
             return
         require(pr['mergeable'] is True and pr['mergeable_state'] == 'clean',
                 'Repositoryregeln oder Mergefähigkeit sperren die Integration.')
         fresh = pw.api('pulls/' + str(pr['number']))
         reader.associated(bound, fresh, op['product'], marker, repository_id=reader.REPOSITORIES[pw.REPO])
-        observed_ci = prs.ci_status(bound, fresh, remote.workflow(prs.WORKFLOW), recovered=True)
+        observed_ci = read_ci(op, bound, fresh)
+        op['phase'] = 'gate'
         if observed_ci != ci:
             raise reader.CIChanged('Changed CI run or attempt; refresh the original reads')
         require(not fresh['draft'] and final_pr.merge_rules(bound, fresh, ci) == rules,
                 'PR, Schutzregeln oder CI seit dem Lieferbericht verändert.')
         check_basis()
+        op['confirmed'] = 'gate'
+        op['phase'] = 'merge'
         writer_wait.admit_mutation()
         try:
             pw.api('pulls/' + str(pr['number']) + '/merge', 'PUT', dict(sha=op['product'], merge_method='squash'))
         except (OSError, github_rest.Failure) as exc:
             if isinstance(exc, github_rest.Failure) and exc.kind != 'network':
                 raise
+        op['phase'] = 'merge-read'
         actual = pw.api('pulls/' + str(pr['number']))
         reader.associated(bound, actual, op['product'], marker, merged=True,
                           repository_id=reader.REPOSITORIES[pw.REPO])

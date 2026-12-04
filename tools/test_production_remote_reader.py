@@ -394,6 +394,24 @@ class ReaderTests(unittest.TestCase):
                 reader.evaluate(candidate)
 
 
+    def test_only_absent_evidence_of_the_exact_successful_attempt_is_retryable(self):
+        data, req = observation()
+        ci = data['ci']
+        jobs = reader.pages(ci['jobs'], 'jobs')
+        def check(rows):
+            return reader.gate(req, data['pr'], ci['attempt'], rows, merge_commit=ci['test_merge'], strict=True)
+        for rows, reason in (([], 'jobs'), (jobs[:-1], 'jobs'), ([dict(jobs[0], steps=[]), *jobs[1:]], 'steps')):
+            with self.assertRaises(reader.CIIncomplete) as caught:
+                check(rows)
+            self.assertEqual(caught.exception.missing, reason)
+            self.assertEqual(caught.exception.binding['test_merge'], MERGE)
+        for rows in ([dict(jobs[0], head_sha=MAIN)], [jobs[0], jobs[0]], [dict(jobs[0], conclusion='failure')],
+                     [dict(jobs[0], steps=[dict(name='PR 99', status='completed', conclusion='success')])]):
+            with self.assertRaises(ValueError) as caught:
+                check(rows)
+            self.assertNotIsInstance(caught.exception, reader.CIIncomplete)
+
+
 class ContinuationTests(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()

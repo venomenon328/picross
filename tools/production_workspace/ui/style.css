@@ -294,7 +294,7 @@ dialog::backdrop { background: #07120fc4; }
 
 .jobArea { min-width: 0; width: 100%; }
 #finalOperations { margin-top: 1.5rem; }
-#finalText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
+#finalText, #finalDiagnosis { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
 #view[data-final="bound"] > .badge, #view[data-final="bound"] .openPoints,
 #view[data-final="bound"] .nextAction, #view[data-final="bound"] [data-candidate],
 #view[data-final="bound"] [data-choice],

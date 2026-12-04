@@ -110,6 +110,16 @@ const run = code => vm.runInContext(code, context);
   assert.equal(document.getElementById('motifStatus').textContent,'Produktion abgeschlossen');
   assert.equal(journal.open,true);assert.equal(log.scrollTop,13);
   run("localSelection='pz-other';renderFinal()");assert.equal(log.textContent,'Fremd');assert.equal(journal.open,false);
+  run("localSelection='pz-check';finalRows[1].diagnosis={id:'a',phase:'CI-Abfrage',confirmed:'Produkt-PR gebunden',next:'Prüfen'};renderFinal()");
+  const diag=document.getElementById('finalDetails');
+  assert.equal(diag.hidden,false);diag.open=true;run('renderFinal()');assert.equal(diag.open,true);
+  await document.getElementById('copyDiagnosis').onclick();
+  assert.equal(copied,document.getElementById('finalDiagnosis').textContent);
+  assert.deepEqual(JSON.parse(copied),{id:'a',phase:'CI-Abfrage',confirmed:'Produkt-PR gebunden',next:'Prüfen'});
+  run("localSelection='pz-other';finalRows[0].resume=true;finalRows[0].message='Alter Halt';renderFinal()");
+  assert.equal(diag.hidden,true);assert.equal(diag.open,false);
+  assert.match(document.getElementById('finalFailure').textContent,/früheren Fehler/);
+  assert.equal(document.getElementById('finalDiagnosis').textContent,'');
   run("localSelection=null;showFinal([])");copied='';
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);

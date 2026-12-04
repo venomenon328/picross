@@ -1,45 +1,35 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1007",
-  "package": "PLAN-WEB-H-B",
+  "issue": "https://github.com/venomenon328/picross/issues/1013",
+  "package": "PW-FINAL-DIAG-A",
   "modules": [
-    "tools.plan_web.generator",
-    "tools.plan_web.data",
-    "tools.plan_web.writes"
+    "tools.pw.publication",
+    "tools.pw.remote",
+    "tools.pw.workspace"
   ],
-  "purpose": "Vollständigen v4-Bericht mit gebundenen Hintergründen, Manifest und Aktivierung prüfen. Detailanzeige und lokales Anmerkungsdatum sowie v3/v4-Kompatibilität für State und Schreibdienst absichern.",
-  "omitted": "Der Werkzeugdiff erfordert den regulären Windows-Spielerbau. Keine Änderung an Spielmechanik, Produktion, Sync oder Spielhosting. Keine weiteren Werkzeugmodule, keine Vollsuite und kein Chromium-Dispatch. Die einmalige isolierte HTTP- und Firefox-Bedienprobe ist kein Dauertest.",
+  "purpose": "Schlusscontroller und Reader an konkrete PR-/CI-Originale binden. Persistenz, sichere Diagnose und rätselspezifische Kopieraktion prüfen.",
+  "omitted": "Regulärer Windows-Spielerbau. Keine Änderung an Spiel, Solver, Katalog, Assets, Sync oder Browserharness. Isolierter GitHub-Durchlauf und PW-Windowsbedienung sind einmalige Nachweise.",
   "test_changes": [
     {
-      "path": "tools/test_plan_web.py",
+      "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "v4-Ressourcenbindung, Altformate, Archiv und Aktivierungsgrenzen prüfen."
+      "reason": "Wiederaufnahme, gebundene Lesefolge, bestätigte Mutationen und private, begrenzte Fehlerdiagnosen."
     },
     {
-      "path": "tools/plan_web/report-test.mjs",
+      "path": "tools/test_production_remote_reader.py",
       "disposition": "change-scoped",
-      "reason": "Bildumfang in Liste und Detail sowie lokales Datum mit unveränderter Zeitbindung prüfen."
+      "reason": "Unvollständige erfolgreiche Attempts von widersprüchlichen Originalen unterscheiden."
     },
     {
-      "path": "tools/ci_plan_web_data_test.py",
+      "path": "tools/production_workspace/check_ui_loading.cjs",
       "disposition": "change-scoped",
-      "reason": "Gebundene Quelle und vom Hintergrund unabhängige redaktionelle Basis synthetisch prüfen."
-    },
-    {
-      "path": "tools/test_plan_web_writes.py",
-      "disposition": "change-scoped",
-      "reason": "Aktive Berichtsformate und HTTP-Projektionen inklusive beschädigter v4-Ressource und statischer Altformate prüfen."
+      "reason": "Diagnose nach Jobwechsel, Refresh und Kopieren prüfen."
     }
   ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "H-B: unabhängige Bild-/Snapshotprüfung durch den PR-Reviewer",
-    "expires": "2026-12-10",
-    "files": {
-      "tools.plan_web.data": [
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

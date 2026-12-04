@@ -717,6 +717,23 @@ Beim Neustart läuft nur ein ausdrücklich mit `automatic=true` gespeicherter
 Auftrag nach Zugangs- und Bindungsprüfung weiter. Ältere Aufträge und
 Konfliktstopps benötigen „Fortsetzen“ mit ihrer ursprünglichen Erklärung.
 
+[PW-FINAL-DIAG-A](https://github.com/venomenon328/picross/issues/1013) bindet
+jeden neuen Halt an die tatsächlich betretene Teilphase. Im Protokoll stehen
+Kennung, Ursache, letzte Bestätigung und offene Aktion. Die kopierbaren Details
+enthalten UTC, App-/Buildbindung, Fehlerklasse, interne Aufrufstelle und bekannte
+öffentliche Git-/PR-/CI-Kennungen. Unbekannte Werte erscheinen als „unbekannt“.
+Fehlermeldungen externer Prozesse, Header, Pfade und Antwortkörper bleiben privat.
+Der Zustand behält je offenem Auftrag die jüngsten acht Diagnosen. Alte Halte
+behalten ihren früheren Meldungstext. Mit dem Abschluss endet die Detailhistorie.
+
+Fehlen in einem erfolgreichen, eindeutig gebundenen Attempt ganze Pflichtjobs
+oder die Schritte des docs-Jobs, prüft PW dieselbe Generation höchstens dreimal
+im Abstand von 15 Sekunden erneut. Erst der vollständige Checkoutnachweis
+erlaubt die nächste Schreibaktion. Widersprüche, rote CI und ungeklärte
+Schreibantworten halten den Auftrag an. Die reguläre laufende CI hat keine
+Zeitobergrenze. Nach einem Halt beginnt „Fortsetzen“ mit einer frischen
+Quellenprüfung im ursprünglichen Ausführungsumfang.
+
 Die Browseroption `pw-options.auth` speichert beim Auswählen ausschließlich
 `gh` oder `env`. Sie gilt für neue Aufträge im selben Browserprofil und
 derselben Loopback-Origin. Standard ist die aktive GitHub-CLI-Anmeldung.
