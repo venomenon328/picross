@@ -311,8 +311,8 @@ def doc_inventory(files: list[str], texts: dict[str, str], edges) -> list[dict]:
     return rows
 
 
-DEV_ENTRY = ('AGENTS.md', 'docs/dev-rules/WORKFLOW.md', 'docs/PROJECT_PROFILE.md',
-             'docs/ci/CI_WORKFLOW_V2.md')
+# Since #1020 the CI doc is read only for implementation and review.
+DEV_ENTRY = ('AGENTS.md', 'docs/dev-rules/WORKFLOW.md', 'docs/PROJECT_PROFILE.md')
 PROD_ENTRY = ('AGENTS.md', 'docs/production/authoring/PUZZLE_AUTHORING.md',
               'docs/production/images/README.md')
 TABLE_RULE = re.compile(r'^\|\s*-')
@@ -355,7 +355,7 @@ def route_costs(texts: dict[str, str]) -> list[dict]:
 
     routes = [route('dev:entry', DEV_ENTRY, [])]
     prof = 'docs/PROJECT_PROFILE.md'
-    for row in section_rows(texts.get(prof, ''), 'Pflichtquellen nach Entwicklungsauftrag'):
+    for row in section_rows(texts.get(prof, ''), 'Source routing for development'):
         cells = [c.strip() for c in row.strip('|').split('|')]
         routes.append(route('dev:' + cells[0][:70], DEV_ENTRY, links(cells[-1], prof)))
     auth = 'docs/production/authoring/PUZZLE_AUTHORING.md'

@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_docs import (REQUIRED, ORIGINAL_NOTICES, anchors, check_links, check_tree,
-                        github_slug, prose_only)
+from check_docs import (CHARS_PER_TOKEN, REQUIRED, ORIGINAL_NOTICES, ROUTE_BUDGETS, anchors,
+                        check_links, check_tree, github_slug, prose_only)
 
 
 class DocumentationChecks(unittest.TestCase):
@@ -87,9 +87,10 @@ class DocumentationChecks(unittest.TestCase):
         self.write("README.md", "[External](https://example.invalid/unreachable)\n")
         self.assertEqual([], check_tree(self.root))
 
-    def test_package_link_must_stay_inside_rules(self) -> None:
+    def test_rules_package_may_link_project_sources(self) -> None:
+        # The local rules fork links project sources directly (#1020).
         self.write("docs/dev-rules/WORKFLOW.md", "[Profile](../PROJECT_PROFILE.md)\n")
-        self.assertTrue(any("leaves portable rules package" in e for e in check_tree(self.root)))
+        self.assertEqual([], check_tree(self.root))
 
     def test_internal_package_link(self) -> None:
         self.write("docs/dev-rules/WORKFLOW.md", "[Selection](MODEL_SELECTION.md)\n")
@@ -131,6 +132,13 @@ class DocumentationChecks(unittest.TestCase):
         self.assertTrue(any("version heading" in e for e in check_tree(self.root)))
         self.write("docs/dev-rules/VERSION", "1.0.0-rc.0\n")
         self.assertTrue(any("expected MAJOR" in e for e in check_tree(self.root)))
+
+    def test_route_budget(self) -> None:
+        files, budget = ROUTE_BUDGETS["development entry"]
+        self.write(files[0], "x" * (budget * CHARS_PER_TOKEN) + "\n")
+        self.assertTrue(any("route budget exceeded: development entry" in e for e in check_tree(self.root)))
+        self.write(files[0], "# Short\n")
+        self.assertEqual([], check_tree(self.root))
 
     def test_missing_required_file(self) -> None:
         (self.root / "docs/dev-rules/MODEL_SELECTION.md").unlink()

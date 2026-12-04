@@ -1,38 +1,41 @@
 route	tokens_est	docs
-dev:entry	17078	4
-dev:Produkt, Regeln, Inhalte, Progression, UX/UI, Eingabe, Plattform oder 	24507	5
-dev:Kampagne, Kapitel, Freischaltungen, Hilfen, Sterne oder dauerhafte Bes	22055	5
-dev:Eigenständige Planungswebsite, Kapitelbeurteilung oder Motivideenpfleg	43710	7
-dev:Thematik, Album, Motiventhüllung, UX/UI oder Eingabe/Wertung	19953	5
-dev:Spieltechnik, P1-Verträge, Save/Recovery	40864	7
-dev:Optionale Spielerkonten, Snapshotdienst, Synchronisierung oder Kontopr	59601	8
-dev:Buchpräsentation, Seiten-/Informationswechsel, Spielerhilfe	23820	5
-dev:Native Windows-Fenstergrößen, Anzeigemodi und Display-Präferenzen	36043	7
-dev:Zellgesten, Cursorzähler und Raster-/Fenstergrenzen	23903	6
-dev:Hinweisnavigation, Overlay, Cursorlinien oder Hinweiszustände	26570	7
-dev:Zeichensprache, Vorschau, Zellanimation	23099	5
-dev:UI-Schrift, kleine Rahmen, Dropdowns, Piktogramme	31881	7
-dev:Große bildbasierte Buchseitentitel und Informationsnavigation	32297	7
-dev:Spriteherstellung, Zellrendering, Cache/Invalidierung	21482	5
-dev:Sidebar/Zoomnormalisierung	18364	5
-dev:Katalog, Metadaten oder Sortierung	33076	7
-dev:Lokaler Bestandseditor oder unabhängige Namens-/Kategoriepflege	33247	6
-dev:Abschlussbilder, Bildrevisionen oder Katalogvorschau	20977	6
-dev:Hintergrundzeichnungen je Rätsel, ihre Auswahl, Ableitung oder Einführ	70139	8
-dev:Änderungen am Produktionsregelwerk oder an redaktionellen Qualitätsver	40870	7
-dev:Produktionsassistent, lokaler Git-/Bildzugriff, Launcher oder fünfstuf	56748	8
-dev:Produktionsisolation, Assetherkunft oder getrennte Appverteilung	24023	5
-dev:Produktionswerkzeuge, Import, Reparatur, Assets, Proofs	61872	6
-dev:Batchverarbeitung, Checkpoints oder Wiederaufnahme vorbereiteter Produ	31905	5
-dev:Schritt-4-Integrationscode, Registrierungsbudgets, Prüfkontext, Publik	22690	6
-dev:Schwierigkeit, Analyse, Kalibrierung, Bewertung oder deren Integration	56178	13
-dev:CI, Prüfprogramme, Artefakte oder neue Tests	37520	7
-dev:Git-Publikation aus Entwicklungsaufträgen	23228	6
-dev:Webbuild, Browserpersistenz oder Hosting	21417	5
-dev:Bestandsbereinigung oder historische CI-Nacharbeit	18977	5
-prod:entry	8212	3
-prod:1 · Abschlussbilder	10532	5
-prod:2 · Motivvorlage	10269	5
-prod:3 · Rasterangebote	16206	5
-prod:4 · Kontextzeichnungen	12489	5
-prod:5 · Abschluss/Integration	11707	4
+dev:entry	7682	3
+dev:Product, rules, content, progression, UX/UI, input, platform, architec	15111	4
+dev:Campaign, chapters, unlocks, hints, stars, best results	12659	4
+dev:Theme, album, motif reveal, UX/UI, input/scoring	10557	4
+dev:Game technology, P1 contracts, save/recovery	31468	6
+dev:Accounts, snapshot service, sync, account profiles	50202	7
+dev:Book presentation, page and info switching, player help	14424	4
+dev:Native window sizes, display modes, display preferences	26647	6
+dev:Cell gestures, cursor counter, grid/window limits	14507	5
+dev:Clue navigation, overlay, cursor lines, clue states	17174	6
+dev:Drawing language, preview, cell animation	13703	4
+dev:UI font, small frames, dropdowns, pictograms	22485	6
+dev:Large image-based page titles, info navigation	22901	6
+dev:Sprite creation, cell rendering, cache/invalidation	12086	4
+dev:Sidebar, zoom normalization	8968	4
+dev:Catalog, metadata, sorting	23680	6
+dev:Puzzle editor, name/category maintenance	23851	5
+dev:Completion images, image revisions, catalog preview	11581	5
+dev:Per-puzzle background drawings	60743	7
+dev:Production rulebook, editorial quality contracts	31474	6
+dev:Production assistant (PW), local git/image access, launcher, 5-step fl	64034	8
+dev:Production isolation, asset origin, separate app distribution	14627	4
+dev:Production tools, import, repair, assets, proofs	52469	5
+dev:Batch processing, checkpoints, resuming prepared jobs	22509	4
+dev:Integration code, registration budgets, publication guards/recovery	13294	5
+dev:Difficulty analysis, calibration, rating	46782	12
+dev:CI, test programs, artifacts, new tests	28130	6
+dev:Git publication (ChatGPT connector or local publishers)	12247	5
+dev:Web build, browser persistence, hosting	12021	4
+dev:Installers and update protocol (PW, PE, game)	41727	7
+dev:Editing docs, doc structure	8990	4
+dev:Cleaning up inventory, historical CI rework	9584	4
+dev:Sheet orders (handoff JSON)	10721	4
+dev:A still-pending execution or model decision	10338	4
+prod:entry	7751	3
+prod:1 · Abschlussbilder	10071	5
+prod:2 · Motivvorlage	9808	5
+prod:3 · Rasterangebote	15745	5
+prod:4 · Kontextzeichnungen	12028	5
+prod:5 · Abschluss/Integration	11246	4

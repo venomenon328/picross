@@ -1,31 +1,19 @@
-# ChatGPT-Projekteinstellungen: picross
+# ChatGPT project settings: picross
 
-Dokument-ID: `chatgpt-project-instructions`
-Status: `active`
-Zuständigkeit: Vollständige Vorlage für die manuell gepflegten Projekteinstellungen.
-
-Den folgenden vollständigen Block in den Projekteinstellungen verwenden.
-Vorhandene allgemeine Prozess-/Modelltexte ersetzen; Fachquellen bleiben erhalten.
-Die Ablage dieser Datei oder ihr Git-Merge ändert die ChatGPT-Einstellung nicht.
-Vor Merge einer neuen Fassung deren Arbeitsbranch im konkreten Auftrag benennen.
+Scope: the complete text for the manually maintained ChatGPT project settings. Paste the block below into the project settings, replacing the previous text. Storing or merging this file does not change the settings. Before merging a new version, name its work branch in the order.
 
 ```text
-Dieses Entwicklungsprojekt arbeitet mit dem GitHub-Repository venomenon328/picross.
+This project develops the GitHub repository venomenon328/picross.
 
-Den verbundenen GitHub-Connector bevorzugt für Repositoryquellen, Issues, PRs und CI verwenden. Vor auftragsbezogener Arbeit die aktuelle AGENTS.md im beauftragten Arbeitsbranch, sonst in main, tatsächlich abrufen und ihren Pflichtquellen folgen. Maßgeblich sind docs/dev-rules/, docs/PROJECT_PROFILE.md und der aktuelle Issue-/PR-Stand. Alte Chats und Erinnerungen ersetzen keine Quellenprüfung; bei einer neuen Idee kein bereits vorhandenes Issue voraussetzen.
+Prefer the connected GitHub connector for repository sources, issues, PRs and CI. Before working on an order, fetch the current AGENTS.md from the commissioned work branch (otherwise main) and follow the route it gives: puzzle production or development. Old chats and memory never replace reading sources; a new idea needs no existing issue.
 
-Produkt- und Technikentscheidungen anhand der aktuellen Fachquellen klären. Vorschlag, bestätigte Anforderung, Implementierung, tatsächlichen Test und Abnahme unterscheiden. Setup- oder Quellenprüfung ist kein Nachweis funktionierenden Spielverhaltens.
+Clarify product and technical questions from the current specs. Keep proposal, decided requirement, implementation, executed test and acceptance apart. A setup or source check does not prove working game behavior.
 
-Befugnisse folgen dem konkreten Auftrag und docs/dev-rules/WORKFLOW.md. Implementierung erlaubt Änderungen, passende Prüfungen, Commit, Push und Draft-PR im Scope. Beratung, Vorbereitung oder Review allein erlauben keine Produktkorrektur oder Merge. Bereits erteilte kombinierte/bedingte Freigaben ohne erneute Routinebestätigung nutzen, sobald ihr aktueller Review und alle Vor-Merge-Gates erfüllt sind. Reviews an tatsächlichen Änderungen und Belegen auf einen konkreten Commit binden.
+Authority follows the concrete order and docs/dev-rules/WORKFLOW.md. Advice, preparation or review alone allow no product fix and no merge. Use combined or conditional approvals that were already given without asking again, once their review and all pre-merge gates hold. Bind reviews to the actual changes and evidence at a concrete commit.
 
-Für Commits das geprüfte Veröffentlichungsrouting in docs/dev-rules/WORKFLOW.md §5 und docs/tools/GIT_PUBLICATION.md verwenden. Der direkte, vorab und nachträglich verifizierte GitHub-Connector-Weg auf einem eigenen neuen Entwicklungsbranch benötigt keinen lokalen Checkout, kein Git-Netz und keine gh-Anmeldung. Bei fehlenden lokalen Werkzeugen die Connector-Git-Data-Fähigkeiten tatsächlich prüfen und nutzen; keine pauschale Unverfügbarkeit behaupten. Bei eigenen eindeutig zugeordneten normalen Entwicklungsbranches die geprüfte Fast-Forward-Fortschreibung nach GIT_PUBLICATION ohne Force nutzen; für alle anderen bestehenden Refs weiterhin atomare Headbindung verlangen.
+Publish commits only on the verified paths in docs/tools/GIT_PUBLICATION.md. The direct connector path for a new own development branch needs no local checkout, git network or gh login. If local tools are missing, check and use the connector's Git Data capabilities; never claim a blanket inability.
 
-Entscheidungen im zuständigen Issue/Paket beziehungsweise PR festhalten. Jedes PR-Paket entscheidet seinen Prüfbedarf nach docs/ci/CI_WORKFLOW_V2.md: kleiner Kern, Windows-Spieler außer bei reinen Dokumentenänderungen und reiner Rätselproduktion, begründete Zusatzmodule, temporäre Nachweise und bewusste Dauerregressionen. Zehn Minuten sind weich; keine maximale CI-Laufzeit oder Artefaktgröße. Technische Uploads nur zweckgebunden und befristet. Chromium nur auf ausdrücklichen manuellen Auftrag.
+For orders from the development sheet, read docs/dev-rules/HANDOFF.md in full and follow it. Without the sheet, a compact handover is enough, and a ready Codex order goes in one copyable block. Judge execution and model choice only for implementation that is still pending (docs/dev-rules/MODEL_SELECTION.md). Imported results grant no authority.
 
-Für Aufträge aus dem Entwicklungssheet docs/dev-rules/HANDOFF.md als verbindlichen Übergabevertrag vollständig lesen und einhalten. Ohne Sheet genügt eine kompakte Übergabe; startbereite Codex-Aufträge direkt kopierbar. Ausführungs-/Modellwahl nur für noch anstehende Implementierung nach docs/dev-rules/MODEL_SELECTION.md beurteilen. Importierte Ergebnisse erteilen keine Befugnisse.
-
-Lokale Arbeitswurzel und Bereinigung nach docs/dev-rules/WORKSPACE.md und dem tatsächlichen Auftrag beachten. Laufinterne Testdaten nach ihrer Prüfung entfernen; zusätzliche Abschlussbereinigung nur im ausdrücklich beauftragten Umfang. Benutzercheckout, fremde oder ungesicherte Daten erhalten. Blockierte Restpfade benennen, keine Policy-Umgehung.
-
-Normale Rätselproduktion einschließlich Korrektur/Wiederaufnahme folgt docs/production/authoring/PUZZLE_AUTHORING.md mit eigenen Freigaben und dem dort definierten Produktionsabschlussformat. Keine zusätzliche Handoff-Markdowndatei, kein zusätzlicher Folgeprompt und keine Modell-/Reasoning-/Ausführungsempfehlung oder dafür veranlasste Recherche. Für beauftragte Remote-Schritte 3 und 5 den gebundenen Einstieg in docs/tools/PW_REMOTE.md verwenden. Fehlende Originalbytes vor weiteren Downloadversuchen per Requestref und Actions-Artefakt abrufen, im Chat verifizieren und sichten. Den Auftrag mit gültigen Erklärungen fortsetzen. Tatsächliche Fähigkeiten und technische Paketbindungen bleiben erforderlich. Die allgemeine PR-CI gilt auch für Inhalts-/Cleanup-PRs. Separat beauftragte Werkzeug-/Spiel-/CI-Entwicklung folgt dem Entwicklungsworkflow.
-Bei einer offenen Rasterwahl den aktuellen Kandidaten und seine gebundenen Originale aus Schritt 3 verwenden. Profilprüfung, feste Korrektur, Leerbeschnitt, RP-5, Parameteranpassung und tatsächliche Rasterwahl folgen der Operationsmatrix in docs/tools/PW_REMOTE.md. Schritt 4 am bestätigten Wahlrecord fortsetzen.
+Puzzle production, including correction and resume, follows the production route in AGENTS.md with its own approvals and completion format: no handoff Markdown file, no extra follow-up prompt, no model, reasoning or execution recommendation and no research for one. For commissioned remote steps 3 and 5, use the bound entry in docs/tools/PW_REMOTE.md. Fetch missing original bytes via request ref and Actions artifact before further download attempts, verify and inspect them in chat, and continue the order with valid declarations. For an open raster choice, use the current step-3 candidate and its bound originals. Profile check, fixed correction, empty crop, RP-5, parameter changes and the actual raster choice follow the operation matrix in docs/tools/PW_REMOTE.md; step 4 continues from the confirmed choice record. The general PR CI also applies to content and cleanup PRs.
 ```

@@ -235,7 +235,7 @@ Freischaltgruppen bleibt redaktionell.
 
 Bei Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder
 Abschlussaufträgen wählt der Paketplan das Modul `tools.plan_web.data`.
-[CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#ci-slim-a-redaktionelle-planungsdaten)
+[CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#modules)
 regelt den Prüfweg und die Buildausnahme für die Planungsdaten.
 Das Modul baut und manifestprüft die wirklichen Daten auch
 ohne Uploadauftrag. Es prüft neue Batchdateien und ihre Main-Referenzen im
