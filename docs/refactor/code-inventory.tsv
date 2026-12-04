@@ -25,17 +25,17 @@ game/model/catalog_filter.gd	product		43	0	0	2	1	0
 game/model/catalog_preference.gd	product		59	0	0	1	1	0
 game/model/clue_completion.gd	product		91	0	0	1	1	0
 game/model/clue_font_preference.gd	product		110	0	0	1	1	0
-game/model/content_registry.gd	product		334	0	0	11	12	0
-game/model/definition.gd	product		135	0	0	5	22	0
+game/model/content_registry.gd	product		334	0	0	11	13	0
+game/model/definition.gd	product		135	0	0	5	23	0
 game/model/display_policy.gd	product		30	0	0	3	1	1
 game/model/display_preference.gd	product		94	0	0	4	1	0
 game/model/gesture.gd	product		79	0	0	1	5	0
 game/model/player.gd	product		52	0	0	2	5	0
 game/model/recent_puzzle.gd	product		185	0	0	6	1	0
 game/model/save_revision.gd	product		185	0	0	1	0	0
-game/model/save_store.gd	product		428	0	0	3	34	0
+game/model/save_store.gd	product		428	0	0	3	35	0
 game/model/session.gd	product		113	0	0	8	29	0
-game/model/space_sync.gd	unreferenced		145	0	0	0	0	0
+game/model/space_sync.gd	unknown		145	0	0	0	0	1
 game/model/sync_access.gd	product		103	0	0	1	0	0
 game/model/sync_journal.gd	product		111	0	0	2	1	0
 game/model/sync_protocol.gd	product		198	0	0	7	1	0
@@ -52,7 +52,7 @@ game/study/numerals.gd	one-off		17	0	0	1	1	0
 game/study/samples.gd	one-off		18	0	0	2	1	0
 game/tests/at_alpha.gd	test	y	47	0	1	0	2	0
 game/tests/background_tests.gd	test		306	0	0	1	2	0
-game/tests/book_fixture.gd	test		63	0	0	1	29	1
+game/tests/book_fixture.gd	test		63	0	0	1	30	1
 game/tests/book_integration.gd	test		214	0	1	3	1	0
 game/tests/book_windows_observer.gd	test		107	0	0	2	1	0
 game/tests/capture.gd	test		569	0	1	5	0	0
@@ -100,6 +100,7 @@ game/tests/pe_a1_cases.gd	test		292	0	0	0	1	0
 game/tests/perf_b_cases.gd	test		26	0	0	2	2	0
 game/tests/perf_b_probe.gd	one-off		310	0	1	4	0	0
 game/tests/recent_cases.gd	test		275	0	0	0	1	0
+game/tests/refactor_bench.gd	test		112	0	1	1	0	1
 game/tests/rp3_capture.gd	one-off	y	52	0	0	1	0	0
 game/tests/rp3_probe.gd	one-off	y	121	0	0	1	2	0
 game/tests/rp6_capture.gd	one-off	y	208	0	1	3	0	0
@@ -169,7 +170,7 @@ game/ui/help_chapter_button.gd	product		13	0	0	1	0	0
 game/ui/help_example.gd	product		112	0	0	1	1	1
 game/ui/help_examples.gd	product		28	0	0	1	2	1
 game/ui/help_panel.gd	product		308	0	0	1	0	1
-game/ui/main.gd	product		1455	0	0	4	21	2
+game/ui/main.gd	product		1455	0	0	4	21	3
 game/ui/miniature.gd	product		47	0	0	4	1	1
 game/ui/pencil_marks.gd	entry		205	0	1	4	1	2
 game/ui/recent_panel.gd	product		73	0	0	1	0	0
@@ -188,7 +189,7 @@ server/plan_web/__main__.py	product		115	0	0	3	2	1
 server/plan_web/admin.py	product		237	0	0	3	1	0
 server/plan_web/comments.py	product		86	0	0	3	1	0
 server/plan_web/contracts.py	product		256	0	0	10	1	0
-server/plan_web/http.py	product		144	0	0	8	8	2
+server/plan_web/http.py	product		144	0	0	9	8	2
 server/plan_web/local.py	product		110	0	0	2	1	0
 server/plan_web/provider.py	product		314	0	0	3	1	0
 server/plan_web/resolve_batch.py	entry		169	1	0	0	2	0
@@ -208,7 +209,7 @@ server/save_sync/sync/store.py	product		475	0	0	1	0	0
 server/save_sync/test_integration.py	test		805	0	0	1	0	0
 tests/puzzle_production/background_catalog_fixtures.py	test		23	0	0	1	0	0
 tests/puzzle_production/background_fixtures.py	test		237	0	0	1	9	0
-tests/puzzle_production/batch_fixtures.py	test		386	0	0	1	3	0
+tests/puzzle_production/batch_fixtures.py	test		386	0	0	1	3	1
 tests/puzzle_production/batch_probe.py	one-off		296	0	0	1	0	0
 tests/puzzle_production/catalog_fixtures.py	test		48	0	0	4	4	0
 tests/puzzle_production/current_fixtures.py	test		93	0	0	3	18	0
@@ -257,7 +258,7 @@ tests/puzzle_production/test_paired.py	test		237	0	1	1	4	0
 tests/puzzle_production/test_paired_production.py	test		378	0	0	1	1	0
 tests/puzzle_production/test_palette_gate.py	test		199	0	0	1	0	0
 tests/puzzle_production/test_registration_budgets.py	test		167	0	0	1	0	0
-tests/puzzle_production/test_repair.py	test		322	0	0	1	1	1
+tests/puzzle_production/test_repair.py	test		322	0	0	1	1	2
 tests/puzzle_production/test_rp6.py	test		56	0	0	1	0	0
 tests/puzzle_production/test_sd2_analysis.py	test	y	469	0	0	2	0	1
 tests/puzzle_production/test_sd2_rating.py	test	y	525	0	0	2	0	1
@@ -274,14 +275,14 @@ tools/book_lifecycle.py	entry		78	0	1	1	1	3
 tools/book_windows_probe.py	one-off		519	0	0	0	1	1
 tools/build_main_player.py	entry		154	1	0	3	1	1
 tools/build_web_player.py	entry		153	2	0	2	4	2
-tools/check_docs.py	entry		179	2	0	1	1	2
-tools/ci_growth.py	entry		120	2	0	4	3	1
+tools/check_docs.py	entry		179	2	0	1	1	3
+tools/ci_growth.py	entry		120	2	0	4	3	2
 tools/ci_lifecycle.py	entry		314	0	1	0	1	0
 tools/ci_modular.py	entry		586	1	0	0	5	0
 tools/ci_paths.py	shared-lib		47	0	0	6	3	1
 tools/ci_plan_web_data_test.py	test		361	0	0	1	0	0
 tools/ci_production_plan.py	shared-lib		145	0	0	5	2	1
-tools/ci_scope.py	entry		577	1	1	1	14	1
+tools/ci_scope.py	entry		577	1	1	1	14	2
 tools/ci_tools.py	shared-lib		224	0	0	1	1	1
 tools/deploy_web.py	shared-lib		279	0	0	1	3	1
 tools/derive_catalog_hyphenation.py	doc-cli		55	0	0	0	0	1
@@ -312,10 +313,10 @@ tools/hs186_evidence.py	one-off	y	134	0	0	0	1	0
 tools/hs186_verify.py	one-off	y	334	0	1	3	0	0
 tools/hs186_windows_probe.py	one-off	y	49	0	1	0	0	0
 tools/kat2_product.py	entry	y	146	0	1	4	2	1
-tools/kk_windows_probe.py	one-off	y	90	0	0	0	0	1
+tools/kk_windows_probe.py	one-off	y	90	0	0	0	0	2
 tools/msi_database.py	shared-lib		33	0	0	5	0	0
 tools/native_contract.py	entry		138	1	1	7	5	2
-tools/native_delivery.py	one-off		201	1	1	0	1	1
+tools/native_delivery.py	one-off		201	1	1	0	1	2
 tools/native_metrics.py	entry		36	0	1	2	0	0
 tools/native_results.py	entry		569	1	1	9	6	1
 tools/native_runner.py	entry		173	0	1	1	2	0
@@ -364,8 +365,8 @@ tools/production_remote_view.py	shared-lib		203	0	0	3	1	0
 tools/production_results.py	entry		150	1	0	3	1	1
 tools/production_tests.py	shared-lib		216	0	0	1	1	0
 tools/production_workspace/Picross-Start.cmd	shared-lib		191	0	0	2	1	1
-tools/production_workspace/__init__.py	shared-lib		1	0	0	34	17	1
-tools/production_workspace/__main__.py	shared-lib		10	0	0	33	17	1
+tools/production_workspace/__init__.py	shared-lib		1	0	0	35	17	1
+tools/production_workspace/__main__.py	shared-lib		10	0	0	34	17	1
 tools/production_workspace/app_updates.py	shared-lib		237	0	0	8	2	0
 tools/production_workspace/build_installer.py	entry		207	1	0	4	2	1
 tools/production_workspace/build_launcher.py	shared-lib		34	0	0	1	1	1
@@ -384,7 +385,7 @@ tools/production_workspace/inbox_contract.py	shared-lib		285	0	0	6	1	1
 tools/production_workspace/inbox_files.py	shared-lib		131	0	0	4	1	0
 tools/production_workspace/inbox_writer.py	shared-lib		151	0	0	4	1	0
 tools/production_workspace/install_interlock.py	shared-lib		87	0	0	12	2	0
-tools/production_workspace/instance.py	shared-lib		211	0	0	14	1	0
+tools/production_workspace/instance.py	shared-lib		211	0	0	15	1	0
 tools/production_workspace/launcher_bootstrap.py	shared-lib		162	0	0	2	0	0
 tools/production_workspace/launcher_header.cmd	shared-lib		27	0	0	2	0	0
 tools/production_workspace/motifs.py	shared-lib		174	0	0	6	2	0
@@ -399,12 +400,12 @@ tools/production_workspace/release.py	entry		33	1	0	16	4	0
 tools/production_workspace/release_catalog.py	shared-lib		40	0	0	4	0	0
 tools/production_workspace/release_channel.py	entry		824	1	0	5	5	2
 tools/production_workspace/release_manifest.py	shared-lib		112	0	0	15	2	1
-tools/production_workspace/repository.py	shared-lib		750	0	0	11	8	0
+tools/production_workspace/repository.py	shared-lib		750	0	0	12	8	1
 tools/production_workspace/runtime.py	shared-lib		198	0	0	7	1	0
-tools/production_workspace/server.py	shared-lib		522	0	0	4	9	0
+tools/production_workspace/server.py	shared-lib		522	0	0	5	9	0
 tools/production_workspace/smoke_installer.py	shared-lib		246	0	0	1	0	0
 tools/production_workspace/smoke_windows.py	entry		566	1	0	2	1	1
-tools/production_workspace/sources.py	shared-lib		343	0	0	30	12	0
+tools/production_workspace/sources.py	shared-lib		343	0	0	31	12	0
 tools/production_workspace/start-production-workspace.cmd	shared-lib		20	0	0	1	0	0
 tools/production_workspace/ui/app.js	shared-lib		1308	0	0	2	1	0
 tools/production_workspace/ui/index.html	shared-lib		76	0	0	2	0	0
@@ -456,7 +457,7 @@ tools/puzzle_production/authoring_inspection.py	shared-lib		472	0	0	5	11	0
 tools/puzzle_production/authoring_package.py	shared-lib		338	0	0	90	14	1
 tools/puzzle_production/authoring_rulebook.py	shared-lib		132	0	0	6	1	0
 tools/puzzle_production/authoring_staging.py	shared-lib		193	0	0	3	1	0
-tools/puzzle_production/authoring_workflow.py	shared-lib		146	0	0	10	2	0
+tools/puzzle_production/authoring_workflow.py	shared-lib		146	0	0	11	2	0
 tools/puzzle_production/background_assets.py	shared-lib		524	0	0	6	8	2
 tools/puzzle_production/background_contract.py	shared-lib		661	0	0	18	3	0
 tools/puzzle_production/background_export.py	shared-lib		7	0	0	2	0	0
@@ -467,7 +468,7 @@ tools/puzzle_production/batch_cli.py	shared-lib		46	0	0	1	1	2
 tools/puzzle_production/batch_contract.py	shared-lib		306	0	0	3	0	0
 tools/puzzle_production/batch_io.py	shared-lib		282	0	0	7	2	0
 tools/puzzle_production/batch_operations.py	shared-lib		1107	0	0	4	2	0
-tools/puzzle_production/batch_runner.py	shared-lib		698	0	0	2	1	0
+tools/puzzle_production/batch_runner.py	shared-lib		698	0	0	2	1	1
 tools/puzzle_production/batch_worker.py	shared-lib		95	0	0	2	1	0
 tools/puzzle_production/benchmark.py	shared-lib		236	0	0	2	1	1
 tools/puzzle_production/catalog_added.py	shared-lib		61	0	0	10	2	0
@@ -561,6 +562,8 @@ tools/puzzle_production/verifier.py	entry		164	0	2	18	16	0
 tools/puzzle_production/work_assets.py	shared-lib		139	0	0	6	4	0
 tools/puzzle_production/writer_wait.py	shared-lib		161	0	0	11	6	0
 tools/puzzle_production/za1_fixtures.py	test	y	198	0	0	6	19	1
+tools/refactor_bench.py	entry		297	1	1	0	1	1
+tools/refactor_inventory.py	entry		412	0	1	0	0	1
 tools/sidebar_assets.py	entry		46	0	1	0	0	4
 tools/test_app_updates.py	test		1069	0	0	1	0	0
 tools/test_at_evidence.py	one-off	y	79	0	1	1	0	0
@@ -579,7 +582,7 @@ tools/test_ci_b.py	test		401	0	0	1	2	0
 tools/test_ci_c.py	test		750	1	1	1	1	0
 tools/test_ci_chromium.py	test		154	0	0	1	0	0
 tools/test_ci_growth.py	test		68	0	0	2	0	0
-tools/test_ci_lifecycle.py	test		235	0	1	1	0	0
+tools/test_ci_lifecycle.py	test		235	0	1	1	0	1
 tools/test_ci_modular.py	test		748	1	0	2	0	3
 tools/test_ci_scope.py	test		684	0	0	2	0	0
 tools/test_ci_tools.py	test		113	0	0	1	0	0
@@ -603,10 +606,10 @@ tools/test_production_final.py	test		708	0	0	1	0	0
 tools/test_production_inbox.py	test		1015	0	0	1	0	0
 tools/test_production_installer.py	test		1047	0	0	1	3	0
 tools/test_production_launcher.py	test		325	0	0	1	0	1
-tools/test_production_remote.py	test		2011	0	1	1	1	0
-tools/test_production_remote_reader.py	test		747	0	1	1	1	0
+tools/test_production_remote.py	test		2011	0	0	1	1	0
+tools/test_production_remote_reader.py	test		747	0	0	1	1	0
 tools/test_production_removal.py	test		304	0	0	1	0	0
-tools/test_production_workspace.py	test		1358	0	0	3	2	1
+tools/test_production_workspace.py	test		1358	0	0	4	2	1
 tools/test_project_paths.py	test		23	0	0	1	0	0
 tools/test_publish_connector.py	test		146	0	0	1	0	1
 tools/test_puzzle_editor.py	test		220	0	0	1	0	0
@@ -620,9 +623,9 @@ tools/test_workspace_deliveries.py	test		176	0	0	1	1	0
 tools/test_z2_delivery.py	one-off	y	97	0	0	1	0	0
 tools/test_za1_product.py	test	y	60	0	1	1	0	0
 tools/test_zs2_evidence.py	one-off	y	93	0	1	1	1	0
-tools/vs2_delivery.py	one-off	y	319	1	1	3	1	0
+tools/vs2_delivery.py	one-off	y	319	1	1	3	1	1
 tools/vs2_v1_verify.py	one-off	y	140	1	1	1	0	0
-tools/vs2_windows_probe.py	one-off	y	323	0	1	2	1	0
+tools/vs2_windows_probe.py	one-off	y	323	0	1	2	1	1
 tools/web_bundle.py	entry		101	1	0	3	6	0
 tools/web_tests/at_cases.py	test	y	106	0	0	1	2	0
 tools/web_tests/background_loader_contract.cjs	test		173	0	0	0	1	0
@@ -639,7 +642,7 @@ tools/web_tests/group_input.py	test		62	0	0	1	0	0
 tools/web_tests/group_persistence.py	test		111	0	0	1	2	0
 tools/web_tests/hz_b_cases.py	test		16	0	0	1	1	0
 tools/web_tests/hz_c_cases.py	test		16	0	0	1	2	0
-tools/web_tests/probe.gd	test		167	0	0	2	0	0
+tools/web_tests/probe.gd	test		167	0	0	2	0	1
 tools/web_tests/results.py	test		184	1	0	1	3	0
 tools/web_tests/run_groups.py	test		139	2	0	0	3	0
 tools/web_tests/serve.py	test		42	0	0	2	5	1
@@ -653,7 +656,7 @@ tools/work_refs.py	shared-lib		107	0	0	16	6	2
 tools/work_removal.py	entry		90	1	0	0	1	0
 tools/z2_resources.py	entry	y	121	0	2	1	1	4
 tools/za1_product.py	entry	y	114	0	1	3	4	0
-tools/zs1_delivery.py	one-off	y	305	0	0	0	0	1
+tools/zs1_delivery.py	one-off	y	305	0	0	0	0	2
 tools/zs2_delivery.py	one-off	y	124	0	1	1	0	0
-tools/zs2_evidence.py	one-off	y	236	1	1	2	1	1
+tools/zs2_evidence.py	one-off	y	236	1	1	2	1	2
 tools/zs_hatching.py	shared-lib		99	0	0	2	0	0

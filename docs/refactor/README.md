@@ -85,4 +85,64 @@ These are for RF-D4. The decision for each item happens in Phase 2, after the ow
 
 ### RF0-D performance baseline
 
-Open. See #1018 for the measurement method and the environment decision.
+Method: `tools/refactor_bench.py` (driver) plus `game/tests/refactor_bench.gd` (in-engine timing). Every run gets fresh `APPDATA`/`LOCALAPPDATA`/`XDG_*`/`TEMP` and a separate save root, so real saves and the real PW state are never touched. The game always runs on a temporary copy of the working-tree `game/`, never inside the checkout, because Godot's import rewrites `.import` files and adds `.uid` files. The result is the median of 5 runs, with min/max kept.
+
+```sh
+python tools/refactor_bench.py game --godot <Godot_v4.7.2 console exe> [--headless] --out game.json
+<venv with tools/puzzle_production/requirements-image.txt> python tools/refactor_bench.py pw --out pw.json
+```
+
+Game metrics:
+
+| Metric | What it measures |
+| --- | --- |
+| `engine_to_script_ms` | Engine start until the bench script runs |
+| `catalog_definitions_ms` | Loading all registered definitions |
+| `scene_ready_ms` / `first_frame_ms` | Book scene instantiated and ready / first drawn frame |
+| `open_largest_ms` | Selecting and drawing the largest puzzle |
+| `return_album_ms` | Back to the catalog |
+| `album_idle`, `board_idle`, `board_hover` | Per-frame time (p50/p95/max), vsync off; hover moves the mouse over cells |
+| `memory_static_mib`, `video_mem_mib`, `objects`, `nodes` | Footprint after the cycle |
+
+PW metrics:
+
+| Metric | What it measures |
+| --- | --- |
+| `ready_ms` | Headless PW process until authenticated ready |
+| `jobs_sync_ms` | First (cold) sync against a local remote that holds the real HEAD tree plus one synthetic 0.8 job; the remote serves `blob:none` like GitHub |
+| `sync_ok` | 1 if that sync succeeded |
+| `jobs_cached_ms`, `job_detail_ms`, `job_assets_ms` | Listing, detail and image reads after a successful sync |
+| `stop_ms` | Shutdown |
+
+Python import cost is reported next to the PW metrics.
+
+**Local Windows baseline**: product state = main `a8e6f56`; Godot 4.7.2 windowed; Intel Arc Pro B390, 16 threads, Windows 11; files in `baseline/`.
+
+| Game | Median |
+| --- | ---: |
+| Engine start → script | 1.8 s |
+| Definitions (98) | 76 ms |
+| Scene ready / first frame | 2.2 s / 4.7 s |
+| Open largest (44×48) | 681 ms |
+| Back to catalog | 212 ms |
+| Frame p50/p95: catalog idle | 2.3 / 3.7 ms |
+| Frame p50/p95: board idle | 3.2 / 4.6 ms |
+| Frame p50/p95: board hover | 3.8 / 5.4 ms |
+| Static memory / video memory | 503 MiB / 191 MiB |
+
+| PW | Median |
+| --- | ---: |
+| Ready | 1.0 s |
+| Cold sync, real catalog | 25–30 s; **3 of 5 runs fail**: `Git antwortet nicht rechtzeitig` |
+| Cached listing / job detail / 3 images | 13 ms / 449 ms / 165 ms (successful runs) |
+| Stop | 132 ms |
+| Python import: PW server / authoring workflow / bare interpreter | 185 / 121 / 34 ms |
+
+The CI baseline (headless Linux) comes from `.github/workflows/refactor-bench.yml`. It can only be started manually once the workflow is on main.
+
+### Findings for later phases (not changed here)
+
+- **PW cold sync**: every blob read starts its own `git fetch <oid> --refetch` (`repository.py` `fetch_object`). Before each fetch the code also walks the whole cache with `rglob` to check its size. With the real catalog that means hundreds of sequential git processes, close to the 30 s per-call timeout. Phase 3 candidate: batch blob fetches and keep a running cache size.
+- **Windows 8.3 TEMP**: the authoring builder's path check (`catalog_io.safe`) rejects short TEMP paths such as `TOBIAS~1`. Users with a non-ASCII account name get those paths. Phase 3 candidate.
+- **Game startup**: about 2.5 s pass between scene ready and the first drawn frame, and static memory is about 500 MiB. Phase 4 candidates for profiling: shader/texture warm-up, atlas sizes.
+- **Local `tools.ci` results**: 3 tests fail on this Windows machine on unmodified main (Node missing, workflow/storage bridge checks). These failures existed before this program.
