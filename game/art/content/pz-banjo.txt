@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen im Auftrag des Picross-Projekts
+changes: Finale PNG-Originalbytes einschließlich Alpha unverändert übernommen.
+source: Native Bildgenerierung mit Codex ImageGen aus dem textlichen Banjo-Briefing.
+usage_basis: Für dieses Projekt erzeugter Output. Nutzungsgrundlage: OpenAI-Nutzungsbedingungen, Abschnitt Inhalte und Eigentum am Output, https://openai.com/policies/eu-terms-of-use/.
