@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Codex-Auftrag
+changes: Unveränderte Originalbytes, Dateiname für die Zuordnung vergeben
+source: Native OpenAI-ImageGen-Ausgabe zum Textbriefing Sepak Takraw, ohne Referenzanlage oder eingebundene Fremdassets
+usage_basis: Auftragsbezogen generierter Output nach den OpenAI-Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/eu-terms-of-use/
