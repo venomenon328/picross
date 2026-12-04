@@ -1503,7 +1503,7 @@ class RequestStatusTests(unittest.TestCase):
             raise AssertionError('Unexpected endpoint or mutation: ' + endpoint)
 
         def evaluate(*, status='completed', conclusion='success', ack='absent', publisher='clear',
-                     verify=True, ack_step=True):
+                     verify=True, ack_step=True, ack_failure=False, artifact_unknown=False):
             current_worker = deepcopy(worker)
             current_worker.update(status=status, conclusion=conclusion)
             if not verify:
@@ -1511,16 +1511,25 @@ class RequestStatusTests(unittest.TestCase):
                 current_worker['jobs']['result']['conclusion'] = 'failure'
             if not ack_step:
                 current_worker['jobs']['acknowledge']['steps'] = []
+            if ack_failure:
+                current_worker['jobs']['acknowledge']['conclusion'] = 'failure'
+                current_worker['jobs']['acknowledge']['steps'][0]['conclusion'] = 'failure'
+            def observe(endpoint):
+                if artifact_unknown:
+                    raise pw.github_rest.Failure('access', 'Artifact metadata unavailable', 403)
+                return get(endpoint)
             found = {'workers': [current_worker], 'pushes': [trigger], 'unverified_workers': []}
             report = {'validation': {'state': 'valid'}, 'request_ref': {'state': ack},
                       'publication': {'state': 'published', 'publisher': publisher, 'result': successor}}
-            report['state'] = self.status.progress(found, report, get, req, self.source, 'execute')
+            report['state'] = self.status.progress(found, report, observe, req, self.source, 'execute')
             return report
 
         with patch.object(self.status, 'confirm_delivery_sources') as confirm:
             for opts, expected in [
                 ({'status': 'in_progress', 'conclusion': None}, 'worker_running'),
                 ({'conclusion': 'failure', 'verify': False}, 'delivery_failed'),
+                ({'conclusion': 'failure'}, 'worker_failed'),
+                ({'conclusion': 'failure', 'ack_failure': True}, 'acknowledgment_failed'),
                 ({'ack': 'present'}, 'acknowledgment_open'),
                 ({'ack_step': False}, 'delivery_open'),
                 ({'publisher': 'unknown'}, 'publisher_unknown'),
@@ -1530,6 +1539,18 @@ class RequestStatusTests(unittest.TestCase):
                     self.assertEqual(report['state'], expected)
                     self.assertEqual(report['delivery']['state'], 'found')
                     self.assertNotIn('original reader', self.status.next_step(report))
+            for opts, expected_field, expected_value in [
+                ({'conclusion': 'failure', 'verify': False}, 'verification', 'failed'),
+                ({'conclusion': 'failure', 'ack_failure': True}, 'acknowledgment', 'failed'),
+                ({'ack': 'present'}, 'acknowledgment', 'open'),
+                ({'ack_step': False}, 'acknowledgment', 'unconfirmed'),
+            ]:
+                report = evaluate(**opts)
+                self.assertEqual(report['delivery'][expected_field], expected_value)
+            report = evaluate(artifact_unknown=True)
+            self.assertEqual(report['state'], 'delivery_binding_unknown')
+            self.assertNotIn('Inspect', self.status.next_step(report))
+            self.assertNotIn('Inspect', self.status.next_step(evaluate(ack_step=False)))
             confirm.assert_not_called()
             confirm.side_effect = ValueError('Different source')
             report = evaluate()
@@ -1540,6 +1561,41 @@ class RequestStatusTests(unittest.TestCase):
             self.assertEqual(report['state'], 'completed')
             self.assertEqual(report['delivery']['state'], 'available')
             self.assertIn('original reader', self.status.next_step(report))
+
+    def test_reader_source_readbacks_refuse_changed_main_work_ack_and_attempt(self):
+        raw = b'synthetic record'
+        req = dict(self.req, record_sha256=io.checksum(raw))
+        self.main = req['main']
+        self.work = req['expected']
+        self.worker['head_sha'] = self.main
+        worker = dict(self.status.glance(self.worker), current_trigger=self.status.glance(self.trigger))
+        report = {'publication': {'state': 'predecessor', 'work': self.work,
+                                  'record': {'sha256': req['record_sha256']}},
+                  'request_ref': {'ref': self.ref}}
+        record = {'test_only': False}
+        with patch.object(pw, 'remote_record', return_value=raw), \
+                patch.object(pw, 'bound_record', return_value=record), \
+                patch.object(self.status, 'release_evidence') as release, \
+                patch.object(delivery, 'sources') as sources:
+            self.status.confirm_delivery_sources(self.get, req, report, worker)
+            release.assert_called_once_with(self.get, req, record)
+            sources.assert_called_once_with(req, record)
+            for attr, changed in [('main', 'e' * 40), ('work', 'f' * 40), ('live', self.source)]:
+                with self.subTest(binding=attr):
+                    previous = getattr(self, attr)
+                    try:
+                        setattr(self, attr, changed)
+                        with self.assertRaisesRegex(ValueError, 'Stale main, work or acknowledgment'):
+                            self.status.confirm_delivery_sources(self.get, req, report, worker)
+                    finally:
+                        setattr(self, attr, previous)
+            self.worker['run_attempt'] += 1
+            with self.assertRaisesRegex(ValueError, 'Current run changed'):
+                self.status.confirm_delivery_sources(self.get, req, report, worker)
+            self.worker['run_attempt'] -= 1
+            release.side_effect = ValueError('Different release')
+            with self.assertRaisesRegex(ValueError, 'Different release'):
+                self.status.confirm_delivery_sources(self.get, req, report, worker)
 
     def test_delayed_pagination_foreign_candidate_and_attempt(self):
         self.pushes = []

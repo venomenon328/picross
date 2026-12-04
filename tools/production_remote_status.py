@@ -335,9 +335,16 @@ def delivery_status(get, req, commit, mode, worker, invocation, published):
             'url': f'{run_url(worker["id"])}/artifacts/{artifact_id}'}
 
 
-def successful_step(job, name):
-    return job.get('conclusion') == 'success' and any(
-        step['name'] == name and step['conclusion'] == 'success' for step in job.get('steps', []))
+def step_evidence(job, name):
+    matches = [step for step in job.get('steps', []) if step['name'] == name]
+    if len(matches) != 1:
+        return 'unconfirmed'
+    conclusion = matches[0]['conclusion']
+    if conclusion == 'success' and job.get('conclusion') == 'success':
+        return 'confirmed'
+    if conclusion in ('failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure'):
+        return 'failed'
+    return 'pending' if conclusion is None else 'unconfirmed'
 
 
 def request_failure(worker, report):
@@ -438,17 +445,21 @@ def progress(found, report, get, req, commit, mode):
     required = mode == 'execute' and (req['operation'] in delivery.READS or 'delivery' in req)
     if required:
         verify_job = jobs.get('result' if 'delivery' in req else 'request', {})
-        report['delivery']['verification'] = ('confirmed' if successful_step(verify_job, VERIFY_STEP)
-                                              else 'unconfirmed')
-        report['delivery']['acknowledgment'] = ('confirmed' if report['request_ref']['state'] == 'absent'
-                                               and successful_step(jobs.get('acknowledge', {}), ACK_STEP)
-                                               else 'unconfirmed')
+        report['delivery']['verification'] = step_evidence(verify_job, VERIFY_STEP)
+        ack = step_evidence(jobs.get('acknowledge', {}), ACK_STEP)
+        report['delivery']['acknowledgment'] = ('open' if ack == 'confirmed'
+                                               and report['request_ref']['state'] != 'absent' else ack)
     if worker['status'] != 'completed':
         return 'worker_running' if worker['status'] == 'in_progress' else 'worker_pending'
     if failed:
         return failed
     if jobs.get('worker', {}).get('conclusion') == 'failure':
         return 'writer_failed'
+    if required and jobs.get('acknowledge', {}).get('conclusion') == 'failure':
+        steps = [step['name'] for step in jobs['acknowledge'].get('steps', []) if step['conclusion'] == 'failure']
+        report['failure'] = {'job': 'acknowledge', 'steps': steps,
+                             'phase': 'acknowledgment' if steps == [ACK_STEP] else 'unknown'}
+        return 'acknowledgment_failed'
     if worker['conclusion'] != 'success':
         return 'worker_failed'
     if (worker['current_trigger']['status'], worker['current_trigger']['conclusion']) != ('completed', 'success'):
@@ -466,6 +477,8 @@ def progress(found, report, get, req, commit, mode):
         return 'acknowledgment_unverified'
     if not required:
         return 'completed' if report['delivery']['state'] == 'not_required' else 'delivery_open'
+    if report['delivery']['state'] == 'unknown':
+        return 'delivery_binding_unknown'
     if (report['delivery']['state'] != 'found' or report['delivery']['verification'] != 'confirmed'
             or report['delivery']['acknowledgment'] != 'confirmed'):
         return 'delivery_open'
@@ -488,6 +501,8 @@ def next_step(report):
     if state in ('trigger_not_visible', 'worker_not_visible', 'trigger_pending', 'worker_running',
                  'worker_pending', 'superseded_attempt', 'unverified_worker', 'ambiguous'):
         return 'Read the exact ref and runs again after visibility or attempt state changes.'
+    if state == 'delivery_binding_unknown' or report['delivery'].get('issue'):
+        return 'Check access and the exact delivery binding before deciding whether to continue.'
     if publication_state['state'] == 'different_generation':
         return 'Read the new work generation and verify ownership before deciding whether to continue.'
     worker = report.get('current_worker')
@@ -502,7 +517,10 @@ def next_step(report):
             return 'Have the original publisher verify its private ownership and finish the bound transaction.'
         if publication_state['publisher'] != 'clear':
             return 'Verify the bound release and publisher state before using the published successor.'
-        if state in ('delivery_failed', 'delivery_open', 'worker_failed'):
+        if state in ('delivery_failed', 'worker_failed') or (
+                state == 'delivery_open' and report['delivery']['state'] in ('expired', 'open')
+                and report['delivery'].get('verification') == 'confirmed'
+                and report['delivery'].get('acknowledgment') == 'confirmed'):
             return 'Use a read-only Inspect of the confirmed successor after checking current bindings.'
     if state == 'completed':
         return 'Read the confirmed result of the current attempt.'

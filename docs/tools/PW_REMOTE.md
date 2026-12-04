@@ -623,7 +623,11 @@ bei Ergebniszustellung einen geklärten Publisher voraus. Der Originalreader
 prüft weiterhin das Archiv und alle frischen Bindungen eigenständig. Bei
 laufendem Versuch abwarten; bei fehlgeschlagener Zustellung eines bestätigten
 Nachfolgers kommt nach Quellenprüfung ein rein lesender Inspect infrage.
-Der Diagnoseweg öffnet kein ZIP und schreibt keine Refs.
+Unklare Artefaktmetadaten oder Quellenbindungen und unbelegte Quittierungen
+erlauben keine Empfehlung für einen neuen Request. Verifikations- und
+Quittierungsschritte werden getrennt als bestätigt, ausstehend,
+fehlgeschlagen oder unbelegt ausgewiesen; ein noch vorhandener Requestref
+bleibt offen. Der Diagnoseweg öffnet kein ZIP und schreibt keine Refs.
 
 Optionale `--trigger ID` und `--worker ID` dienen als Suchhilfe. In Python sind
 `production_remote.prepare_request(req, mode)`,
