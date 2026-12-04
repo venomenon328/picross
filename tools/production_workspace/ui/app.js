@@ -1192,6 +1192,14 @@ function renderFinal(){
  $('view').dataset.final=boundFinal(row)?'bound':'';
  const gallery=$('backgroundOptions')?.querySelector?.('summary');
  if(gallery)setText(gallery,boundFinal(row)?'Gebundene Kontextzeichnungen ansehen':'Kontextzeichnungen vergleichen & wählen');
+ const details=$('finalDetails'),failure=$('finalFailure'),diagnosis=$('finalDiagnosis');
+ const detail=row?.diagnosis;
+ if(panel.dataset.job!==row?.job||!detail)details.open=false;
+ details.hidden=!detail;
+ setText(diagnosis,detail?JSON.stringify(detail,null,2):'');
+ const explanation=detail?'Letzte Bestätigung: '+detail.confirmed+'. '+detail.next:
+  row?.resume&&row.message?'Für diesen früheren Fehler wurden keine Details gespeichert.':'';
+ failure.hidden=!explanation;setText(failure,explanation);
  if(!row)return;
  if(!active&&!currentMotif()&&!orderById(row.job))setText($('motifStatus'),row.label);
  if(panel.dataset.job!==row.job){panel.open=false;panel.dataset.job=row.job;$('finalText').scrollTop=0;}
@@ -1214,6 +1222,12 @@ function showFinal(rows){
   if(!selectedId()&&!draft&&rows.length)chooseMotif(rows.find(row=>row.id===lastSelection)?.id||rows[0].id);
  }
 }
+$('copyDiagnosis').onclick=async()=>{
+ const detail=finalRows.find(row=>row.job===selectedId())?.diagnosis;
+ if(!detail)return;
+ try{await navigator.clipboard.writeText(JSON.stringify(detail,null,2));}
+ catch{error('Kopieren fehlgeschlagen. Diagnosetext markieren und kopieren.');}
+};
 $('copyFinal').onclick=async()=>{
  try{await navigator.clipboard.writeText($('finalText').textContent);}
  catch{error('Kopieren fehlgeschlagen. Protokolltext markieren und kopieren.');}

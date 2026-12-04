@@ -394,6 +394,60 @@ class ReaderTests(unittest.TestCase):
                 reader.evaluate(candidate)
 
 
+    def test_test_merge_calculation_never_substitutes_for_the_commit_original(self):
+        data, _ = observation()
+        pr, ci = data['pr'], data['ci']
+        original = ci.pop('test_merge')
+        pr.update(mergeable=None, merge_commit_sha=None)
+        for sha in (None, MERGE):
+            pr['merge_commit_sha'] = sha
+            with self.subTest(sha=sha):
+                with self.assertRaises(reader.CIIncomplete) as caught:
+                    reader.evaluate(data)
+                self.assertEqual(caught.exception.missing, 'test merge')
+                self.assertEqual(caught.exception.binding, dict(pr=3, head=HEAD, base=MAIN, test_merge=sha,
+                                                               run=77, attempt=2))
+        for sha, mergeable in (('invalid', None), (MERGE, True), (None, True)):
+            pr.update(merge_commit_sha=sha, mergeable=mergeable)
+            with self.subTest(sha=sha, mergeable=mergeable), self.assertRaises(ValueError) as caught:
+                reader.evaluate(data)
+            self.assertNotIsInstance(caught.exception, reader.CIIncomplete)
+        pr.update(merge_commit_sha=None, mergeable=None)
+        docs = ci['jobs'][0]['jobs'][0]
+        step = docs['steps'][0]
+        for field, value in (('name', 'PR 99'), ('name', f'PR 3 / {HEAD} / {MAIN} / invalid'),
+                             ('conclusion', 'failure')):
+            with self.subTest(field=field), patch.dict(step, {field: value}), self.assertRaises(ValueError) as caught:
+                reader.evaluate(data)
+            self.assertNotIsInstance(caught.exception, reader.CIIncomplete)
+        with patch.dict(docs, run_attempt=1), self.assertRaises(ValueError) as caught:
+            reader.evaluate(data)
+        self.assertNotIsInstance(caught.exception, reader.CIIncomplete)
+        with patch.dict(docs, conclusion='failure'):
+            self.assertEqual(reader.evaluate(data)['ci']['status'], 'checks-incomplete')
+        pr.update(merge_commit_sha=MERGE, mergeable=True)
+        ci['test_merge'] = original
+        self.assertEqual(reader.evaluate(data)['ci']['status'], 'checks-passed')
+
+    def test_only_absent_evidence_of_the_exact_successful_attempt_is_retryable(self):
+        data, req = observation()
+        ci = data['ci']
+        jobs = reader.pages(ci['jobs'], 'jobs')
+        def check(rows):
+            return reader.gate(req, data['pr'], ci['attempt'], rows, merge_commit=ci['test_merge'], strict=True)
+        prefix = [dict(name='Set up job', status='completed', conclusion='success')]
+        for rows, reason in (([dict(jobs[0], steps=prefix), *jobs[1:]], 'steps'), ([], 'jobs'), (jobs[:-1], 'jobs'), ([dict(jobs[0], steps=[]), *jobs[1:]], 'steps')):
+            with self.assertRaises(reader.CIIncomplete) as caught:
+                check(rows)
+            self.assertEqual(caught.exception.missing, reason)
+            self.assertEqual(caught.exception.binding['test_merge'], MERGE)
+        for rows in ([dict(jobs[0], head_sha=MAIN)], [jobs[0], jobs[0]], [dict(jobs[0], conclusion='failure')],
+                     [dict(jobs[0], steps=[dict(name='PR 99', status='completed', conclusion='success')])]):
+            with self.assertRaises(ValueError) as caught:
+                check(rows)
+            self.assertNotIsInstance(caught.exception, reader.CIIncomplete)
+
+
 class ContinuationTests(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()

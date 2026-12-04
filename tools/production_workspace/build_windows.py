@@ -42,8 +42,8 @@ def frozen_excludes(app):
     if app == PW:
         return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check', 'tools.production_remote_raster',
                                   'tools.production_remote_view', 'tools.production_remote_checkpoint',
-                                  'tools.production_remote_inspect', 'tools.production_remote_status',
-                                  'tools.production_remote_derivation') + tuple(
+                                  'tools.production_remote_inspect', 'tools.production_remote_derivation',
+                                  'tools.production_remote_status') + tuple(
             name for name in PRODUCTION_WRITER_EXCLUDES if name not in PW_WRITER_MODULES)
     return FROZEN_EXCLUDES + (PRODUCTION_WRITER_EXCLUDES if app == PE else ())
 

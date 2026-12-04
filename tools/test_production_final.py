@@ -260,6 +260,144 @@ class FinalTests(unittest.TestCase):
             self.assertNotIn(b'synthetic-secret', (Path(tmp)/final.STATE).read_bytes())
             self.assertEqual(restored.orders[JOB]['request'], op['request'])
 
+    def test_registered_resume_reads_attempt_through_ready_and_merge(self):
+        for missing in ('steps', 'test merge'):
+            with self.subTest(missing=missing):
+                self.check_registered_resume(missing)
+
+    def check_registered_resume(self, missing):
+        from tools.test_production_remote_reader import observation
+        data, _ = observation()
+        repo = {'id': fw.reader.REPOSITORIES[fw.pw.REPO], 'full_name': fw.pw.REPO}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = Mock(repository=Mock(state=root), stopping=False, lock=threading.RLock())
+            op = operation('integrate')
+            op.update(step='ci', pr=3, work=WORK, product=PRODUCT, origin=ORIGIN, automatic=False)
+            req = op['request']
+            pr = deepcopy(data['pr'])
+            pr.update(body=fw.reader.marker(JOB, fw.reader.digest(req)), draft=True, node_id='P',
+                      mergeable_state='clean', merged=False)
+            pr['head'].update(ref=fw.prs.product_branch(JOB), sha=PRODUCT, repo=repo)
+            pr['base'].update(sha=MAIN, repo=repo)
+            merge = pr['merge_commit_sha']
+            run = dict(data['ci']['run'], head_sha=PRODUCT, head_branch=pr['head']['ref'],
+                       repository=repo, head_repository=repo, status='queued', conclusion=None)
+            jobs = fw.reader.pages(data['ci']['jobs'], 'jobs')
+            for job in jobs:
+                job['head_sha'] = PRODUCT
+            step = dict(name=f'PR 3 / {PRODUCT} / {MAIN} / {merge}', status='completed', conclusion='success')
+            jobs[0]['steps'] = [] if missing == 'steps' else [step]
+            writes = []
+
+            def api(path, method='GET', value=None):
+                if method == 'PUT':
+                    self.assertEqual((path, value), ('pulls/3/merge', dict(sha=PRODUCT, merge_method='squash')))
+                    writes.append('merge')
+                    pr.update(state='closed', merged=True, merged_at='now', merge_commit_sha='f'*40)
+                    raise OSError('synthetic-secret')
+                if path.startswith('actions/workflows/19/runs?'):
+                    return dict(total_count=1, workflow_runs=[run.copy()])
+                if path in ('actions/runs/77', 'actions/runs/77/attempts/2'):
+                    return run.copy()
+                if path.startswith('actions/runs/77/attempts/2/jobs?'):
+                    return dict(total_count=len(jobs), jobs=deepcopy(jobs))
+                if path == 'git/commits/' + merge:
+                    if pr['mergeable'] is None:
+                        raise fw.github_rest.Failure('access', 'synthetic', 404)
+                    return dict(sha=merge, parents=[dict(sha=MAIN), dict(sha=PRODUCT)])
+                if path == 'git/commits/' + ORIGIN:
+                    return dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
+                self.assertEqual(path, 'pulls/3')
+                return deepcopy(pr)
+
+            def ready(_):
+                writes.append('ready')
+                pr['draft'] = False
+                raise OSError('synthetic-secret')
+
+            def controller():
+                ctrl = final.Final(service)
+                ctrl.writer.advance = lambda op, save: ctrl.writer._advance(op, save, root, None)
+                return ctrl
+
+            fw.current._atomic(root, final.STATE, fw.current.encoded({JOB: op}))
+            ctrl = controller()
+            with (patch.object(final.Final, 'start_worker'), patch.object(fw.pw, 'api', side_effect=api),
+                  patch.object(fw.git, 'remote_head', side_effect=lambda _, ref: MAIN if ref.endswith('/main') else
+                               WORK if '/pw/' in ref else PRODUCT), patch.object(fw.prs, 'lookup', return_value=pr),
+                  patch.object(fw.remote, 'workflow', return_value=19), patch.object(fw, 'delivery_note'),
+                  patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.final_pr, 'merge_rules', return_value={}) as rules,
+                  patch.object(fw.github_rest, 'ready_for_review', side_effect=ready)):
+                ctrl.action('resume', {'job': JOB})
+                for status in ('queued', 'in_progress'):
+                    run['status'] = status
+                    ctrl.advance(JOB)
+                    self.assertEqual(ctrl.orders[JOB]['ci']['status'], 'pending')
+                run.update(status='completed', conclusion='success')
+                if missing == 'test merge':
+                    pr.update(mergeable=None, merge_commit_sha=None, mergeable_state='unknown')
+                count = receipt.call_count
+                for index in range(final.FOLLOWUPS + 1):
+                    if missing == 'test merge':
+                        pr['merge_commit_sha'] = merge if index % 2 else None
+                    ctrl = controller()
+                    ctrl.advance(JOB)
+                    self.assertEqual(receipt.call_count, count)
+                    self.assertEqual(bool(ctrl.running), index < final.FOLLOWUPS)
+                self.assertEqual(writes, [])
+                detail = controller().view[0]['diagnosis']
+                self.assertEqual((detail['phase'],detail['exception'],detail['attempt']), ('CI-Validierung','CIIncomplete',2))
+                self.assertIn('production_remote_reader.gate:', detail['site'])
+                self.assertIn('Testmerge' if missing == 'test merge' else 'Checkout', detail['cause'])
+                ctrl.action('resume', {'job': JOB})
+                if missing == 'test merge':
+                    pr['merge_commit_sha'] = None
+                ctrl.advance(JOB)
+                self.assertEqual(writes, [])
+                self.assertEqual(receipt.call_count, count)
+                self.assertIn(JOB, ctrl.running)
+                pr.update(mergeable=True, merge_commit_sha=merge, mergeable_state='clean')
+                jobs[0]['steps'] = [step]
+                ctrl.advance(JOB)
+                self.assertEqual(writes, ['ready'])
+                ctrl = controller()
+                ctrl.advance(JOB)
+                self.assertEqual(writes, ['ready', 'merge'])
+                self.assertEqual(rules.call_count, 2)
+                self.assertTrue(ctrl.running)
+                self.assertEqual(ctrl.orders[JOB]['execution'], op['execution'])
+                self.assertNotIn(b'synthetic-secret', (root/final.STATE).read_bytes())
+
+    def test_diagnoses_are_private_bounded_and_job_specific(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = Mock(repository=Mock(state=root))
+            op = operation('draft')
+            op.update(automatic=True)
+            fw.current._atomic(root, final.STATE, fw.current.encoded({JOB:op}))
+            ctrl = final.Final(service)
+            secret = 'synthetic-secret'
+            failures = [final.InvalidInput('Ungültige lokale Operationsbindung.'), RuntimeError(secret),
+                        final.subprocess.CalledProcessError(19, secret, stderr=secret),
+                        fw.github_rest.Failure('access', secret, 403)] * 3
+            for error in failures:
+                ctrl.running.add(JOB)
+                ctrl.writer.advance = Mock(side_effect=error)
+                ctrl.advance(JOB)
+            saved = final.Final(service)
+            history = saved.orders[JOB]['diagnoses']
+            self.assertEqual(len(history), 8)
+            self.assertEqual(len({entry['id'] for entry in history}), 8)
+            self.assertEqual(history[-4]['exception'], 'InvalidInput')
+            self.assertIn('Repository', history[-4]['cause'])
+            self.assertEqual(history[-2]['code'], 19)
+            self.assertEqual((history[-1]['code'],history[-1]['http']), ('access',403))
+            self.assertEqual(saved.view[0]['diagnosis'], history[-1])
+            self.assertIn(history[-1]['id'], saved.view[0]['message'])
+            self.assertNotIn(secret, str(saved.view))
+            self.assertNotIn(secret.encode(), (root/final.STATE).read_bytes())
+
     def test_stop_declines_new_acquisition_but_keeps_auto_permission(self):
         from tools.puzzle_production import writer_wait
         with tempfile.TemporaryDirectory() as tmp:
