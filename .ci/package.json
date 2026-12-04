@@ -1,26 +1,11 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1010",
-  "package": "PW-REMOTE-RELIABILITY-B",
-  "modules": [
-    "tools.pw.remote",
-    "tools.pw.publication",
-    "tools.pw.workspace"
-  ],
-  "purpose": "Unveränderte Requestidentität, Revisionsvergleich, atomare Publikation und Wiederaufnahme sowie unabhängige Reader prüfen. Gemeinsame FINAL-Module gehören zum PW-Payload. Ein nicht veröffentlichender PW-Kandidatenbau mit geprüftem Modulinventar ergänzt die lokalen FINAL-Kompatibilitätstests am Lieferhead.",
-  "omitted": "Spielmechanik, Solver, Bildverfahren, UI und Appverteilung bleiben außerhalb des Pakets. Der reguläre Windows-Spielerbau folgt aus dem Werkzeugdiff. REL-B-T02 läuft einmalig im isolierten Testrepository.",
-  "test_changes": [
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Kompatibilität, Ausführungsbindung, Schritt-5-Recovery nach Antwortverlust und erneute Ausführung mit gebundenem Vorversuch in den vorhandenen synthetischen Remote-Fixtures."
-    },
-    {
-      "path": "tools/test_production_remote_reader.py",
-      "disposition": "change-scoped",
-      "reason": "Continuation-Originale binden einen früheren Writer an seinen tatsächlichen Attempt, wenn ausschließlich Folgejobs erneut gestartet wurden."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/1018",
+  "package": "REFACTOR-0-A",
+  "modules": [],
+  "purpose": "Inventory and analysis only: a stdlib script (tools/refactor_inventory.py) and its generated TSV files plus a summary under docs/refactor/. No product, tool or CI behavior changes. The core docs check covers the new Markdown. The regular Windows player build follows from the tools diff.",
+  "omitted": "No additional modules. The script is not imported by any product, tool or CI path. It is a temporary program aid, gets no permanent regression test and is removed when the refactoring program ends (see #1018 test plan). Performance baseline RF0-D is not part of this package.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",
