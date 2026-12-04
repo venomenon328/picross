@@ -1,17 +1,17 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1020",
-  "package": "REFACTOR-1B",
+  "package": "REFACTOR-1C",
   "modules": [
     "tools.ci"
   ],
-  "purpose": "English consolidation of the development entry and process rules: AGENTS, WORKFLOW, WORKSPACE, HANDOFF prose, MODEL_SELECTION (+catalog), PROJECT_PROFILE, CI_WORKFLOW_V2 (+CI_CONTRACT lifecycle/artifacts/delivery), GIT_PUBLICATION, docs README, DEV_RULES_ADOPTION and the ChatGPT settings template. check_docs drops the old portability rule and enforces mandatory-reading budgets for the development entry. tools.ci runs the check_docs suite and the CI regressions.",
-  "omitted": "No production route, PW, game or player behavior changes. docs/production/** is untouched; links from there keep working through the CI_CONTRACT redirect and a compatibility anchor. handoff.schema.json, handoff.example.json and the sheet are unchanged. AGENTS.md changes, so open PW orders need re-binding; the merge is coordinated with the owner. The player build follows from the tools/ diff.",
+  "purpose": "Development sheet v3.0: 12 instead of 19 templates (owner decision in #1020), prompts aligned with the English rules (AGENTS route, HANDOFF completion, explicit authority) without the repeated 'gemäß Workflow'. Saved v2.x tasks and backups migrate to the replacing templates. New tools/test_dev_sheet.py (tools.ci) runs every template, the migration and the named repository paths in Node.",
+  "omitted": "Handoff format, schema, example and import validation are unchanged (owner keeps the JSON import). No product, PW or player behavior changes. The sheet is a docs resource, so the player build follows only from the tools/ diff.",
   "test_changes": [
     {
-      "path": "tools/test_check_docs.py",
+      "path": "tools/test_dev_sheet.py",
       "disposition": "change-scoped",
-      "reason": "Rules package may now link project sources; route budget overflow and pass cases."
+      "reason": "Guards the sheet's generated prompts, template set, v2.x state migration and referenced repository files whenever the sheet or the rules it names change."
     }
   ],
   "core_change": null,

@@ -1,5 +1,11 @@
 # Rules package changes
 
+## 0.3.1 — 2026-12-04
+
+Picross #1020: the development sheet v3.0 merges its 19 templates into 12.
+HANDOFF's template table follows the new names; fields, schema and import
+rules are unchanged.
+
 ## 0.3.0 — 2026-12-04
 
 Picross #1020 consolidates the local fork in English and removes duplicated

@@ -48,20 +48,19 @@ No separate handoff Markdown file and no extra follow-up prompt; the sheet gener
 
 The sheet stores the block for display and for filling the next template; no template attaches it to the follow-up prompt. A link to the concrete decision or check is more precise and stays valid after corrections in the issue or PR.
 
-| Template | What the next worker needs |
+| Sheet template (v3) | What the next worker needs |
 | --- | --- |
 | Discuss idea | The new idea and an advice order; no publication is ordered yet |
-| Specify feature, record bug | New goals or the reproduction, plus an existing issue/package if any. A draft that exists only in the previous chat may come along as a selected conversation note. |
+| Specify (feature or bug) | New goals or the reproduction, plus an existing issue/package if any. A draft that exists only in the previous chat may come along as a selected conversation note. |
 | Approve discussed spec | Explicit approval and the spec source. In the same chat, the discussed draft is enough. When switching chats without a documented decision, pass the concrete points as a short editable note. |
-| Record decision, prepare package, pick next package | The new decision or the issue/package to check. Requirements, test plan and later decisions are recorded there and re-read. |
-| Implement package | Approved issue/package, a more precise spec link if needed, an existing work branch/PR or an order to create one, and the chosen work parameters |
-| Continue implementation | The same work state. Record the last saved intermediate state in the issue or PR; only intermediate states or blockers missing there go along as targeted text. |
-| Hand to review, minimal review | Current PR with delivery comment, CI and reachable review originals. A normal review may pass a known head and current notes; a minimal review needs only the PR number. Both carry the chosen merge option. |
+| Prepare package or record decision | The issue/package to check and, optionally, a new decision. Requirements, test plan and later decisions are recorded there and re-read. A fulfilled issue is documented and closed. |
+| Implement or continue package | Approved issue/package, a more precise spec link if needed, and the work binding: an existing PR or branch, an order to find the running branch via the issue, or an order to create one. When continuing, record the last saved state in the issue or PR; only states or blockers missing there go along as targeted text. |
+| Review (also after rework) | Current PR with delivery comment, CI and reachable review originals; optionally a known head and notes. A re-review adds the concrete review comment and finding IDs. Carries the chosen merge option. |
 | Prepare owner change requests | PR and the new request in the owner's words. An earlier review or an attached image can show the starting point. Link the package decision from the PR. |
-| Prepare rework for findings, fix findings, re-check rework | PR and the concrete review comment; for fixing, explicitly the commissioned finding IDs. Success criteria and status are in the review. |
+| Fix named findings | PR, the concrete review comment and the commissioned finding IDs. Success criteria and status are in the review. |
 | Fix red CI | PR and its currently failed run. Mark special new requirements in the order. |
 | Report manual acceptance, approve merge | For acceptance, the newly reported actual test; for merge, the explicit approval for the PR. Check the documented evidence and gates in the PR. |
-| Package completion and teardown | Issue/package and the delivery PR if any. Pass still-needed own local paths only for the responsible environment. |
+| Completion and teardown | Issue/package and the delivery PR if any. Pass still-needed own local paths only for the responsible environment. |
 
 ## Plausibility
 

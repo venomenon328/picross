@@ -25,7 +25,7 @@
 <noscript><div class="nojs"><h1>Entwicklungsworkflow</h1><p>Diese Offline-Werkbank benötigt JavaScript zum Prüfen von Übergaben und Erstellen der Prompts. Sie funktioniert offline.</p><p>Der Ablauf: Spezifizieren → Umsetzen → Review → bei Bedarf Nacharbeiten. Maßgeblich bleiben die aktuelle AGENTS.md, der Issue- und PR-Stand. Ein Merge benötigt einen entsprechenden Auftrag.</p></div></noscript>
 <div class="app" id="app" hidden>
 <aside>
-<div class="brand"><div class="mark" aria-hidden="true">W</div><div><strong>Werkbank</strong><span>Entwicklungsworkflow · v2.4</span></div></div>
+<div class="brand"><div class="mark" aria-hidden="true">W</div><div><strong>Werkbank</strong><span>Entwicklungsworkflow · v3.0</span></div></div>
 <div class="project-control"><label for="projectSelect">Projekt<select id="projectSelect"></select></label><button id="newProject" title="Projekt hinzufügen" aria-label="Projekt hinzufügen">+</button></div>
 <nav class="side-nav" aria-label="Arbeitsschritt">
 <button data-stage="specify" aria-current="step"><span class="step-num">1</span>Spezifizieren</button>
@@ -55,7 +55,7 @@
 <label for="brief" class="field-wide"><span id="briefLabel">Idee, Ziel oder ergänzender Auftrag</span><textarea id="brief" placeholder="Was soll sich ändern – und wofür?" spellcheck="true"></textarea><small id="feedbackHint" hidden>Beschreibe das gewünschte Ergebnis in eigenen Worten. Einen Screenshot kannst du zusammen mit dem kopierten Auftrag im Chat anhängen.</small></label>
 </div>
 <div class="branch-control" id="branchControl">
- <label for="branchMode">Arbeitsbranch<select id="branchMode"><option value="auto" id="autoBranch"></option><option value="existing">Vorhandenen Branch angeben</option></select></label>
+ <label for="branchMode">Arbeitsbranch<select id="branchMode"><option value="auto" id="autoBranch"></option><option value="existing">Vorhandenen Branch angeben</option><option value="find" id="findBranch">Laufenden Branch über das Issue ermitteln</option></select></label>
  <label for="branch" id="branchNameControl" class="block-gap" hidden>Vorhandener Branchname<input id="branch" placeholder="z. B. feat/523-katalog" spellcheck="false"></label>
 </div>
 <div class="note-control" id="noteControl" hidden>
@@ -89,14 +89,12 @@
 </div></div><div class="dialog-foot"><span class="small">Keine Befugnisse aus Ergebnisdaten übernehmen.</span><button class="primary" id="applyImport" disabled>Daten übernehmen</button></div></dialog>
 <dialog id="settingsDialog"><div class="dialog-head"><h2>Projekteinstellungen</h2><button class="quiet" data-close="settingsDialog" aria-label="Schließen">✕</button></div><form id="settingsForm"><div class="dialog-body"><div class="field-grid"><label for="projectName">Projektname<input id="projectName" required placeholder="Mein Projekt"></label><label for="repository">Repository<input id="repository" required placeholder="owner/repository" spellcheck="false"></label><label for="target">Zielbranch<input id="target" required value="main" spellcheck="false"></label><label for="root" class="field-wide">Lokale Codex-Arbeitswurzel · optional<input id="root" placeholder="z. B. E:\Codex\Projekte oder /home/user/codex" spellcheck="false"><small>Neue eigene Checkouts und Arbeitsdateien werden dort angelegt. Ein vorhandener Benutzercheckout bleibt erhalten.</small></label></div><hr class="divider"><label class="switch"><input type="checkbox" id="settingsMerge" checked><span><strong>Review mit bedingtem Merge voreinstellen</strong><small>Gilt für Review, Minimalprompt und erneutes Review.</small></span></label><p class="small block-gap">Die Angaben bleiben im selben Browser gespeichert. Bei lokalen HTML-Dateien kann ein anderer Dateipfad einen neuen Speicherbereich verwenden. Mit einer Sicherung lassen sich Projekte und Aufgaben übertragen.</p><p id="settingsError" class="errors" role="status"></p></div><div class="dialog-foot"><button type="button" id="restoreBackup">Sicherung importieren</button><button type="submit" class="primary">Einstellungen speichern</button></div></form></dialog>
 <dialog id="helpDialog"><div class="dialog-head"><h2>Von der Idee bis zum Merge</h2><button class="quiet" data-close="helpDialog" aria-label="Schließen">✕</button></div><div class="dialog-body help"><ol>
-<li>Beim Spezifizieren kommen Ziel, Entscheidungen und Prüfplan ins Issue oder Paket. Für eine reine Besprechung genügt der Chat.</li>
-<li>Jede KI-Antwort auf einen Sheet-Auftrag endet mit dem vollständigen Ergebnis-JSON nach <code>docs/dev-rules/HANDOFF.md</code>. Füge es unter „Ergebnis übernehmen“ ein und prüfe die Vorschau.</li>
-<li>Bei „Umsetzen“ wird ohne bestehenden Branch oder PR ein neuer Branch vom Zielbranch angelegt. Bei einer Fortsetzung wird der vorhandene Arbeitsstand ermittelt.</li>
-<li>Zum Review genügt der PR mit seinen verlinkten Originalbelegen. Das vollständige JSON kannst du im Sheet weiterhin ansehen. Mit „Eigene Änderungswünsche einbringen“ kannst du danach Wünsche für den offenen PR vorbereiten. Unter „Nacharbeiten“ findest du dieselbe Vorlage auch ohne importierte Übergabe. Eigene Wünsche werden anhand der veröffentlichten Paketentscheidung umgesetzt. Für technische Befunde braucht der Folgeauftrag den Bericht, der die Kennungen tatsächlich definiert. Persönliche und unabhängige Abnahmen haben eigene Aufträge.</li>
-<li>Beim Freigeben eines besprochenen Entwurfs, Wiederaufnehmen oder Aufräumen kannst du noch unveröffentlichte Angaben gezielt aus der Übergabe auswählen und bearbeiten. Eine persönliche Abnahme gibst du selbst ein.</li>
+<li>Vorlage wählen, Felder ergänzen, Auftrag kopieren und an ChatGPT oder Codex senden. Erst das Absenden erteilt die angezeigten Befugnisse.</li>
+<li>Jede Antwort endet mit dem Ergebnis-JSON. Unter „Ergebnis übernehmen“ einfügen; das Sheet schlägt dann den nächsten Schritt vor und füllt Issue, PR, Branch und Review vor.</li>
+<li>Nach einem Review: „Eigene Änderungswünsche einbringen“ für neue Wünsche, „Benannte Befunde beheben“ für dokumentierte Befunde. Persönliche Abnahmen meldest du selbst unter „Abschließen“.</li>
+<li>Den bedingten Merge schaltest du am Reviewauftrag ein oder aus.</li>
 </ol>
-<p>Der Minimalreview braucht nur die PR-Nummer. Den bedingten Merge kannst du direkt am Reviewauftrag ein- oder ausschalten. Erst das Absenden des kopierten Auftrags erteilt die angezeigten Befugnisse.</p>
-<p>Der verbindliche Übergabevertrag und das Schema müssen im gewählten Repository zugänglich sein. Ergebnis-JSON und Sicherung haben verschiedene Zwecke. Die Sicherung enthält deine Projekte, Aufträge und Einstellungen.</p><button id="downloadExample">Beispiel-JSON herunterladen</button></div></dialog>
+<p>Maßgeblich bleiben die Regeln im Repository (AGENTS.md, Übergabevertrag docs/dev-rules/HANDOFF.md) sowie Issue und PR. Die Sicherung enthält Projekte, Aufgaben und Einstellungen; das Ergebnis-JSON nur den Stand einer Aufgabe.</p><button id="downloadExample">Beispiel-JSON herunterladen</button></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input id="backupFile" type="file" accept="application/json,.json" hidden>
 <script id="handoffSchema" type="application/json">{"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Development workflow handoff v1", "type": "object", "additionalProperties": false, "required": ["format", "repository", "issue", "package", "pr", "branch", "target", "head", "phase", "summary", "spec_url", "execution", "review", "findings", "checks", "ci", "artifacts", "cleanup", "merge_commit", "next"], "properties": {"format": {"const": "development-handoff/v1"}, "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"}, "issue": {"type": ["integer", "null"], "minimum": 1}, "package": {"type": ["string", "null"]}, "pr": {"type": ["integer", "null"], "minimum": 1}, "branch": {"type": ["string", "null"]}, "target": {"type": "string", "minLength": 1}, "head": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}, "phase": {"enum": ["specified", "implemented", "reviewed", "reworked", "merged", "blocked"]}, "summary": {"type": "string", "minLength": 1}, "spec_url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}, "execution": {"type": "object", "additionalProperties": false, "required": ["preferred", "self_implementation", "model", "reasoning", "reason", "source_url"], "properties": {"preferred": {"enum": [null, "ChatGPT", "Codex"]}, "self_implementation": {"enum": [null, "yes", "partial", "no"]}, "model": {"type": ["string", "null"]}, "reasoning": {"type": ["string", "null"]}, "reason": {"type": ["string", "null"]}, "source_url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}}}, "review": {"type": "object", "additionalProperties": false, "required": ["url", "head", "verdict"], "properties": {"url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}, "head": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}, "verdict": {"enum": [null, "changes_required", "acceptance_pending", "mergeable", "incomplete"]}}}, "findings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "status", "gate", "summary"], "properties": {"id": {"type": "string", "minLength": 1}, "kind": {"enum": ["B", "A", "O"]}, "status": {"enum": ["open", "resolved", "accepted"]}, "gate": {"enum": ["before_merge", "before_release", "none"]}, "summary": {"type": "string", "minLength": 1}}}}, "checks": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "status", "source_head", "tested_commit", "url"], "properties": {"name": {"type": "string", "minLength": 1}, "status": {"enum": ["passed", "failed", "not_run", "not_applicable", "running", "cancelled"]}, "source_head": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}, "tested_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}, "url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}}}}, "ci": {"type": "object", "additionalProperties": false, "required": ["modules", "plan_url", "permanent_tests", "temporary_checks", "artifact_policy", "seconds"], "properties": {"modules": {"type": "array", "items": {"type": "string", "minLength": 1}}, "plan_url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}, "permanent_tests": {"type": "array", "items": {"type": "string"}}, "temporary_checks": {"type": "array", "items": {"type": "string"}}, "artifact_policy": {"type": "string"}, "seconds": {"type": ["number", "null"], "minimum": 0}}}, "artifacts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["label", "url", "purpose", "expires"], "properties": {"label": {"type": "string", "minLength": 1}, "url": {"type": ["string", "null"], "pattern": "^https://[^\\s]+$"}, "purpose": {"type": "string", "minLength": 1}, "expires": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}}}}, "cleanup": {"type": "object", "additionalProperties": false, "required": ["status", "remaining"], "properties": {"status": {"enum": ["not_started", "complete", "retained", "blocked"]}, "remaining": {"type": "array", "items": {"type": "string"}}}}, "merge_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}, "next": {"type": "object", "additionalProperties": false, "required": ["action", "reason"], "properties": {"action": {"enum": ["specify", "implement", "review", "rework", "merge", "done", "clarify"]}, "reason": {"type": "string", "minLength": 1}}}}}</script>
@@ -107,26 +105,22 @@ const $=id=>document.getElementById(id), SCHEMA=JSON.parse($('handoffSchema').te
 const KEY='development-workbench-v2', FIELD_IDS=['issue','pr','package','executor','brief','branch','head','reviewUrl','findingIds','modules'];
 const STAGES={specify:['1','Spezifizieren','Aus einer Idee wird ein Auftrag.','Ziel und Grenzen klären. Prüfbedarf bewusst festlegen.'],implement:['2','Umsetzen','Den vereinbarten Umfang liefern.','Implementieren, passend prüfen und als Draft-PR übergeben.'],review:['3','Review','Die Änderung am tatsächlichen Stand prüfen.','Diff und Nachweise prüfen. Fehler und offene Abnahmen klar benennen.'],rework:['4','Nacharbeiten','Was soll sich nach dem Review ändern?','Eigene Wünsche vorbereiten oder dokumentierte Befunde bearbeiten.'],finish:['5','Abschließen','Abnahme und Abschluss festhalten.','Aktuelle Gates kontrollieren, Ergebnis dokumentieren und aufräumen.']};
 const TEMPLATES=[
-{id:'spec',optional:['issue','package','branch','modules'],stage:'specify',title:'Feature spezifizieren und vorbereiten',who:'ChatGPT',scope:'Issue · Prüfplan · Übergabe',need:['brief']},
-{id:'idea',optional:[],stage:'specify',title:'Idee zunächst besprechen',who:'ChatGPT',scope:'Beratung · keine Änderungen',need:['brief']},
-{id:'bug',optional:['issue','package','branch','modules'],stage:'specify',title:'Fehler untersuchen und erfassen',who:'ChatGPT',scope:'Analyse · Bugfix-Issue',need:['brief']},
+{id:'spec',optional:['issue','package','branch','modules'],stage:'specify',title:'Vorhaben spezifizieren (Feature oder Fehler)',who:'ChatGPT',scope:'Issue · Prüfplan · Übergabe',need:['brief']},
+{id:'idea',optional:[],stage:'specify',title:'Idee besprechen',who:'ChatGPT',scope:'Beratung · keine Änderungen',need:['brief']},
 {id:'approve',optional:['issue','package','branch','brief','modules'],stage:'specify',title:'Besprochene Spezifikation freigeben',who:'ChatGPT',scope:'Entscheidungen dokumentieren',need:[]},
-{id:'prepare',optional:['package','branch','brief','modules'],stage:'specify',title:'Vorhandenes Paket vorbereiten',who:'ChatGPT',scope:'Startfähigkeit prüfen',need:['issue']},
-{id:'next',optional:['branch','brief','modules'],stage:'specify',title:'Nächstes Paket auswählen',who:'ChatGPT',scope:'Stand prüfen · Paket vorbereiten',need:['issue']},
-{id:'decision',optional:['package','branch'],stage:'specify',title:'Entscheidung nachführen',who:'ChatGPT',scope:'Spezifikation aktualisieren',need:['issue','brief']},
-{id:'implement',optional:['package','pr','branch','head','brief','modules'],stage:'implement',title:'Paket vollständig umsetzen',who:'executor',scope:'Ändern · prüfen · Draft-PR',need:['issue']},
-{id:'resume',optional:['package','pr','branch','head','brief','modules'],stage:'implement',title:'Laufende Umsetzung fortsetzen',who:'executor',scope:'Aktuellen Scope fertigstellen',need:['issue']},
-{id:'review',optional:['head','brief'],stage:'review',title:'Abschluss zum Review geben',who:'ChatGPT',scope:'Review ohne Korrektur',need:['pr'],merge:true},
-{id:'review-min',optional:[],stage:'review',title:'Review: Minimalprompt',who:'ChatGPT',scope:'Review ohne Korrektur',need:['pr'],merge:true},
-{id:'rereview',optional:['head','findingIds','brief'],stage:'review',title:'Nacharbeiten erneut prüfen',who:'ChatGPT',scope:'Befunde und Auswirkungen prüfen',need:['pr','reviewUrl'],merge:true},
+{id:'prepare',optional:['package','branch','brief','modules'],stage:'specify',title:'Paket vorbereiten oder Entscheidung nachführen',who:'ChatGPT',scope:'Stand prüfen · Paket vorbereiten',need:['issue']},
+{id:'implement',optional:['package','pr','branch','head','brief','modules'],stage:'implement',title:'Paket umsetzen oder fortsetzen',who:'executor',scope:'Ändern · prüfen · Draft-PR',need:['issue']},
+{id:'review',optional:['head','reviewUrl','findingIds','brief'],stage:'review',title:'Review (auch nach Nacharbeit)',who:'ChatGPT',scope:'Review ohne Korrektur',need:['pr'],merge:true},
 {id:'feedback',optional:['issue','head','reviewUrl'],stage:'rework',title:'Eigene Änderungswünsche vorbereiten',who:'ChatGPT',scope:'Wünsche dokumentieren · nur Vorbereitung',need:['pr','brief']},
-{id:'prepare-fix',optional:['issue','package','head','findingIds','brief'],stage:'rework',title:'Nacharbeit zu Reviewbefunden vorbereiten',who:'ChatGPT',scope:'Vorbereiten · noch nicht ändern',need:['pr','reviewUrl']},
 {id:'fix',optional:['issue','package','head','brief','modules'],stage:'rework',title:'Benannte Befunde beheben',who:'executor',scope:'Korrigieren · prüfen · pushen',need:['pr','reviewUrl','findingIds']},
 {id:'ci-fix',optional:['head','brief','modules'],stage:'rework',title:'Rote CI untersuchen und beheben',who:'executor',scope:'Ursache im bestehenden Scope beheben',need:['pr']},
-{id:'accept',optional:[],stage:'finish',title:'Tatsächliche manuelle Abnahme melden',who:'ChatGPT',scope:'Getesteten Stand dokumentieren',need:['pr','brief']},
-{id:'merge',optional:['head','reviewUrl','brief'],stage:'finish',title:'Merge nach erfüllten Gates freigeben',who:'ChatGPT',scope:'Ausdrücklicher Mergeauftrag',need:['pr']},
-{id:'closeout',optional:['package','pr','branch','brief'],stage:'finish',title:'Paket- und Arbeitsdatenabschluss prüfen',who:'executor',scope:'Rückbau · Abschluss dokumentieren',need:['issue']}
+{id:'accept',optional:[],stage:'finish',title:'Manuelle Abnahme melden',who:'ChatGPT',scope:'Getesteten Stand dokumentieren',need:['pr','brief']},
+{id:'merge',optional:['head','reviewUrl','brief'],stage:'finish',title:'Merge freigeben',who:'ChatGPT',scope:'Ausdrücklicher Mergeauftrag',need:['pr']},
+{id:'closeout',optional:['package','pr','branch','brief'],stage:'finish',title:'Abschluss und Rückbau prüfen',who:'executor',scope:'Rückbau · Abschluss dokumentieren',need:['issue']}
 ];
+// Templates of sheet v2.x and the v3 template that replaces them (saved tasks and backups keep loading).
+const LEGACY_TEMPLATES={bug:'spec',decision:'prepare',next:'prepare',resume:'implement','review-min':'review',rereview:'review','prepare-fix':'fix'};
+const NOTE_TEMPLATES=['spec','approve','implement','closeout'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 function blankTask(){return {stage:'specify',template:'spec',fields:Object.fromEntries(FIELD_IDS.map(k=>[k,k==='executor'?'Codex':''])),handoff:null,branchMode:'auto',briefs:{},note:null};}
 function newProfile(id,name,repository){return {id,name,repository,target:'main',root:'',merge:true,cleanup:false,task:blankTask()};}
@@ -248,6 +242,7 @@ function validateBackup(value){
      typeof p.merge!=='boolean' || typeof p.cleanup!=='boolean')throw Error('Ungültige Projekteinstellungen.');
   ids.add(p.id);
   const task=p.task;
+  migrateTask(task);
   if(!STAGES[task?.stage] || !TEMPLATES.some(t=>t.id===task.template && t.stage===task.stage) ||
      !task.fields || FIELD_IDS.some(k=>typeof task.fields[k]!=='string'))throw Error('Ungültige Aufgabe in der Sicherung.');
   if(task.handoff){
@@ -261,7 +256,7 @@ function validateBackup(value){
    if(!task.fields.branch && !task.fields.pr && task.fields.head===task.handoff?.head)task.fields.head='';
    if(task.fields.modules===task.handoff?.ci.modules.join(', '))task.fields.modules='';
   }
-  if(!['auto','existing'].includes(task.branchMode))throw Error('Ungültige Branchwahl.');
+  if(!['auto','existing','find'].includes(task.branchMode))throw Error('Ungültige Branchwahl.');
   if(task.briefs===undefined)task.briefs={};
   if(!task.briefs || typeof task.briefs!=='object' || Array.isArray(task.briefs) ||
      Object.entries(task.briefs).some(([id,text])=>typeof text!=='string' || !TEMPLATES.some(t=>t.id===id)))
@@ -273,11 +268,29 @@ function validateBackup(value){
    const oldIds=h.findings.filter(f=>f.status==='open' && (f.kind==='B' || f.kind==='A' && f.gate==='before_merge')).map(f=>f.id).join(', ');
    if(task.fields.findingIds===oldIds)task.fields.findingIds=suggestedFindingIds(h);
   }
-  if(task.note!=null && (!['spec','approve','resume','closeout'].includes(task.note.template) ||
+  if(task.note!=null && (!NOTE_TEMPLATES.includes(task.note.template) ||
      typeof task.note.text!=='string'))throw Error('Ungültige Übergabenotiz.');
  }
  if(!ids.has(x.active))throw Error('Aktives Projekt fehlt.');
  return x;
+}
+function migrateTask(task){
+ // v2.x saved tasks may use a template that v3 merged into another one.
+ if(!task || typeof task!=='object')return;
+ const was=task.template, now=LEGACY_TEMPLATES[was];
+ if(now){
+  task.template=now;
+  task.stage=TEMPLATES.find(t=>t.id===now).stage;
+  if(was==='resume' && task.branchMode==='auto' && !task.fields?.pr)task.branchMode='find';
+ }
+ if(task.briefs && typeof task.briefs==='object' && !Array.isArray(task.briefs)){
+  for(const [old,id] of Object.entries(LEGACY_TEMPLATES)){
+   if(!Object.hasOwn(task.briefs,old))continue;
+   if(!task.briefs[id] && typeof task.briefs[old]==='string')task.briefs[id]=task.briefs[old];
+   delete task.briefs[old];
+  }
+ }
+ if(task.note && LEGACY_TEMPLATES[task.note.template])task.note.template=LEGACY_TEMPLATES[task.note.template];
 }
 function validRepo(s){return typeof s==='string'&&/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(s);}
 function labelFor(id){return {issue:'Issue',pr:'Pull Request',brief:'Beschreibung',reviewUrl:'Reviewlink',findingIds:'Befundkennungen'}[id]||id;}
@@ -299,7 +312,7 @@ function noteOffer(t,h){
  if(!h)return null;
  if(['spec','approve'].includes(t.id))
   return {label:'Gesprächsnotiz aus der Übergabe auswählen',text:h.summary};
- if(t.id==='resume'){
+ if(t.id==='implement' && (h.pr || importedBranch(h.branch,profile().target) || h.phase==='blocked')){
   const reason=h.phase==='blocked' && h.next.reason!==h.summary?'\nGemeldeter Grund: '+h.next.reason:'';
   return {label:'Zwischenstand aus der Übergabe auswählen',text:h.summary+reason};
  }
@@ -309,31 +322,29 @@ function noteOffer(t,h){
 }
 function branchDefault(t,f){
  if(t.id==='closeout')return 'Bei Änderungen passenden Arbeitsbranch ermitteln';
- if(f.pr && ['implement','resume'].includes(t.id))return 'Arbeitsbranch aus PR #'+f.pr+' verwenden';
+ if(f.pr && t.id==='implement')return 'Arbeitsbranch aus PR #'+f.pr+' verwenden';
  if(t.id==='implement')return 'Neuen Branch anlegen';
- if(t.id==='resume')return 'Bestehenden Arbeitsbranch im Issue ermitteln';
  return 'Zielbranch als Lesequelle verwenden';
 }
 function context(t,f){
  const p=profile(), parts=['Repository: '+p.repository+' · Zielbranch: '+p.target+'.'];
- const prSource=t.need.includes('pr') || (f.pr && ['implement','resume'].includes(t.id));
+ const prSource=t.need.includes('pr') || (f.pr && t.id==='implement');
  const branch=p.task.branchMode==='existing'?importedBranch(f.branch,p.target):'';
- const source=prSource?'im aktuellen PR-Branch':branch?'in '+branch:
-  t.id==='resume'?'im über das Issue ermittelten Arbeitsbranch':'in '+p.target;
- parts.push('Lies die aktuelle AGENTS.md '+source+' und ihre Pflichtquellen.');
+ const find=t.id==='implement' && !f.pr && !branch && p.task.branchMode==='find';
+ const source=prSource?'im aktuellen PR-Branch':branch?'in '+branch:find?'im laufenden Arbeitsbranch':'in '+p.target;
+ parts.push('Lies AGENTS.md '+source+' und folge der Entwicklungsroute.');
  if(branch)parts.push((prSource?'Erwarteter PR-Branch: ':'Arbeitsbranch: ')+branch+'.');
- if(prSource && ['implement','resume'].includes(t.id))
-  parts.push('Führe die Umsetzung auf dem Arbeitsbranch dieses PR fort.');
+ if(prSource && t.id==='implement')parts.push('Setze die Arbeit auf dem Branch dieses PR fort.');
  if(f.pr && !t.need.includes('pr'))parts.push((t.id==='closeout'?'Liefer-PR':'Bestehender PR')+': #'+f.pr+'.');
- if(t.id==='implement' && !branch && !f.pr)parts.push('Lege für die Umsetzung einen neuen Arbeitsbranch von '+p.target+' an.');
- if(t.id==='resume' && !branch && !f.pr)parts.push('Ermittle den bestehenden Arbeitsbranch zu diesem Paket im Issue und setze ihn fort.');
+ if(t.id==='implement' && !branch && !f.pr && !find)parts.push('Lege einen neuen Arbeitsbranch von '+p.target+' an.');
+ if(find)parts.push('Ermittle den laufenden Arbeitsbranch dieses Pakets über das Issue und setze ihn fort.');
  if(f.issue && !t.need.includes('issue'))parts.push('Issue #'+f.issue+'.');
  if(f.package)parts.push('Paket: '+f.package+'.');
  if(f.head && (prSource || branch))parts.push('Zuletzt bekannter Head: '+f.head+'.');
  const h=sameTaskHandoff();
- if(h?.spec_url && ['implement','resume','fix','prepare-fix'].includes(t.id))
+ if(h?.spec_url && ['implement','fix'].includes(t.id))
   parts.push('Paketentscheidung: '+h.spec_url);
- else if(h?.spec_url && ['spec','approve','decision','prepare'].includes(t.id) &&
+ else if(h?.spec_url && ['spec','approve','prepare'].includes(t.id) &&
     h.spec_url!=='https://github.com/'+p.repository+'/issues/'+f.issue)parts.push('Spezifikation: '+h.spec_url);
  return parts.join('\n');
 }
@@ -342,7 +353,7 @@ function workspaceText(){
  return p.root&&p.task.fields.executor==='Codex'?'Lokale Codex-Arbeitswurzel: '+JSON.stringify(p.root)+'.':'';
 }
 function mergeText(){return profile().merge
- ?'Bei erfüllten Vor-Merge-Gates gemäß docs/dev-rules/WORKFLOW.md ist der Merge dieses PR ausdrücklich beauftragt. Keine Korrekturen.'
+ ?'Mergefreigabe: Ohne B-Befunde und mit erfüllten Vor-Merge-Gates diesen PR mergen. Keine Korrekturen.'
  :'Nur Review; keine Korrekturen und kein Merge.';}
 function outputText(){return 'Schließe gemäß docs/dev-rules/HANDOFF.md mit genau einem vollständigen Ergebnis-JSON ab.';}
 function buildPrompt(){
@@ -364,33 +375,31 @@ function buildPrompt(){
  }
  const issue='#'+(f.issue||'⟨Issue⟩'),pr='#'+(f.pr||'⟨PR⟩');
  let body='';
+ const continuing=Boolean(f.pr) || ['existing','find'].includes(p.task.branchMode) || Boolean(note);
+ const done=' Nicht implementieren und nicht mergen.';
  switch(t.id){
- case 'idea':body='Besprich die folgende Idee auf Grundlage des Projekts und schlage eine abgegrenzte Lösung vor. Nur Beratung; nichts anlegen oder ändern.\n\n'+f.brief;break;
- case 'spec':body='Spezifiziere das folgende Vorhaben im passenden Issue und bereite das erste umsetzbare Paket gemäß Workflow vor. Noch nicht implementieren oder mergen.\n\n'+f.brief;break;
- case 'bug':body='Untersuche den folgenden Fehler, erfasse ihn im passenden Bugfix-Issue und bereite die Behebung gemäß Workflow vor. Noch nicht implementieren oder mergen.\n\n'+f.brief;break;
- case 'approve':body='Die besprochene Lösung ist als Spezifikation freigegeben. Führe die zuständigen Issue-/Repositoryquellen nach und bereite das erste umsetzbare Paket vor. Noch nicht implementieren oder mergen.';break;
- case 'decision':body='Übernimm diese Entscheidung in Issue '+issue+' und die zuständigen verbindlichen Dokumente. Noch nicht implementieren oder mergen.\n\n'+f.brief;break;
- case 'prepare':body='Bereite Issue '+issue+' gemäß Workflow zur Umsetzung vor. Noch nicht implementieren oder mergen.';break;
- case 'next':body='Prüfe Issue '+issue+' und bereite das nächste sinnvoll umsetzbare Paket gemäß Workflow vor. Ist der gesamte Umfang erfüllt, dokumentiere den Abschluss und schließe das Issue. Noch nicht implementieren oder mergen.';break;
- case 'implement':case 'resume':
-  if(t.id==='implement' && h?.spec_url)
-   body='Setze den freigegebenen Umfang von Issue '+issue+' aus der verlinkten Paketentscheidung gemäß Workflow vollständig um. Liefere den Draft-PR.';
-  else body=(t.id==='resume'?'Setze die laufende Umsetzung von Issue ':'Implementiere Issue ')+issue+' im freigegebenen Scope vollständig gemäß Workflow. Liefere den Draft-PR.';
+ case 'idea':body='Besprich diese Idee und schlage eine abgegrenzte Lösung vor. Nur Beratung; nichts anlegen oder ändern.\n\n'+f.brief;break;
+ case 'spec':body='Spezifiziere dieses Vorhaben im passenden Issue und bereite das erste umsetzbare Paket vor. Bei einem Fehler zuerst untersuchen und möglichst reproduzieren.'+done+'\n\n'+f.brief;break;
+ case 'approve':body='Die besprochene Lösung ist als Spezifikation freigegeben. Halte sie in den zuständigen Issue- und Repositoryquellen fest und bereite das erste umsetzbare Paket vor.'+done;break;
+ case 'prepare':body='Prüfe Issue '+issue+' und bereite das nächste umsetzbare Paket vor.'+(f.brief?' Halte dabei die folgende neue Entscheidung im Issue und in den zuständigen Dokumenten fest.':'')+' Ist der Gesamtumfang erfüllt, dokumentiere den Abschluss und schließe das Issue.'+done+(f.brief?'\n\nEntscheidung:\n'+f.brief:'');break;
+ case 'implement':
+  body=continuing?'Setze die laufende Umsetzung von Issue '+issue+' fort und liefere den Draft-PR.':
+   h?.spec_url?'Setze den freigegebenen Umfang aus der verlinkten Paketentscheidung zu Issue '+issue+' vollständig um und liefere einen Draft-PR.':
+   'Setze Issue '+issue+' im freigegebenen Umfang vollständig um und liefere einen Draft-PR.';
   body+=' Kein Merge.';break;
- case 'review':case 'review-min':case 'rereview':body=(t.id==='rereview'?'Reviewe die Nacharbeit in PR '+pr+' zu den Befunden '+(f.findingIds||'aus dem benannten Review')+' aus '+f.reviewUrl+' einschließlich ihrer Auswirkungen gemäß Workflow.':'Reviewe PR '+pr+' gemäß Workflow.')+' Dokumentiere das Ergebnis im PR.\n\n'+mergeText();break;
+ case 'review':body=(f.reviewUrl?'Reviewe die Nacharbeit in PR '+pr+' zu den Befunden '+(f.findingIds||'aus dem benannten Review')+' aus '+f.reviewUrl+' einschließlich ihrer Auswirkungen.':'Reviewe PR '+pr+'.')+' Dokumentiere das Ergebnis im PR.\n\n'+mergeText();break;
  case 'feedback':
-  body='Bereite meine Änderungswünsche zu PR '+pr+' gemäß Workflow vor. Halte die Entscheidung im Issue/Paket fest und verlinke sie im PR. Nur Vorbereitung, keine Produktänderung und kein Merge.';
+  body='Bereite meine Änderungswünsche zu PR '+pr+' vor: Entscheidung im Issue/Paket festhalten und im PR verlinken. Nur Vorbereitung; keine Produktänderung, kein Merge.';
   if(f.reviewUrl)body+='\nBisheriges Review: '+f.reviewUrl;
   body+='\n\nMeine Änderungswünsche:\n'+f.brief;
   break;
- case 'prepare-fix':body='Bereite die offenen blockierenden oder technisch erforderlichen Befunde '+(f.findingIds||'aus dem benannten Review')+' aus '+f.reviewUrl+' zu PR '+pr+' gemäß Workflow zur Umsetzung vor. Noch nicht korrigieren oder mergen.';break;
- case 'fix':body='Behebe ausschließlich die beauftragten Befunde '+f.findingIds+' aus '+f.reviewUrl+' in PR '+pr+' gemäß Workflow. Kein Merge.';break;
- case 'ci-fix':body='Untersuche die aktuellen CI-Fehler von PR '+pr+' und behebe ihre Ursache im bestehenden Scope gemäß Workflow. Kein Merge.';break;
- case 'accept':body='Dokumentiere die folgende tatsächlich durchgeführte manuelle Abnahme zu PR '+pr+' gemäß Workflow. Kein Merge.\n\n'+f.brief;break;
- case 'merge':body='Merge PR '+pr+' nach erfüllten Vor-Merge-Gates gemäß Workflow. Keine zusätzlichen Änderungen.'+(f.reviewUrl?'\nMaßgebliches Review: '+f.reviewUrl:'');break;
- case 'closeout':body='Prüfe den Abschluss von Issue '+issue+' und führe den vereinbarten Test-/Artefaktrückbau samt Statusnachführung gemäß Workflow aus. Bei erfülltem Gesamtumfang das Issue schließen. Nötige Änderungen als Draft-PR; kein Merge.';break;
+ case 'fix':body='Behebe ausschließlich die beauftragten Befunde '+f.findingIds+' aus '+f.reviewUrl+' in PR '+pr+'. Kein Merge.';break;
+ case 'ci-fix':body='Untersuche die aktuellen CI-Fehler von PR '+pr+' und behebe die Ursache im bestehenden Scope. Kein Merge.';break;
+ case 'accept':body='Dokumentiere diese tatsächlich durchgeführte manuelle Abnahme in PR '+pr+'. Kein Merge.\n\n'+f.brief;break;
+ case 'merge':body='Merge PR '+pr+', wenn Review und Vor-Merge-Gates erfüllt sind. Keine weiteren Änderungen.'+(f.reviewUrl?'\nMaßgebliches Review: '+f.reviewUrl:'');break;
+ case 'closeout':body='Prüfe den Abschluss von Issue '+issue+': vereinbarten Test- und Artefaktrückbau ausführen und den Status nachführen. Ist der Gesamtumfang erfüllt, schließe das Issue. Nötige Änderungen als Draft-PR; kein Merge.';break;
  }
- if(f.brief&&!['spec','idea','bug','decision','accept','feedback'].includes(t.id))body+='\n\nZusätzliche Angaben:\n'+f.brief;
+ if(f.brief&&!['spec','idea','prepare','accept','feedback'].includes(t.id))body+='\n\nZusätzliche Angaben:\n'+f.brief;
  if(f.modules)body+='\n\nCI-Modulvorgabe: '+f.modules+'.';
  if(note)body+='\n\n'+(t.id==='closeout'?'Gemeldete eigene Restpfade (Zuordnung prüfen)':'Ergänzender berichteter Arbeitsstand')+':\n'+note;
  const workspace=t.who==='executor'?workspaceText():'';
@@ -421,10 +430,13 @@ function renderInputs(t){
    (candidates.length?' Offene A-Einträge im Bericht: '+candidates.map(f=>f.id+' – '+f.summary).join(' · '):'');
  }
  $('briefLabel').textContent=feedback?'Was möchtest du am bisherigen Ergebnis ändern?':
-  t.id==='accept'?'Getesteter Stand, Umgebung, Szenarien und Ergebnis':'Idee, Ziel oder ergänzender Auftrag';
+  t.id==='accept'?'Getesteter Stand, Umgebung, Szenarien und Ergebnis':
+  t.id==='prepare'?'Neue Entscheidung · optional':'Idee, Ziel oder ergänzender Auftrag';
  $('brief').placeholder=feedback?'Was soll anders aussehen oder funktionieren?':t.id==='accept'?'Wer hat welchen Stand in welcher Umgebung geprüft? Was war das Ergebnis?':
   ['spec','idea','bug'].includes(t.id)?'Was soll sich ändern – und wofür?':
   t.id==='approve'?'Bei einem Chatwechsel die freigegebenen Punkte oder den Quellenlink ergänzen.':
+  t.id==='prepare'?'Nur bei einer neuen Entscheidung, die ins Issue soll.':
+  t.id==='review'?'Optional: Hinweise für das Review. Für ein erneutes Review den Reviewlink unten angeben.':
   'Nur neue Angaben für diesen Auftrag ergänzen.';
  for(const key of FIELD_IDS){
   if(key!=='branch')$(key).closest('label').hidden=!usesField(t,key);
@@ -432,7 +444,8 @@ function renderInputs(t){
  $('contextDetails').hidden=!['head','reviewUrl','findingIds','modules'].some(key=>usesField(t,key));
  $('branchControl').hidden=!usesField(t,'branch');
  $('autoBranch').textContent=branchDefault(t,fields);
- $('branchMode').value=branchMode;
+ $('findBranch').hidden=t.id!=='implement';
+ $('branchMode').value=branchMode==='find' && t.id!=='implement'?'auto':branchMode;
  $('branchNameControl').hidden=branchMode!=='existing';
  const offer=noteOffer(t,sameTaskHandoff()), editing=Boolean(offer && note?.template===t.id);
  $('noteControl').hidden=!offer;
@@ -571,7 +584,7 @@ systemTheme.addEventListener('change',renderTheme);
 $('branchMode').addEventListener('change',()=>{
  const task=profile().task;
  task.branchMode=$('branchMode').value;
- if(task.branchMode==='auto'){
+ if(task.branchMode!=='existing'){
   task.fields.branch='';$('branch').value='';
   if(!task.fields.pr){task.fields.head='';$('head').value='';}
  }
