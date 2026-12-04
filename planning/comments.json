@@ -153,17 +153,17 @@
     "7d4f1b51-e686-44f4-b754-45dc6501a6b0": {
       "create_payload_sha256": "eb1b0c2ac147534df392d6bc3368bc356fa97310e9010f07949e302cfcf908a8",
       "created_at": "2026-12-03T18:33:03Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-04T01:29:40Z",
       "last_operation": {
-        "id": "7d4f1b51-e686-44f4-b754-45dc6501a6b0",
-        "payload_sha256": "eb1b0c2ac147534df392d6bc3368bc356fa97310e9010f07949e302cfcf908a8"
+        "id": "da4c662f-6a9e-42dc-a177-2126600bd420",
+        "payload_sha256": "2b896cc7f64e0238512df97c8d3c26b2cba4db64887f4a2c6b5fc4dd87135fed"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-b19a0ccbe3164e1c8fd97267e57dd454",
         "kind": "puzzle"
       },
-      "text": "Andere mögliche Kapitelzuordnungen explizit beauftragen"
+      "text": null
     },
     "915bbb17-0cdf-4b06-a443-33850d43c6d8": {
       "create_payload_sha256": "fc6f7714bb5ec5e9893d293e22a136ab7312ba9243288a826bdbe5ab99e56a10",
