@@ -380,6 +380,13 @@ class WriteTest(unittest.TestCase):
         fixture = publication_tests.PublicationTest()
         fixture.work, fixture.root, fixture.marker = self.work, self.runtime.root, self.runtime.marker
         admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
+        earlier = "2026-12-03T22:59:59Z"
+        later = "2026-12-03T23:00:00Z"
+        identifiers = [f"00000000-0000-4000-8000-{index:012d}" for index in (1, 2, 3)]
+        for index, timestamp in ((2, later), (1, earlier), (0, later)):
+            with patch.object(comments, "utc", return_value=timestamp):
+                comments.write(self.service, dict(operation_id=identifiers[index],
+                    report_context=self.report, subject=dict(kind="puzzle", id="pz-tasse"), text="Probe"))
         version_projections = {}
         for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT,
                                        publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT), 2):
@@ -399,6 +406,9 @@ class WriteTest(unittest.TestCase):
                     self.assertEqual(status, 200)
                     self.assertEqual(payload.pop("report")["snapshot_id"], self.identifier)
                     self.assertTrue(payload.pop("observed_at").endswith("Z"))
+                    if projection == "expanded-v2":
+                        self.assertEqual([(row["created_at"], row["comment_id"]) for row in payload["comments"]],
+                                         [(earlier, identifiers[1]), (later, identifiers[0]), (later, identifiers[2])])
                     responses[projection] = payload
                 if version == publication.REPORT_FORMAT:
                     self.assertTrue((self.folder / "backgrounds/pz-tasse.png").is_file())
