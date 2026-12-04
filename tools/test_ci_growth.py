@@ -35,11 +35,10 @@ class GrowthTests(unittest.TestCase):
                      'misc/__pycache__/test.pyc', 'content/authoring/pz-test/../archive.zip'):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'Disallowed'):
                 compare({'old/name': entry()}, {path: entry()})
-        # Existing active technical inputs stay usable; no suffix-only purge.
+        # The KK diagnostic inputs were removed (#1025); its old paths are evidence class again.
         for path in ('docs/evidence/kk/native-crops.json', 'docs/evidence/kk/kk-new-1280-card.png'):
-            self.assertEqual(compare({path: entry()}, {path: entry(12)})['delta']['bytes'], 2)
-        with self.assertRaisesRegex(ValueError, 'Disallowed'):
-            compare({'docs/evidence/kk/unbound.png': entry()}, {'docs/evidence/kk/unbound.png': entry(12)})
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'Disallowed'):
+                compare({path: entry()}, {path: entry(12)})
 
     def test_api_metadata_requires_complete_bounded_trees_and_never_reads_blobs(self):
         value = {'truncated': False, 'tree': [{'type': 'tree', 'path': 'docs', 'mode': '040000', 'sha': 'b'*40},
