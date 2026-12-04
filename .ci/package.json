@@ -1,21 +1,14 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1037",
-  "package": "REFACTOR-6A",
+  "issue": "https://github.com/venomenon328/picross/issues/1044",
+  "package": "REFACTOR-4A",
   "modules": [
-    "tools.updates",
-    "tools.pw.publication",
-    "tools.pw.workspace"
+    "native.core",
+    "native.graphics"
   ],
-  "purpose": "Two owner-approved release and writer fixes. (1) release_channel plan/authorize read the public PW/PE distribution repository anonymously; on shared runners the 60/h anonymous limit broke several releases. These reads now authenticate with the workflow token through a read-only GitHub target that can never write; publish still requires the separate scoped installation token and rejects a read-only target. (2) The frozen final writer's freshness check ignores *.md under tools/puzzle_production, so a documentation change no longer marks the installed writer stale; code and method resources stay covered.",
-  "omitted": "tools.updates covers release_channel and the installer/distribution fixtures; tools.pw.publication covers the final writer; tools.pw.workspace covers the rebuilt bundled launcher (final_writer.py is bundled). No game, solver, catalog or image code changes. The workflow files are unchanged; GH_TOKEN is already present in plan and authorize.",
-  "test_changes": [
-    {
-      "path": "tools/test_production_installer.py",
-      "disposition": "core",
-      "reason": "New regression: a read-only distribution target authenticates GETs, refuses writes and is rejected by publish."
-    }
-  ],
+  "purpose": "Startup performance (Phase 4A). Profiling attributed about half of the regular book start to the help panel: each of its 18 teaching diagrams searched all token sizes from 128 down and rasterized the glyph ink at every size, twice per diagram. The search result depends only on the token set and Typography.geometry_key, so help_example.token_fit caches it per key. Values, layout and drawing are identical to before.",
+  "omitted": "No gameplay, save, catalog or board code changes. native.core covers the help teaching cases (help_cases.gd), native.graphics the drawn help diagrams; other native groups and production/tool modules are untouched. The hover 'process p95 ~200 ms' finding was a stale headless Performance monitor (handler p95 0.09 ms), so no hover change is needed.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",
