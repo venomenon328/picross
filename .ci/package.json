@@ -1,23 +1,24 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1016",
-  "package": "PW-FINAL-UI-A",
+  "issue": "https://github.com/venomenon328/picross/issues/1010",
+  "package": "PW-REMOTE-RELIABILITY-B",
   "modules": [
-    "tools.pw.workspace",
-    "tools.pw.publication"
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.pw.workspace"
   ],
-  "purpose": "Kompakter Gitstatus, offene Produktionsnavigation und additive FINAL-Schrittprojektion mit gebundenem CMD-Fallback.",
-  "omitted": "Regulärer Kern und Windows-x64-Spieler; keine Spiel-, Remote-, Update-, Produktionsfach- oder Provideränderung. Kein Chromium, keine zusätzliche Installer-/Browserprobe.",
+  "purpose": "Unveränderte Requestidentität, Revisionsvergleich, atomare Publikation und Wiederaufnahme sowie unabhängige Reader prüfen. Gemeinsame FINAL-Module gehören zum PW-Payload. Ein nicht veröffentlichender PW-Kandidatenbau mit geprüftem Modulinventar ergänzt die lokalen FINAL-Kompatibilitätstests am Lieferhead.",
+  "omitted": "Spielmechanik, Solver, Bildverfahren, UI und Appverteilung bleiben außerhalb des Pakets. Der reguläre Windows-Spielerbau folgt aus dem Werkzeugdiff. REL-B-T02 läuft einmalig im isolierten Testrepository.",
   "test_changes": [
     {
-      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Kompakte Statuszeile, Abschlussfilter, Auswahl und Snapshot-Gegenproben im vorhandenen UI-/HTTP-Harness."
+      "reason": "Kompatibilität, Ausführungsbindung, Schritt-5-Recovery nach Antwortverlust und erneute Ausführung mit gebundenem Vorversuch in den vorhandenen synthetischen Remote-Fixtures."
     },
     {
-      "path": "tools/test_production_final.py",
+      "path": "tools/test_production_remote_reader.py",
       "disposition": "change-scoped",
-      "reason": "Autoritativer FINAL-Schritt in der bestehenden Reload-/Retirementregression."
+      "reason": "Continuation-Originale binden einen früheren Writer an seinen tatsächlichen Attempt, wenn ausschließlich Folgejobs erneut gestartet wurden."
     }
   ],
   "core_change": null,

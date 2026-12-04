@@ -233,6 +233,8 @@ an einem neuen Dokumentenbranch mit Blob-, Baum-, Commit- und Ref-Readback
 sowie vollständigem GitHub-Diff und grüner PR-CI ausgeführt. Ein lokaler Test
 oder erfolgreiches Issue-Schreiben allein belegt keinen Commit-Upload.
 
+Der Remote-Writer prüft bei Mainfortschritt die Verträglichkeit vor einer neuen Integration. Der Doppelpush prüft weiterhin den echten Produktparent, beide erwarteten Refwerte und beide Readbacks. Die neue Ausführungsbindung identifiziert Request und Worker-Attempt. [PW-REMOTE](PW_REMOTE.md)
+
 ### Fortschreibung einer bestätigten Completion
 
 Der [Recoveryrequest](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) bindet beide vorhandenen Refs. Der Publisher prüft beide ausgehenden Historien und verwendet einen atomaren Push mit je einer expliziten Lease auf den alten Arbeits- und Produkthead. Nach Antwortverlust liest er beide Refs getrennt zurück. Die Main-SHA ist der geprüfte einzige Produktparent. Eine serverseitige Sperre gegen weitere Main-Änderungen gibt es dabei nicht.

@@ -30,6 +30,8 @@ Kontrollierte Eingabe-, Ressourcen- oder I/O-Fehler versuchen eine getrennt budg
 
 Separate Editor-/Metadaten-/Bewertungs-/Datums-/Methodenoperationen bleiben eigene fachliche Operationen am selben aktuellen Katalog. Sie haben ihre eigenen aktuellen Journale und teilen die Sperre, keinen alternativen Erstregistrierungswriter. Raster-/Bildänderungen bleiben im [Editorvertrag](../tools/PUZZLE_EDITOR.md).
 
+Bei kompatiblem Mainfortschritt vor dem Doppelpush prüft der Remote-Writer die bereits qualifizierte Liefermenge auf der neuen Basis. Der fertige Record bindet den tatsächlichen Produktcommit. Eine bestätigte Publikation wird über den bestehenden Recoveryweg fortgeführt. [PW-REMOTE](../tools/PW_REMOTE.md)
+
 ## Budgets und Diagnose
 
 Publikation und aktuelle Registrierungsrecovery haben getrennte endliche Defaults von je 1800 Sekunden, mit 300-Sekunden-Warnung. Vorab gewählte Overrides müssen endlich und positiv sein. Ein verbrauchter äußerer Publikationsrahmen darf die Rückführung nicht auf Restzeit verkürzen. Die Zeitgrenzen werden außerhalb injizierbarer Testcheckpoints geprüft. Andere fachliche Operationen behalten ihre eigenen Grenzen.

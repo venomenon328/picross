@@ -144,6 +144,11 @@ def job_evidence(get, worker):
             continue
         for note in pages(get, f'check-runs/{cid}/annotations'):
             msg = note['message']
+            if msg.startswith('PW-Execution: '):
+                item = exact_keys(json.loads(msg.removeprefix('PW-Execution: ')), {'phase', 'binding'})
+                require(item['phase'] in ('request', 'preflight', 'publication', 'publication-readback', 'inspect-stage', 'inspect-verify',
+                                          'inspect-ack', 'continuation', 'acknowledgment'), 'Unknown worker phase')
+                results[job['name']].setdefault('executions', []).append(item)
             if msg.startswith(remote.INVOCATION_MARKER):
                 invocations.append(json.loads(msg.removeprefix(remote.INVOCATION_MARKER)))
             if msg.startswith(remote.BLOCK_MARKER) and job['name'] == 'request':
@@ -302,6 +307,36 @@ def issue(exc):
     return {'kind': 'incomplete', 'message': str(exc) if isinstance(exc, ValueError) else 'Missing or invalid response fields'}
 
 
+def checked_phases(get, req, worker, current_main):
+    from .production_remote_basis import History
+    from .production_remote_reader import execution_binding
+    history = History(get)
+    inv = worker['invocation']
+    phases = []
+    paths = None
+    for job, result in worker['jobs'].items():
+        for item in result.get('executions', []):
+            proof = item['binding']
+            require(proof == execution_binding(req, inv['ref'], inv['commit'], inv, proof['basis']),
+                    'Different phase execution binding')
+            if paths is None:
+                paths = history.request_paths(req)
+            classes = history.compatible(req, inv['execution'], proof['basis'], paths)
+            phases.append(dict(job=job, phase=item['phase'], binding=proof, classes=classes))
+    if phases:
+        try:
+            classes = history.compatible(req, inv['execution'], current_main, paths)
+            for phase in phases:
+                history.introduced(phase['binding']['basis'], current_main)
+        except (ValueError, KeyError) as exc:
+            return phases, dict(state='conflict', detail=str(exc))
+        from .production_remote_reader import fresh_execution
+        for phase in phases:
+            phase['fresh'] = fresh_execution(phase['binding'], current_main)
+        return phases, dict(state='compatible', classes=classes)
+    return [], None
+
+
 def delivery_status(get, req, commit, mode, worker, invocation, published):
     if mode == 'execute' and (req['operation'] in ('continue', 'recover-step5')
                               or req['operation'] == 'step5' and req['format'] == delivery.WIRE_V2):
@@ -312,8 +347,11 @@ def delivery_status(get, req, commit, mode, worker, invocation, published):
     if worker is None:
         return {'state': 'open'}
     trigger = worker['trigger']
+    staged = [p['binding'] for p in worker.get('phases', []) if p['phase'] == 'inspect-stage'
+              and p['job'] == ('result' if 'delivery' in req else 'request')]
+    require(len(staged) <= 1, 'Ambiguous staged execution')
     context = delivery.context(req, commit, worker['id'], worker['attempt'], trigger['id'],
-                               trigger['attempt'], published.get('result')) if (
+                               trigger['attempt'], published.get('result'), execution=staged[0] if staged else None) if (
         'delivery' not in req or published['state'] == 'published') else None
     if not context:
         return {'state': 'open'}
@@ -329,7 +367,7 @@ def delivery_status(get, req, commit, mode, worker, invocation, published):
         return {'state': 'expired', 'id': artifact_id}
     row = delivery.metadata(get(f'actions/artifacts/{artifact_id}'), context, artifact_id, datetime.now(timezone.utc))
     # The worker head in this metadata must match its actual execution revision.
-    require(context['main'] == invocation['execution'], 'Delivery execution does not match the request')
+    require(context.get('tool_commit', context['main']) == invocation['execution'], 'Delivery execution does not match the request')
     return {'state': 'found', 'id': artifact_id, 'name': row['name'], 'digest': row['digest'],
             'bytes': row['size_in_bytes'], 'expires_at': row['expires_at'],
             'url': f'{run_url(worker["id"])}/artifacts/{artifact_id}'}
@@ -397,16 +435,27 @@ def confirm_delivery_sources(get, req, report, worker):
     if req['operation'] == 'inspect-product':
         product = req['product']
         row = commit_row(get, product)
+        parent = req['main']
+        if worker.get('phases'):
+            from .production_remote_basis import History
+            require(report['compatibility']['state'] == 'compatible' and len(row['parents']) == 1,
+                    'Product basis or generation changed')
+            parent = row['parents'][0]['sha']
+            History(get).check_product_parent(req, parent, report['main'])
         work_row = commit_row(get, work)
         require(len(work_row['parents']) == 1 and record['state'] == 'registered'
                 and record['integration']['commit'] == product
-                and reader.owner(row, product, req['main']) ==
+                and reader.owner(row, product, parent) ==
                 reader.owner(work_row, work, work_row['parents'][0]['sha'])
                 and ref_head(get, 'refs/heads/' + reader.product_branch(job)) == product,
                 'Different product or work owner')
         reader.associated(req, get('pulls/' + str(req['pr'])), product,
-                          reader.product_origin(row, job)[1], repository_id=delivery.REPOSITORIES[pw.REPO])
-    require(ref_head(get, 'refs/heads/main') == req['main'] == worker['head']
+                          reader.product_origin(row, job)[1], repository_id=delivery.REPOSITORIES[pw.REPO],
+                          basis=report['main'] if worker.get('phases') else None)
+    if worker.get('phases'):
+        require(report['compatibility']['state'] == 'compatible', 'Current Main conflicts with the execution')
+    basis = report['main'] if worker.get('phases') else req['main']
+    require((worker.get('phases') or req['main'] == worker['head']) and ref_head(get, 'refs/heads/main') == basis
             and ref_head(get, 'refs/heads/content/pw/' + job) == work
             and ref_head(get, report['request_ref']['ref']) is None, 'Stale main, work or acknowledgment')
     for run in (worker, worker['current_trigger']):
@@ -437,6 +486,7 @@ def progress(found, report, get, req, commit, mode):
     failed = request_failure(worker, report) if worker['status'] == 'completed' else None
     if report['validation']['state'] != 'valid':
         return 'blocked_before_computation' if failed == 'blocked_before_computation' else 'invalid_input'
+    worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'))
     try:
         report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
     except (ValueError, KeyError, TypeError, OSError) as exc:

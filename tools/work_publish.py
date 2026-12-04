@@ -72,8 +72,10 @@ def request(endpoint, method, *, value=None, data=None, upload=False, origin=Non
     try:
         with github_rest.open_api(url, headers, timeout=io_timeout(90 if upload else 15), token=token,
                                   data=data, method=method, upload=upload, **({'origin': origin} if origin else {})) as response:
-            raw = response.read(4 * MIB + 1)
-        require(len(raw) <= 4 * MIB, 'GitHub response exceeds the publisher byte limit')
+            # A Git blob JSON envelope can contain a base64-encoded 32 MiB puzzle original.
+            limit = 48 * MIB if method == 'GET' and re.fullmatch(r'git/blobs/[a-f0-9]{40}', endpoint) else 4 * MIB
+            raw = response.read(limit + 1)
+        require(len(raw) <= limit, 'GitHub response exceeds the publisher byte limit')
         try:
             return json.loads(raw) if raw.strip() else None
         except ValueError:
@@ -500,6 +502,15 @@ def job_owner(owner, binding, *, request=None, product=None):
                 product=product)
 
 
+class BasisAdvanced(ValueError):
+    """The publisher observed a new Main at an admission check before asset/ref publication."""
+
+
+def require_basis(actual, expected, message):
+    if actual != expected:
+        raise BasisAdvanced(message)
+
+
 @contextmanager
 def production_writer(root, main, owner, binding, *, request=None, product=None):
     """The work ref is shared independently of the release generation or calling process."""
@@ -603,7 +614,7 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                     continue
                 io_timeout()
                 check_request()
-                require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed before catalog acquisition')
+                require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main changed before catalog acquisition')
                 if not claim:
                     tree = transport.git(root, 'rev-parse', main + '^{tree}').decode().strip()
                     message = 'Production writer ' + uuid4().hex
@@ -664,7 +675,7 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
             raise
         try:
             check_request()
-            require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed after catalog acquisition')
+            require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main changed after catalog acquisition')
             acquired()
             yield held['nonce']
         finally:
@@ -721,7 +732,7 @@ def _push_job(root, job, expected, repository, auth, remote_request=None):
     with authoring_writer(root, [job]):
         require(io.file_hash(root, name, MIB) == before and workspace.read_binding(root) == binding,
                 'Local draft or worktree changed during acquisition')
-        require(transport.remote_head(root, 'refs/heads/main') == main, 'Main changed during acquisition')
+        require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main changed during acquisition')
         if remote_request and 'draft_sha256' in remote_request:
             prior = previous_operation(root, job, expected)
             require((prior['draft'] if prior else before) == remote_request['draft_sha256'],
@@ -809,7 +820,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
                 'Draft and predecessor asset roles differ')
     authority = dict(request=remote_request['id'], product=remote_request.get('product')) if remote_request else {}
     if remote_request:
-        require(main == remote_request['main'], 'Main changed before publication')
+        require_basis(main, remote_request['main'], 'Main changed before publication')
         if 'release_sha256' in remote_request:
             require(digest(snapshot['release']) == remote_request['release_sha256'], 'Release changed since worker preflight')
     recover_pushed = remote_request and remote_request.get('recover_pushed')
@@ -849,7 +860,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     checked = current.Checked(draft, lambda n, limit: io.read(root, n, limit))
     transport.git(root, 'fetch', '--no-tags', '--', transport.REMOTE, main)
     transport.git(root, 'merge-base', '--is-ancestor', transport.CLEAN_MAIN, main)
-    require(transport.remote_head(root, 'refs/heads/main') == main, 'Main advanced; refresh before acquiring the catalog lease')
+    require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main advanced; refresh before acquiring the catalog lease')
     if origin:
         transport.git(root, 'merge-base', '--is-ancestor', draft['source_commit'], main)
     if managed and operation is None:
@@ -1045,6 +1056,9 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
             product = remote_request['product']
             require(draft['state'] == 'registered' and draft['integration']['commit'] == product,
                     'Product commit differs from current completion')
+            record_pair = remote_request.get('record_pair')
+            if record_pair:
+                record_pair(main, head, product)
             actual = transport.publish_completion(root, job, head, expected, product, main)
         else:
             actual = transport.publish(root, branch, head, expected)

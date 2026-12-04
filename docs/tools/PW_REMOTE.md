@@ -16,7 +16,7 @@ Aufruf. Das Ergebnis nennt den gesicherten Arbeitsstand und den nächsten Schrit
 Der Worker hält den qualifizierten Eingang und die Katalogprofile für Plan und Registrierung in einem Aufruf. Bei getrennter lokaler Ausführung bindet der Adapter dieselbe Auswahl über den [Jobworktree](PRODUCTION_GIT_WORKSPACE.md#einstieg-und-wiederaufnahme).
 
 Das freigegebene Ziel der Asset-/Schreibbereichstrennung steht in
-[PW-ISOLATION](PRODUCTION_ISOLATION.md). Die v4-Assetrolle gilt für Release, Tag und Originalbytes. Arbeitsref, Produktref, PR und CI sind an das Spielrepository gebunden. Die erweiterte Zustellung verwendet pw-remote-delivery-v3, die Continuation pw-remote-continuation-v4 und der Timeoutcheckpoint pw-remote-timeout-v2. Die bestehende Requestbindung umfasst den vollständigen Recordhash.
+[PW-ISOLATION](PRODUCTION_ISOLATION.md). Die v4-Assetrolle gilt für Release, Tag und Originalbytes. Arbeitsref, Produktref, PR und CI sind an das Spielrepository gebunden. Historische Belege verwenden unter anderem pw-remote-delivery-v3, pw-remote-continuation-v4 und pw-remote-timeout-v2. Neue Worker liefern pw-remote-delivery-v4, pw-remote-continuation-v5 beziehungsweise v6 und pw-remote-timeout-v3 mit separater Ausführungsbindung. Die bestehende Requestbindung umfasst den vollständigen Recordhash.
 
 [PW-IMPORT](PW_IMPORT.md) beschreibt den gebundenen
 Weg für neue native Originale im automatisch gebundenen Rätselordner. Nach einem
@@ -110,6 +110,43 @@ Der Akteur führt diese Schritte im selben Chat aus:
 Der Main-Worker bestimmt registrierte IDs über Runtime v9, Kategorien und Recordnamen am selben Git-Commit. Zur Erstintegration nimmt der Produktbranch genau den neuen Rätselrecord, die gewählten Ressourcen und die erweiterte Runtime auf. Das bestätigte Main-Ergebnis bindet den Record vor dem Retirement.
 
 ## Aufruf und Bindungen
+
+Der Request behält seinen kanonischen Umschlag. `origin` ist sein einziger
+Parent und der ursprüngliche Wert von `main` und `tools`. `execution` ist der
+tatsächliche saubere Main-Checkout des Workers. `basis` ist der für eine
+Phase geprüfte Maincommit. Der Produktparent kommt aus dem zurückgelesenen
+Produktcommit. Der aktuelle Mainref kann danach erneut fortschreiten.
+
+`request-status` ordnet die öffentlichen `PW-Execution`-Belege den Jobs des
+konkreten Worker-Attempts zu. Der Checker liest Commiteltern und vollständige
+Gitbäume. Er prüft auch Seitenhistorien und zwischenzeitlich zurückgenommene
+Änderungen. Er akzeptiert die geschlossenen redaktionellen Planungspfade und
+disjunkte, gültige Fremdlieferungen mit konsistenter Runtimeprojektion. Ein
+geänderter Werkzeug-, Regel-, Methoden- oder eigener Quellpfad erfordert eine
+Klärung anhand des genannten Commits. Das gilt auch für Requests vor einem
+Werkzeugwechsel. Bei unklarer Mutation bleiben Journal und Claim beim Besitzer.
+
+Für eine neue Originalzustellung den Readerblob unabhängig am Worker-Head
+`execution` lesen. Beim zweiten Readeraufruf den aktuellen Main als
+`--fresh main SHA` und den Wert `fresh` aus der geprüften Phase
+`inspect-stage` als `--fresh compatibility WERT` übergeben. Er gehört zum
+selben Request, Run und Attempt. Die übrigen Ref-, Release- und Assetreadbacks
+sind weiterhin erforderlich. Bei `inspect-product` außerdem `product-parent` aus dem ersten und einzigen Parent des Produktcommits angeben. Bei einer Continuation den Wert der
+Publikationsphase des ursprünglichen Writers verwenden. Die PR-/CI-Fortsetzung
+bindet weiterhin den aktuellen Produktparent und die aktuelle Testmergebasis.
+
+Vor dem Schritt-5-Doppelpush protokolliert der vertrauenswürdige Worker die
+beiden vorbereiteten Commit-SHAs mit Request-, Basis- und Attemptbindung als
+`PW-Step5-Candidate`. Nach Antwortverlust bestätigen die tatsächlichen Refs,
+Commiteltern, Record- und Releaseoriginale das publizierte Paar. Die Annotation
+belegt die Vorbereitung. Der nachlesende Worker meldet seine eigene
+Ausführungsbindung und bei fortgeschrittenem Main den ursprünglichen
+`product_parent` separat. `recover-step5` kann das bestätigte Paar auch bei
+fehlender Ergebniszeile anhand der Kandidatenannotation prüfen.
+Continuation v6 trägt diesen Recoverybeleg oder die Actions-Originale eines
+neueren Versuchs, der ausschließlich Folgejobs erneut ausführte. In diesem
+Fall bleibt der tatsächlich ausgeführte Writer an seinen früheren Versuch
+gebunden. Die Zustellung und das CI-Gate prüfen weiterhin den aktuellen Versuch.
 
 Der Akteur liest den veröffentlichten Record an der erwarteten Arbeits-SHA.
 Er prüft dessen Originalreferenzen, Wahlen, verbrauchte Budgets und den Auftrag.
@@ -211,7 +248,7 @@ Die Produkt-PR-Anlage und der genehmigte Merge liegen beim aufrufenden Akteur.
    Git-geprüften Reader aus.
 
 ```sh
-python -I - "$archive" "$bytes" "$digest" "$common_blob" "$mode" "$delivery_blob" --tools "$main" \
+python -I - "$archive" "$bytes" "$digest" "$common_blob" "$mode" "$delivery_blob" --tools "$execution" \
   --artifact ID NAME BYTES DIGEST CREATED EXPIRES RUN HEAD REPO_ID HEAD_REPO_ID BRANCH EXPIRED \
   --collection RUN ATTEMPT HEAD BRANCH PATH REPO_ID STATUS CONCLUSION <<'PY'
 from hashlib import file_digest, sha1
@@ -564,7 +601,7 @@ Journale, Besitzbelege, Git-Konfiguration und Zugangsdaten bleiben im Worker.
 
 Nach Freigabe der Lease innerhalb der Aufbewahrungsfrist **die fehlgeschlagenen
 Jobs desselben PW-remote-Laufs erneut ausführen**. Der neue Worker prüft
-Requestcommit und Digest, Main, Vorgänger, betroffene Releasegeneration,
+Requestcommit und Digest, frühere Ausführungsbindung und Produktparent, Vorgänger, betroffene Releasegeneration,
 Ursprung und SHA-256 des Artefakts sowie die einzelnen Nutzdaten. Aus
 diesen Daten erzeugt er seinen eigenen lokalen Publikationsstand. Der
 ursprüngliche Schritt und seine Entscheidungen werden damit weiterverwendet.
@@ -572,6 +609,13 @@ Fehlt die erforderliche Sicherung, ist sie abgelaufen oder weichen Bindungen
 ab, endet die Wiederaufnahme mit Klärungsbedarf. Ein unklarer Mutationsausgang
 oder harter Runnerverlust begründet keine übertragbare Lease oder Zusage zur
 Wiederherstellung unveröffentlichter Bytes.
+
+Bei übersprungener Timeout-Übertragung darf ein neuer Worker nur dann erneut
+rechnen, wenn der frühere Ausführungsschritt nachweislich übersprungen wurde
+und Arbeitsref, Produktref, Release und Claim den neuen Beginn zulassen.
+Ein Abbruch im Ausführungsschritt ohne validen Checkpoint hält den Request
+für die Klärung durch den ursprünglichen Besitzer offen. Bei bereits bestätigter
+Publikation gilt der lesende Weg oben.
 
 Der eigene private Operationsordner enthält die Publish-Absicht und gegebenenfalls
 das PW-LOCAL-Journal sowie den Besitzbeleg für den Jobclaim und bei Legacy für die zusätzliche Kataloglease. Dieselbe Operation
@@ -666,8 +710,7 @@ Besitzer die gebundene Transaktion aus seiner privaten Arbeitswurzel fort.
 Bei unbekanntem Zugriff, einer abweichenden Generation oder unvollständigen
 Actions-Daten vor jeder neuen Operation den tatsächlichen Stand klären. Der
 Status liest kein Originalarchiv. Ein fehlender Treffer kann verzögerte
-Sichtbarkeit bedeuten. Änderungen an Main blockieren die Ausführung weiterhin,
-auch wenn der Status den alten Request zuordnen kann.
+Sichtbarkeit bedeuten. Bei einem Mainfortschritt stehen die geprüften Phasen und der aktuelle Kompatibilitätsbefund im Workerstatus. Ein belegter Konflikt stoppt die betroffene Phase.
 
 **Vor einer bestätigten Commit-/Refantwort.** Die beim Aufrufer bestätigten
 Abschnitte einzeln festhalten: `preparation`, `ref_check`, `commit_create`,

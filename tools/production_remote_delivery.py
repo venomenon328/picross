@@ -54,7 +54,9 @@ FORMAT_V2 = 'pw-remote-delivery-v2'
 WIRE_V2 = 'pw-remote-v2'
 
 
-def manifest_format(req, record):
+def manifest_format(req, record, ctx=None):
+    if ctx and 'execution_binding' in ctx:
+        return 'pw-remote-delivery-v4'
     if record.get('format') == 'picross-authoring-current-v4':
         require(req.get('format') == WIRE_V2, 'External assets require the current delivery request')
         return 'pw-remote-delivery-v3'
@@ -218,7 +220,7 @@ def sources(req, record):
     return resolve_sources(req, record)[0]
 
 
-def context(req, source, run, attempt, trigger, trigger_attempt, successor=None):
+def context(req, source, run, attempt, trigger, trigger_attempt, successor=None, *, execution=None):
     for number in (run, attempt, trigger, trigger_attempt):
         integer(number, 1, 2**53 - 1, 'Actions identity')
     require(isinstance(source, str) and re.fullmatch('[a-f0-9]{40}', source), 'Invalid invocation commit')
@@ -229,6 +231,12 @@ def context(req, source, run, attempt, trigger, trigger_attempt, successor=None)
             'work': req['expected'], 'record_sha256': req['record_sha256'], 'main': req['main'], 'tools': req['tools'],
             'product': req.get('product'), 'pr': req.get('pr'), 'operation': req['operation'], 'run': run,
             'attempt': attempt, 'trigger': trigger, 'trigger_attempt': trigger_attempt}
+    if execution is not None:
+        inv = dict(repository_id=ctx['repository_id'], execution=execution['execution'], trigger=trigger,
+                   trigger_attempt=trigger_attempt, worker=run, worker_attempt=attempt)
+        checked = shared.execution_binding(req, 'refs/heads/' + ctx['ref'], source, inv, execution['basis'])
+        require(checked == execution, 'Different delivery execution binding')
+        ctx.update(execution_binding=checked, tool_commit=checked['execution'])
     if successor is not None:
         ctx['successor'] = successor
     return ctx
@@ -248,7 +256,7 @@ def metadata(row, ctx, artifact_id, now):
     run = row['workflow_run']
     require(row['id'] == artifact_id and type(artifact_id) is int and artifact_id > 0
             and row['name'] == artifact_name(ctx) and row['expired'] is False and run['id'] == ctx['run']
-            and run['head_sha'] == ctx['main'] and run['head_branch'] == 'main'
+            and run['head_sha'] == ctx.get('tool_commit', ctx['main']) and run['head_branch'] == 'main'
             and run['repository_id'] == run['head_repository_id'] == ctx['repository_id'],
             'Foreign or expired Actions artifact')
     require(expiry(row['created_at']) <= now < expiry(row['expires_at'])
@@ -271,7 +279,8 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
         before, record, successor = publication(req, result['input_commit'], result['commit'], record_bytes, result['record'])
         require(result_available(req, before, record), 'No requested result was published')
     require(record['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4') and ctx == context(
-        req, ctx['commit'], ctx['run'], ctx['attempt'], ctx['trigger'], ctx['trigger_attempt'], successor), 'Wrong delivery context')
+        req, ctx['commit'], ctx['run'], ctx['attempt'], ctx['trigger'], ctx['trigger_attempt'], successor,
+        execution=ctx.get('execution_binding')), 'Wrong delivery context')
     expected, missing = resolve_sources(req, record)
     v2 = req.get('format') == WIRE_V2
     require(archive.stat().st_size == row['size_in_bytes'], 'Artifact length differs')
@@ -291,7 +300,7 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
             manifest = exact_keys(parse(bundle.read('manifest.json')),
                                   {'format', 'context', 'release', 'purpose', 'expires', 'files'} | ({'missing'} if v2 else set())
                                   | ({'transport'} if transport is not None else set()))
-            require(manifest['format'] == manifest_format(req, record) and manifest.get('missing', []) == missing
+            require(manifest['format'] == manifest_format(req, record, ctx) and manifest.get('missing', []) == missing
                     and manifest['context'] == ctx and manifest['purpose'] == 'authoring-review'
                     and manifest['release'] == record['work_release'] and now < expiry(manifest['expires'])
                     <= expiry(row['created_at']) + timedelta(days=1, minutes=5)
@@ -332,7 +341,7 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
     return manifest
 
 
-def run_context(req, record, trigger, worker, result, *, collecting=False):
+def run_context(req, record, trigger, worker, result, *, collecting=False, execution=None):
     """The caller supplies fresh Connector REST metadata independently of the ZIP."""
     require((req['operation'] in READS or 'delivery' in req) and req['tools'] == req['main'], 'Expected a bound delivery request')
     repo = req['repository']
@@ -343,10 +352,10 @@ def run_context(req, record, trigger, worker, result, *, collecting=False):
                      collecting and run is worker and (run['status'], run['conclusion']) == ('in_progress', None)),
                 'Unconfirmed workflow run')
     successor = publication(req, result['input_commit'], result['commit'], record, result['record'])[2] if result else None
-    ctx = context(req, trigger['head_sha'], worker['id'], worker['run_attempt'], trigger['id'], trigger['run_attempt'], successor)
+    ctx = context(req, trigger['head_sha'], worker['id'], worker['run_attempt'], trigger['id'], trigger['run_attempt'], successor, execution=execution)
     require(trigger['event'] == 'push' and trigger['path'] == '.github/workflows/work-growth.yml'
             and trigger['head_branch'] == ctx['ref'] and worker['event'] == 'workflow_run'
-            and worker['path'] == '.github/workflows/pw-remote.yml' and worker['head_sha'] == req['main']
+            and worker['path'] == '.github/workflows/pw-remote.yml' and worker['head_sha'] == ctx.get('tool_commit', req['main'])
             and worker['head_branch'] == 'main' and worker['display_title'] == 'PW remote ' + ctx['ref'],
             'Foreign trigger or worker')
     return ctx
@@ -398,7 +407,7 @@ def original_binding(data):
               'release', 'tag', 'assets'}
     is_result = 'delivery' in req
     product = req['operation'] == 'inspect-product'
-    exact_keys(data, fields | ({'asset_repository'} & data.keys()) | ({'result_commit', 'result_record'} if is_result else set())
+    exact_keys(data, fields | ({'asset_repository', 'execution_binding'} & data.keys()) | ({'result_commit', 'result_record'} if is_result else set())
                | ({'product_commit', 'pr'} if product else set()))
     require(shared.JOB.fullmatch(job) and req['tools'] == main and req['format'] in ('pw-remote-v1', WIRE_V2)
             and data['main_commit']['sha'] == main and data['main_commit']['tree']['sha'] == request['tree']['sha'],
@@ -420,7 +429,7 @@ def original_binding(data):
     trigger, run = data['trigger'], data['run']
     require(data['attempt'] == run and (run['status'], run['conclusion']) == ('in_progress', None),
             'Different collection attempt')
-    ctx = run_context(req, raw, trigger, run, result, collecting=True)
+    ctx = run_context(req, raw, trigger, run, result, collecting=True, execution=data.get('execution_binding'))
     release, tag = data['release'], 'work-prod-' + job
     anchor = shared.ref(data['tag'], 'tags/' + tag)
     asset_repo = shared.asset_repository(record, repo, data, data['tag'], release, anchor)
@@ -453,7 +462,12 @@ def original_binding(data):
         fresh['asset-' + str(asset['id'])] = shared.canonical(asset)
     if product:
         head = req['product']
-        owner = shared.owner(data['product_commit'], head, main)
+        phase = ctx.get('execution_binding')
+        require(len(data['product_commit']['parents']) == 1, 'Expected one product parent')
+        parent = data['product_commit']['parents'][0]['sha'] if phase else main
+        owner = shared.owner(data['product_commit'], head, parent)
+        if phase:
+            fresh['product-parent'] = parent
         parents = data['input_commit']['parents']
         require(record['state'] == 'registered' and record['integration']['commit'] == head and len(parents) == 1
                 and shared.owner(data['input_commit'], work, parents[0]['sha']) == owner,
@@ -461,7 +475,8 @@ def original_binding(data):
         if data['product_commit']['message'].startswith('Recover '):
             require(data['input_commit']['message'] == data['product_commit']['message'], 'Different recovery origin')
             _, owner = shared.product_origin(data['product_commit'], job)
-        pr = shared.associated(req, data['pr'], head, owner, repository_id=ctx['repository_id'])
+        pr = shared.associated(req, data['pr'], head, owner, repository_id=ctx['repository_id'],
+                               basis=phase['basis'] if phase else None)
         fresh.update(product=head, pr=shared.canonical(pr))
     return req, raw, result, ctx, fresh
 
@@ -469,11 +484,18 @@ def original_binding(data):
 def verify_originals(archive, artifact, collection, *, tools, pins, observations=None, output=None, staging=False):
     transport, data = unpack_bindings(archive, artifact, pins)
     req, raw, result, ctx, fresh = original_binding(data)
-    require(tools == ctx['tools'] and shared.matching_fields(collection, dict(id=ctx['run'], run_attempt=ctx['attempt'],
+    require(tools == ctx.get('tool_commit', ctx['tools']) and shared.matching_fields(collection, dict(id=ctx['run'], run_attempt=ctx['attempt'],
             head_sha=tools, head_branch='main', path='.github/workflows/pw-remote.yml', repository_id=ctx['repository_id'])),
             'Different collection identity')
     state = (collection['status'], collection['conclusion'])
     require(state == (('in_progress', None) if staging else ('completed', 'success')), 'Unconfirmed collection')
+    if 'execution_binding' in ctx:
+        observed_main = dict(observations).get('main') if observations else ctx['execution_binding']['basis']
+        if 'pr' in fresh:
+            pr = shared.parse(fresh['pr'])
+            pr['base']['sha'] = observed_main
+            fresh['pr'] = shared.canonical(pr)
+        fresh.update(main=observed_main, compatibility=shared.fresh_execution(ctx['execution_binding'], observed_main))
     if observations is not None:
         shared.confirm_fresh({'expected_fresh': fresh}, observations)
     require(output is None or observations is not None and not staging, 'Fresh readbacks required before opening')

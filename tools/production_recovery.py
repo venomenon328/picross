@@ -68,8 +68,25 @@ def predecessor_originals(api, req):
     origin = commit(options['origin_request'])
     require(len(origin['parents']) == 1, 'Expected one original invocation parent')
     product = commit(options['product'])
+    require(len(product['parents']) == 1, 'Expected one published product parent')
     originals = dict(origin=origin, origin_main=commit(origin['parents'][0]['sha']),
                      work=commit(req['expected']), product=product)
+    if reader.product_origin(product, req['job'])[0] is None and product['parents'][0]['sha'] != origin['parents'][0]['sha']:
+        from . import production_remote_continuation as continuation
+        from .production_remote_basis import History
+        original_req = continuation.invocation(origin)
+        parent = product['parents'][0]['sha']
+        history = History(api)
+        prepared = continuation.prepared_pair_originals(api, original_req, origin, originals['work'], product)
+        if prepared:
+            evidence, proof = prepared
+            history.compatible(original_req, proof['execution'], parent, history.request_paths(original_req))
+            originals['execution_origin'] = {'format': 'pw-recovery-origin/v2', 'candidate': evidence}
+        else:
+            trigger, worker = continuation.locate(api, parent, req['job'], reader.digest(original_req), None)
+            evidence = continuation.worker_originals(api, trigger, worker, continuation.original_log)
+            history.compatible(original_req, evidence['run']['head_sha'], parent, history.request_paths(original_req))
+            originals['execution_origin'] = {'format': 'pw-recovery-origin/v1', 'worker': evidence}
     if reader.product_origin(product, req['job'])[0] is not None:
         originals['pair'] = pair_originals(api, req, product)
     return originals

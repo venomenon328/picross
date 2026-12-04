@@ -51,7 +51,7 @@ def locate(api, main, job, owner, explicit):
     # A lost chat need not remember the run IDs. Start from the immutable
     # owner trailer of the published product, then match the original trigger.
     prefix = 'PW remote ' + remote.PREFIX + job + '/'
-    query = {'event': 'workflow_run', 'branch': 'main', 'head_sha': main, 'status': 'completed'}
+    query = {'event': 'workflow_run', 'branch': 'main', 'status': 'completed'}
     runs = reader.pages(paged(api, 'actions/workflows/pw-remote.yml/runs', 'workflow_runs', query=query),
                         'workflow_runs')
     checked = {}
@@ -154,20 +154,66 @@ def worker_originals(api, trigger_id, worker_id, read_log):
     require(trigger['id'] == trigger_id and run['id'] == worker_id
             and type(run['run_attempt']) is int and run['run_attempt'] > 0,
             'Different trigger or worker run ID')
-    attempt_path = f'actions/runs/{worker_id}/attempts/{run["run_attempt"]}'
-    attempt = api(attempt_path)
-    jobs = paged(api, attempt_path + '/jobs', 'jobs')
-    workers = [job for job in reader.pages(jobs, 'jobs') if job['name'] == 'worker']
+    later = []
+    for number in range(run['run_attempt'], 0, -1):
+        attempt_path = f'actions/runs/{worker_id}/attempts/{number}'
+        attempt = api(attempt_path)
+        jobs = paged(api, attempt_path + '/jobs', 'jobs')
+        workers = [job for job in reader.pages(jobs, 'jobs') if job['name'] == 'worker'
+                   and not reader.matching_fields(job, {'status': 'completed', 'conclusion': 'skipped'})]
+        if workers:
+            break
+        later.append({'attempt': attempt, 'jobs': jobs})
     require(len(workers) == 1 and reader.matching_fields(workers[0], {
-        'run_id': worker_id, 'run_attempt': run['run_attempt'], 'head_sha': run['head_sha'],
+        'run_id': worker_id, 'run_attempt': number, 'head_sha': run['head_sha'],
         'status': 'completed', 'conclusion': 'success'}), 'No successful Step 5 worker job in that attempt')
     job = workers[0]
     raw = read_log(job['id'])
     relevant = [reader.worker_log_row(raw, job['steps'], step, field, original=True)
                 for step, field in ((reader.PREFLIGHT_STEP, 'package_ci'),
                                     (reader.PUBLISH_STEP, 'published_record_sha256'))]
-    return {'trigger': trigger, 'run': run, 'attempt': attempt, 'jobs': jobs,
-            'job_id': job['id'], 'log': '\n'.join(relevant) + '\n'}
+    evidence = {'trigger': trigger, 'run': run, 'attempt': attempt, 'jobs': jobs,
+                'job_id': job['id'], 'log': '\n'.join(relevant) + '\n'}
+    if later:
+        evidence.update(format='pw-step5-worker-originals/v2', later_attempts=later)
+    return evidence
+
+
+def prepared_pair_originals(api, req, invocation_commit, work, product):
+    from .production_remote_status import pages
+
+    branch = remote.PREFIX + req['job'] + '/' + reader.digest({'mode': 'execute', 'request': req})
+    runs = paged(api, 'actions/workflows/pw-remote.yml/runs', 'workflow_runs',
+                 query={'event': 'workflow_run', 'branch': 'main', 'status': 'completed'})
+    for run in reader.pages(runs, 'workflow_runs'):
+        if run['display_title'] != 'PW remote ' + branch:
+            continue
+        for number in range(run['run_attempt'], 0, -1):
+            path = f'actions/runs/{run["id"]}/attempts/{number}'
+            jobs = reader.pages(paged(api, path + '/jobs', 'jobs'), 'jobs')
+            workers = [job for job in jobs if job['name'] == 'worker' and job['conclusion'] != 'skipped']
+            if not workers:
+                continue
+            worker, = workers
+            require(worker['run_id'] == run['id'] and worker['run_attempt'] == number,
+                    'Different prepared pair worker job')
+            for note in pages(api, f'check-runs/{remote.public_id(worker["id"])}/annotations'):
+                if not note['message'].startswith(reader.PAIR_MARKER):
+                    continue
+                pair = reader.parse(note['message'].removeprefix(reader.PAIR_MARKER))
+                if (pair['work'], pair['product']) != (work['sha'], product['sha']):
+                    continue
+                binding = pair['binding']
+                trigger_id = remote.public_id(binding['trigger'])
+                trigger_attempt = remote.public_id(binding['trigger_attempt'])
+                evidence = dict(trigger=api(f'actions/runs/{trigger_id}/attempts/{trigger_attempt}'),
+                                attempt=api(path), job=worker, annotation=note,
+                                input_record=api('contents/' + remote.current.path(req['job']) + '?ref=' + req['expected']))
+                proof, _ = reader.prepared_pair(req, invocation_commit, work, product, evidence)
+                require(proof['worker'] == run['id'] and proof['worker_attempt'] == number,
+                        'Different prepared pair annotation source')
+                return evidence, proof
+    return None
 
 
 def ci_originals(api, job, pr, workflow_id):
@@ -197,21 +243,22 @@ def ci_originals(api, job, pr, workflow_id):
     return evidence
 
 
-def collect(api, repository, main, job, run_id, attempt, *, source=None, control=None, read_log=original_log):
+def collect(api, repository, main, job, run_id, attempt, *, source=None, control=None, read_log=original_log, execution=None):
     require(reader.SHA.fullmatch(main) and reader.JOB.fullmatch(job), 'Unbound collection source')
     require(not remote.work_refs.FIXTURE or remote.work_refs.fixture_job(job), 'Different isolated fixture job')
     repo = api('')
     require(repo['full_name'] == repository and repo['id'] == reader.REPOSITORIES[repository],
             'Different collection repository')
     main_ref = api('git/ref/heads/main')
-    require(reader.ref(main_ref, 'heads/main') == main, 'Stale Main: use the bound recovery path')
+    basis = execution.check() if execution else main
+    require(reader.ref(main_ref, 'heads/main') == basis, 'Stale Main: use the bound recovery path')
     work_branch = 'content/pw/' + job
     branch = reader.product_branch(job)
     work_ref, product_ref = (api('git/ref/heads/' + name) for name in (work_branch, branch))
     work, product = (reader.ref(row, 'heads/' + name)
                      for row, name in ((work_ref, work_branch), (product_ref, branch)))
     work_commit, product_commit = (api('git/commits/' + oid) for oid in (work, product))
-    owner = reader.owner(product_commit, product, main)
+    owner = reader.owner(product_commit, product, basis)
     if control is None:
         trigger, worker = source
         kind = 'publication'
@@ -226,7 +273,7 @@ def collect(api, repository, main, job, run_id, attempt, *, source=None, control
     require(reader.SHA.fullmatch(request_sha), 'Invalid Step 5 request SHA')
     request_commit = api('git/commits/' + request_sha)
     req = invocation(request_commit)
-    require(req['job'] == job and req['main'] == main and reader.digest(req) == owner,
+    require(req['job'] == job and reader.digest(req) == owner and (execution or req['main'] == main),
             'Stale Step 5 basis or different publication owner; use the bound recovery path')
     path = 'contents/' + remote.current.path(job)
     original = api(path + '?ref=' + req['expected'])
@@ -245,13 +292,23 @@ def collect(api, repository, main, job, run_id, attempt, *, source=None, control
     asset_pages = paged(read_assets, f'releases/{release_id}/assets')
     pulls = api(reader.pr_query(repository, job))
     active = api('actions/workflows/' + reader.WORKFLOW)
-    data = dict(repository=repo, main_ref=main_ref, main_commit=api('git/commits/' + main),
+    data = dict(repository=repo, main_ref=main_ref, main_commit=api('git/commits/' + req['main']),
                 request_sha=request_sha, request_commit=request_commit, work_ref=work_ref, work_commit=work_commit,
                 input_record=original, completion_record=completion, step5_worker=evidence, product_ref=product_ref,
-                product_commit=product_commit, product_diff=api(f'compare/{main}...{product}?per_page=100&page=1'),
+                product_commit=product_commit, product_diff=api(f'compare/{basis}...{product}?per_page=100&page=1'),
                 work_tag=read_assets('git/ref/tags/' + tag), release=release, release_asset_pages=asset_pages,
                 pulls=pulls, active_workflow=active,
                 workflow_file=api('contents/' + reader.WORKFLOW_PATH + '?ref=' + main))
+    if execution:
+        job_row, = [j for j in reader.pages(evidence['jobs'], 'jobs') if j['id'] == evidence['job_id']]
+        result = reader.worker_log_row(evidence['log'], job_row['steps'], reader.PUBLISH_STEP, 'published_record_sha256')
+        proof = result.get('execution_binding')
+        if proof:
+            require(proof['basis'] == basis, 'Product parent changed. Use recover-step5')
+            execution.history.compatible(req, evidence['run']['head_sha'], basis, execution.history.request_paths(req))
+            data['execution_binding'] = proof
+        else:
+            require(req['main'] == basis == main == evidence['run']['head_sha'], 'Historical worker basis changed')
     if origin:
         info = read_assets('')
         data['asset_repository'] = {k: info[k] for k in ('full_name', 'id')}
@@ -352,6 +409,8 @@ def main():
         trigger = event['workflow_run']
         require(event['action'] == 'completed' and event['repository']['full_name'] == publisher.REPO
                 and event['repository']['id'] == reader.REPOSITORIES[publisher.REPO]
+                and all(row['full_name'] == publisher.REPO and row['id'] == reader.REPOSITORIES[publisher.REPO]
+                        for row in (trigger['repository'], trigger['head_repository']))
                 and trigger['path'] == '.github/workflows/work-growth.yml' and trigger['event'] == 'push'
                 and trigger['conclusion'] == 'success', 'Unexpected continuation trigger')
         directory = root / 'pw-continuation'
@@ -362,18 +421,28 @@ def main():
                 print(json.dumps(verify_upload(root, manifest['context'], blob), sort_keys=True))
                 return
             control = None
+            execution = None
             job = trigger['head_branch'].split('/')[-2]
             if os.environ['PW_COLLECTION_ROUTE'] == 'continue' or args.action == 'ack':
-                control, mode, ref, source = remote.event_request(root)
+                control, mode, ref, source, execution = remote.event_request(root, with_execution=True)
                 require(mode == 'execute' and control['operation'] == 'continue', 'Expected read-only continuation request')
                 if args.action == 'ack':
                     publisher.delete_ref(remote.TOOLS, ref, source)
                     return
                 job = control['job']
+            if execution is None:
+                ref = 'refs/heads/' + trigger['head_branch']
+                value, _ = remote.historical_request(ref, trigger['head_sha'])
+                req = remote.request(value['request'])
+                require(value['mode'] == 'execute' and req['operation'] in ('step5', 'recover-step5'), 'Different published request')
+                inv = dict(repository_id=reader.REPOSITORIES[publisher.REPO], execution=main, ref=ref, commit=trigger['head_sha'],
+                           trigger=trigger['id'], trigger_attempt=trigger['run_attempt'], worker=int(os.environ['GITHUB_RUN_ID']),
+                           worker_attempt=int(os.environ['GITHUB_RUN_ATTEMPT']))
+                execution = remote.WorkerExecution(root, req, inv, acknowledged=True)
             run_id = int(os.environ['GITHUB_RUN_ID'])
             attempt = int(os.environ['GITHUB_RUN_ATTEMPT'])
             ctx, data = collect(publisher.api, publisher.REPO, main, job, run_id, attempt,
-                                source=(trigger['id'], run_id), control=control)
+                                source=(trigger['id'], run_id), control=control, execution=execution)
             # Use the exact committed bytes, even when a checkout uses CRLF.
             code = remote.git.git(remote.TOOLS, 'show', 'HEAD:tools/' + reader.READER_FILE)
             stage(directory, ctx, data, code, datetime.now(timezone.utc))
