@@ -1,17 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1020",
-  "package": "REFACTOR-1C",
+  "issue": "https://github.com/venomenon328/picross/issues/1025",
+  "package": "REFACTOR-2C",
   "modules": [
     "tools.ci"
   ],
-  "purpose": "Development sheet v3.0: 12 instead of 19 templates (owner decision in #1020), prompts aligned with the English rules (AGENTS route, HANDOFF completion, explicit authority) without the repeated 'gemäß Workflow'. Saved v2.x tasks and backups migrate to the replacing templates. New tools/test_dev_sheet.py (tools.ci) runs every template, the migration and the named repository paths in Node.",
-  "omitted": "Handoff format, schema, example and import validation are unchanged (owner keeps the JSON import). No product, PW or player behavior changes. The sheet is a docs resource, so the player build follows only from the tools/ diff.",
+  "purpose": "Remove orphaned diagnostics approved as group C in #1025: kk/ea/hf149/hs186 Windows probes, game/tests/ea_pack.gd, game/model/space_sync.gd and docs/evidence/kk. Their only readers were each other; the lifecycle manifest and the KK allowance in ci_growth are cleaned up. tools.ci covers ci_growth, ci_lifecycle and check_docs.",
+  "omitted": "hf149_verify, hs186_verify, hs186_capture, vs2_windows_probe stay because vs2_delivery and its tests (kept with group D) still use them. No product scene, autoload or export references the removed GDScript files; the regular player build verifies the export.",
   "test_changes": [
     {
-      "path": "tools/test_dev_sheet.py",
+      "path": "tools/test_ci_growth.py",
       "disposition": "change-scoped",
-      "reason": "Guards the sheet's generated prompts, template set, v2.x state migration and referenced repository files whenever the sheet or the rules it names change."
+      "reason": "The removed KK inputs are no longer an allowed exception; their old paths now count as evidence class."
+    },
+    {
+      "path": "game/tests/ea_pack.gd",
+      "disposition": "remove",
+      "reason": "Only loaded by the removed ea_windows_probe.py."
     }
   ],
   "core_change": null,
