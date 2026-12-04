@@ -1,0 +1,4 @@
+author: KI-generierte Graphitzeichnung (OpenAI ImageGen), erstellt mit Codex im Auftrag des Nutzers
+changes: Original-PNG bytegleich zur Erzeugung. HP-W2 leitet die separate Spielgrafik proportional aus der vollständigen Leinwand ab.
+source: Native Bildgenerierung im aktuellen Codex-Auftrag zum Gewässerkontext des Schnabeltiers.
+usage_basis: Im Rahmen dieses Picross-Produktionsauftrags neu erzeugt und für die beauftragte Veröffentlichung und Hintergrundwahl bestimmt.
