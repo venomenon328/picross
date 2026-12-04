@@ -857,7 +857,7 @@ Lieferstände an; er erzeugt daraus keine Schreib- oder Mergefreigabe.
 
 ## PW-PERF-C · aufrufgebundene Prüfung und Hintergrund v2
 
-Aufrufgebundene Finalisierung und Quellprüfung: [PW-B](PW_B_CONTRACT.md#pw-perf-c--aufrufgebundene-prüfung-und-hintergrund-v2).
+Aufrufgebundene Finalisierung und Quellprüfung: [PW-B](PW_B_CONTRACT.md#pw-perf-c--aktuelle-prüfung).
 Bildableitung und Profilformen: [Hintergrund §4](../production/PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
 
 ## Katalogprofile für Abschlussbilder
