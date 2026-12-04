@@ -119,11 +119,9 @@ Git-Blob-Nutzbytes gebunden. Der Worker liest diese Bytes vor dem Bootstrap erne
 
 Der Akteur übergibt UTF-8-JSON auf stdin an die [CLI](../../tools/production_remote.py).
 Mit `submit --auth gh` erstellt sie einen Requestref. Der Connector kann dieselbe
-Operation mit Git Data ausführen. Dazu `mode=preflight|execute` und den
-vollständigen Request in das Objekt `{"mode": mode, "request": request}` setzen.
-`tools.production_remote.envelope` liefert den genauen Branchnamen und die
-kanonische Commitnachricht. Vor jedem Upload die Daten auf Scope, Geheimnisse
-und Größe prüfen. Über `create_commit` genau einen Commit mit dem frisch
+Operation mit Git Data ausführen. Dazu zuerst den [validierten Envelope](#requeststatus-und-diagnose-vor-der-refpublikation)
+aus den vertrauenswürdig gebundenen Werkzeugen erzeugen. Vor jedem Upload
+die Daten auf Scope, Geheimnisse und Größe prüfen. Über `create_commit` genau einen Commit mit dem frisch
 gelesenen Main als einzigem Parent und **identischem Baum** erzeugen. Den
 Commit unabhängig lesen, vollständige Nachricht, Parent und Baum vergleichen.
 Den freien Ref `work-prod-control/remote/<job>/<Digest des Objekts>` auf genau
@@ -594,6 +592,95 @@ oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transak
 erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
 keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten
 entsprechend dem Auftrag entfernen. Es entsteht kein Recovery-Download.
+
+### Requeststatus und Diagnose vor der Refpublikation
+
+Die Eingangsprüfung läuft für den CLI- und Connectorweg aus den vertrauenswürdig
+gebundenen Werkzeugen. Sie benötigt keine Bildpakete oder Zugangsdaten:
+
+`python -S -B -m tools.production_remote prepare-request < request.json`
+
+Für den Preflight-Modus `--diagnose-only` ergänzen. Das Ergebnis enthält den
+kanonischen Envelope, vollständigen Ref, Commitnachricht, Envelope-Digest,
+fachlichen Requestdigest, einzigen Parent sowie Werkzeug-, Arbeits- und
+Recordbindung. Den zu Parent und Main gehörenden Baum unabhängig lesen.
+Die Vorbereitung prüft alle genehmigten Parameteralternativen mit demselben
+Fachvalidator wie die Parameteränderung. Bei einem Eingabefehler zuerst die
+benannte Eingabe berichtigen und nur tatsächliche Freigaben verwenden. Der
+Worker validiert denselben Inhalt erneut.
+
+Für einen veröffentlichten oder quittierten Request:
+
+`python -B -m tools.production_remote request-status --auth gh --ref refs/heads/work-prod-control/remote/JOB/DIGEST --commit SHA`
+
+Optionale `--trigger ID` und `--worker ID` dienen als Suchhilfe. In Python sind
+`production_remote.prepare_request(req, mode)`,
+`production_remote_status.request_status(ref, commit)` und
+`production_remote_status.diagnose_request(req, mode, commit=..., observation=...)`
+die entsprechenden Einstiege. Remote-Leseaufrufe laufen im ausgewählten
+`work_publish.publisher_auth`-Kontext. Benötigt werden Leserechte für Contents,
+Actions und Check-Run-Annotationen sowie bei externen Ergebnissen der gebundene
+Assetzugang. Die Diagnoseabfrage liefert ihr Ergebnis einmalig.
+
+Der Status liest die historische Herkunft vom ursprünglichen Parent und dessen
+identischem Baum, auch bei weitergelaufenem Main. Er prüft aktuelle Eingangsform,
+exakten Ref, Trigger (Ref und Commit) und Worker (Main-Workflow). Der Workertitel
+findet Kandidaten. Die Zuordnung zum konkreten Trigger und dessen Versuch belegt
+der Worker unter `PW-Invocation:` im Joblog und in der Check-Run-Annotation.
+Die geschlossene Meldung enthält ausschließlich Repository-ID, Requestref und
+-commit, Trigger- und Worker-Run/-Attempt sowie tatsächliche Ausführungs-SHA.
+Sie wird vor der Ausführungsprüfung ausgegeben. Ein alter Lauf ohne diese
+Bindung bleibt als unbestätigter Kandidat sichtbar. Eine erneute Ausführung
+macht alte Versuche als aktuellen Erfolgsnachweis unbrauchbar.
+
+Ref, Lauf, Publikation, Publisherrest und Originalzustellung sind getrennte
+Befunde. Bei einem passenden unmittelbaren Nachfolger zuerst den belegten
+Nachfolger bzw. das aktuelle Artefakt mit dem Originalreader lesen. Bei belegten
+Vorgängerresten oder einem offenen eigenen Claim setzt der ursprüngliche
+Besitzer die gebundene Transaktion aus seiner privaten Arbeitswurzel fort.
+Bei unbekanntem Zugriff, einer abweichenden Generation oder unvollständigen
+Actions-Daten vor jeder neuen Operation den tatsächlichen Stand klären. Der
+Status liest kein Originalarchiv. Ein fehlender Treffer kann verzögerte
+Sichtbarkeit bedeuten. Änderungen an Main blockieren die Ausführung weiterhin,
+auch wenn der Status den alten Request zuordnen kann.
+
+**Vor einer bestätigten Commit-/Refantwort.** Die beim Aufrufer bestätigten
+Abschnitte einzeln festhalten: `preparation`, `ref_check`, `commit_create`,
+`commit_readback`, `ref_create`, `ref_readback`. Bei einem Abbruch nach
+der Ausgabe vorbereiteter Daten ist nur die tatsächlich bestätigte Phase
+gesichert. Git-Objekt- und Refprüfung aus dem obigen Ablauf gelten auch hier.
+
+`python -B -m tools.production_remote request-diagnose --auth gh < request.json`
+
+Den ursprünglichen validierten Request und dieselbe Modusoption verwenden.
+`--commit SHA` ist optional und setzt eine tatsächlich bestätigte Commit-SHA
+voraus. Der Diagnoseweg bestimmt den exakten Ref, liest Main und Workref und
+prüft zuordenbare Actions-Belege. Einen vorhandenen Ref gleicht er mit dem
+erwarteten Envelope und dem tatsächlichen Commitinhalt ab. Ein fehlender Ref
+lässt unreferenzierte Objekte und frühere Laufresultate offen.
+
+Mit `--observation DATEI` eine redigierte tatsächliche Aufruferbeobachtung
+in UTF-8-JSON zuführen. Die geschlossenen Felder sind:
+
+| Feld | Inhalt |
+| --- | --- |
+| `class` | `platform_blocked` ausschließlich bei explizit gemeldeter externer Blockade, sonst `input_schema`, `provider`, `transport` oder `unknown` |
+| `last_confirmed_phase`, `operation` | Letzter belegter Abschnitt und betroffene Operation oder möglicher Abschnitt |
+| `message`, `observed_at` | Tatsächliche Meldung ohne Geheimnisse und bekannter Zeitpunkt |
+| `http_status`, `error_code`, `request_id` | Vorhandene Fehler-/Requestkennungen |
+| `unpublished_approvals` | Nur tatsächlich erklärte und noch nicht gesicherte Freigabescope-Namen, z. B. `["motif","parameters"]` |
+
+Unbekannte Werte sind `null`. Kein Rohdump, keine Zugangsdaten oder privaten
+Journale übergeben. Die Beobachtung stammt vom Aufrufer, etwa aus der
+Connectorantwort. Die Python-CLI hat keinen Zugang zu interner
+Plattformtelemetrie. Bei einer ausdrücklichen externen Blockade die betroffene
+Operation stoppen und den Zugang regulär beim Anbieter klären. Kein erneuter
+Schreibversuch zur Umgehung, kein anderer Schreibkanal und keine Änderung
+der Prüfungen. Nach geklärtem Zugang den tatsächlichen Record, Quellen,
+Freigaben, Refs und vorhandene Läufe neu lesen und den gebundenen
+Produktionsweg verwenden. Technische Diagnose und Vorbereitung verbrauchen
+kein Budget. Bei unklarem Ausgang gelten die im zurückgelesenen Record
+belegten Zähler und der gesicherte Phasenstand.
 
 ## Veröffentlichte Schritt-5-Lieferung auf aktuellem Main fortsetzen
 

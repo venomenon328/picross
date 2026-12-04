@@ -23,14 +23,34 @@ LIMIT = 60000
 TOOLS = Path(__file__).resolve().parents[1]
 
 
+def validate_approved(change, path):
+    approved = change['approved']
+    require(isinstance(approved, list) and 1 <= len(approved) <= 8,
+            path + ': expected 1..8 approved parameter alternatives')
+    for index, value in enumerate(approved):
+        try:
+            current.findings.validate_parameters({'proposed': [], 'approved': [value]})
+        except (ValueError, KeyError, TypeError) as exc:
+            detail = str(exc) if isinstance(exc, ValueError) else 'Invalid parameter field type'
+            raise ValueError(f'{path}[{index}]: {detail}') from None
+
+
 def validate_editorial(data):
     if 'choice' in data:
         change = exact_keys(data['choice'], {'candidate', 'motif_sha256', 'approved', 'declaration'})
         sha(change['motif_sha256'])
         decision = change['declaration']
-        exact_keys(decision, {'actor', 'statement', 'timestamp_utc'} | ({'crop_protection'} & decision.keys()))
+        optional = {'crop_protection'} & decision.keys() if isinstance(decision, dict) else set()
+        exact_keys(decision, {'actor', 'statement', 'timestamp_utc'} | optional)
         current.human(decision)
-        require(isinstance(change['approved'], list) and change['approved'], 'Actual approved parameters required')
+        if optional:
+            protection = decision['crop_protection']
+            require(isinstance(protection, dict) and 0 < len(protection) <= 20,
+                    'input.choice.declaration.crop_protection: expected 1..20 mask bindings')
+            for source, mask in protection.items():
+                sha(source)
+                sha(mask)
+        validate_approved(change, 'input.choice.approved')
     else:
         change = exact_keys(data['assessment'], {'candidate', 'definition_sha256', 'preview_sha256', 'review',
                                                 'observations', 'ready'})
@@ -465,14 +485,46 @@ PREFIX = 'work-prod-control/remote/'
 TITLE = 'PW remote request v1'
 
 
-def envelope(req, mode):
-    req = request(req)
+REF_PATTERN = r'refs/heads/' + PREFIX + r'pz-[a-z0-9][a-z0-9-]{0,59}/[0-9a-f]{64}'
+TRIGGER_WORKFLOW = 'work-growth.yml'
+INVOCATION_MARKER = 'PW-Invocation: '
+BLOCK_MARKER = 'PW-Request-Blocked: '
+
+
+class RequestBlocked(ValueError):
+    def __init__(self, kind, message):
+        super().__init__(message)
+        self.kind = kind
+
+
+def request_name(ref):
+    require(isinstance(ref, str) and re.fullmatch(REF_PATTERN, ref), 'Expected the complete remote request ref')
+    return ref.removeprefix('refs/heads/')
+
+
+def encode_envelope(value):
+    name = PREFIX + value['request']['job'] + '/' + digest(value)
+    message = TITLE + '\n\n' + current.encoded(value).decode().rstrip('\n')
+    require(len(message.partition('\n\n')[2].encode()) <= LIMIT, 'Oversized request envelope')
+    return name, message
+
+
+def prepare_request(req, mode):
+    """Deterministic, stdlib-only validation and Git Data inputs. Performs no I/O."""
+    request(req)
     require(mode in ('preflight', 'execute') and (req['operation'] != 'continue' or mode == 'execute'),
             'Invalid request mode')
     value = {'mode': mode, 'request': req}
-    name = PREFIX + req['job'] + '/' + digest(value)
-    message = TITLE + '\n\n' + current.encoded(value).decode().rstrip('\n')
-    return name, message
+    name, message = encode_envelope(value)
+    return {'envelope': value, 'ref': 'refs/heads/' + name,
+            'envelope_digest': name.rsplit('/', 1)[1], 'request_digest': digest(req),
+            'commit_message': message, 'parent_sha': req['main'], 'tools': req['tools'],
+            'work': req['expected'], 'record_sha256': req['record_sha256']}
+
+
+def envelope(req, mode):
+    prepared = prepare_request(req, mode)
+    return request_name(prepared['ref']), prepared['commit_message']
 
 
 def submit(root, req, mode):
@@ -488,31 +540,62 @@ def submit(root, req, mode):
         candidate = existing
     verify_request(root, name, candidate, req['main'])
     return {'status': 'submitted', 'ref': name, 'commit': candidate, 'request': digest(req),
-            'next': 'Read the Working ref publication check and its PW remote workflow_run.'}
+            'next': 'Read request-status with the full ref and commit.'}
 
 
-def verify_request(root, name, source, main):
-    require(isinstance(name, str) and re.fullmatch(PREFIX + r'pz-[a-z0-9][a-z0-9-]{0,59}/[0-9a-f]{64}', name),
-            'Unexpected remote request namespace')
+def historical_request(ref, source, *, get=None):
+    """Check immutable request origin, independently of live refs and input validity."""
+    name = request_name(ref)
     check_commit(source)
+    get = get if get is not None else pw.api
+    commit = get('git/commits/' + source)
+    require(commit['sha'] == source and len(commit['parents']) == 1, 'Expected one request origin parent')
+    main = commit['parents'][0]['sha']
     check_commit(main)
-    require(git.remote_head(root, 'refs/heads/main') == main and
-            git.remote_head(root, 'refs/heads/' + name) == source, 'Request withdrawn, replaced or stale')
-    commit = pw.api('git/commits/' + source)
-    parent = pw.api('git/commits/' + main)
-    require(commit['sha'] == source and parent['sha'] == main and commit['tree']['sha'] == parent['tree']['sha']
-            and [p['sha'] for p in commit['parents']] == [main], 'Request must contain only the unchanged Main tree')
+    parent = get('git/commits/' + main)
+    tree = parent['tree']['sha']
+    check_commit(tree)
+    require(parent['sha'] == main and commit['tree']['sha'] == tree, 'Request tree differs from its origin tree')
     title, separator, body = commit['message'].partition('\n\n')
     require(title == TITLE and separator and len(body.encode()) <= LIMIT, 'Invalid request envelope')
     value = exact_keys(io.json_bytes(body.encode(), LIMIT), {'mode', 'request'})
-    req, mode = request(value['request']), value['mode']
-    canonical_name, canonical_message = envelope(req, mode)
-    require(req['main'] == main and canonical_name == name and commit['message'].rstrip('\n') == canonical_message,
-            'Request digest, canonical bytes or tool revision differs')
+    req = value['request']
+    require(isinstance(req, dict) and req.get('main') == main and req.get('repository') == pw.REPO
+            and req.get('job') == name.split('/')[-2], 'Different request origin, repository or job')
+    canonical_name, canonical_message = encode_envelope(value)
+    require(canonical_name == name and commit['message'].rstrip('\n') == canonical_message,
+            'Request digest or canonical envelope differs')
+    return value, tree
+
+
+def verify_live_request(root, ref, source, main, value):
+    req, mode = value['request'], value['mode']
+    try:
+        prepare_request(req, mode)
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        detail = str(exc) if isinstance(exc, ValueError) else 'Invalid request field type or shape'
+        raise RequestBlocked('input_schema', detail) from None
+    if git.remote_head(root, ref) != source:
+        raise RequestBlocked('request_changed', 'Request withdrawn or replaced; read the exact ref and attempt')
+    observed = git.remote_head(root, 'refs/heads/main')
+    if req['main'] != main or observed != main:
+        raise RequestBlocked('main_changed', f'Request main is stale: origin {req["main"]}, '
+                             f'execution {main}, current Main {observed}. Recheck source bindings')
     return req, mode
 
 
-def event_request(root):
+def verify_request(root, name, source, main):
+    ref = 'refs/heads/' + name
+    check_commit(main)
+    value, _ = historical_request(ref, source)
+    return verify_live_request(root, ref, source, main, value)
+
+
+def public_id(value):
+    return integer(value, 1, 2**53 - 1, 'public Actions identity')
+
+
+def event_request(root, *, report_invocation=False):
     require(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_run' and os.environ.get('GITHUB_REPOSITORY') == pw.REPO
             and os.environ.get('GITHUB_REF') == 'refs/heads/main'
             and os.environ.get('GITHUB_WORKFLOW_REF') == f'{pw.REPO}/.github/workflows/{WORKFLOW}@refs/heads/main',
@@ -520,39 +603,81 @@ def event_request(root):
     event = io.json_bytes(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes(), 1024 * 1024)
     run = event['workflow_run']
     main = os.environ['GITHUB_SHA']
-    require(event['action'] == 'completed' and event['repository']['full_name'] == pw.REPO
-            and run['repository']['full_name'] == run['head_repository']['full_name'] == pw.REPO
-            and run['path'] == '.github/workflows/work-growth.yml' and run['event'] == 'push'
+    check_commit(main)
+    repository_id = delivery.REPOSITORIES[pw.REPO]
+    require(event['action'] == 'completed' and all(
+            row['full_name'] == pw.REPO and row['id'] == repository_id
+            for row in (event['repository'], run['repository'], run['head_repository']))
+            and run['path'] == '.github/workflows/' + TRIGGER_WORKFLOW and run['event'] == 'push'
             and run['conclusion'] == 'success' and main == os.environ['GITHUB_WORKFLOW_SHA'], 'Unexpected worker trigger')
-    req, mode = verify_request(root, run['head_branch'], run['head_sha'], main)
-    return req, mode, 'refs/heads/' + run['head_branch'], run['head_sha']
-
+    ref, source = 'refs/heads/' + run['head_branch'], run['head_sha']
+    value, _ = historical_request(ref, source)
+    if report_invocation:
+        invocation = {'format': 'pw-request-invocation/v1', 'repository_id': repository_id,
+                      'ref': ref, 'commit': source, 'trigger': public_id(run['id']),
+                      'trigger_attempt': public_id(run['run_attempt']),
+                      'worker': public_id(int(os.environ['GITHUB_RUN_ID'])),
+                      'worker_attempt': public_id(int(os.environ['GITHUB_RUN_ATTEMPT'])), 'execution': main}
+        print('::notice::' + INVOCATION_MARKER + json.dumps(invocation, sort_keys=True, separators=(',', ':')))
+    try:
+        req, mode = verify_live_request(root, ref, source, main, value)
+    except RequestBlocked as exc:
+        if report_invocation:
+            print('::notice::' + BLOCK_MARKER + exc.kind)
+        raise
+    return req, mode, ref, source
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
-                                          'asset-role', 'route', 'inspect-stage', 'inspect-verify', 'inspect-ack'))
+                                          'asset-role', 'route', 'inspect-stage', 'inspect-verify', 'inspect-ack',
+                                          'prepare-request', 'request-status', 'request-diagnose'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Existing private work root for this actor')
     parser.add_argument('--auth', choices=pw.AUTH_SOURCES, default='env')
     parser.add_argument('--diagnose-only', action='store_true', help='Submit a read-only capability request')
+    parser.add_argument('--ref', help='Full refs/heads/work-prod-control/remote/... ref')
+    parser.add_argument('--commit', help='Observed request commit SHA')
+    parser.add_argument('--trigger', type=int, help='Known push run ID to check')
+    parser.add_argument('--worker', type=int, help='Known worker run ID to check')
+    parser.add_argument('--observation', type=Path, help='Optional redacted caller observation JSON')
     args = parser.parse_args()
     try:
+        if args.action == 'prepare-request':
+            req = io.json_bytes(sys.stdin.buffer.read(LIMIT + 1), LIMIT)
+            print(json.dumps(prepare_request(req, 'preflight' if args.diagnose_only else 'execute'), sort_keys=True))
+            return
         token = pw.select_token(args.auth)
         for key in github_rest.TOKEN_NAMES:
             os.environ.pop(key, None)
+        if args.action in ('request-status', 'request-diagnose'):
+            from .production_remote_status import request_status, diagnose_request
+            with pw.publisher_auth(args.auth, token):
+                hints = {'trigger': args.trigger, 'worker': args.worker}
+                if args.action == 'request-status':
+                    report = request_status(args.ref, args.commit, **hints)
+                else:
+                    req = io.json_bytes(sys.stdin.buffer.read(LIMIT + 1), LIMIT)
+                    observation = io.json_bytes(args.observation.read_bytes(), 16384) if args.observation else None
+                    report = diagnose_request(req, 'preflight' if args.diagnose_only else 'execute',
+                                              commit=args.commit, observation=observation, **hints)
+            print(json.dumps(report, sort_keys=True))
+            return
         root = io.external(args.root)
         require(root.is_dir(), 'Existing private work root required')
         with pw.publisher_auth(args.auth, token):
             if args.action not in ('preflight', 'execute', 'recover', 'submit'):
-                req, mode, ref, source = event_request(root)
+                req, mode, ref, source = event_request(root, report_invocation=True)
                 if args.action == 'asset-role':
                     role = pw.published_asset_role(req['expected'], req['job'], checksum=req['record_sha256'])
                     outputs({'external': str(role is not None).lower()})
                     return
                 diagnose = args.action == 'worker-preflight' or mode == 'preflight'
                 def check_invocation():
-                    require(git.remote_head(root, ref) == source and git.remote_head(root, 'refs/heads/main') == req['main'],
-                            'Invocation withdrawn or main advanced before publication')
+                    if git.remote_head(root, ref) != source:
+                        raise RequestBlocked('request_changed', 'Request withdrawn or replaced before publication')
+                    observed = git.remote_head(root, 'refs/heads/main')
+                    if observed != req['main']:
+                        raise RequestBlocked('main_changed', f'Main advanced before publication: origin {req["main"]}, current {observed}')
                 if args.action == 'route' or args.action.startswith('inspect-'):
                     from . import production_remote_inspect as inspect
                     require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
@@ -633,8 +758,19 @@ def main():
         print(json.dumps(result, sort_keys=True))
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         message = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
-        parser.exit(1, f'PW remote blocked: {message}. Read back the bound work, product and PR. '
-                       'For an interrupted lease resume only from its owning private journal.\n')
+        if isinstance(exc, RequestBlocked):
+            phase, next_step = exc.kind, {
+                'input_schema': 'Correct the input against the current contract before any new submission',
+                'main_changed': 'Read the original and current source bindings before deciding how to continue',
+                'request_changed': 'Read the exact request ref and current attempt',
+            }[exc.kind]
+        elif isinstance(exc, github_rest.Failure) or isinstance(exc, (OSError, subprocess.SubprocessError)):
+            phase, next_step = 'access_or_transport', 'Check the reported operation and use readback to establish its outcome'
+        elif args.action in ('prepare-request', 'submit'):
+            phase, next_step = 'preparation_or_submission', 'Confirm the last successful phase and check the bound request'
+        else:
+            phase, next_step = 'operation', 'Read the bound work and current attempt to establish what completed'
+        parser.exit(1, f'PW remote blocked [{phase}]: {message}. {next_step}.\n')
 
 
 def outputs(values):

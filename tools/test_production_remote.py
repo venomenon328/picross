@@ -350,6 +350,24 @@ class RemoteTests(unittest.TestCase):
         with patch.object(pw, 'api', side_effect=interrupt), self.assertRaises(ConnectionError):
             self.execute(req)
         self.assertTrue(deleted)
+        from tools.production_remote_status import publication as publication_status
+
+        def read_only(endpoint):
+            if endpoint.startswith('git/matching-refs/'):
+                ref = 'refs/' + endpoint.removeprefix('git/matching-refs/')
+                sha = git.remote_head(self.repo, ref)
+                return [{'ref': ref, 'object': {'type': 'commit', 'sha': sha}}] if sha else []
+            return self.api(endpoint)
+
+        work = git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job)
+        with patch.object(pw, 'request', side_effect=AssertionError('Status must not write')):
+            bound = publication_status(read_only, req, work)
+            self.assertEqual((bound['state'], bound['publisher']), ('published', 'open'))
+            self.assertIn(deleted[0], bound['predecessor_assets'])
+            current_record = pw.bound_record(self.read_record(work, self.job), self.job)
+            self.assertEqual(bound['record']['budgets'], current_record['budgets'])
+            other = {**req, 'input': {**req['input'], 'background': 'cloud'}}
+            self.assertEqual(publication_status(read_only, other, work)['state'], 'different_generation')
         fresh = f.work / 'new-actor'
         fresh.mkdir()
         with self.assertRaisesRegex(ValueError, 'asset cleanup open.*' + str(deleted[0])):
@@ -364,6 +382,7 @@ class RemoteTests(unittest.TestCase):
         self.fixture.api('releases/assets/' + str(foreign), 'DELETE')  # Independent fixture owner.
         done = self.execute(req)
         self.assertEqual(done['status'], 'checks-passed')
+        self.assertEqual(publication_status(read_only, req, done['work'])['publisher'], 'clear')
         self.assertEqual(self.execute(req, fresh)['head'], done['head'])
         self.assertEqual(self.post_count, 1)
         record = pw.bound_record(self.read_record(done['work'], self.job), self.job)
@@ -1188,10 +1207,29 @@ class RequestRefTests(unittest.TestCase):
 
     def test_motif_choice_preflight_without_image_packages(self):
         import sys
-        code = ("from tools.production_remote import validate_editorial; "
-                "validate_editorial({'choice': {'candidate': 'motif', 'motif_sha256': 'a'*64, 'approved': [{}], "
-                "'declaration': {'actor':'Test','statement':'Choose motif','timestamp_utc':'2026-11-24T00:00:00Z'}}})")
-        subprocess.run([sys.executable, '-S', '-B', '-c', code], cwd=remote.TOOLS, check=True)
+        approved = {'width': 10, 'height': 10, 'foreground_colors': 1, 'size_constraint': 'exact',
+                    'foreground_color_constraint': 'exact', 'mode': 'mono'}
+        req = {'format': 'pw-remote-v2', 'repository': pw.REPO, 'job': 'pz-current', 'operation': 'step3',
+               'expected': 'c' * 40, 'main': 'a' * 40, 'tools': 'a' * 40, 'record_sha256': 'd' * 64,
+               'input': {'choice': {'candidate': 'motif', 'motif_sha256': 'a' * 64, 'approved': [approved],
+                                    'declaration': {'actor': 'Test', 'statement': 'Choose motif',
+                                                    'timestamp_utc': '2026-11-24T00:00:00Z'}}}}
+        cmd = [sys.executable, '-S', '-B', '-m', 'tools.production_remote', 'prepare-request']
+        def prepare(value):
+            return subprocess.run(cmd, input=json.dumps(value), text=True, capture_output=True, cwd=remote.TOOLS)
+        first = prepare(req)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, prepare(req).stdout)
+        inspect_req = dict(req, operation='inspect', input={'items': [{'role': 'reveal', 'candidate': 'reveal-a'}]})
+        self.assertEqual(prepare(inspect_req).returncode, 0)
+        self.assertEqual(prepare(dict(inspect_req, input={'items': []})).returncode, 1)
+        for row in ({**approved, 'mode': 'color'}, {**approved, 'width': True}, {**approved, 'extra': 1}, {}):
+            req['input']['choice']['approved'] = [row]
+            bad = prepare(req)
+            self.assertEqual(bad.returncode, 1)
+            self.assertIn('input.choice.approved[0]', bad.stderr)
+        req['input']['choice']['approved'] = []
+        self.assertEqual(prepare(req).returncode, 1)
 
     def test_trigger_requires_exact_main_tree_parent_live_ref_and_payload(self):
         main, source = 'a' * 40, 'b' * 40
@@ -1274,3 +1312,174 @@ class RequestRefTests(unittest.TestCase):
                                                        previous_product=main), successor)
             self.assertEqual(fixtures.git(target, 'rev-parse', work_ref), successor)
             self.assertEqual(fixtures.git(target, 'rev-parse', product_ref), product)
+
+
+
+class RequestStatusTests(unittest.TestCase):
+    def setUp(self):
+        from tools import production_remote_status as status
+        self.status = status
+        self.req = {'format': 'pw-remote-v2', 'repository': pw.REPO, 'job': 'pz-current',
+                    'operation': 'inspect', 'expected': 'c' * 40, 'tools': 'a' * 40,
+                    'main': 'a' * 40, 'record_sha256': 'd' * 64,
+                    'input': {'items': [{'role': 'reveal', 'candidate': 'reveal-a'}]}}
+        self.prepared = remote.prepare_request(self.req, 'execute')
+        self.ref = self.prepared['ref']
+        self.source = 'b' * 40
+        self.main = 'e' * 40
+        self.work = None
+        self.live = None
+        self.tree = 'f' * 40
+        self.repo = {'full_name': pw.REPO, 'id': delivery.REPOSITORIES[pw.REPO]}
+        self.trigger = self.run_row(11, 51, remote.TRIGGER_WORKFLOW, 'push',
+                                    remote.request_name(self.ref), self.source)
+        self.worker = self.run_row(12, 52, remote.WORKFLOW, 'workflow_run', 'main', self.main)
+        self.invocation = {'format': 'pw-request-invocation/v1', 'repository_id': self.repo['id'],
+                           'ref': self.ref, 'commit': self.source, 'trigger': 11,
+                           'trigger_attempt': 1, 'worker': 12, 'worker_attempt': 1, 'execution': self.main}
+        self.pushes = [self.trigger]
+        self.workers = [self.worker]
+        self.trigger_now = dict(self.trigger)
+        self.queries = []
+        self.failure = None
+
+    def run_row(self, ident, workflow, file, event, branch, sha):
+        return {'id': ident, 'run_attempt': 1, 'workflow_id': workflow, 'repository': self.repo,
+                'head_repository': self.repo, 'event': event, 'head_branch': branch, 'head_sha': sha,
+                'path': '.github/workflows/' + file, 'status': 'completed', 'conclusion': 'success',
+                'display_title': 'PW remote ' + remote.request_name(self.ref)}
+
+    def get(self, endpoint):
+        from urllib.parse import parse_qs
+        self.queries.append(endpoint)
+        path, _, query = endpoint.partition('?')
+        options = parse_qs(query)
+        if self.failure and path == self.failure:
+            raise pw.github_rest.Failure('access', 'Read permission unavailable', 403)
+        if not path:
+            return self.repo
+        if path.startswith('git/matching-refs/'):
+            ref = 'refs/' + path.removeprefix('git/matching-refs/')
+            head = {self.ref: self.live, 'refs/heads/main': self.main,
+                    'refs/heads/content/pw/pz-current': self.work}.get(ref)
+            return [{'ref': ref, 'object': {'type': 'commit', 'sha': head}}] if head else []
+        if path == 'git/commits/' + self.source:
+            return {'sha': self.source, 'tree': {'sha': self.tree}, 'parents': [{'sha': self.req['main']}],
+                    'message': self.prepared['commit_message']}
+        if path == 'git/commits/' + self.req['main']:
+            return {'sha': self.req['main'], 'tree': {'sha': self.tree}}
+        if path in ('actions/workflows/work-growth.yml', 'actions/workflows/pw-remote.yml'):
+            return {'id': 51 if path.endswith('work-growth.yml') else 52,
+                    'path': '.github/workflows/' + path.rsplit('/', 1)[1]}
+        if path in ('actions/workflows/51/runs', 'actions/workflows/52/runs'):
+            rows = self.pushes if '/51/' in path else self.workers
+            if '/52/' in path:
+                self.assertNotIn('head_sha', options)
+            elif self.live is not None or 'head_sha' in options:
+                self.assertEqual(options['head_sha'], [self.source])
+            page = int(options['page'][0])
+            return {'total_count': len(rows), 'workflow_runs': rows[(page - 1) * 100:page * 100]}
+        if path == 'actions/runs/11/attempts/1':
+            return self.trigger
+        if path == 'actions/runs/11':
+            return self.trigger_now
+        if path == 'actions/runs/12':
+            return self.worker
+        if path.startswith('actions/runs/12/attempts/') and path.endswith('/jobs'):
+            job = {'id': 101, 'run_id': 12, 'run_attempt': self.worker['run_attempt'], 'head_sha': self.main,
+                   'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/101',
+                   'name': 'request', 'steps': [], 'conclusion': 'failure'}
+            return {'total_count': 1, 'jobs': [job]}
+        if path == 'check-runs/101/annotations':
+            return ([{'message': remote.INVOCATION_MARKER + json.dumps(self.invocation)},
+                     {'message': remote.BLOCK_MARKER + 'main_changed'}] if self.invocation else [])
+        if path == 'actions/runs/12/artifacts':
+            return {'total_count': 0, 'artifacts': []}
+        raise AssertionError('Unexpected endpoint or mutation: ' + endpoint)
+
+    def read(self, **hints):
+        return self.status.request_status(self.ref, self.source, get=self.get, **hints)
+
+    def test_worker_on_different_main_and_quittanced_ref(self):
+        report = self.read(trigger=11, worker=12)
+        self.assertEqual(report['request_ref']['state'], 'absent')
+        self.assertEqual(report['state'], 'blocked_before_computation')
+        self.assertEqual(report['origin']['main'], self.req['main'])
+        self.assertEqual(report['current_worker']['head'], self.main)
+        self.assertEqual(report['actions']['hints'], {'trigger': 'bound', 'worker': 'bound'})
+
+    def test_delayed_pagination_foreign_candidate_and_attempt(self):
+        self.pushes = []
+        self.workers = []
+        self.assertEqual(self.read()['state'], 'trigger_not_visible')
+        self.pushes = [self.trigger]
+        self.assertEqual(self.read()['state'], 'worker_not_visible')
+        rows = [dict(self.worker, id=i+200, display_title='PW remote ' + self.ref + '-other') for i in range(100)]
+        self.workers = rows + [dict(self.worker, id=28, event='push'), dict(self.worker, id=29, workflow_id=53),
+                               dict(self.worker, id=31, repository={**self.repo, 'id': 123}), self.worker]
+        self.assertEqual(self.read()['current_worker']['id'], 12)
+        self.assertTrue(any('/52/runs?' in row and 'page=2' in row for row in self.queries))
+        self.assertEqual(self.read(worker=11)['actions']['hints']['worker'], 'unmatched')
+        self.trigger_now['run_attempt'] = 2
+        self.assertEqual(self.read()['state'], 'superseded_attempt')
+        self.worker['run_attempt'] = 2
+        self.invocation = None
+        self.assertEqual(self.read()['state'], 'unverified_worker')
+
+    def test_ambiguous_pushes_and_incomplete_access(self):
+        self.pushes.append(dict(self.trigger, id=13))
+        self.assertEqual(self.read()['state'], 'ambiguous')
+        self.failure = 'actions/workflows/52/runs'
+        report = self.read()
+        self.assertEqual((report['state'], report['issue']['kind']), ('unknown', 'access'))
+
+    def test_old_invalid_input_keeps_origin_and_does_not_execute(self):
+        self.req.update(operation='step3', input={'choice': {'candidate': 'motif', 'motif_sha256': 'a' * 64,
+                         'approved': [{}], 'declaration': {'actor': 'Test', 'statement': 'Choose motif',
+                                                          'timestamp_utc': '2026-12-04T00:00:00Z'}}})
+        name, message = remote.encode_envelope({'mode': 'execute', 'request': self.req})
+        self.ref = 'refs/heads/' + name
+        self.prepared['commit_message'] = message
+        self.pushes.clear()
+        self.workers.clear()
+        report = self.read()
+        self.assertEqual(report['origin']['main'], self.req['main'])
+        self.assertEqual(report['validation']['state'], 'invalid')
+        self.assertIn('input.choice.approved[0]', report['validation']['message'])
+        with patch.object(git, 'publish') as publish, self.assertRaisesRegex(ValueError, 'choice.approved'):
+            remote.submit('.', self.req, 'execute')
+        publish.assert_not_called()
+
+    def test_read_only_prepublication_states(self):
+        def read(**kwargs):
+            return self.status.diagnose_request(self.req, 'execute', get=self.get, **kwargs)
+        report = read()
+        self.assertIsNone(report['request_commit'])
+        self.assertEqual(report['submission'], 'ref_absent')
+        self.assertEqual(read(commit=self.source)['submission'], 'commit_without_ref')
+        self.live = self.source
+        self.assertEqual(read()['submission'], 'matching_request')
+        self.live = self.main
+        self.assertEqual(read(commit=self.source)['state'], 'different_binding')
+        self.live = None
+        self.failure = 'git/matching-refs/' + self.ref.removeprefix('refs/')
+        self.assertEqual(read()['issue']['kind'], 'access')
+
+    def test_observed_external_block_is_separate_from_ref_absence(self):
+        observation = {'class': 'platform_blocked', 'last_confirmed_phase': 'preparation', 'operation': 'commit_create',
+                       'message': 'The platform explicitly blocked this call.', 'observed_at': None,
+                       'http_status': None, 'error_code': None, 'request_id': None,
+                       'unpublished_approvals': ['motif', 'parameters']}
+        args = (self.req, 'execute')
+        with patch.object(git, 'publish') as publish, patch.object(remote, 'run') as execute:
+            report = self.status.diagnose_request(*args, observation=observation, get=self.get)
+            self.assertEqual(report['observation'], observation)
+            self.assertEqual(report['submission'], 'ref_absent')
+            self.assertIsNone(report['request_commit'])
+            self.assertTrue(report['next'].startswith('Stop'))
+            for kind in ('transport', 'provider', 'unknown'):
+                report = self.status.diagnose_request(*args, observation={**observation, 'class': kind}, get=self.get)
+                self.assertEqual(report['observation']['class'], kind)
+                self.assertFalse(report['next'].startswith('Stop'))
+            publish.assert_not_called()
+            execute.assert_not_called()
