@@ -1,130 +1,76 @@
-# Technischer Vertrag für Abschlussbilder
+# Technical contract for final images
 
-Dokument-ID: `reveal-technical`
+Document ID: `reveal-technical`
 Status: `active`
-Stand: 17.11.2026 · DOCS-696 / [#696](https://github.com/venomenon328/picross/issues/696)
+Updated: 2026-11-17 · DOCS-696 / [#696](https://github.com/venomenon328/picross/issues/696)
 
-## 1. Zuständigkeit und aktueller Weg
+## 1. Scope and current path
 
-- Gestaltung, Motivschutz und Transparenzbildstandard: ausschließlich [REVEAL](images/REVEAL.md).
-- Bildsichtung und Einzelurteile: [Qualität §3.1](PUZZLE_QUALITY.md#31-abschlussbildphase).
-- Produktion, Auswahl, Revision und Abschluss: [Authoring](authoring/PUZZLE_AUTHORING.md).
-- Aktuelle Integration/Quellen/Recovery: [RI](PUZZLE_INTEGRATION.md) und [ZA-1](ZA1_ADAPTER.md).
-- Gezielter Bildwechsel und aktuelle Editorformen: [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
+- Design, motif protection and the transparency image standard: only [REVEAL](images/REVEAL.md).
+- Image review and single verdicts: [Quality §3.1](PUZZLE_QUALITY.md#31-abschlussbildphase).
+- Production, selection, revision and completion: [Authoring](authoring/PUZZLE_AUTHORING.md).
+- Current integration, sources and recovery: [RI](PUZZLE_INTEGRATION.md) and [ZA-1](ZA1_ADAPTER.md).
+- Targeted image change and current editor forms: [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
 
-Dieser Vertrag ergänzt die Bildnorm um Alpha-Erhalt, Bildquellen und
-Änderungsinvarianten. Er definiert weder einen zweiten Integrationsweg noch
-neue Bildabnahmen. Historische Einführungspakete sind keine aktuellen Aufträge.
+This contract adds alpha preservation, image sources and change invariants to the image norm. It defines no second integration path and no new image approvals. Historical introduction packages are not current orders.
 
-## 2. Verbindlicher Bildstandard
+## 2. Binding image standard
 
-Die gestalterischen Anforderungen stehen vollständig in
-[REVEAL RV-01–RV-05](images/REVEAL.md). Die technische Kette MUSS
-Alpha vom tatsächlich freigegebenen PNG beziehungsweise zulässigen bestehenden
-SVG über Export, Integration, Import und Darstellung erhalten. Keine JPEG- oder
-deckende Zwischenstufe, keine Runtimefreistellung und kein globaler Weiß-/Farbfilter.
+The design requirements are fully in [REVEAL RV-01–RV-05](images/REVEAL.md). The technical chain MUST keep alpha from the actually approved PNG, or an allowed existing SVG, through export, integration, import and display. No JPEG or opaque intermediate stage, no runtime cut-out and no global white or colour filter.
 
-Die Abschlussansicht lädt das gewählte Original. Die Katalogkarte erhält nach
-der Freigabe durch die Session ein gebundenes PNG aus derselben Quelle.
+The completion view loads the chosen original. After the session releases it, the catalog card gets a bound PNG from the same source.
 
-Neue/begonnene Rätsel zeigen nur zulässige eigene Spielerdaten. Keine vorzeitige
-Revealvorschau und kein neues Preload. Fragezeichen, eigene Füllminiatur,
-Spoiler-/Recoverygrenzen und der bestehende Abschlussübergang bleiben erhalten.
-Der Papieruntergrund wird nicht durch eine neue Ersatzfläche überdeckt.
+New and started puzzles show only allowed own player data. No early reveal preview and no new preload. Question mark, own fill thumbnail, spoiler and recovery limits and the existing completion transition stay. The paper background is not covered by a new substitute surface.
 
-### Profilwahl und Katalogableitung · #735
+### Profile choice and catalog derivation · #735
 
-Die Windowsmessung am synthetischen Katalog deckt die nativen Presetgeometrien
-bis 3840 × 2160, beide UI-Faktoren, den 2560 × 1440-Desktop bei 96 DPI und
-zwei freie Canvasgrößen ab. Im gestapelten Layout beträgt die Bildbreite
-höchstens Kartenminimum + 8 × UI minus beide Innenränder. Eine breitere freie
-Fläche führt bei genügend Platz zum seitlichen Layout und zu weiteren Spalten.
-Die gezielten freien Canvasmessungen prüfen diesen Layoutweg ohne Browserlauf.
+The Windows measurement on the synthetic catalog covers the native preset geometries up to 3840 × 2160, both UI factors, the 2560 × 1440 desktop at 96 DPI and two free canvas sizes. In the stacked layout, the image width is at most card minimum + 8 × UI minus both inner margins. A wider free area leads, given enough space, to the side layout and more columns. The targeted free canvas measurements check this layout path without a browser run.
 
-Der Generator `picross-catalog-reveal-1` erzeugt je ID aus denselben validierten
-Originalbytes die Profile `catalog-ui100-v1` (264 × 112) und `catalog-ui125-v1`
-(329 × 140). Der Dateiname lautet `game/art/catalog/<id>-ui100.png` bzw.
-`-ui125.png`. Je Achse gilt aufrundende proportionale Einpassung der gesamten
-natürlichen Zeichenfläche. Bei PNG ist der Faktor höchstens eins. Bei SVG
-zählen auch gebrochene Quellmaße und die ursprüngliche ViewBox.
+**Generator.** `picross-catalog-reveal-1` creates, per ID and from the same validated original bytes, the profiles `catalog-ui100-v1` (264 × 112) and `catalog-ui125-v1` (329 × 140), named `game/art/catalog/<id>-ui100.png` and `-ui125.png`.
+- Per axis, the whole natural drawing area is fitted proportionally, rounding up. For PNG the factor is at most one. For SVG, fractional source sizes and the original viewBox count too.
+- Pillow 12.3.0 decodes the original samples. An effective gAMA is converted for display gamma 2.2 as libpng does. Alpha stays linear. No ICC or EXIF transformation.
+- Lanczos runs only when downscaling, in premultiplied RGBa. Small PNGs keep their RGBA samples.
+- resvg_py 0.5.0 rasterizes the validated SVG at 96 DPI with its own target viewport and system fonts disabled.
+- Pillow writes RGBA8 without metadata, compression level 9 and no encoder optimization. Each file is at most 256 KiB.
+- Changes to this procedure need a new generator version.
 
-Pillow 12.3.0 decodiert die Originalsamples. Eine wirksame gAMA wird gemäß
-libpng für die 2,2-Anzeigegamma umgerechnet. Alpha bleibt linear. Der Generator
-wendet keine ICC- oder EXIF-Transformation an. Lanczos läuft nur bei einer
-Verkleinerung in vormultipliziertem RGBa. Kleine PNGs behalten die RGBA-Samples.
-resvg_py 0.5.0 rasterisiert das validierte SVG mit 96 DPI, eigenem Zielviewport
-und deaktivierten Systemfonts. Pillow schreibt RGBA8 ohne Metadaten, mit
-Kompressionsstufe 9 und ohne Encoderoptimierung. Die Obergrenze je Datei
-beträgt 256 KiB. Änderungen an diesem Verfahren benötigen eine neue Generatorversion.
+In the single record, `reveal.catalog` holds exactly `generator,source_width,source_height,profiles`. Its two ordered entries each bind `profile,asset,width,height`; the profiles' asset refs bind the PNG bytes. Runtime v9 projects the sizes, the hash from `reveal.asset.sha256` and the same profiles with game-relative paths into `catalog_reveal`.
 
-Im Einzelrecord enthält `reveal.catalog` genau
-`generator,source_width,source_height,profiles`.
-Die zwei geordneten Einträge binden jeweils `profile,asset,width,height`.
-Die Assetrefs der Profile binden die PNG-Bytes. Runtime v9 projiziert die Maße,
-den Hash aus `reveal.asset.sha256` und dieselben Profile mit spielrelativen
-Pfaden nach `catalog_reveal`.
+## 3. Pure image revision: identity and historical bindings
 
-## 3. Reine Bildrevision: Identität und historische Bindungen
+A pure image revision replaces the approved final image and the current image binding it needs. It is not a raster update.
 
-Eine reine Bildrevision ersetzt das freigegebene Abschlussbild und die dafür
-benötigte aktuelle Bildbindung. Sie ist kein Rasterupdate.
-
-| Bereich | Invariante |
+| Area | Invariant |
 | --- | --- |
-| Rätsel | Definitions-/Rasteridentität, Matrix, Hinweise, Palette und Runtime-Rasterrevision bleiben erhalten. Kein neuer Solver-, Proof- oder Difficultylauf allein wegen der Bildänderung. |
-| Auffindbarkeit | ID, Schlüssel, Save-Slot, Kategorie, Sichtbarkeit und Katalogslot bleiben erhalten. Den aktiven Ressourcenpfad über den aktuellen Writer auflösen; erlaubter PNG↔SVG-Wechsel folgt PE. |
-| Fortschritt | Saves, Redo, Abschlusszustand und Recent-Marker bleiben gültig; kein Reset, keine Migration und keine Rückstufung. |
-| Metadaten | Schwierigkeit, Rating-/Added-Daten und ihre Bindungen bleiben erhalten; ein neues Bild ist keine neue Katalogaufnahme. |
-| Tatsächliche Entscheidungen | Aktuelle Bildwahl und benötigte Nutzungsgrundlagen bleiben konkret an die gewählten Bytes gebunden. Tatsächlich vorhandene alte Belege nicht auf einen neuen Bildhash umschreiben; ihre Aufbewahrung oder Rekonstruktion ist keine Voraussetzung der aktuellen Produktion. |
-| Neue Bildfassung | Neue Bildrevision im Einzelrecord mit tatsächlicher Entscheidung und aktueller Identitäts-/Bytebindung. Herkunft, Rechte und tatsächlich nötige Notices erhalten. |
+| Puzzle | Definition and raster identity, matrix, clues, palette and runtime raster revision stay. No new solver, proof or difficulty run just because of the image change. |
+| Findability | ID, key, save slot, category, visibility and catalog slot stay. Resolve the active resource path through the current writer; an allowed PNG↔SVG change follows PE. |
+| Progress | Saves, redo, completion state and recent markers stay valid; no reset, migration or downgrade. |
+| Metadata | Difficulty, rating and added data and their bindings stay; a new image is no new catalog entry. |
+| Actual decisions | The current image choice and the needed usage grounds stay concretely bound to the chosen bytes. Never rewrite old evidence that actually exists to a new image hash; keeping or rebuilding it is no prerequisite of current production. |
+| New image version | A new image revision in the single record with an actual decision and current identity and byte binding. Origin, rights and the notices actually needed stay. |
 
-Der aktuelle Editor prüft die ausgewählten neuen Bildbytes und die relevanten
-aktuellen Bindungen gemäß PE §13. Die ausdrückliche Eigentümerauswahl erzeugt
-keine neue Herkunftsnotice und keine fingierte Produktionsfreigabe; vorhandene
-echte Rechte-/Lizenzinformationen bleiben erhalten. Technische Validierung
-ersetzt keine Motivbeurteilung.
+The current editor checks the selected new image bytes and the relevant current bindings per PE §13. The explicit owner choice creates no new origin notice and no fictitious production approval; existing real rights and licence information stays. Technical validation does not replace a motif judgment.
 
-Eine gemeinsame Freigabe mehrerer Bilder ist zulässig, wenn jede ID, Datei,
-Bildrevision und jeder Hash eindeutig bezeichnet ist. Eine Spezifikation,
-Vorschau ohne Dateibindung oder frühere Auswahl ist keine Freigabe neuer Bytes.
-Änderungen erneuern nur die tatsächlich abhängigen Belege nach Authoring.
+A joint approval of several images is allowed when every ID, file, image revision and hash is named unambiguously. A specification, a preview without file binding or an earlier selection is no approval of new bytes. Changes renew only the evidence that actually depends on them, per Authoring.
 
-## 4. Gemeinsamer technischer Vertrag
+## 4. Shared technical contract
 
-Erstregistrierung verwendet den aktuellen `picross-integration-input-v1` nach
-RI/ZA-1. Das Feld `reveal` des Einzelrecords bindet Bildrevision, Originalasset, natürliche Maße und beide Katalogprofile. Die Projektion leitet `source_sha256` vom Originalasset ab. Identität und Definition sind gemeinsam gebunden; Produktionsarchive,
-Producer- oder Regelbuch-Allowlisten sind keine neue Integrationsvoraussetzung.
-Raster-, Reveal-, Hintergrund- und Metadatenpflege bleiben getrennte Operationen.
+The first registration uses the current `picross-integration-input-v1` per RI/ZA-1. The single record's `reveal` field binds image revision, original asset, natural size and both catalog profiles; the projection derives `source_sha256` from the original asset. Identity and definition are bound together; production archives and producer or rulebook allowlists are no new integration prerequisite. Raster, reveal, background and metadata maintenance stay separate operations.
 
-Zulässige vorbereitete PNGs und begrenzte lokale SVGs werden bytegleich importiert;
-variable Maße und Seitenverhältnisse sind erlaubt. PNG↔SVG wechselt den
-verwalteten Pfad in Einzelrecord, Notice und Runtime und entfernt nur die
-eigene verdrängte Live-Datei im gemeinsamen Journal. Bestehende ursprüngliche
-Produktions-/Definitionsbelege dürfen keine neue Aufbewahrungspflicht begründen;
-der aktuelle Stand folgt [PW-B](../tools/PW_B_CONTRACT.md).
+Allowed prepared PNGs and bounded local SVGs are imported byte-identical; variable sizes and aspect ratios are allowed. PNG↔SVG changes the managed path in single record, notice and runtime and removes only the own displaced live file in the shared journal. Existing original production or definition evidence must not create a new retention duty; the current state follows [PW-B](../tools/PW_B_CONTRACT.md).
 
-Recovery prüft die tatsächlich zuständige Journalgeneration und alle gebundenen
-Zielbytes, bevor eigene Daten entfernt werden. Ein aktueller Bildplan hängt nicht
-von einem früheren Produktionspaket ab. Fehlende bereinigte Arbeitsdateien
-rechtfertigen keine Rekonstruktion abgeschlossener Produktion.
+Recovery checks the journal generation actually responsible and all bound target bytes before removing own data. A current image plan does not depend on an earlier production package. Missing cleaned-up work files do not justify rebuilding a completed production.
 
-## 5. Weiterhin gebundene Altformen
+## 5. Old forms still bound
 
-Historische Bedeutung tatsächlich vorliegender älterer Belege. Diese Formen
-sind keine zusätzlichen aktuellen Reader-/Writer-/Recoveryeingänge und werden
-nicht in neue Generationen umetikettiert.
+Historical meaning of older evidence that actually exists. These forms are no extra current reader, writer or recovery inputs and are never relabelled into new generations.
 
-- Reveal v3: exakt `format,id,record_revision,origin,binding,current,record_hash`. Unterformen, Zähler, Grenzen und manuelles Notice-Layout: [PE §8.1–8.2](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_EDITOR.md#81-gemeinsame-typen-und-aktive-quellen).
-- `origin`: unveränderlicher nichtrekursiver alter Reveal-v1/v2-Record oder gültiger sourcefreier Produktionsanker. Aktuelle äußere `binding` und Darstellungsentscheidung bleiben getrennt.
-- Reguläre historische AT-Adoption: Revealrequest v2, Revealplan v5, Revealjournal v6 nach [SD_CATALOG](https://github.com/venomenon328/picross/blob/62401382f58adc2e3d303b19c1ecb1f1dc8a5040/docs/SD_CATALOG.md#pe-a2--geschlossene-v8-quellen-pläne-und-journale), mit tatsächlicher `picross-reveal-approval-v1`.
-- `authority={kind,approval,binding}` mit `kind=production` erhält den tatsächlichen Adoptionstand. Ein späterer Raster-Rebind verändert die äußere Bindung, keine Bildrevision oder ursprünglichen Entscheidungsbytes.
-- Vollständige historische Prüfung validiert die dort gebundene Definition und Originale nach ihrem eigenen Format. Das ist keine Pflichtrekonstruktion für die aktuelle gezielte Bildpflege.
+- Reveal v3: exactly `format,id,record_revision,origin,binding,current,record_hash`. Sub-forms, counters, limits and the manual notice layout: [PE §8.1–8.2](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_EDITOR.md#81-gemeinsame-typen-und-aktive-quellen).
+- `origin`: an immutable non-recursive old reveal v1/v2 record or a valid source-free production anchor. The current outer `binding` and the display decision stay separate.
+- Regular historical AT adoption: reveal request v2, reveal plan v5, reveal journal v6 per [SD_CATALOG](https://github.com/venomenon328/picross/blob/62401382f58adc2e3d303b19c1ecb1f1dc8a5040/docs/SD_CATALOG.md#pe-a2--geschlossene-v8-quellen-pläne-und-journale), with an actual `picross-reveal-approval-v1`.
+- `authority={kind,approval,binding}` with `kind=production` keeps the actual adoption state. A later raster rebind changes the outer binding, not the image revision or the original decision bytes.
+- A full historical check validates the definition and originals bound there per their own format. That is no mandatory rebuild for current targeted image maintenance.
 
-## 6. Einführungshistorie
+## 6. Introduction history
 
-AT-A/AT-B, die damaligen synthetischen Nachweisinventare und späteren
-HP-I1c-/PW-PERF-Ergänzungen sind am
-[Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/REVEAL_TRANSPARENCY.md)
-abrufbar. Die mehrfach identischen RI-ONE-Fortschreibungen sind in §1/§4
-zusammengeführt. Laufende Aufträge und tatsächliche Abnahmen stehen im jeweiligen
-Issue/PR; historische Gates werden durch diesen Verweis nicht erneut eröffnet.
+AT-A/AT-B, the synthetic evidence inventories of the time and the later HP-I1c and PW-PERF additions are available at the [predecessor state](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/REVEAL_TRANSPARENCY.md). The several identical RI-ONE updates are merged into §1/§4. Running orders and actual acceptances are in the respective issue or PR; this reference does not reopen historical gates.
