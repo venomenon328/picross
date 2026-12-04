@@ -1,401 +1,158 @@
-# PW-IMPORT: gebundener Eingang für Produktionsdateien
+# PW-IMPORT: bound intake for production files
 
-Dokument-ID: `pw-import`
+Document ID: `pw-import`
 Status: `approved-specification`
-Zuständigkeit: Transport und lokale Übernahme neuer kreativer Produktionsdateien.
-Umsetzung und Prüfplan: [PW-IMPORT / #910](https://github.com/venomenon328/picross/issues/910), Paket `PW-IMPORT-A`.
+Scope: transport and local takeover of new creative production files. Implementation and test plan: [PW-IMPORT / #910](https://github.com/venomenon328/picross/issues/910), package `PW-IMPORT-A`.
 
-Der lokale Empfänger verwendet für jeden aktivierten Auftrag den aktuellen Builder
-und den PW-LOCAL-Publisher mit dem beim Start gewählten Windows-Umgebungstoken. Der Browser zeigt den veröffentlichten Record. Die tatsächliche Lieferung
-und die Erfüllung der Startvoraussetzungen stehen im Issue/PR. Der schrittweise
-Produktionsabschluss bleibt bei [PW-FINAL / #907](https://github.com/venomenon328/picross/issues/907).
+For every activated order, the local receiver uses the current builder and the PW-LOCAL publisher with the Windows environment token chosen at start. The browser shows the published record. The actual delivery and the fulfilment of the start prerequisites are in the issue/PR. Step-by-step production closure stays with [PW-FINAL / #907](https://github.com/venomenon328/picross/issues/907).
 
-## IMPORT-01 · Zweck und Zuständigkeiten
+UI labels are quoted in German as they appear in the app.
 
-ChatGPT erzeugt und korrigiert native Bildoriginale, sichtet sie tatsächlich und
-liefert die fachlichen Angaben. Der verbundene Google-Drive-Connector transportiert
-Originalbytes und eine kleine maschinenlesbare Lieferung in einen privaten Ordner.
-Native Dateireferenzen werden programmatisch an den Connector übergeben. Keine
-Base64-Bildnutzlast im Modellkontext, Rekonstruktion oder Neucodierung als Transport.
-Drive für Desktop stellt diesen Ordner unter Windows bereit. Die installierte
-PW-App empfängt die Dateien automatisch, prüft die gebundene Lieferung und
-veröffentlicht sie mit dem gemeinsamen [Builder/Publisher](PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung).
+## IMPORT-01 · Purpose and responsibilities
 
-Der Datenweg endet erst am unabhängig zurückgelesenen Arbeitscommit mit den
-zugehörigen Releaseassets. Eine Drive-Uploadbestätigung heißt lediglich
-„bereitgestellt“. Der kanonische aktuelle Produktionsrecord bleibt die einzige
-fachliche Autorität. Eine lokale Eingangsdatei, ein Manifest oder eine
-Transportquittung ist keine zweite bearbeitbare Produktion.
+ChatGPT creates and corrects native image originals, actually reviews them and supplies the domain information. The connected Google Drive connector transports original bytes and a small machine-readable delivery into a private folder. Native file references are passed to the connector programmatically. No Base64 image payload in the model context, and no reconstruction or re-encoding as transport. Drive for desktop provides this folder on Windows. The installed PW app receives the files automatically, checks the bound delivery and publishes it with the shared [builder/publisher](PW_B_CONTRACT.md#build-selection-and-safe-update).
 
-Keine reguläre manuelle Datei-, ZIP- oder JSON-Übergabe. Kein Modell-API-Aufruf
-aus PW, eigener Uploaddienst, öffentlicher Drive-Link oder neue Drive-API-Anmeldung.
-Die App verwendet den eingerichteten lokalen Ordner; sie bindet keinen
-Drive-Connector ein. Der vorhandene Git-/REST-Zugang des Publishers wird genutzt.
-Fehlende Fähigkeiten oder Berechtigungen bleiben konkrete Voraussetzungen;
-die Transportstudien erteilen keine zusätzlichen Rechte.
+The data path ends only at the independently read-back work commit with its release assets. A Drive upload confirmation only means „bereitgestellt“ (provided). The canonical current production record stays the only domain authority. A local intake file, a manifest or a transport receipt is no second editable production.
 
-## IMPORT-02 · Unterstützte Phasen
+No regular manual file, ZIP or JSON handover. No model API call from PW, own upload service, public Drive link or new Drive API login. The app uses the set-up local folder and embeds no Drive connector; the publisher's existing Git/REST access is used. Missing capabilities or permissions stay concrete prerequisites; the transport studies grant no extra rights.
 
-Der erste vertikale Schnitt deckt alle drei kreativen Bildrollen neuer,
-nach dem CAT-CONS-Cutover begonnener und aktuell unterstützter Produktionen ab.
+## IMPORT-02 · Supported phases
 
-| Produktionsphase | Lieferinhalt und Wirkung |
+The first vertical slice covers all three creative image roles of new productions started after the CAT-CONS cutover and currently supported.
+
+| Production phase | Delivery content and effect |
 | --- | --- |
-| Schritt 1 · Abschlussbilder | Neue Einzeloriginale, Briefing, Herkunft/Rechte und tatsächliche Sichtbefunde; Neuanlage oder gebundene Korrektur des Revealangebots. Noch keine Auswahl künftiger Bilder. |
-| Schritt 2 · Motivvorlage | Gewähltes Reveal bleibt gebunden; neue Motivoriginale, geschützte Merkmale und vollständige Parametervorschläge. Eine ausdrücklich erklärte Revealwahl darf übernommen werden; Motiv-/Parameterfreigabe wird nicht aus Dateieingang abgeleitet. |
-| Schritt 3 · Rasterangebote | Der vorhandene [Remote-/Fachkern](PW_REMOTE.md) bleibt zuständig für Berechnung, Proof, Schwierigkeit und Originalzustellung. Korrigierte kreative Eingangsdateien verwenden die gebundene Schritt-2-Lieferung. PW-IMPORT führt kein zweites Rasterverfahren und keinen beliebigen Import fremder Raster-/Proofdateien ein. |
-| Schritt 4 · Hintergrund | Native Kontextoriginale und Korrekturen, erforderliche Profilangaben sowie tatsächlich ausgeführte Sichturteile. Vorhandene Aufbereitung und Prüfung werden weiterverwendet; eine vorhandene Rasterwahl bleibt gebunden. Nach Veröffentlichung erfolgen Aufbereitung und Bewertung über den bestehenden Remote-Weg. |
-| Schritt 5 · Abschluss | PW-FINAL übernimmt veröffentlichte, qualifizierte Eingänge und die tatsächliche Schlussentscheidung. Stellt die Sichtung einen kreativen Korrekturbedarf fest, läuft die neue Lieferung in ihrer betroffenen Phase; danach werden nur betroffene Entscheidungen/Nachweise erneuert. |
+| Step 1 · final images | New single originals, briefing, origin/rights and actual review findings; creation or bound correction of the reveal offer. No selection of future images yet. |
+| Step 2 · motif template | The chosen reveal stays bound; new motif originals, protected features and complete parameter proposals. An explicitly declared reveal choice may be taken over; motif and parameter approval are never derived from the file intake. |
+| Step 3 · raster offers | The existing [remote/domain core](PW_REMOTE.md) stays responsible for computation, proof, difficulty and original delivery. Corrected creative input files use the bound step 2 delivery. PW-IMPORT introduces no second raster procedure and no arbitrary import of foreign raster or proof files. |
+| Step 4 · background | Native context originals and corrections, required profile data and actually performed review verdicts. Existing preparation and checks are reused; an existing raster choice stays bound. After publication, preparation and rating go through the existing remote path. |
+| Step 5 · completion | PW-FINAL takes over published, qualified inputs and the actual final decision. If the review finds a creative correction need, the new delivery runs in its affected phase; afterwards only affected decisions and evidence are renewed. |
 
-Für Schritt 4 sind Eingang des Originals, HP-W2-Aufbereitung und Sichtung der
-tatsächlichen Ausgabe verschiedene Tatsachen. Nach Veröffentlichung kann der
-ChatGPT-Akteur die bestehenden `step4 prepare`-/Originalzustellungsoperationen
-verwenden und anschließend seine Bewertung an genau diese Bytes binden. Ein
-bloß importiertes Original wird dadurch nicht als fertig vorbereitet oder
-wählbar ausgegeben. Die anschließende Bewertung verwendet das vorhandene
-Remote-Assessment am tatsächlich vorbereiteten Stand. Sie sendet keine zweite
-Lieferung gegen die inzwischen verbrauchte Eingangsbindung.
+**Step 4 facts.** Intake of the original, HP-W2 preparation and review of the actual output are different facts. After publication, the ChatGPT actor can use the existing `step4 prepare` and original delivery operations and then bind its rating to exactly those bytes. A merely imported original is never output as prepared or selectable. The rating then uses the existing remote assessment on the actually prepared state; it sends no second delivery against the already used intake binding.
 
-Der Auftrag darf die technische Fortsetzung nach bestätigtem Import bereits
-enthalten. Dann setzt derselbe Akteur bei erreichbarem Ergebnis ohne erneute
-Routinebestätigung fort. Ist die lokale App aus oder bleibt die Synchronisierung
-offen, lautet das Ergebnis „Übernahme ausstehend“ mit dem tatsächlichen
-Wiederaufnahmepunkt. Keine erfundene automatische Chatfortsetzung.
+The order may already contain the technical continuation after a confirmed import. The same actor then continues when the result is reachable, without another routine confirmation. If the local app is off or synchronization stays open, the result is „Übernahme ausstehend“ (takeover pending) with the actual resume point. No invented automatic chat continuation.
 
-Spätere Pflege bereits registrierter IDs bleibt beim Bestandseditor und dessen
-Revisionsvertrag. Der Transport ist wiederverwendbar, aber `PW-IMPORT-A` führt
-keinen zusätzlichen Writer für registrierte Reveals, Hintergründe oder Katalogdaten
-ein. Keine Migration alter WIP-Stände.
+Later maintenance of already registered IDs stays with the puzzle editor and its revision contract. The transport is reusable, but `PW-IMPORT-A` adds no extra writer for registered reveals, backgrounds or catalog data. No migration of old WIP states.
 
-## IMPORT-03 · Einrichtung und tatsächlicher Auftrag
+## IMPORT-03 · Setup and the actual order
 
-In den Einstellungen speichert der Benutzer den privaten Drive-Stammordner und dessen lokales
-Eingangsverzeichnis. Die Cloud-Ordner-ID ist eine nicht geheime Auftragsbindung;
-der Windows-Pfad bleibt lokale Einrichtung und wird nicht als Cloudquelle
-ausgegeben. Der App-Gitcache und die eigene vollständige Gitbasis liegen
-außerhalb des synchronisierten Eingangs. Keine Speicherung persönlicher Pfade
-oder Zugangsdaten im Repository.
+**Setup.** In the settings, the user saves the private Drive root folder and its local intake directory. The cloud folder ID is a non-secret order binding; the Windows path stays local setup and is never output as a cloud source. The app Git cache and the own full Git base live outside the synchronized intake. No personal paths or credentials are stored in the repository.
 
-„Auftrag starten und kopieren“ im Produktionsbereich aktiviert genau einen Empfang.
-PW weist dem Entwurf beim ersten Start eine freie Produktions-ID zu. Jeder neue
-Auftrag bindet einen direkten Kindordner mit dieser ID. ChatGPT sucht über den
-Drive-Connector vollständig paginiert nach sämtlichen direkten Treffern mit
-exakt diesem Namen und `trashed=false`, einschließlich gleichnamiger Nichtordner.
-Der Akteur prüft Namen, Typ und Eltern-ID jedes Treffers. Einen eindeutig passenden
-Ordner verwendet er wieder; bei Abwesenheit erstellt er ihn einmal und liest
-ID und Elternbindung zurück. Nach Antwortverlust löst er die Zuordnung vor einem
-erneuten Erstellversuch neu auf. Vor dem Upload prüft er sie nochmals und verwendet
-die tatsächliche Kind-ID. Ein gleichnamiger Nichtordner oder mehrere Treffer
-sperren die Lieferung. PW wartet auf das synchronisierte Kindverzeichnis.
-Eine geänderte Einstellung gilt für neu gestartete Aufträge. Vor dem Update
-begonnene flache Lieferungen werden im ursprünglich gebundenen Eingang beendet.
-Die Aktion nennt verständlich, dass passende Ergebnisse automatisch geprüft
-und als Arbeitsstand veröffentlicht werden. Sie bindet serverseitig
-Repository, Job, Phase, konkrete Absicht, erwarteten Arbeitsstand, zulässige
-Inhaltsänderung und tatsächlich erklärte Auswahl-/Befundentscheidungen.
-Einmalige Ordnereinrichtung, passive Vorschau und bloßes Kopieren bleiben
-ohne fachliche Schreib- oder Freigabewirkung. Die App darf diese Unterscheidung
-nicht hinter einem unverändert beschrifteten Kopierbutton verstecken.
+**Activation and the puzzle folder.**
+- „Auftrag starten und kopieren“ in the production area activates exactly one intake. On the first start, PW assigns the draft a free production ID. Every new order binds a direct child folder with this ID.
+- ChatGPT searches through the Drive connector, fully paginated, for all direct matches with exactly this name and `trashed=false`, including non-folders of the same name. The actor checks name, type and parent ID of each match. It reuses one clearly matching folder; if none exists, it creates it once and reads back ID and parent binding. After a lost response, it resolves the mapping again before another create attempt. Before the upload, it checks again and uses the actual child ID. A non-folder of the same name or several matches block the delivery.
+- PW waits for the synchronized child directory. A changed setting applies to newly started orders; flat deliveries begun before the update finish in the originally bound intake.
+- The action states clearly that matching results are checked automatically and published as work state. On the server, it binds repository, job, phase, concrete intent, expected work state, allowed content change and the actually declared selection and finding decisions. One-time folder setup, passive preview and mere copying have no domain write or approval effect. The app must not hide this difference behind an unchanged copy button label.
 
-Die tatsächliche Startaktion kann eine bereits gewählte und angezeigte
-Kandidatenentscheidung zugleich erklären. Sie erteilt keine Auswahl künftig
-gelieferter Bytes und keine Endabnahme, Integration, Merge- oder Retirementbefugnis.
-„Arbeit wieder aufnehmen“ verwendet den offenen gebundenen Auftrag. Ohne
-offenen Auftrag bindet PW ein weiterhin offenes Reveal- oder Motivangebot am
-aktuellen Record im selben Rätselordner. Bestehende gültige
-Erklärungen bleiben wirksam. Eine neue Vorauswahl für die Folgephase erfordert
-„Fortsetzen / Entscheidung senden“ mit einer dafür qualifizierten Variante.
-Vorgemerkte Auswahlen und Befundänderungen bleiben bei der Wiederaufnahme in der
-Oberfläche. Der Lieferant darf keine zusätzlichen Erklärungen oder
-Befugniserweiterungen behaupten.
+**What the start declares.** The actual start action may at the same time declare a candidate decision that is already chosen and shown. It grants no selection of future bytes and no final acceptance, integration, merge or retirement authority.
+- „Arbeit wieder aufnehmen“ uses the open bound order. Without an open order, PW binds a still open reveal or motif offer at the current record in the same puzzle folder. Existing valid statements stay in force.
+- A new preselection for the next phase requires „Fortsetzen / Entscheidung senden“ with a variant qualified for it.
+- Noted selections and finding changes stay in the interface on resume. The supplier must not claim extra statements or authority extensions.
 
-Pro Job gibt es höchstens einen aktiven Empfangsauftrag; andere Jobs dürfen
-unabhängig warten. Abbrechen oder Ersetzen eines Empfangs macht die alte
-Auftragskennung unwirksam, erhält aber ungesicherte Dateien. Neustart erhält
-den aktiven gebundenen Empfang. In der Produktionsauswahl stehen der aktuelle
-Gitstand und sein Empfang gemeinsam. Der Hauptbereich enthält Vorschau, Kopie
-und bei Bedarf die sichere Fortsetzung. „Automatische Übernahme abbrechen“
-invalidiert die Bindung nach Bestätigung. Externe Chats, Originale, Gitstände
-und Motivtexte bleiben erhalten. Vor einem Wechsel zu Codex sind Originale,
-Korrekturverbrauch und aktuelle Quelle zu klären. Eine bestätigte Veröffentlichung
-lädt den passenden Remote-Stand bei unveränderter Auswahl. Bei offenen Eingaben
-erfolgt der Wechsel ausdrücklich. Eine abgeschlossene Quittung entfällt nach
-der Zuordnung. Ein Bereinigungsrest bleibt separat fortsetzbar.
-Änderungen an der zugehörigen Produktionsbasis
-werden vor Veröffentlichung neu geprüft.
+**One intake per job.** Each job has at most one active intake order; other jobs may wait independently.
+- Cancelling or replacing an intake invalidates the old order ID but keeps unsaved files. A restart keeps the active bound intake.
+- In the production selection, the current Git state and its intake appear together. The main area holds preview, copy and, if needed, the safe continuation. „Automatische Übernahme abbrechen“ invalidates the binding after confirmation; external chats, originals, Git states and motif texts stay.
+- Before switching to Codex, clarify originals, correction use and the current source. A confirmed publication loads the matching remote state if the selection is unchanged; with open inputs, the switch is explicit. A completed receipt goes away after the mapping; a cleanup remnant stays separately resumable. Changes to the matching production base are rechecked before publication.
 
-Ein Empfangsauftrag übernimmt höchstens eine wirksame Lieferung. Danach ist
-seine Kennung verbraucht. Eine weitere Inbox-Korrektur oder reine
-Bewertungsfortschreibung braucht einen neu aktivierten Auftrag am aktuellen
-veröffentlichten Stand. Der Empfänger bindet einen alten Auftrag nicht
-automatisch an einen nachträglichen Workhead. Die bereits beauftragte
-Remote-Fortsetzung nach Schritt 4 verwendet ihren eigenen bestehenden
-Erwartungs-/Wiederaufnahmevertrag.
+An intake order takes over at most one effective delivery; its ID is then used up. Another inbox correction or a pure rating update needs a newly activated order at the current published state. The receiver never binds an old order automatically to a later work head. The already commissioned remote continuation after step 4 uses its own existing expectation and resume contract.
 
-Der kopierte ChatGPT-Auftrag nennt Bildrolle, Handlung und Endzustand. Er verweist
-auf AGENTS und diesen Vertrag, insbesondere IMPORT-02/03/04/07, am vollständig
-gebundenen `source.main_commit`. Die gerouteten Authoring- und Bildquellen gelten
-von derselben Regelbasis. Ein vorhandener Job erhält einen festen HTTPS-Link auf
-seinen kanonischen Record am `source.work_head`; bei Neuanlage stehen stattdessen
-das gebundene neue Briefing und die gebundenen Limits im Auftrag.
-Die vollständige `source`-Bindung, Request-ID, Job, Rolle/Absicht, erforderliches
-Ziel sowie Drive-Stammordner-ID und kanonischer Kindname bleiben erhalten.
-Neue Auswahl-/Befunderklärungen und Referenzidentitäten werden vollständig
-transportiert; bestehende Fachangaben, Entscheidungen und Budgets aus dem Record
-gelesen. Nur bedeutungslose optionale Leerwerte entfallen aus der lesbaren
-Projektion. Die interne Order und Pflichtfelder der Lieferhülle bleiben vollständig.
-Die allgemeinen Verfahren stehen in diesem Vertrag, nicht nochmals im Prompt.
+**The copied ChatGPT order.**
+- It names image role, action and end state. It points to AGENTS and this contract, especially IMPORT-02/03/04/07, at the fully bound `source.main_commit`; the routed authoring and image sources apply from the same rule base.
+- An existing job gets a fixed HTTPS link to its canonical record at `source.work_head`; for a new job, the bound new briefing and the bound limits are in the order instead.
+- The full `source` binding, request ID, job, role/intent, required target, Drive root folder ID and canonical child name stay. New selection and finding statements and reference identities are carried in full; existing domain data, decisions and budgets are read from the record. Only meaningless optional empty values are left out of the readable projection; the internal order and the mandatory fields of the delivery envelope stay complete.
+- The general procedures are in this contract, not repeated in the prompt.
 
-Nur eine neue Aktivierung erzeugt und speichert den Text. Anzeige, Kopie und
-Neustart verwenden denselben gespeicherten String, auch nach einem Vorlagenwechsel
-oder geänderten Einstellungen. Das gilt ebenso für eine zuvor gespeicherte
-Textfassung. Die Quellenprüfung vor Veröffentlichung bleibt wirksam: Geänderte
-Mainregeln können einen solchen Auftrag sperren. Ein dann erforderlicher neuer
-Auftrag wird bewusst am aktuellen Stand aktiviert, nicht automatisch umgebunden.
+Only a new activation creates and saves the text. Display, copy and restart use the same saved string, even after a template change or changed settings; this also applies to a text version saved earlier. The source check before publication stays in force: changed main rules can block such an order. A new order needed then is activated deliberately at the current state, never rebound automatically.
 
-Der Empfänger bindet neue Motivhinweise, Rasterwünsche je Achse, ausdrücklich
-aufgehobene Vorgaben, Motivvorlagenwünsche, Korrekturtext und Kontextwunsch an
-die gewählte Bildrolle und Handlung. Bei der Neuanlage wird das vollständig
-gebundene Briefing unverändert übernommen. Bei bestehenden Jobs bleibt das
-bisherige Briefing unverändert; nur ein nichtleerer gebundener Zusatz wird mit
-genau zwei LF-Zeichen (`\n\n`) angehängt. Ein leerer Zusatz ändert das Briefing nicht.
-Der normale Auftragsweg bindet den Namen, die Bytezahl und SHA-256 der gewählten PNG-/JPEG-
-Referenz. Der Benutzer hängt die Datei beim Absenden nativ in ChatGPT an.
-Vor der Generierung öffnet der Akteur die tatsächliche Anlage, prüft alle drei
-Werte und dokumentiert die erforderliche Herkunft. Eine fehlende oder mehrdeutige
-Anlage sperrt die abhängige Generierung. Bei der ersten Reveal-Lieferung ist
-genau diese Referenz als zusätzliches `input`-Asset zulässig und erforderlich.
-Folgeaufträge verwenden die aktiven veröffentlichten Quellen.
+**New inputs and the reference image.**
+- The receiver binds new motif hints, raster wishes per axis, explicitly cancelled requirements, motif template wishes, correction text and context wish to the chosen image role and action.
+- For a new job, the fully bound briefing is taken over unchanged. For existing jobs, the previous briefing stays unchanged; only a non-empty bound addition is appended with exactly two LF characters (`\n\n`). An empty addition does not change the briefing.
+- The normal order path binds name, byte count and SHA-256 of the chosen PNG/JPEG reference. The user attaches the file natively in ChatGPT when sending. Before generating, the actor opens the actual attachment, checks all three values and documents the required origin. A missing or ambiguous attachment blocks the dependent generation.
+- In the first reveal delivery, exactly this reference is allowed and required as an extra `input` asset. Follow-up orders use the active published sources.
 
-## IMPORT-04 · Geschlossene Lieferhülle
+## IMPORT-04 · Closed delivery envelope
 
-Eine Lieferung besteht aus genau einem Manifest und den darin referenzierten
-neuen Nutzdateien. Der vorhandene Builderrequest wird eingebettet, nicht neu
-erfunden. Das Manifest ist UTF-8-JSON ohne doppelte Schlüssel oder nicht endliche
-Zahlen; unbekannte Felder und nicht unterstützte Versionen werden abgewiesen.
+A delivery consists of exactly one manifest and the new payload files it references. The existing builder request is embedded, never reinvented. The manifest is UTF-8 JSON without duplicate keys or non-finite numbers; unknown fields and unsupported versions are rejected.
 
-Format `picross-production-inbox-v1`, exakt folgende Felder:
+Format `picross-production-inbox-v1`, with exactly these fields:
 
-| Feld | Typ und Bedeutung |
+| Field | Type and meaning |
 | --- | --- |
-| `format` | Exakt `picross-production-inbox-v1`. |
-| `delivery_id` | Kleine kanonische UUIDv4; unveränderliche Identität genau dieser Lieferung. |
-| `request_id` | Kleine kanonische UUIDv4 des lokal aktiven Auftrags. Keine eigene Befugnis. |
-| `repository` | Exakt das bestätigte Produktionsrepository `venomenon328/picross`; Diagnoseadapter bleiben außerhalb der Auslieferung. |
-| `puzzle_id` | Geschlossene aktuelle PW-B-ID; bereits vom Auftrag gebunden, auch bei Neuanlage. |
-| `phase` | Genau `reveal`, `motif` oder `background`. |
-| `source` | Genau `main_commit,work_head,record_sha256`; volle kleine 40-stellige Commit-SHAs beziehungsweise 64-stelliger SHA-256. `work_head` und `record_sha256` sind gemeinsam null nur bei Neuanlage, sonst beide gesetzt. |
-| `request` | Vollständiger `picross-authoring-current-request-v1`-Request nach PW-B mit `format,record,expected,files`; lokaler Draft des gebundenen Vorgängers. Bei einem neuen Auftrag zuerst den leeren strukturierten Draft mit `current_authoring.new_draft()` erzeugen und dann Originale ergänzen. Die reguläre Erstanlage bindet die externe v4-Rolle. Inbox-Delta und Writer prüfen dieselbe Erstdraftbindung. `expected` entspricht `source.record_sha256`. |
+| `format` | Exactly `picross-production-inbox-v1`. |
+| `delivery_id` | Lowercase canonical UUIDv4; immutable identity of exactly this delivery. |
+| `request_id` | Lowercase canonical UUIDv4 of the locally active order. No authority of its own. |
+| `repository` | Exactly the confirmed production repository `venomenon328/picross`; diagnosis adapters stay outside the shipped app. |
+| `puzzle_id` | Closed current PW-B ID, already bound by the order, also for a new job. |
+| `phase` | Exactly `reveal`, `motif` or `background`. |
+| `source` | Exactly `main_commit,work_head,record_sha256`: full lowercase 40-digit commit SHAs and a 64-digit SHA-256. `work_head` and `record_sha256` are null together only for a new job, otherwise both are set. |
+| `request` | The full `picross-authoring-current-request-v1` request per PW-B with `format,record,expected,files`; the local draft of the bound predecessor. For a new order, first create the empty structured draft with `current_authoring.new_draft()` and then add the originals. The regular first creation binds the external v4 role; inbox delta and writer check the same first-draft binding. `expected` equals `source.record_sha256`. |
 
-`source.main_commit` bindet die gelesene Regel-/Katalogbasis; Workhead und
-Recordhash binden den bearbeiteten Job. Alle Werte müssen zum gespeicherten
-lokalen Auftrag passen. Eine passende UUID allein genügt nicht. Der Empfänger
-prüft den tatsächlichen Recorddelta gegen Phase, Absicht, neue Eingaben und
-erklärte Entscheidungen. Keine beliebigen Felder, Befugnisse oder fremden IDs
-durch Ersetzen eines vollständigen Records einschleusen.
+`source.main_commit` binds the rule and catalog base read; work head and record hash bind the job being edited. All values must match the saved local order; a matching UUID alone is not enough. The receiver checks the actual record delta against phase, intent, new inputs and declared decisions. No arbitrary fields, authority or foreign IDs may be smuggled in by replacing a whole record.
 
-Manifest maximal 2 MiB, eingebetteter Record weiterhin maximal 1 MiB; übrige
-Datei-, Mengen-, Tiefen- und Dekodierungsgrenzen bleiben in PW-B maßgeblich.
-`files` nennt ausschließlich neue erforderliche Nutzbytes. Bereits veröffentlichte
-Dateien werden mit ihrer vorhandenen Bindung referenziert und gezielt bezogen.
-Neue PNG-Originale sind byteidentische Generatorausgaben; technische Ableitungen
-bleiben ausdrücklich eigene, an die Eingabe gebundene Dateien.
+**Limits and files.**
+- The manifest is at most 2 MiB; the embedded record stays at most 1 MiB. Other file, count, depth and decoding limits stay as defined in PW-B.
+- `files` names only new required payload bytes. Already published files are referenced with their existing binding and fetched selectively. New PNG originals are byte-identical generator output; technical derivations stay explicitly their own files bound to the input.
+- Manifest name: `<delivery_id>.json`. New local source file names: `<delivery_id>--<sequence>.<type>`, with a consecutive positive decimal number without leading zeros. The type is `png`, `jpg`, `jpeg`, `svg`, `json` or `txt` and must be allowed for the concrete role in the current PW-B contract. `source` in the file entry is exactly this plain file name; the target `path` stays the checked own PW-B file binding.
+- Never resolve names by a similar file name or the newest timestamp. Duplicate names, case or Windows aliases and contradictory delivery IDs are errors. Subdirectories, archives, links and special files are not followed as payload of this envelope.
 
-Manifestname: `<delivery_id>.json`. Neue lokale Quelldateinamen:
-`<delivery_id>--<laufnummer>.<typ>`, mit fortlaufender positiver Dezimalzahl ohne
-führende Nullen. Der Typ ist `png`, `jpg`, `jpeg`, `svg`, `json` oder `txt` und
-muss für die konkrete Rolle im aktuellen PW-B-Vertrag zulässig sein. `source`
-im Dateieintrag ist genau dieser einfache Dateiname;
-der Ziel-`path` bleibt die geprüfte eigene PW-B-Dateibindung. Namensauflösung
-niemals anhand eines ähnlichen Dateinamens oder des neuesten Zeitstempels.
-Doppelte Namen, Case-/Windowsaliase und widersprüchliche Liefer-IDs sind Fehler.
-Unterverzeichnisse, Archive, Links und Spezialdateien werden nicht als
-Nutzdateien dieser Lieferhülle verfolgt.
+**Upload order and conflicts.** The producer uploads the payload files first and the finally created manifest last; after that publication, the delivery is not changed. A corrected delivery gets a new `delivery_id` and must still match the active order. The receiver must not rely on the order of the Windows intake. If several different deliveries exist for the same order, the takeover stops as a conflict; it never guesses the first, newest or last fully synchronized variant. An invalid delivery is only superseded by an explicitly replaced, freshly bound intake order; a technically identical repetition keeps its delivery ID.
 
-Der Erzeuger lädt die Nutzdateien zuerst und das abschließend erzeugte Manifest
-zuletzt hoch; nach dieser Veröffentlichung wird die Lieferung nicht verändert.
-Eine korrigierte Lieferung erhält eine neue `delivery_id` und muss noch zum
-aktiven Auftrag passen. Der Empfänger darf sich auf die Reihenfolge des
-Windows-Eingangs nicht verlassen.
+The intake ID is kept in the bounded current operation state, not through mandatory fields or permanent histories in the production record. A machine-readable validator for this envelope and the mapping to the existing builder belong to the implementation; the executable envelope check is in [inbox_contract.py](../../tools/production_workspace/inbox_contract.py).
 
-Sind mehrere unterschiedliche Lieferungen für denselben Auftrag vorhanden,
-bleibt die Übernahme als Konflikt stehen. Es wird nicht die erste, neueste oder
-zuletzt vollständig synchronisierte Variante geraten. Eine ungültige Lieferung
-wird nur durch einen ausdrücklich ersetzten, frisch gebundenen Empfangsauftrag
-abgelöst; technisch identische Wiederholung behält ihre Lieferkennung.
+## IMPORT-05 · Intake, integrity and publication
 
-Die Eingangskennung wird im begrenzten aktuellen Operationszustand geführt,
-nicht durch Pflichtfelder oder dauerhafte Historien im Produktionsrecord.
-Ein maschinenlesbarer Validator für diese Hülle und die Abbildung auf den
-bestehenden Builder gehören zur Implementierung; die ausführbare Hüllenprüfung steht in
-[inbox_contract.py](../../tools/production_workspace/inbox_contract.py).
+1. At start and while orders are active, look for matching manifests. File system events are a hint; a bounded rescan must also cover missed events and a PW that was switched off. The manifest itself may be only partly synchronized: an incomplete or changing JSON read does not use up the order, and after a new complete read it is checked again. Fully read contradictory content stays a concrete error.
+2. Missing, locked, offline-unreadable or still incomplete files show „Wartet auf vollständige Dateien“. Actual reading may hydrate normal Drive streaming files; opening them manually or pinning them offline beforehand is no prerequisite.
+3. Only fully read bytes are checked, with size and SHA-256 of every file entry and the actual file format and decoder. Differing complete content stays blocked; no comparison by metadata or size only. Waiting budgets end in a resumable status, never with data loss.
+4. Create an own stable work copy outside the synchronization. Checking and publishing must use exactly the same bytes. A source change during reading, copying or publication must yield neither mixed snapshots nor an unnoticed second version. This also applies to the manifest bytes and their saved delivery hash; never reread a changed manifest later for the same mutation.
+5. Before every write, check the saved order, a fresh remote and catalog source, the expected work head, record hash, release generation and allowed changes. Foreign progress on the same job stops with a concrete conflict. Independent main progress requires a fresh domain comparison; no blanket new image approval for identical content and no automatic rewrite of the expected job base.
+6. Use the existing builder, qualification core, [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) and `tools.work_publish`. Only own needed original assets and the current record and index are published; original bytes stay outside Git history. Pre-upload object checks, shared locks, atomic expected-head binding and separate read-backs stay binding. When write access is taken, PW shows the waiting step; after release, the installed writer rechecks the activated order. On timeout, intake copy, draft and the step reached stay for the same order.
+7. Success requires the read-back work commit, the current record and release assets bound by bytes and identity. PW takes over the published view with a visible refresh note; existing unsent inputs are never silently transferred to new sources.
 
-## IMPORT-05 · Empfang, Integrität und Veröffentlichung
+The local writer runs only installed trusted tool modules. Production record, delivery manifest and data checkout supply no code, shell parameters, free download or Git targets, or deletion paths. Session, origin, path and product identity limits still apply. The Git/REST identity is chosen deliberately before the operation; no new token storage in browser, manifest, record or log. Public read access alone proves no write capability.
 
-1. Beim Start und während aktivierter Aufträge nach passenden Manifesten suchen.
-   Dateisystemereignisse sind ein Hinweis; ein begrenzter erneuter Scan muss
-   auch verpasste Ereignisse und einen zuvor ausgeschalteten PW abdecken.
-   Auch das Manifest selbst kann erst teilweise synchronisiert sein. Ein
-   unvollständig oder wechselnd gelesener JSON-Stand verbraucht den Auftrag
-   nicht; nach erneuter vollständiger Lesung wird er nochmals geprüft. Ein
-   vollständig gelesener widersprüchlicher Inhalt bleibt ein konkreter Fehler.
-2. Fehlende, gesperrte, offline nicht lesbare oder noch unvollständige Dateien
-   zeigen „Wartet auf vollständige Dateien“. Tatsächliches Lesen darf normale
-   Drive-Streamingdateien hydratisieren; vorheriges manuelles Öffnen oder
-   Offline-Pinnen ist keine Voraussetzung.
-3. Erst vollständig gelesene Bytes mit Größe und SHA-256 jedes Dateieintrags
-   sowie tatsächlichem Dateiformat/Dekoder prüfen. Abweichende vollständige
-   Inhalte bleiben gesperrt; kein Abgleich nur anhand von Metadaten oder Größe.
-   Wartebudgets enden mit wiederaufnehmbarem Status, nicht mit Datenverlust.
-4. Eine eigene stabile Arbeitskopie außerhalb der Synchronisierung erzeugen.
-   Prüfen und veröffentlichen müssen genau dieselben Bytes. Quellenwechsel
-   während Lesen, Kopieren oder Publikation darf weder gemischte Snapshots
-   noch eine unbemerkte zweite Version ergeben.
-   Das gilt ebenso für die Manifestbytes und ihren gespeicherten Lieferhash;
-   kein späteres Nachlesen eines veränderten Manifests für dieselbe Mutation.
-5. Vor jedem Schreiben gespeicherten Auftrag, frische Remote-/Katalogquelle,
-   erwarteten Workhead, Recordhash, Releasegeneration und zulässige Änderungen
-   prüfen. Fremder Fortschritt desselben Jobs stoppt mit konkretem Konflikt.
-   Unabhängiger Mainfortschritt verlangt einen frischen fachlichen Abgleich;
-   keine pauschale erneute Bildfreigabe bei identischem Inhalt und kein
-   automatisches Umschreiben der erwarteten Jobbasis.
-6. Bestehenden Builder, Qualifikationskern, [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md)
-   und `tools.work_publish` verwenden. Nur eigene benötigte Originalassets
-   und der aktuelle Record/Index werden veröffentlicht. Originalbytes bleiben
-   außerhalb der Git-Historie. Vorabobjektprüfung, gemeinsame Locks, atomare
-   erwartete Headbindung und separate Readbacks bleiben verbindlich.
-   Bei belegtem Schreibzugriff zeigt PW den Warteschritt an. Nach Freigabe prüft
-   der installierte Writer den aktivierten Auftrag erneut. Bei Timeout bleiben
-   Eingangskopie, Draft und erreichter Schritt für denselben Auftrag erhalten.
-7. Erfolg verlangt zurückgelesenen Arbeitscommit, aktuellen Record und
-   byte-/identitätsgebundene Releaseassets. PW übernimmt die veröffentlichte
-   Ansicht mit sichtbarem Aktualisierungshinweis; bestehende ungesendete
-   Eingaben werden nicht still auf neue Quellen übertragen.
+## IMPORT-06 · Quality and decisions
 
-Der lokale Writer führt ausschließlich installierte vertrauenswürdige
-Werkzeugmodule aus. Produktionsrecord, Liefermanifest und Datencheckout liefern
-keinen Code, keine Shellparameter, keine freien Download-/Gitziele oder
-Löschpfade. Session-, Origin-, Pfad- und Produktidentitätsgrenzen gelten weiter.
-Git-/REST-Identität wird vor der Operation bewusst gewählt; keine neue
-Tokenablage im Browser, Manifest, Record oder Log. Öffentliches Lesen allein
-beweist keine Schreibfähigkeit.
+Transport check, technical qualification, actual review and human decision stay separate. The shared builder computes the required technical facts on the originals; success claims sent along are no check source. The actor supplies only actually performed review verdicts with a concrete candidate and byte binding. Unknown findings stay unknown.
 
-## IMPORT-06 · Qualität und Entscheidungen
+The blocking core requirements and allowed detail acceptances for reveal images are in [Quality §3.1](../production/PUZZLE_QUALITY.md#31-abschlussbildphase) and the matching [image type norms](../production/images/README.md). [Step 1 §2.4](../production/authoring/PUZZLE_AUTHORING_STEP_1.md#24-abschlussbildauswahl-und-abstraktionsfreigabe) and the shared image correction govern the further correction needed: an offer of three is never filled up with deficient candidates. The import applies these rules without a second quality table. Raster previews are not measured against reveal style rules.
 
-Transportprüfung, technische Qualifikation, tatsächliche Sichtung und
-menschliche Entscheidung bleiben getrennt. Der gemeinsame Builder berechnet
-die erforderlichen technischen Fakten an den Originalen; mitgesendete
-Erfolgsbehauptungen sind keine Prüfquelle. Der Akteur liefert nur tatsächlich
-ausgeführte Sichturteile mit konkreter Kandidaten-/Bytebindung. Unbekannte
-Befunde bleiben unbekannt.
+**Correction budget.**
+- For `offer`, the producer reports the actual cumulative use in `budgets.used.image_corrections`. The allowed range runs from the published previous value (null for a new job) up to and including the bound limit. This applies to reveal, motif and background offers and their additions.
+- For `correction`, the same counter rises by at least one round, at most up to the limit. The correction still replaces exactly the bound variant with new original bytes. The number of rounds is independent of the number of files.
+- `assessment` leaves bytes and use unchanged.
+- All limits, other counters and budget decisions stay unchanged in all three intents. The receiver checks the value range; the producer reports the actual use including unsuccessful internal rounds.
 
-Die blockierenden Kernanforderungen und zulässigen Detailannahmen für Revealbilder
-stehen in [Qualität §3.1](../production/PUZZLE_QUALITY.md#31-abschlussbildphase)
-und den zugehörigen [Bildtypnormen](../production/images/README.md).
-[Schritt 1 §2.4](../production/authoring/PUZZLE_AUTHORING_STEP_1.md#24-abschlussbildauswahl-und-abstraktionsfreigabe)
-und die gemeinsame Bildkorrektur regeln die erforderliche weitere Korrektur:
-Ein Dreierangebot wird nicht mit mangelhaften Kandidaten aufgefüllt.
-Der Import setzt diese Regeln um, ohne eine zweite Qualitätstabelle einzuführen.
-Rastervorschauen werden nicht an Revealstilregeln gemessen.
+An offer that can be saved under the phase contract with one valid original stays an open selection even with the budget used up; further corrections then need an extra valid authority. If no deliverable new original remains after an unsuccessful round, the producer reports the state as open or blocked. An intake still requires commissioned originals where the intent needs new bytes.
 
-Bei `offer` meldet der Produzent den tatsächlichen kumulierten Verbrauch in
-`budgets.used.image_corrections`. Der zulässige Bereich reicht vom veröffentlichten
-Vorgängerwert (bei Neuanlage null) bis zum gebundenen Limit einschließlich.
-Das gilt für Reveal-, Motiv- und Hintergrundangebote sowie ihre Ergänzungen.
-Bei `correction` steigt derselbe Zähler um mindestens eine Runde bis höchstens
-zum Limit. Die Korrektur ersetzt weiterhin genau die gebundene Variante durch
-neue Originalbytes. Die Zahl der Runden ist unabhängig von der Zahl der Dateien.
-`assessment` lässt Bytes und Verbrauch unverändert. Sämtliche Limits, andere
-Zähler und Budgetentscheidungen bleiben in allen drei Absichten unverändert.
-Der Empfänger prüft den Wertebereich. Der Produzent meldet den tatsächlichen
-Verbrauch einschließlich erfolgloser interner Runden.
+Unqualified intermediate states may be saved per the current phase contract and stay visible as such. They do not count as finished offers and trigger no automatic phase progress. Submitted graphics with check tables are illustrations, not machine check results. Alpha channel range, edge pixels or byte equality alone replace no visual check. The transport changes no alpha or colour data to seemingly fix a finding.
 
-Ein nach Phasenvertrag sicherbares Angebot mit einem gültigen Original bleibt
-auch bei ausgeschöpftem Budget eine offene Auswahl. Weitere Korrekturen brauchen
-bei ausgeschöpftem Budget eine zusätzliche gültige Befugnis. Fehlt nach einer
-erfolglosen Runde jedes lieferbare neue Original, meldet der Produzent den Stand
-als offen oder blockiert. Ein Empfang setzt weiterhin beauftragte Originale
-voraus, soweit die Absicht neue Bytes erfordert.
+The domain quality norm stays [PUZZLE_QUALITY](../production/PUZZLE_QUALITY.md) with the [image type norms](../production/images/README.md). The shared qualification core checks free and visible PNG areas; the sighted actor judges the drawn execution on the original.
 
-Unqualifizierte Zwischenstände dürfen nach dem aktuellen Phasenvertrag
-gesichert und als solche sichtbar bleiben. Sie zählen nicht als fertige
-Angebote und lösen keinen automatischen Phasenfortschritt aus. Übermittelte
-Grafiken mit Prüftabellen sind Illustrationen, keine maschinellen Prüfergebnisse.
-Alphakanalbereich, Randpixel oder Bytegleichheit allein ersetzen keine
-visuelle Prüfung. Der Transport verändert keine Alpha- oder Farbdaten, um
-einen Befund scheinbar zu beheben.
+## IMPORT-07 · Resume and bounded cleanup
 
-Die fachliche Qualitätsnorm bleibt [PUZZLE_QUALITY](../production/PUZZLE_QUALITY.md)
-mit den [Bildtypnormen](../production/images/README.md). Der gemeinsame Qualifikationskern prüft freie und sichtbare PNG-Bereiche. Die
-gezeichnete Ausarbeitung beurteilt der sichtig arbeitende Akteur am Original.
+A newly activated order at the confirmed successor opens the own import worktree through [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). The saved predecessor state is pulled there and the needed originals are loaded. If a concretely bound unpublished build was confirmed stale and revoked, its work and intake bytes stay; for unsaved work bytes, a separate sparse worktree of the same writer is available.
 
-## IMPORT-07 · Wiederaufnahme und begrenzte Bereinigung
+Before mutations, save the current operation state: order and delivery hash, bound inputs, publication intent and expected and observed ref and asset bindings. No second production history. After a lost response, first read back selectively; take over a confirmed own publication, never blindly upload again or create another job.
 
-Ein neu aktivierter Auftrag am bestätigten Nachfolger öffnet den eigenen
-Import-Arbeitsbaum über [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Gesicherter
-Vorgängerstand wird dort nachgezogen und benötigte Originale werden geladen.
-Wurde ein konkret gebundener unveröffentlichter Build als stale bestätigt
-und widerrufen, bleiben seine Arbeits- und Eingangsbytes erhalten. Dafür
-steht bei ungesicherten Arbeitsbytes ein separater Sparse-Arbeitsbaum desselben
-Writers bereit.
+If the receiver finds a foreign successor commit for a saved build, it checks the local worktree, the publication journal and the remote record. With a confirmed unpublished build, the order can be revoked and bound anew at the fresh state; the earlier worktree and the bound intake copies stay. With an unclear publication outcome, the resume with read-back stays required.
 
-Vor Mutationen aktuellen Operationszustand sichern: Auftrag und Lieferhash,
-gebundene Eingänge, Publikationsabsicht sowie erwartete/beobachtete Ref- und
-Assetbindungen. Keine zweite Produktionshistorie. Nach Antwortverlust zunächst
-gezielt nachlesen; bestätigte eigene Veröffentlichung übernehmen, niemals blind
-erneut hochladen oder einen weiteren Job erzeugen.
+An identical repetition of the same delivery at most continues its open step. Different bytes under the same delivery ID are a conflict. Used or revoked orders must not publish again, even after the receipt is removed. The small current receipt may stay only as long as display, read-back confirmation or resume need it.
 
-Erkennt der Empfänger bei einem gespeicherten Build einen fremden Nachfolgecommit,
-prüft er lokalen Worktree, Publikationsjournal und den Remote-Record. Bei bestätigtem
-unveröffentlichtem Build lässt sich der Auftrag widerrufen und am frischen Stand
-neu binden. Der frühere Arbeitsbaum und die gebundenen Eingangskopien bleiben
-erhalten. Bei unklarem Publikationsausgang bleibt die Wiederaufnahme mit Readback
-erforderlich.
+Only after confirmed GitHub publication may the unchanged intake files and the manifest belonging to exactly this delivery be removed automatically. This bound cleanup belongs to the deliberately started order; no extra routine confirmation. Before removing, check identity, path and bytes again. Files changed afterwards, foreign files and whole intake folders stay. An error keeps the sources still needed.
 
-Identische Wiederholung derselben Lieferung bewirkt höchstens die Fortsetzung
-ihres offenen Schritts. Abweichende Bytes bei gleicher Lieferkennung sind ein
-Konflikt. Verbrauchte oder widerrufene Aufträge dürfen auch nach Entfernung der
-Quittung nicht erneut publizieren. Die kleine aktuelle Quittung darf nur so lange
-erhalten bleiben, wie Anzeige, Rückbestätigung oder Wiederaufnahme sie benötigt.
+Publication success and cleanup remnant are separate. A local deletion proves no immediate cloud deletion or trash emptying. Delayed Drive synchronization is not compensated by a second cloud API or precautionary repeat uploads. After a restart, open own publication or cleanup remnants stay reachable.
 
-Erst nach bestätigter GitHub-Publikation dürfen die exakt zu dieser Lieferung
-gehörenden unveränderten Eingangsdateien und das Manifest automatisch entfernt
-werden. Diese gebundene Bereinigung gehört zum bewusst gestarteten Auftrag;
-keine zusätzliche Routinebestätigung. Vor Entfernen erneut Identität, Pfad und
-Bytes prüfen. Nachträglich geänderte Dateien, fremde Dateien und ganze
-Eingangsordner bleiben erhalten. Ein Fehler erhält die noch benötigten Quellen.
+The existing authorized removal of discarded work release alternatives stays with the publisher. Removing a whole production, release/tag retirement and general workspace cleanup are never derived from the intake order. App stop and update wait for a safe boundary or leave a concretely resumable own state.
 
-Veröffentlichungserfolg und Bereinigungsrest sind getrennt. Ein lokaler
-Löschabschluss belegt keine sofortige Cloudlöschung oder Papierkorbleerung.
-Die verzögerte Drive-Synchronisierung wird nicht durch eine zweite Cloud-API
-oder vorsorgliche Wiederholungsuploads kompensiert. Nach Neustart sind offene
-eigene Publikations-/Bereinigungsreste weiterhin erreichbar.
+## IMPORT-08 · Delivery scope and shared further development
 
-Bestehende berechtigte Entfernung ausgeschiedener Arbeitsrelease-Alternativen
-bleibt beim Publisher. Die Entfernung einer ganzen Produktion, Release-/Tag-
-Retirement und allgemeine Arbeitsplatzbereinigung werden nicht aus dem
-Eingangsauftrag abgeleitet. Appstop und Update warten auf eine sichere Grenze
-oder hinterlassen einen konkret wiederaufnehmbaren eigenen Zustand.
+`PW-IMPORT-A` covers order binding, producer contract, local intake, builder/publisher connection, display, errors and resume, and the actual Windows packaging. A folder watcher or an isolated JSON parser alone does not meet the package. Needed writers and resources belong in the checked frozen/MSI payload; code from a user checkout does not replace them.
 
-## IMPORT-08 · Liefergrenze und gemeinsame Weiterentwicklung
+PW-IMPORT provides only the writer and operation building blocks needed in common. PW-FINAL reuses them and adds its bounded completion controller. No two Git stores, competing locks or publishers maintained in parallel. The existing read-only view stays bound to published snapshots.
 
-`PW-IMPORT-A` umfasst Auftragsbindung, Producervertrag, lokalen Empfang,
-Builder-/Publisheranschluss, Anzeige/Fehler/Wiederaufnahme und tatsächliche
-Windows-Paketierung. Ein Ordnerwächter oder isolierter JSON-Parser allein erfüllt
-das Paket nicht. Benötigte Writer und Ressourcen gehören in das geprüfte
-Frozen-/MSI-Payload; Code aus einem Benutzercheckout ersetzt sie nicht.
+Mandatory sources and active descriptions are adjusted with the implementation to the state actually supported: PRODUCTION_WORKSPACE, PW_B_CONTRACT, PRODUCTION_GIT_WORKSPACE, PW_REMOTE, affected authoring and quality sections, the Windows payload and update contract and the tool guide. Test needs, concrete introduction evidence and open gates are only in the issue/package.
 
-PW-IMPORT stellt nur die gemeinsam benötigten Writer-/Operationsbausteine bereit.
-PW-FINAL verwendet sie weiter und ergänzt seinen begrenzten Abschlusscontroller.
-Keine zwei Git-Stores, konkurrierenden Locks oder parallel gepflegten Publisher.
-Die vorhandene lesende Ansicht bleibt an veröffentlichte Snapshots gebunden.
+The local receiver checks at most 1024 directory entries and 32 possible manifests per pass. Beyond that, the delivery stops for clarification.
 
-Pflichtquellen und aktive Beschreibungen werden mit der Implementierung an den
-tatsächlich unterstützten Stand angepasst: PRODUCTION_WORKSPACE, PW_B_CONTRACT,
-PRODUCTION_GIT_WORKSPACE, PW_REMOTE, betroffene Authoring-/Qualitätsabschnitte,
-Windows-Payload-/Updatevertrag und Werkzeuganleitung. Prüfbedarf, konkrete
-Einführungsnachweise und offene Gates stehen ausschließlich im Issue/Paket.
-
-Der lokale Empfänger prüft pro Durchlauf höchstens 1024 Verzeichniseinträge und 32 mögliche Manifeste. Bei Überschreitung bleibt die Lieferung zur Klärung stehen.
-
-Gleichzeitig autorisierte Inbox- und FINAL-Aufträge verschiedener Jobs können unabhängig bis zum bestätigten Checkpoint fortschreiten. Stop und Update warten auf aktive Writer und deren Readbacks. [Koordinierter Writerwechsel](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)
+Concurrently authorized inbox and FINAL orders of different jobs can progress independently up to the confirmed checkpoint. Stop and update wait for active writers and their read-backs ([coordinated writer switch](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)).
