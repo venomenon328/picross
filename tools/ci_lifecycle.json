@@ -530,24 +530,10 @@
           ]
         },
         {
-          "path": "tools/hf149_windows_probe.py",
-          "anchor": "import hf149_verify",
-          "sources": [
-            "tools/hf149_verify.py"
-          ]
-        },
-        {
           "path": "tools/native_results.py",
           "anchor": "from hn_evidence import verify as verify_hn",
           "sources": [
             "tools/hn_evidence.py"
-          ]
-        },
-        {
-          "path": "tools/hs186_windows_probe.py",
-          "anchor": "import hs186_verify",
-          "sources": [
-            "tools/hs186_verify.py"
           ]
         },
         {
@@ -590,13 +576,6 @@
           "anchor": "import vs2_v1_verify",
           "sources": [
             "tools/vs2_v1_verify.py"
-          ]
-        },
-        {
-          "path": "tools/ea_windows_probe.py",
-          "anchor": "from vs2_windows_probe import extract, direct_start",
-          "sources": [
-            "tools/vs2_windows_probe.py"
           ]
         },
         {

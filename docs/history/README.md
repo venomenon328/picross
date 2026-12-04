@@ -14,7 +14,6 @@ abgrenzen. Aktuelle Regeln stehen im [Dokumentationsindex](../README.md).
 | Aktuelle Definitionen, Bilder, Ratings, Datums- und Kategorienquellen | Produktdaten nach [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md); keine CI-Arbeitsdaten. |
 | Methodische Referenzen und synthetische Testinputs | Tatsächlich konsumierte Regression, Kompatibilität oder eingefrorene Bewertungsgrundlage. |
 | Authoring-0.7-Referenztext | Testfixture des weiterhin lesbaren 0.7-Builders: `tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt`. |
-| KK-Originale | Weiterhin konsumierte Diagnoseinputs; [KK-Wegweiser](../evidence/kk/README.md). |
 | [AT_B_OWNER_APPROVAL](AT_B_OWNER_APPROVAL.md) | Kompakte tatsächliche bildgebundene Eigentümerfreigabe; keine pauschale Freigabe heutiger Bildänderungen. |
 
 Ein alter Dateiname macht einen technischen Input nicht entbehrlich. Eine frühere
