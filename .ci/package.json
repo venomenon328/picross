@@ -1,15 +1,15 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1018",
-  "package": "REFACTOR-0",
+  "package": "REFACTOR-0-FIX",
   "modules": [],
-  "purpose": "Phase 0 inventory and baseline only. Adds stdlib analysis/benchmark scripts (tools/refactor_inventory.py, tools/refactor_bench.py), the in-engine timing script game/tests/refactor_bench.gd (excluded from export by tests/*), a manual-only workflow refactor-bench.yml, generated TSVs and baseline JSON under docs/refactor/. No product, tool or CI-selection behavior changes. The regular Windows player build follows from the tools/game diff.",
-  "omitted": "No additional modules. No existing product, tool or CI path imports or runs the new scripts. The benchmark is a measurement aid, not a test gate. Its local and CI runs are recorded in docs/refactor and #1018. The new workflow has only workflow_dispatch and no PR/push trigger. Native groups are unaffected because the new GDScript is only loaded by the benchmark driver.",
+  "purpose": "The RF0-D benchmark hung in headless CI because the dummy renderer never emits frame_post_draw. Headless runs now wait one more process frame instead, and every frame series also reports the engine's per-frame process time, which stays meaningful headless (wall time there shows only the fixed tick).",
+  "omitted": "No additional modules. The script runs only through tools/refactor_bench.py and the manual refactor-bench workflow, never in a native group. Verified locally with a headless Godot 4.7.2 run. The player build follows from the game/ diff.",
   "test_changes": [
     {
       "path": "game/tests/refactor_bench.gd",
       "disposition": "temporary",
-      "reason": "RF0-D timing script for the refactoring program (#1018). Not part of any native group. It is removed together with tools/refactor_bench.py when the program ends."
+      "reason": "RF0-D timing script (#1018). Removed together with tools/refactor_bench.py when the program ends."
     }
   ],
   "core_change": null,
