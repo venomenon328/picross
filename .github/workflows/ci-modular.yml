@@ -45,6 +45,11 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_ci_modular.py' -v
       - name: Document and source integrity
         run: python3 tools/check_docs.py
+      - name: Python static checks (ruff.toml)
+        run: |
+          python3 -m venv "${{ runner.temp }}/lint-env"
+          "${{ runner.temp }}/lint-env/bin/python" -m pip install --quiet --only-binary=:all: -r tools/requirements-lint.txt
+          "${{ runner.temp }}/lint-env/bin/ruff" check --no-cache --output-format github
       - name: Reject generated archive classes without size caps
         env:
           CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}

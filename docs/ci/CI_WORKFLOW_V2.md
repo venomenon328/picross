@@ -6,7 +6,7 @@ Scope: Picross Package CI. Covers the package plan, module selection, build obli
 
 [Package CI](../../.github/workflows/ci-modular.yml) runs for PRs and `main`. Its stable checks are `docs` and `ci-required`.
 
-- `docs` validates the current package plan, small plan/result regressions, document integrity (`tools/check_docs.py`) and the metadata check for new generated archive classes. No full `unittest discover`.
+- `docs` validates the current package plan, small plan/result regressions, document integrity (`tools/check_docs.py`), Python static checks (`ruff check` with `ruff.toml`, pinned in `tools/requirements-lint.txt`) and the metadata check for new generated archive classes. No full `unittest discover`.
 - `ci-required` needs a real successful core. It re-reads the plan from the original event and source commit. If the diff requires it, it builds the regular Windows x64 player, then runs exactly the requested modules.
   - Each module runs as its own `verify` matrix part on a separate runner. Each part reads the same original plan and freshly checks its membership plus head, base and test merge; parts never take over each other's results. The Windows build is its own part unless `native.export` already delivers it.
   - Originals of the selected modules are verified independently inside the producing job.
