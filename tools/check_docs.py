@@ -37,10 +37,18 @@ REQUIRED = (
     "README.md", "AGENTS.md", "docs/PROJECT_PROFILE.md",
     "docs/project/DEV_RULES_ADOPTION.md", "docs/project/CHATGPT_PROJECT_INSTRUCTIONS.md",
     "docs/dev-rules/WORKFLOW.md", "docs/dev-rules/MODEL_SELECTION.md",
-    "docs/dev-rules/MODEL_CATALOG.md", "docs/dev-rules/VERSION",
+    "docs/dev-rules/VERSION",
     "docs/dev-rules/CHANGELOG.md", ".github/workflows/ci-chromium.yml",
     "tools/check_docs.py", "tools/test_check_docs.py",
 )
+# Mandatory development reading (AGENTS.md routes). Estimate: 4 chars/token
+# for English text. Keep the entry small; raise a budget only deliberately (#1020).
+ROUTE_BUDGETS = {
+    "development entry": (("AGENTS.md", "docs/dev-rules/WORKFLOW.md", "docs/PROJECT_PROFILE.md"), 7000),
+    "development implement/review": (("AGENTS.md", "docs/dev-rules/WORKFLOW.md", "docs/PROJECT_PROFILE.md",
+                                      "docs/ci/CI_WORKFLOW_V2.md"), 11500),
+}
+CHARS_PER_TOKEN = 4
 VERSION_RE = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.[1-9]\d*)?")
 LINK_RE = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]*)\)")
 
@@ -101,12 +109,11 @@ def anchors(text: str) -> set[str]:
 
 def check_links(path: Path, text: str, root: Path,
                 anchors_of: Callable[[Path], set[str] | None] | None = None) -> list[str]:
-    """Check local paths, Markdown anchors and keep snapshot links inside docs/dev-rules/.
+    """Check local link targets and Markdown anchors.
 
     ``anchors_of`` returns the anchor set of a Markdown file (or None to skip).
     """
     errors: list[str] = []
-    portable = root / "docs" / "dev-rules"
     label = path.relative_to(root).as_posix()
     for match in LINK_RE.finditer(prose_only(text)):
         raw = match.group(1).strip()
@@ -131,8 +138,6 @@ def check_links(path: Path, text: str, root: Path,
             if not target.is_relative_to(root):
                 errors.append(f"{label}: link leaves repository: {raw}")
                 continue
-            if path.is_relative_to(portable) and not target.is_relative_to(portable):
-                errors.append(f"{label}: link leaves portable rules package: {raw}")
             if not target.exists():
                 errors.append(f"{label}: missing link target: {raw}")
                 continue
@@ -208,6 +213,7 @@ def check_tree(root: Path) -> list[str]:
 
     for path, text in markdown:
         errors.extend(check_links(path, text, root, anchors_of))
+    errors.extend(check_route_budgets(texts))
     version = texts.get("docs/dev-rules/VERSION", "").strip()
     if not VERSION_RE.fullmatch(version):
         errors.append("docs/dev-rules/VERSION: expected MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N")
@@ -215,6 +221,17 @@ def check_tree(root: Path) -> list[str]:
                        texts.get("docs/dev-rules/CHANGELOG.md", ""), flags=re.MULTILINE):
         errors.append("docs/dev-rules/CHANGELOG.md: current version heading is missing")
     return errors
+
+
+def route_costs(texts: dict[str, str]) -> dict[str, tuple[int, int]]:
+    """Estimated tokens and budget per mandatory reading route."""
+    return {name: (sum(len(texts.get(f, "")) for f in files) // CHARS_PER_TOKEN, budget)
+            for name, (files, budget) in ROUTE_BUDGETS.items()}
+
+
+def check_route_budgets(texts: dict[str, str]) -> list[str]:
+    return [f"route budget exceeded: {name} ~{cost} tokens > {budget}"
+            for name, (cost, budget) in route_costs(texts).items() if cost > budget]
 
 
 def main() -> int:
@@ -230,7 +247,7 @@ def main() -> int:
             print(error, file=sys.stderr)
         print(f"FAIL: {len(errors)} documentation problem(s)", file=sys.stderr)
         return 1
-    print("PASS: text conventions, inline file links and Markdown anchors, version and rules portability")
+    print("PASS: text conventions, inline file links and Markdown anchors, and rules version")
     print("Not checked: reference links, external URLs, snapshot identity, game behavior")
     return 0
 

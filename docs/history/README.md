@@ -21,7 +21,7 @@ Ein alter Dateiname macht einen technischen Input nicht entbehrlich. Eine frühe
 CI-Pflicht macht einen Lieferbericht ebenso wenig zu einer dauerhaften Norm.
 Historische Originale, Hashes und Freigaben werden nicht umgeschrieben oder auf
 neue Quellen übertragen. Aktuelle Aufbewahrung und eigene Arbeitsbereinigung
-folgen [CI-Vertrag](../dev-rules/CI_CONTRACT.md) und [WORKSPACE](../dev-rules/WORKSPACE.md).
+folgen [CI](../ci/CI_WORKFLOW_V2.md#runtime-and-artifacts) und [WORKSPACE](../dev-rules/WORKSPACE.md).
 
 ## 2. Entfernte Berichte und abgelöste Sammelquellen
 

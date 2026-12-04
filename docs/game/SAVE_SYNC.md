@@ -584,7 +584,7 @@ erhalten. Beim damaligen Dienst verlangten Readiness und Sicherung/Restore Stand
 ## 6. Prüfung und Zuständigkeit
 
 Die konkrete Auswahl, Kernbaupflicht und Aufbewahrung stehen ausschließlich in
-[CI v2](../ci/CI_WORKFLOW_V2.md#sync-a-servermodul), die paketbezogenen
+[CI v2](../ci/CI_WORKFLOW_V2.md#modules), die paketbezogenen
 Kriterien SYNC-A-01–10 und ausgelassene Abdeckung in [#821 / SYNC-A](https://github.com/venomenon328/picross/issues/821#sync-a).
 SYNC-A benötigt echte HTTP-/PostgreSQL-/Compose-Prüfungen mit synthetischen Konten;
 ein erfolgreicher Diensttest ist keine Windows-/Web-Spielabnahme.

@@ -95,7 +95,7 @@ nicht reaktiviert; aktuelle Workflows laufen unter den vorhandenen aktiven IDs.
 Der vollständige [CI-A-Verlauf vor v2](https://github.com/venomenon328/picross/blob/f3626f28899a48fa4d783716925f7425a3eb1784/docs/CI_A_SELECTION.md)
 enthält frühere v4/v5-Schemata, automatische Auswahl, Firefox-/33-Fall-Matrizen
 und damalige Liefergates. Diese Beschreibungen werden nicht als heutige Regeln
-fortgeführt. Aktueller Testlebenszyklus: [CI_CONTRACT](../dev-rules/CI_CONTRACT.md).
+fortgeführt. Aktueller Testlebenszyklus: [CI test lifecycle](CI_WORKFLOW_V2.md#test-lifecycle).
 
 ## Katalogprofile für Abschlussbilder
 

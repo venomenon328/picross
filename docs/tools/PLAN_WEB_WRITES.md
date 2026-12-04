@@ -733,7 +733,7 @@ Kein Rückweg über alte `preferred`-Werte und kein automatisches Löschen.
 Der Issue-Prüfplan ordnet Kennungen, Akteur und Gate zu. Für die Implementierung gelten Kern `docs`/`ci-required`, regulärer Windowsbau wegen
 Werkzeug-/Frontendcode und das selektive Modul `tools.plan_web.writes`.
 Berichtsgenerator und redaktionelle Daten wählen bei entsprechendem Diff ihre
-[eigenen Module](../ci/CI_WORKFLOW_V2.md#paketplan-und-verfügbare-module).
+[eigenen Module](../ci/CI_WORKFLOW_V2.md#package-plan).
 `sync.server` gehört ausschließlich
 zum Spielstanddienst. Keine automatischen Chromium-, Native-, Produktions-
 oder Spiel-Deliveryläufe.
@@ -757,7 +757,7 @@ persönliches Vor-Merge-Gate. Ein Screenshot allein ist keine Bedienprobe.
 
 Technikoriginale nur für benannten aktuellen Reviewer, mit Commit, Dateihash,
 Größe und Ablauf höchstens sieben Tage nach
-[CI-Vertrag](../dev-rules/CI_CONTRACT.md). Standard `evidence.mode=none`.
+[CI](../ci/CI_WORKFLOW_V2.md#runtime-and-artifacts). Standard `evidence.mode=none`.
 Laufinterne Testdaten entfernen; einmalige Treiber enden nach dem
 Reviewzweck. Die konkrete Liste dauerhafter Tests im Implementierungsplan
 begründet festhalten. Keine neue allgemeine Kernlast und keine feste
