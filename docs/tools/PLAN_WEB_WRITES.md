@@ -160,26 +160,33 @@ Betriebsauftrag autorisiert erst dessen Anwendung:
 4. Nach bestätigter Übernahme ist ausschließlich der Datenbranch aktuell.
    Der Berichtsbau und der normale Dienststart führen keine Migration aus.
 
-Für neue C-Berichte gilt `picross-plan-web-report-v3`. Die fachlichen
+C führte `picross-plan-web-report-v3` ein. Neue Berichte verwenden seit H-B
+`picross-plan-web-report-v4`. Die fachlichen
 Quellbeurteilungen behalten ihr bisheriges `preferred`-Feld ausschließlich
 zur expliziten Altübernahme; neue redaktionelle Pflege setzt es nicht mehr.
-Der v3-Generator übernimmt es **nicht** in die ausgegebenen Beurteilungen und
+Der Generator übernimmt es seit v3 **nicht** in die ausgegebenen Beurteilungen und
 liest keinen Datenbranch. Seine Ausgabe-Beurteilung hat exakt
 `status,note,matches` mit den bisherigen Bedeutungen, für Rätsel und Ideen.
 Er validiert die pensionierte bevorzugte Kapitelreferenz nicht mehr als
 aktive fachliche Bedingung; die getrennte Migration meldet auch ungültige
 Altwerte vollständig. Andere Beurteilungsfehler bleiben Berichtsbaufehler.
 Die Browseraggregation verwendet einen eigenen Betriebsdatenzustand statt
-mutierter Beurteilungen. Ansonsten bleibt die v2-Berichtsform unverändert.
+mutierter Beurteilungen. v4 ergänzt gegenüber v3 ausschließlich die
+[Hintergrundressource pro Rätsel](PLAN_WEB.md#rätseldetail-und-hintergrund-plan-web-h-b).
 Die API-Basis wird ohne neues Feld aus dem vorhandenen `snapshot.baseUrl`
 und `api/v1/` abgeleitet. Ist baseUrl null oder ihre Origin nicht die der
 angezeigten Seite, bleibt die Vorschau statisch und sendet keine API-Anfrage.
 Ein vollständiger isolierter Diensttest stellt einen passenden aktiven
 Testbericht am gebundenen Produkt-Head bereit, ohne ihn live zu publizieren.
-Manifestprüfung und Aktivierer unterstützen v1, v2 **und** v3 ausdrücklich.
-Historische v1-/v2-Snapshots bleiben historisch lesbar, sind aber kein
-Schreibkontext für C. Der Dienst akzeptiert für neue Mutationen nur einen
-validierten aktiven v3-Bericht. Kein alter Snapshotwert als Ausfallersatz.
+Manifestprüfung und Aktivierer unterstützen v1 bis v4. v1 und v2 bleiben
+statische Altsnapshots. Der Dienst akzeptiert ausschließlich einen
+manifestvalidierten aktiven v3- oder v4-Bericht als Schreibkontext.
+Beim Wechsel von oder zu einem dieser schreibfähigen Formate muss der
+gemeinsame Pending-Marker vorhanden, gültig und leer sein. Snapshotkennung
+und Manifesthash binden den Kontext weiterhin. Neue Writes mit altem Kontext
+bleiben Konflikte, gebundene Wiederholungen folgen ihrem bestehenden Vertrag.
+Bei beschädigtem oder fehlendem aktiven Bericht liefert der Dienst den
+bestehenden Ausfallstatus.
 
 ## Vormerken eines Rätsels
 

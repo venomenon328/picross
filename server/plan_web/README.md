@@ -21,7 +21,7 @@ Alle Befehle verwenden denselben privaten Konfigurationspfad. Unter systemd beis
 
 1. **A01 im isolierten Testrepository.** Konfiguration, separates Veröffentlichungsziel und synthetischen Quellstand für das Testrepository binden. Dort mit den folgenden Initialisierungsschritten einen ausschließlich synthetischen Datenbranch vorbereiten. Anschließend `python3 -m server.plan_web --config /etc/plan-web/test.json provider-probe --isolated-repository OWNER/TESTREPO` ausführen. Die Probe schreibt zwei konkurrierende synthetische Eingänge auf demselben erwarteten Head. Sie prüft genau einen Gewinner, Parent, Dateibytes und unveränderten Main-Head. Resultat, verwendete Berechtigungen und tatsächliche Regeln gesondert dokumentieren. Eine unklare Providerantwort vor weiterer Probe lesend klären.
 2. **A02 im beauftragten Betrieb.** Quellcommit auf Main, beide Beurteilungsquellen, vorhandene Daten und gewünschten Einstieg frisch feststellen. Einen neuen abgeschirmten Zielbereich vorbereiten. Den identischen Aktivierer des Produktcommits außerhalb des Webroots installieren. `PLAN_WEB_PENDING_FILE` in dessen serverseitiger Startumgebung auf `<state>/pending.json` setzen, alternativ `--marker` bei direktem Aufruf. Der Default ist `<root-Elternordner>/.plan-web-state/pending.json`. Der Pfad muss mit dem Dienst übereinstimmen und außerhalb ausgelieferter Verzeichnisse liegen.
-3. Für eine neue Installation den privaten Zustandsordner mit Modus 0700 anlegen, `init-security` und `init-marker` einmalig mit dem CLI-Präfix ausführen. Die Befehle erwarten abwesende Zieldateien. Den manuell gebauten v3-Mainbericht im abgeschirmten Ziel mit dem Aktivierer laden. Merker und gemeinsamer Lock müssen bereits erreichbar sein.
+3. Für eine neue Installation den privaten Zustandsordner mit Modus 0700 anlegen, `init-security` und `init-marker` einmalig mit dem CLI-Präfix ausführen. Die Befehle erwarten abwesende Zieldateien. Den manuell gebauten v4-Mainbericht im abgeschirmten Ziel mit dem Aktivierer laden. Merker und gemeinsamer Lock müssen bereits erreichbar sein.
 4. `python3 -m server.plan_web --config /etc/plan-web/config.json migrate --main MAIN_SHA` zeigt den vollständigen Leseplan. Alle gesetzten Kandidatenwerte und ungeklärten Rätselwerte einzeln entscheiden. Nur nach bestätigtem Plan, gesicherter Ausgangslage und Betriebsfreigabe denselben Befehl um `--apply` ergänzen. Der Initialisierer prüft beide Dokumente am vorbereiteten parentlosen Commit und legt die Ref bedingt an. Bei Unterbrechung denselben Befehl auf derselben Quelle wiederholen.
 5. Dienst starten, [Nginx-Include](../../tools/plan_web/nginx-planning.conf) im TLS-Server für den Planungspfad laden. Für abweichenden Basisordner URL in Vorlage, Bericht und Dienst gemeinsam anpassen. `nginx -t`, danach Reload. Unter der tatsächlichen öffentlichen URL statischen Einstieg und Ressourcen, anonymen Rohideeneingang samt Quittung, verweigerte anonyme sowie freigeschaltete Vormerkung, Logout und Ausfallzustand prüfen. Eigens freigegebene Probeeinträge verwenden. Erst nach dokumentierter Prüfung für Besucher freigeben.
 
@@ -49,6 +49,49 @@ Einzelquittungen, die E-Oberfläche weist auf die erforderliche Aktualisierung h
 4. Eine ausdrücklich beauftragte Zuordnung nach bestätigtem Motivabgleich mit `comments-transfer REQUEST.json` planen. Die Datei enthält `operation_id,idea_id,puzzle_id,source_main,target_main`. Beide Main-Belege, Ziel im aktiven Bericht, Datenhead und Anzahlen prüfen. Derselbe Request mit `--apply` speichert die Zuordnung. Eine Wiederholung verwendet dieselbe Operations-ID.
 
 Öffentliche Kommentarwrites haben eigene Zähler `comments_ip` und `comments_all`. Ein unklarer Kommentarwrite hält den Berichtswechsel gesperrt. Die betroffene Operation mit ihrer ursprünglichen ID und Nutzlast klären. [Datenvertrag und Rückfall](../../docs/tools/PLAN_WEB_COMMENTS.md) und [Betriebsgate F-A01](https://github.com/venomenon328/picross/issues/974#issuecomment-7382993569).
+
+## Aktualisierung auf PLAN-WEB-H-B
+
+Die Umstellung erfolgt im gesonderten Betreiberauftrag nach bestätigtem Merge.
+
+1. Aktiven v3-Snapshot mit Kennung, Quellcommit und Manifesthash, installierten
+   Dienst/Aktivierer, Main-SHA, Datenhead sowie Proxyregeln und Zustand feststellen.
+   Offene Writes nach dem Recoveryvertrag mit ihrer ursprünglichen Operations-ID
+   abschließen. Konfiguration, Datenbranch, Sicherheitsdatei, Locks und Merker
+   bleiben erhalten. Initialisierungs- und Migrationsbefehle entfallen.
+2. Gebundenen H-B-Dienst einschließlich `tools/plan_web/publication.py` und
+   den selbstständigen Aktivierer aus demselben Commit in einer neuen
+   Modulversion bereitstellen. Dienst kontrolliert auf die neue Version
+   umstellen. Den bereits aktiven v3-Bericht und seine API-Projektionen
+   zuerst unter dem neuen Reader prüfen.
+3. In der [Nginx-Referenz](../../tools/plan_web/nginx-planning.conf) erweitert
+   H-B ausschließlich die Snapshot-PNG-Freigabe. Bei Caddy den bestehenden
+   statischen Snapshot-Matcher im isolierten Planungs-Handler um
+   `^/planung/snapshots/[1-9][0-9]*-[1-9][0-9]*-[0-9a-f]{40}/backgrounds/pz-[a-z0-9][a-z0-9-]{0,59}[.]png$`
+   ergänzen, etwa als zusätzliche Alternative in dessen `path_regexp`.
+   Den vorhandenen Dateiserver und Header
+   `Cache-Control: public, max-age=31536000, immutable` gemeinsam verwenden.
+   `Content-Type: image/png`, 404 für ungültige Pfade und den unveränderten
+   direkten API-Proxy separat prüfen. API-, Zugangs- und Fallback-Regeln
+   anderer Bereiche bleiben erhalten. Die tatsächliche Caddy-Datei und
+   Handler-Reihenfolge vor Anpassung lesen. Zuerst `caddy validate` und
+   eine isolierte HTTP-Probe ausführen, anschließend nur die geprüfte Fassung laden.
+4. v4 am aktuellen Main-Commit manuell bauen und prüfen. Erst nach
+   ausdrücklicher Livefreigabe den Workflow **PLAN-WEB Auswertung** dort mit
+   Publish ausführen. Anschließend Snapshotkennung, Commit, Manifest,
+   PNG-URL, Detailbilder, Anmerkungsdatum, State, Anmerkungen und Vormerkungen
+   sowie den H-A-Bestand prüfen. Schreibproben brauchen eine eigene Freigabe
+   oder eine isolierte Umgebung.
+
+Vor fehlerhafter Aktivierung bleibt der alte Snapshot aktiv. Nach erfolgter
+Aktivierung bei Bedarf Schreibzugriff anhalten, den offenen Zustand mit
+dem kompatiblen Reader klären und kontrolliert wiederaufnehmen. Falls ein
+v3-Bericht erforderlich wird, über einen separat beauftragten und geprüften
+Generator-/Frontend-Rückfall-PR H-A und spätere Main-Änderungen erhalten.
+Den v3-Bericht anschließend am neuen Main-Commit über den normalen manuellen
+Workflow mit höherer Laufkennung und derselben Markerprüfung aktivieren.
+v3/v4-kompatibler Dienst, Aktivierer und Betriebsdaten bleiben dabei installiert.
+Der Einstieg wird nur durch eine reguläre Aktivierung fortgeschrieben.
 
 ## Wiederaufnahme und Abschaltung
 

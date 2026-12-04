@@ -368,12 +368,56 @@ class WriteTest(unittest.TestCase):
             report["puzzles"] = []
             for name in ("images", "grids"):
                 (self.folder / name / "pz-tasse.png").unlink()
+                (self.folder / name).rmdir()
         else:
             report["puzzles"][0].update(visible=not hidden, assessment=dict(note=None, status="assessed",
                 matches=[{"chapter": "nord", "strength": "passend"}, {"chapter": "sued", "strength": "denkbar"}]))
         path.write_bytes(encode(report))
         (self.folder / "manifest.json").unlink()
         (self.folder / "manifest.json").write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
+
+    def test_active_v3_and_v4_share_state_projections(self):
+        fixture = publication_tests.PublicationTest()
+        fixture.work, fixture.root, fixture.marker = self.work, self.runtime.root, self.runtime.marker
+        admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
+        earlier = "2026-12-03T22:59:59Z"
+        later = "2026-12-03T23:00:00Z"
+        identifiers = [f"00000000-0000-4000-8000-{index:012d}" for index in (1, 2, 3)]
+        for index, timestamp in ((2, later), (1, earlier), (0, later)):
+            with patch.object(comments, "utc", return_value=timestamp):
+                comments.write(self.service, dict(operation_id=identifiers[index],
+                    report_context=self.report, subject=dict(kind="puzzle", id="pz-tasse"), text="Probe"))
+        version_projections = {}
+        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT,
+                                       publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT), 2):
+            archive = fixture.fixture(run, version=version,
+                                      status="selected" if version == publication.REPORT_FORMAT else "none")
+            self.identifier = fixture.publish(archive)
+            self.folder = self.runtime.root / "snapshots" / self.identifier
+            if version not in publication.WRITABLE_REPORT_FORMATS:
+                with self.assertRaisesRegex(Fault, "report_incompatible"):
+                    self.service.state()
+                continue
+            self.change_report()
+            responses = {}
+            with running(self.service, self.security) as port:
+                for projection in (None, "expanded-v1", "expanded-v2"):
+                    status, payload, _ = self.request(port, "state", projection=projection)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(payload.pop("report")["snapshot_id"], self.identifier)
+                    self.assertTrue(payload.pop("observed_at").endswith("Z"))
+                    if projection == "expanded-v2":
+                        self.assertEqual([(row["created_at"], row["comment_id"]) for row in payload["comments"]],
+                                         [(earlier, identifiers[1]), (later, identifiers[0]), (later, identifiers[2])])
+                    responses[projection] = payload
+                if version == publication.REPORT_FORMAT:
+                    self.assertTrue((self.folder / "backgrounds/pz-tasse.png").is_file())
+                    (self.folder / "backgrounds/pz-tasse.png").write_bytes(b"damaged")
+                    status, payload, _ = self.request(port, "state", projection="expanded-v2")
+                    self.assertEqual((status, payload["error"]["code"]), (503, "report_unavailable"))
+            version_projections[version] = responses
+        self.assertEqual(version_projections[publication.V3_REPORT_FORMAT],
+                         version_projections[publication.REPORT_FORMAT])
 
     def request(self, port, path, body=None, *, method=None, cookie="", csrf="", origin=None, raw=None, projection=None):
         headers = {"Content-Type": "application/json", "X-Plan-Web-Request": "1", "Cookie": cookie,

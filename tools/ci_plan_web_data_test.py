@@ -12,9 +12,11 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import ci_modular as ci
+from tools import test_plan_web as publication_tests
 from server.plan_web import resolve_batch
 from tools.ci_paths import IDEA_REQUESTS
 from tools.plan_web import model, publication
+from tools.puzzle_production import catalog_rating, current_content, puzzle_record
 from tools.plan_web.idea_resolution import FORMAT, GitSource, parse_batch, validate_pr
 
 
@@ -98,6 +100,73 @@ class PlanWebData(unittest.TestCase):
                          {'idee-neu': 'unreviewed', 'idee-alt': 'stale',
                           'idee-offen': 'unresolved', 'idee-ohne': 'no_fit'})
         self.assertFalse((target / ci.PLAN_WEB_REVIEW_FILE).exists())
+
+    def test_report_backgrounds_use_only_the_bound_record_and_commit(self):
+        identifier = 'pz-tasse'
+        definition = f'game/data/content/{identifier}.json'
+        definition_bytes = publication.encode({
+            'id': identifier, 'width': 1, 'height': 1, 'solution': [[1]],
+            'palette': [{'id': 1, 'color': '112233'}],
+        })
+        preview = f'game/art/catalog/{identifier}-ui100.png'
+        preview_bytes = publication_tests.background_png(1, width=1)
+        self.write(definition, definition_bytes)
+        self.write(preview, preview_bytes)
+        record = dict.fromkeys(puzzle_record.FIELDS)
+        record.update(format=puzzle_record.FORMAT, id=identifier, name='Tasse',
+                      category_id='test', mode='mono', visible=True,
+                      definition=current_content.ref(definition, definition_bytes),
+                      reveal={'catalog': {'profiles': [{'profile': 'catalog-ui100-v1',
+                          'asset': current_content.ref(preview, preview_bytes), 'width': 1, 'height': 1}]}},
+                      difficulty={'rating': {'method': catalog_rating.METHOD_ID,
+                          'result': {'status': 'rated', 'level': 1, 'r4_required': False}}})
+        path = puzzle_record.path(identifier)
+        (self.root / 'content/puzzles/.placeholder').unlink()
+        original_basis = None
+        for status in ('none', 'standard', 'selected'):
+            bg = f'game/art/backgrounds/{identifier}.png'
+            selected = status == 'selected'
+            raw = publication_tests.background_png(768)
+            record['background'] = {'status': status, 'image_revision': 1,
+                                    'asset': current_content.ref(bg, raw) if selected else None}
+            self.write(path, puzzle_record.encode(record))
+            if selected:
+                self.write(bg, raw)
+                self.write('game/art/backgrounds/ignored.txt', b'not a report resource')
+            self.source = self.commit(status)
+            if selected:
+                self.write(bg, b'uncommitted')
+            _, puzzles, _, _ = model.inputs(self.root)
+            original_basis = original_basis or puzzles[identifier]
+            self.assertEqual(puzzles[identifier], original_basis)
+            target = self.run_data(status) / 'plan-web-data'
+            _, report, _ = publication.validate(target, with_report=True)
+            file = f'backgrounds/{identifier}.png'
+            self.assertEqual(report['puzzles'][0]['background'], dict(
+                status=status, file=file if selected else None, width=2304 if selected else None,
+                height=768 if selected else None))
+            if selected:
+                self.assertEqual(list((target / 'backgrounds').iterdir()), [target / file])
+                self.assertEqual((target / file).read_bytes(), raw)
+            else:
+                self.assertFalse((target / 'backgrounds').exists())
+
+        wrong_hash = self.commit('wrong asset bytes')
+        record['background']['asset']['file'] = 'game/art/backgrounds/pz-fremd.png'
+        self.write(path, puzzle_record.encode(record))
+        wrong_path = self.commit('foreign asset reference')
+        record['background']['asset'] = current_content.ref(bg, raw)
+        self.write(path, puzzle_record.encode(record))
+        (self.root / bg).unlink()
+        missing = self.commit('missing selected asset')
+        for label, checkout, cause in (
+            ('hash', wrong_hash, 'Dateibindung'), ('path', wrong_path, 'Fremde Referenz'),
+            ('missing', missing, 'Missing catalog file'),
+        ):
+            with self.subTest(label=label), redirect_stdout(StringIO()) as output:
+                with self.assertRaisesRegex(ValueError, 'plan-web-data failed'):
+                    self.run_data(label, tested=checkout)
+                self.assertIn(cause, output.getvalue())
 
     def test_review_binds_the_product_head_and_reuses_identical_checkouts(self):
         self.chapters['chapters'][0]['scope'] = 'Erweitertes Testgebiet'

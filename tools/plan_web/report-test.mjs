@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { execFileSync } from "node:child_process";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -157,3 +158,18 @@ assert.deepEqual(ideaPage(names, "ahre", 3).rows, [names[18]]);
 assert.equal(ideaPage(names, "unbekannt", 2).page, 1);
 assert.deepEqual(ideaPage(names, "", 1, "18").rows, names.slice(16));
 assert.equal(ideaPage(names.slice(0, 9), "", 3).page, 2);
+
+const mediaRow = { width: 20, height: 10, grid: "grid.png", preview: "reveal.png",
+  background: { status: "selected", file: "background.png", width: 2304, height: 768 } };
+assert.deepEqual(puzzleMedia(mediaRow, false).map(image => image.file), ["grid.png", "reveal.png"]);
+assert.deepEqual(puzzleMedia(mediaRow, true).map(image => image.file), ["grid.png", "reveal.png", "background.png"]);
+for (const status of ["none", "standard"]) {
+  assert.equal(puzzleMedia({ ...mediaRow, background: { status } }, true).length, 2);
+}
+const reportModule = new URL("./site/report.mjs", import.meta.url).href;
+for (const [TZ, expected] of [["America/Los_Angeles", "03.12.2026"], ["Europe/Berlin", "04.12.2026"]]) {
+  const script = 'import { commentDate } from ' + JSON.stringify(reportModule)
+    + '; console.log(commentDate("2026-12-03T23:30:45Z"))';
+  assert.equal(execFileSync(process.execPath, ["--input-type=module", "-e", script],
+    { env: { ...process.env, TZ }, encoding: "utf8" }).trim(), expected);
+}

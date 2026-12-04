@@ -29,8 +29,11 @@ Der Draft-PR führt die technischen Nachweise. Die Liveumstellung benötigt den 
   Dieselbe stabile Objekt-ID zeigt in Bestand, Motivideen und Kapitelansichten
   denselben Anmerkungsbestand. Karten bleiben kompakt.
 - Details zeigen aktive Anmerkungen chronologisch aufsteigend; Gleichstand
-  nach Kommentar-UUID aufsteigend. Datum und Uhrzeit werden verständlich lokal
-  angezeigt; die gespeicherte UTC-Zeit bleibt eindeutig zugänglich. Lange Texte
+  nach Kommentar-UUID aufsteigend, jeweils anhand des vollständigen UTC-Zeitpunkts.
+  Die Anzeige verwendet das deutsche Datum in der lokalen Browserzeitzone,
+  beispielsweise 04.12.2026. Sichtbarer Text und Tooltip enthalten keine Uhrzeit.
+  Das maschinenlesbare `datetime` enthält den unveränderten vollständigen Wert.
+  Lange Texte
   und Zeilen werden umgebrochen. Formular und Löschbestätigung sind per Tastatur
   erreichbar und geben Fokus sinnvoll zurück.
 - **Mit Anmerkungen** filtert die offiziellen Rätsel/Ideen lokal nach mindestens
@@ -74,7 +77,7 @@ HTML-`maxlength=1000` zählt UTF-16 und genügt dafür nicht.
 `Subject` hat exakt `kind,id`: `kind="puzzle"` mit `PuzzleID` oder
 `kind="idea"` mit offizieller stabiler `idee-…`-ID nach dem bestehenden ID-Typ.
 Die syntaktische Form allein autorisiert kein neues Ziel; dessen tatsächliche
-Existenz im aktiven manifestvalidierten v3-Bericht wird zusätzlich geprüft.
+Existenz im aktiven manifestvalidierten v3- oder v4-Bericht wird zusätzlich geprüft.
 
 Top-Level von `comments.json` ist exakt `format,entries,transfers`:
 
@@ -302,7 +305,7 @@ Der Betriebsauftrag und die tatsächlichen Belege bleiben getrennt vom Merge.
 
 Ein zusammenhängendes Umsetzungspaket umfasst Dienst-/Provider-/Adminpfad,
 Frontend, kleine gezielte Regressionen und aktualisierte Betriebsanleitung.
-Bestehende v3-Snapshotdaten liefern die stabilen IDs. Kein neues Spiel- oder
+Aktive v3- oder v4-Snapshotdaten liefern die stabilen IDs. Kein neues Spiel- oder
 Produktionsdatenformat, keine automatische Berichtserstellung, keine
 Berechtigungsänderung bei Vormerkungen und keine Verwaltung roher Vorschläge.
 Echte Betriebsdaten, VPS und Liveveröffentlichung werden ausschließlich im
