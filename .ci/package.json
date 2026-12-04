@@ -4,10 +4,11 @@
   "package": "REFACTOR-6A",
   "modules": [
     "tools.updates",
-    "tools.pw.publication"
+    "tools.pw.publication",
+    "tools.pw.workspace"
   ],
   "purpose": "Two owner-approved release and writer fixes. (1) release_channel plan/authorize read the public PW/PE distribution repository anonymously; on shared runners the 60/h anonymous limit broke several releases. These reads now authenticate with the workflow token through a read-only GitHub target that can never write; publish still requires the separate scoped installation token and rejects a read-only target. (2) The frozen final writer's freshness check ignores *.md under tools/puzzle_production, so a documentation change no longer marks the installed writer stale; code and method resources stay covered.",
-  "omitted": "tools.updates covers release_channel and the installer/distribution fixtures; tools.pw.publication covers the final writer. No game, solver, catalog or image code changes. The workflow files are unchanged; GH_TOKEN is already present in plan and authorize.",
+  "omitted": "tools.updates covers release_channel and the installer/distribution fixtures; tools.pw.publication covers the final writer; tools.pw.workspace covers the rebuilt bundled launcher (final_writer.py is bundled). No game, solver, catalog or image code changes. The workflow files are unchanged; GH_TOKEN is already present in plan and authorize.",
   "test_changes": [
     {
       "path": "tools/test_production_installer.py",
