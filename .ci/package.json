@@ -9,8 +9,8 @@
     "production.adapter",
     "production.catalog"
   ],
-  "purpose": "Static cleanup with ruff (pyflakes F + syntax E9) over tools, tests and server: 230 unused imports, 11 unused locals and two dead test helpers that called an undefined name. Calls with side effects (validation, commits, fixture creation) stay; only their unused assignment goes. Three real re-exports are marked. ruff.toml records the rule set (launcher payload placeholders excluded). production_contract.SOURCE_GROUPS is regenerated from the audited import graph (the solver group now reaches fewer modules). The bundled PW launcher is regenerated. The full tools diagnosis and all four production groups run because the change spans every Python area.",
-  "omitted": "No behavior change is intended; game GDScript is untouched. Enforcing ruff in CI is a separate decision (it would add a non-stdlib dependency to the core). sync.server is not selected: server/save_sync is unchanged; server/plan_web is covered by the tools diagnosis. PW and PE payload files change, so the separately authorized release workflows may publish new app builds after main CI.",
+  "purpose": "Static cleanup with ruff, now enforced in the docs core job, (pyflakes F + syntax E9) over tools, tests and server: 230 unused imports, 11 unused locals and two dead test helpers that called an undefined name. Calls with side effects (validation, commits, fixture creation) stay; only their unused assignment goes. Three real re-exports are marked. ruff.toml records the rule set (launcher payload placeholders excluded). production_contract.SOURCE_GROUPS is regenerated from the audited import graph (the solver group now reaches fewer modules). The bundled PW launcher is regenerated. The full tools diagnosis and all four production groups run because the change spans every Python area.",
+  "omitted": "No behavior change is intended; game GDScript is untouched. sync.server is not selected: server/save_sync is unchanged; server/plan_web is covered by the tools diagnosis. PW and PE payload files change, so the separately authorized release workflows may publish new app builds after main CI.",
   "test_changes": [
     {
       "path": "tests/puzzle_production/test_accepted_raster_adapter.py",
@@ -163,7 +163,7 @@
       "reason": "Unused assignment of a still executed commit call removed."
     }
   ],
-  "core_change": null,
+  "core_change": "The docs core job runs `ruff check` (ruff.toml: pyflakes F + syntax E9) in a temporary venv with the pinned tools/requirements-lint.txt (owner decision in #1029). It adds a few seconds and one pinned dependency to the core; check_docs, the plan check and the growth check stay unchanged.",
   "evidence": {
     "mode": "none",
     "purpose": null,
