@@ -27,7 +27,11 @@ func ms(start: int) -> float:
 
 func drawn() -> void:
 	await process_frame
-	await RenderingServer.frame_post_draw
+	# The headless dummy renderer never emits frame_post_draw.
+	if DisplayServer.get_name() == "headless":
+		await process_frame
+	else:
+		await RenderingServer.frame_post_draw
 
 func frame_stats(samples: Array[int]) -> Dictionary:
 	samples.sort()
@@ -39,13 +43,21 @@ func frame_stats(samples: Array[int]) -> Dictionary:
 		"max_ms": samples[-1] / 1000.0}
 
 func timed_frames(count: int, step: Callable) -> Dictionary:
+	# Wall time per frame; headless it only shows the fixed tick, so the
+	# engine's own process time (CPU work per frame) is reported as well.
 	var samples: Array[int] = []
+	var process: Array[int] = []
 	for i: int in range(count):
 		var t: int = now()
 		step.call(i)
 		await drawn()
 		samples.append(now() - t)
-	return frame_stats(samples)
+		process.append(int(Performance.get_monitor(Performance.TIME_PROCESS) * 1000000.0))
+	var stats: Dictionary = frame_stats(samples)
+	var cpu: Dictionary = frame_stats(process)
+	stats["process_p50_ms"] = cpu.p50_ms
+	stats["process_p95_ms"] = cpu.p95_ms
+	return stats
 
 func run() -> void:
 	Engine.max_fps = 0
