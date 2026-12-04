@@ -18,6 +18,16 @@ from tools.puzzle_production import catalog_io as io, current_authoring as curre
 from tests.puzzle_production import test_current_authoring as fixtures
 
 
+def structured_parameters():
+    return {'format': current.raster_parameters.FORMAT, 'constraints': {
+        'width': {'kind': 'approximate', 'target': 6, 'minimum': 6, 'maximum': 7},
+        'height': {'kind': 'exact', 'target': 4, 'minimum': 4, 'maximum': 4},
+        'foreground_colors': {'kind': 'exact', 'target': 2, 'minimum': 2, 'maximum': 2}},
+        'imports': [{'width': 6, 'height': 4, 'mode': 'color', 'foreground_colors': 2, 'method': 'area',
+                     'fit': 'exact', 'actual_crop': [0, 0, 72, 48]}],
+        'derivation': {'cell_edits': True, 'empty_edge_crop': ['left'], 'protected_features': ['Clasp contours and openings']}}
+
+
 def background_offer(case):
     """Prepare both synthetic originals and inspect the saved bytes before choice."""
     from io import BytesIO
@@ -100,13 +110,7 @@ def color_repair_fixture(job, directory, *, paired_gap=False):
             'changes': 'Synthetic test fixture', 'usage_basis': 'Own synthetic pixels'},
             'review': fixtures.judgment(current.CRITERIA[role])})
         job['selected'][role] = role+'-a'
-    opts = {'format': current.raster_parameters.FORMAT, 'constraints': {
-        'width': {'kind': 'approximate', 'target': 6, 'minimum': 6, 'maximum': 7},
-        'height': {'kind': 'exact', 'target': 4, 'minimum': 4, 'maximum': 4},
-        'foreground_colors': {'kind': 'exact', 'target': 2, 'minimum': 2, 'maximum': 2}},
-        'imports': [{'width': 6, 'height': 4, 'mode': 'color', 'foreground_colors': 2, 'method': 'area',
-                     'fit': 'exact', 'actual_crop': [0, 0, 72, 48]}],
-        'derivation': {'cell_edits': True, 'empty_edge_crop': ['left'], 'protected_features': ['Clasp contours and openings']}}
+    opts = structured_parameters()
     job['parameters'] = {'proposed': [opts], 'approved': [opts]}
     result = current_tools.raster(defined, directory/'line', mode='color')
     if result['status'] != 'stalled':
@@ -1100,13 +1104,14 @@ class RemoteTests(unittest.TestCase):
         self.fixture.repository['id'] = delivery.REPOSITORIES[pw.REPO]
         lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
         fixtures.git(self.repo, 'update-ref', lock, self.main)
-        with patch.object(work_refs, 'FIXTURE', True), patch.object(work_refs, 'TEST_JOB', self.job):
-            _, record, release = inspect.bound(self.repo, req)
-            with self.assertRaisesRegex(ValueError, 'Stale record'):
-                inspect.bound(self.repo, {**req, 'record_sha256': '0' * 64})
-            with patch.dict(release, id=release['id'] + 1), patch.object(pw, 'api', side_effect=lambda path:
-                    release if path.startswith('releases/') else self.api(path)), self.assertRaises(ValueError):
-                inspect.bound(self.repo, req)
+        _, record, release = inspect.bound(self.repo, req)
+        with patch.object(work_refs, 'FIXTURE', True), self.assertRaisesRegex(ValueError, 'production/test boundary'):
+            inspect.bound(self.repo, req)
+        with self.assertRaisesRegex(ValueError, 'Stale record'):
+            inspect.bound(self.repo, {**req, 'record_sha256': '0' * 64})
+        with patch.dict(release, id=release['id'] + 1), patch.object(pw, 'api', side_effect=lambda path:
+                release if path.startswith('releases/') else self.api(path)), self.assertRaises(ValueError):
+            inspect.bound(self.repo, req)
         files = self.f.work / 'delivery'
         reads = []
         def read(ref):
@@ -1231,6 +1236,15 @@ class RequestRefTests(unittest.TestCase):
             self.assertIn('input.choice.approved[0]', bad.stderr)
         req['input']['choice']['approved'] = []
         self.assertEqual(prepare(req).returncode, 1)
+        structured = structured_parameters()
+        req['input']['choice']['approved'] = [structured]
+        valid = prepare(req)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        req['input']['choice']['approved'] = [{**structured, 'mode': 'color'}]
+        invalid = prepare(req)
+        self.assertEqual(invalid.returncode, 1)
+        self.assertIn('input.choice.approved[0]', invalid.stderr)
+        self.assertIn('constraints', invalid.stderr)
 
     def test_trigger_requires_exact_main_tree_parent_live_ref_and_payload(self):
         main, source = 'a' * 40, 'b' * 40
@@ -1450,6 +1464,10 @@ class RequestStatusTests(unittest.TestCase):
         with patch.object(git, 'publish') as publish, self.assertRaisesRegex(ValueError, 'choice.approved'):
             remote.submit('.', self.req, 'execute')
         publish.assert_not_called()
+        with patch.object(pw, 'api', side_effect=self.get), patch.object(git, 'remote_head') as live:
+            with self.assertRaisesRegex(remote.RequestBlocked, 'input.choice.approved'):
+                remote.verify_request('.', name, self.source, self.req['main'])
+        live.assert_not_called()
 
     def test_read_only_prepublication_states(self):
         def read(**kwargs):
