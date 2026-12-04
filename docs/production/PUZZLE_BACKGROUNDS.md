@@ -1,85 +1,47 @@
-# Technischer Vertrag für Kontextzeichnungen
+# Technical contract for context drawings
 
-Dokument-ID: `background-technical`
+Document ID: `background-technical`
 Status: `active`
-Vertrag: 1.0 · Dokumentrevision 21 · 01.12.2026 · HG-INK / [#955](https://github.com/venomenon328/picross/issues/955)
+Contract: 1.0 · document revision 22 · 2026-12-04 · REFACTOR-5C / [#1033](https://github.com/venomenon328/picross/issues/1033) (previously HG-INK / [#955](https://github.com/venomenon328/picross/issues/955))
 
-Für die aktuelle Produktion nach PW-B gilt der Prüfzeitpunkt aus [Authoring Schritt 4](authoring/PUZZLE_AUTHORING_STEP_4.md). Jedes angebotene Original wird mit seinem HG31-Profil vorbereitet. Original und gespeicherte Ausgabe werden vor der Wahl gesichtet. Der Auswahl-/Schlussauftrag übernimmt die konkrete fertige Datei.
+For current production under PW-B, the check time from [Authoring step 4](authoring/PUZZLE_AUTHORING_STEP_4.md) applies. Every offered original is prepared with its HG31 profile. Original and saved output are reviewed before the choice. The selection/final order takes over the concrete finished file.
 
-## Zuständigkeit
+## Scope
 
-| Bereich | Normative Quelle |
+| Area | Normative source |
 | --- | --- |
-| Stil, Inhalt, Transparenz, Komposition und Randabschluss | [BACKGROUND](images/BACKGROUND.md) |
-| Sichturteile und Kriterienklassifikation | [Qualität §9](PUZZLE_QUALITY.md#9-hintergrundzeichnungen) und H-07 |
-| Aktuelle Produktionsfolge und Auswahl | [Authoring Schritt 4](authoring/PUZZLE_AUTHORING_STEP_4.md) |
-| Manifest, Entscheidung, HP-W2-Ableitung | §§3–4 dieses Dokuments |
-| Aktuelle Integration, Quellen und Recovery | [RI](PUZZLE_INTEGRATION.md), [ZA-1](ZA1_ADAPTER.md), unten §10 |
-| Gezielte Editortransaktion | [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
-| Ältere geschlossene Paket-/Transportformen | §§2, 5, 7; frühere Editorformen nur als Herkunftsverweis in §14 |
-| Bildprofile, Capability und Laufzeit | HG31, §13, technische Importgrenzen in §14 |
+| Style, content, transparency, composition and edges | [BACKGROUND](images/BACKGROUND.md) |
+| Review verdicts and criterion classification | [Quality §9](PUZZLE_QUALITY.md#9-hintergrundzeichnungen) and H-07 |
+| Current production order and selection | [Authoring step 4](authoring/PUZZLE_AUTHORING_STEP_4.md) |
+| Manifest, decision, HP-W2 derivation | §§3–4 of this document |
+| Current integration, sources and recovery | [RI](PUZZLE_INTEGRATION.md), [ZA-1](ZA1_ADAPTER.md), §10 below |
+| Targeted editor transaction | [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
+| Older closed package and transport forms | §§2, 5, 7; earlier editor forms only as an origin pointer in §14 |
+| Image profiles, capability and runtime | HG31, §13, technical import limits in §14 |
 
-Neue Produktion folgt ausschließlich Authoring 0.8.0. Weiterhin konsumierte
-0.6-/0.7-Paketformen behalten ausschließlich ihre tatsächlich gebundene
-Lesesemantik; sie sind kein zusätzlicher aktueller Produktionsweg. Frühere
-Offline-Sheet-Sitzungen und UI-Aufträge sind nur historische Herkunft nach §7.3.
-Geschlossene Felder und Prüfgrenzen nicht zwischen Generationen übertragen.
+New production follows only Authoring 0.8.0. The 0.6/0.7 package forms still consumed keep only their actually bound read semantics; they are no extra current production path. Earlier offline sheet sessions and UI orders are only historical origin per §7.3. Never carry closed fields and check limits over between generations.
 
-Der isolierte Spielerimport gleicht `background` aus den Einzelrecords mit
-der Runtime v9 ab. Bei `selected` bindet er das PNG und eine gegebenenfalls
-vorhandene TXT-Datei am festen Hintergrundstamm mit ihren tatsächlichen Bytes
-und Hashes im Importinventar. Fehlt die TXT-Datei, enthält das Inventar
-`notice=null`. Der Produktionsabschluss prüft vorhandene Bytes und tatsächliche
-Abwesenheit gegen den bestätigten Mainstand.
+The isolated player import reconciles `background` from the single records with runtime v9. For `selected`, it binds the PNG and an optional TXT file at the fixed background stem with their actual bytes and hashes in the import inventory; without a TXT file, the inventory holds `notice=null`. The production closure checks existing bytes and actual absence against the confirmed main state.
 
-## Aktuelle Ergebnisform
+## Current result form
 
-Neue Jobs führen Briefing, Angebote, Auswahl, aktuelle Sichturteile und echte
-Nutzungsgrundlagen ausschließlich im einen aktuellen Record nach
-[PW-B](../tools/PW_B_CONTRACT.md). Reine Hintergrundpflege referenziert aktive
-Reveal-/Definitionsbytes sicher und erzeugt keine Kopien oder neuen Rasterproofs.
+New jobs keep briefing, offers, selection, current review verdicts and real usage grounds only in the one current record per [PW-B](../tools/PW_B_CONTRACT.md). Pure background maintenance references active reveal and definition bytes safely and creates no copies or new raster proofs.
 
-Der aktuelle Helfer `python -m tools.puzzle_production.current_tools background
---input ORIGINAL.png --output AKTUELL.png` bereitet mit dem ausdrücklich gewählten
-HG31-Profil ein aktuelles PNG vor. Kein Manifest, Prompt, Generator-/Codec-Hash,
-Ableitungsbefund, Entscheidungsdossier oder Nullbefund als Begleitdatei. Die
-aktuellen angebotenen PNGs werden selbst geprüft und vorgelegt; temporäre
-Vorbereitungsdateien enden nach Erhalt des aktuellen Ergebnisses. Bei none/standard
-entsteht kein Bild. Tatsächliche Wahl und Qualitätsurteile bleiben im Record.
+The current helper `python -m tools.puzzle_production.current_tools background --input ORIGINAL.png --output CURRENT.png` prepares a current PNG with the explicitly chosen HG31 profile. No manifest, prompt, generator/codec hash, derivation finding, decision dossier or null finding as a companion file. The current offered PNGs themselves are checked and presented; temporary preparation files end once the current result exists. none/standard create no image. The actual choice and quality verdicts stay in the record.
 
-Angebote bleiben bis zur Entscheidung erreichbar. Ersetzte, abgelehnte oder
-nicht gewählte Bilder und ausschließlich zugehörige Hilfsdateien danach entfernen,
-sobald keine aktuelle Nutzung mehr besteht. Kein Archivieren und kein Warten auf
-Main. Materielle Änderungen übernehmen keine alte Freigabe; reine administrative
-Pfadänderungen unveränderter Bytes verlangen keine neue kreative Entscheidung.
+Offers stay reachable until the decision. Afterwards, remove replaced, rejected or unchosen images and helper files belonging only to them as soon as no current use remains. No archiving and no waiting for main. Material changes take over no old approval; purely administrative path changes of unchanged bytes need no new creative decision.
 
-Die folgenden HP-W2-v1/v2-, Paket- und Sidecarformen dokumentieren ausdrücklich
-ältere/temporäre Operationsdaten. Kein aktueller Reader darf sie für einen neuen
-aktuellen Record nachfordern oder automatisch als Entstehungsarchiv neu erzeugen.
-Bildprofile, aktuelle Bildqualität und technische Import-/Runtimegarantien bleiben.
+The HP-W2 v1/v2, package and sidecar forms below explicitly document older or temporary operation data. No current reader may require them again for a new current record or recreate them automatically as a production archive. Image profiles, current image quality and technical import and runtime guarantees stay.
 
-### PW-FIND · aktuelle Befundannahmen
+### PW-FIND: current finding acceptances
 
-Aktuelle Erweiterung
-[PW-FIND-A / #797](https://github.com/venomenon328/picross/issues/797): Annahmen
-und Behandlung werden am konkreten aktuellen Kandidaten nach
-[Qualität §6.1](PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen)
-entschieden. Zulässige Annahme und tatsächliche Original-/Profilwahl können im
-selben Auftrag stehen. Harte Bedingungen nach §3.4 und die kreative Wahl neuer
-Bytes bleiben erforderlich. Die technischen Formen werden in PW-B ausdrücklich
-versioniert; historische Manifest-/Sheetformen bleiben unverändert und werden
-nicht migriert.
+Current extension [PW-FIND-A / #797](https://github.com/venomenon328/picross/issues/797): acceptances and handling are decided at the concrete current candidate per [Quality §6.1](PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen). An allowed acceptance and the actual original/profile choice may stand in the same order. The hard conditions of §3.4 and the creative choice of new bytes stay required. PW-B versions the technical forms explicitly; historical manifest and sheet forms stay unchanged and are not migrated.
 
-## HG31 · zwei geschlossene Bildprofile
+## HG31: two closed image profiles
 
-Profilvertrag aus [#675](https://github.com/venomenon328/picross/issues/675),
-seit [PR #676](https://github.com/venomenon328/picross/pull/676) integriert.
-Die beiden Profile sind unterschiedliche geschlossene technische Formen.
-Bestehende Quellen behalten ihr gebundenes Profil und dessen Bedeutung;
-neue Produktion wählt das neue Profil ausdrücklich. Gestaltung und zulässige
-Kompositionskorrektur definiert ausschließlich die Bildnorm.
+Profile contract from [#675](https://github.com/venomenon328/picross/issues/675), integrated since [PR #676](https://github.com/venomenon328/picross/pull/676). The two profiles are different closed technical forms. Existing sources keep their bound profile and its meaning; new production chooses the new profile explicitly. Only the image norm defines design and allowed composition correction.
 
-Das neue vollständige HP-W2-Profil lautet exakt:
+The new complete HP-W2 profile is exactly:
 
 ```json
 {
@@ -100,366 +62,174 @@ Das neue vollständige HP-W2-Profil lautet exakt:
 }
 ```
 
-H(profile) verwendet die bestehende Kanonisierung. Das bisherige Profil in §4.1
-behält seinen Körper und Hash. V2-Request/Befund unterstützen genau beide Profile;
-Entscheidung v1 erweitert nur ihre geschlossene {id,sha256}-Wertedomäne.
-V1-Request/Befund bleiben ausschließlich beim alten Profil. Arbeitsmanifest v1
-bleibt unverändert. `describe(generation=2, profile_id=...)` bzw.
-`describe --profile-id ...` wählt das Profil ausdrücklich; ohne Angabe bleibt der
-bisherige API-Default. Neue 3:1-Produktion gibt stets die neue ID an.
-Request, Entscheidung, Befund und verify müssen dasselbe vollständige Profil
-und dessen Hash binden. Keine automatische Auswahl aus zufälligen Quellmaßen.
-Für das neue Profil gilt nach Orientierung exakt W=3H; sonst Abweisung vor
-Publikation. Die gesamte Quelle wird auf 2304×768 skaliert, ohne Padding.
-Farb-, Alpha-, Encoder-, Ressourcen- und tatsächliche Renderidentität bleiben
-nach §4 gebunden; geänderter Rendercode erfordert neue echte Bindungen.
-Historische Originale werden niemals umetikettiert oder neu versiegelt.
+**Profile binding.**
+- H(profile) uses the existing canonicalization. The previous profile in §4.1 keeps its body and hash.
+- v2 request/finding support exactly both profiles; decision v1 only widens its closed {id,sha256} value domain. v1 request/finding stay with the old profile only. Work manifest v1 stays unchanged.
+- `describe(generation=2, profile_id=...)` or `describe --profile-id ...` chooses the profile explicitly; without it, the previous API default stays. New 3:1 production always names the new ID.
+- Request, decision, finding and verify must bind the same complete profile and its hash. No automatic choice from random source sizes.
+- For the new profile, exactly W=3H after orientation; otherwise rejection before publication. The whole source is scaled to 2304×768, without padding.
+- Colour, alpha, encoder, resource and actual render identity stay bound per §4; changed render code needs new real bindings. Historical originals are never relabelled or resealed.
 
-Fertigimport ergänzt `picross-prepared-background-png2304x768-v1`: exakt
-2304×768 PNG RGBA8 mit den vorhandenen Farb-/Alpha-/Framinggrenzen.
-`picross-prepared-background-png2304-v1` behält seine 2304×576-Bedeutung und
-die zulässigen PNG-Farbtypen `0|2|3|4|6` mit höchstens 8 Bit je Kanal,
-einschließlich erlaubtem tRNS und Interlacing. Exakt validierte
-PNG-Geometrie bestimmt eindeutig die Fertigimport-ID. Bytes bleiben unverändert.
-Die Profilwahl erfordert kein zusätzliches Profilfeld in Assetrefs. Aktuelle
-Bestandsfelder und Runtimeprojektion definiert [RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md).
+**Finished import.** `picross-prepared-background-png2304x768-v1` is exactly 2304×768 PNG RGBA8 with the existing colour, alpha and framing limits. `picross-prepared-background-png2304-v1` keeps its 2304×576 meaning and the allowed PNG colour types `0|2|3|4|6` with at most 8 bits per channel, including allowed tRNS and interlacing. The exactly validated PNG geometry determines the finished-import ID uniquely. Bytes stay unchanged. The profile choice needs no extra profile field in asset refs. [RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md) defines current stock fields and the runtime projection.
 
-Capability v2 enthält exakt `format,runtime_format,profile_ids,enabled`:
-`format=picross-runtime-background-capability-v2`,
-`runtime_format=picross-runtime-registry-v8` als Kennung des Capability-Vertrags,
-boolesches enabled und exakt
-`profile_ids=[picross-background-png2304-v1,picross-background-png2304x768-v1]`
-in dieser Reihenfolge. V1 bleibt ausschließlich die 4:1-Zusage aus dem alten
-Vertrag. 2304×768 zusammen mit v1 scheitert an Writer-, Import- und Runtimegrenzen.
-Unbekannte oder widersprüchliche Formen scheitern. Die Unterstützung beider
-Profile ist seit [PR #676](https://github.com/venomenon328/picross/pull/676) auf main
-integriert; der technische Zwischenhalt von #671 ist beendet. Den tatsächlichen
-Einführungsnachweis und die ausdrücklich erlassenen Vor-Merge-Gates A01/A02 hält
-[der HG31-Abschluss](https://github.com/venomenon328/picross/issues/675#issuecomment-6919304397)
-fest. Ein Nachweisverzicht gilt nicht nachträglich als bestandene Prüfung.
+**Capability v2** holds exactly `format,runtime_format,profile_ids,enabled`: `format=picross-runtime-background-capability-v2`, `runtime_format=picross-runtime-registry-v8` as the identifier of the capability contract, a boolean enabled and exactly `profile_ids=[picross-background-png2304-v1,picross-background-png2304x768-v1]` in this order. v1 stays only the 4:1 promise of the old contract. 2304×768 together with v1 fails at writer, import and runtime limits. Unknown or contradictory forms fail. Support for both profiles has been integrated on main since [PR #676](https://github.com/venomenon328/picross/pull/676); the technical stop of #671 is over. [The HG31 closure](https://github.com/venomenon328/picross/issues/675#issuecomment-6919304397) records the actual introduction evidence and the explicitly waived pre-merge gates A01/A02. A waived proof never counts later as a passed check.
 
-Beide Profile verwenden dieselbe sichere horizontale Papierfläche und den
-unteren mittigen Anker aus §13.2. Mit r=4 bzw. r=3:
-Breite=min(sichere Breite,sichere Höhe*r), Höhe=Breite/r. Bei genügend Platz
-hat 3:1 dieselbe Breite und ein Drittel mehr Höhe, sonst vollständigen
-proportionalen Fit. Kategoriezeichnungen bleiben unverändert. Deckkraft 0,48,
-Mipfilterung, passive Eingabe, Capturehierarchie und Besuchspublikation bleiben.
-Geometrie wird aus der frisch validierten Textur des betreffenden Ladebesuchs
-gebunden; alte asynchrone Antworten dürfen keinen neuen Besuch beeinflussen.
-Beide Profile haben elf zusätzliche Mipstufen. Jede ganzzahlig halbierte
-Dimension und die vollständige RGBA-Kette werden geprüft: 7.077.844 bzw.
-9.437.176 Bytes. Die 64-MiB-Grenze wird nicht erhöht.
+**Runtime geometry.** Both profiles use the same safe horizontal paper area and the bottom-centre anchor from §13.2. With r=4 or r=3: width=min(safe width, safe height·r), height=width/r. With enough space, 3:1 has the same width and one third more height; otherwise a full proportional fit. Category drawings stay unchanged. Opacity 0.48, mip filtering, passive input, capture hierarchy and visit publication stay. Geometry is bound from the freshly validated texture of the respective load visit; old asynchronous responses must not affect a new visit. Both profiles have eleven extra mip levels. Every integer-halved dimension and the full RGBA chain are checked: 7,077,844 and 9,437,176 bytes. The 64 MiB limit is not raised.
 
-HG31-T01–T03 und HG31-A01 bezeichnen die damaligen Einführungsnachweise aus #675;
-ihren tatsächlichen Abschluss einschließlich der Nachweisverzichte dokumentiert
-der oben verlinkte Paketabschluss. Sie eröffnen kein neues Gate je Bildserie.
-Synthetic End-to-End bis Editor/RI, Import und beiden PCKs, einmaliger bytegenauer
-Bestandsschutz und echte native/Web-/Editorbedienung sind getrennte Aussagen.
-Headless-/Node-/HTTP-Erfolg ersetzt keine tatsächlich geöffnete Darstellung.
-Revieworiginale liegen ausschließlich auf einem temporären separaten Reviewref,
-binärer Download vor Übergabe geprüft; erhalten bis HG31-A01/Paketabschluss.
+HG31-T01–T03 and HG31-A01 name the introduction evidence of #675 at the time; the package closure linked above documents their actual completion including the waivers. They open no new gate per image series. Synthetic end-to-end up to editor/RI, import and both PCKs, one-time byte-exact stock protection and real native/web/editor operation are separate statements. Headless, Node or HTTP success replaces no actually opened display. Review originals live only on a temporary separate review ref, the binary download checked before handover, kept until HG31-A01/package closure.
 
-## 1. Geltung und tatsächlicher Unterstützungsstand
+## 1. Scope and actual support state
 
-Der aktuelle Produktionsweg und sein Pflichtquellenrouting stehen in Authoring.
-HP-W2 stellt die eigenständige API/CLI `describe/derive/verify` nach §§3–4 bereit.
-Diese prüft Datei-/Bildableitung, weder redaktionelle Qualität noch menschliche
-Bildwahl. Synthetische Werkzeugdurchstiche sind keine echte Bildproduktion.
+Authoring holds the current production path and its mandatory source routing. HP-W2 provides the standalone API/CLI `describe/derive/verify` per §§3–4. It checks file and image derivation, not editorial quality or the human image choice. Synthetic tool runs are no real image production.
 
-Die Runtime verwendet Variante A nach §13: dieselbe passive Grunddarstellung
-hinter Raster und Hinweisen, gemeinsamen Fit/Anker und unteren Papierbereich.
-Funktionslayout und Trefferflächen bleiben erhalten; kein lokales Abblassen,
-keine Unschärfe, kein deckender Rasteruntergrund und keine globale Zoom-Ausblendung.
-B1/C sind verworfen; B2 ist keine eingeführte Option. Ein lokales PNG-Ergebnis
-belegt keinen Engineimport, keine Mipmaps und keinen Netzwerkdownload.
+The runtime uses variant A per §13: the same passive base display behind raster and clues, a shared fit/anchor and the lower paper area. Functional layout and hit areas stay; no local fading, no blur, no opaque raster backing and no global zoom hiding. B1/C are discarded; B2 is no introduced option. A local PNG result proves no engine import, no mipmaps and no network download.
 
-Frühere Einführungspakete und Aktivierungsstände sind am
-[Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md)
-abrufbar. Dortige offene Statusangaben sind keine aktuellen Aufträge oder Gates.
+Earlier introduction packages and activation states are available at the [predecessor state](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md). Open status entries there are no current orders or gates.
 
-## 2. Versionierte Bereitschaft
+## 2. Versioned readiness
 
-Aktuelle Phasen und Datenformen: [PW-B](../tools/PW_B_CONTRACT.md).
-Frühe Hintergrundpflichten des folgenden Legacy-Teilvertrags gelten nicht für
-neue 0.8-Jobs. Die historische Vier-Aufträge-Anleitung ist durch die aktuelle
-Authoringroute ersetzt.
+Current phases and data forms: [PW-B](../tools/PW_B_CONTRACT.md). The early background duties of the legacy sub-contract below do not apply to new 0.8 jobs. The historical four-order guide is replaced by the current authoring route.
 
-### Phasen für Authoring 0.7.0 / Handoff v3
+### Phases for Authoring 0.7.0 / handoff v3
 
-Geltung: ausschließlich historische Authoring-0.7.0-/Handoff-v3-Daten.
-Neue Jobs folgen der aktuellen Phasenroute; vorhandene Originale werden nicht
-umetikettiert. Der folgende geschlossene Legacy-Teilvertrag bleibt erhalten.
-PB-H baut die Phasen bis einschließlich `content_ready`; ein neues Original
-mit finalem Abnahme-/Exportzustand wird nicht gebaut. HP-I1a darf den äußeren
-Record nach frischer Prüfung bis `editorially_approved` fortschreiben und v6
-exportieren. `catalog_ready`, `registered` und `integration_ready` bleiben false;
-eine Phase „exportiert“ wird nicht eingeführt. Die jeweils gebundenen
-0.6.0-Inhaltsgates und die ZA-1-Prüfung auf dem geschriebenen ZIP bleiben
-Bestandteil dieser historischen Generation.
+Scope: only historical Authoring 0.7.0 / handoff v3 data. New jobs follow the current phase route; existing originals are not relabelled. This closed legacy sub-contract stays. PB-H builds the phases up to and including `content_ready`; a new original with a final acceptance/export state is not built. HP-I1a may update the outer record up to `editorially_approved` after a fresh check and export v6. `catalog_ready`, `registered` and `integration_ready` stay false; no "exported" phase is introduced. The bound 0.6.0 content gates and the ZA-1 check on the written ZIP stay part of this historical generation.
 
-| Phase | Erforderlicher Befund / zulässige offene Entscheidung |
+| Phase | Required finding / allowed open decision |
 | --- | --- |
-| `brief_ready`, `reveal_review` | Hintergrund-Arbeitsmanifest vorhanden; Kontext darf noch offen sein. Keine behauptete Bildwahl. |
-| `motif_review` | Tatsächlich freigegebenes Reveal, Motivvorlage und drei gesicherte isolierte Hintergrundangebote; abweichende Zahl oder frühes `none` nur mit Eigentümerbeleg. |
-| `motif_approved`, `raster_review` | Bestehende Motiv-/Parameterfreigabe erlaubt Rasterarbeit. Hintergrund darf noch `offered`, `rejected` oder in Korrektur `pending` sein. |
-| **`raster_ready`** | Sämtliche bisherigen 0.6.0-Inhaltsvoraussetzungen einschließlich Palette, Herkunft, Proof und Difficulty erfüllt; nur Hintergrundbereitschaft und Endabnahme dürfen fehlen. Das ist eine technisch vollständige Rasterauswahlvorlage, keine Integrationsbereitschaft. |
-| `content_ready` | Zusätzlich gültige Hintergrundwahl, Rechte/Sichturteile und HP-W2-Ableitung oder gültiges ausdrückliches `none`. Nur tatsächliche finale Endabnahme/Integrationsauftrag dürfen offen sein. |
-| `editorially_approved` | Alle Inhaltsvoraussetzungen plus tatsächlich gebundene Endabnahme nach §5. Noch keine ausgeführte Integration. |
-| `catalog_ready`, `registered` | Bisherige Kategorie-/Export-/Registrierungsvoraussetzungen plus unterstützte Hintergrundverbraucher. `registered` bezeichnet den geprüften Checkout; erst bestätigter Merge bedeutet Integration auf main. |
+| `brief_ready`, `reveal_review` | A background work manifest exists; the context may still be open. No claimed image choice. |
+| `motif_review` | An actually approved reveal, motif template and three saved isolated background offers; a different count or early `none` only with owner evidence. |
+| `motif_approved`, `raster_review` | The existing motif/parameter approval allows raster work. The background may still be `offered`, `rejected` or `pending` in correction. |
+| **`raster_ready`** | All previous 0.6.0 content prerequisites met, including palette, origin, proof and difficulty; only background readiness and final acceptance may be missing. This is a technically complete raster selection template, not integration readiness. |
+| `content_ready` | Additionally a valid background choice, rights/review verdicts and HP-W2 derivation, or a valid explicit `none`. Only the actual final acceptance/integration order may be open. |
+| `editorially_approved` | All content prerequisites plus an actually bound final acceptance per §5. No integration executed yet. |
+| `catalog_ready`, `registered` | The previous category, export and registration prerequisites plus supported background consumers. `registered` names the checked checkout; only a confirmed merge means integration on main. |
 
-`blocked`, `rejected`, `superseded` behalten Grund und betroffene Revision. Ein
-zurückgewiesener Hintergrund macht einen unveränderten gültigen Rasterproof
-nicht falsch. Die Hintergrundzustände werden separat geführt (§3.4).
+`blocked`, `rejected` and `superseded` keep their reason and affected revision. A rejected background does not make an unchanged valid raster proof wrong. The background states are kept separately (§3.4).
 
-Handoff v3 ergänzt die bisherigen zehn Gates ausschließlich um
-`background_choice` und `background_asset`, jeweils `pending|pass|fail|blocked`.
-`background_choice=pass` benötigt eine tatsächliche gültige Auswahl oder `none`;
-`background_asset=pass` benötigt die passende Ableitung, geklärte Nutzungsgrundlage
-und die fälligen isolierten Qualitätsurteile. Bei `none` belegen Entscheidung
-und HP-W2-Nullbefund den Entfall des Assets. Ein einzelnes `pass` ersetzt keine
-Datei, Rechteangabe oder Erklärung. Noch nicht fällige Arbeit bleibt `pending`;
-ein konkreter Zugriffs-/Formatfehler ist `blocked`, ein bestätigter Mangel `fail`.
+Handoff v3 adds to the previous ten gates only `background_choice` and `background_asset`, each `pending|pass|fail|blocked`. `background_choice=pass` needs an actual valid choice or `none`; `background_asset=pass` needs the matching derivation, settled usage grounds and the due isolated quality verdicts. For `none`, decision and HP-W2 null finding prove that the asset is dropped. A single `pass` replaces no file, rights statement or declaration. Work not yet due stays `pending`; a concrete access or format error is `blocked`, a confirmed defect `fail`.
 
-## 3. Geschlossene Arbeits- und Entscheidungsdaten
+## 3. Closed work and decision data
 
-### 3.1 Gemeinsame Typen, Pfade und Hashes
+### 3.1 Shared types, paths and hashes
 
-Alle neuen Formen sind UTF-8-JSON ohne BOM, doppelte Schlüssel, NaN/Infinity oder
-stille Typumwandlung. **Alle aufgeführten Schlüssel sind Pflicht, zusätzliche
-Schlüssel sind Fehler**, auch in Unterobjekten; `null` ist nur an ausdrücklich
-genannten Stellen zulässig. Boolean ist kein Integer. Listen sind geordnet,
-sofern keine Sortierung genannt wird. Leere Listen ersetzen keine Entscheidung.
+All new forms are UTF-8 JSON without BOM, duplicate keys, NaN/Infinity or silent type conversion. **All listed keys are mandatory and extra keys are errors**, also in sub-objects; `null` is allowed only where stated. A boolean is no integer. Lists are ordered unless a sort order is named. Empty lists replace no decision.
 
-| Typ | Exakte Bedeutung |
+| Type | Exact meaning |
 | --- | --- |
-| `Text` | Nichtleere Zeichenkette, höchstens 4096 Unicode-Zeichen; keine NUL-Zeichen. Reine Leerzeichen sind ungültig. |
-| `ID` | `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`; innerhalb des betreffenden Jobs eindeutig. |
-| `PuzzleID` | Bestehendes `pz-[a-z0-9][a-z0-9-]{0,59}`. |
-| `Revision` | Bestehendes `[A-Za-z0-9][A-Za-z0-9._-]{0,31}`; Hintergrund-, Entscheidungs- und Paketrevision sind verschiedene Kennungen. |
-| `SHA` / `Commit` | Genau 64 beziehungsweise 40 kleine Hexzeichen. `SHA` bindet tatsächliche Dateibytes, außer ausdrücklich `H(x)` genannt. |
-| `UTC` | Tatsächlicher ISO-8601-Zeitpunkt in UTC, `Z` oder Offset `+00:00`, höchstens 64 Zeichen. Keine erfundene Entscheidungszeit. |
-| `Path` | Relativer POSIX-Dateipfad, 1–240 Zeichen, nach `authoring_package.relative`: keine absoluten Pfade, Backslashes, Doppelpunkte, leeren/Punkt-/Elternsegmente, Steuerzeichen, Windows-Gerätenamen oder abschließenden Punkte/Leerzeichen je Segment. |
-| `Ref` | Exakt `{file: Path, sha256: SHA, bytes: Integer >= 0}`. Datei muss innerhalb ihres ausdrücklich benannten Wurzelverzeichnisses liegen. |
-| `Root` | `.` für die ausdrücklich gewählte Wurzel selbst oder ein sicherer relativer `Path` auf ein Verzeichnis. Diese einzige Punkt-Ausnahme gilt nicht für Dateipfade. |
-| `StoredRef` | Exakt `{storage:"package"\|"external",root:Root,ref:Ref}`. `package` bezieht `root` auf das sicher geöffnete Original-ZIP, `external` auf den ausdrücklich übergebenen äußeren Transportroot. Erst `root`, dann `ref.file` auflösen. |
-| `Human` | Exakt `{actor: Text, timestamp_utc: UTC, statement: Text, evidence: Ref}`. Beleg enthält die tatsächlich erfolgte Erklärung, keine durch das Werkzeug erteilte Freigabe. |
-| `PackageBinding` | Exakt `{puzzle_id: PuzzleID, revision: Revision, original_zip_sha256: SHA, handoff_sha256: SHA, inventory_sha256: SHA}`. Alle Werte stammen aus demselben unveränderten Originalpaket. |
-| `History` | `null` oder exakt `{commit:Commit,storage:"directory"\|"package",path:Path,root:Root}`: genauer früherer Repositoryordner beziehungsweise ZIP-Pfad, danach dessen innere Arbeitswurzel. Kein Branchname und kein implizites „neuester Stand“. |
+| `Text` | Non-empty string, at most 4096 Unicode characters, no NUL. Only whitespace is invalid. |
+| `ID` | `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`; unique within the job. |
+| `PuzzleID` | Existing `pz-[a-z0-9][a-z0-9-]{0,59}`. |
+| `Revision` | Existing `[A-Za-z0-9][A-Za-z0-9._-]{0,31}`; background, decision and package revision are different identifiers. |
+| `SHA` / `Commit` | Exactly 64 or 40 lowercase hex characters. `SHA` binds actual file bytes unless `H(x)` is named explicitly. |
+| `UTC` | Actual ISO 8601 time in UTC, `Z` or offset `+00:00`, at most 64 characters. No invented decision time. |
+| `Path` | Relative POSIX file path, 1–240 characters, per `authoring_package.relative`: no absolute paths, backslashes, colons, empty/dot/parent segments, control characters, Windows device names or trailing dots/spaces per segment. |
+| `Ref` | Exactly `{file: Path, sha256: SHA, bytes: Integer >= 0}`. The file must lie inside its explicitly named root directory. |
+| `Root` | `.` for the explicitly chosen root itself, or a safe relative `Path` to a directory. This single dot exception does not apply to file paths. |
+| `StoredRef` | Exactly `{storage:"package"\|"external",root:Root,ref:Ref}`. `package` relates `root` to the safely opened original ZIP, `external` to the explicitly passed outer transport root. Resolve `root` first, then `ref.file`. |
+| `Human` | Exactly `{actor: Text, timestamp_utc: UTC, statement: Text, evidence: Ref}`. The evidence holds the statement actually made, not an approval granted by the tool. |
+| `PackageBinding` | Exactly `{puzzle_id: PuzzleID, revision: Revision, original_zip_sha256: SHA, handoff_sha256: SHA, inventory_sha256: SHA}`. All values come from the same unchanged original package. |
+| `History` | `null` or exactly `{commit:Commit,storage:"directory"\|"package",path:Path,root:Root}`: the exact earlier repository folder or ZIP path, then its inner work root. No branch name and no implicit "newest state". |
 
-`C(x)` sind bestehende kanonische JSON-UTF-8-Bytes mit sortierten Schlüsseln,
-`ensure_ascii=False`, `separators=(',', ':')`, `allow_nan=False`, ohne LF.
-`H(x)=SHA256(C(x))`; geschriebene neue JSON-Dateien enthalten `C(x)` plus LF.
-Zeitmessungen/absolute Maschinenpfade gehören nicht in Inhaltsidentitäten.
+`C(x)` are the existing canonical JSON UTF-8 bytes with sorted keys, `ensure_ascii=False`, `separators=(',', ':')`, `allow_nan=False`, without LF. `H(x)=SHA256(C(x))`; newly written JSON files contain `C(x)` plus LF. Time measurements and absolute machine paths never belong in content identities.
 
-Manifestinterne Pfade sind ausschließlich relativ zur Arbeitswurzel, **ohne**
-deren Präfix zu wiederholen. Im Standalone-Aufruf ist dies `source_root`; im
-Transport die durch `BackgroundBinding.manifest` ausdrücklich bestimmte Wurzel.
-Beispiel: `root="background"`, `ref.file="work/bg01.json"` und ein Original
-`file="original/B-b01.png"` ergeben die ZIP-Member
-`background/work/bg01.json` und `background/original/B-b01.png`.
-Im äußeren Record ist der äußere Transportroot der Repositoryroot, beim lokalen
-Dateitransport ein ausdrücklich übergebener Root. Für `storage=package` bindet
-`record.package` das ZIP; bei finaler Freigabe wird das Original-ZIP ausdrücklich
-mitgeliefert und gegen `original_zip_sha256` geprüft. Der Handoff erlaubt nur
-`storage=package`; seine inneren Referenzen zeigen niemals auf spätere Sidecars.
+**Path resolution.** Paths inside a manifest are only relative to the work root, **without** repeating its prefix. In a standalone call this is `source_root`; in transport, the root named explicitly by `BackgroundBinding.manifest`. Example: `root="background"`, `ref.file="work/bg01.json"` and an original `file="original/B-b01.png"` give the ZIP members `background/work/bg01.json` and `background/original/B-b01.png`. In the outer record, the outer transport root is the repository root; in local file transport, an explicitly passed root. For `storage=package`, `record.package` binds the ZIP; on final approval, the original ZIP is delivered explicitly and checked against `original_zip_sha256`. The handoff allows only `storage=package`; its inner references never point to later sidecars.
 
-Innerhalb eines Jobs erhalten neue Datei-/Bildrevisionen kollisionsfreie
-unveränderliche Pfade, etwa `work/bg01.json`, `original/B-b01.png` und
-`decisions/d01.json`. Keine neuen Bytes am alten relativen Pfad. Entscheidung
-und Befund führen ihre `manifest`-/`source`-/`original`-Refs als unveränderte
-Identitätsbezüge zur Arbeitswurzel, nicht relativ zu ihrem JSON-Elternordner.
-Ihre Identität wird mit der separat ausdrücklich lokalisierten Manifestdatei
-und Kandidatenzeile verglichen. Eigene Entscheidungsbelege und
-`previous_decision`/`carried_from` liegen unter der für diese Entscheidung
-gebundenen Wurzel; benötigte Vorgängermanifeste liegen unter der Arbeitswurzel.
-Der Befund bindet seine Entscheidungsdatei über deren unveränderten `Ref`;
-seine Ausgabe liegt allein relativ zum Elternordner der Befunddatei.
+**Revisions and references.** Within a job, new file/image revisions get collision-free immutable paths, for example `work/bg01.json`, `original/B-b01.png` and `decisions/d01.json`. No new bytes at an old relative path. Decision and finding carry their `manifest`/`source`/`original` refs as unchanged identity references to the work root, not relative to their JSON parent folder; their identity is compared with the separately and explicitly located manifest file and candidate row. Own decision evidence and `previous_decision`/`carried_from` live under the root bound for that decision; needed predecessor manifests live under the work root. The finding binds its decision file by its unchanged `Ref`; its output lies only relative to the parent folder of the finding file.
 
-Für eine erneute HP-W2-Prüfung dürfen Verbraucher aus diesen expliziten Orten
-einen eigenen temporären `source_root` mit denselben relativen Pfaden und
-identischen Bytes bilden. Kein Eintrag wird umbenannt oder innerer Hash
-umgeschrieben. Überlappende Referenzen müssen byteidentisch sein; widersprüchliche
-Belegung ist Fehler. Nur äußere `StoredRef.root`/`storage` dürfen beim Transport
-neu auf den tatsächlichen Ort weisen. Kein Reader probiert mehrere Wurzeln
-oder lädt automatisch URLs, Git oder Chatinhalte.
-Keine Links, Hardlinks, Junctions/Reparsepunkte, nichtregulären Dateien,
-Casefold-Aliase, Datei-/Verzeichniskollisionen oder eingebetteten ZIPs.
+For a new HP-W2 check, consumers may build their own temporary `source_root` from these explicit locations with the same relative paths and identical bytes. No entry is renamed and no inner hash rewritten. Overlapping references must be byte-identical; contradictory occupancy is an error. Only the outer `StoredRef.root`/`storage` may point anew to the actual location in transport. No reader tries several roots or loads URLs, Git or chat content automatically. No links, hardlinks, junctions/reparse points, non-regular files, casefold aliases, file/directory collisions or embedded ZIPs.
 
-Konkreter später Auswahlfall: Das unveränderte `original.zip` enthält
-`background/work/bg01.json` und `background/original/B-b01.png`; der äußere
-Transportroot enthält `sidecars/job01/decisions/d01.json` und
-`sidecars/job01/evidence/choice01.txt`. Die äußere Bindung lokalisiert das
-Manifest mit `storage="package", root="background"`, die Entscheidung mit
-`storage="external", root="sidecars/job01"`; ihre `ref.file` bleiben
-`work/bg01.json` und `decisions/d01.json`. Vor `derive`/`verify` stellt der
-Aufrufer ausdrücklich einen eigenen sicheren temporären `source_root` her:
-Manifest und benötigte Manifestquellen aus `background/`, Entscheidung und
-deren Belege aus `sidecars/job01/`, jeweils unter unveränderten relativen
-Pfaden. Er prüft jeden Ref gegen Größe/Hash, weist jede nicht byteidentische
-Pfadkollision ab und verwendet keine globale Zusammenführung ganzer Verzeichnisse.
-Der Request enthält dieselben beiden inneren Refs; das eingebettete Manifest
-bleibt unverändert. Der neue Ausgabeordner mit `derivation.json` und gegebenenfalls
-`background.png` wird als zusammengehöriges Paar transportiert. Sein äußerer
-`StoredRef` nennt dessen tatsächlichen Root und Befundpfad. Diese explizite
-Zuordnung liefert genau den einen Quellenroot der HP-W2-API, ohne Nebenroot,
-impliziten Fallback oder Umschreiben innerer Bytes/Hashes. Finale Auswahlprüfung
-und Ableitungsprüfung müssen dieselbe geprüfte Zuordnung verwenden.
+**Concrete late-selection case.** The unchanged `original.zip` contains `background/work/bg01.json` and `background/original/B-b01.png`; the outer transport root contains `sidecars/job01/decisions/d01.json` and `sidecars/job01/evidence/choice01.txt`. The outer binding locates the manifest with `storage="package", root="background"` and the decision with `storage="external", root="sidecars/job01"`; their `ref.file` stay `work/bg01.json` and `decisions/d01.json`.
+1. Before `derive`/`verify`, the caller explicitly builds its own safe temporary `source_root`: manifest and needed manifest sources from `background/`, decision and its evidence from `sidecars/job01/`, each under unchanged relative paths.
+2. It checks every ref against size and hash, rejects every non-byte-identical path collision and uses no global merge of whole directories.
+3. The request contains the same two inner refs; the embedded manifest stays unchanged.
+4. The new output folder with `derivation.json` and, if any, `background.png` travels as a pair. Its outer `StoredRef` names its actual root and finding path.
 
-### 3.2 Arbeitsmanifest `picross-background-work-v1`
+This explicit mapping supplies exactly the one source root of the HP-W2 API, with no side root, implicit fallback or rewrite of inner bytes and hashes. The final selection check and the derivation check must use the same checked mapping.
 
-Das Manifest beschreibt eine unveränderliche Vorlagenrevision, keine Wahl.
-Ein neuer Inhalt erhält eine neue Revision/Datei. Es enthält keinen eigenen
-Hash und keine Rückreferenz auf Inventar, Handoff, Entscheidung oder Ableitung.
+### 3.2 Work manifest `picross-background-work-v1`
 
-| Schlüssel | Typ und Semantik |
+The manifest describes an immutable template revision, not a choice. New content gets a new revision and file. It contains no own hash and no back reference to inventory, handoff, decision or derivation.
+
+| Key | Type and semantics |
 | --- | --- |
-| `format` | Exakt `picross-background-work-v1`. |
-| `puzzle_id`, `job_id`, `revision` | `PuzzleID`, `ID`, Hintergrund-`Revision`. Derselbe Hintergrundjob kann mehrere Rasterpaketrevisionen versorgen. |
-| `created_utc` | `UTC` der tatsächlichen Aufzeichnung. |
-| `context` | Exakt `{summary: Text, protected_features: Text[], excluded_subjects: Text[], reveal: Ref\|null, reveal_approval: Ref\|null}`. Beide Revealrefs gemeinsam null oder beide vorhanden; bei vorhandenen Kandidaten muss das konkrete freigegebene Reveal gebunden sein. Arrays höchstens 64 Einträge. |
-| `briefing` | `Text` zum konkreten Kontextauftrag gemäß Bildnorm; keine versteckten Positionsparameter. |
-| `candidate_policy` | Exakt `{count: Integer 0..20, exception: Human\|null}`. Standard `3/null`; jede andere Zahl braucht eine tatsächliche Eigentümervorgabe. `0` nur für ausdrücklichen Verzicht auf Kandidatenproduktion. |
-| `presentation` | Exakt `{status: "pending"\|"offered", evidence: Ref\|null}`. `offered` verlangt den Beleg der tatsächlich erreichbaren isolierten Einzelbilder; `pending` hat null. |
-| `candidates` | Liste von 0–20 Kandidaten nach untenstehender Tabelle. Bei `offered` genau `candidate_policy.count > 0`, eindeutige IDs/Originalpfade; drei reine Größenvarianten desselben Motivs erfüllen den Standard nicht. |
-| `test_only` | Boolean; synthetische Beispiele/Fixtures true, reale Produktion false. |
+| `format` | Exactly `picross-background-work-v1`. |
+| `puzzle_id`, `job_id`, `revision` | `PuzzleID`, `ID`, background `Revision`. The same background job can serve several raster package revisions. |
+| `created_utc` | `UTC` of the actual recording. |
+| `context` | Exactly `{summary: Text, protected_features: Text[], excluded_subjects: Text[], reveal: Ref\|null, reveal_approval: Ref\|null}`. Both reveal refs are null together or both present; with existing candidates, the concrete approved reveal must be bound. Arrays at most 64 entries. |
+| `briefing` | `Text` for the concrete context order per the image norm; no hidden position parameters. |
+| `candidate_policy` | Exactly `{count: Integer 0..20, exception: Human\|null}`. Default `3/null`; any other count needs an actual owner instruction. `0` only for an explicit waiver of candidate production. |
+| `presentation` | Exactly `{status: "pending"\|"offered", evidence: Ref\|null}`. `offered` requires the evidence of the actually reachable isolated single images; `pending` has null. |
+| `candidates` | List of 0–20 candidates per the table below. With `offered`, exactly `candidate_policy.count > 0`, unique IDs and original paths; three mere size variants of the same motif do not meet the default. |
+| `test_only` | Boolean; synthetic examples/fixtures true, real production false. |
 
-Jeder Kandidat enthält exakt folgende Felder:
+Each candidate contains exactly:
 
-| Schlüssel | Typ und Semantik |
+| Key | Type and semantics |
 | --- | --- |
-| `id`, `revision`, `description` | `ID`, Bild-`Revision`, `Text` zum inhaltlichen Unterschied. Die Auswahlkennung `none` ist reserviert und keine Kandidaten-ID. |
-| `original` | `Ref` auf gespeicherte Originalbytes. Eine Anzeige, URL oder ein Prompt ersetzt sie nicht. |
-| `provenance` | Exakt `{author: Text\|null, source: Text, usage_basis: Text\|null, rights_status: "resolved"\|"unresolved", attribution: Text\|null, evidence: Ref[]}`. `resolved` braucht tatsächliche bekannte Autor-/Nutzungsangaben und mindestens einen Beleg; Attribution null heißt ausdrücklich keine zusätzliche Attribution erforderlich. Bei ungeklärtem Attributionsbedarf bleibt `rights_status=unresolved`. |
-| `generation` | Exakt `{tool: Text\|null, model: Text\|null, prompt: Ref\|null, parameters: Parameter[]\|null, seed: Text\|null, unknown: Unknown[]}`. Tatsächlich bekannte Angaben erfassen; keine erfundene Modell-/Seedangabe. |
-| `review` | `null` oder exakt die vier Schlüssel `Q-HG01`, `Q-HG02`, `Q-HG03`, `Q-HG04`, jeweils ein `Judgment` nach unten. |
+| `id`, `revision`, `description` | `ID`, image `Revision`, `Text` describing the content difference. The selection value `none` is reserved and no candidate ID. |
+| `original` | `Ref` to the saved original bytes. A display, URL or prompt does not replace them. |
+| `provenance` | Exactly `{author: Text\|null, source: Text, usage_basis: Text\|null, rights_status: "resolved"\|"unresolved", attribution: Text\|null, evidence: Ref[]}`. `resolved` needs actual known author and usage data and at least one piece of evidence; attribution null explicitly means no extra attribution is needed. With an unclear attribution need, `rights_status=unresolved` stays. |
+| `generation` | Exactly `{tool: Text\|null, model: Text\|null, prompt: Ref\|null, parameters: Parameter[]\|null, seed: Text\|null, unknown: Unknown[]}`. Record actually known data; no invented model or seed. |
+| `review` | `null` or exactly the four keys `Q-HG01`, `Q-HG02`, `Q-HG03`, `Q-HG04`, each a `Judgment` per below. |
 
-`Parameter` ist exakt `{name: Text, value: string|number|boolean|null}`;
-Zahlen sind endlich, Parameternamen eindeutig, höchstens 64 Einträge. `Unknown`
-ist exakt `{field,reason}` mit `field` aus `tool|model|prompt|parameters|seed`
-und `reason` aus `not_exposed|not_recorded`. Genau die null-Felder stehen einmal
-in `unknown`; bekannte leere Parameterliste ist `[]`, keine Unkenntnis.
-Generierung bleibt kreative Arbeit in ChatGPT/Codex; diese Angaben versprechen
-keine Wiedererzeugung des Originals und keine automatische Modell-API.
+`Parameter` is exactly `{name: Text, value: string|number|boolean|null}`; numbers are finite, parameter names unique, at most 64 entries. `Unknown` is exactly `{field,reason}` with `field` from `tool|model|prompt|parameters|seed` and `reason` from `not_exposed|not_recorded`. Exactly the null fields appear once in `unknown`; a known empty parameter list is `[]`, not unknown. Generation stays creative work in ChatGPT/Codex; this data promises no regeneration of the original and no automatic model API.
 
-`Judgment` enthält exakt
-`{result, reason, method, norm, actor, timestamp_utc, evidence}`:
-`result` ist `erfüllt|Warnung|nicht erfüllt|nicht geprüft`, `reason/actor` sind
-`Text`, `method: Text` nennt die tatsächlich ausgeführte isolierte Sichtmethode,
-Zeitpunkt `UTC`, `evidence` eine Liste von `Ref`. `norm` ist exakt
-`{file:Path,contract:"1.0",document_revision:Integer>0,commit:Commit,sha256:SHA}`
-des tatsächlich gelesenen Qualitätsregelstands. `norm.file` besitzt genau die
-zwei zulässigen Werte `docs/production/PUZZLE_QUALITY.md` und
-`docs/PUZZLE_QUALITY.md`. Neue Bindungen am aktuellen Dokumentbaum verwenden
-den ersten Pfad; historische Bindungen behalten ihren damaligen Pfad und ihre
-unveränderten Quellbytes. Der Pfad bezeichnet die Norm am gebundenen
-`norm.commit`, keinen Pfad unter der Hintergrundarbeitswurzel. Ein tatsächlich
-ausgeführtes Urteil bindet
-mindestens das betrachtete Original; `nicht geprüft` darf `[]` führen und nennt
-die Lücke. Dessen `method` lautet ausdrücklich etwa „nicht durchgeführt“ und
-behauptet keine ausgeführte Sichtung. Technische Alpha-/Dateidiagnose und diese
-isolierten visuellen Urteile bleiben getrennt. Q-HG04 verlangt tatsächliche
-Durchsicht zwischen Strichen; eine Alpha-Kanalzählung beweist das nicht.
+`Judgment` holds exactly `{result, reason, method, norm, actor, timestamp_utc, evidence}`:
+- `result` is `erfüllt|Warnung|nicht erfüllt|nicht geprüft` (fulfilled/warning/not fulfilled/not checked); `reason` and `actor` are `Text`; `method: Text` names the isolated review method actually performed; the time is `UTC`; `evidence` is a list of `Ref`.
+- `norm` is exactly `{file:Path,contract:"1.0",document_revision:Integer>0,commit:Commit,sha256:SHA}` of the quality rules actually read. `norm.file` has exactly two allowed values, `docs/production/PUZZLE_QUALITY.md` and `docs/PUZZLE_QUALITY.md`. New bindings on the current document tree use the first path; historical bindings keep their path and unchanged source bytes. The path names the norm at the bound `norm.commit`, not a path under the background work root.
+- An actually performed verdict binds at least the original viewed; `nicht geprüft` may carry `[]` and names the gap. Its `method` then says explicitly something like "not performed" and claims no performed review.
+- Technical alpha/file diagnosis and these isolated visual verdicts stay separate. Q-HG04 requires an actual look between the strokes; an alpha channel count proves nothing.
 
-### 3.3 Tatsächliche Entscheidung `picross-background-decision-v1`
+### 3.3 Actual decision `picross-background-decision-v1`
 
-Die Entscheidung wird getrennt gespeichert. Dropdownzustand, Empfehlung,
-Dateiexistenz, Speichern und Import sind keine menschliche Erklärung.
+The decision is stored separately. Dropdown state, recommendation, file existence, saving and import are no human statement.
 
-| Schlüssel | Typ und Semantik |
+| Key | Type and semantics |
 | --- | --- |
-| `format` | Exakt `picross-background-decision-v1`. |
-| `puzzle_id`, `job_id`, `revision`, `background_revision` | `PuzzleID`, `ID`, Entscheidungs-`Revision`, exakt die Manifestrevision. |
-| `manifest` | `Ref` auf genau das vorgelegte unveränderliche Arbeitsmanifest. |
-| `outcome` | `selected\|none\|rejected`. `rejected` verwirft diese Auswahlvorlage; konkrete Korrekturwünsche stehen im Wortlaut. |
-| `candidate_id`, `original` | Bei `selected` genau eine vorhandene Kandidaten-ID und deren identischer `Ref`; sonst beide null. |
-| `profile` | Bei `selected` exakt `{id,sha256}`: `id` ist eines der beiden ausdrücklich gewählten Profile aus HG31, `sha256=H(vollständiges zugehöriges Profil)`; sonst null. Neue 3:1-Produktion wählt `picross-background-png2304x768-v1`. Die vereinbarte deterministische Ableitung ist bereits Teil des Auswahlscope. |
-| `actor`, `timestamp_utc`, `statement`, `evidence` | Dieselben vier Typen/Bedeutungen wie `Human`; tatsächliche eindeutige Erklärung zur Verwendung, zum Verzicht oder zur Ablehnung. |
-| `presented_package` | `PackageBinding\|null`. Pflicht, wenn die Auswahl auf einem bereits versiegelten Paket vorgelegt wurde; null nur bei zuvor unabhängig vorgelegten Arbeitsdateien. |
-| `previous_decision` | `Ref\|null` der ausdrücklich abgelösten vorherigen Entscheidung. Keine automatische Wahl nach Dateiname/Zeitstempel. |
-| `carried_from` | `Ref\|null`. Nur zur nachvollziehbaren Übernahme derselben tatsächlichen Erklärung bei rein administrativ erneuertem Manifest (§6); keine neue Zustimmung. |
-| `accepted_deviations` | Liste von exakt `{criterion,reason}`; Kriterium aus Q-HG02–04, `reason: Text`, eindeutig. Nur die in §3.4 bezeichneten Abweichungen der gewählten Kandidatenzeile; bei none/rejected zwingend `[]`. Die Annahme muss im tatsächlichen Wortlaut/Beleg enthalten sein; negative Urteile bleiben negativ. |
-| `test_only` | Boolean, identisch zum Manifest. |
+| `format` | Exactly `picross-background-decision-v1`. |
+| `puzzle_id`, `job_id`, `revision`, `background_revision` | `PuzzleID`, `ID`, decision `Revision`, exactly the manifest revision. |
+| `manifest` | `Ref` to exactly the presented immutable work manifest. |
+| `outcome` | `selected\|none\|rejected`. `rejected` discards this selection template; concrete correction wishes are in the wording. |
+| `candidate_id`, `original` | With `selected`, exactly one existing candidate ID and its identical `Ref`; otherwise both null. |
+| `profile` | With `selected`, exactly `{id,sha256}`: `id` is one of the two explicitly chosen profiles from HG31, `sha256=H(full matching profile)`; otherwise null. New 3:1 production chooses `picross-background-png2304x768-v1`. The agreed deterministic derivation is already part of the selection scope. |
+| `actor`, `timestamp_utc`, `statement`, `evidence` | The same four types and meanings as `Human`; an actual unambiguous statement on use, waiver or rejection. |
+| `presented_package` | `PackageBinding\|null`. Mandatory if the selection was presented on an already sealed package; null only for work files presented independently before. |
+| `previous_decision` | `Ref\|null` of the explicitly superseded previous decision. No automatic choice by file name or timestamp. |
+| `carried_from` | `Ref\|null`. Only to traceably carry over the same actual statement for a purely administratively renewed manifest (§6); no new consent. |
+| `accepted_deviations` | List of exactly `{criterion,reason}`; criterion from Q-HG02–04, `reason: Text`, unique. Only the deviations of the chosen candidate row named in §3.4; for none/rejected strictly `[]`. The acceptance must be contained in the actual wording or evidence; negative verdicts stay negative. |
+| `test_only` | Boolean, identical to the manifest. |
 
-`selected` verlangt `presentation=offered`, ein tatsächlich vorgelegtes Original
-und dessen gültige Revisionsbindung. Es benötigt keine zweite Bildbestätigung.
-`none` verlangt ausdrücklich bewussten Verzicht für diesen Job. Ohne vorgelegten
-vollständigen Kandidatensatz muss zusätzlich `candidate_policy.exception` genau
-diesen Verzicht auf die anfänglichen Kandidaten belegen; die Erklärung darf
-dieselbe sein. Ungeklärte Rechte, defekte Dateien oder noch offene Entscheidungen
-werden niemals zu `none`. `rejected` erteilt weder Wahl noch Integrationsauftrag.
-Die Software prüft Bindungen, authentifiziert jedoch keinen menschlichen Akteur.
+`selected` requires `presentation=offered`, an actually presented original and its valid revision binding; it needs no second image confirmation. `none` requires an explicit deliberate waiver for this job; without a presented complete candidate set, `candidate_policy.exception` must also prove exactly this waiver of the initial candidates (the statement may be the same). Unsettled rights, defective files or still open decisions never become `none`. `rejected` grants neither a choice nor an integration order. The software checks bindings but authenticates no human actor.
 
-Jeder nichtnull `previous_decision` und `carried_from` bindet eine bereits zuvor
-aufgezeichnete vollständige Entscheidung desselben `puzzle_id`, `job_id` und
-`test_only`. Die referenzierte Entscheidung muss im Referenzgraphen strikt
-früher liegen; keine Selbstreferenz, kein Nachfolger, kein Kreis, auch nicht
-über mehrere Vorgänger. Revisionsnamen werden dabei nicht lexikalisch sortiert.
-`carried_from` bewahrt den ursprünglichen menschlichen Zeitpunkt, weshalb
-gleiche tatsächliche UTC-Werte erlaubt sind; die beweisbare Vorgängerbindung,
-nicht ein erfundener späterer Zeitstempel, bestimmt die Reihenfolge.
+Every non-null `previous_decision` and `carried_from` binds a complete decision recorded earlier for the same `puzzle_id`, `job_id` and `test_only`. The referenced decision must lie strictly earlier in the reference graph: no self-reference, no successor, no cycle, also not across several predecessors. Revision names are not sorted lexically for this. `carried_from` keeps the original human time, which is why equal actual UTC values are allowed; the provable predecessor binding, not an invented later timestamp, decides the order.
 
-### 3.4 Effektiver Zustand und Referenzgraph
+### 3.4 Effective state and reference graph
 
-| Abgeleiteter Hintergrundzustand | Voraussetzung |
+| Derived background state | Requirement |
 | --- | --- |
-| `pending` | Gültiges Arbeitsmanifest, noch keine vollständige Auswahlvorlage und keine geltende Entscheidung. |
-| `offered` | Gültig vorgelegte Dateien, tatsächliche Wahl offen. |
-| `rejected` | Aktive explizite Ablehnung der vorgelegten Revision. |
-| `selected` | Aktive gültige Auswahl genau eines Originals; Ableitung/Rechte können noch ausstehen. |
-| `none` | Aktive ausdrücklich bewusste Leerentscheidung, gegebenenfalls mit belegter Kandidatenausnahme. |
-| Legacy | Nur aus einem gültigen alten Vertrag ohne deklarierte Hintergrunddaten abgeleitet. Kein schreibbarer Status neuer Arbeit und keine Eigentümerwahl. |
-| Fehler | Deklarierte Datei fehlt/ist defekt, Bindung widerspricht, Version unbekannt oder Daten unvollständig. Kein Legacy-/Leerfallback; betroffenen Schritt mit konkreter Ursache sperren. |
+| `pending` | A valid work manifest, no complete selection template yet and no decision in force. |
+| `offered` | Validly presented files; the actual choice is open. |
+| `rejected` | An active explicit rejection of the presented revision. |
+| `selected` | An active valid selection of exactly one original; derivation and rights may still be pending. |
+| `none` | An active, explicitly deliberate empty decision, with a proven candidate exception if needed. |
+| Legacy | Derived only from a valid old contract without declared background data. No writable status for new work and no owner choice. |
+| Error | A declared file is missing or defective, a binding contradicts, the version is unknown or data is incomplete. No legacy or empty fallback; block the affected step with the concrete cause. |
 
-`selected` allein bedeutet noch keine Hintergrundbereitschaft. Diese entsteht
-aus gültiger Wahl, zulässigen aktuellen Sichturteilen, geklärten Rechten und
-erfolgreich geprüftem Ableitungsbefund; bei `none` aus Entscheidung und Nullbefund.
+`selected` alone does not mean background readiness. Readiness comes from a valid choice, allowed current review verdicts, settled rights and a successfully checked derivation finding; for `none`, from decision and null finding.
 
-Für ein Bild müssen Q-HG01–Q-HG04 tatsächlich vorliegen. `nicht geprüft`
-blockiert Hintergrundbereitschaft. `erfüllt` ist regulär positiv. `Warnung` und
-`nicht erfüllt` bleiben sichtbar; ausschließlich redaktionelle Feinheiten wie
-Strichgewicht, Luftigkeit oder begrenzte Kantenqualität dürfen mit derselben
-Eigentümerwahl ausdrücklich angenommen werden. Dafür ist der
-passende Eintrag in `accepted_deviations` erforderlich; keine weitere Dialogphase.
+**Verdicts and accepted deviations.** For an image, Q-HG01–Q-HG04 must actually exist. `nicht geprüft` blocks background readiness. `erfüllt` is regularly positive. `Warnung` and `nicht erfüllt` stay visible; only editorial details such as stroke weight, airiness or limited edge quality may be accepted explicitly with the same owner choice, which requires the matching entry in `accepted_deviations`; no further dialogue phase.
 
-Unabdingbar bleiben die Kontext-/Inhaltsgrenze [HG-01](images/BACKGROUND.md#hg-01-kontext),
-echte Transparenz aller nicht gezeichneten Bereiche einschließlich freier
-Objektinnenflächen nach [HG-04](images/BACKGROUND.md#hg-04-transparenz),
-die ausgeschlossenen technischen Kompositionsmanipulationen nach
-[HG-05](images/BACKGROUND.md#hg-05-ganze-leinwand), der Randabschluss
-[HG-06/H-07](images/BACKGROUND.md#hg-06-randabschluss), gültige Datei-/
-Profil-/Freigabebindungen und geklärte Rechte. `accepted_deviations` darf diese
-Grenzen nicht legitimieren und macht einen technischen Fehler nicht erfolgreich.
-Die Bildnorm unterscheidet erlaubte dichte Graphitpartien von nicht gezeichneten
-Bereichen einschließlich unzulässiger heller Grundfüllungen; der technische
-Alphabefund allein beweist weder den Mangel noch die gestalterische Eignung.
-Klassifikation und tatsächliche Sichtung folgen Qualität §6.1/9.1.
-Bildwahl darf vor technischer Auflösung aufgezeichnet werden;
-`selected` allein bedeutet keine Bereitschaft.
+**Always mandatory:** the context and content limit [HG-01](images/BACKGROUND.md#hg-01-kontext), real transparency of all undrawn areas including free object interiors per [HG-04](images/BACKGROUND.md#hg-04-transparenz), the excluded technical composition manipulations per [HG-05](images/BACKGROUND.md#hg-05-ganze-leinwand), the edge completion [HG-06/H-07](images/BACKGROUND.md#hg-06-randabschluss), valid file, profile and approval bindings and settled rights. `accepted_deviations` must not legitimize these limits and does not make a technical error succeed. The image norm distinguishes allowed dense graphite areas from undrawn areas, including forbidden light base fills; the technical alpha finding alone proves neither the defect nor design suitability. Classification and the actual review follow Quality §6.1/9.1. An image choice may be recorded before technical resolution; `selected` alone means no readiness.
 
-Hashrichtung: Originale/Belegdateien → Arbeitsmanifest → Entscheidung →
-Ableitungsbefund; Auslieferungs-PNG → Ableitungsbefund. Inventar bindet enthaltene
-Dateien, Handoff bindet Inventar, ZIP enthält beide. Die äußere Endabnahme bindet
-Original-ZIP/Handoff/Inventar und die konkrete Entscheidung/Ableitung. Pfeile
-bezeichnen hier „wird vom rechten Objekt gebunden“, nicht Schreibreihenfolge.
-Kein Objekt hasht sich selbst. Entscheidungs-/Ableitungsdateien, die das bereits
-versiegelte Paket referenzieren, dürfen nicht nachträglich in dieses Paket
-eingefügt werden. Früher gebundene Entscheidungen dürfen in einem neuen Paket
-liegen, sofern ihre `presented_package` ausschließlich ein früheres Paket bindet.
+**Hash direction:** originals/evidence files → work manifest → decision → derivation finding; delivery PNG → derivation finding. The inventory binds the contained files, the handoff binds the inventory, the ZIP contains both. The outer final acceptance binds original ZIP/handoff/inventory and the concrete decision/derivation. Arrows here mean "is bound by the object on the right", not write order. No object hashes itself. Decision and derivation files that reference the already sealed package must not be inserted into that package afterwards. Earlier bound decisions may live in a new package as long as their `presented_package` binds only an earlier package.
 
-## 4. HP-W2: eigenständige Datei- und Ableitungsschnittstelle
+## 4. HP-W2: standalone file and derivation interface
 
-**Mit HP-W2 eigenständig ausführbar.** Die Schnittstelle benötigt weder Handoff
-v3, Builder, Sheet noch Engine. Sie verarbeitet gespeicherte ausgewählte Bytes oder `none`,
-erzeugt keine Kandidaten, wählt kein Bild und erteilt keine ZA-1-Zulassung.
-Die ausdrückliche Zusammenstellung des einen Quellenroots aus Paket-/Sidecardaten
-bleibt Aufgabe späterer Aufrufer; HP-W2 entpackt keine ZIPs und löst keine
-`StoredRef`-Paketbindungen auf.
+**Runs standalone with HP-W2.** The interface needs neither handoff v3, builder, sheet nor engine. It processes saved selected bytes or `none`, creates no candidates, chooses no image and grants no ZA-1 admission. Explicitly assembling the one source root from package and sidecar data stays the task of later callers; HP-W2 unpacks no ZIPs and resolves no `StoredRef` package bindings.
 
-### 4.1 Festes Profil und Berechnung
+### 4.1 Fixed profile and computation
 
-Request/Befund v1 erlauben ausschließlich das folgende vollständige Profil;
-v2 erlaubt beide Profile nach HG31. Zusätzliche oder abweichende Parameter sind
-ungültig. `profile_sha256=H(dieses Objekt)`.
+Request/finding v1 allow only the following complete profile; v2 allows both profiles per HG31. Extra or differing parameters are invalid. `profile_sha256=H(this object)`.
 
 ```json
 {
@@ -480,501 +250,183 @@ ungültig. `profile_sha256=H(dieses Objekt)`.
 }
 ```
 
-Geltung dieses Profilkörpers: `picross-background-png2304-v1`.
-Sein `contain`-Verhalten bleibt für tatsächlich daran gebundene Quellen erhalten;
-es erteilt keine Gestaltungsfreigabe für neue Kandidaten. Das neue Profil und
-seine exakte Eingangsdimension stehen unter HG31. Originalmaße dürfen innerhalb
-der jeweiligen Profil-/Ressourcengrenzen variieren.
-Quelle vollständig als ein PNG-Frame
-dekodieren; unterstützte Modi mit höchstens 8 Bit je Kanal
-`1|L|LA|P|RGB|RGBA`, inklusive PNG-Transparenz.
-Beschädigte/trunkierte Daten, Animation, High-depth und andere Formate werden
-abgewiesen. EXIF-Orientierung 1–8 anwenden; ICC wie im bestehenden RP-3-Vertrag
-mit LittleCMS, perceptual intent 0 nach sRGB konvertieren, Alpha separat erhalten.
-Ungültiges/unpassendes ICC und abweichendes ungetaggtes PNG-Gamma sind Fehler;
-ungetaggtes RGB/Grau gilt ausdrücklich als sRGB. Originalbytes niemals ändern.
+This profile body applies to `picross-background-png2304-v1`. Its `contain` behaviour stays for sources actually bound to it; it grants no design approval for new candidates. The new profile and its exact input dimension are under HG31. Original sizes may vary within the respective profile and resource limits.
 
-Für orientierte Maße `W,H`: falls `W*576 >= H*2304`, Zielgröße
-`w=2304, h=max(1,floor(H*2304/W))`; sonst
-`h=576, w=max(1,floor(W*576/H))`. Das ist proportionaler Fit mit unvermeidbarer
-Ganzzahlquantisierung, kein Crop. Auf einer transparenten RGBA-Leinwand bei
-`x=floor((2304-w)/2), y=576-h` einsetzen: gemeinsamer unterer mittiger Anker,
-Restpixel rechts. Diese aus dem Profil berechneten Werte sind keine individuellen
-Eingabefelder. Logische Referenz bleibt 3072×768, kein zweites Ausgabeasset.
+**Decoding.** Decode the source completely as one PNG frame; supported modes with at most 8 bits per channel are `1|L|LA|P|RGB|RGBA`, including PNG transparency. Damaged or truncated data, animation, high bit depth and other formats are rejected. Apply EXIF orientation 1–8; convert ICC to sRGB with LittleCMS, perceptual intent 0, as in the existing RP-3 contract, keeping alpha separately. Invalid or unsuitable ICC and a differing untagged PNG gamma are errors; untagged RGB/grey counts explicitly as sRGB. Never change original bytes.
 
-Pillow exakt 12.3.0: vor Größenänderung nach `RGBa` vormultiplizieren, mit
-`Resampling.LANCZOS` auf `w,h` skalieren und nach `RGBA` zurückwandeln; bei gleichen
-Maßen keine unnötige Filterung. Für Alpha 0 RGB auf 0 setzen. Ergebnis ohne erneute
-Alpha-Multiplikation in die Nullleinwand kopieren. Keine Freistellung, Retusche,
-Farb-/Helligkeitsschlüsselung oder Maskenerzeugung. PNG mit obigen Encoderwerten,
-sRGB-Tag mit Intent 0, ohne EXIF/ICC/Text/Zeitdaten schreiben. Hochskalierung
-erzeugt kein zusätzliches Originaldetail und wird diagnostisch genannt.
+**Geometry.** For oriented size `W,H`: if `W*576 >= H*2304`, target size `w=2304, h=max(1,floor(H*2304/W))`; otherwise `h=576, w=max(1,floor(W*576/H))`. This is a proportional fit with unavoidable integer quantization, not a crop. Place it on a transparent RGBA canvas at `x=floor((2304-w)/2), y=576-h`: a shared bottom-centre anchor, remainder pixels on the right. These values computed from the profile are no individual input fields. The logical reference stays 3072×768; there is no second output asset.
 
-Identische Eingangsbytes und identische Profil-/Werkzeug-/Codecstände ergeben
-identische Ausgabebytes. Keine pauschale Byteidentität zwischen unterschiedlichen
-Codecbuilds; deren tatsächlicher Stand gehört in die Bindung. Eine andere
-Implementierung muss den erklärten Toolstand ändern und frisch geprüft werden.
+**Resampling.** Pillow exactly 12.3.0: premultiply to `RGBa` before resizing, scale to `w,h` with `Resampling.LANCZOS` and convert back to `RGBA`; no unnecessary filtering for equal sizes. Set RGB to 0 for alpha 0. Copy the result into the zero canvas without multiplying alpha again. No cut-out, retouching, colour/brightness keying or mask creation. Write the PNG with the encoder values above, an sRGB tag with intent 0, without EXIF/ICC/text/time data. Upscaling creates no extra original detail and is named in the diagnosis.
 
-### 4.2 API, CLI und Auftrag
+Identical input bytes and identical profile, tool and codec states yield identical output bytes. There is no blanket byte identity between different codec builds; their actual state belongs in the binding. Another implementation must change the declared tool state and be checked freshly.
 
-Moduleinstieg [`tools.puzzle_production.background_assets`](../../tools/puzzle_production/background_assets.py):
+### 4.2 API, CLI and order
+
+Module entry [`tools.puzzle_production.background_assets`](../../tools/puzzle_production/background_assets.py):
 
 ```text
 python -m tools.puzzle_production.background_assets describe
-python -m tools.puzzle_production.background_assets derive --request <request.json> --source-root <quellen> --output-root <ausgaben>
-python -m tools.puzzle_production.background_assets verify --request <request.json> --source-root <quellen> --output-dir <befundordner>
+python -m tools.puzzle_production.background_assets derive --request <request.json> --source-root <sources> --output-root <outputs>
+python -m tools.puzzle_production.background_assets verify --request <request.json> --source-root <sources> --output-dir <finding-folder>
 ```
 
-Die [Werkzeuganleitung](../../tools/puzzle_production/README.md#hp-w2-eigenständige-hintergrundableitung)
-beschreibt die lokale Verwendung mit dem gebundenen Pillowstand. Neue Produktion
-verwendet die unten definierte v2-Generation. Die folgende ursprüngliche v1-Form
-bleibt unverändert: `describe(generation=1)` liefert exakt
-`{profile,profile_sha256,tool,tool_sha256}`. `profile` ist das Objekt aus §4.1,
-`tool_sha256=H(tool)`. `tool` ist exakt
-`{id,commit,dirty,versions,modules}`: `id="picross-background-1"`, tatsächlicher
-`Commit`, Boolean `dirty`, `versions` exakt `{python,pillow,zlib,littlecms}` mit
-tatsächlich ermittelten nichtleeren Versionszeichenketten; `modules` eine nach
-Pfad sortierte eindeutige Liste `{file: Path,sha256: SHA}` aller tatsächlich
-verwendeten eigenen Dekodier-/Profil-/Prüf-/Schreibmodule. Keine behauptete
-Übereinstimmung mit dem Commit bei abweichenden Arbeitsbytes.
+The [tool guide](../../tools/puzzle_production/README.md#hp-w2-background-derivation) describes local use with the bound Pillow version. New production uses the v2 generation defined below. The original v1 form stays unchanged:
+- `describe(generation=1)` returns exactly `{profile,profile_sha256,tool,tool_sha256}`. `profile` is the object from §4.1, `tool_sha256=H(tool)`.
+- `tool` is exactly `{id,commit,dirty,versions,modules}`: `id="picross-background-1"`, the actual `Commit`, a boolean `dirty`, `versions` exactly `{python,pillow,zlib,littlecms}` with actually determined non-empty version strings, and `modules` a unique list sorted by path of `{file: Path,sha256: SHA}` for all own decoding, profile, check and write modules actually used. No claimed match with the commit for differing work bytes.
 
-`derive(request, source_root, output_root)` erhält dasselbe JSON-Objekt wie die
-CLI. Wurzeln müssen explizite vorhandene sichere Verzeichnisse sein, dürfen
-einander nicht überdecken und nicht auf einen aktiven Spiel-/Katalogbaum zeigen.
-Der v1-Auftrag `picross-background-derive-request-v1` enthält genau:
+`derive(request, source_root, output_root)` gets the same JSON object as the CLI. Roots must be explicit existing safe directories, must not overlap and must not point to an active game or catalog tree. The v1 order `picross-background-derive-request-v1` holds exactly:
 
-| Schlüssel | Typ / Bedeutung |
+| Key | Type / meaning |
 | --- | --- |
-| `format` | Exakt `picross-background-derive-request-v1`. |
-| `manifest`, `decision` | `Ref`, unter `source_root` vollständig erreichbar. |
-| `source` | Bei `selected` der exakte Original-`Ref` aus Entscheidung/Manifest; bei `none` null. `rejected` ist kein Ableitungseingang. |
-| `profile` | Vollständiges unverändertes Objekt aus §4.1, auch bei `none`. |
-| `expected_tool_sha256` | `SHA` aus dem tatsächlich gewählten `describe`-Stand; Abweichung vor Schreiben zurückweisen. |
-| `output` | Sicherer relativer neuer Verzeichnispfad unter `output_root`. Keine vorhandene fremde oder versiegelte Revision ersetzen. |
+| `format` | Exactly `picross-background-derive-request-v1`. |
+| `manifest`, `decision` | `Ref`, fully reachable under `source_root`. |
+| `source` | For `selected`, the exact original `Ref` from decision/manifest; for `none` null. `rejected` is no derivation input. |
+| `profile` | The complete unchanged object from §4.1, also for `none`. |
+| `expected_tool_sha256` | `SHA` from the `describe` state actually chosen; a difference is rejected before writing. |
+| `output` | A safe relative new directory path under `output_root`. Never replace an existing foreign or sealed revision. |
 
-API-Objekte durch dieselbe strikte Serialisierung/Validierung isolieren. Der
-Request wird mit `H(request)` gebunden; seine Pfade bestimmen keine Runtimeziele.
-Alle Manifest-/Entscheidungs-/Originalhashes und Identitäten frisch prüfen;
-die gewählte Kandidatenzeile und deren Rechte-/Sichtangaben müssen passen.
-HP-W2 prüft Datei-/Entscheidungsbindungen, keine eigene kreative Qualität oder
-juristische Rechtegültigkeit. Noch ungeklärte Rechte verhindern die spätere
-Bereitschaft, nicht eine als technische Vorbereitung bezeichnete Ableitung.
+Isolate API objects through the same strict serialization and validation. The request is bound with `H(request)`; its paths decide no runtime targets. Check all manifest, decision and original hashes and identities freshly; the chosen candidate row and its rights and review data must match. HP-W2 checks file and decision bindings, not its own creative quality or the legal validity of rights. Still unsettled rights prevent later readiness, not a derivation labelled as technical preparation.
 
-### 4.3 Stabiler Ableitungsbefund
+### 4.3 Stable derivation finding
 
-Bei Erfolg entstehen ausschließlich `derivation.json` und bei `selected`
-`background.png` im neuen Ausgabeordner. `none` schreibt keine Nulltextur.
-`derivation.json` hat Format `picross-background-derivation-v1` und exakt:
+On success, only `derivation.json` and, for `selected`, `background.png` are created in the new output folder. `none` writes no null texture. `derivation.json` has format `picross-background-derivation-v1` and exactly:
 
-| Schlüssel | Typ / Bedeutung |
+| Key | Type / meaning |
 | --- | --- |
-| `format`, `request_sha256` | Formatkennung und `H(request)`. |
-| `request` | Vollständiger unveränderter Auftrag aus §4.2, mit allen sieben Schlüsseln und deren Null-/Typregeln. Sein `H(request)` muss dem obigen Wert entsprechen. Kein ungebundener dritter Pflichtbeleg. |
-| `puzzle_id`, `job_id`, `background_revision` | Identische ID-/Revisionsbindung aus dem Manifest. |
-| `manifest`, `decision` | Exakte `Ref` der geprüften Eingänge. |
-| `outcome`, `candidate_id`, `source` | `selected\|none`; bei selected Kandidaten-ID und Original-`Ref`, bei none beide null. |
-| `profile`, `profile_sha256` | Vollständiges Profil und dessen `H(profile)`. |
-| `tool`, `tool_sha256` | Tatsächliches vollständiges Toolobjekt aus §4.2 und dessen `H(tool)`. |
-| `output` | Bei selected exakt `{file:"background.png",sha256:SHA,bytes:Integer>0}` relativ zum Befundordner; bei none null. |
-| `diagnostics` | Exakt `{source: ImageDiagnostic\|null,output: ImageDiagnostic\|null,upscaled: boolean\|null}`. Bei none alle drei null; bei selected vollständig gemessen. |
-| `test_only` | Identisch zu Manifest und Entscheidung. |
+| `format`, `request_sha256` | Format identifier and `H(request)`. |
+| `request` | The complete unchanged order from §4.2, with all seven keys and their null/type rules. Its `H(request)` must equal the value above. No unbound third mandatory evidence. |
+| `puzzle_id`, `job_id`, `background_revision` | The identical ID/revision binding from the manifest. |
+| `manifest`, `decision` | Exact `Ref` of the checked inputs. |
+| `outcome`, `candidate_id`, `source` | `selected\|none`; for selected the candidate ID and original `Ref`, for none both null. |
+| `profile`, `profile_sha256` | The complete profile and its `H(profile)`. |
+| `tool`, `tool_sha256` | The actual complete tool object from §4.2 and its `H(tool)`. |
+| `output` | For selected exactly `{file:"background.png",sha256:SHA,bytes:Integer>0}` relative to the finding folder; for none null. |
+| `diagnostics` | Exactly `{source: ImageDiagnostic\|null,output: ImageDiagnostic\|null,upscaled: boolean\|null}`. For none all three null; for selected fully measured. |
+| `test_only` | Identical to manifest and decision. |
 
-Die wiederholten `manifest`, `decision`, `source` und `profile` müssen exakt
-den entsprechenden Requestwerten entsprechen; `tool_sha256` muss dessen
-`expected_tool_sha256` entsprechen. `request.output` bleibt als ursprüngliche
-Ausgabeabsicht gebunden. Beim späteren Transport bestimmt der ausdrücklich
-übergebene Befundordner den tatsächlichen Ausgabeort; er schreibt diese
-ursprüngliche Absicht nicht um.
+The repeated `manifest`, `decision`, `source` and `profile` must equal the matching request values exactly; `tool_sha256` must equal its `expected_tool_sha256`. `request.output` stays bound as the original output intent. In later transport, the explicitly passed finding folder decides the actual output location; it does not rewrite this original intent.
 
-`ImageDiagnostic` ist exakt `{format,mode,width,height,alpha}`. Maße sind positive
-Integer der orientierten sRGB-RGBA-Pixel; `format="PNG", mode="RGBA"` bezeichnen
-diese geprüfte Dekodierung beziehungsweise tatsächliche Ausgabe. `alpha` enthält
-exakt `{min,max,transparent_pixels,partial_pixels,opaque_pixels}`: min/max 0–255,
-Anzahlen nichtnegative Integer mit Summe `width*height`; transparent bedeutet
-Alpha 0, partiell 1–254, opak 255. Ausgabe exakt 2304×576. Quelle und Ausgabe
-brauchen mindestens ein transparentes und ein sichtbares Pixel. Vollständig
-deckend oder vollständig unsichtbar sind technische Fehler, kein `none`.
-Eine vorhandene transparente Ecke beweist noch keine korrekte Transparenz
-zwischen Strichen; dafür bleibt Q-HG04 erforderlich. Kein globales Qualitäts-,
-Rechte- oder Freigabe-`pass` im Befund.
+`ImageDiagnostic` is exactly `{format,mode,width,height,alpha}`. Sizes are positive integers of the oriented sRGB RGBA pixels; `format="PNG", mode="RGBA"` name this checked decoding or the actual output. `alpha` holds exactly `{min,max,transparent_pixels,partial_pixels,opaque_pixels}`: min/max 0–255, counts non-negative integers summing to `width*height`; transparent means alpha 0, partial 1–254, opaque 255. The output is exactly 2304×576. Source and output need at least one transparent and one visible pixel; fully opaque or fully invisible are technical errors, not `none`. An existing transparent corner proves no correct transparency between strokes; Q-HG04 stays required for that. No global quality, rights or approval `pass` in the finding.
 
-Ein Verbraucher liest Original, Ausgabe und Metadaten frisch, rekonstruiert die
-Datei-/Profil-/Toolbindungen und diagnostischen Werte und prüft beim benötigten
-Ableitungsnachweis die reproduzierte Ausgabe. Ein übernommener Hash oder
-Erfolgsstatus allein ist kein solcher Nachweis. HP-W2 bietet dafür
-`verify(request, source_root, output_directory)` als lesende API mit demselben
-Ergebnisvertrag; CLI zusätzlich `verify --request … --source-root … --output-dir …`.
-Der vollständige Request ist aus dem Befund erreichbar und muss dem übergebenen
-Objekt exakt entsprechen; der Verbraucher benötigt keine verlorene Requestdatei
-und rekonstruiert keine Felder durch Raten. Die CLI darf dafür eine eigene
-temporäre Requestdatei mit genau diesem Objekt verwenden. Sie schreibt nichts
-in Eingänge oder Ausgabeordner und gibt bei Erfolg `verified` zurück. Kein Solver oder
-Engineimport gehört zu diesem Nachweis.
+**Consumer check.** A consumer reads original, output and metadata freshly, rebuilds the file, profile and tool bindings and the diagnostic values, and, where derivation evidence is needed, checks the reproduced output. A taken-over hash or success status alone is no such evidence. HP-W2 offers `verify(request, source_root, output_directory)` as a read-only API with the same result contract; the CLI also has `verify --request … --source-root … --output-dir …`. The full request is reachable from the finding and must equal the passed object exactly; the consumer needs no lost request file and never rebuilds fields by guessing. The CLI may use its own temporary request file with exactly this object. It writes nothing into inputs or output folders and returns `verified` on success. No solver or engine import belongs to this evidence.
 
-Für **lesendes `verify`** bleiben Request, Befund, originales `tool` und ihre
-Hashes vollständig unverändert und werden strikt geprüft. In der Grundroute
-müssen aktuelle `id`, die vollständige `versions`-Map und die exakte sortierte
-Modulpfad-/Bytehashmenge dem Erzeugerstand entsprechen. Ausschließlich `commit` und `dirty`
-bezeichnen die unveränderte Herkunft des Erzeugerlaufs; sie verlangen keinen
-identischen HEAD oder Dirtyzustand im späteren Prüfcheckout. Geladene Modulbytes
-müssen den aktuellen Dateien entsprechen; dieser vollständige aktuelle
-Werkzeugstand und alle Eingangs-/Befundbytes dürfen sich während der Prüfung
-nicht ändern. Ausgabe und vollständigen Befund mit dem **originalen Toolobjekt**
-frisch reproduzieren und bytegenau vergleichen. Eine passende Hashliste allein
-ist kein Reproduktionsnachweis.
+For **read-only `verify`**, request, finding, the original `tool` and their hashes stay completely unchanged and are checked strictly. In the base route, the current `id`, the full `versions` map and the exact sorted set of module paths and byte hashes must match the producer state. Only `commit` and `dirty` name the unchanged origin of the producer run; they require no identical HEAD or dirty state in the later check checkout. Loaded module bytes must equal the current files; this complete current tool state and all input and finding bytes must not change during the check. Reproduce output and full finding with the **original tool object** freshly and compare them byte for byte. A matching hash list alone is no reproduction proof.
 
-**HP-W2-COMPAT-1 / #645:** Zusätzlich zur obigen Gleichheitsroute darf ausschließlich
-lesendes `verify` eine explizit qualifizierte historische Erzeugeridentität bei
-`selected` prüfen. Die geschlossene Menge in `background_assets.py` bindet über
-`H(tool)` das vollständige originale Toolobjekt einschließlich Commit, dirty,
-sämtlicher neun Modulpfade/-hashes und Versionsmap. Erster Eintrag ist
-`23971ee3834218f28977a346e09f716de6eb18fd6fc3acb8cab25a5ad8cab691`
-aus Commit `94f0fb35ab4f6623a1ddde6d0ca3b03590be0e57`, dirty=false;
-Qualifizierung und Prüfplan stehen in der
-[Paketentscheidung](https://github.com/venomenon328/picross/issues/645#issuecomment-6882921168).
-Vor Aufnahme wurden die vollständigen gebundenen Quellen mit diesem Gitstand
-abgeglichen; weitere Identitäten benötigen einen eigenen qualifizierten Nachweis.
-Historischer Code wird nicht ausgeführt oder aus Git/Netz nachgeladen.
+**HP-W2-COMPAT-1 / #645.** In addition to the equality route above, only read-only `verify` may check an explicitly qualified historical producer identity for `selected`.
+- The closed set in `background_assets.py` binds, through `H(tool)`, the complete original tool object including commit, dirty, all nine module paths and hashes and the versions map. The first entry is `23971ee3834218f28977a346e09f716de6eb18fd6fc3acb8cab25a5ad8cab691` from commit `94f0fb35ab4f6623a1ddde6d0ca3b03590be0e57`, dirty=false; qualification and test plan are in the [package decision](https://github.com/venomenon328/picross/issues/645#issuecomment-6882921168). Before admission, the full bound sources were compared with this Git state; further identities need their own qualified evidence. Historical code is never run or loaded from Git or the network.
+- The set alone accepts no result. The current ID and the full codec/Python versions map must still match exactly. Currently loaded and stored modules are bound completely before and after the run. The current safe reader checks all original request, source, decision and evidence bindings and reproduces, with the fixed profile, both the PNG and the full finding including the original tool object and diagnosis byte for byte. Any difference fails.
+- `none` and unknown historical identities get no such extra route. No blanket module name exception, no persistent bridge evidence and no rewrite of existing bytes. The finalizer still checks the old record first; package and export readers and offline `verify-export` use the same central check without special approval.
 
-Die Menge allein akzeptiert kein Ergebnis. Aktuelle ID und vollständige
-Codec-/Pythonversionsmap müssen weiterhin exakt passen. Aktuell geladene und
-gespeicherte Module werden vor und nach dem Lauf vollständig gebunden. Der
-aktuelle sichere Leser prüft sämtliche ursprünglichen Request-/Quell-/Entscheidungs-
-und Belegbindungen und reproduziert mit dem festen Profil sowohl das PNG als auch
-den vollständigen Befund einschließlich originalem Toolobjekt und Diagnostik
-bytegenau. Jede Abweichung scheitert. `none` und unbekannte historische Identitäten
-erhalten diese zusätzliche Route nicht. Keine pauschale Modulnamenausnahme,
-kein persistenter Brückenbeleg und keine Umschreibung bestehender Bytes.
-Finalizer prüft weiterhin zuerst den alten Record; Paket-/Exportreader und
-Offline-`verify-export` verwenden dieselbe zentrale Prüfung ohne Sonderfreigabe.
+`derive`, including its writing `reused` path, keeps the strict complete current `expected_tool_sha256` binding. Actually changed modules outside the explicitly qualified read-only route, and changed codecs or profiles, stay errors and need a separate new derivation; old request, finding and approval bytes are not rewritten. The v6 check report carries the current check state in `tool`; the unchanged producer binding stays in the original finding bound through `background.binding.derivation`. Offline checkable means without the original source checkout, network or an unnamed file root, but with this compatible complete module, codec and profile binding; no arbitrary future portability.
 
-`derive`, einschließlich seines schreibenden `reused`-Pfads, behält die strikte
-vollständige aktuelle `expected_tool_sha256`-Bindung. Tatsächlich geänderte
-Module außerhalb der ausdrücklich qualifizierten lesenden Route sowie geänderte
-Codecs oder Profile bleiben Fehler und erfordern eine getrennte neue Ableitung;
-alte Request-/Befund-/Freigabebytes werden nicht umgeschrieben.
-Der v6-Prüfbericht führt den aktuellen Prüfstand in `tool`; die unveränderte
-Erzeugerbindung bleibt im über `background.binding.derivation` gebundenen
-Originalbefund. Offline prüfbar bedeutet ohne ursprünglichen
-Quellcheckout, Netzwerk oder ungenannte Dateiwurzel, jedoch mit dieser kompatiblen
-vollständigen Modul-/Codec-/Profilbindung; keine beliebige zukünftige Portabilität.
+A new outer derivation replaces no old finding declared in the unchanged original handoff that still needs checking. An incompatible old finding blocks the input before mutation. Using it later needs an explicitly matching check state or a regular new package revision with its necessary bindings; no automatic resealing or rebinding of old final approvals. This claims no general reusability of older 0.7.0 pre-derivations; valid 0.6.0 legacy paths stay.
 
-Eine neue äußere Ableitung ersetzt keinen im unveränderten Originalhandoff
-deklarierten, weiterhin prüfpflichtigen Altbefund. Ein inkompatibler Altbefund
-sperrt den Eingang vor Mutation. Seine spätere Nutzung benötigt einen ausdrücklich
-passenden Prüfstand oder eine reguläre neue Paketrevision mit ihren nötigen
-Bindungen; keine automatische Neuversiegelung oder Umbindung alter Endfreigaben.
-Damit wird keine allgemeine Übernahmefähigkeit älterer 0.7.0-Vorabableitungen
-behauptet; gültige 0.6.0-Altwege bleiben erhalten.
+### 4.4 Resources, result, repetition and errors
 
-### 4.4 Ressourcen, Ergebnis, Wiederholung und Fehler
+**Limits.** Per request/manifest/decision/finding at most 2 MiB; source PNG at most 32 MiB, 8192 pixels per axis and 8,000,000 decoded pixels. At most 20 candidates, 64 parameters and 64 entries per other list; the reference graph at most 256 files / 96 MiB for the chosen subset HP-W2 actually needs. JSON depth at most 32. The limits apply before full decoding and then also to the bytes actually read. A cumulative cooperative time/check frame of 300 seconds from the first read; no guaranteed runtime and no claimed hard RSS limit. A memory, signal or time abort yields no positive partial finding. The unchanged ZIP/package limits also apply in the later PB-H package build, not as an engine budget.
 
-Je Request/Manifest/Entscheidung/Befund höchstens 2 MiB; Quellen-PNG höchstens
-32 MiB, 8192 Pixel je Achse und 8.000.000 dekodierte Pixel. Maximal 20 Kandidaten,
-64 Parameter und 64 Einträge je übriger Liste; Referenzgraph höchstens 256
-Dateien/96 MiB für die von HP-W2 tatsächlich benötigte gewählte Teilmenge.
-JSON-Tiefe höchstens 32. Die Grenzen gelten vor vollständiger Dekodierung,
-anschließend auch an den tatsächlich gelesenen Bytes. Kumulativer kooperativer
-Zeit-/Prüfrahmen 300 Sekunden ab erstem Lesen; keine garantierte Laufzeit und
-kein behauptetes hartes RSS-Limit. Speicher-/Signal-/Zeitabbruch liefert keinen
-positiven Teilbefund. Die unveränderten ZIP-/Paketgrenzen gelten zusätzlich
-beim späteren PB-H-Paketbau, nicht als Enginebudget.
+**Response.** API and CLI return the same closed **transient** response, whose semantics are bound to request v1; no further persistent result file: `{status,derivation,output,error,remaining}`. `status` is `derived|none|reused|verified|invalid_input|conflict|aborted|technical_error`. On success, `derivation` is the `Ref` to the freshly checked finding and `output` the `Ref` to the PNG or null; both refer to the explicitly named output folder, with `error=null, remaining=null`. On errors, both refs are null; `error` is exactly `{code,message,path}` with `message: Text`, `path: Path|null`, and `remaining` an actual absolute remnant path or null. Error codes and statuses are mapped fixed:
 
-API/CLI liefern dieselbe geschlossene **transiente** Antwort, deren Semantik an
-Request v1 gebunden ist; keine weitere persistente Ergebnisdatei:
-`{status,derivation,output,error,remaining}`. `status` ist
-`derived|none|reused|verified|invalid_input|conflict|aborted|technical_error`.
-Bei Erfolg ist `derivation` der `Ref` auf den frisch geprüften Befund und `output`
-der `Ref` auf das PNG oder null; beide beziehen sich auf den ausdrücklich
-benannten Ausgabeordner. `error=null, remaining=null`. Bei Fehlern sind beide
-Refs null; `error` ist exakt `{code,message,path}` mit `message: Text`,
-`path: Path|null`, und `remaining` ein tatsächlicher absoluter Restpfad oder null.
-Fehlercodes und Status sind fest zugeordnet:
-
-| Status | Ausschließlich zulässige Codes und Bedeutung |
+| Status | Only allowed codes and meaning |
 | --- | --- |
-| `invalid_input` | `invalid_json` für Syntax/Encoding/doppelte Schlüssel; `invalid_request` für Schlüssel-/Typ-/Null-/Parameter- oder CLI-Syntaxfehler; `unsupported_format` für unbekannte deklarierte Formatgenerationen; `invalid_binding` für bereits beim ersten Lesen widersprüchliche Hashes/Identitäten/Entscheidungen; `missing_file` für fehlende deklarierte Eingänge; `unsafe_path` für unzulässige Pfade/Dateiarten; `invalid_image` für nicht unterstützte oder beschädigte Bild-/Farbprofile; `opaque_image`, `empty_image` für die beiden Alpha-Grenzverletzungen; `resource_limit` für überschrittene deklarierte Größen-/Mengen-/Tiefegrenzen; `tool_mismatch` für abweichenden angeforderten Werkzeugstand. |
-| `conflict` | `source_changed` für während desselben Laufs veränderte zuvor geprüfte Eingänge; `target_conflict` für vorhandene fremde/abweichende/unvollständige Ausgabe, widersprüchliche Quellenbelegung oder belegten Ziel-Lock. Keine automatische Wahl eines anderen Ziels. |
-| `aborted` | `interrupted` für behandeltes Signal/Abbruch, `deadline_exceeded` für den kooperativen Zeitrahmen, `resource_exhausted` für tatsächlich erschöpften Arbeitsspeicher. |
-| `technical_error` | `io_error` für sonstige tatsächliche I/O-/Berechtigungs-/Speicherplatzfehler, `internal_error` für unerwarteten Werkzeug-/Codecfehler. |
+| `invalid_input` | `invalid_json` for syntax/encoding/duplicate keys; `invalid_request` for key/type/null/parameter or CLI syntax errors; `unsupported_format` for unknown declared format generations; `invalid_binding` for hashes/identities/decisions already contradictory on first read; `missing_file` for missing declared inputs; `unsafe_path` for disallowed paths/file types; `invalid_image` for unsupported or damaged image/colour profiles; `opaque_image`, `empty_image` for the two alpha limit violations; `resource_limit` for exceeded declared size/count/depth limits; `tool_mismatch` for a differing requested tool state. |
+| `conflict` | `source_changed` for previously checked inputs changed during the same run; `target_conflict` for an existing foreign/differing/incomplete output, contradictory source occupancy or a held target lock. No automatic choice of another target. |
+| `aborted` | `interrupted` for a handled signal/abort, `deadline_exceeded` for the cooperative time frame, `resource_exhausted` for actually exhausted memory. |
+| `technical_error` | `io_error` for other actual I/O, permission or disk space errors; `internal_error` for an unexpected tool/codec error. |
 
-`derived` bezeichnet neue selected-Ausgabe, `none` einen neuen Nullbefund;
-`reused` gilt für den unveränderten bereits vollständigen Dateisatz beider
-Ausgänge, `verified` ausschließlich für erfolgreiche lesende Prüfung.
-Erfolgsstatus mit Fehlercode und Fehlerstatus mit Erfolgsrefs sind ungültig.
+`derived` names new selected output, `none` a new null finding; `reused` applies to the unchanged already complete file set of both outputs, `verified` only to a successful read-only check. A success status with an error code, or an error status with success refs, is invalid.
 
-| Exit / Status | Aussage |
+| Exit / status | Statement |
 | --- | --- |
-| 0 / `derived`, `none`, `reused`, `verified` | Vollständiges erfolgreiches Datei-/Ableitungsergebnis; keine Inhalts-/Integrationsfreigabe. |
-| 2 / `invalid_input`, `conflict` | Ungültige/fehlende/nicht unterstützte Eingänge, stale Bindung oder Zielkonflikt. Keine automatische Reparatur oder Wiederholung. |
-| 4 / `aborted` | Zeit, Speicher oder Signal; kein Erfolg. |
-| 5 / `technical_error` | Unerwarteter Datei-/Werkzeugfehler; keine Bewertung des Motivs. |
+| 0 / `derived`, `none`, `reused`, `verified` | Complete successful file/derivation result; no content or integration approval. |
+| 2 / `invalid_input`, `conflict` | Invalid, missing or unsupported inputs, a stale binding or a target conflict. No automatic repair or repetition. |
+| 4 / `aborted` | Time, memory or signal; no success. |
+| 5 / `technical_error` | Unexpected file/tool error; no rating of the motif. |
 
-Stdout genau ein JSON-Objekt, Fortschritt/Diagnose auf stderr. Syntaxfehler
-verwenden Exit 2; harter Kill garantiert keine Schlussausgabe. `describe`
-verwendet bei Fehler dieselbe Fehlerantwort, bei Erfolg sein §4.2-Objekt.
+stdout holds exactly one JSON object, progress and diagnosis go to stderr. Syntax errors use exit 2; a hard kill guarantees no final output. On error, `describe` uses the same error response, on success its §4.2 object.
 
-Quellen vor/nach Lesen und vor Publikation gegen Pfad, Dateiidentität, Größe und
-Hash prüfen. Nur in einem eigenen markierten Stagingordner schreiben, alle
-geschriebenen PNG-/JSON-Bytes frisch prüfen, dann den vollständigen Ordner ohne
-Ersetzen veröffentlichen. Kooperativer OS-Lock schützt denselben Zielroot.
-Gleicher Request und gleicher Toolstand dürfen bei vollständig identischem
-Dateisatz nach frischer Prüfung `reused` ergeben: keine Byte-/mtimeänderung.
-Vorhandener leerer, unvollständiger, abweichender oder fremder Ordner ist Konflikt,
-kein No-op. Keine stille Toolaktualisierung und kein Überschreiben mit ähnlichen
-Pixeln. Bei behandeltem Fehler eigene unpublizierte Stages entfernen; fremde
-Bytes und bereits vollständige Veröffentlichungen erhalten und Restpfad melden.
-Nach hartem Kill eigene Reste erst nach Besitz-/Lockprüfung gemäß WORKSPACE
-bereinigen. Ein möglicherweise vollständiger Rest wird erst nach vollständiger
-frischer Prüfung desselben Requests wiederverwendet.
+**Write safety.** Check sources before and after reading and before publication against path, file identity, size and hash. Write only in an own marked staging folder, check all written PNG/JSON bytes freshly, then publish the complete folder without replacing. A cooperative OS lock protects the same target root. The same request and tool state may yield `reused` for a fully identical file set after a fresh check: no byte or mtime change. An existing empty, incomplete, differing or foreign folder is a conflict, not a no-op. No silent tool update and no overwriting with similar pixels. On a handled error, remove own unpublished stages; keep foreign bytes and already complete publications and report the remnant path. After a hard kill, clean up own remnants only after an ownership/lock check per WORKSPACE. A possibly complete remnant is reused only after a full fresh check of the same request.
 
+### 4.7 PW-PERF-C: new HP-W2 evidence generation v2
 
-### 4.7 PW-PERF-C: neue HP-W2-Beleggeneration v2
+[Package decision](https://github.com/venomenon328/picross/issues/653#issuecomment-6892078406). New orders use `picross-background-derive-request-v2`, with exactly the seven v1 fields `format,manifest,decision,source,profile,expected_tool_sha256,output`. The allowed complete profiles are in HG31; canonical hashing and the PNG, resource and path limits stay unchanged.
 
-[Paketentscheidung](https://github.com/venomenon328/picross/issues/653#issuecomment-6892078406).
-Neue Aufträge verwenden `picross-background-derive-request-v2`, mit exakt den
-sieben v1-Feldern `format,manifest,decision,source,profile,expected_tool_sha256,output`.
-Die zulässigen vollständigen Profile stehen in HG31; die kanonische Hashbildung
-und PNG-/Ressourcen-/Pfadgrenzen bleiben unverändert. Der Befund
-`picross-background-derivation-v2` hat exakt die bisherigen v1-Befundfelder plus
-`producer`. `producer` ist exakt `{commit,dirty}`: vollständige tatsächliche
-Git-HEAD-SHA und Boolean für den tatsächlichen Arbeitsbaum (einschließlich
-unversionierter Dateien), ermittelt zu Beginn des Aufrufs vor eigenen Lock-/
-Staging-/Ausgabeschreibvorgängen. Diese Herkunft gehört zum Befund, nicht zu
-H(tool). Spätere Git-Statusänderungen, insbesondere durch eigene Arbeitsdateien,
-sind kein Renderidentitätswechsel. Der Dirty-Status wird ohne zusätzliche
-Pfadausnahmen ermittelt; echte Eingangs-/Zieländerungen und Renderquellenwechsel
-werden weiterhin an ihren unabhängigen frischen Datei-/Bytegrenzen abgewiesen.
+The finding `picross-background-derivation-v2` has exactly the previous v1 finding fields plus `producer`. `producer` is exactly `{commit,dirty}`: the full actual Git HEAD SHA and a boolean for the actual working tree (including untracked files), determined at the start of the call before any own lock, staging or output writes. This origin belongs to the finding, not to H(tool). Later Git status changes, especially from own work files, are no change of render identity. The dirty status is determined without extra path exceptions; real input or target changes and render source changes are still rejected at their independent fresh file and byte limits.
 
-V2-`tool` hat exakt `id,versions,modules`, ID `picross-background-2`.
-`versions` hat exakt `python,pillow,zlib,littlecms`; Pillow bleibt 12.3.0.
-`modules` ist die sortierte, eindeutige Liste aus exakt zwei `{file,sha256}`-Zeilen:
-`tools/puzzle_production/background_render.py` und
-`tools/puzzle_production/image_normalization.py`. Der erste enthält die strikte
-PNG-Prüfung, Geometrie, Alphabehandlung, Pixelbefunde und PNG-Kodierung, der zweite
-die tatsächliche Farb-/EXIF-Normalisierung. Keine Diagnose-, Git-, CLI-, I/O- oder
-Orchestrierungsmodule im Bildidentitätskern. Geladene Renderquellen und ihre
-physischen Dateiidentitäten müssen vor/nach dem Aufruf passen; lediglich aktuelle
-Dateien zu hashen genügt nicht. Profil/Codecs/Renderquellen ändern die Identität,
-reine Diagnose- oder Gitänderungen tun dies nicht.
+v2 `tool` has exactly `id,versions,modules`, ID `picross-background-2`. `versions` has exactly `python,pillow,zlib,littlecms`; Pillow stays 12.3.0. `modules` is the sorted unique list of exactly two `{file,sha256}` rows: `tools/puzzle_production/background_render.py` and `tools/puzzle_production/image_normalization.py`. The first holds the strict PNG check, geometry, alpha handling, pixel findings and PNG encoding, the second the actual colour and EXIF normalization. No diagnosis, Git, CLI, I/O or orchestration modules in the image identity core. Loaded render sources and their physical file identities must match before and after the call; merely hashing current files is not enough. Profile, codecs and render sources change the identity; pure diagnosis or Git changes do not.
 
-`describe`/`describe(generation=2)` liefert Profil/Tool samt Hashes und `producer`;
-`describe --generation 1` / `describe(generation=1)` beschreibt ausdrücklich v1.
-Der Request dispatcht derive/verify ohne Generationsraten. V1 behält seine exakten
-Felder, neun Module, Tool-ID und bisherigen Reproduktionsregeln. Die qualifizierte
-selected-Ausnahme aus #645 wird nicht erweitert; sie gilt weder für none noch
-Produktion. Request-, Tool- und Befundgeneration müssen zusammenpassen.
+`describe`/`describe(generation=2)` returns profile and tool with hashes and `producer`; `describe --generation 1` / `describe(generation=1)` describes v1 explicitly. The request dispatches derive/verify without guessing the generation. v1 keeps its exact fields, nine modules, tool ID and previous reproduction rules. The qualified selected exception from #645 is not extended; it applies neither to none nor to production. Request, tool and finding generation must match.
 
-Verify reproduziert Bild und den ganzen Originalbefund einschließlich ursprünglicher
-Herkunft. Identischer v2-Reuse erhält ebenfalls die ursprünglichen Befundbytes;
-er prüft Quellen, Ziele und aktuelle Implementierung frisch, ohne Überschreiben.
-Fremde/fehlende/teilweise Ziele bleiben Fehler. Katalog-, Receipt-, Paket-,
-Finalizer- und Offline-Reader dispatchen beide geschlossenen Formen. Export v6,
-Record-/Registryformen und historische Originalbytes ändern sich nicht.
+Verify reproduces the image and the whole original finding including the original origin. An identical v2 reuse also keeps the original finding bytes; it checks sources, targets and the current implementation freshly, without overwriting. Foreign, missing or partial targets stay errors. Catalog, receipt, package, finalizer and offline readers dispatch both closed forms. Export v6, record and registry forms and historical original bytes do not change.
 
-## 5. Paketbindung und gewöhnliche finale Endabnahme
+## 5. Package binding and ordinary final acceptance
 
-Geltung: historische Paket-/Freigabegenerationen, deren tatsächlicher Vertrag
-`picross-editorial-approval-v2` verwendet. Aktuelle Erstintegration nach §10.
+Scope: historical package and approval generations whose actual contract uses `picross-editorial-approval-v2`. Current first integration per §10.
 
-Handoff/Inventar eines vorgelegten Pakets bleiben unverändert. Die spätere
-Entscheidung und Ableitung liegen außen; der äußere Record führt die aktuellen
-Refs und den daraus geprüften effektiven Status. Das funktioniert auch, wenn
-das Originalhandoff noch `raster_ready` mit offener Bildwahl enthält. Die neue
-Readergeneration muss Originalstatus und äußeren aktuellen Befund getrennt
-ausgeben, statt das Original als nachträglich fertig versiegelt auszugeben.
+The handoff and inventory of a presented package stay unchanged. The later decision and derivation live outside; the outer record carries the current refs and the effective status checked from them. This also works when the original handoff still contains `raster_ready` with an open image choice. The new reader generation must output the original status and the outer current finding separately, instead of presenting the original as sealed complete after the fact.
 
-Die geschlossene finale Form für 0.7.0 ist **`picross-editorial-approval-v2`**.
-Sie enthält exakt sämtliche Felder der bisherigen v1-Freigabe aus
-[ZA-1](ZA1_ADAPTER.md), unverändert in Typ und Semantik:
-`format,actor,timestamp_utc,statement,puzzle_id,revision,handoff_sha256,
-inventory_sha256,selection,test_only`. Nur `format` wird v2. `selection` bleibt
-exakt `{variant,matrix_hash,logic_hash,reveal}` mit bisheriger Kandidaten- und
-kanonischer Matrix-/Logikbindung; `reveal` exakt `{file,sha256}`.
-Zusätzlich sind genau diese zwei Felder Pflicht:
+The closed final form for 0.7.0 is **`picross-editorial-approval-v2`**. It contains exactly all fields of the previous v1 approval from [ZA-1](ZA1_ADAPTER.md), unchanged in type and semantics: `format,actor,timestamp_utc,statement,puzzle_id,revision,handoff_sha256,inventory_sha256,selection,test_only`. Only `format` becomes v2. `selection` stays exactly `{variant,matrix_hash,logic_hash,reveal}` with the previous candidate and canonical matrix/logic binding; `reveal` exactly `{file,sha256}`. These two fields are additionally mandatory:
 
-| Feld | Geschlossene Bindung |
+| Field | Closed binding |
 | --- | --- |
-| `original_zip_sha256` | `SHA` des unveränderten tatsächlich ausgewählten Original-ZIPs, zusätzlich zu Handoff/Inventar. |
-| `background` | Exakt `{manifest:StoredRef,decision:StoredRef,derivation:StoredRef,outcome:"selected"\|"none",candidate_id:ID\|null,original:Ref\|null,output:Ref\|null,profile_sha256:SHA}`. Die drei StoredRefs lokalisieren unveränderte Dateien nach §3.1. Bei selected sind Original/Kandidat/Ausgabe exakt die inneren Werte aus Entscheidung/Befund, mit deren ausdrücklich bestimmten Wurzeln; bei none alle drei null. Keine zweite abweichende Pfadauflösung. |
+| `original_zip_sha256` | `SHA` of the unchanged actually selected original ZIP, in addition to handoff/inventory. |
+| `background` | Exactly `{manifest:StoredRef,decision:StoredRef,derivation:StoredRef,outcome:"selected"\|"none",candidate_id:ID\|null,original:Ref\|null,output:Ref\|null,profile_sha256:SHA}`. The three StoredRefs locate unchanged files per §3.1. For selected, original/candidate/output are exactly the inner values from decision/finding with their explicitly determined roots; for none all three null. No second differing path resolution. |
 
-Eine frühe Auswahl bleibt nutzbar. Bei später gebündelter Auswahl nennt der
-gewöhnliche Auftrag 4 das tatsächlich vorgelegte Rasterpaket, die isolierte
-Hintergrunddatei/Revision beziehungsweise `none` und das vereinbarte Profil.
-Die KI berechnet Hashes, zeichnet die tatsächliche Erklärung in Entscheidung
-und Endabnahme auf und darf die vereinbarte deterministische Ableitung fertigstellen.
-Die finale v2-Freigabe wird erst nach ihrer erfolgreichen Prüfung mit den tatsächlichen
-Ausgabe-/Befundhashes geschrieben; der Akteur/Zeitpunkt bleibt der echte frühere
-Eigentümerakt. Das bindet dessen ausdrücklich vereinbarte mechanische Ableitung,
-keine nachträglich kreativ geänderten unbekannten Bytes. **Keine Neuversiegelung
-des Originalpakets, kein zweiter Bestätigungsprompt, keine Buchabnahme.**
+An early selection stays usable. For a selection bundled later, the ordinary order 4 names the actually presented raster package, the isolated background file/revision or `none`, and the agreed profile. The AI computes hashes, records the actual statement in decision and final acceptance and may complete the agreed deterministic derivation. The final v2 approval is written only after its successful check with the actual output and finding hashes; actor and time stay the real earlier owner act. This binds its explicitly agreed mechanical derivation, not later creatively changed unknown bytes. **No resealing of the original package, no second confirmation prompt, no book acceptance.**
 
-Fehlt eine eindeutige finale Erklärung für das tatsächlich gewählte Raster oder
-die Bildwahl, bleibt genau diese Entscheidung offen. Eine Auswahl mit
-Korrekturwunsch genehmigt keine noch unbekannte Korrektur. Noch fehlende
-Ableitung/Rechte/Adapterfähigkeit darf als technische Arbeit oder Blocker
-fortgeführt werden; eine vorhandene Erklärung wird nicht als erfolgreiche
-Integration ausgegeben. Die v2-Freigabe ersetzt keine manuellen Autorisierungen,
-Palettenausnahme, Kategorie-/Difficultybindung oder Integrationsbefugnis.
+If an unambiguous final statement for the actually chosen raster or the image choice is missing, exactly this decision stays open. A selection with a correction wish approves no still unknown correction. Still missing derivation, rights or adapter capability may continue as technical work or blocker; an existing statement is never output as a successful integration. The v2 approval replaces no manual authorizations, palette exception, category/difficulty binding or integration authority.
 
-Handoff, äußerer Record und finale Freigabe gehören zu derselben `puzzle_id`
-wie Manifest, Entscheidung und Befund; alle tatsächlich vorhandenen
-`test_only`-Felder sind identisch. Der äußere Record erbt diese Eigenschaft
-unveränderlich aus seinem Handoff, ohne ein neues Feld zu erfinden. Reale und
-synthetische Produktion dürfen weder gemischt noch ineinander umdeklariert
-werden. Für bisher optionale `test_only`-Felder gilt der bestehende Default
-false; auch dieser effektive Wert muss übereinstimmen. Paket-`revision` ist
-absichtlich unabhängig von Hintergrund-, Bild- und
-Entscheidungsrevision; Gleichheit von Revisionszeichenketten wird nicht gefordert.
-Die konkrete ausgewählte Paketrevision und Originalbytes bleiben gleichwohl
-über `PackageBinding`/Endabnahme vollständig gebunden.
+Handoff, outer record and final approval belong to the same `puzzle_id` as manifest, decision and finding; all actually present `test_only` fields are identical. The outer record inherits this property immutably from its handoff, without inventing a new field. Real and synthetic production must neither be mixed nor redeclared into each other. For previously optional `test_only` fields, the existing default false applies; this effective value must match too. The package `revision` is deliberately independent of background, image and decision revision; equal revision strings are not required. The concrete selected package revision and original bytes are still fully bound through `PackageBinding`/final acceptance.
 
-## 6. Korrektur, Wiederaufnahme und reine Hintergrundrevision
+## 6. Correction, resume and pure background revision
 
-Fachliche Rücksprünge und Nachweiswiederverwendung:
-[Authoring Schritt 3 §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen).
-Korrektur laufender Kandidaten vor Wahl:
-[Schritt 4 §6.3.1](authoring/PUZZLE_AUTHORING_STEP_4.md#631-formatkorrektur-vor-der-bildwahl).
-Reine spätere Hintergrundpflege: aktueller §10/PE-Weg.
+Domain step-backs and evidence reuse: [Authoring step 3 §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen). Correction of running candidates before the choice: [step 4 §6.3.1](authoring/PUZZLE_AUTHORING_STEP_4.md#631-formatkorrektur-vor-der-bildwahl). Pure later background maintenance: the current §10/PE path.
 
-Technische Entscheidungsfortschreibung:
+Technical decision updates:
 
-- Neue Auswahl derselben gültigen Vorlage erzeugt eine separate Entscheidung mit explizitem `previous_decision`; abhängige Ableitung/Endbindung verwendet genau diese Wahl. Alte Freigaben nicht überschreiben.
-- Nur administrative Manifestberichtigung: `carried_from` ist ausschließlich bei identischen gewählten Originalbytes, Kandidaten-ID/Bildrevision, `context` und Profil zulässig. Tatsächlicher Akteur, UTC, Wortlaut und Beleg bleiben bytegleich. Neue Manifestbindung/Berichtigungsgrund dokumentieren; geänderte Rechte getrennt prüfen.
-- Für `previous_decision` und `carried_from` gilt die azyklische Vorgängerregel; kein Selbst-/Nachfolgerverweis. Materielle Bildänderungen sind darüber nicht übertragbar.
-- Vereinbarte deterministische Ableitung oder bytegleicher Transport erteilt keine neue kreative Freigabe; Datei-/Profil-/Toolbindung frisch prüfen. Ein anderer Toolstand erhält seine eigene Ableitungsbindung.
-- Wiederaufnahme lädt aktuelle Originale, Manifest, Entscheidung, Rechte, Befund und Freigaben. Erreichbare gültige Bytes benötigen keinen erneuten Upload; keine stillen Versionswechsel.
+- A new choice of the same valid template creates a separate decision with an explicit `previous_decision`; dependent derivation and final binding use exactly this choice. Never overwrite old approvals.
+- Pure administrative manifest correction: `carried_from` is allowed only with identical chosen original bytes, candidate ID/image revision, `context` and profile. The actual actor, UTC, wording and evidence stay byte-identical. Document the new manifest binding and the reason for the correction; check changed rights separately.
+- The acyclic predecessor rule applies to `previous_decision` and `carried_from`; no self or successor reference. Material image changes cannot be carried over this way.
+- An agreed deterministic derivation or byte-identical transport grants no new creative approval; check the file, profile and tool binding freshly. Another tool state gets its own derivation binding.
+- A resume loads current originals, manifest, decision, rights, finding and approvals. Reachable valid bytes need no new upload; no silent version changes.
 
-## 7. Transportformen ohne Datenverlust
+## 7. Transport forms without data loss
 
-Unveränderte Felder werden nicht neu erfunden: „Basis“ bezeichnet nachfolgend
-den exakten dokumentierten und ausführbaren Vertrag an der in §1 genannten
-Commitbasis. Die angegebenen Deltas sind vollständig; alte Generationen
-behalten ihre eigenen geschlossenen Feldmengen. Unbekannte deklarierte Formate
-und neue Felder in alten Hüllen werden abgewiesen, nicht entfernt oder als
-Freitext versteckt. PB-H unterstützt §§7.1–7.2 und die **Ausgabe** von
-Sheet-Update v3 nach §7.3. HP-I1a ergänzt äußere Fortschreibung nach §7.4.
-Frühere Offline-Sheet-Sitzungen und MJ-A/MJ-B-UI-Protokolle besitzen hier keine
-aktuelle Reader-/Writerzusage. Neue Hintergrundwechsel folgen §11.
+Unchanged fields are not reinvented: "base" below means the exact documented and executable contract at the commit base named in §1. The deltas given are complete; old generations keep their own closed field sets. Unknown declared formats and new fields in old wrappers are rejected, not removed or hidden as free text. PB-H supports §§7.1–7.2 and the **output** of sheet update v3 per §7.3. HP-I1a adds the outer update per §7.4. Earlier offline sheet sessions and MJ-A/MJ-B UI protocols have no current reader or writer promise here. New background changes follow §11.
 
-### 7.1 Hintergrundbindung und Handoff v3
+### 7.1 Background binding and handoff v3
 
-`BackgroundBinding` ist exakt
-`{manifest:StoredRef,decision:StoredRef|null,derivation:StoredRef|null,history:History}`.
-Diese Hülle ist kein weiteres Dateiformat. Sie enthält keine frei wählbaren
-Erfolgsflags; Zustand und Bereitschaft werden nach §3.4 berechnet. Aktuelle
-Entscheidung/Ableitung passen zum Manifest; ein `carried_from` wird vollständig
-nach §6 geprüft. Frühe Phasen dürfen beide auf null lassen. Ableitung ohne
-Entscheidung ist ungültig. Eine spätere äußere Bindung darf nur offene Daten
-ergänzen oder eine ausdrücklich abgelöste Entscheidung fortschreiben.
-Die `ref`-Werte innerhalb der StoredRefs müssen mit den entsprechenden inneren
-Refs in Entscheidung, Befund und eingebettetem Request übereinstimmen.
-Verschiedene `storage`-/`root`-Werte lokalisieren dieselben gebundenen Bytes;
-sie ändern deren Identität nicht. Vor Auswahl und bei rejected ist `derivation`
-null. Bei selected/none darf sie bis zum erfolgreichen HP-W2-Lauf null sein;
-Bereitschaft benötigt den gültigen passenden Befund.
+`BackgroundBinding` is exactly `{manifest:StoredRef,decision:StoredRef|null,derivation:StoredRef|null,history:History}`. This wrapper is no further file format. It holds no freely chosen success flags; state and readiness are computed per §3.4.
+- The current decision and derivation match the manifest; a `carried_from` is checked completely per §6. Early phases may leave both null. A derivation without a decision is invalid. A later outer binding may only add open data or update an explicitly superseded decision.
+- The `ref` values inside the StoredRefs must match the corresponding inner refs in decision, finding and embedded request. Different `storage`/`root` values locate the same bound bytes; they do not change their identity.
+- Before the choice and for rejected, `derivation` is null. For selected/none it may be null until the successful HP-W2 run; readiness needs the valid matching finding.
 
-Handoff v3 erhält genau die bisherigen Handoff-v2-Felder gemäß Authoring §6.2
-und dem geschlossenen `HANDOFF_KEYS`-/Phasenvertrag in
-[authoring_build_contract.py](../../tools/puzzle_production/authoring_build_contract.py),
-mit `format="picross-authoring-handoff-v3"`, `rulebook.version="0.7.0"`,
-dem tatsächlich dazu passenden Snapshot und dem zusätzlichen Pflichtfeld
-`background: BackgroundBinding`. Die bestehenden Optionalfelder und ihre
-Null-/Typregeln bleiben bestehen; keine Hintergrunderweiterung unter `editorial`.
-`state` und die beiden neuen Gates folgen §2. `gate_evidence` erhält dieselben
-zwei Schlüssel, jeweils `Path|null` relativ zum Original-ZIP-Root wie die
-bisherigen Gatebelege. Bei `pass` zeigt `background_choice` genau auf die
-gebundene Entscheidungsdatei und `background_asset` auf den Ableitungsbefund:
-jeweils `StoredRef.root` plus `StoredRef.ref.file`, wobei Root `.` keinen
-zusätzlichen Pfadteil erzeugt. Sonst ist der Wert null. Spätere äußere Befunde
-stehen in `BackgroundBinding`; sie schreiben diese ursprünglichen Gates und
-Belegpfade nicht um. Bestehende
-Bild-/Motiv-/Kandidaten-/Paar-/Paletten-/Difficultyfelder behalten ihren Vertrag.
-In neuen versiegelten Kandidatenhandoffs bleiben finale Endabnahme und Export
-offen; diese späteren Erklärungen liegen außen.
+**Handoff v3** contains exactly the previous handoff v2 fields per Authoring §6.2 and the closed `HANDOFF_KEYS`/phase contract in [authoring_build_contract.py](../../tools/puzzle_production/authoring_build_contract.py), with `format="picross-authoring-handoff-v3"`, `rulebook.version="0.7.0"`, the actually matching snapshot and the extra mandatory field `background: BackgroundBinding`.
+- The existing optional fields and their null/type rules stay; no background extension under `editorial`. `state` and the two new gates follow §2.
+- `gate_evidence` gets the same two keys, each `Path|null` relative to the original ZIP root like the previous gate evidence. With `pass`, `background_choice` points to exactly the bound decision file and `background_asset` to the derivation finding: each `StoredRef.root` plus `StoredRef.ref.file`, where root `.` adds no extra path part. Otherwise the value is null. Later outer findings are in `BackgroundBinding`; they never rewrite these original gates and evidence paths.
+- Existing image, motif, candidate, pair, palette and difficulty fields keep their contract. In new sealed candidate handoffs, final acceptance and export stay open; these later statements live outside.
 
-Vor der Auswahl müssen alle angebotenen Originale wirklich gespeichert und
-erreichbar sein. Nach Auswahl dürfen aktuelle Rasterpakete nur die gewählte
-Quelle, benötigte Belege und Ableitung enthalten. Dann ist `history` Pflicht
-für im Manifest noch deklarierte, ausschließlich verworfene Kandidaten-Dateien:
-Sie bezeichnet die frühere gesicherte identische Vorlagenrevision. Fehlende
-aktive Quelle, Entscheidung, Rechte-/Prüfbelege oder Ableitung dürfen darüber
-nicht ersetzt werden. Der Reader unterscheidet die aktive erforderliche
-Referenzmenge von historischen verworfenen Alternativen; keine leere/defekte
-deklarierte aktive Datei wird als historisch erklärt. Ein lokaler Transport ohne
-erreichbaren gesicherten früheren Stand behält sämtliche angebotenen Dateien.
-PB-H erhält diesen Kontext ausschließlich als optionalen API-Parameter
-`history_repo` beziehungsweise `--history-repo <checkout>`. Der Reader liest
-die exakte bereits lokal vorhandene Gitrevision aus `history`; kein Fetch,
-Checkout, Schreibzugriff oder Raten einer Arbeitswurzel. Dies ist kein weiteres
-Bauauftragsfeld. Eine verlangte Weglassung ohne belegbaren lokalen Kontext
-ist ein Fehler; aktive Quellen oder Belege sind dadurch nie ersetzbar.
+**History of discarded candidates.** Before the choice, all offered originals must really be saved and reachable. After the choice, current raster packages may contain only the chosen source, needed evidence and derivation. `history` is then mandatory for candidate files still declared in the manifest but only discarded: it names the earlier saved identical template revision. Missing active source, decision, rights/check evidence or derivation must never be replaced through it. The reader distinguishes the active required reference set from historical discarded alternatives; no empty or defective declared active file is declared historical. A local transport without a reachable saved earlier state keeps all offered files. PB-H receives this context only as the optional API parameter `history_repo` or `--history-repo <checkout>`. The reader reads the exact Git revision from `history` that already exists locally; no fetch, checkout, write access or guessing of a work root. This is no further build order field. A required omission without provable local context is an error; active sources or evidence can never be replaced by it.
 
-### 7.2 Äußerer Record v2, Inventar und Builder
+### 7.2 Outer record v2, inventory and builder
 
-Record v2 ist der vollständige bisherige PB-A-Record aus
-[authoring_builder.record_for](../../tools/puzzle_production/authoring_builder.py),
-mit `format="picross-authoring-record-v2"` und zusätzlich
-`background: BackgroundBinding`. Vorhandene Felder bleiben erhalten:
-`puzzle_id,revision,state,category_id,build_request_sha256,repo_commit,
-document_revision,rulebook,package,handoff,inventory_sha256,
-final_editorial_approval,width,height,mode,used_colors,difficulty,verification,
-blockers,next_action,next_step,integration,source_commit,pr,reveal,motif,
-reveal_options,parameters`. Ihre Typen/Nullbedingungen folgen unverändert PB-A;
-`final_editorial_approval` bindet bei 0.7.0 die v2-Freigabe. `state` ist der
-geprüfte effektive Stand nach §2; das Originalhandoff wird dadurch nicht geändert.
-`verification` darf nur tatsächlich ausgeführte Prüfungen mit ihrem Umfang
-ausweisen. Git-Sicherungscommit bleibt von gelesenem Tool-/Quellencommit getrennt.
+Record v2 is the full previous PB-A record from [authoring_builder.record_for](../../tools/puzzle_production/authoring_builder.py), with `format="picross-authoring-record-v2"` and additionally `background: BackgroundBinding`. Existing fields stay: `puzzle_id,revision,state,category_id,build_request_sha256,repo_commit,document_revision,rulebook,package,handoff,inventory_sha256,final_editorial_approval,width,height,mode,used_colors,difficulty,verification,blockers,next_action,next_step,integration,source_commit,pr,reveal,motif,reveal_options,parameters`. Their types and null conditions follow PB-A unchanged; for 0.7.0, `final_editorial_approval` binds the v2 approval. `state` is the checked effective state per §2; the original handoff is not changed by it. `verification` may only report actually performed checks with their scope. The Git backup commit stays separate from the tool/source commit read.
 
-Inventar **`picross-authoring-file-inventory-v1`** und Arbeitsindex
-**`picross-authoring-index-v1`** bleiben unverändert. Datei-/SHA-/Byteeinträge
-reichen für neue Hintergrunddateien; der Index verweist weiterhin nur auf
-Recordpfad je ID/Revision. Selbstreferenzen bleiben ausgeschlossen. Auch der
-Teilkopievertrag `picross-authoring-derivation-v1` bleibt unverändert; er ist
-keine Hintergrundableitung und erlaubt keine Neuversiegelung.
+Inventory **`picross-authoring-file-inventory-v1`** and work index **`picross-authoring-index-v1`** stay unchanged. File/SHA/byte entries are enough for new background files; the index still points only to the record path per ID/revision. Self-references stay excluded. The partial-copy contract `picross-authoring-derivation-v1` also stays unchanged; it is no background derivation and allows no resealing.
 
-PB-H verwendet **`picross-authoring-build-request-v2`**: dieselben acht
-Top-Level-Schlüssel und Typen wie v1, jedoch Handoff v3/0.7.0 und neue
-Phasen-/Referenzprüfung. Die geschlossene `external`-Menge bleibt unverändert;
-`approval.json` enthält bei 0.7.0 die finale v2-Freigabe. Neue Hintergrunddateien
-werden über die bestehende `files`-Liste eingebracht. Deren Paketpfade erhalten
-die ausdrücklich gewählten Arbeitswurzeln und alle inneren Ref-Pfade; Befund und
-PNG behalten ihren gemeinsamen Elternordner. Kein eigener Normalisierer und
-keine Umbenennung auf feste Sidecar-Aliasnamen. Frühe Hintergrundentscheidungen
-dürfen in frühen Handoffs unabhängig vom finalen ZA-1-Gate gesichert werden.
-`approval.json` als finale Freigabe bleibt an vollständig geprüfte
-Inhaltsbereitschaft gebunden. Nachträgliche äußere Recordpflege bindet Sidecars
-nach §3.1/5/7.1, verändert keine Originalpaketbytes und ist keine erneute
-`build`-Versiegelung. Ihr sicherer Writer ist HP-I1a nach §7.4. PB-H erzeugt oder datiert
-keine Endfreigabe und bindet vorhandene Erklärungen nicht auf neue Bytes um;
-er liest ausschließlich eine bereits passende `approval.json` v2.
+**Build request v2.** PB-H uses **`picross-authoring-build-request-v2`**: the same eight top-level keys and types as v1, but handoff v3/0.7.0 and new phase and reference checks.
+- The closed `external` set stays unchanged; for 0.7.0, `approval.json` holds the final v2 approval.
+- New background files come in through the existing `files` list. Their package paths keep the explicitly chosen work roots and all inner ref paths; finding and PNG keep their shared parent folder. No own normalizer and no renaming to fixed sidecar alias names.
+- Early background decisions may be saved in early handoffs independently of the final ZA-1 gate. `approval.json` as final approval stays bound to fully checked content readiness.
+- Later outer record maintenance binds sidecars per §3.1/5/7.1, changes no original package bytes and is no new `build` sealing; its safe writer is HP-I1a per §7.4. PB-H creates or dates no final approval and never rebinds existing statements to new bytes; it only reads an already matching `approval.json` v2.
 
-Bei `raster_ready` und `content_ready` wird das **geschriebene ZIP** frisch
-über die bestehenden Package-/Zieladapterprüfungen rein lesend kontrolliert.
-`raster_ready` verlangt sämtliche bisherigen 0.6.0-Inhaltsgarantien; nur
-Hintergrundbereitschaft und finale Endabnahme dürfen offen sein. `content_ready`
-verlangt zusätzlich gültige Hintergrundwahl, geklärte Rechte, konkrete
-Q-HG-Urteile und frisch mit HP-W2 geprüftes Asset beziehungsweise Nullbefund.
-Die Prüfung setzt keinen Produktstatus selbständig hoch und gibt keinen neuen
-Hintergrundeingang für alte v5-Exporte oder Registrierungswriter frei.
-Verschachtelte, gebundene Hintergrund-`derivation.json` ist erlaubt; die
-Authoring-Teilkopie im Root, ZIP-Verschachtelung und Neuversiegelung bleiben
-ausgeschlossen. Pfad-/Dateihashes und innere Ref-Pfade bleiben unverändert;
-nur äußere `StoredRef`-Wurzeln lokalisieren transportierte Bytes.
+At `raster_ready` and `content_ready`, the **written ZIP** is checked freshly and read-only through the existing package and target adapter checks. `raster_ready` requires all previous 0.6.0 content guarantees; only background readiness and final acceptance may be open. `content_ready` additionally requires a valid background choice, settled rights, concrete Q-HG verdicts and an asset or null finding freshly checked with HP-W2. The check raises no product status on its own and releases no new background input for old v5 exports or registration writers. A nested bound background `derivation.json` is allowed; the authoring partial copy in the root, ZIP nesting and resealing stay excluded. Path and file hashes and inner ref paths stay unchanged; only outer `StoredRef` roots locate transported bytes.
 
-**`picross-authoring-build-result-v2`** behält exakt die bisherige erfolgreiche
-Hülle `format,status,directory,indexed,record,sheet,files` beziehungsweise die
-bisherige Fehlerhülle `format,status,message,remaining,next_action`; `record`
-ist v2 und `sheet` v3. Diese geänderte verschachtelte Semantik begründet die
-Versionserhöhung. Alte Bauaufträge/-ergebnisse v1 bleiben 0.6.0/PB-A; keine
-pauschale Erhöhung der unveränderten RP-/Proof-/Inventar-/Indexformate.
+**`picross-authoring-build-result-v2`** keeps exactly the previous success wrapper `format,status,directory,indexed,record,sheet,files` and the previous error wrapper `format,status,message,remaining,next_action`; `record` is v2 and `sheet` v3. This changed nested semantics justifies the version increase. Old build orders/results v1 stay 0.6.0/PB-A; no blanket increase of the unchanged RP/proof/inventory/index formats.
 
-### 7.3 Weiterhin erzeugte Sheet-Update-v3-Ausgabe
+### 7.3 Sheet update v3 output still produced
 
-Geltung: ausschließlich die von `authoring_builder.sheet_from_record` weiterhin
-erzeugte PB-H-/0.7-Ausgabe. Neue 0.8-Arbeit verwendet die aktuelle Projektion nach
-[PW-B](../tools/PW_B_CONTRACT.md). Die Basisschlüssel von
-`picross-cheatsheet-update-v3` entsprechen unverändert der v2-Ausgabe:
+Scope: only the PB-H/0.7 output still produced by `authoring_builder.sheet_from_record`. New 0.8 work uses the current projection per [PW-B](../tools/PW_B_CONTRACT.md). The base keys of `picross-cheatsheet-update-v3` equal the v2 output unchanged (the keys are German data keys):
 
 ```text
 format,Motiv,Rasterbreite,Rasterhöhe,Größenvorgabe,Rätselmodus,Farbanzahl,
@@ -984,504 +436,191 @@ Parameterkorridor,Inventar-SHA-256,Quellbranch / Commit,PR,Produktionsstatus,
 Nächster Schritt
 ```
 
-Ihre tatsächlichen phasenabhängigen Werte folgen dem geprüften Record und dem
-[Baukern](../../tools/puzzle_production/authoring_builder.py), ohne eine Auswahl,
-Freigabe oder Git-Sicherung zu erzeugen. V3 ergänzt genau:
+Their actual phase-dependent values follow the checked record and the [build core](../../tools/puzzle_production/authoring_builder.py), without creating a selection, approval or Git backup. v3 adds exactly:
 
-| Schlüssel | Typ / Bedeutung |
+| Key | Type / meaning |
 | --- | --- |
-| `Hintergrunddaten` | `BackgroundBinding\|null`; null nur vor Anlage einer neuen Hintergrundarbeit oder bei tatsächlich altem Eingang, niemals als `none`. |
-| `Hintergrundstatus` | `pending\|offered\|rejected\|selected\|none\|legacy` oder null vor Zuordnung. Legacy ausschließlich nach altem Eingangsvertrag. Muss zur tatsächlich geprüften Bindung passen; das Sheet selbst behauptet keine Byteprüfung. |
-| `Hintergrund-Optionen` | 0–20 Einträge, je exakt `{ID,Beschreibung,Datei,SHA-256,Bildrevision}`; Typen `ID,Text,Path,SHA,Revision`, entsprechend dem gebundenen Manifest. |
-| `Hintergrundauswahl` | Kandidaten-ID, `none` oder null. `none` ist reserviert und keine zulässige Kandidaten-ID. Dies ist Formularabsicht, keine erfundene tatsächliche Entscheidung. |
+| `Hintergrunddaten` | `BackgroundBinding\|null`; null only before a new background work is created or for an actually old input, never as `none`. |
+| `Hintergrundstatus` | `pending\|offered\|rejected\|selected\|none\|legacy`, or null before mapping. Legacy only under the old input contract. Must match the actually checked binding; the sheet itself claims no byte check. |
+| `Hintergrund-Optionen` | 0–20 entries, each exactly `{ID,Beschreibung,Datei,SHA-256,Bildrevision}`; types `ID,Text,Path,SHA,Revision`, matching the bound manifest. |
+| `Hintergrundauswahl` | Candidate ID, `none` or null. `none` is reserved and no allowed candidate ID. This is form intent, not an invented actual decision. |
 
-Für ein **erzeugtes Update v3** sind genau diese Kombinationen zulässig:
+For a **produced update v3**, exactly these combinations are allowed:
 
-| Status | Bindung und Optionen | Auswahl im Update |
+| Status | Binding and options | Selection in the update |
 | --- | --- | --- |
-| null | `Hintergrunddaten=null`, Optionen `[]`; neue Arbeit noch nicht zugeordnet. | null |
-| `legacy` | `Hintergrunddaten=null`, Optionen `[]`; aus einem tatsächlich gültigen alten Eingang abgeleitet. | null |
-| `pending` | Bindung vorhanden, Entscheidung/Ableitung null, Manifest presentation pending; Optionen `[]`. | null |
-| `offered` | Bindung vorhanden, Entscheidung/Ableitung null, Manifest presentation offered; vollständige Optionen. | null |
-| `rejected` | Bindung mit aktueller rejected-Entscheidung, Ableitung null; Optionen nach Manifestpräsentation. | null |
-| `selected` | Bindung mit aktueller selected-Entscheidung, Ableitung passend oder noch null; vollständige Optionen. | Genau deren Kandidaten-ID |
-| `none` | Bindung mit aktueller none-Entscheidung, Ableitung passend oder noch null; Optionen nach Manifestpräsentation. | `none` |
+| null | `Hintergrunddaten=null`, options `[]`; new work not yet mapped. | null |
+| `legacy` | `Hintergrunddaten=null`, options `[]`; derived from an actually valid old input. | null |
+| `pending` | Binding present, decision/derivation null, manifest presentation pending; options `[]`. | null |
+| `offered` | Binding present, decision/derivation null, manifest presentation offered; complete options. | null |
+| `rejected` | Binding with a current rejected decision, derivation null; options per manifest presentation. | null |
+| `selected` | Binding with a current selected decision, derivation matching or still null; complete options. | Exactly its candidate ID |
+| `none` | Binding with a current none decision, derivation matching or still null; options per manifest presentation. | `none` |
 
-„Vollständige Optionen“ ist exakt die geordnete Projektion aller Kandidaten des
-gebundenen offered-Manifests: `ID=id`, `Beschreibung=description`,
-`Datei=original.file`, `SHA-256=original.sha256`, `Bildrevision=revision`.
-`Datei` ist relativ zur gebundenen Manifestarbeitswurzel; keine andere
-Dateiwurzel. Bei pending-Präsentation immer `[]`, auch bei bereits teilweise
-gespeicherten Kandidaten. Gesicherte verworfene Optionen können nach §7.1 über
-`history` erreichbar sein; ihre Anzeige behauptet keine lokal vorhandenen Bytes.
-Eine geänderte Wahl benötigt die tatsächlichen Originale erneut erreichbar,
-ohne sie automatisch herunterzuladen oder neu zu erzeugen.
+"Complete options" is exactly the ordered projection of all candidates of the bound offered manifest: `ID=id`, `Beschreibung=description`, `Datei=original.file`, `SHA-256=original.sha256`, `Bildrevision=revision`. `Datei` is relative to the bound manifest work root; no other file root. With pending presentation always `[]`, even with candidates already partly saved. Saved discarded options can be reachable through `history` per §7.1; showing them claims no locally present bytes. A changed choice needs the actual originals reachable again, without downloading or regenerating them automatically.
 
-Die früheren Sitzung-v5-/Auftrag-v4-, MJ-A-Mehrjob- und MJ-B-Adoptionsprotokolle
-stehen vollständig am
-[festen Vorgängerstand §§7.3–7.6](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#73-sheet-update-v3-sitzung-v5-und-auftrag-v4).
-Diese historische Beschreibung verspricht keinen heutigen UI-Importer,
-Sitzungswriter, Adoptionweg oder Recoveryreader. Eine alte Formularabsicht ist
-keine heutige tatsächliche Entscheidung; aktuelle Auswahl folgt Authoring.
+The earlier session v5 / order v4, MJ-A multi-job and MJ-B adoption protocols are fully at the [fixed predecessor state §§7.3–7.6](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#73-sheet-update-v3-sitzung-v5-und-auftrag-v4). This historical description promises no current UI importer, session writer, adoption path or recovery reader. An old form intent is no current actual decision; the current selection follows Authoring.
 
-### 7.4 HP-I1a: sichere äußere Fortschreibung
+### 7.4 HP-I1a: safe outer update
 
-Der Finalizer konsumiert bereits tatsächlich aufgezeichnete Entscheidungen,
-HP-W2-Befunde und gegebenenfalls Endfreigabe v2. Er erzeugt keine menschlichen
-Akteure, Zeitpunkte oder Erklärungen. Eine gültige frühe Auswahl bleibt nutzbar;
-eine erst am versiegelten Paket erklärte Wahl bindet `presented_package`.
-`none` benötigt die tatsächliche Erklärung, den HP-W2-Nullbefund und bei frühem
-Verzicht den Beleg für die abweichende Kandidatenzahl. Das äußere Manifest
-bleibt exakt dieselbe versiegelte Manifestidentität; neue materielle Bildarbeit
-gehört in eine reguläre neue Revision.
+The finalizer consumes decisions, HP-W2 findings and, if any, final approval v2 that were actually recorded before. It creates no human actors, times or statements. A valid early selection stays usable; a choice declared only on the sealed package binds `presented_package`. `none` needs the actual statement, the HP-W2 null finding and, for an early waiver, the evidence for the differing candidate count. The outer manifest stays exactly the same sealed manifest identity; new material image work belongs in a regular new revision.
 
 ```text
-python -m tools.puzzle_production.authoring_builder finalize-background --request <request.json> --source-root <neue-dateien> --output-root <authoring-root> [--history-repo <checkout>]
+python -m tools.puzzle_production.authoring_builder finalize-background --request <request.json> --source-root <new-files> --output-root <authoring-root> [--history-repo <checkout>]
 ```
 
-API: `finalize_background(request, source_root, output_root, *, history_repo=None)`.
-Bei Repositoryarbeit ist `output_root` die Checkoutwurzel, bei lokaler Arbeit
-die vorhandene Authoringwurzel. `history_repo` wird ausschließlich lesend
-verwendet; kein Fetch oder Checkout. Der geschlossene Auftrag
-**`picross-authoring-finalize-request-v1`** enthält exakt:
+API: `finalize_background(request, source_root, output_root, *, history_repo=None)`. For repository work, `output_root` is the checkout root; for local work, the existing authoring root. `history_repo` is used only read-only; no fetch or checkout. The closed order **`picross-authoring-finalize-request-v1`** holds exactly:
 
-| Schlüssel | Typ / Bedeutung |
+| Key | Type / meaning |
 | --- | --- |
-| `format` | Exakt `picross-authoring-finalize-request-v1`. |
-| `record` | `Ref` relativ zum Zielroot auf den erwarteten vorhandenen Record v2. Hash und Bytezahl schützen vor einem inzwischen geänderten Record. Die Originalidentität stammt aus dessen vollständig geprüftem Record/ZIP. |
-| `sidecar_root` | Neuer sicherer relativer Ordner innerhalb derselben Authoringrevision, außerhalb von Paket-, Runtime- und Gitpfaden. Sämtliche neuen äußeren Dateien liegen darunter; vorhandene unveränderte äußere Refs werden ausdrücklich am Ziel gelesen. |
-| `background` | Vollständiges `BackgroundBinding={manifest,decision,derivation,history}`. Nur hinzugefügte Daten oder eine ausdrücklich belegte Nachfolgeentscheidung sind zulässig; keine andere Manifest-/Rätselidentität. |
-| `authorizations` | Exakt `approval.json`, `manual-authorization.json`, `owner-override.json`, `palette-exception.json`, je `Ref\|null` relativ zum Zielroot. Null erteilt nichts und darf keine bereits gültige gebundene Autorisierung still entfernen. |
-| `files` | Geordnete eindeutige Liste von `Ref` für exakt die neuen äußeren Nutzdateien; gleiche relative Pfade unter `source_root` und `output_root`. Getrennte Wurzeln, keine Globs oder Umbenennungen. |
+| `format` | Exactly `picross-authoring-finalize-request-v1`. |
+| `record` | `Ref` relative to the target root to the expected existing record v2. Hash and byte count protect against a record changed in the meantime. The original identity comes from its fully checked record/ZIP. |
+| `sidecar_root` | A new safe relative folder inside the same authoring revision, outside package, runtime and Git paths. All new outer files live under it; existing unchanged outer refs are read explicitly at the target. |
+| `background` | The complete `BackgroundBinding={manifest,decision,derivation,history}`. Only added data or an explicitly proven successor decision are allowed; no other manifest or puzzle identity. |
+| `authorizations` | Exactly `approval.json`, `manual-authorization.json`, `owner-override.json`, `palette-exception.json`, each `Ref\|null` relative to the target root. Null grants nothing and must not silently remove an already valid bound authorization. |
+| `files` | An ordered unique list of `Ref` for exactly the new outer payload files; the same relative paths under `source_root` and `output_root`. Separate roots, no globs or renames. |
 
-Original-ZIP, bytegleiche Handoffkopie, Inventar, ursprüngliche Gates, Regelwerk
-und logische Nachweise bleiben unverändert. Index v1 verweist weiterhin auf
-denselben Record und wird nicht geschrieben. Record v2 und Sheet-Update v3
-behalten ihre geschlossenen Hüllen; `verification` beschreibt die tatsächlich
-frische Prüfung, `state` deren effektiven Stand, höchstens
-`raster_ready|content_ready|editorially_approved`. Der Integrationsblocker bleibt.
-Neue ungesicherte Fortschreibung erfindet weder `source_commit` noch `pr`.
+Original ZIP, byte-identical handoff copy, inventory, original gates, rulebook and logic proofs stay unchanged. Index v1 still points to the same record and is not written. Record v2 and sheet update v3 keep their closed wrappers; `verification` describes the actually fresh check, `state` its effective state, at most `raster_ready|content_ready|editorially_approved`. The integration blocker stays. A new unsaved update invents neither `source_commit` nor `pr`.
 
-Innerhalb des tatsächlichen Prüfberichts speichert
-`verification.authorizations` genau die vier geprüften Request-Refs oder null
-als physische Zielroot-Lokalisierung für spätere Fortschreibung. Das ergänzt
-keine Freigabesemantik und kein Record-Top-Level-Feld. Vorhandene Angaben werden
-mit ihren tatsächlichen Bytes erneut geprüft. Bei bisherigen PB-H-Records ohne
-diese Prüfdetails gelten ausschließlich deren ausdrücklich definierten bisherigen
-Autorisierungsorte; keine Suche nach passenden Dateien und keine Übernahme bloßer
-Erfolgsflags. Der unveränderte lesende Inhaltsbericht bleibt ein Prüfbericht;
-die zusätzlichen Writer-Lokalisierungen gehören zum gespeicherten Record.
+Inside the actual check report, `verification.authorizations` stores exactly the four checked request refs or null as the physical target root location for later updates. This adds no approval semantics and no record top-level field. Existing data is rechecked with its actual bytes. For earlier PB-H records without these check details, only their explicitly defined previous authorization locations apply; no search for matching files and no takeover of mere success flags. The unchanged read-only content report stays a check report; the extra writer locations belong to the stored record.
 
-Der Writer verwendet denselben Authoring-OS-Lock wie `build`:
-`.git/authoring-builder.lock` beziehungsweise lokal `.authoring-builder.lock`.
-Im eigenen markierten Stage einen vollständig neuen Sidecarordner aufbauen,
-Quellen, Recorderwartung, Referenzen und geschriebene Bytes frisch prüfen,
-danach den ganzen Ordner ohne Ersetzen publizieren. **Den Record atomar zuletzt**
-auf den geprüften Nachherstand umschalten. Kein Indexwechsel oder Katalogjournal.
+**Writer.** The writer uses the same authoring OS lock as `build`: `.git/authoring-builder.lock`, or locally `.authoring-builder.lock`. Build a completely new sidecar folder in an own marked stage, check sources, record expectation, references and written bytes freshly, then publish the whole folder without replacing. **Switch the record atomically last** to the checked after state. No index change or catalog journal.
 
-Zur Wiederaufnahme liegt darin `operation.json` mit Format
-**`picross-authoring-finalization-v1`** und exakt
-`format,request_sha256,record,before,after,files`:
-`request_sha256=H(request)`, `record` sicherer Zielrootpfad, `before` und `after`
-je `Ref` relativ zum Sidecarordner auf die bytegenauen
-`record.before.json`/`record.after.json`. `files` enthält exakt die Nutzdateirefs
-relativ zum Sidecarordner, ohne Selbstreferenz oder die separat gebundenen
-Records. Diese drei internen Namen sind für Auftragspayload reserviert.
-Ein mitgelieferter HP-W2-Befund liegt in einem **eigenen Unterordner** mit seinem
-exakten bisherigen Dateisatz; `sidecar_root` darf nicht selbst Befundordner sein.
-Diese operativen Authoringdaten bleiben bis zum späteren regulären Abschluss
-erhalten und bilden kein dauerhaftes Technikarchiv.
+For resume, the folder contains `operation.json` in format **`picross-authoring-finalization-v1`** with exactly `format,request_sha256,record,before,after,files`: `request_sha256=H(request)`, `record` a safe target root path, `before` and `after` each a `Ref` relative to the sidecar folder to the byte-exact `record.before.json`/`record.after.json`. `files` holds exactly the payload refs relative to the sidecar folder, without self-reference or the separately bound records. These three internal names are reserved against order payload. A supplied HP-W2 finding lives in an **own subfolder** with its exact previous file set; `sidecar_root` must not itself be a finding folder. This operational authoring data stays until the later regular closure and forms no permanent technical archive.
 
-Vor Sidecarpublikation entstehen keine neuen aktiven Referenzen. Zwischen
-vollständigem Sidecarordner und Recordumschaltung darf ein klar benannter,
-vollständiger unreferenzierter Rest verbleiben; derselbe Request prüft ihn frisch
-und setzt fort. Nach Recordcommit erkennt derselbe Request über Request-/Vorher-/
-Nachherbindung den echten Byte-/mtime-No-op, obwohl der Record nicht mehr den
-alten erwarteten Hash hat. Prüfzeitpunkte dabei nicht neu schreiben. Fremde oder
-veränderte Record-/Sidecarbytes sind Konflikte; keine Locklöschung, pauschale
-Verzeichnislöschung oder automatische Wahl eines anderen Ziels.
+No new active references arise before the sidecar publication. Between the complete sidecar folder and the record switch, a clearly named complete unreferenced remnant may stay; the same request checks it freshly and continues. After the record commit, the same request recognizes the real byte/mtime no-op through the request/before/after binding, even though the record no longer has the old expected hash. Check times are not rewritten. Foreign or changed record or sidecar bytes are conflicts; no lock deletion, blanket directory deletion or automatic choice of another target.
 
-**`picross-authoring-finalize-result-v1`** enthält bei Erfolg exakt
-`format,status,record,sheet,operation`: Status `updated|reused`, tatsächlicher
-Record und Sheet-Update, `operation:Ref` relativ zum Zielroot. Bei Fehler exakt
-`format,status,message,remaining,next_action`, Status
-`invalid_input|conflict|aborted|technical_error`, tatsächlicher Restpfad oder null
-und keine Erfolgsteilresultate. Exit 0/2/4/5 bedeutet Erfolg, Eingabe/Konflikt,
-Abbruch beziehungsweise technischen Fehler; stdout enthält genau ein JSON-Objekt.
-Keine Git-Schreiboperation, kein Commit, Branchwechsel, Fetch oder Push;
-die vorgesehenen lesenden Gitprüfungen bleiben zulässig.
+**`picross-authoring-finalize-result-v1`** contains on success exactly `format,status,record,sheet,operation`: status `updated|reused`, the actual record and sheet update, `operation:Ref` relative to the target root. On error exactly `format,status,message,remaining,next_action`, status `invalid_input|conflict|aborted|technical_error`, the actual remnant path or null and no partial success results. Exit 0/2/4/5 means success, input/conflict, abort or technical error; stdout holds exactly one JSON object. No Git write operation, commit, branch switch, fetch or push; the intended read-only Git checks stay allowed.
 
-## 8. Historische Einführung
+## 8. Historical introduction
 
-Die abgeschlossenen HP-W1/W2-, PB-H-, HP-I-, MJ- und BA-Einführungsstände,
-Writer-/Readerpakete und damaligen offenen Aktivierungsaufträge sind am
-[Vorgängerstand §8](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#8-konkrete-einführung-und-reader-writermatrix)
-gebunden. Ihre geschlossenen Datenformen bleiben in den ausdrücklich bezeichneten
-Abschnitten dieses Dokuments beziehungsweise ihren Fachverträgen erhalten.
-Ein Versionsstring darf bestehende Proof-, Paletten-, Rechte- und Freigabegates
-nicht abschalten. Kein alter Export wird durch Umbenennen zum aktuellen Eingang.
+The completed HP-W1/W2, PB-H, HP-I, MJ and BA introduction states, writer and reader packages and the activation orders open at the time are bound at the [predecessor state §8](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#8-konkrete-einführung-und-reader-writermatrix). Their closed data forms stay in the explicitly named sections of this document or their domain contracts. A version string must not switch off existing proof, palette, rights and approval gates. No old export becomes the current input by renaming.
 
-## 9. Aufbewahrung und Abschluss
+## 9. Retention and closure
 
-Aktuelle Sicherung während der Auswahl und tatsächlicher Produktionsabschluss folgen
-[Authoring §§6–7](authoring/PUZZLE_AUTHORING.md#6-dateien-übergabe-und-wiederaufnahme)
-und [Schritt 5 §9](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung).
-Aktive Nutzdaten und Rechte bleiben erhalten; abgeschlossene Produktion benötigt
-kein dauerhaftes Kandidatenarchiv. Noch offene/neuere Arbeit nicht entfernen.
-Historische Freigaben nicht umschreiben und bereinigte Rasterproduktion für einen
-Bildwechsel nicht rekonstruieren.
+Current saving during selection and the actual production closure follow [Authoring §§6–7](authoring/PUZZLE_AUTHORING.md#6-dateien-übergabe-und-wiederaufnahme) and [step 5 §9](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). Active payload and rights stay; a completed production needs no permanent candidate archive. Never remove still open or newer work. Never rewrite historical approvals, and never rebuild a cleaned-up raster production for an image change.
 
-Kein Generierungs-, Fehlversuchs- oder Korrekturprotokoll nach Vorliegen des
-aktuellen Ergebnisses führen. Offene aktuelle Blocker bleiben im Record.
+Keep no generation, failed-attempt or correction log once the current result exists. Open current blockers stay in the record.
 
-Die früheren synthetischen Vertragsfälle und vollständigen Formbeispiele sind
-am [Vorgängerstand §9](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#9-aufbewahrung-abschluss-und-vertragsfälle)
-abrufbar; sie sind keine ausgeführten Produktionsnachweise oder heutigen Aufträge.
+The earlier synthetic contract cases and complete form examples are available at the [predecessor state §9](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#9-aufbewahrung-abschluss-und-vertragsfälle); they are no executed production evidence or current orders.
 
-## 10. HP-I1b1 · Erste Registrierung und kompakter Produktionsabschluss
+## 10. HP-I1b1: first registration and compact production closure
 
-Aktuelle Erstintegration und Recovery folgen ausschließlich
-[RI](PUZZLE_INTEGRATION.md) und [ZA-1](ZA1_ADAPTER.md).
-`picross-integration-input-v1` bindet den tatsächlichen aktuellen Inhalt,
-Identität, Livebytes, Rechte und ausdrückliche Entscheidung. Keine zusätzliche
-Produktionsarchiv-, Producer- oder Regelbuch-Allowlist.
+Current first integration and recovery follow only [RI](PUZZLE_INTEGRATION.md) and [ZA-1](ZA1_ADAPTER.md). `picross-integration-input-v1` binds the actual current content, identity, live bytes, rights and explicit decision. No extra production archive, producer or rulebook allowlist.
 
-Bildlose Auswahl und gewähltes Asset gemäß aktuellem Eingang unterscheiden.
-Fehlende/defekte Dateien ersetzen keine Entscheidung. Gewählte Bilder erfüllen
-ihren ausdrücklich gebundenen HG31-Profilvertrag. Ein historischer
-Hintergrundauftrag oder Sheetstatus wird nicht als aktueller Eingang übernommen.
+Distinguish an imageless choice from a chosen asset per the current input. Missing or defective files replace no decision. Chosen images meet their explicitly bound HG31 profile contract. A historical background order or sheet status is not taken over as current input.
 
-Aktuelle Bild-/Raster-/Metadatenänderungen sind eigene Operationen nach
-[PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
-Der Bildwriter verwendet den unveränderlichen geprüften Bildplan und sein Journal;
-er erhöht nur die betroffene Bildrevision. Eine identische Wiederholung erhält
-Bytes, Revisionen und mtimes.
+Current image, raster and metadata changes are own operations per [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung). The image writer uses the immutable checked image plan and its journal and raises only the affected image revision. An identical repetition keeps bytes, revisions and mtimes.
 
-## 11. HP-I1b2 · Eigenständiger Hintergrundwechsel
+## 11. HP-I1b2: standalone background change
 
-Ein eigenständiger Hintergrundwechsel verwendet den gezielten Bildvertrag aus
-[PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung)
-und die aktuellen Quellen nach §10. Herstellung und tatsächliche Bildwahl folgen
-[Authoring Schritt 4](authoring/PUZZLE_AUTHORING_STEP_4.md); Sicherung und
-revisionsgenauer Abschluss folgen
-[Schritt 5 §9](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung).
-Unveränderte Raster-/Proof-/Schwierigkeitsbindungen erhalten; frühere
-Rasterproduktion nicht rekonstruieren.
+A standalone background change uses the targeted image contract from [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) and the current sources per §10. Production and the actual image choice follow [Authoring step 4](authoring/PUZZLE_AUTHORING_STEP_4.md); saving and revision-exact closure follow [step 5 §9](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). Keep unchanged raster, proof and difficulty bindings; never rebuild an earlier raster production.
 
-Die alten HP-I1b2-Requests, Pläne und Journale sind am
-[festen Vorgängerstand §11](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#11-hp-i1b2--eigenständiger-hintergrundwechsel)
-als Herkunft erhalten. Sie begründen keinen aktuellen Reader, Writer oder
-Recoveryweg. Aktuelle Wiederaufnahme und Recovery folgen ausschließlich dem
-wirklich verwendeten PE-/RI-Vertrag; alte Daten werden nicht umetikettiert.
+The old HP-I1b2 requests, plans and journals are kept as origin at the [fixed predecessor state §11](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#11-hp-i1b2--eigenständiger-hintergrundwechsel). They justify no current reader, writer or recovery path. Current resume and recovery follow only the PE/RI contract actually used; old data is not relabelled.
 
-## 12. HP-I1c · Aktuelle Raster-/Revealbindung
+## 12. HP-I1c: current raster/reveal binding
 
-Aktueller Weg: §10 und PE. Raster-/Revealneubindung und Hintergrundrevision sind
-verschiedene Operationen; unabhängige gültige Bindungen nach den dortigen
-Verträgen erhalten.
+Current path: §10 and PE. Raster/reveal rebinding and background revision are different operations; keep independent valid bindings per those contracts.
 
-## 13. HP-I2 · Runtime, Darstellung und Besuch
+## 13. HP-I2: runtime, display and visit
 
-[VIS-A / #728](https://github.com/venomenon328/picross/issues/728) erweitert
-§§13.2–13.3 als freigegebenes Soll: Sichtbarkeit über den gesamten Rätselbesuch
-und begrenzte asynchrone Bereitschaft vor dem ersten Zielcapture. Die Laufzeit setzt beim Besuchsbeginn eine gemeinsame Frist von 750 ms.
-Sie lässt mehrere asynchrone Frames für Laden und auslaufende Altrequests zu
-und begrenzt den zusätzlichen Aufschub auf weniger als eine Sekunde.
+[VIS-A / #728](https://github.com/venomenon328/picross/issues/728) extends §§13.2–13.3 as approved target: visibility across the whole puzzle visit and limited asynchronous readiness before the first target capture. At visit start, the runtime sets a shared deadline of 750 ms. It allows several asynchronous frames for loading and expiring old requests and limits the extra delay to less than one second.
 
-Vertrag vor konsumierendem Code, 10.11.2026,
-[HP-I2-K01–K12 und Prüfplan](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470),
-Basis `main@964cfe2422a45871961760e65dcd863fe68ee5e0`.
-Reader, Import, Bedarfsladen und Darstellung bilden einen gemeinsamen Einzelweg.
-Dieser Vertrag erteilt weder Bild-/Rätselproduktion noch Mergefreigabe; tatsächliche
-Lieferung, Prüfungen und unabhängige Abnahme werden am konkreten Produkt-Head
-im PR belegt. Die bestehenden Arbeits-, Export-, Source-, Receipt- und
-Transaktionsformen aus §§3–12 bleiben geschlossen und unverändert.
+Contract before consuming code, 2026-11-10, [HP-I2-K01–K12 and test plan](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470), base `main@964cfe2422a45871961760e65dcd863fe68ee5e0`. Reader, import, on-demand loading and display form one shared path. This contract grants neither image/puzzle production nor merge approval; actual delivery, checks and independent acceptance are proven at the concrete product head in the PR. The existing work, export, source, receipt and transaction forms from §§3–12 stay closed and unchanged.
 
-### 13.1 Runtimeeingang und Fehlergrenze
+### 13.1 Runtime input and error limit
 
-Der historische Hintergrundteilvertrag wurde mit `picross-runtime-registry-v6`
-eingeführt; Runtime v7/v8 behalten diese Hintergrundsemantik mit der späteren
-`standard`-Erweiterung aus §14. Die jeweilige vollständige Registryform steht in
-RI/PE. Ältere v2–v5-Formen behalten ihre eigenen Feldmengen und bedeuten ohne
-Hintergrundfeld Legacy; neue Quellen werden nicht in diese Formen umetikettiert.
+The historical background sub-contract was introduced with `picross-runtime-registry-v6`; runtime v7/v8 keep this background semantics with the later `standard` extension from §14. RI/PE hold the respective full registry form. Older v2–v5 forms keep their own field sets and mean legacy without a background field; new sources are not relabelled into these forms.
 
-Bei v6 müssen `status,image_revision,asset` vollständig und widerspruchsfrei
-vorliegen: Legacy hat beide Nullwerte, none eine positive technische Bildrevision
-und asset null, selected eine positive technische Bildrevision und genau den
-Ref auf `art/backgrounds/<id>.png`. ID-/Pfad-/SHA-/Byte-/Revisionsgrenzen aus
-§§3.1 und 10 gelten auch im Godot-Reader. Unbekannte oder zusätzliche Felder,
-falsche Typen, unzulässige Nullkombinationen und Aliaspfade sind Katalogfehler.
-Eine fehlende oder nicht dekodierbare Datei bei sonst gültigem selected-Eintrag
-ist dagegen ein diagnostizierbarer Ladefehler. Die Dekoration wird für den
-betroffenen Besuch ausgelassen; gespeicherter Status und Logik-/Savedaten
-bleiben unverändert. Kein Fehler wird als none/Legacy oder Kategorieersatz ausgegeben.
+For v6, `status,image_revision,asset` must be complete and free of contradiction: legacy has both nulls, none a positive technical image revision and asset null, selected a positive technical image revision and exactly the ref to `art/backgrounds/<id>.png`. The ID, path, SHA, byte and revision limits from §§3.1 and 10 also apply in the Godot reader. Unknown or extra fields, wrong types, disallowed null combinations and alias paths are catalog errors. A missing or undecodable file with an otherwise valid selected entry is, in contrast, a diagnosable load error: the decoration is left out for the affected visit; stored status and logic/save data stay unchanged. No error is output as none/legacy or a category substitute.
 
-Die PNG-Refs binden die unveränderten Quellbytes. Die Produktions-/Buildprüfung
-vergleicht deren echte Größe/Hashes vor dem Engineimport. Der Laufzeitlader liest
-die dafür importierte beziehungsweise exportierte Texture2D, keine Produktions-
-oder Freigabeunterlagen. Importparameter, remappte Ressource, die Maße des tatsächlich gebundenen
-HG31-Profils und Mipmaps sind getrennt zu prüfen. Ein Quell-PNG-Hash ist kein Hash komprimierter
-Enginebytes; rohe PNG-Verfügbarkeit im PCK wird nicht vorausgesetzt und nicht
-durch eine zusätzliche Rohbildkopie erzwungen.
+The PNG refs bind the unchanged source bytes. The production/build check compares their real size and hashes before the engine import. The runtime loader reads the Texture2D imported or exported for it, not production or approval documents. Import parameters, the remapped resource, the size of the actually bound HG31 profile and mipmaps are checked separately. A source PNG hash is no hash of compressed engine bytes; raw PNG availability in the PCK is not assumed and not forced by an extra raw image copy.
 
-### 13.2 Gemeinsame papiergebundene Fläche
+### 13.2 Shared paper-bound area
 
-In der Rätselansicht ersetzt selected die Kategoriezeichnung durch genau die
-gewählte vollständige Leinwand ihres HG31-Profils; none entfernt die Zeichnung ohne
-Nulltextur. Legacy erhält den bisherigen Kategoriepilot einschließlich seiner
-bisherigen Regeln. Hilfe, Katalog und Einstellungen bleiben unverändert.
+In the puzzle view, selected replaces the category drawing with exactly the chosen complete canvas of its HG31 profile; none removes the drawing without a null texture. Legacy keeps the previous category pilot including its previous rules. Help, catalog and settings stay unchanged.
 
-Arbeitsdarstellung, laufende Abschlusspräsentation und stabiler Abschluss in
-Bild- oder Rasteransicht gehören zum selben Rätselbesuch. Eine für diesen Besuch
-zugelassene Hintergrundzeichnung bleibt in allen diesen Zuständen papiergebunden
-sichtbar. Ihre Sichtbarkeit hängt nicht von der Sichtbarkeit der editierbaren
-Arbeitsdarstellung ab. Abschluss, Bild-/Rasterwechsel und bloßer Reflow beginnen
-weder einen neuen Besuch noch einen neuen Bildrequest.
+Work display, running completion presentation and stable completion in image or raster view belong to the same puzzle visit. A background drawing admitted for this visit stays visible, paper-bound, in all these states. Its visibility does not depend on the visibility of the editable work display. Completion, image/raster switching and mere reflow start neither a new visit nor a new image request.
 
-Dies gilt auch beim Öffnen eines bereits gelösten Rätsels aus dem Katalog.
-`none` bleibt ohne Zeichnung; `standard` und Legacy behalten ihre zuständigen
-Auswahl- und Geometrieregeln. Allein der Abschlusszustand ist kein Ausblendgrund.
-Ein fehlgeschlagenes `selected` erhält weiterhin keinen Kategorieersatz.
+This also applies when opening an already solved puzzle from the catalog. `none` stays without a drawing; `standard` and legacy keep their responsible selection and geometry rules. The completion state alone is no reason to hide. A failed `selected` still gets no category substitute.
 
-Die neue Leinwand verwendet für jedes Rätsel denselben proportionalen Fit in
-eine gemeinsame Fläche im unteren sichtbaren Papierbereich, denselben Falz-/
-Randabstand und den unteren mittigen Anker. Keine per-ID-Offsets, Crops, Masken
-oder sonstigen Positionsmetadaten. Variante A zeichnet dieselbe Grunddarstellung
-auch hinter Raster und Zeilen-/Spaltenhinweisen. Zoom verändert weder Anker,
-Deckkraft noch Bildzulassung und startet keinen weiteren Ladevorgang. Die alten
-RAND-P1-Ausblendregeln gelten ausschließlich für dessen Legacyzeichnungen.
+The new canvas uses, for every puzzle, the same proportional fit into a shared area in the lower visible paper region, the same fold/edge distance and the bottom-centre anchor. No per-ID offsets, crops, masks or other position metadata. Variant A draws the same base display also behind raster and row/column clues. Zoom changes neither anchor, opacity nor image admission and starts no further load. The old RAND-P1 hiding rules apply only to its legacy drawings.
 
-Die Ebene liegt in der wirklichen Seiten-/Capturehierarchie, bleibt passiv und
-erhält keine Maus-, Fokus- oder Scrollroute. Raster, Hinweise, Werkzeuge,
-Meldungen und vorhandene 44/55-px-Trefferflächen behalten ihre Geometrie.
-Kein Ganzbild-Fading, B1/B2/C-Menü, Hinweisfont-/Kontrastumbau oder verdeckter
-Funktionslayoutausgleich gehört zu diesem Anschluss.
+The layer lives in the real page/capture hierarchy, stays passive and gets no mouse, focus or scroll route. Raster, clues, tools, messages and the existing 44/55 px hit areas keep their geometry. No whole-image fading, B1/B2/C menu, clue font or contrast rework or hidden functional layout compensation belongs to this connection.
 
-### 13.3 Besuch, Publikationspunkt und begrenzte Ressourcen
+### 13.3 Visit, publication point and bounded resources
 
-Ein Besuch beginnt mit der tatsächlichen Vorbereitung eines Zielrätsels und
-bindet mindestens ID, aktive technische Bildrevision und eine monotone
-Besuchs-/Übergangsgeneration. Wiederholtes `open_puzzle()` bei Vorbereitung
-und Settlement desselben Zielbesuchs bleibt idempotent: keine neue Generation
-und kein zweiter Request. Eine tatsächliche Rückkehr nach Verlassen beginnt
-einen neuen Besuch, auch bei derselben ID. Ein neuer Bildstand derselben ID
-ist ebenfalls eine andere Bindung; ein gleicher Ressourcenpfad darf keinen
-alten Godot-Cacheeintrag als neue Revision installieren.
+A visit starts with the actual preparation of a target puzzle and binds at least ID, active technical image revision and a monotonic visit/transition generation. Repeated `open_puzzle()` during preparation and settlement of the same target visit stays idempotent: no new generation and no second request. An actual return after leaving starts a new visit, also for the same ID. A new image state of the same ID is also a different binding; the same resource path must not install an old Godot cache entry as a new revision.
 
-**Konkrete Anschlussstellen:** `game/book/content.gd` besitzt den monotonen
-Besuchstoken. `begin_background_visit()` erhöht ihn und ruft
-`puzzle_background.begin_visit(entry, token)` mit dem aktuellen geprüften Entry
-auf. `publish_background_visit()` ruft `publish(token)`,
-`leave_background_visit()` ruft `leave()`. Die Hintergrundkomponente verarbeitet
-ihre begrenzten Ladeergebnisse mit `PROCESS_MODE_ALWAYS`, auch wenn die
-Content-Elternverarbeitung während des Übergangs deaktiviert ist; das erteilt
-keine Eingaberoute. Ihre Sichtbarkeit folgt dem gesamten Rätselbesuch nach §13.2;
-das Verbergen der editierbaren Arbeitsdarstellung verdeckt den Hintergrund nicht.
+**Concrete connection points:** `game/book/content.gd` owns the monotonic visit token. `begin_background_visit()` increments it and calls `puzzle_background.begin_visit(entry, token)` with the current checked entry. `publish_background_visit()` calls `publish(token)`, `leave_background_visit()` calls `leave()`. The background component processes its bounded load results with `PROCESS_MODE_ALWAYS`, even when the content parent's processing is disabled during the transition; this grants no input route. Its visibility follows the whole puzzle visit per §13.2; hiding the editable work display does not hide the background.
 
-`book.request_open()` beginnt den Besuch nach erfolgreichem `activate()` und
-vor `_begin()`. Vor der ersten sichtbaren Publikation der Zielseite ist für
-`selected` eine zeitlich begrenzte asynchrone Vorbereitung zulässig. Ein gültiges
-Ergebnis wird nach vollständiger Bindungsprüfung übernommen; ein tatsächlicher
-Ladefehler oder das Ende der dokumentierten Vorbereitungsfrist führt zur
-diagnostizierten Auslassung. Erzwungene Zielstabilisierung hat die unten definierte
-Vorrangregel. Das bloße Fehlen der Textur im ersten
-Vorbereitungsframe ist kein Auslassgrund.
+`book.request_open()` starts the visit after a successful `activate()` and before `_begin()`. Before the first visible publication of the target page, a time-limited asynchronous preparation is allowed for `selected`. A valid result is taken over after a full binding check; an actual load error or the end of the documented preparation deadline leads to a diagnosed omission. Forced target stabilization follows the precedence rule defined below. The mere absence of the texture in the first preparation frame is no reason to omit.
 
-Die Frist ist endlich und gilt für den gesamten aktuellen Vorbereitungsversuch
-einschließlich eines gegebenenfalls noch auslaufenden veralteten Requests.
-Interne Wiederholungen starten sie nicht erneut. Erfolgreiche Bereitstellung,
-Fehler, Abbruch oder Ablösung beenden die Vorbereitung unmittelbar. Keine synchrone
-Bilddekodierung, blockierende Warteschleife oder unbeschränkte Verlängerung.
-Die bisherige Quelle bleibt bis zur vorbereiteten Übergabe konsistent;
-es entsteht kein zusätzlicher Ladebildschirm. Das konkrete Fristbudget wird
-bei der Umsetzung benannt und am kalten ersten Zielbesuch nachgewiesen.
+The deadline is finite and applies to the whole current preparation attempt, including any still expiring stale request. Internal repetitions do not restart it. Successful provision, error, abort or supersession end the preparation immediately. No synchronous image decoding, blocking wait loop or unbounded extension. The previous source stays consistent until the prepared handover; no extra loading screen. The concrete deadline budget is named in the implementation and proven on the cold first target visit.
 
-Die Publikationsentscheidung fällt genau einmal vor dem ersten sichtbaren
-Zielcapture. Vorbereitung und Settlement benutzen denselben Besuch.
-`content.open_puzzle()` darf einen noch vorbereiteten Besuch nicht allein durch
-seinen Aufruf vorzeitig als ausgelassen festschreiben. Eine fehlende Besuchsbindung
-wird vor der Publikation regulär hergestellt; auch dieser Weg unterliegt
-derselben begrenzten Vorbereitung.
+The publication decision happens exactly once before the first visible target capture. Preparation and settlement use the same visit. `content.open_puzzle()` must not fix a still preparing visit as omitted merely by being called. A missing visit binding is established regularly before publication; this path is subject to the same limited preparation.
 
-Erzwungene Zielstabilisierung nach dem Buch-Unterbrechungsvertrag hat Vorrang
-vor weiterer Ladebereitschaft, insbesondere bei Escape auf der Informationsrückkehr
-sowie Resize, UI-Wechsel oder Fokusverlust während der Vorbereitung. Eine schon
-publizierte Entscheidung bleibt erhalten. Vor Publikation wird ein vollständig
-bereitstehendes und passend gebundenes Bild verwendet; andernfalls wird für diesen
-Besuch mit eigener Stabilisierungsdiagnose ausgelassen. Keine neue Wartefrist und
-kein späteres Pop-in. Dieser Ausnahmeweg ist kein regulärer Öffnungsweg und darf
-die Bereitschaft beim normalen kalten Öffnen nicht umgehen. Ein Abbruch zum
-Quellkatalog verlässt dagegen den Zielbesuch und invalidiert dessen Ergebnisse.
+Forced target stabilization per the book interruption contract takes precedence over further load readiness, especially on Escape during the information return and on resize, UI change or focus loss during preparation. An already published decision stays. Before publication, a completely ready and correctly bound image is used; otherwise it is omitted for this visit with its own stabilization diagnosis. No new waiting deadline and no later pop-in. This exception path is no regular opening path and must not bypass readiness on a normal cold open. An abort back to the source catalog, in contrast, leaves the target visit and invalidates its results.
 
-`present_album()` beendet den Besuch.
-`information_routes.present(settings/help)` beendet ihn nach dem Source-Capture
-und vor dem Informationsziel; dessen begrenzte alte Seitencapture bleibt dem
-bestehenden Übergang zugeordnet. `information_routes.request_return()` beginnt
-für work/ending vor `_begin()` einen neuen Besuch. Die eigentlichen Bewegungsdauern
-nach BOOK_INTEGRATION bleiben unverändert; erforderliche Bereitschaft gehört
-zur Vorbereitung, nicht zur Bewegungszeit.
+`present_album()` ends the visit. `information_routes.present(settings/help)` ends it after the source capture and before the information target; its limited old page capture stays assigned to the existing transition. `information_routes.request_return()` starts a new visit for work/ending before `_begin()`. The actual movement durations per BOOK_INTEGRATION stay unchanged; required readiness belongs to preparation, not to movement time.
 
-| Ereignis / Zustand | Verbindliche Wirkung |
+| Event / state | Binding effect |
 | --- | --- |
-| Zielbesuch vorbereiten | Alten Besuch invalidieren, neue ID-/Revisions-/Besuchsbindung anlegen und selected früh anfordern. Standard/Legacy/none benötigen keinen neuen Bildrequest. Für selected die begrenzte asynchrone Bereitschaft vor der ersten Zielpublikation berücksichtigen; Eingaben und Abbruch folgen dem bestehenden Übergangsvertrag. |
-| Ergebnis vor Publikation | Nur zur aktuellen vollständigen Bindung passende, vollständig gültige Textur bereitstellen. Falsche, veraltete oder defekte Ergebnisse nicht installieren. |
-| Erste sichtbare Publikation der Zielseite | Vor dem ersten sichtbaren Zielcapture denselben Besuch einmalig festschreiben: innerhalb der Vorbereitung vollständig bereitgestellte gültige Textur sichtbar, bei tatsächlichem Fehler, Fristende oder erzwungener Zielstabilisierung ohne Bereitschaft diagnostiziert ausgelassen. Zielcapture und spätere direkte Darstellung verwenden diese identische Entscheidung. |
-| Settlement desselben Zielbesuchs | Genau die bereits festgeschriebene Auswahl über Arbeit, Abschlusspräsentation, stabiles Bild und Abschlussraster erhalten; weder Request noch Publikationsentscheidung wiederholen. |
-| Verspätetes Ergebnis | Nach festgeschriebener Auslassung nicht mehr anzeigen. Kein sichtbares Nachspringen; frühestens bei einem neuen tatsächlichen Besuch erneut versuchen. |
-| Verlassen, Informationswechsel oder Abbruch mit Verlassen des Zielbesuchs | Besuch invalidieren, eigene Textur-/Requestreferenzen freigeben und spätere Resultate verwerfen. Bestehende zeitlich begrenzte Übergangscaptures nach ihrem Settlement-/Abbruchende freigeben. |
+| Preparing a target visit | Invalidate the old visit, create the new ID/revision/visit binding and request selected early. Standard/legacy/none need no new image request. For selected, account for the limited asynchronous readiness before the first target publication; input and abort follow the existing transition contract. |
+| Result before publication | Provide only a fully valid texture matching the current complete binding. Never install wrong, stale or defective results. |
+| First visible publication of the target page | Fix the same visit once before the first visible target capture: a valid texture fully provided within the preparation is visible; on an actual error, deadline end or forced target stabilization without readiness it is omitted with a diagnosis. Target capture and later direct display use this identical decision. |
+| Settlement of the same target visit | Keep exactly the already fixed choice across work, completion presentation, stable image and completion raster; repeat neither request nor publication decision. |
+| Late result | After a fixed omission, never show it. No visible pop-in; try again at the earliest at a new actual visit. |
+| Leaving, information switch or abort that leaves the target visit | Invalidate the visit, release own texture/request references and discard later results. Release existing time-limited transition captures after their settlement/abort end. |
 
-Die festgeschriebene Besuchsansicht und sämtliche sichtbaren Übergangscaptures
-müssen dieselbe Entscheidung zeigen. A→B→A, Rückkehr, Abbruch und Revisionwechsel
-werden über die vollständige Bindung behandelt, nicht allein über Pfad oder ID.
-Ein Diagnosebefund unterscheidet bereit, ausgelassen wegen Zeit, ausgelassen bei
-erzwungener Stabilisierung und fehlgeschlagen; er ist kein neuer persistenter
-Produktionsstatus oder Spielerauswahldialog.
+The fixed visit view and all visible transition captures must show the same decision. A→B→A, return, abort and revision change are handled through the complete binding, not by path or ID alone. A diagnosis distinguishes ready, omitted for time, omitted under forced stabilization and failed; it is no new persistent production status or player choice dialogue.
 
-Es gibt höchstens einen aktuellen aktiven Request und einen bereits laufenden
-veralteten Request. Bei weiteren Wechseln bleibt nur der neueste Zielwunsch
-vorgemerkt; keine wachsende Warteschlange oder Verlaufscache. Nicht abbrechbare
-Enginearbeit darf begrenzt auslaufen, ihr Ergebnis ist nicht mehr publizierbar.
-Keine bestandsweite Preload-/Prefetchliste. Eigene Referenzen und laufende
-Operationen sind die beobachtbare Grenze; sofortige Rückgabe sämtlicher Engine-,
-GPU- oder Allocatorbytes wird nicht behauptet.
+There is at most one current active request and one already running stale request. On further switches, only the newest target wish stays noted; no growing queue or history cache. Non-cancellable engine work may finish within limits, but its result is no longer publishable. No stock-wide preload/prefetch list. Own references and running operations are the observable limit; immediate return of all engine, GPU or allocator bytes is not claimed.
 
-Der native Ladeadapter verwendet die strengere konkrete Grenze **ein laufender
-Engineauftrag plus ausschließlich die Metadaten des neuesten Zielwunschs**.
-Wird der laufende Auftrag veraltet, startet kein weiterer parallel; erst nach
-seinem Abschluss darf der aktuelle vorgemerkte Wunsch beginnen, sofern dessen
-Besuch noch vor Publikation liegt. Das ist kein Cache abgeschlossener Texturen.
+The native load adapter uses the stricter concrete limit **one running engine job plus only the metadata of the newest target wish**. If the running job becomes stale, no further one starts in parallel; only after it finishes may the currently noted wish begin, provided its visit is still before publication. This is no cache of finished textures.
 
-Das bisherige nichtthreaded Webexportprofil bleibt erhalten. Der Lade-/Auslassweg
-muss damit bedarfsgesteuert funktionieren, ohne neue COOP-/COEP-/Hostingpflicht
-oder ungeprüfte Threadvoraussetzung. Dauerhaft alle selected-Bilder im Web
-auszulassen ist keine funktionierende Webunterstützung. Lokales Bedarfsladen
-ändert nicht den gemeinsamen initialen PCK-Download und ist kein Netzwerkstreaming.
+The previous non-threaded web export profile stays. The load/omit path must work on demand with it, without a new COOP/COEP/hosting duty or unchecked thread requirement. Permanently omitting all selected images on the web is no working web support. Local on-demand loading does not change the shared initial PCK download and is no network streaming.
 
-**Konkreter Webadapter:** Die verlustfreie Importkompression (Modus 0) und
-Mipmaps bleiben dieselben wie nativ. `JavaScriptBridge` startet höchstens einen
-gewöhnlichen Blob-Worker, ohne `SharedArrayBuffer` oder COOP-/COEP-Anforderung.
-Er erhält ausschließlich die Bytes des im Spielerpaket gebundenen Import-
-Remaps (`.ctex`), keine Pfade oder Dateien aus Produktionsquellen. Der Adapter
-prüft den fest gebundenen Godot-`GST2`-/Version-1-Container und die Grenzen seiner
-PNG-/WebP-Mipmapblöcke vor der Verarbeitung. Der Worker dekodiert sie asynchron
-mit `createImageBitmap` und `OffscreenCanvas` und gibt einen gepackten RGBA-
-Mipmap-`ArrayBuffer` zurück. Der Hauptthread übernimmt nur den begrenzten
-Bytetransfer und den `Texture2D`-Upload; kein synchrones Web-`ResourceLoader`-
-Laden, Bilddekodieren oder Warten auf den Worker. Eine externe Begleitdatei
-`game/web/background_loader.js` muss im Webexport nachweisbar enthalten sein.
+**Concrete web adapter.** Lossless import compression (mode 0) and mipmaps stay the same as native. `JavaScriptBridge` starts at most one ordinary blob worker, without `SharedArrayBuffer` or a COOP/COEP requirement. It receives only the bytes of the import remap (`.ctex`) bound in the player package, no paths or files from production sources. The adapter checks the firmly bound Godot `GST2`/version 1 container and the limits of its PNG/WebP mipmap blocks before processing. The worker decodes them asynchronously with `createImageBitmap` and `OffscreenCanvas` and returns a packed RGBA mipmap `ArrayBuffer`. The main thread takes over only the limited byte transfer and the `Texture2D` upload; no synchronous web `ResourceLoader` loading, image decoding or waiting for the worker. An external companion file `game/web/background_loader.js` must be provably contained in the web export.
 
-Der Webadapter hält dieselbe vollständige Besuchsbindung und dieselbe einmalige
-Publikationsentscheidung ein. Ein veralteter Worker wird beendet und seine
-Referenzen werden freigegeben; kein Verlaufscache und keine wachsende Queue.
-Fehlende Browser-APIs, ungültige Importcontainer oder fehlgeschlagene Dekodierung
-führen zur diagnostizierten Auslassung dieses Besuchs. Das ist kein pauschaler
-Webausschluss für selected. Das Lesen der gebundenen Importbytes, der begrenzte
-Transfer und der Upload der Textur ihres gebundenen HG31-Profils samt Mipmaps bleiben reale
-Hauptthreadarbeit; eine Garantie für die gesamte Framedauer wird nicht behauptet.
-Günstige Node-Mechanikprüfungen und das tatsächliche Web-PCK prüfen Quellbindung
-und Lieferung, ersetzen aber keine ausgeführte Browserinteraktion. HP-I2 behauptet
-ohne einen solchen Lauf auch keine Browserabnahme.
+The web adapter keeps the same complete visit binding and the same one-time publication decision. A stale worker is ended and its references released; no history cache and no growing queue. Missing browser APIs, invalid import containers or failed decoding lead to the diagnosed omission of this visit; that is no blanket web exclusion for selected. Reading the bound import bytes, the limited transfer and the upload of the texture of its bound HG31 profile with mipmaps stay real main-thread work; no guarantee for the whole frame duration is claimed. Cheap Node mechanism checks and the actual web PCK check source binding and delivery but replace no executed browser interaction. Without such a run, HP-I2 claims no browser acceptance either.
 
-### 13.4 Profilimport und Spielerexport in isolierten Kopien
+### 13.4 Profile import and player export in isolated copies
 
-Der aktive `background_assets`-Quellnamensraum enthält ausschließlich seine
-gebundenen PNG-/TXT-Dateien. Der Import liest `background` im Einzelrecord, vergleicht die Entscheidung mit der Runtimezeile und prüft die ausgewählten PNG-/Noticebytes. Die technischen `.png.import`-Dateien entstehen in der isolierten Buildkopie.
-Ein gemeinsamer Importvorbereiter arbeitet ausschließlich in eigenen isolierten
-Godot-/Native-/Windows-/Webkopien. Er erhält die PNG2304-Bytes, setzt verlustfreie
-Texturkompression (`compress/mode=0`), Mipmaps (`mipmaps/generate=true`), keine
-Alpha-Randveränderung oder Premultiplikation (`process/fix_alpha_border=false`,
-`process/premult_alpha=false`), keine Größenbegrenzung (`process/size_limit=0`)
-und keine 3D-Profilerkennung (`detect_3d/compress_to=0`). Passende
-Mipmapfilterung gehört zum Renderer. Der Vorbereiter erzeugt technische
-Nebenprodukte nur dort. Keine individuelle Retusche oder Größenentscheidung.
-Direkter Editorimport im schreibenden Inhaltscheckout ist kein neuer unterstützter
-Produktionsweg; den isolierten Einstieg beschreibt die Werkzeuganleitung.
+The active `background_assets` source namespace contains only its bound PNG/TXT files. The import reads `background` in the single record, compares the decision with the runtime row and checks the selected PNG and notice bytes. The technical `.png.import` files are created in the isolated build copy.
 
-Regressionskopien übernehmen keine wachsende Sammlung echter Hintergründe.
-Sie verwenden nur kleine feste synthetische selected-/none-/standard-Fälle.
-Vor regulärem Spielerexport sind die wirklichen aktiven Ressourcen konsistent
-zum aktuellen Runtimekatalog wiederherzustellen; synthetische Dateien und
-deren Importreste sind vollständig zu entfernen. Windows- und Web-PCK führen
-nur aktive ausgewählte Texturen, erforderliche Notices und kompakte Runtime-
-daten. Kandidaten, Produktionsoriginale, Freigabeunterlagen und Prüfprogramme
-bleiben ausgeschlossen. Vorhandene beziehungsweise formatbedingt erforderliche
-Hintergrund-TXT-Dateien exportieren; die eingangs geregelte zulässige Abwesenheit
-bei kompakten Quellen bleibt erhalten.
+A shared import preparer works only in own isolated Godot/native/Windows/web copies. It receives the PNG2304 bytes and sets lossless texture compression (`compress/mode=0`), mipmaps (`mipmaps/generate=true`), no alpha border change or premultiplication (`process/fix_alpha_border=false`, `process/premult_alpha=false`), no size limit (`process/size_limit=0`) and no 3D profile detection (`detect_3d/compress_to=0`). Matching mipmap filtering belongs to the renderer. The preparer creates technical by-products only there. No individual retouching or size decision. A direct editor import in the writing content checkout is no new supported production path; the tool guide describes the isolated entry.
 
-Quellbytes, Importbytes, jeweiliger PCK-Zuwachs und dekodierte Bild-/Mipmapbytes
-sind getrennte Messungen derselben begrenzten Stichprobe. Keine Seriengarantie
-oder neues hartes Größen-/Laufzeitgate. Ein tatsächlicher Windows-/Webexport
-belegt seine Lieferung und das geprüfte PCK, keinen Windowsstart oder ausgeführte
-Browserinteraktion. Technische Kopien und Nebenprodukte enden nach ihrer Prüfung;
-benötigte Revieworiginale folgen dem befristeten Paketplan.
+Regression copies take over no growing collection of real backgrounds; they use only small fixed synthetic selected/none/standard cases. Before a regular player export, restore the real active resources consistent with the current runtime catalog and remove synthetic files and their import remnants completely. Windows and web PCK carry only active selected textures, required notices and compact runtime data. Candidates, production originals, approval documents and check programs stay excluded. Export existing or format-required background TXT files; the allowed absence for compact sources described at the top stays.
 
-### 13.5 Capability und Aktivierung
+Source bytes, import bytes, the respective PCK growth and decoded image/mipmap bytes are separate measurements of the same limited sample. No series guarantee or new hard size/runtime gate. An actual Windows/web export proves its delivery and the checked PCK, not a Windows start or executed browser interaction. Technical copies and by-products end after their check; needed review originals follow the time-limited package plan.
 
-Capabilitybytes sind Quellenbindung; Änderungen machen ältere daran gebundene
-Pläne stale. Ein Flagwechsel legitimiert keine unbekannten Quellen oder offenen
-Journale. Bestehende Recovery-Sperren erhalten; nicht durch Umdeuten oder Löschen
-eines Journals umgehen. Die geschlossenen Capability-v1/v2-Domänen stehen unter
-HG31. Eine vorhandene ungültige Capability bleibt Fehler.
+### 13.5 Capability and activation
 
-Die technische Fähigkeit ist geliefert; neue Produktion folgt Authoring 0.8.0.
-Die frühere HP-I2-Einführungsabnahme und damaligen Aktivierungsstände stehen im
-zuständigen Issue/PR, keine erneute Vor-Merge-Abnahme pro Bildserie. Reale
-Bildentscheidung und technischer Runtime-/Importnachweis bleiben getrennte Aussagen.
+Capability bytes are a source binding; changes make older plans bound to them stale. A flag change legitimizes no unknown sources or open journals. Keep existing recovery locks; never bypass them by reinterpreting or deleting a journal. The closed capability v1/v2 domains are under HG31. An existing invalid capability stays an error.
 
-### 13.6 Entwicklung und Inhaltsarbeit
+The technical capability is delivered; new production follows Authoring 0.8.0. The earlier HP-I2 introduction acceptance and activation states of the time are in the responsible issue/PR; no new pre-merge acceptance per image series. A real image decision and technical runtime/import evidence stay separate statements.
 
-Technische Weiterentwicklung prüft ihren tatsächlichen Diff nach dem aktuellen
-Paketplan. Keine Dauer-Buch-/Screenshot-/Browservollsuite aus historischen
-Einführungsbelegen ableiten. Inhaltsproduktion folgt der isolierten Sichtung
-und Auswahl nach Authoring; kein Kandidaten-Testimport oder zusätzliche
-persönliche Buchabnahme je Rätsel.
+### 13.6 Development and content work
 
-## 14. Fertigimport und aktuelle Editorroute
+Technical further development checks its actual diff per the current package plan. Never derive a permanent book, screenshot or browser full suite from historical introduction evidence. Content production follows the isolated review and selection per Authoring; no candidate test import or extra personal book acceptance per puzzle.
 
-### 14.1 Unveränderte fertige PNGs
+## 14. Finished import and current editor route
 
-Die beiden geschlossenen Fertigimport-IDs, ihre exakten Geometrien und jeweils
-zulässigen Farbtypen stehen ausschließlich unter [HG31](#hg31--zwei-geschlossene-bildprofile).
-Beide Eingänge verlangen höchstens 32 MiB, ein nicht animiertes vollständig
-dekodierbares PNG, bereits korrekte Orientierung, sRGB-Kompatibilität sowie
-mindestens einen vollständig transparenten und einen sichtbaren Pixel.
+### 14.1 Unchanged finished PNGs
 
-Der Reader prüft Framing und vollständige Dekodierung unabhängig. Vorhandene
-sRGB-Intents müssen 0–3 sein, vorhandenes Gamma muss innerhalb 0,0001 um 0,45455
-liegen. Vorhandene Chromatizität muss komponentenweise höchstens 0,00002 von
-`[0.3127,0.3290,0.6400,0.3300,0.3000,0.6000,0.1500,0.0600]` abweichen.
-Ein vorhandenes ICC-Profil darf nicht leer sein; die unabhängige Normalisierung
-darf weder Pixelwerte noch Orientierung oder Originalbytes ändern.
-Diese Prüfungen entsprechen dem aktuellen
-[`editor_image_input.validate_background`](../../tools/puzzle_production/editor_image_input.py).
+The two closed finished-import IDs, their exact geometries and allowed colour types are only under [HG31](#hg31-two-closed-image-profiles). Both inputs require at most 32 MiB, a non-animated fully decodable PNG, already correct orientation, sRGB compatibility and at least one fully transparent and one visible pixel.
 
-Quellbytes werden ohne Skalierung, Farbkonvertierung oder Neukodierung importiert.
-Es entsteht kein HP-W2-Derivationobjekt und kein neues HP-W2-Codec-/Modulprofil.
-Ein unzulässiger Eingang scheitert; die Importprüfung repariert ihn nicht.
+The reader checks framing and full decoding independently. Existing sRGB intents must be 0–3; an existing gamma must lie within 0.0001 of 0.45455. Existing chromaticity may differ per component by at most 0.00002 from `[0.3127,0.3290,0.6400,0.3300,0.3000,0.6000,0.1500,0.0600]`. An existing ICC profile must not be empty; the independent normalization must change neither pixel values, orientation nor original bytes. These checks match the current [`editor_image_input.validate_background`](../../tools/puzzle_production/editor_image_input.py).
 
-### 14.2 Isolierter Engineimport
+Source bytes are imported without scaling, colour conversion or re-encoding. No HP-W2 derivation object and no new HP-W2 codec/module profile results. An invalid input fails; the import check does not repair it.
 
-Die Importvorbereitung folgt ausschließlich den Einstellungen aus §13.4.
-Beim tatsächlichen Import der 4:1-Form werden Graustufe mit Transparenz
-(PNG-Typ 0) und Graualpha (Typ 4) als LA8 geprüft; RGB/Palette/RGBA
-(Typ 2/3/6) als RGBA8. Die 3:1-Form verlangt RGBA8. Die RGBA8-Prüfung eines
-HP-W2-Ableitungsausgangs bleibt unter beiden Profilen erhalten.
-Maße des gebundenen Profils, tatsächliches Alpha und vollständige Mipmaps
-bleiben Pflicht. Quellprüfung, wirklicher Godotimport und PCK-Dekodierung sind
-getrennte Nachweise. Keine Importsidecars im aktiven Inhaltscheckout und keine
-behauptete Browser-/Windows-GUI-Abnahme aus einer reinen Dateiprüfung.
+### 14.2 Isolated engine import
 
-### 14.3 Aktuelle Pflege und historische Herkunft
+Import preparation follows only the settings from §13.4. In the actual import of the 4:1 form, greyscale with transparency (PNG type 0) and grey-alpha (type 4) are checked as LA8, RGB/palette/RGBA (types 2/3/6) as RGBA8. The 3:1 form requires RGBA8. The RGBA8 check of an HP-W2 derivation output stays under both profiles. The size of the bound profile, actual alpha and complete mipmaps stay mandatory. Source check, real Godot import and PCK decoding are separate evidence. No import sidecars in the active content checkout and no claimed browser or Windows GUI acceptance from a mere file check.
 
-Auswahl, Transaktion, Rechte und Zähler folgen [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
-Aktuelle Quellen, Runtimeprojektion und Integrations-/Recoveryeingänge folgen
-[RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md). Die Hintergrundzustände besitzen
-[PE §4.2](../tools/PUZZLE_EDITOR.md#42-drei-verständliche-hintergrundzustände)
-und RI-ONE; dieser Abschnitt führt keine zweite Editor- oder Registrynorm.
+### 14.3 Current maintenance and historical origin
 
-Die früheren PE-A2-Source-v5-, Adoptions-, Editorrequest-, Journal-,
-T8/K8/C8- und Receiptformen sind vollständig am
-[festen Vorgängerstand §14](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#14-pe-a2--fertigimport-und-ausdrückliche-aktuelle-präferenz)
-erhalten. Das ist ein Herkunftsbeleg, keine Zusage eines heutigen Readers,
-Writers oder Recoverywegs. Alte Quellen und Freigaben nicht in aktuelle Formen
-umetikettieren oder zur neuen Integration rekonstruieren.
+Selection, transaction, rights and counters follow [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung). Current sources, runtime projection and integration/recovery inputs follow [RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md). The background states are owned by [PE §4.2](../tools/PUZZLE_EDITOR.md#42-drei-verständliche-hintergrundzustände) and RI-ONE; this section defines no second editor or registry norm.
+
+The earlier PE-A2 source v5, adoption, editor request, journal, T8/K8/C8 and receipt forms are fully kept at the [fixed predecessor state §14](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_BACKGROUNDS.md#14-pe-a2--fertigimport-und-ausdrückliche-aktuelle-präferenz). That is origin evidence, no promise of a current reader, writer or recovery path. Never relabel old sources and approvals into current forms or rebuild them for a new integration.

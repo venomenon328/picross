@@ -455,7 +455,7 @@ in den Spieler. Das Feld `added` im Einzelrecord und die Sortierung beschreibt
 [CATALOG_SORTING](CATALOG_SORTING.md).
 
 Ältere Runtimeformate behalten ausschließlich die reine
-[Spieler-Lesekompatibilität](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-spieler-lesekompatibilität).
+[Spieler-Lesekompatibilität](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-player-read-compatibility).
 Registrierung, Update und Recovery verwenden die aktuelle geschlossene Projektion.
 Fehlende zulässige Werte und ungültige vorhandene Metadaten bleiben unterscheidbar;
 Darstellungsfolgen stehen in KE-D03. Projektion und kanonische Byteprüfung bleiben

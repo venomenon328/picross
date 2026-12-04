@@ -106,7 +106,7 @@ For an existing full local checkout, [`publish_connector.py`](../../tools/publis
   - The publisher checks both outgoing histories before upload.
   - One atomic push updates the expected work ref and creates the free product ref, and both SHAs are read back separately before the product PR is used.
   - On `main` progress, the remote writer checks compatibility before a new integration. The request and worker attempt are identified by the execution binding.
-- **Continuing a confirmed completion** ([recovery request](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)):
+- **Continuing a confirmed completion** ([recovery request](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main)):
   - The publisher binds both existing refs, checks both histories, and pushes atomically with an explicit lease on the old work and product heads. After a lost response it reads both refs back.
   - The `main` SHA is the checked only product parent; nothing locks `main` against further changes.
   - The local final action uses the same pair publication. The app checks the origin order's data commit against the bound main tree, and re-reads the PR after creation, draft release and the expected squash merge.

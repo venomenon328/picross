@@ -296,7 +296,7 @@ Runnerkonfiguration und erteilen keinen Merge- oder Gesamtabschlussauftrag.
 
 Die geschlossene Quellenmenge für neue Authoringarbeit und die getrennte
 Lesbarkeit gespeicherter Phasensnapshots definiert ausschließlich
-[PW-B](PW_B_CONTRACT.md#pw-perf-d--regelquellen-und-snapshotgeneration).
+[PW-B](PW_B_CONTRACT.md#pw-perf-d-rule-sources-and-snapshot-generation).
 BA-B konsumiert für Erstregistrierung ausschließlich den aktuellen finalen
 Input nach [ZA-1](../production/ZA1_ADAPTER.md) und den aktuellen [RI-Vertrag](../production/PUZZLE_INTEGRATION.md).
 Bild-, Raster-, Metadaten- und Hintergrundänderungen bleiben eigene Operationen

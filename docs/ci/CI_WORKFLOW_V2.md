@@ -68,7 +68,6 @@ The run plan records `player.required` and its reason. Without a build obligatio
 - **Manual dispatch:** Package CI runs exactly the modules given, none by default. A selection alone does not prove sufficient coverage; that decision belongs to the spec and the review.
 - **Git publication:** `tools.ci` and `tools` hold the offline regressions for [GIT_PUBLICATION](../tools/GIT_PUBLICATION.md). The object check before the first upload belongs to each publisher.
 
-<a id="paketplan-und-verfügbare-module"></a>
 
 ### Production plan
 

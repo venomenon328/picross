@@ -65,7 +65,7 @@ def producer_prompt(root_id, binding, reference):
         lines.append('Native Referenzanlage: ' + json.dumps(reference, ensure_ascii=False))
     if role == 'background':
         lines.append('Nach bestätigtem Import am veröffentlichten Nachfolger über '
-                     f'{rules}/docs/tools/PW_REMOTE.md#originale-in-chatgpt-sichten fortsetzen: aufbereiten, '
+                     f'{rules}/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt fortsetzen: aufbereiten, '
                      'Original und fertige Ausgabe tatsächlich sichten, Bewertung sichern und das '
                      'qualifizierte Hintergrundangebot zur Wahl vorlegen.')
     return '\n\n'.join(lines)

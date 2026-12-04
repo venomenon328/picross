@@ -68,10 +68,10 @@ Miniaturprojektion, nicht diesen Hauptraster- oder Zellzustandsvertrag.
 ### ZS-D04: Buch und passive Randzeichnungen
 
 Rätselgebundene Hintergründe folgen ausschließlich dem
-[Hintergrundvertrag §13](../production/PUZZLE_BACKGROUNDS.md#13-hp-i2--runtime-darstellung-und-besuch).
+[Hintergrundvertrag §13](../production/PUZZLE_BACKGROUNDS.md#13-hp-i2-runtime-display-and-visit).
 Dort stehen selected/none, gemeinsamer Papieranker, proportionaler Fit,
 Zoomverhalten und Einbindung in die Capturehierarchie. Die aktuelle Runtimeform
-und Spieler-Lesekompatibilität stehen in [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion).
+und Spieler-Lesekompatibilität stehen in [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-closed-current-runtime-projection).
 
 Für den Hintergrundstatus `legacy` und den Hilfepiloten gelten die vorhandenen
 RAND-P1-Paare Wasserwelt, Landschaften & Natur und Hilfe. Ihre

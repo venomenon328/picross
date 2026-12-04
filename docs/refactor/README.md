@@ -64,7 +64,7 @@ Mandatory reading per route, routed docs only:
 
 Broken anchors that `check_docs` does not detect:
 - `PRODUCTION_WORKSPACE.md` → `PW_B_CONTRACT.md#pw-perf-c--…`
-- `tools/production_workspace/README.md` → `PRODUCTION_WORKSPACE.md#pw2-c--aktive-lieferungen…`
+- `tools/production_workspace/README.md` → `PRODUCTION_WORKSPACE.md#pw2-c-active-productions-and-completion`
 - `tools/puzzle_production/README.md` → `PUZZLE_EDITOR.md#71-…` and 4× `#pw-b-neue-produktion-080`
 
 ### RF0-C legacy candidates

@@ -95,7 +95,7 @@ python -m tools.puzzle_production.metadata_cli recover --target-root CHECKOUT
 
 `plan` creates the current targeted editor plan. The separate API `catalog_metadata.view/plan/apply` ([PE §7](../../docs/tools/PUZZLE_EDITOR.md#7-metadatenpflege)) stays available; `metadata_cli apply` also accepts its metadata plan v2 with the current shared catalog journal. Not supported: the former v4/v7 migration and its journals. Name/category maintenance never changes definitions, images, raster revisions, ratings or added data.
 
-**Added metadata (KU-B):** `catalog_added` validates time and origin in the record field `added`. Registration, maintenance, rating adoption and recovery use the shared inventory access. Runtime projection and player read compatibility: [RI-ONE §2.1](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion). The separate historical backfill runs explicitly and without analysis:
+**Added metadata (KU-B):** `catalog_added` validates time and origin in the record field `added`. Registration, maintenance, rating adoption and recovery use the shared inventory access. Runtime projection and player read compatibility: [RI-ONE §2.1](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-closed-current-runtime-projection). The separate historical backfill runs explicitly and without analysis:
 
 ```text
 python -m tools.puzzle_production.catalog_added_history plan --root . --run RUN --base FULL_MAIN_SHA --repository venomenon328/picross --output PLAN.json
@@ -108,13 +108,12 @@ python -m tools.puzzle_production.catalog_added_history adopt --root . --plan PL
 - **Follow-up plans:** existing metadata survives them. New IDs or changed sources need a new plan, and foreign bytes block recovery before any mutation.
 - **Contract:** [KU-B](../../docs/game/CATALOG_SORTING.md).
 
-<a id="pw-b-neue-produktion-080"></a>
 
 ## PW-B: current production
 
 New jobs follow the [five-step authoring route](../../docs/production/authoring/PUZZLE_AUTHORING.md) and the closed [PW-B contract](../../docs/tools/PW_B_CONTRACT.md):
 - **Storage:** one record plus needed payload files and one shared reference index. No handoff, inventory, ZIP, rulebook snapshot, generator/prompt/repair archive, workspace snapshot or pointer per job. UI and follow-up orders derive from the record and its file/content bindings.
-- **Findings (v3 form):** use the closed [v3 form](../../docs/tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten). In the existing builder request, start the current record with `findings=[]` and `instructions={}`.
+- **Findings (v3 form):** use the closed [v3 form](../../docs/tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data). In the existing builder request, start the current record with `findings=[]` and `instructions={}`.
   - Bind every new observation to its content with `finding_decisions.identity(job, target)`.
   - `declare(row, expected=…, action=…, treatment=…, actor=…, timestamp_utc=…, statement=…)` applies the declaration actually sent. The default treatment visible in the order is stored verbatim.
   - On contradictory treatment, clarify the concrete declaration before continuing.
@@ -150,7 +149,7 @@ python -m tools.work_publish preflight ID --for publish --repository venomenon32
 - **Authentication:** use the same explicit auth source for preflight and publish.
   - `env` uses `GH_TOKEN` or `GITHUB_TOKEN`; on conflict choose `--auth GH_TOKEN` or `--auth GITHUB_TOKEN`.
   - `--auth gh` uses the active github.com login.
-- **Resume, originals, completion:** per [PW-B](../../docs/tools/PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung).
+- **Resume, originals, completion:** per [PW-B](../../docs/tools/PW_B_CONTRACT.md#build-selection-and-safe-update).
 
 **Integration hand-off:**
 - **Derive the input:** `prepare-integration --repository WORK_CHECKOUT --record RECORD --output-dir NEW` derives the current RI-ONE input. In the managed PW job worktree, the hand-off binds the work commit and record hash.
@@ -158,7 +157,7 @@ python -m tools.work_publish preflight ID --for publish --repository venomenon32
 - **Background-only maintenance:** creates the current shared editor request instead of a first registration.
 - **Product data:** integration gets a clean branch from current main with only the selected final product data. Completion and retirement need no work archives in the product commit.
 - **Alternatives:** offered alternatives stay reachable until the actual choice; afterwards, remove dispensable variants without archiving.
-- **Remote execution** (preflight, raster offer, product PR, CI readback, retirement): the [bound CLI/Actions entry](../../docs/tools/PW_REMOTE.md). For a qualified, already published step-5 job on an advanced main, locally: `python -B -m tools.production_remote execute --auth gh --root PRIVATE` ([request form and continuation](../../docs/tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)).
+- **Remote execution** (preflight, raster offer, product PR, CI readback, retirement): the [bound CLI/Actions entry](../../docs/tools/PW_REMOTE.md). For a qualified, already published step-5 job on an advanced main, locally: `python -B -m tools.production_remote execute --auth gh --root PRIVATE` ([request form and continuation](../../docs/tools/PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main)).
 
 ### Current image and raster helpers
 
@@ -178,7 +177,6 @@ These use the existing algorithms in the isolated Pillow environment and create 
 
 ## RP-3: image import and raster candidates
 
-<a id="rp-3-isolierte-image-umgebung-und-reale-befehle"></a>
 
 ### RP-3 image environment
 
@@ -248,7 +246,7 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 
 ## Fixed raster derivation (#596/C)
 
-For current PW candidates the chat uses [PW-REMOTE](../../docs/tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten). The [contract](../../docs/production/FIXED_RASTER.md) defines the closed parameter/plan/record/manifest forms and limits.
+For current PW candidates the chat uses [PW-REMOTE](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate). The [contract](../../docs/production/FIXED_RASTER.md) defines the closed parameter/plan/record/manifest forms and limits.
 - **`fixed`:** checks original coordinates, previous values, mask and allowed outer sides.
 - **`repair`:** uses the RP-5 search core directly on the bound raster.
 - **Hand-off:** both pass the final definition to the current check and rating helper.
@@ -273,7 +271,7 @@ python -m tools.puzzle_production.repair verify --reference CURRENT_IMPORT_BUNDL
 - **Readers:** the explicitly used old operation reader rebuilds its candidates temporarily; current authoring readers check only the current result. An original abort is never upgraded to a logical approval.
 - **What remains:** current results keep no before/after, plan or protection-mask copy after the operation. CI checks the method with synthetic inputs; the old RP5 corpus, its search plans and the replay job are not needed.
 
-**ZA-1 manual authorizations** (fixed manual edits without search; their field forms are in [ZA-1](../../docs/production/ZA1_ADAPTER.md#kreative-werkzeuge-und-fachliche-qualität)). All of them belong to the working check, not to the catalog input, and none replaces RP-5 or its search/evidence contract:
+**ZA-1 manual authorizations** (fixed manual edits without search; their field forms are in [ZA-1](../../docs/production/ZA1_ADAPTER.md#creative-tools-and-domain-quality)). All of them belong to the working check, not to the catalog input, and none replaces RP-5 or its search/evidence contract:
 
 | Version | Adds |
 | --- | --- |
@@ -300,14 +298,13 @@ python -m tools.puzzle_production assess --input tests/puzzle_production/fixture
   - `--max-pair-work` (20,000,000) and `--max-pair-records` (250,000) bound the inner work and the simultaneously stored structure entries, in the independent verifier too.
   - Used work is never reset and incomplete projections are never applied; running out of resources is `aborted`, not a strong fixpoint.
 - **`import-image`:** takes the same explicit `--profile` and pair budgets, and writes manifest v2 with `certification` plus baseline and assessment per variant. Repairs bind this configuration in [plan v2](../../examples/rp5/README.md).
-- **Binding and admission:** the creative handoff binding and all phase gates are in [PW-B](../../docs/tools/PW_B_CONTRACT.md) and [Authoring step 3](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_3.md). Old import/repair manifests and authoring 0.4.x do not legitimize paired proofs. Historical handoff v2 and export v4/v5 envelopes keep their meaning ([contract](../../docs/production/PAIRED_LINES.md#konkrete-produktionsbindungen-und-historische-hüllen)) and are no current integration input.
+- **Binding and admission:** the creative handoff binding and all phase gates are in [PW-B](../../docs/tools/PW_B_CONTRACT.md) and [Authoring step 3](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_3.md). Old import/repair manifests and authoring 0.4.x do not legitimize paired proofs. Historical handoff v2 and export v4/v5 envelopes keep their meaning ([contract](../../docs/production/PAIRED_LINES.md#concrete-production-bindings-and-historical-wrappers)) and are no current integration input.
 - **`assess`:**
   - Checks the given stored proofs fresh. Optional `--diagnosis A_DIR` adds the unchanged A file check, without claiming an exhaustive search as independently proven.
   - The report separates `multiple`, `reported_unique_without_complete_deduction`, `diagnosis_incomplete`, `line_logic_solved`, `paired_lines_solved` and complete deduction without a necessity proof.
   - Difficulty 0.2 reports R4/L5 only with a checked line baseline `stalled` and a complete paired proof of the same logic. Scope, time and editorial approval stay separate statements; this is no full R0–R3 analyzer.
 - **Monochrome pixel templates:** their creative acceptance keeps the actual motif and parameter decisions and independent RP-3 evidence. Historical authorization v6 and export v3/v4 bindings are in the [original ZA-1 contract](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/ZA1_ADAPTER.md). Current catalog integration uses only the RI-ONE input, with no admission via old export numbers or `--manual-authorization`.
 
-<a id="hp-w2-eigenständige-hintergrundableitung"></a>
 
 ## HP-W2: background derivation
 
@@ -327,7 +324,7 @@ python -m tools.puzzle_production.background_assets verify --request REQUEST.jso
 
 **`describe`.** API: `describe()`, `derive(request, source_root, output_root)` and `verify(request, source_root, output_directory)`.
 - It returns the full fixed profile, its canonical hash, the actual tool/codec state with hash, and the separate git origin `producer={commit,dirty}`.
-- **`dirty` (v2):** describes the working tree, untracked files included, at call start before own writes. Later own lock/staging files change no image authority; sources, render state and targets are checked fresh. Provenance semantics: [Backgrounds §4.7](../../docs/production/PUZZLE_BACKGROUNDS.md#47-pw-perf-c-neue-hp-w2-beleggeneration-v2).
+- **`dirty` (v2):** describes the working tree, untracked files included, at call start before own writes. Later own lock/staging files change no image authority; sources, render state and targets are checked fresh. Provenance semantics: [Backgrounds §4.7](../../docs/production/PUZZLE_BACKGROUNDS.md#47-pw-perf-c-new-hp-w2-evidence-generation-v2).
 - **Generation 1:** `describe --generation 1` describes the old nine-module identity.
 - **Tool hash:** use the returned values for a new order; a deviating `expected_tool_sha256` is rejected before any write.
 
@@ -339,7 +336,7 @@ python -m tools.puzzle_production.background_assets verify --request REQUEST.jso
 
 **`derive`:**
 - **Input checks:** checks the full forms and the actually needed references fresh, and decodes only the chosen original.
-- **Size and fit:** the explicitly chosen [HG31 profile](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile) sets output size and fit. New 3:1 single compositions use `picross-background-png2304x768-v1` (2304×768 RGBA8, exact full scaling); the old profile keeps its proportional contain fit. Shared bottom-center anchor, premultiplied Lanczos and unchanged originals; no individual crop, mask or position parameters.
+- **Size and fit:** the explicitly chosen [HG31 profile](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles) sets output size and fit. New 3:1 single compositions use `picross-background-png2304x768-v1` (2304×768 RGBA8, exact full scaling); the old profile keeps its proportional contain fit. Shared bottom-center anchor, premultiplied Lanczos and unchanged originals; no individual crop, mask or position parameters.
 - **Outputs:** the new output folder gets only `derivation.json` and, for `selected`, `background.png`.
 - **Empty decisions:** a valid `none` produces only the finding; an early waiver of candidate production additionally needs the actual owner evidence. Missing, open, rejected or faulty inputs are never reported as an empty decision.
 - **Reuse:** an exact repeat is taken as `reused` only after a fresh check and keeps bytes and mtimes. Foreign, empty or incomplete target folders are conflicts. `derive`, `reused` included, always needs the **full current** `expected_tool_sha256`.
@@ -369,7 +366,7 @@ python -m tools.puzzle_production.background_assets verify --request REQUEST.jso
 
 ### HP-I2: background import in game builds
 
-Runtime contract: [Backgrounds §13](../../docs/production/PUZZLE_BACKGROUNDS.md#13-hp-i2--runtime-darstellung-und-besuch) (reader v6, paper-bound presentation A, bounded on-demand loading in the regular book; [package decision](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470)).
+Runtime contract: [Backgrounds §13](../../docs/production/PUZZLE_BACKGROUNDS.md#13-hp-i2-runtime-display-and-visit) (reader v6, paper-bound presentation A, bounded on-demand loading in the regular book; [package decision](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470)).
 - **Capability:** `game/data/background-capability.json` may only be true with this working, technically accepted path. The one-time independent renderer/design acceptance is at the concrete product head, not a personal book acceptance per produced file. The historical activation check from #560 is no new default or operations order.
 - **Generations:** 0.6/0.7 package forms keep only their named read generation.
 
@@ -415,7 +412,7 @@ Current production method: **0.4** (active method file; without a default file t
   3. `rebind` to the final definition
 
   The checked rating is bound in the final RI-ONE input. The standalone intake reads this input; the bound PW hand-off additionally uses the current job worktree. Raster changes use the editor.
-- **Production mode:** pass it explicitly from the checked design; schema 2 alone cannot tell mono from single-color color. For new ratings, the wrapper checks the mode against the foreground colors actually used ([ZA-1](../../docs/production/ZA1_ADAPTER.md#eingang-und-grenzen)) and binds it to the analyzed definition bytes in `catalog-context.json`. The frozen SD-B bundle format is unchanged.
+- **Production mode:** pass it explicitly from the checked design; schema 2 alone cannot tell mono from single-color color. For new ratings, the wrapper checks the mode against the foreground colors actually used ([ZA-1](../../docs/production/ZA1_ADAPTER.md#input-and-limits)) and binds it to the analyzed definition bytes in `catalog-context.json`. The frozen SD-B bundle format is unchanged.
 
 ```sh
 python -m tools.puzzle_production.catalog_analysis candidate --design DESIGN.json --matrix MATRIX_ARRAY.json --logic LOGIC.json --puzzle-id PZ_ID --runtime-revision 1 --output WORK/provisional.json
@@ -640,11 +637,10 @@ API: `diagnosis.diagnose(Puzzle, DiagnosisBudget)` returns independently checked
   - `confirmed_status` is `multiple` only with two witnesses, otherwise `null`: no independent confirmation of an exhaustive search. Hash bindings are no signatures, and the checker has its own budget.
 - **Scope:** a uniqueness verdict replaces no production manifest, deduction proof or editorial approval. A verified line fixpoint stays `stalled` even if the search says `unique`.
 
-<a id="diagnoseformat-picross-palette-assessment-v1"></a>
 
 ## P-B1 palette diagnosis and P-B2 gates
 
-The creative raster check computes the current palette fresh: RP-3 before the solver, RP-5 before a rating, fixed manual paths before the final proof. Negative drafts stay visible as diagnosis and do not become approvable; a draft without a matrix has only a provisional palette. Exact palette gate, review, exception and binding forms per generation: [PW-B · palette exception](../../docs/tools/PW_B_CONTRACT.md#palettenausnahme); criteria and editorial meaning: [Quality](../../docs/production/PUZZLE_QUALITY.md). A positive technical distance never replaces image review; a documented exception never replaces an independent final proof. The current integration checks the final palette per [ZA-1](../../docs/production/ZA1_ADAPTER.md). F05 stays metrically negative with a historically documented visual reference acceptance, without a production exception.
+The creative raster check computes the current palette fresh: RP-3 before the solver, RP-5 before a rating, fixed manual paths before the final proof. Negative drafts stay visible as diagnosis and do not become approvable; a draft without a matrix has only a provisional palette. Exact palette gate, review, exception and binding forms per generation: [PW-B · palette exception](../../docs/tools/PW_B_CONTRACT.md#palette-exception); criteria and editorial meaning: [Quality](../../docs/production/PUZZLE_QUALITY.md). A positive technical distance never replaces image review; a documented exception never replaces an independent final proof. The current integration checks the final palette per [ZA-1](../../docs/production/ZA1_ADAPTER.md). F05 stays metrically negative with a historically documented visual reference acceptance, without a production exception.
 
 P-B1 is a voluntary diagnosis, not a certificate. Rule `picross-palette-separation-1`, norm source `docs/PUZZLE_QUALITY.md`, contract 1.0, document revision 4, source commit `45b8fe697364bf73f4277c8b76f92d5c00400919`, §8.4. This fixed norm binding names the computation, not the tool head.
 

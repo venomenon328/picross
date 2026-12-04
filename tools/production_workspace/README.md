@@ -65,11 +65,11 @@ nachgewiesene integrierte Lieferungen aus der aktiven Auswahl. Ein vollständig 
 Rasterkandidat genügt; weitere entstehen nach Authoring bedarfsweise nacheinander,
 ohne Budget-/Qualitätslockerung. Die drei Reveal- und drei Hintergrundoriginale
 bleiben ihre eigenen Bildauswahlen. Hintergrund bedeutet die ganze Leinwand des
-gebundenen [HG31-Profils](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile)
+gebundenen [HG31-Profils](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles)
 samt Freiraum; neue Produktion verwendet ausdrücklich das 3:1-Profil.
 
 Die PW-A2-Start-/Git-/Sicherheitsarchitektur bleibt erhalten; P2 ergänzt allein
-die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/PRODUCTION_WORKSPACE.md#44-p2--ausdrücklich-bestätigte-produktionsentfernung).
+die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/PRODUCTION_WORKSPACE.md#44-p2-explicitly-confirmed-production-removal).
 Bestehende WIP werden nicht konvertiert. Das frühere Offline-Sheet ist entfallen;
 der reguläre Einstieg ist die Windows-App.
 
@@ -342,7 +342,7 @@ Konflikte. Es wird keine höchste Revisionszeichenfolge gewählt.
 
 PW2-C gleicht konkrete aktuelle Lieferungen mit dem frisch bestätigten
 konfigurierten Remote-`main` ab. Registry, Runtime und die betroffenen Livebytes
-belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c--aktive-produktionen-und-fachlicher-abschluss);
+belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c-active-productions-and-completion);
 historische ZIPs, Receipts und Produktionsketten werden nicht geöffnet. Regulärer
 Merge, Squash und unveränderte Sammelübernahme werden gleich behandelt. Bestätigte
 Lieferungen, identische Kopien und eindeutig zugehörige alte Schritte verschwinden
@@ -548,5 +548,5 @@ Aktuelle Rechte und Bildurteile stehen kompakt im Record.
 
 Fertigimport erkennt 2304×768 bzw. bestehende 2304×576 aus validierten PNG-Bytes
 und übernimmt unverändert. V1-Capability erlaubt ausschließlich das alte Profil.
-Der [geschlossene Bildprofilvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile)
+Der [geschlossene Bildprofilvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles)
 bleibt verbindlich. Das alte Profil wird nicht automatisch konvertiert.

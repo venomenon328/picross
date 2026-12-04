@@ -412,7 +412,7 @@ zeigt die Oberfläche den geordneten Stop; ein begonnener P2-Vorgang läuft aus.
 [`update_client.py`](../../tools/production_workspace/update_client.py) verwendet
 HTTPS-Releases des festen Repositorys. Der installierte PW kann die
 Abfrage der Release-, Repository- und Tagmetadaten mit seiner
-[Windows-Benutzervariable](PRODUCTION_WORKSPACE.md#optionaler-rest-zugang-unter-windows)
+[Windows-Benutzervariable](PRODUCTION_WORKSPACE.md#optional-rest-access-on-windows)
 authentifizieren. Nur dieser gebundene PW-Metadatenpfad lädt den Produktions-REST-Client
 und der PW-Fehlerpfad dessen Fehlertyp. PE, PG und sämtliche Downloadanfragen
 verwenden den anonymen Opener. Der Client verwendet weder Umgebungsproxys noch Git-Credentials oder

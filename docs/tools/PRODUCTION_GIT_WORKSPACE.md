@@ -13,10 +13,9 @@ Roles are defined in [PW-ISOLATION](PRODUCTION_ISOLATION.md); its [rollout and f
 - **Resume:** read the work ref and the expected commit, compare release generation and originals, and use the candidate results bound there. A path change with byte-identical content needs no new image decision.
 - **Import writer:** the local import writer from [PW-IMPORT](PW_IMPORT.md) uses this workspace in the private app state under `import-writer`. Its synchronized file intake stays outside the Git store and the worktrees, so the existing PW read cache does not become a full write checkout.
 
-<a id="einstieg-und-wiederaufnahme"></a>
 ## Entry and resume
 
-For a published raster draft, a new chat can run the [bound step 3 operations](PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten) on the same job. Before every follow-up operation, read back the current work ref, record and original bindings. The worker uses the existing PW-LOCAL publisher.
+For a published raster draft, a new chat can run the [bound step 3 operations](PW_REMOTE.md#step-3-on-the-published-candidate) on the same job. Before every follow-up operation, read back the current work ref, record and original bindings. The worker uses the existing PW-LOCAL publisher.
 
 The actor starts in the trusted tool checkout and binds full commit SHAs. The read-only preflight from [PW-B](PW_B_CONTRACT.md) checks the transport chosen for a planned publication early.
 
@@ -48,7 +47,7 @@ If the candidate of a normal local publication is already confirmed at the commi
 4. For a regular single-puzzle first integration, open the worktree on `content/integrate-<id>` and run `python <checked tool checkout>/tools/ci_production_plan.py <id>` there. Stage `.ci/package.json` together with the delivery paths and commit the product state. The plan uses the puzzle ID; an explicitly assigned issue may appear in the product PR.
 5. Completion receives, in the job worktree, the SHA of this clean integration worktree and the same checked input. Product PR, merge approval and retirement follow the job's order.
 
-The [remote entry](PW_REMOTE.md) uses these workspaces for bound raster production and first integration; its operational acceptance requires the isolated remote end-to-end run. For review or resume without an own Git store, use the [bound original download](PW_REMOTE.md#originale-in-chatgpt-sichten).
+The [remote entry](PW_REMOTE.md) uses these workspaces for bound raster production and first integration; its operational acceptance requires the isolated remote end-to-end run. For review or resume without an own Git store, use the [bound original download](PW_REMOTE.md#reviewing-originals-in-chatgpt).
 
 ## 1. Shared base and stable work locations
 
@@ -108,7 +107,7 @@ Pre-existing full checkouts, foreign worktrees and unsaved changes are not migra
 
 Permanent reuse does not replace a retention decision. Without a separate deletion order, do no later checkout cleanup and no blanket prune or old-folder action. Small own test data of a run still follows WORKSPACE. The shared database, active worktrees and the required recovery state are kept.
 
-For a confirmed step 5 double push, the actor can [redeliver the originals read-only](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector) to continue PR and CI. Interrupted publisher transactions keep using their bound ownership proof.
+For a confirmed step 5 double push, the actor can [redeliver the originals read-only](PW_REMOTE.md#draft-pr-and-package-ci-through-the-connector) to continue PR and CI. Interrupted publisher transactions keep using their bound ownership proof.
 
 ## 6. Evidence and sources
 
@@ -120,7 +119,7 @@ On a remote worker, the tool tree belongs to the actual workflow revision and th
 
 ### Workspace for published step 5 deliveries
 
-`recover-step5` uses the private store, the bound job tree and the detached integration tree `recovery-<job>`. The projection is built with a private Git index on the expected base. Before the double push, the operation state binds the request, both predecessors and the prepared target SHAs. The [call](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) applies to local and Actions execution.
+`recover-step5` uses the private store, the bound job tree and the detached integration tree `recovery-<job>`. The projection is built with a private Git index on the expected base. Before the double push, the operation state binds the request, both predecessors and the prepared target SHAs. The [call](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) applies to local and Actions execution.
 
 ## Local final order
 

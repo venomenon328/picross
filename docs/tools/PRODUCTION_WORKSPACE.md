@@ -23,11 +23,11 @@ The owner confirmed a local production assistant, started by launcher or script,
 
 **Later clarification:** existing WIP states need not stay readable. There is no migration order, no import of old sessions and no old production mode to maintain in parallel; no compatibility matrix and no new legacy-data regressions are prerequisites. Reusing proven current data forms is allowed but promises nothing for old jobs. This order deletes no existing WIP files. Already integrated content, saves, IDs, rights and compact historical evidence are not a WIP compatibility burden and stay unchanged.
 
-The current data forms and the protection of already bound mono previews are in the [PW-B contract](PW_B_CONTRACT.md#rastervorschau-und-bindung). The separate [puzzle editor](PUZZLE_EDITOR.md) edits existing game content; the assistant creates no competing content writers.
+The current data forms and the protection of already bound mono previews are in the [PW-B contract](PW_B_CONTRACT.md#raster-preview-and-binding). The separate [puzzle editor](PUZZLE_EDITOR.md) edits existing game content; the assistant creates no competing content writers.
 
 ## 2. Production phases in the interface
 
-[Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) owns the phase route and decisions. The interface shows exactly the phase that is due and its actual readiness. [PW-B](PW_B_CONTRACT.md#phasen-und-autorität) defines technical phase conditions, null values and state transitions. A click or a copied order is not an image, raster or final approval.
+[Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) owns the phase route and decisions. The interface shows exactly the phase that is due and its actual readiness. [PW-B](PW_B_CONTRACT.md#phases-and-authority) defines technical phase conditions, null values and state transitions. A click or a copied order is not an image, raster or final approval.
 
 The five areas are final images, motif template, raster offers, background, and completion/integration. Background tasks appear only in step 4; an internally needed `pending` is not a user blocker before that. A decision that is already valid is not requested again; an open background choice and the final order may travel together under PW2-B.
 
@@ -98,7 +98,6 @@ A ref change while viewing leaves the active view unchanged. The interface repor
 
 The own cache fetches only the chosen branch tips, with shallow history and without image blobs. Explicitly bound historical commits and needed blobs are fetched selectively. Unchanged index and projection findings are reused, bound to the commit, in a bounded process cache. Status requests read only the last finished list state and start no new Git search.
 
-<a id="44-p2--ausdrücklich-bestätigte-produktionsentfernung"></a>
 ### 4.4 P2: explicitly confirmed production removal
 
 [P2/K07](https://github.com/venomenon328/picross/issues/588#issuecomment-6808562897) allows exactly one user-initiated exception: removing the complete selected remote production branch `refs/heads/content/pw/<puzzle_id>`. No single revision is deleted, and no content files, worktrees or main integration are removed. Production, publication and approvals stay with the actor.
@@ -129,7 +128,6 @@ The own cache fetches only the chosen branch tips, with shallow history and with
 
 **Evidence.** Small Git and endpoint regressions run only in the selected `tools` module. Real isolated remote transactions and the Windows/browser operation check are one-time P2-T01–T03 evidence; only synthetic test refs may be omitted for them. The undelivered P2 browser/PNG/A01 gates were lifted by the [owner decision](https://github.com/venomenon328/picross/pull/590#issuecomment-6809311950). P3 packaging and its new evidence stay separate.
 
-<a id="optionaler-rest-zugang-unter-windows"></a>
 ### Optional REST access on Windows
 
 At start, the Windows EXE takes over an existing `GH_TOKEN`, otherwise `GITHUB_TOKEN`. If both are empty in its process environment, it reads these user variables from the current Windows user profile; this also applies to a restart by the separate update helper. Without a token, public queries stay anonymous. A changed value applies after a full exit and restart.
@@ -166,7 +164,7 @@ New jobs have exactly one current record under [PW-B](PW_B_CONTRACT.md). The sha
 
 ## 6. Closed view contract
 
-The current raster tile and the large view use the same PNG derivation from definition and checked mode per [PW-B](PW_B_CONTRACT.md#rastervorschau-und-bindung). The offer heading in both views comes from the bound label.
+The current raster tile and the large view use the same PNG derivation from definition and checked mode per [PW-B](PW_B_CONTRACT.md#raster-preview-and-binding). The offer heading in both views comes from the bound label.
 
 The reader compares the whole derived view with the canonical current record and the actual active file and content bindings. Foreign offers, swapped images and a stale selection fail. A technical detail check is no new creative decision and runs no solver in the HTTP read path. The closed persistent contract and its limits are only in [PW-B](PW_B_CONTRACT.md); the existing transient presentation wrapper stays for the UI. Historical workspace and pointer forms are recognized explicitly as old forms and never silently labelled as current data.
 
@@ -199,7 +197,7 @@ Read the index and job list cheaply first; load packages and original images on 
 - Codex orders point to [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Only there is the optional Codex work root visible, and it is passed when not empty. Preparing and rating published backgrounds is also commissioned locally.
 - ChatGPT image offers and corrections use the bound [image intake](PW_IMPORT.md). Raster work, background preparation after a confirmed import, and first integration and Git completion use [PW-REMOTE](PW_REMOTE.md).
 - Later background revisions use their own stock path per Authoring step 5 §9.
-- Regular orders read the current rules from main and the existing production state from the fixed record link. With the ChatGPT image intake enabled, AGENTS, the routed authoring and image sources and PW-IMPORT come from the bound rule base `source.main_commit` instead; the existing record stays reachable at `source.work_head`. The full technical source and private intake binding and unpublished inputs stay in the short image order per [IMPORT-03](PW_IMPORT.md#import-03--einrichtung-und-tatsächlicher-auftrag); general intake procedures are in that source.
+- Regular orders read the current rules from main and the existing production state from the fixed record link. With the ChatGPT image intake enabled, AGENTS, the routed authoring and image sources and PW-IMPORT come from the bound rule base `source.main_commit` instead; the existing record stays reachable at `source.work_head`. The full technical source and private intake binding and unpublished inputs stay in the short image order per [IMPORT-03](PW_IMPORT.md#import-03--setup-and-the-actual-order); general intake procedures are in that source.
 
 **Re-rating an image.** „Bild neu bewerten“ targets only a still open reveal or motif offer of the current phase. The selection offers only these targets; earlier chosen images are no new rating targets. Codex reviews the unchanged existing bytes locally and saves the rating; ChatGPT uses the existing intake assessment. Both orders bind the chosen image and the allowed new finding decisions to that image. Noted creative wishes stay in the view with a visible note. With open inputs, the switch to the published successor is explicit. Re-rating creates no new image bytes, no selection, final acceptance or integration authority.
 
@@ -221,12 +219,11 @@ Read the index and job list cheaply first; load packages and original images on 
 
 **Data updates and personal parameters.** The read-only interface may take over current repository data automatically but must never silently overwrite unsent human inputs. Personal work root and merge stay separate, explicitly shown order parameters, not rights derived from a production record. The assistant requests no extra cleanup of local work data; an earlier saved cleanup option has no effect. Production completion follows Authoring step 5 §9. For a new job, its motif briefing must be in the copied first order; repository data that does not exist yet is never claimed to exist.
 
-**Publication and merge.** The commissioned production actors use `tools.work_publish` per PW-B for original assets and Git metadata at the due transitions. Merge authority follows the actual order. After confirmed main integration, the actor runs the bound production completion in Authoring step 5 §9 directly; the next list state taken over hides the integrated ID. The short step 5 order also works in a fresh chat. Technical original delivery, PR/CI continuation and resume follow the [remote contract](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector).
+**Publication and merge.** The commissioned production actors use `tools.work_publish` per PW-B for original assets and Git metadata at the due transitions. Merge authority follows the actual order. After confirmed main integration, the actor runs the bound production completion in Authoring step 5 §9 directly; the next list state taken over hides the integrated ID. The short step 5 order also works in a fresh chat. Technical original delivery, PR/CI continuation and resume follow the [remote contract](PW_REMOTE.md#draft-pr-and-package-ci-through-the-connector).
 
-<a id="pw-find--befunde-am-kandidaten"></a>
 ## PW-FIND: findings at the candidate
 
-For v3 productions, the workshop shows eligibility directly at the image. „Korrigieren“ on a card takes over that variant and focuses the change field. [Quality §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen) owns the acceptance semantics; [PW-B](PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten) owns data and check binding.
+For v3 productions, the workshop shows eligibility directly at the image. „Korrigieren“ on a card takes over that variant and focuses the change field. [Quality §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen) owns the acceptance semantics; [PW-B](PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data) owns data and check binding.
 
 **Display.**
 - In all phases, concrete findings sit directly at the respective reveal, motif, raster or background card. The final overview uses the chosen parts and needs no artificial fifth candidate type. Extra findings about how the parts work together sit at the concretely bound final combination; changing an affected part requires their re-rating without cancelling unchanged single acceptances.
@@ -244,7 +241,6 @@ Checkbox, texts and selection stay local intentions until the start-and-copy act
 
 A passive search keeps the current bound view and inputs. An explicit job or source change never silently transfers unsent intentions to new content. A sent withdrawal follows the domain candidate scope. The interface writes no production data and claims no new state after copying. After publication, the same acceptances and handling texts must be visible again from the record. A checkmark adds no final acceptance, integration or merge authority. The package holds the actual operation check for cards, explanation and focus, texts and action effect; a DOM imitation alone proves no browser operation.
 
-<a id="pw2-b--schlussübersicht-und-gebundener-auftrag"></a>
 ## PW2-B: final overview and bound order
 
 **Overview and scope.** The normal background decision first shows the actually chosen raster, its reveal and the noted background file, or `none`. The primary final order declares this concrete choice, final acceptance and integration together. It names the chosen scope: commit, push and draft PR without merge, or PR with conditional squash merge and subsequent production completion. For conditions and procedure it points to Authoring step 5 §§8–9. The regular order path uses the puzzle ID in the production plan. `content_ready`, a real outer final approval, finalizer, export/plan/register and confirmed main stay separate technical facts.
@@ -273,7 +269,6 @@ A passive search keeps the current bound view and inputs. An explicit job or sou
 
 **Concurrency.** A click during a running production saves the valid, freshly bound final order. Different jobs can progress at the same time. The writer rechecks sources and login before execution. A confirmed main fast-forward before ready or merge leads, after the poll pause, through the bound recovery to a new delivery, PR and CI check. Stop closes admission of new write sections. The read-back of an already sent merge call still belongs to the running section.
 
-<a id="pw2-c--aktive-produktionen-und-fachlicher-abschluss"></a>
 ## PW2-C: active productions and completion
 
 [PW-DONE / #721](https://github.com/venomenon328/picross/issues/721) binds the list filter to the registered IDs from the valid current runtime v9 and the flat inventory of `content/puzzles/` at the list's main commit. In remote mode, the chosen remote main decides. PW determines the IDs once per bound state. Already registered `content/pw/<id>` branches are skipped before the scan; on main, PW skips matching index entries before reading their records. This applies to every production phase, revision and background work of the same ID. Later catalog, image and raster maintenance goes through the puzzle editor.
@@ -300,7 +295,7 @@ The current integration input and source and recovery limits are only in [RI-ONE
 
 ## PW-PERF-C: call-bound check and background v2
 
-Call-bound finalization and source check: [PW-B](PW_B_CONTRACT.md#pw-perf-c--aktuelle-prüfung). Image derivation and profile forms: [background §4](../production/PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
+Call-bound finalization and source check: [PW-B](PW_B_CONTRACT.md#pw-perf-c-current-check). Image derivation and profile forms: [background §4](../production/PUZZLE_BACKGROUNDS.md#4-hp-w2-standalone-file-and-derivation-interface).
 
 ## Catalog profiles for final images
 

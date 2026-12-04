@@ -1,6 +1,6 @@
 # Picross: Produktionsregeln
 
-**Version 0.8.0 · Dokumentrevision 15 · 26.11.2026 · PW-IMPORT-A**
+**Version 0.8.0 · Dokumentrevision 16 · 04.12.2026 · REFACTOR-5C**
 
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
@@ -45,12 +45,9 @@ Vor technischer Benutzung zusätzlich Referenz lesen:
 [Tool-README](../../../tools/puzzle_production/README.md), PW/ZA-1/Produktion,
 Produktdefinition/Gestaltung und historische Lieferberichte nicht pauschal voll lesen.
 Felder/Grenzen nie erraten; fehlende Quellen/Widersprüche blockieren nur
-abhängige Operationen. Aktuelle gewählte Ergebnisse und echte Entscheidungen erhalten. Verworfene oder
-ersetzte Dateien nach ihrer letzten aktuellen Nutzung entfernen; kein Archiv,
-Regelbuchsnapshot, Erzeuger-/Normalisierungs-/Reparaturreplay als Zulassung.
-Der geschlossene aktuelle Datenvertrag steht in [PW-B](../../tools/PW_B_CONTRACT.md).
-Separate Entwicklung
-an Regeln/Werkzeugen/Spiel/CI folgt vollständig AGENTS.
+abhängige Operationen. Den geschlossenen Datenvertrag besitzt [PW-B](../../tools/PW_B_CONTRACT.md);
+Aufbewahrung und Bereinigung regelt §6.2. Separate Entwicklung an Regeln,
+Werkzeugen, Spiel oder CI folgt AGENTS.
 
 ### 1.2 Gemeinsame Arbeitsregeln
 
@@ -60,8 +57,8 @@ im Briefing/Record führen.
 Aktuellen Quellenstand mit voller SHA zuordnen; Datei-/Bild-/Repository-/Ausführungszugriff
 prüfen. Nur verfügbare Originale/Fähigkeiten und ausgeführte Prüfungen/Erfolge melden. Bestehende Formate, Farbregeln, Solverprofile,
 Nachweise und Reparaturverträge benutzen; normale Produktion entwickelt keine Tools
-oder direkte Modell-API. MODEL_SELECTION/MODEL_CATALOG weder laden noch dafür
-recherchieren; keine Modell-/Reasoning-/Eigenumsetzungsempfehlung. Fehlende nötige Fähigkeiten als Blocker melden.
+oder direkte Modell-API. MODEL_SELECTION weder laden noch dafür recherchieren;
+keine Modell-/Reasoning-/Eigenumsetzungsempfehlung. Fehlende nötige Fähigkeiten als Blocker melden.
 
 Repositoryauftrag erlaubt beauftragte Paketsicherung samt Index; Integrationsauftrag
 zusätzlich Schritt 5 §§8–9. Ablage-/Integrationsmerge braucht passende ausdrückliche
@@ -71,10 +68,8 @@ Secrets oder privaten Daten übernehmen. Beauftragte Arbeitswurzel und
 [WORKSPACE](../../dev-rules/WORKSPACE.md) vor lokaler Ablage/Bereinigung lesen.
 
 Bei normaler Rätsel-Erstintegration bezeichnet Review die fachliche unabhängige
-Proofprüfung und die eigene Kontrolle des vollständigen PR-Diffs. Kein unabhängiges
-GitHub-PR-Zweitreview und kein Copilot-Review anfordern. Keine Reviewer-Konten oder
-Zustimmung zur Weitergabe des PR-Inhalts verlangen. Die Regeln für zusätzliche
-persönliche Prüfaufträge und tatsächliche GitHub-Mergesperren stehen in
+Proofprüfung und die eigene Kontrolle des vollständigen PR-Diffs; kein GitHub-
+oder Copilot-Zweitreview. Einzelheiten und Mergesperren:
 [Schritt 5 §8](PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren).
 
 Probespiel ist optional; echte Bild-/Motiv-/Parameter-/Raster-/Hintergrundentscheidung
@@ -126,9 +121,7 @@ autorisiertes Register → Git/Draft-PR → bestätigtes main → Schritt 5 §9.
 PW2-B verbindet Hintergrundwahl/none, Endabnahme und Integration samt Commit/PR,
 unabhängiger Proofprüfung und vollständigem Diff-Selbstreview. Bei grünen
 Pflichtchecks, Konfliktfreiheit, gebundener Endabnahme und passender Mergebefugnis
-direkt per Squash-Merge integrieren. Die normale Abschlusskette läuft ohne
-Zweitreviewer, Copilot-Anfrage oder Weitergabe des PR-Inhalts an Copilot.
-Nach bestätigter autorisierter Integration führt der Akteur den gebundenen
+direkt per Squash-Merge integrieren (Reviewregeln: §1.2). Nach bestätigter autorisierter Integration führt der Akteur den gebundenen
 Abschluss samt Branch, Arbeitsrelease und Tag direkt nach Schritt 5 §9 aus.
 Ausdrücklicher Draftumfang bleibt. Beim Bildempfang bindet die ausdrückliche Startaktion die angezeigte Wahl, sonst erklärt das Absenden die Rechte. Gitdaten belegen Erfolg.
 
@@ -231,7 +224,7 @@ bleiben begrenzt; Wiederaufnahme setzt sie nicht zurück und verlangt kein
 Versuchstagebuch. Aktuelle offene Blocker und noch relevante Entscheidungen
 kompakt im Record führen; fehlende Erklärungen niemals erfinden.
 
-Den [lesenden Publisher-Preflight](../../tools/PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung) vor Originalabruf, Finalizer oder großem Checkout mit der erwarteten SHA und vorgesehenen Authquelle aufrufen. Den Arbeitsstand mit `python -m tools.work_publish publish <id> --expected <new-oder-arbeitscommit>` und derselben Authquelle sichern. Der Publisher liefert Originale als Releaseassets und den Record mit Index im Arbeitsref. Feste Remotequelle tatsächlich prüfen. Ungesicherte lokale Dateien
+Den [lesenden Publisher-Preflight](../../tools/PW_B_CONTRACT.md#build-selection-and-safe-update) vor Originalabruf, Finalizer oder großem Checkout mit der erwarteten SHA und vorgesehenen Authquelle aufrufen. Den Arbeitsstand mit `python -m tools.work_publish publish <id> --expected <new-oder-arbeitscommit>` und derselben Authquelle sichern. Der Publisher liefert Originale als Releaseassets und den Record mit Index im Arbeitsref. Feste Remotequelle tatsächlich prüfen. Ungesicherte lokale Dateien
 sind keine Cloudquelle. Wiederaufnahme prüft aktuelle Dateien, Freigaben,
 Parameter und offene Arbeit. Reine Pfadumstellung gleicher Bytes erhält die
 Auswahl; materiell geänderte Inhalte invalidieren abhängige Freigaben.
@@ -248,7 +241,7 @@ bestehenden Editor-/Revisionsweg.
 Neue Produktionen verwenden den v3-Record mit konkreten Befunden.
 Bestehende aktuelle v2-Stände lassen sich gezielt fortschreiben. Die Annahmesemantik
 steht in [Qualität §6.1](../PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen),
-ihre technische Bindung in [PW-B](../../tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten).
+ihre technische Bindung in [PW-B](../../tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data).
 
 Dieser Weg gilt für Abschlussbild, Motivvorlage, Raster, Kontextzeichnung und
 Schlussübersicht. Ein Auftrag kann konkrete zulässige Befundannahmen samt

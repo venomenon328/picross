@@ -1,430 +1,201 @@
-# PW-B: aktueller Produktionsstand
+# PW-B: current production state
 
-Dokument-ID: `authoring-current`
+Document ID: `authoring-current`
 Status: `active`
-Stand: 17.11.2026 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
+Updated: 2026-11-17 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
 
-Das freigegebene Ziel für getrennte Assetherkunft und Schreibbereiche steht in
-[PW-ISOLATION](PRODUCTION_ISOLATION.md). Paket A ergänzt die geschlossenen v4-Formen aus §4.4. Ein externer Draft bezieht Repository, numerische ID und Anker aus der gebundenen Rolle. Der veröffentlichte Record ergänzt die konkrete Release-ID. Bei der Hydrierung bleiben Repositoryidentität und Anker erhalten. Der ausgerollte Writer erzeugt reguläre Erstdrafts mit `current_authoring.new_draft()` als v4, bevor Bilddateien ergänzt werden. Builder, Preflight und Publisher prüfen dieselbe versionierte Herkunftspolitik. Der isolierte Fixtureweg bleibt v3 und test-only. Der kontrollierte Rückweg und die getrennte betriebliche Einführung stehen im [B-Rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
+**Asset origin (v4).** The approved target for separate asset origin and write areas is in [PW-ISOLATION](PRODUCTION_ISOLATION.md); package A adds the closed v4 forms from its §4.4. An external draft takes repository, numeric ID and anchor from the bound role; the published record adds the concrete release ID. Hydration keeps repository identity and anchor. The rolled-out writer creates regular first drafts as v4 with `current_authoring.new_draft()` before image files are added. Builder, preflight and publisher check the same versioned origin policy. The isolated fixture path stays v3 and test-only. The controlled fallback and the separate operational introduction are in the [B rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
-Der Builder speichert `qualification` vom Format `picross-candidate-qualification-v1` im aktuellen strukturierten Produktionsrecord. Er übernimmt gebundene Befunde seines gespeicherten Vorgängers und erhebt fällige Maße und Rasterergebnisse an den Originalen. Ein Bauauftrag liefert die Kandidaten. Seine mitgesendeten Fakten sind keine Prüfquelle. Der getrennte Publisher und die Wiederaufnahme verwenden die im aktuellen Record gesicherten Ergebnisse nach Abgleich von Job, Inventar und Originalbytes. Für veröffentlichte Stände gelten zusätzlich die Arbeitsref-, Release- und Assetbindungen. Sichturteil und tatsächliche Entscheidung führt der Record getrennt.
+**Qualification.** The builder stores `qualification` in format `picross-candidate-qualification-v1` in the current structured production record. It takes over bound findings of its saved predecessor and measures due sizes and raster results on the originals. A build order supplies the candidates; facts sent along with it are no check source. The separate publisher and the resume use the results saved in the current record after comparing job, inventory and original bytes; published states also need the work ref, release and asset bindings. The record keeps review verdict and actual decision separate.
 
-[PW-IMPORT](PW_IMPORT.md) regelt den gebundenen Eingang neuer
-Originale über einen synchronisierten lokalen Ordner. Er verwendet den hier
-festgelegten Builderrequest und dieselbe aktuelle Metadatenautorität. Die Hülle bindet den Recordhash des veröffentlichten Vorgängers. Der Writer
-übersetzt ihn nach bytegebundener Hydrierung in den lokalen Builder-CAS.
+[PW-IMPORT](PW_IMPORT.md) governs the bound intake of new originals through a synchronized local folder. It uses the builder request defined here and the same current metadata authority. The envelope binds the record hash of the published predecessor; after byte-bound hydration, the writer translates it into the local builder CAS.
 
-## Phasen und Autorität
+## Phases and authority
 
-Authoring 0.8.0 verwendet genau einen aktuellen Record je Job. Die fünf Schritte
-bleiben Abschlussbilder → Motivvorlage → Rasterangebote → Kontext → Integration.
-Kreative Regeln und fällige Entscheidungen stehen in [Authoring](../production/authoring/PUZZLE_AUTHORING.md),
-Einzelurteile in [Qualität](../production/PUZZLE_QUALITY.md). Technische Prüfung
-erzeugt keine menschliche Erklärung. Es gibt keine neue persönliche Abnahmeschleife.
+Authoring 0.8.0 uses exactly one current record per job. The five steps stay final images → motif template → raster offers → context → integration. Creative rules and due decisions are in [Authoring](../production/authoring/PUZZLE_AUTHORING.md), single verdicts in [Quality](../production/PUZZLE_QUALITY.md). A technical check creates no human statement. There is no new personal acceptance loop.
 
-## Geschlossene aktuelle Form
+## Closed current form
 
-`content/authoring/<puzzle_id>/current/record.json` ist die einzige aktuelle
-Metadatenautorität. Veröffentlichungsformat `picross-authoring-current-v2`, exakt:
+`content/authoring/<puzzle_id>/current/record.json` is the only current metadata authority. Publication format `picross-authoring-current-v2`, exactly:
 
 `format,work_release,puzzle_id,revision,source_commit,operation,target,title,category_id,state,brief,parameters,assets,rasters,selected,decisions,budgets,blockers,test_only,integration`.
 
-- `work_release` bindet die numerische Release-ID (`id`) und den vollen bereinigten Tagzielcommit (`anchor`), auch bei leerem Angebot.
-- `revision=current`; Git bindet den jeweiligen veröffentlichten Stand. Keine Paketkette.
-- ID: `pz-[a-z0-9][a-z0-9-]{0,59}`; source_commit: volle 40-stellige kleine Git-SHA zur aktuellen Quellenzuordnung. Kein Snapshot oder historischer Erzeugerzugriff.
-- operation: production/background. target ist bei production null, bei reiner Hintergrundpflege exakt definition/reveal als aktive Refs und mode=mono|color. Unveränderte aktive Raster brauchen dafür keinen neuen Proof oder Difficulty. Die Rasteransicht verwendet die gebundene Definition und den Modus des aktiven Ziels. Spätere Hintergrundpflege für registrierte IDs verwendet den gemeinsamen Editorweg.
-- budgets: exakt limits/used, jeweils raster_candidates/repair_rounds/image_corrections als ganze Zähler 0–1.000.000. Used bleibt monoton; Erhöhung eines Limits braucht eine echte budget-Entscheidung. Nur aktueller Budgetverbrauch, keine Versuchsliste oder interne Historie.
-- title: 1–128 Zeichen, brief: 1–16384, übrige Texte: 1–4096, ohne NUL; category_id nach Kategorienvertrag, bei ungeklärter Zuordnung null.
-- parameters: exakt `proposed,approved`, jeweils Liste mit höchstens acht gültigen vorhandenen Rasterparameterobjekten. Frühe Vorschläge mit exakt einer Vordergrundfarbe dürfen den Modus offenlassen. Bei der Parameterfestlegung ergibt das mono. Explizites color plus 1 ist ein Widerspruch. Approved braucht den expliziten Modus und eine tatsächliche Motiv-/Parameterentscheidung. Mehrere Objekte sind vollständige Alternativen: Ein Raster muss mindestens eine ganze passende Option erfüllen. Sein expliziter Checked-Modus muss zu einer solchen Option gehören; ohne Checked ist ein eindeutiger Modus nötig. Einzelne Felder verschiedener Optionen dürfen nicht vermischt werden.
-- assets: höchstens 100 Objekte `id,role,label,file,rights,review`. Eindeutige ID nach `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`; role: reveal/motif/background/input. label 1–512 Zeichen. file ist Ref. rights: null bei offener Klärung, sonst exakt `author,usage_basis,source,changes`, mit tatsächlichen Angaben. review: Kriterien-ID → Urteil.
-- rasters: höchstens 20 Objekte `id,label,definition,proof,difficulty,preview,review,exceptions`. Definition/preview sind Refs; proof/difficulty bleiben bei ungeprüften Sichtungsentwürfen ausdrücklich null, qualifizierte Angebote brauchen alle vier Refs auf aktuelle Nutzdaten; kein Import-/Reparaturbaum. Definition und Proof müssen dieselbe endgültige Runtime-Farbsemantik verwenden. Vorschau und Beschriftung folgen dem nachstehenden Sichtvertrag. Difficulty ist der bestehende Checked-Befund. exceptions ist die aktuelle RI-ONE-Liste konkreter frame-/palette-Ausnahmen mit Erklärung und Beleg.
-- Urteil: exakt `result,accepted,reason,method,actor,timestamp_utc`; result erfüllt/Warnung/nicht erfüllt/nicht geprüft, accepted bool. Negative und ungeprüfte Befunde bleiben unterscheidbar. Annahme braucht die konkrete echte Entscheidung; harte Kriterien sind nicht redaktionell heilbar.
-- selected: exakt `reveal,motif,raster,background`, jeweils ID oder null; background zusätzlich none/standard. Null bedeutet offen. Jede gesetzte Auswahl verlangt bereits vor Verdichtung eine gültige Entscheidung desselben Scopes; die unveränderte aktive Revealreferenz eines Hintergrundjobs benötigt keine neue Bildwahl. Angebote bleiben bis zur Entscheidung erreichbar. Danach bleiben nur gewählte Dateien und noch benötigte Eingaben.
-- Die lokale Schlussaktion erfasst fehlende Erklärungen für background, final und integration. Gültige bestehende Erklärungen und Befundbehandlungen behalten ihre Inhaltsbindung. Der lokale Operationsauftrag `pw-local-final-v1` bindet zusätzlich den strukturierten Umfang `draft` oder `integrate`, Akteur und UTC-Zeit an den konkreten Schritt-5-Request. Der Ursprungscommit enthält diesen Auftrag zum unabhängigen Readback.
-- decisions: höchstens acht Objekte `scope,binding,actor,timestamp_utc,statement`, je Scope genau eine noch gültige echte Erklärung. scope reveal/motif/raster/background/final/integration/budget; binding ist H des aktuellen semantischen Auswahlscope nach `current_authoring.binding`. UTC explizit Z/+00:00; ein nicht überlieferter Prüfzeitpunkt im Urteil bleibt null. Keine separate kopierte Erklärung, Prompt- oder Korrekturdatei. Tatsächliche Inhaltsänderung invalidiert abhängige Entscheidungen; reine Pfad-/Beschriftungsumstellung gleicher Bytes erhält kreative Wahlen. Endabnahme/Integration binden zusätzlich aktuelles Briefing, Titel/Kategorie, Rechte, Sichturteile und technische Ausnahmen.
-- blockers: höchstens 64 konkrete aktuelle Texte. test_only: bool, unveränderlicher Scope. integration: null oder `commit,result` der tatsächlich erreichten aktuellen Lieferung nach RI-ONE; keine historische Receiptdatei.
+- `work_release` binds the numeric release ID (`id`) and the full cleaned tag target commit (`anchor`), also for an empty offer.
+- `revision=current`; Git binds each published state. No package chain.
+- ID: `pz-[a-z0-9][a-z0-9-]{0,59}`. `source_commit`: full 40-digit lowercase Git SHA for the current source mapping. No snapshot or historical producer access.
+- `operation`: production/background. `target` is null for production; for pure background maintenance it is exactly definition/reveal as active refs and mode=mono|color. Unchanged active rasters need no new proof or difficulty for this. The raster view uses the bound definition and the mode of the active target. Later background maintenance of registered IDs uses the shared editor path.
+- `budgets`: exactly limits/used, each with raster_candidates/repair_rounds/image_corrections as whole counters 0–1,000,000. Used stays monotonic; raising a limit needs a real budget decision. Only the current budget use, no attempt list or internal history.
+- `title`: 1–128 characters; `brief`: 1–16384; other texts 1–4096; no NUL. `category_id` per the category contract, null while the mapping is open.
+- `parameters`: exactly `proposed,approved`, each a list of at most eight valid existing raster parameter objects.
+  - Early proposals with exactly one foreground colour may leave the mode open; fixing the parameters then yields mono. Explicit color plus 1 is a contradiction.
+  - Approved needs the explicit mode and an actual motif/parameter decision.
+  - Several objects are complete alternatives: a raster must satisfy at least one whole matching option. Its explicit checked mode must belong to such an option; without a checked mode, a unique mode is needed. Fields of different options must never be mixed.
+- `assets`: at most 100 objects `id,role,label,file,rights,review`. Unique ID per `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`; role reveal/motif/background/input; label 1–512 characters; file is a ref. `rights`: null while clarification is open, otherwise exactly `author,usage_basis,source,changes` with actual information. `review`: criterion ID → verdict.
+- `rasters`: at most 20 objects `id,label,definition,proof,difficulty,preview,review,exceptions`.
+  - Definition and preview are refs. Proof and difficulty stay explicitly null for unchecked review drafts; qualified offers need all four refs to current payload; no import or repair tree.
+  - Definition and proof must use the same final runtime colour semantics. Preview and label follow the view contract below. Difficulty is the existing checked finding.
+  - `exceptions` is the current RI-ONE list of concrete frame/palette exceptions with statement and evidence.
+- Verdict: exactly `result,accepted,reason,method,actor,timestamp_utc`; result erfüllt/Warnung/nicht erfüllt/nicht geprüft (fulfilled/warning/not fulfilled/not checked), accepted bool. Negative and unchecked findings stay distinguishable. Acceptance needs the concrete real decision; hard criteria cannot be cured editorially.
+- `selected`: exactly `reveal,motif,raster,background`, each an ID or null; background also none/standard. Null means open. Every set selection needs a valid decision of the same scope already before compaction; the unchanged active reveal reference of a background job needs no new image choice. Offers stay reachable until the decision; afterwards only chosen files and still needed inputs stay.
+- The local final action captures missing statements for background, final and integration. Valid existing statements and finding handlings keep their content binding. The local operation order `pw-local-final-v1` also binds the structured scope `draft` or `integrate`, actor and UTC time to the concrete step 5 request; the origin commit contains this order for independent read-back.
+- `decisions`: at most eight objects `scope,binding,actor,timestamp_utc,statement`, with exactly one still valid real statement per scope. Scope reveal/motif/raster/background/final/integration/budget; binding is H of the current semantic selection scope per `current_authoring.binding`. UTC explicitly Z/+00:00; a check time not handed down stays null in the verdict. No separate copied statement, prompt or correction file. An actual content change invalidates dependent decisions; a pure path or label change of the same bytes keeps creative choices. Final acceptance and integration also bind the current briefing, title/category, rights, review verdicts and technical exceptions.
+- `blockers`: at most 64 concrete current texts. `test_only`: bool, immutable scope. `integration`: null or `commit,result` of the actually reached current delivery per RI-ONE; no historical receipt file.
 
-Aktive Repositoryreferenz: exakt `file,sha256,bytes`; sicherer repositoryrelativer POSIX-Pfad,
-64 kleine Hexzeichen, positive tatsächliche Bytezahl. Zulässig sind eigene
-Produktressourcen im fixierten Gitbaum. Eine eigene Arbeitsdatei unter
-`content/authoring/<id>/` hat dieselben drei Messfelder und genau ein
-zusätzliches Objekt `asset` mit `repository,job,release_id,asset_id`.
-Repository ist venomenon328/picross, job dieselbe Rätsel-ID, beide numerischen
-IDs sind positiv. Der Reader prüft Zugehörigkeit zum eigenen Arbeitsrelease,
-Bytezahl und SHA-256 vor der fachlichen Dekodierung. Keine Links, Hardlinks,
-Reparsepunkte, Traversal, Windowsgeräte-, Case- oder Datei-/Ordneraliase.
-Record höchstens 1 MiB, Definition 2 MiB, Proof 64 MiB, Bild 32 MiB,
-sonstige JSON-Nutzdatei 8 MiB, insgesamt höchstens 512 MiB/2048 aktive Dateien.
-Tiefe höchstens 32; eindeutige Schlüssel und endliche Zahlen. Kein ZIP,
-Regelbuch, Generator-/Codec-/Toolhasharchiv oder Inventar als neue Pflichtdatei.
+**Active repository reference:** exactly `file,sha256,bytes`: a safe repository-relative POSIX path, 64 lowercase hex characters and the positive actual byte count. Own product resources in the pinned Git tree are allowed. An own work file under `content/authoring/<id>/` has the same three measurement fields and exactly one extra object `asset` with `repository,job,release_id,asset_id`; repository is venomenon328/picross, job the same puzzle ID, and both numeric IDs are positive. The reader checks membership in the own work release, byte count and SHA-256 before domain decoding. No links, hardlinks, reparse points, traversal, Windows device, case or file/folder aliases.
 
-### Rastervorschau und Bindung
+**Limits:** record at most 1 MiB, definition 2 MiB, proof 64 MiB, image 32 MiB, other JSON payload 8 MiB, at most 512 MiB / 2048 active files in total. Depth at most 32; unique keys and finite numbers. No ZIP, rulebook, generator/codec/tool hash archive or inventory as a new mandatory file.
 
-Eine ausgeführte RP-5-Runde darf am Quellraster unter `last_repair` ihren
-aktuellen Endgrund sichern. Das Objekt enthält genau `plan,definition_sha256,
-outcome,reason,candidates,proposals`. Der Planhash bindet Referenz, Profil,
-Maskenhash und Sucheinstellungen. Die Zähler des Jobs bleiben kumulativ.
-Bei einem kombinierten Zellfix und Beschnitt enthält `crop_diagnosis.edits`
-die konkreten Vorher-/Nachherwerte im Originalrechteck. Der Reader prüft sie
-gegen das ursprüngliche Raster und dieselbe Schutzmaske.
+### Raster preview and binding
 
-- Aktuelle Darstellung und neue Vorschau-PNGs bilden jede Zelle ohne Glättung in
-  12×12 Pixeln ab. EMPTY ist transparent. Bei mono sind belegte Zellen opak
-  schwarz (#000000), bei color behalten sie ihre tatsächlichen RGB-Werte.
-  Kachel und Großansicht verwenden dieselbe aus der gebundenen Definition und
-  dem geprüften Modus gerenderte Ansicht.
-- Der explizite Checked-Modus muss zum ganzen genehmigten Parameterobjekt und
-  zur tatsächlichen Zahl unterschiedlicher belegter Zellwerte passen. Die
-  Modusgrenze für Produktion und Erstintegration steht in [ZA-1](../production/ZA1_ADAPTER.md#eingang-und-grenzen).
-- Der Reader prüft Dateibindung, dekodierte PNG-Maße und sämtliche RGBA-Pixel.
-  Ein bereits gebundenes mono-Original darf exakt die frühere farbgetreue
-  12×12-Darstellung enthalten. In einer Fortschreibung darf diese Fassung nur
-  aus dem Vorgänger für dieselbe Angebots-ID und dieselben Definitions- und
-  Vorschauhashes übernommen werden. Die Ansicht rendert auch dann neutral.
-  Neue Vorschauen müssen der aktuellen Darstellungsregel entsprechen.
-- Der Autor beschriftet neue monochrome Angebote mit Maßen, Modus und
-  Motivmerkmalen nach [Schritt 3](../production/authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl).
-  Die Oberfläche übernimmt das gebundene Label. Ein altes Label kann über die
-  aktuelle Authoring-Fortschreibung redaktionell korrigiert werden. Beim Austausch
-  des Vorschau-PNGs bindet der Record die neuen gemessenen Bytes. Definition,
-  Proof, Difficulty und unveränderte semantische Entscheidungen können dabei
-  weiterverwendet werden.
+An executed RP-5 round may save its current end reason at the source raster under `last_repair`. The object holds exactly `plan,definition_sha256,outcome,reason,candidates,proposals`. The plan hash binds reference, profile, mask hash and search settings. The job counters stay cumulative. For a combined cell fix and crop, `crop_diagnosis.edits` holds the concrete before and after values in the original rectangle; the reader checks them against the original raster and the same protection mask.
 
-## Zustände und aktuelle Prüfung
+- Current display and new preview PNGs draw every cell without smoothing at 12×12 pixels. EMPTY is transparent. In mono, occupied cells are opaque black (#000000); in color, they keep their actual RGB values. Tile and large view use the same view rendered from the bound definition and the checked mode.
+- The explicit checked mode must match the whole approved parameter object and the actual number of distinct occupied cell values. The mode limit for production and first integration is in [ZA-1](../production/ZA1_ADAPTER.md#input-and-limits).
+- The reader checks file binding, decoded PNG size and all RGBA pixels. An already bound mono original may contain exactly the earlier colour-faithful 12×12 display. In an update, this version may only be taken over from the predecessor for the same offer ID and the same definition and preview hashes; the view still renders neutrally. New previews must follow the current display rule.
+- The author labels new mono offers with size, mode and motif features per [step 3](../production/authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl). The interface takes over the bound label. An old label can be corrected editorially through the current authoring update. When the preview PNG is replaced, the record binds the newly measured bytes; definition, proof, difficulty and unchanged semantic decisions can be reused.
 
-brief_ready/reveal_review brauchen gültiges Briefing und vorhandene Angebote;
-motif_review zusätzlich gewähltes freigegebenes Reveal und Motivangebot;
-motif_approved/raster_review zusätzlich echte Motiv-/Parameterfreigabe.
-Die oben beschriebene v2-Form verlangt für `raster_ready` bei jedem angebotenen
-Raster Maße/Palette/Hinweise, vollständigen unabhängigen Proof mit
-Endmatrixvergleich, gebundene Difficulty, fällige Sichturteile und passende
-Parameter. Hintergrundarbeit ist vorher kein
-Blocker. background_review braucht eine wirkliche qualifizierte Rasterwahl.
-content_ready zusätzlich gültigen Hintergrund selected/none/standard, Rechte
-und Bildurteile einschließlich H-07. editorially_approved braucht echte Endabnahme
-und Integrationsauftrag am aktuellen Auswahlscope; registered zusätzlich einen
-frisch bestätigten tatsächlichen Registrierungsstand. Blockierte Arbeit bleibt
-in ihrer wirklichen Phase mit konkreten Blockern; kein erfundener Phasenerfolg.
+## States and current check
 
-Prüfung beginnt bei aktuellen Ergebnissen, nicht bei ihrer Erzeugung. Kein Replay
-von Import, Normalisierung, Reparatur oder Bildableitung als Zulassung. Aktuellen
-Proof tatsächlich unabhängig prüfen. Bildqualität, Transparenz/Randabschluss,
-Motivtreue, Parameter und reale Nutzungs-/Integrationsbefugnis bleiben erforderlich.
-Kein Ergebnisflag ersetzt die jeweilige Prüfung.
+| State | Requires |
+| --- | --- |
+| brief_ready / reveal_review | A valid briefing and existing offers. |
+| motif_review | Additionally a chosen approved reveal and a motif offer. |
+| motif_approved / raster_review | Additionally a real motif and parameter approval. |
+| raster_ready | In the v2 form above, for every offered raster: size, palette, clues, a complete independent proof with final matrix comparison, a bound difficulty, due review verdicts and matching parameters. Background work is no blocker before this. |
+| background_review | A real qualified raster choice. |
+| content_ready | Additionally a valid background selected/none/standard, rights and image verdicts including H-07. |
+| editorially_approved | A real final acceptance and integration order at the current selection scope. |
+| registered | Additionally a freshly confirmed actual registration state. |
 
-## Bau, Auswahl und sichere Fortschreibung
+Blocked work stays in its real phase with concrete blockers; no invented phase success.
 
-Der gebundene PW-LOCAL-Einstieg kann den eigenen älteren Arbeitsbaum auf den
-ausdrücklich beauftragten veröffentlichten Nachfolger nachziehen. Der
-Nachfolger liefert die unveränderten fachlichen Befunde, Wahlen und Budgets.
-Der technische Draftvergleich umfasst den vollständigen Inhalt einschließlich
-Entscheidungen und Originalreferenzen.
+The check starts from current results, not from how they were produced. No replay of import, normalization, repair or image derivation as admission. Actually check the current proof independently. Image quality, transparency and edge completion, motif fidelity, parameters and real usage and integration authority stay required. No result flag replaces the respective check.
 
-Builderrequest `picross-authoring-current-request-v1`: exakt
-`format,record,expected,files`. record ist obige Form; expected ist null für
-Neuanlage oder SHA-256 der erwarteten Recordbytes; files enthält ausschließlich
-neue benötigte Nutzdateien als `path,source,sha256,bytes` relativ zu explizitem
-source_root. Vorhandene aktive Dateien referenzieren, nicht kopieren.
-API/CLI bleiben authoring_builder.build beziehungsweise build --request
---source-root --output-root --publish-to. Der aktuelle Weg benötigt publish-to;
-kein Benutzer pflegt JSON in der Oberfläche. Der Produktionsakteur erstellt den
-Request aus den aktuellen Ergebnissen und tatsächlichen Erklärungen.
+## Build, selection and safe update
 
-Builder und Finalizer bearbeiten den lokalen Arbeitsstand. Die lokal messbare
-Form v1 hat dieselben Inhaltsfelder und Dateibindungen ohne Transportidentität.
-Vor Originalabruf, Finalizer oder großem Checkout kann der Akteur aus einem
-fest gebundenen vertrauenswürdigen Werkzeugstand die geplante Operation prüfen.
-Für den folgenden Befehl genügen Git, GitHub-Zugang und der Werkzeugstand.
+The bound PW-LOCAL entry can pull the own older worktree to the explicitly commissioned published successor. The successor supplies the unchanged domain findings, choices and budgets. The technical draft comparison covers the full content including decisions and original references.
+
+**Builder request** `picross-authoring-current-request-v1`: exactly `format,record,expected,files`. `record` is the form above; `expected` is null for a new job, or the SHA-256 of the expected record bytes; `files` holds only new needed payload files as `path,source,sha256,bytes` relative to an explicit source_root. Reference existing active files; never copy them. API/CLI stay authoring_builder.build or `build --request --source-root --output-root --publish-to`. The current path needs publish-to; no user maintains JSON in the interface. The production actor creates the request from the current results and actual statements.
+
+Builder and finalizer work on the local work state. The locally measurable form v1 has the same content fields and file bindings without transport identity.
+
+**Preflight.** Before an original download, finalizer or a large checkout, the actor can check the planned operation from a firmly bound trusted tool state. This command needs only Git, GitHub access and the tool state:
 
 ```text
-python -m tools.work_publish preflight <id> --for publish --repository venomenon328/picross --expected <new-oder-arbeitscommit> --auth env
+python -m tools.work_publish preflight <id> --for publish --repository venomenon328/picross --expected <new-or-work-commit> --auth env
 ```
 
-Die Python-API `work_publish.preflight(root, operation, job, expected,
-repository=..., auth=...)` akzeptiert als `root` ein vorhandenes Verzeichnis,
-als Operation `publish`, `resume` oder `retire` und für eine Erstpublikation
-`expected=None`. Der JSON-Bericht enthält Git-/REST-Basis, Arbeits-SHA,
-Release-/Tagbindung und den Prüfstatus je Fähigkeit. Gitref-Zugriff und
-Release-/Assetzugriff werden einzeln ausgewiesen. Schreibrechte und der Zugriff
-auf Originalbytes bleiben bis zur jeweiligen Operation offen. Produkt-PR und
-seine CI haben einen eigenen Zugang. Der Preflight führt nur Leseoperationen aus
-und wird nicht im Record abgelegt. Eine neue externe Publikation prüft die
-ID in Mainkatalog und Authoringbaum sowie Arbeits- und Produktrefs,
-PR-Slots, Kontrollrefs und Tags bzw. Releases an beiden Ursprüngen.
-Diese Grenzen werden unter dem Jobclaim erneut geprüft, bei Legacy zusätzlich unter der Kataloglease.
-Bei unterbrochener Erstpublikation bindet das private Journal ursprünglichen
-Draft, Herkunft und einen eindeutigen Releasenamen. Ein Readback bestätigt
-Release-ID, Taganker und Originalbytes. Bei unklarem Besitz denselben Writer
-und sein Journal behalten und den Ausgang vor weiterer Mutation klären.
+The Python API `work_publish.preflight(root, operation, job, expected, repository=..., auth=...)` takes an existing directory as `root`, `publish`, `resume` or `retire` as operation, and `expected=None` for a first publication.
+- The JSON report contains Git/REST base, work SHA, release/tag binding and the check status per capability. Git ref access and release/asset access are reported separately. Write rights and access to original bytes stay open until the respective operation. Product PR and its CI have their own access.
+- The preflight only reads and is not stored in the record.
+- A new external publication checks the ID in the main catalog and authoring tree, and work and product refs, PR slots, control refs and tags or releases at both origins. These limits are checked again under the job claim, for legacy also under the catalog lease.
+- On an interrupted first publication, the private journal binds the original draft, origin and a unique release name; a read-back confirms release ID, tag anchor and original bytes. With unclear ownership, keep the same writer and its journal and clarify the outcome before any further mutation.
 
-Die eigentlichen Operationen laufen im eigenen Checkout.
+**Operations** run in the own checkout:
 
 ```text
 python -m tools.work_publish publish <id> --expected new
-python -m tools.work_publish resume <id> --expected <arbeitscommit>
-python -m tools.work_publish publish <id> --expected <arbeitscommit>
-python -m tools.work_publish retire <id> --expected <erwarteter-Arbeitscommit>
+python -m tools.work_publish resume <id> --expected <work-commit>
+python -m tools.work_publish publish <id> --expected <work-commit>
+python -m tools.work_publish retire <id> --expected <expected-work-commit>
 ```
 
-Der [PW-LOCAL-Einstieg](PRODUCTION_GIT_WORKSPACE.md) bindet den Jobworktree an den erwarteten Commit. Resume lädt die gebundenen Originale in denselben Ordner. Für die
-Publikation benötigt der Publisher eine vollständige Gitbasis. Preflight und
-Ausführung verwenden dieselbe gewählte Authquelle. `--auth env` liest
-`GH_TOKEN` oder `GITHUB_TOKEN` und stoppt bei widersprüchlichen Werten.
-Die gleichnamigen expliziten `--auth`-Werte wählen bei Bedarf genau eine
-Variable. `--auth gh` verwendet gezielt die aktive Anmeldung für
-`github.com`. Ein fehlender gewählter Zugang stoppt. REST, Git-HTTPS und
-der gebundene Originalabruf verwenden den ausgewählten Token. Der lesende
-Windows-Assistent schützt den Token weiterhin vor Weitergabe an seine Kinder.
+The [PW-LOCAL entry](PRODUCTION_GIT_WORKSPACE.md) binds the job worktree to the expected commit; resume loads the bound originals into the same folder. For publication, the publisher needs a full Git base.
 
-Für eine bestehende eigene Releasegeneration liest der Publisher die konkrete
-Release-ID frisch zurück und bindet sie an Job, Tag und Anchor. `immutable:false`
-erlaubt deren Fortschreibung auch bei fehlendem Administration-Leserecht oder
-aktiviertem Setting für neue Releases. Unveränderliche, unklare oder fremde
-Generationen und eine fehlende bereits gebundene Generation stoppen den Ablauf.
-Ein neues Release erfordert eindeutig deaktivierte Unveränderlichkeit. Bei
-einem Settings-404 bestätigt derselbe Token den Zugriff über den lesenden
-[Actions-Settings-Endpunkt](https://docs.github.com/en/rest/actions/permissions#get-github-actions-permissions-for-a-repository)
-mit Administration(read) für genau dieses Repository. 401, 403,
-ein uneindeutiges 404 und ungültige Antworten lassen die Neuanlage offen.
-[GitHub-Settings-Vertrag](https://docs.github.com/en/rest/repos/repos#check-if-immutable-releases-are-enabled-for-a-repository)
+**Authentication.** Preflight and execution use the same chosen auth source. `--auth env` reads `GH_TOKEN` or `GITHUB_TOKEN` and stops on contradictory values; the explicit `--auth` values of the same names pick exactly one variable if needed. `--auth gh` uses the active login for `github.com`. A missing chosen access stops. REST, Git HTTPS and the bound original download use the chosen token. The read-only Windows assistant still keeps the token from its children.
 
-Bei einem 404 für ein externes Release prüft der Publisher mit dem bereits
-gebundenen Asset-Token Repositoryname, numerische ID, öffentliche Sichtbarkeit
-laut Metadaten und das vollständige Releaseinventar auf Tag und Release-ID.
-Ein nicht bestätigter Zugriff oder ein widersprüchliches Inventar bleibt ein
-Stopgrund. Der unabhängige anonyme Download öffentlicher Originalbytes bleibt
-unverändert.
+**Release immutability.**
+- For an existing own release generation, the publisher rereads the concrete release ID freshly and binds it to job, tag and anchor. `immutable:false` allows updating it even without the Administration read right or with the setting enabled for new releases. Immutable, unclear or foreign generations and a missing already bound generation stop the flow.
+- A new release requires immutability to be clearly disabled. On a settings 404, the same token confirms access through the read-only [Actions settings endpoint](https://docs.github.com/en/rest/actions/permissions#get-github-actions-permissions-for-a-repository) with Administration(read) for exactly this repository. 401, 403, an ambiguous 404 and invalid responses leave the creation open ([GitHub settings contract](https://docs.github.com/en/rest/repos/repos#check-if-immutable-releases-are-enabled-for-a-repository)).
+- On a 404 for an external release, the publisher checks, with the already bound asset token, repository name, numeric ID, public visibility per metadata and the full release inventory for tag and release ID. An unconfirmed access or a contradictory inventory stays a reason to stop. The independent anonymous download of public original bytes stays unchanged.
 
-Release- und Refbindungen werden vor der tatsächlichen Publikation erneut geprüft.
-Der externe Publisher bindet den Remotejobclaim an die Arbeitsrepository-ID
-und Job-ID. Bei Legacy serialisiert zusätzlich `work-prod-control/catalog`
-Arbeitsänderungen und signierte Appveröffentlichungen. Diese Writer prüfen
-das Katalogbudget der installierten Appclients. Die bestehende Reserve für
-drei Appreleases mit je sieben Assets bleibt erhalten. Externe Writer prüfen
-den exakten Legacy-Releasenamen authentifiziert und den zugehörigen Tag.
-Die private Form `pw-job-claim-v1` bindet Besitz und Vorgang. Die bestehende
-Katalogform bleibt `pw-catalog-claim-v2`. Ein bestätigter Claim erlaubt
-die zugehörige Mutation mit Readback. Für die Wiederaufnahme zählen die
-privaten Belege und der frisch geprüfte Remotezustand. Die [Writerinventur
-und Übergangsregel](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg)
-gelten für CLI, installierte PW und Actions.
+**Claims and locks.** Release and ref bindings are checked again before the actual publication. The external publisher binds the remote job claim to the work repository ID and job ID. For legacy, `work-prod-control/catalog` also serializes work changes and signed app publications; these writers check the catalog budget of the installed app clients, and the existing reserve for three app releases with seven assets each stays. External writers check the exact legacy release name authenticated, and its tag. The private form `pw-job-claim-v1` binds ownership and operation; the existing catalog form stays `pw-catalog-claim-v2`. A confirmed claim allows the matching mutation with read-back. For resume, the private evidence and the freshly checked remote state count. The [writer inventory and transition rule](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg) apply to the CLI, installed PW and Actions.
 
-Ein Job besitzt den Prerelease work-prod-<id> mit make_latest=false und einem
-Tag am bereinigten Maincommit. Neue Originale werden einzeln hochgeladen und
-über Release-/Asset-ID, Namensbindung, Größe und Hash zurückgelesen. Der Arbeitsref
-enthält ausschließlich Record und Indexdelta. Die erwartete Remote-SHA bindet die Veröffentlichung.
-Erst danach entfallen ersetzte Originale. Aktive Auswahlen haben keine
-technische Siebentagesfrist. Rollout und Produktionsfreigabe setzen einen
-tatsächlich verfügbaren v2-Reader und bestätigten Originalzugriff voraus.
+**Work release.** A job owns the prerelease `work-prod-<id>` with make_latest=false and a tag at the cleaned main commit. New originals are uploaded one by one and read back by release/asset ID, name binding, size and hash. The work ref contains only record and index delta; the expected remote SHA binds the publication. Only after that are replaced originals dropped. Active selections have no technical seven-day limit. Rollout and production approval require an actually available v2 reader and confirmed original access.
 
-Die mit der Bildempfangs-Startaktion oder im abgesendeten Auftrag erklärte und an den aktuellen Record gebundene
-Kandidatenwahl deckt die anschließende automatische Bereinigung der nicht mehr
-referenzierten, eindeutig eigenen Arbeitsrelease-Assets bereits ab. Nach
-bestätigter Record-/Ref-Veröffentlichung führt `work_publish publish` diesen
-begrenzten Assetabgleich ohne weitere menschliche Löschfreigabe durch. Eigene,
-noch referenzierte, gewählte oder fremde Assets dürfen dadurch nicht entfallen;
-Asset-/Releaseidentität, Eigentum, SHA-Bindung, Konfliktschutz und Readback
-bleiben verbindlich. Bei API-, Rechte- oder Plattformblockade den gesicherten
-Arbeitscommit und die noch zu entfernenden eigenen Asset-IDs als technischen
-Rest melden und den identischen Publisher-/Wiederaufnahmepfad benutzen. Weder
-erneute Kandidatenwahl noch zweite Zustimmung zur normalen Bereinigung
-einfordern; technische Sicherheitsgrenzen nicht umgehen. Diese Auswahl ist
-keine Freigabe zum Löschen eines ganzen Arbeitsreleases/Produktionsbranches,
-zur abschließenden `retire`-Operation oder zum Merge.
+**Automatic cleanup of discarded alternatives.** A candidate choice declared with the image intake start action or in the sent order, and bound to the current record, already covers the subsequent automatic cleanup of the no longer referenced, clearly own work release assets. After confirmed record/ref publication, `work_publish publish` runs this limited asset reconciliation without another human deletion approval. Own still referenced, chosen or foreign assets must never be removed by it; asset/release identity, ownership, SHA binding, conflict protection and read-back stay binding. On an API, permission or platform block, report the saved work commit and the own asset IDs still to remove as a technical remnant and use the identical publisher/resume path. Request neither a new candidate choice nor a second consent to the normal cleanup; never bypass technical safety limits. This choice is no approval to delete a whole work release or production branch, for the final `retire` operation or for a merge.
 
-Verschachtelte `writer_wait.observe`-Bereiche vererben den Statuscallback
-und führen äußere und innere Quellenprüfungen aus. Der lokale Schlusscontroller
-gibt bei nachgewiesener Konkurrenz den Schreibplatz zwischen Versuchen frei.
-Die Erwerbsfrist begrenzt den einzelnen Versuch und lässt die gebundene
-Ausführungsbefugnis bestehen.
+Nested `writer_wait.observe` sections inherit the status callback and run outer and inner source checks. On proven competition, the local final controller releases the write slot between attempts. The acquisition deadline limits a single attempt and leaves the bound execution authority in place.
 
-## Veröffentlichung und Ansichten
+## Publication and views
 
-Der Windows-Assistent kann die öffentliche REST-Abfrage der Originalmetadaten
-mit seiner [Windows-Benutzervariable](PRODUCTION_WORKSPACE.md#optionaler-rest-zugang-unter-windows)
-authentifizieren. Sein öffentlicher Originaldownload bleibt anonym. Im Publisher
-verwendet der Originalabruf den ausgewählten REST-Kontext und eine gegebenenfalls
-von GitHub gelieferte signierte Download-URL. Release- und Asset-ID, Name, Größe
-und SHA-256 bleiben verbindlich. Der [Remote-Einstieg](PW_REMOTE.md) bindet den vollständigen Record und dieselben Reader an den Auftrag. Ein vollständiger Remote-Abschluss aus ChatGPT
-mit Produkt-PR und CI ist ein gesonderter Betriebsnachweis.
+The Windows assistant can authenticate the public REST query of original metadata with its [Windows user variable](PRODUCTION_WORKSPACE.md#optional-rest-access-on-windows); its public original download stays anonymous. In the publisher, the original download uses the chosen REST context and, if GitHub supplies one, a signed download URL. Release and asset ID, name, size and SHA-256 stay binding. The [remote entry](PW_REMOTE.md) binds the full record and the same readers to the order. A full remote closure from ChatGPT with product PR and CI is a separate operational proof.
 
-Ein frischer Chat kann die ausgewählten Originale dieses Records, HG31-Ableitung und Rasteransichten über den [gebundenen Actions-Abruf](PW_REMOTE.md#originale-in-chatgpt-sichten) öffnen.
+A fresh chat can open the selected originals of this record, the HG31 derivation and raster views through the [bound Actions download](PW_REMOTE.md#reviewing-originals-in-chatgpt).
 
-Der gemeinsame Index enthält nur `puzzle_id,revision,record`-Verweise nach
-Index v1. Aktuelle Records verwenden revision=current. Keine workspace.json
-oder current-view.json pro aktuellem Job: Liste, Bilder, Angebote und Folgeauftrag
-werden direkt aus dem Record abgeleitet und gegen denselben fixierten Gitstand
-geprüft. Der lesende Dienst bleibt ohne fachlichen Writer. Arbeitsref
-`content/pw/<id>` sichert die aktuelle Auswahl; unerreichbare Quellen bleiben Fehler.
-Der ausdrückliche Start eines [Bildauftrags](PW_IMPORT.md) bindet die angezeigte Auswahl.
-Seine native Erstanlage darf als bytegebundenes input-Asset mitgeliefert werden.
-Öffnen und erneutes Kopieren erteilen keine Entscheidung. Bestehende UI und sichere Remoteauswahl
-bleiben erhalten. Auswahlkennungen und Inhaltsbindungen verhindern Verwechslung.
+The shared index holds only `puzzle_id,revision,record` references per index v1; current records use revision=current. No workspace.json or current-view.json per current job: list, images, offers and follow-up order are derived directly from the record and checked against the same pinned Git state. The read service has no domain writer. The work ref `content/pw/<id>` saves the current selection; unreachable sources stay errors. The explicit start of an [image order](PW_IMPORT.md) binds the selection on display; its native first creation may be delivered as a byte-bound input asset. Opening and copying again grant no decision. The existing UI and safe remote selection stay. Selection IDs and content bindings prevent mix-ups.
 
-## Übergabe und Abschluss
+## Handover and closure
 
-Die ausgewählten finalen Daten werden über denselben aktuellen RI-ONE-Eingang
-nach [ZA-1](../production/ZA1_ADAPTER.md) exportiert. Integration erfolgt in einem
-sauberen Branch vom aktuellen Main. Nur gewählte finale Produktdaten und wirklich
-benötigte aktive Metadaten übernehmen; niemals den Arbeitsbranch mit Alternativen
-und Protokollen nach Main mergen. Completion und jeder registered-Readback vergleichen die tatsächliche Lieferung einschließlich aktueller Reveal-/Hintergrundnotices und vollständiger ausgewählter Bewertung,
-auch wenn der Integrationscommit keine Arbeitsdateien enthält. Retirement prüft
-bestätigtes Mainergebnis und eigene ausgewählte aktuelle Arbeitsbytes am Arbeitsref;
-die Arbeitsdateien müssen nie zuvor in Main gelegen haben. Nach bestätigtem
-Mainergebnis führt der Akteur `retire` direkt mit dem erwarteten veröffentlichten
-Arbeitscommit aus. Der Publisher liest das Fehlen des eigenen Arbeitsrefs,
-des gebundenen Releases und des Tags zurück. Ein abgebrochener Abschluss
-verwendet im selben Checkout denselben Arbeitscommit. Geänderte Generationen
-und unklare Zuordnungen stoppen die Bereinigung.
+The selected final data is exported through the same current RI-ONE input per [ZA-1](../production/ZA1_ADAPTER.md). Integration happens on a clean branch from current main. Take over only the chosen final product data and the active metadata actually needed; never merge the work branch with alternatives and logs into main.
+- Completion and every registered read-back compare the actual delivery, including current reveal and background notices and the full selected rating, even if the integration commit contains no work files.
+- Retirement checks the confirmed main result and the own selected current work bytes at the work ref; the work files never need to have been in main. After a confirmed main result, the actor runs `retire` directly with the expected published work commit. The publisher reads back the absence of the own work ref, the bound release and the tag. An aborted closure uses the same work commit in the same checkout. Changed generations and unclear mappings stop the cleanup.
 
-Die aktive PW-Liste blendet jede im gültigen gebundenen Mainkatalog registrierte
-ID vor der Prüfung ihrer Arbeitsdaten aus
-([PW2-C](PRODUCTION_WORKSPACE.md#pw2-c--aktive-produktionen-und-fachlicher-abschluss)).
-Auch höhere Revisionen, frühere Phasen und `operation=background` bleiben
-ausgeblendet. Der Listenfilter erteilt keine Befugnis zu Schreiboperationen.
+The active PW list hides every ID registered in the valid bound main catalog before checking its work data ([PW2-C](PRODUCTION_WORKSPACE.md#pw2-c-active-productions-and-completion)). Higher revisions, earlier phases and `operation=background` stay hidden too. The list filter grants no authority to write.
 
-## Historische Formen
+## Historical forms
 
-Die früheren geschlossenen Paket-/Snapshot-/Projektionsformen sind am
-[Mainanker vor PROD-SLIM](https://github.com/venomenon328/picross/blob/d389fbad01dd01860ed949a4e1e8e0b52c21362a/docs/tools/PW_B_CONTRACT.md)
-dokumentiert. Ihre Erkennung erlaubt keine neue normale Archivproduktion und
-verlangt keine WIP-Migration. Die aktuelle Form ist keine Umbenennung alter Originale.
+The earlier closed package, snapshot and projection forms are documented at the [main anchor before PROD-SLIM](https://github.com/venomenon328/picross/blob/d389fbad01dd01860ed949a4e1e8e0b52c21362a/docs/tools/PW_B_CONTRACT.md). Recognizing them allows no new normal archive production and requires no WIP migration. The current form is no renaming of old originals.
 
-## Palettenausnahme
+## Palette exception
 
-Aktuelle Urteile und konkrete technische Ausnahmen stehen direkt am aktuellen
-Raster. Die geschlossene Ausnahmeform entspricht dem RI-ONE-Eingang nach ZA-1;
-negative Befunde bleiben negativ. Redaktionell ausdrücklich angenommene
-Abweichungen bleiben mit result und accepted getrennt. Ungeprüft ist nie zulässig;
-Q-HG01 und H-07 bleiben unabdingbar; Hintergrundabweichungen sind ausschließlich für Q-HG02–04 redaktionell annehmbar. Keine Original-ZIP-/Inventar-/Handoffbindung.
+Current verdicts and concrete technical exceptions sit directly at the current raster. The closed exception form matches the RI-ONE input per ZA-1; negative findings stay negative. Deviations accepted explicitly by the editor stay separate as result and accepted. Unchecked is never allowed. Q-HG01 and H-07 stay mandatory; background deviations can be accepted editorially only for Q-HG02–04. No original ZIP, inventory or handoff binding.
 
-## PW-PERF-C · aktuelle Prüfung
+## PW-PERF-C: current check
 
-Aktuelle Datei-/Inhaltsprüfung und gemeinsame Publikationsguards ersetzen keine
-Qualität oder tatsächliche Entscheidung. Historische Ableitungsbefunde sind keine
-Zulassungsbedingung für aktuelle Ergebnisse.
+Current file and content checks and shared publication guards replace no quality or actual decision. Historical derivation findings are no admission condition for current results.
 
-## PW-PERF-D · Regelquellen und Snapshotgeneration
+## PW-PERF-D: rule sources and snapshot generation
 
-Für aktuelle Jobs genügt der aktuelle Quellencommit. Kein neuer Regelwerksnapshot
-und kein Zugriff auf frühere Erzeugerbytes. Alte Snapshotformen bleiben nur als
-explizit historische Daten erkennbar; sie sind kein normaler Writerweg.
+For current jobs, the current source commit is enough. No new rulebook snapshot and no access to earlier producer bytes. Old snapshot forms stay recognizable only as explicitly historical data; they are no normal writer path.
 
-## PW-FIND · freigegebene Erweiterung der Entscheidungsdaten
+## PW-FIND: approved extension of the decision data
 
-Die v3-Entscheidungsdaten gelten auch in v4. Format und Ansicht folgen der
-gebundenen Jobherkunft: reguläre Neuanlagen verwenden
-Draft, Current und Presentation v4. Bei zurückgesetzter Neuanlagepolitik
-beginnen neue Jobs mit v3. Vorhandene v2-/v3-Bytes bleiben gültig. Builderrequest
-und gemessene Dateirefs behalten ihre Form.
+The v3 decision data also applies in v4. Format and view follow the bound job origin: regular new jobs use draft, current and presentation v4; with the new-job policy reset, new jobs start with v3. Existing v2/v3 bytes stay valid. Builder request and measured file refs keep their form.
 
-Zusätzliche Pflichtfelder sind `findings` (Liste) und `instructions` (aktuelle
-Kandidaten-ID → weiterhin geltende Behandlungstexte). Ein Befund enthält
-`target,content,id,criterion,rule,properties,context,effect,extent,result,description,method,actor,timestamp_utc,decision`.
-`target` bezeichnet eine Kandidaten-ID oder `@selection` für die gewählte
-Schlusskombination. `content` ist die aktuelle semantische Identität. Ein
-Kriteriensammelurteil bildet das schlechteste Einzelurteil ab. Sein
-`accepted` bleibt in v3 false. `decision` ist null oder enthält
-`binding,action,treatment,actor,timestamp_utc,statement,source`. Die Bindung
-umfasst alle Beobachtungsfelder. Die Aktionen heißen `accept` und `revoke`.
-Eine Übernahme benennt in `source` den unmittelbaren Ursprung mit `target,binding`.
+**Fields.**
+- Extra mandatory fields are `findings` (list) and `instructions` (current candidate ID → handling texts still in force).
+- A finding contains `target,content,id,criterion,rule,properties,context,effect,extent,result,description,method,actor,timestamp_utc,decision`. `target` names a candidate ID or `@selection` for the chosen final combination; `content` is the current semantic identity. A criterion summary verdict reflects the worst single verdict; its `accepted` stays false in v3.
+- `decision` is null or contains `binding,action,treatment,actor,timestamp_utc,statement,source`. The binding covers all observation fields. The actions are `accept` and `revoke`. A takeover names its immediate origin in `source` with `target,binding`.
+- `blockers` holds only order-wide objects with `scope` (source, transport or job) and `message`; candidate findings are in `findings`.
+- Background assets also bind `profile` and `prepared` (null until the derivation, then `original_sha256,profile,file` with the result ref). Technical raster exceptions also bind `definition_sha256`.
+- Before the choice, one qualified raster candidate is enough for `raster_ready`.
 
-`blockers` enthält ausschließlich auftragsweite Objekte mit `scope`
-(source, transport oder job) und `message`. Kandidatenbefunde stehen in
-`findings`. Hintergrundassets binden zusätzlich `profile` sowie `prepared`
-(null bis zur Ableitung, danach `original_sha256,profile,file` mit Ergebnisref).
-Technische Rasterausnahmen binden zusätzlich `definition_sha256`.
-Vor der Wahl genügt ein qualifizierter Rasterkandidat für `raster_ready`.
+The [decision helper](../../tools/puzzle_production/finding_decisions.py) defines identities, allowed sub-rules and the checked update. The table maps the data to the domain decision.
 
-Der [Entscheidungshelfer](../../tools/puzzle_production/finding_decisions.py)
-definiert Identitäten, zugelassene Teilregeln und die geprüfte Fortschreibung.
-Die Tabelle ordnet die Angaben der fachlichen Entscheidung zu.
-
-| Information | Bindung und Bedeutung |
+| Information | Binding and meaning |
 | --- | --- |
-| Konkreter Befund | Stabile eigene Kennung, Kandidat beziehungsweise gewählte Schlusskombination und relevante Inhaltsidentität, Kriterium/Teilregel, betroffene Eigenschaften, Kontext, Wirkung und tatsächliches Urteil samt Prüfbegründung/Methode. Mehrere Befunde je Kriterium sind möglich. |
-| Annahme/Widerruf | Genau dieser Befund an diesem Bezugsobjekt, tatsächliche Erklärung, Akteur und überlieferter Zeitpunkt. Keine Ableitung aus einer fremden Erklärung oder einem Kürzel im Freitext. |
-| Behandlung | Eigenständiger Nutzertext; sichtbar erklärte Standardbehandlung nur bei leerer erstmaliger Annahme. Befundbegründung und Behandlung überschreiben einander nicht. |
-| Fortführung | Unmittelbare Korrekturgrundlage, gültige frühere Entscheidung und nachvollziehbare Deckung des neuen Befunds. Kompakte aktuelle Herkunft statt vollständigem Kandidaten-/Entscheidungsarchiv. |
-| Bereitschaft | Aus aktuellen Voraussetzungen, Befunden und zulässigen wirksamen Annahmen je Kandidat abgeleitet; kein vom Erzeuger gesetzter pauschaler Bypass. |
+| Concrete finding | Own stable ID, candidate or chosen final combination and the relevant content identity, criterion/sub-rule, affected properties, context, effect and the actual verdict with check reason/method. Several findings per criterion are possible. |
+| Acceptance/withdrawal | Exactly this finding at this reference object, the actual statement, actor and the time handed down. Never derived from a foreign statement or an abbreviation in free text. |
+| Handling | Own user text; a visibly declared default handling only for an empty first acceptance. Finding reason and handling never overwrite each other. |
+| Continuation | Immediate correction basis, valid earlier decision and traceable coverage of the new finding. Compact current origin instead of a full candidate or decision archive. |
+| Readiness | Derived per candidate from current prerequisites, findings and allowed effective acceptances; no blanket bypass set by the producer. |
 
-Die fachliche Deckung, Gleichheitsgrenzen und Widerrufswirkung definiert allein
-[Qualität §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen).
-Die Kandidatenbindung darf nicht durch eine unabhängige Änderung der übrigen
-Angebotsmenge entwertet werden. Materielle Änderungen invalidieren weiterhin die
-betroffenen kreativen Wahlen und technischen Nachweise. Eine fortgeführte Annahme
-ist keine automatische Auswahl des Nachfolgers.
+[Quality §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen) alone defines domain coverage, equality limits and the effect of a withdrawal. The candidate binding must not be invalidated by an independent change of the rest of the offer set. Material changes still invalidate the affected creative choices and technical evidence. A continued acceptance is no automatic selection of the successor.
 
-Prüfer, Projektion und Promptgenerator unterstützen gemischte Kandidatenstände.
-Die Detailprojektion prüft die Bereitschaft je Kandidat. Sie zeigt qualifizierte
-Raster als Rasterangebote und harte Sperren als Sichtungsentwürfe. Zum negativen
-H-01-Randbefund gehören die aus der Endmatrix gemessene Belegung aller Kanten,
-die betroffene Achse, Kandidat, Endrevision und Definitionshash. Neue technische
-`frame`-Ausnahmen enthalten zusätzlich `candidate_id,revision` am bisherigen
-`definition_sha256` und dem eigenen Erklärungsbeleg. Bestandseinträge im
-bisherigen Format bleiben in ihren ursprünglichen Bindungen lesbar. Der
-Reader und der [Integrationseingang](../production/ZA1_ADAPTER.md)
-prüfen die technische Ausnahme. Der negative Randbefund bleibt auch mit
-gültigem Ausnahmebeleg sichtbar.
+**Mixed candidate states.** Checker, projection and prompt generator support mixed candidate states. The detail projection checks readiness per candidate; it shows qualified rasters as raster offers and hard blocks as review drafts. A negative H-01 edge finding includes the occupancy of all edges measured from the final matrix, the affected axis, candidate, final revision and definition hash. New technical `frame` exceptions also hold `candidate_id,revision` at the existing `definition_sha256` and their own statement evidence. Existing entries in the previous format stay readable in their original bindings. The reader and the [integration input](../production/ZA1_ADAPTER.md) check the technical exception. The negative edge finding stays visible even with valid exception evidence.
 
-Ein v3-Raster kann optional `crop_diagnosis` mit dem Format
-`picross-raster-crop-diagnosis-v1` enthalten. Die geschlossene Bindung enthält
-`before,preview,protection,rectangle,parameters_sha256`. Die drei Refs messen
-die ursprüngliche Definition, ihre echte PNG-Vorschau und die Schutzdatei.
-Letztere enthält `before_sha256,motif_sha256,cells` mit einer vollständigen
-booleschen Zellmatrix. Bei genehmigten geschützten Merkmalen bindet die
-tatsächliche Motiventscheidung die Schutzdatei in `crop_protection` als
-Zuordnung vom Hash der Vorher-Definition zum Hash der Schutzdatei. Eine
-vorhandene Zuordnung muss passen. Das Rechteck enthält Zellkoordinaten
-`[links,oben,rechts,unten]` mit exklusivem rechten und unteren Ende. Der
-geprüfte Ausschnitt erhält alle Zellen, Farbbedeutungen und die Revealbindung
-innerhalb des Rechtecks. Die erlaubten Seiten und die freigegebene vollständige
-Parameteralternative gelten auch für die Diagnose.
+**Crop diagnosis.** A v3 raster may optionally contain `crop_diagnosis` in format `picross-raster-crop-diagnosis-v1`.
+- The closed binding holds `before,preview,protection,rectangle,parameters_sha256`. The three refs measure the original definition, its real PNG preview and the protection file. The latter holds `before_sha256,motif_sha256,cells` with a full boolean cell matrix.
+- With approved protected features, the actual motif decision binds the protection file in `crop_protection` as a mapping from the hash of the before definition to the hash of the protection file. An existing mapping must match.
+- The rectangle holds cell coordinates `[left,top,right,bottom]` with exclusive right and bottom ends. The checked crop keeps all cells, colour meanings and the reveal binding inside the rectangle. The allowed sides and the approved complete parameter alternative also apply to the diagnosis.
+- The detail projection shows the bound originals before and after the crop, the actual sizes, the removed sides and cell counts and the concrete proposal to change the approximate lower limit; other parameter values stay valid. Missing or differing originals block this draft.
+- After an explicit new approval, the crop reference and the motif decision must point to the approved alternative. The final reader requires current clues, a complete independent deduction with final matrix comparison, difficulty and all other mandatory checks. The proposed alternative changes no selection or phase. The originals live in the one current record and follow its compaction. The optional field is not added to existing v2/v3 records automatically.
 
-Die Detailprojektion zeigt die gebundenen Originale vor und nach dem Beschnitt,
-die tatsächlichen Maße, die entfernten Seiten und Zellzahlen und den konkreten
-Vorschlag zur Änderung der ungefähren Untergrenze. Andere Parameterwerte bleiben
-gültig. Fehlende oder abweichende Originale sperren diesen Entwurf. Nach
-ausdrücklicher Neufreigabe müssen der Cropbezug und die Motiventscheidung auf
-die genehmigte Alternative zeigen. Der finale Reader verlangt aktuelle
-Hinweise, vollständige unabhängige Deduktion mit Endmatrixvergleich,
-Difficulty und alle übrigen Pflichtprüfungen. Die Vorschlagsalternative
-ändert keine Auswahl oder Phase. Die Originale liegen im einen aktuellen
-Record und folgen dessen Verdichtung. Das optionale Feld wird bestehenden
-v2-/v3-Records nicht automatisch hinzugefügt.
+The global phase status describes the actual progress and replaces no check of the selected candidate. A blocked draft can also be addressed as a correction basis; that never sets selected to an unqualified creative choice. After an actual choice, the existing rules on compaction and removal of variants no longer needed apply.
 
-Der globale Phasenstatus beschreibt den tatsächlichen Fortschritt
-und ersetzt keine Prüfung des ausgewählten Kandidaten. Auch ein blockierter
-Entwurf kann als Korrekturgrundlage adressiert werden; das setzt selected nicht
-auf eine unqualifizierte kreative Wahl. Nach tatsächlicher Wahl gelten die
-bisherigen Regeln zur Verdichtung und Entfernung nicht mehr benötigter Varianten.
+A sent order may declare acceptance/handling, choice and next action together. Builder and finalizer check and bind the valid combination without an extra human acceptance round. With missing prerequisites, publish no half-valid selection or phase advance. Already validly declared acceptances may stay saved in the actual review state; another blocker requires no new statement of the same unchanged acceptance. Expected record, safe publication, repetition and read-back stay in force.
 
-Ein abgesendeter Auftrag darf Annahme/Behandlung, Wahl und Folgeaktion zusammen
-erklären. Builder und Finalizer prüfen und binden die gültige Kombination ohne
-zusätzliche menschliche Annahmerunde. Bei fehlenden Voraussetzungen keine halb
-gültige Auswahl oder Phasenfortschaltung publizieren. Bereits gültig erklärte
-Annahmen können im tatsächlichen Reviewstand gesichert bleiben; ein anderer
-Blocker verlangt keine erneute Erklärung derselben unveränderten Annahme.
-Erwarteter Record, sichere Publikation, Wiederholung und Readback bleiben wirksam.
+All still relevant instructions must stay available after compaction and at the transition to the [integration input](../production/ZA1_ADAPTER.md#pw-find-decisions-up-to-integration). An old global blocker text must not block an accepted finding again. The read service runs no solver and no new domain writer. No second browser stock, prompt archive, rulebook snapshot or historical inheritance tree; retirement and needed product evidence stay.
 
-Alle noch relevanten Vorgaben müssen auch nach Verdichtung und am Übergang zum
-[Integrationseingang](../production/ZA1_ADAPTER.md#pw-find--entscheidungen-bis-zur-integration)
-verfügbar bleiben. Ein alter globaler Blockertext darf einen angenommenen Befund
-nicht erneut sperren. Der lesende Dienst führt keinen Solver und keinen neuen
-fachlichen Writer aus. Kein zweiter Browserbestand, Promptarchiv, Regelbuchsnapshot
-oder historischer Vererbungsbaum; Retirement und benötigte Produktnachweise bleiben.
+## Catalog profiles for final images
 
-## Katalogprofile für Abschlussbilder
+Integration input v1 and authoring record v2 carry the chosen original. The automatic derivation belongs to the first integration. Completion compares the current reveal source and both actual profile bytes against the integration commit.
 
-Integrationseingang v1 und Authoringrecord v2 führen das gewählte Original. Die automatische Ableitung gehört zur Erstintegration. Completion vergleicht die aktuelle Revealquelle und beide tatsächlichen Profilbytes gegen den Integrationscommit.
+Registration and completion bind the actually checked profile bytes to reveal source, PNG size, path and digest. With confirmed byte identity at the delivered product commit, this evidence meets the technical profile check in step 5; an extra thumbnail acceptance is not needed.
 
-Registrierung und Completion binden die tatsächlich geprüften Profilbytes
-an Revealquelle, PNG-Maße, Pfad und Digest. Mit bestätigter Byteidentität
-am gelieferten Produktcommit erfüllt dieser Nachweis die technische
-Profilprüfung in Schritt 5. Eine zusätzliche Miniaturabnahme entfällt.
+The remote execution binding keeps request origin, worker checkout and the checked phase base outside the authoring record. The operation digest in the work commit stays stable across a compatible base change ([PW-REMOTE](PW_REMOTE.md)).
 
-Die Remote-Ausführungsbindung hält Requestursprung, Workercheckout und geprüfte Phasenbasis außerhalb des Authoringrecords fest. Der Operationsdigest im Arbeitscommit bleibt über einen kompatiblen Basiswechsel stabil. [PW-REMOTE](PW_REMOTE.md)
+### Confirmed completion after independent main progress
 
-### Bestätigte Completion nach unabhängigem Mainfortschritt
-
-Der [Schritt-5-Recoveryrequest](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) darf im veröffentlichten Record ausschließlich `integration.commit` fortschreiben. Er prüft den vollständigen Liefervergleich am alten und neuen Produktcommit. Releasegeneration, Entscheidungen, technische Befunde und verwendete Budgets stammen aus dem bestätigten Vorgänger.
+The [step 5 recovery request](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) may update only `integration.commit` in the published record. It checks the full delivery comparison at the old and the new product commit. Release generation, decisions, technical findings and used budgets come from the confirmed predecessor.
