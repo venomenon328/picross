@@ -280,6 +280,7 @@ class RemoteTests(unittest.TestCase):
         fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/mode')
         with self.assertRaisesRegex(ValueError, 'Nonregular'):
             history.classify(normal, executable, req, protected)
+        fixtures.git(root, 'restore', '--worktree', '--', planning)
         fixtures.git(root, 'switch', '-qc', 'renamed', normal)
         fixtures.git(root, 'mv', planning, 'rule.py')
         fixtures.git(root, 'commit', '-qm', 'move planning data into code')
