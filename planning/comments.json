@@ -63,17 +63,17 @@
     "35381608-cc4a-450f-87da-37b840f98f7c": {
       "create_payload_sha256": "17ac8e6ae6fdbb0da1b4537085792f1c3f6074a977dc571920482c3228dc4946",
       "created_at": "2026-12-03T18:34:34Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-04T01:29:20Z",
       "last_operation": {
-        "id": "35381608-cc4a-450f-87da-37b840f98f7c",
-        "payload_sha256": "17ac8e6ae6fdbb0da1b4537085792f1c3f6074a977dc571920482c3228dc4946"
+        "id": "96883f7e-03c9-4dfa-aa73-2a3ae6b9bcbd",
+        "payload_sha256": "2b7dcbc648ef52dc4ee5e64c6b85b35b3db485d7846606a093e690d71aa14f5d"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-ad7164c2302a42e5953f6779a1c7",
         "kind": "puzzle"
       },
-      "text": "Umbenennen"
+      "text": null
     },
     "3763461c-11f3-4cc8-bd5e-95ce6551af85": {
       "create_payload_sha256": "bc945c134805549302a3c4c48d6e2cb052ac13d43d9e717242cba1666b10c946",
