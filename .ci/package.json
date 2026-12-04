@@ -1,19 +1,11 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1025",
-  "package": "REFACTOR-2B",
-  "modules": [
-    "tools.ci"
-  ],
-  "purpose": "Remove the ZS1 delivery diagnosis approved as group B in #1025: tools/zs1_delivery.py, game/tests/zs1_capture.gd and docs/legacy/zs1, which only referenced each other. Legacy and history indexes follow.",
-  "omitted": "game/study/ and game/tests/zs1_tests.gd stay: the current native drawing test zs2_tests.gd (run by p1_product.py) extends zs1_tests.gd, which loads the study scene. The removed capture script is not part of any native group; the regular player build verifies the export.",
-  "test_changes": [
-    {
-      "path": "game/tests/zs1_capture.gd",
-      "disposition": "remove",
-      "reason": "Only started by the removed zs1_delivery.py."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/1029",
+  "package": "REFACTOR-3-BENCH",
+  "modules": [],
+  "purpose": "Correct the PW benchmark: the per-run local clone that serves as PW remote now allows blob:none and any-SHA wants like GitHub. Without that, every run fetched the full tree, which produced the false 25-30 s / timeout finding. docs/refactor records the corrected Windows baseline (cold sync 2.9 s, 5/5 ok), the first CI baseline and the retracted finding.",
+  "omitted": "No product or tool behavior changes. The benchmark is a measurement aid and is not run by Package CI. The player build follows from the tools/ diff.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",
