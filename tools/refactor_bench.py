@@ -168,6 +168,10 @@ def _pw_run(seed: Path, StateLock, control, configure, git) -> dict:
     with isolated_env() as (base, env):
         repo = base / 'repo'
         git(base, 'clone', '-q', '--local', str(seed), str(repo))
+        # The clone is the PW remote. Like GitHub it must serve the PW's blob:none
+        # fetches; a local clone does not inherit these settings from the seed.
+        git(repo, 'config', 'uploadpack.allowFilter', 'true')
+        git(repo, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
         state = base / 'state'
         configure(repo, state, refs=['main'])
         # Remote binding as in the PW Windows smoke. The PW fills its private
