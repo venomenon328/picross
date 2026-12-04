@@ -3,12 +3,12 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
-from tests.puzzle_production.current_fixtures import checkout,make,fingerprints,json_file,put
+from tests.puzzle_production.current_fixtures import checkout,make,fingerprints,json_file
 from tools.puzzle_production import catalog_integration as core,catalog_method as method,catalog_analysis as analysis
-from tools.puzzle_production import catalog_rating as rating,catalog_added as added,current_content as content
-from tools.puzzle_production import content_registry as registry,catalog_transaction as tx,catalog_metadata as metadata
+from tools.puzzle_production import catalog_added as added,current_content as content
+from tools.puzzle_production import content_registry as registry,catalog_metadata as metadata
 from tools.puzzle_production import puzzle_record, editor_cli,catalog_background_change as images
-from tools.puzzle_production.contract import InvalidInput, digest
+from tools.puzzle_production.contract import InvalidInput
 
 
 class CurrentConsumerTests(unittest.TestCase):

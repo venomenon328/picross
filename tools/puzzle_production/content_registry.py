@@ -1,11 +1,9 @@
 """Current content registry and unchanged runtime-v9 projection."""
-from copy import deepcopy
 from pathlib import Path
 import os
 import tempfile
-from . import current_content as current, catalog_io, categories, catalog_rating, catalog_added, catalog_method
-from .authoring_package import ID, STEM, require
-from .contract import canonical_bytes
+from . import current_content as current, catalog_io, categories
+from .authoring_package import require
 from . import operation_diagnostics as diagnostic
 
 RUNTIME = current.RUNTIME

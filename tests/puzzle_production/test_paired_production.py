@@ -1,7 +1,6 @@
 """Synthetic B/C import, repair, authoring, export and registration boundaries."""
 from copy import deepcopy
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,9 +10,8 @@ from tools.puzzle_production import certification, repair
 from tools.puzzle_production import authoring_inspection as target_adapter
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import Budget, InvalidInput, InvalidProof, digest, load_json, validate_logic, write_json
-from tools.puzzle_production.images import import_image, inspect_candidate, file_hash, raster_image, logic_from_matrix
-from tools.puzzle_production.za1_fixtures import make, seal, approve, isolated_checkout, ROOT
-from tools.puzzle_production.content_registry import check_checkout
+from tools.puzzle_production.images import import_image, inspect_candidate, file_hash, raster_image
+from tools.puzzle_production.za1_fixtures import make, seal, approve
 from test_paired import MONO, COLOR, wire
 
 

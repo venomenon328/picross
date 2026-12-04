@@ -3,10 +3,8 @@
 The current request is picross-editor-request-v2. Prepared image bytes and the
 explicit request are private work; no production origin or old journal is read.
 """
-from pathlib import Path
 from . import catalog_io as io, editor_cli, editor_change as edit
 from .authoring_package import require
-from .contract import digest
 
 
 def outside(path,root):

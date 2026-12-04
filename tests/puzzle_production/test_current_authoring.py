@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.puzzle_production.current_fixtures import brief_job, checkout, make, json_file
+from tests.puzzle_production.current_fixtures import brief_job, checkout, make
 from tools.puzzle_production import current_authoring as current, current_content as content, catalog_io as io
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
 from tools.production_workspace import presentation, projector
@@ -219,7 +219,7 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state'] = 'raster_review'
         self.publish()
         first = self.finding('raster-a', 'contrast')
-        second = self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
+        self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
         self.accept(first)
         self.publish()
         self.job['selected']['raster'] = 'raster-a'

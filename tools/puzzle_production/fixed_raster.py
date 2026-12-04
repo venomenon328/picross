@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import math
 from pathlib import Path
 import subprocess
@@ -11,7 +10,7 @@ import tempfile
 import time
 
 from . import authoring_package as ap, certification, images, raster_parameters as parameters
-from .contract import (Aborted, Budget, InvalidInput, canonical_bytes, digest, exact_keys,
+from .contract import (Aborted, Budget, canonical_bytes, digest, exact_keys,
                        integer, load_json, validate_logic, write_json)
 
 PLAN = 'picross-fixed-raster-plan-v1'

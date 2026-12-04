@@ -165,7 +165,7 @@ def rated_update(*args, **kwargs):
 def replay(output, checkout=None):
     """Four synthetic registrations through the sole current integration core."""
     from tests.puzzle_production import current_fixtures as fixture
-    from . import current_content as current, target_adapter
+    from . import target_adapter
     from .content_registry import registration, check_checkout
     from PIL import Image
     from io import BytesIO

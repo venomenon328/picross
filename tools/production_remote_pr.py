@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from . import work_publish as pw
 from .puzzle_production import writer_wait
 from . import production_remote_reader as reader
-from .production_remote_reader import WORKFLOW, associated, draft_metadata, product_branch, require
+from .production_remote_reader import associated, draft_metadata, product_branch, require
 
 
 def lookup(job):
@@ -20,7 +20,7 @@ def pr_owner(req):
 
 
 def product_pr(req, head, owner, *, create=False, actor=False, basis=None):
-    branch = product_branch(req['job'])
+    product_branch(req['job'])  # validates the job name
     row = lookup(req['job'])
     if row is None:
         if actor:

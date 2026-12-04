@@ -34,7 +34,7 @@ def main():
     sys.path.insert(0, str(args.repo.absolute()))
     from tools.puzzle_production import za1_fixtures as f, target_adapter as adapter
     from tools.puzzle_production import catalog_added as added, content_registry as cr
-    from tools.puzzle_production import operation_diagnostics as diag, catalog_publication as pub
+    from tools.puzzle_production import operation_diagnostics as diag
     from tools.puzzle_production.contract import load_json
     from tests.puzzle_production.catalog_fixtures import compact
     started = time.perf_counter()

@@ -1,5 +1,4 @@
 """Fast data/projection contract, standard library only."""
-from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
@@ -8,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.puzzle_production import puzzle_record
 from tests.puzzle_production.catalog_fixtures import registered
 from tempfile import TemporaryDirectory
-from tools.puzzle_production.contract import InvalidInput, load_json
+from tools.puzzle_production.contract import InvalidInput
 from ci_scope import classify, FLAGS
 
 

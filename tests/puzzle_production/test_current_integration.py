@@ -224,7 +224,7 @@ class CurrentIntegrationTests(unittest.TestCase):
         self.assertFalse((self.root/"content/packages").exists())
 
     def test_actual_batch_run_and_resume_only_current_selected_data(self):
-        from tools.puzzle_production import integration_batch_runner as runner, batch_io
+        from tools.puzzle_production import integration_batch_runner as runner
         repo=Path(__file__).resolve().parents[2]
         source=self.work/"sources";make(source/"current")
         plan=registration_batch(source,source/"current",repo)

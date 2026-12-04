@@ -1,6 +1,5 @@
 """Small real Git/Builder checks, with synthetic decisions only."""
 from copy import deepcopy
-from pathlib import Path
 import unittest
 
 from tools.puzzle_production import fixed_raster as fixed, images, catalog_analysis, catalog_rating
@@ -9,7 +8,7 @@ from tools.production_workspace import presentation, current_view
 from tools.production_workspace.sources import GitSource
 from tests.puzzle_production.test_authoring_workflow import WorkflowFixture
 from tests.puzzle_production.fixed_raster_fixtures import prepare, approve_plan
-from tests.puzzle_production.background_fixtures import put, put_json, file_ref
+from tests.puzzle_production.background_fixtures import put, put_json
 
 
 def fixed_workflow(case, mode):

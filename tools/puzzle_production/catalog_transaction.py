@@ -1,13 +1,11 @@
 """Current metadata/rating/date transactions, separate from first registration."""
 from copy import deepcopy
 from pathlib import Path
-import os
 from . import catalog_io as io, current_content as content, current_registration as registration
 from . import puzzle_record, puzzle_catalog
-from . import categories, catalog_rating as rating, catalog_added as added, catalog_method
-from . import catalog_background as background_source, reveal_source as reveal
+from . import categories, catalog_added as added, catalog_method
 from . import catalog_publication as publication
-from .authoring_package import require, relative, sha
+from .authoring_package import require
 from .contract import exact_keys
 
 RUNTIME, LOCK = content.RUNTIME, registration.LOCK

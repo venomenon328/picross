@@ -1,9 +1,9 @@
 """Current catalog records. No production packages or historical receipts."""
 from pathlib import Path
-from . import catalog_profiles
-from . import catalog_io as io, categories, catalog_rating as rating
+from . import catalog_profiles  # noqa: F401 (used as current_content.catalog_profiles)
+from . import catalog_io as io, categories
 from .authoring_package import ID, STEM, require, relative, sha
-from .contract import canonical_bytes, digest, exact_keys, integer
+from .contract import canonical_bytes, exact_keys, integer
 
 RUNTIME = "game/data/registry.json"
 RUNTIME_FORMAT = "picross-runtime-registry-v9"

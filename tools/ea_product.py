@@ -3,7 +3,6 @@ import json
 import hashlib
 import shutil
 import time
-from pathlib import Path
 
 from p1_preflight import PreflightError
 from native_results import bind_files

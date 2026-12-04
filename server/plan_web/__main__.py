@@ -5,7 +5,7 @@ import sys
 import uuid
 
 from . import admin
-from .contracts import Fault, INBOX, RES, check, decode, encode, serialized, utc
+from .contracts import Fault, INBOX, check, decode, encode, serialized, utc
 from .http import server
 from .local import Runtime
 from .provider import GitHub, StaleHead

@@ -4,13 +4,12 @@ from pathlib import Path
 import tempfile
 import shutil
 import unittest
-import zipfile
 
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import InvalidInput, InvalidProof, digest, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image, raster_image
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import FIXTURES, ROOT, make, approve, seal, isolated_checkout
+from tools.puzzle_production.za1_fixtures import FIXTURES, make, approve, seal
 
 
 class ColorDerivationTests(unittest.TestCase):

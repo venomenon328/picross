@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 import json
 import stat
 
-from . import catalog_added, catalog_io as io, catalog_profiles, categories
+from . import catalog_added, catalog_io as io, catalog_profiles
 from . import current_content as content, current_rating
 from .authoring_package import ID, require
 from .contract import exact_keys, integer

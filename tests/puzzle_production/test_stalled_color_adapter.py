@@ -8,7 +8,7 @@ from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import InvalidInput, InvalidProof, digest, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image, raster_image
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import ROOT, make, seal, approve, isolated_checkout
+from tools.puzzle_production.za1_fixtures import make, seal, approve
 
 
 class StalledColorTests(unittest.TestCase):

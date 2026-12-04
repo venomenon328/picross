@@ -2,11 +2,9 @@
 import base64
 from datetime import datetime, timezone
 from email.utils import format_datetime
-import hashlib
 import hmac
 from http.cookies import SimpleCookie
 import ipaddress
-import re
 import secrets
 import time
 from urllib.parse import urlsplit

@@ -6,11 +6,10 @@ helpers are shared with the isolated diagnostic adapter, never configuration API
 import base64
 import binascii
 from dataclasses import dataclass
-from pathlib import Path
 
 from .payload import canonical
 from .release import release, version_tuple
-from .release_manifest import (SIGNED_FORMAT, digest, hex_string, require, shape,
+from .release_manifest import (digest, hex_string, require, shape,
                                strict_json, validate_manifest, verify_files)
 
 from tools.app_products import PW

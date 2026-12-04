@@ -4,13 +4,12 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-import zipfile
 
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import InvalidInput, InvalidProof, digest, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image, raster_image
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import FIXTURES, ROOT, approve, seal, isolated_checkout
+from tools.puzzle_production.za1_fixtures import FIXTURES, approve, seal
 
 
 class EditedImportAdapterTests(unittest.TestCase):
@@ -81,14 +80,6 @@ class EditedImportAdapterTests(unittest.TestCase):
     def inspect(self, approval=True):
         with open_package(self.package, allow_manual_review=True) as p:
             return inspect(p, self.approval if approval else None, manual_authorization=self.auth)[0]
-
-    def export(self, source=None):
-        out = self.root / "export"
-        export(source or self.package, out, name="TEST ONLY", revision=1, stem="edited_test", save_slot="edited_test",
-               approval_path=self.approval, manual_authorization=self.auth, category_id="voegel",
-               categories_path=ROOT / "tests/puzzle_production/fixtures/catalog/categories.json")
-        return out
-
 
     def test_exception_requires_explicit_owner_scope_and_final_approval(self):
         with self.assertRaises(InvalidInput), open_package(self.package): pass

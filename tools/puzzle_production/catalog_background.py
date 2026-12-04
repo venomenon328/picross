@@ -1,10 +1,7 @@
 """Current background preference and asset, without an export origin."""
-import os
-from copy import deepcopy
-from pathlib import Path
-from . import authoring_package as ap, background_contract as bc, current_content
+from . import authoring_package as ap, background_contract as bc
 from . import catalog_io as io, catalog_rating as rating
-from .contract import canonical_bytes, exact_keys, integer, InvalidInput
+from .contract import canonical_bytes, exact_keys, integer
 RUNTIME_FORMAT = "picross-runtime-registry-v6"
 ASSET_PATH = "game/art/backgrounds"
 CAPABILITY = "game/data/background-capability.json"

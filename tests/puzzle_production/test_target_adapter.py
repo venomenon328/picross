@@ -1,11 +1,8 @@
 """ZA-1 contracts: fresh reconstruction, approval selection and transactional adoption."""
 import copy
-import json
 from pathlib import Path
 import shutil
 import stat
-import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -19,7 +16,7 @@ from tools.puzzle_production.contract import InvalidInput, InvalidProof, Aborted
 from tools.puzzle_production.images import file_hash
 from tools.puzzle_production.authoring_inspection import inspect
 from tools.puzzle_production.image_validation import validate_reveal
-from tools.puzzle_production.za1_fixtures import FIXTURES, ROOT, approve, isolated_checkout, make, seal
+from tools.puzzle_production.za1_fixtures import FIXTURES, approve, seal
 
 
 class TargetTests(unittest.TestCase):

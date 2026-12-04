@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from functools import wraps
 
 from .authoring_package import require, relative, sha
-from .contract import canonical_bytes, digest, exact_keys, integer
+from .contract import canonical_bytes, digest, exact_keys
 from . import catalog_io as io, categories, content_registry as registry, current_content
 from . import puzzle_record, puzzle_catalog
 from . import catalog_publication as publication, catalog_metadata as metadata

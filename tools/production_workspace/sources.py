@@ -2,7 +2,6 @@
 from collections import OrderedDict
 from io import BytesIO
 import os
-from pathlib import Path
 import re
 import stat
 import subprocess
@@ -11,7 +10,7 @@ import zipfile
 
 from tools.puzzle_production import authoring_package as ap, catalog_io as io
 from tools.puzzle_production.authoring_build_contract import names
-from tools.puzzle_production.contract import InvalidInput, exact_keys
+from tools.puzzle_production.contract import InvalidInput
 from .processes import run, external_environment
 
 SHA1 = re.compile(r'[0-9a-f]{40}\Z')

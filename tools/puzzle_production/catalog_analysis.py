@@ -16,7 +16,7 @@ from .authoring_package import require, sha
 from .contract import Aborted, InvalidInput, InvalidProof, canonical_bytes, digest, exact_keys, integer, load_json
 from . import catalog_rating as rating, catalog_transaction as tx, catalog_difficulty
 from .analysis_contract import AnalysisBudget
-from .difficulty_rating import METHOD_ID, frozen_method
+from .difficulty_rating import METHOD_ID
 from . import catalog_method, puzzle_record, puzzle_catalog
 
 LEGACY_FORMAT = "picross-catalog-difficulty-report-v1"

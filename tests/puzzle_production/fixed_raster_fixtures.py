@@ -1,7 +1,5 @@
 """Independent tiny synthetic sources; all decisions are explicitly TEST ONLY."""
 from copy import deepcopy
-from pathlib import Path
-from PIL import Image
 from tools.puzzle_production import fixed_raster as fixed, images, raster_parameters as parameters
 from tools.puzzle_production.contract import digest, load_json, write_json
 from tools.puzzle_production.za1_fixtures import ROOT

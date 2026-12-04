@@ -1,13 +1,12 @@
 """Approved-motif fixed-color derivations: synthetic inputs only."""
 from copy import deepcopy
 import unittest
-import zipfile
 
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import InvalidInput, InvalidProof, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image, raster_image
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import ROOT, approve, seal, isolated_checkout
+from tools.puzzle_production.za1_fixtures import approve, seal
 import test_color_derivation_adapter as color_fixture
 
 

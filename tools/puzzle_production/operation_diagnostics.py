@@ -13,7 +13,7 @@ import tempfile
 import time
 
 from .authoring_package import require
-from .contract import Aborted, canonical_bytes, exact_keys
+from .contract import Aborted, canonical_bytes
 
 FORMAT = "picross-ri-a-operation-v1"
 current = ContextVar("ri_diagnostics", default=None)
@@ -377,7 +377,7 @@ def _shallow_recovery_fields(raw):
 def classify(root, *, on_registration=None):
     """Classify only current operation journals; their writers validate content."""
     from . import catalog_io as io, catalog_publication as pub, current_registration as registration
-    from . import catalog_transaction as tx, editor_change
+    from . import catalog_transaction as tx
     names = [registration.LOCK] if io.safe(root,registration.LOCK).exists() else pub.staging(root)
     require(len(names) == 1, "Missing/ambiguous current journal")
     name = names[0]

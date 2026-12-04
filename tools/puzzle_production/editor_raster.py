@@ -1,17 +1,15 @@
 """Current raster parsing, clues and independent proof-end validation."""
 from copy import deepcopy
 
-from pathlib import Path
 
 import re
 
-from .authoring_package import require, relative, sha
+from .authoring_package import require
 
-from .contract import canonical_bytes, digest, exact_keys, integer, Budget, load_json
+from .contract import canonical_bytes, integer
 
-from . import catalog_io as io, catalog_rating as rating, catalog_background as bg
+from . import catalog_rating as rating
 
-from . import editor_image_source as images, reveal_source as reveal
 
 def encoded(value):
     return canonical_bytes(value) + b"\n"

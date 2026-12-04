@@ -16,7 +16,7 @@ from ci_scope import request_output, classify, apply_event_policy, evaluate, JOB
 from web_bundle import LICENSES
 from web_tests.contract import BROWSERS, GROUPS, CORE_GROUPS, SCENARIOS, expected, required_builds
 from web_tests.results import (binding, file_record, read, validate_all,
-                               validate_browser, validate_builds)
+                               validate_browser)
 from web_tests.run_groups import run
 from web_tests import timing
 from test_ci_a import run_blocks

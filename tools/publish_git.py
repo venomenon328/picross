@@ -5,7 +5,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import json
 import os
-import re
 import subprocess
 if __package__:
     from .production_workspace import processes

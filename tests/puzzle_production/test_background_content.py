@@ -15,7 +15,7 @@ from tools.puzzle_production import background_assets as assets, background_pack
 from tools.puzzle_production import palette_gate, authoring_inspection as adapter
 from tools.puzzle_production.authoring_package import file_hash, open_package
 from tools.puzzle_production.contract import Budget, InvalidInput, InvalidProof, load_json, validate_logic, write_json
-from tools.puzzle_production.za1_fixtures import ROOT, approve, isolated_checkout, make, seal
+from tools.puzzle_production.za1_fixtures import ROOT, make, seal
 from tests.puzzle_production.background_fixtures import BackgroundFixture, file_ref, put
 
 

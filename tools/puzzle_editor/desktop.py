@@ -1,7 +1,6 @@
 """Small native setup window; close drains the trusted writer subprocess."""
 import argparse
 from pathlib import Path
-import json
 import os
 import threading
 import sys

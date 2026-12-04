@@ -2,7 +2,7 @@
 import argparse
 import base64
 from hashlib import sha1
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from copy import deepcopy
 import json
 import os

@@ -1,5 +1,5 @@
 """HZ-B genuine Chromium pointer, keyboard and resize events."""
-from browser_actions import control, wait, state, game_viewport, point, click
+from browser_actions import wait, state
 
 
 def select_view(page, index):

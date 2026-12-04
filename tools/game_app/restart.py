@@ -5,7 +5,6 @@ from ctypes import wintypes as w
 import hashlib
 import hmac
 import os
-from pathlib import Path
 import time
 
 from tools.app_products import PG

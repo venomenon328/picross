@@ -12,10 +12,10 @@ import platform
 import sys
 
 from . import authoring_package as ap, batch_io as bio
-from . import catalog_added as added, catalog_background as bg, catalog_background_change as change
-from . import catalog_io as io, catalog_publication as publication, catalog_rating as rating
-from . import catalog_transaction as tx, categories, content_registry as registry
-from . import images, integration_batch_contract as contract, reveal_source as reveal, target_adapter
+from . import catalog_background as bg, catalog_background_change as change
+from . import catalog_io as io
+from . import content_registry as registry
+from . import images, integration_batch_contract as contract, target_adapter
 
 _ROOT = Path(__file__).resolve().parents[2]
 _PREFIX = "tools/puzzle_production/"

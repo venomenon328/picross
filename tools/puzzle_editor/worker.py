@@ -1,19 +1,16 @@
 """Trusted subprocess entry. The selected checkout is data, never an import path."""
 from pathlib import Path
-import json
 import sys
 import time
 
 from tools.puzzle_production import catalog_io as io, content_registry, editor_image_input
-from tools.puzzle_production import target_adapter, editor_change
+from tools.puzzle_production import editor_change
 from tools.puzzle_production.authoring_package import require
-from tools.puzzle_production.contract import digest
 from tools.puzzle_production import operation_diagnostics as diagnostic
 
 
 def run(root, work, action, body, state=None):
     from tools.puzzle_production import editor_change as change
-    import base64
     with io.budget(300):
         root, work = io.external(root), io.external(work)
         if action == "detail":

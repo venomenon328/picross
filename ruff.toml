@@ -1,0 +1,12 @@
+# Static checks for Python tools, tests and servers (#1029). Local use:
+#   python -m ruff check
+# Scope: pyflakes errors (undefined names, unused imports/variables) and syntax errors.
+target-version = "py311"
+extend-exclude = ["game", "docs", "content"]
+
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+# The launcher build injects PROGRAM_ARCHIVE/PROGRAM_SHA256/PROGRAM_FILES.
+"tools/production_workspace/launcher_bootstrap.py" = ["F821"]

@@ -1,9 +1,7 @@
 """Cheap lifecycle counterexamples at the real diff, reader and workflow boundaries."""
 from copy import deepcopy
 from datetime import date
-from io import BytesIO
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys

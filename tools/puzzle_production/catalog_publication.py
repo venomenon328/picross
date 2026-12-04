@@ -5,7 +5,6 @@ EDITOR_PREFIX = b"PICROSS-PUZZLE-EDITOR-JOURNAL-V1\n"
 PREFIXES = ()
 import base64
 
-from copy import deepcopy
 
 import ctypes
 
@@ -13,11 +12,8 @@ import io as streams
 
 import os
 
-from pathlib import Path
 
-import re
 
-import tempfile
 
 from contextlib import contextmanager
 

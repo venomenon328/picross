@@ -1,18 +1,14 @@
 """RI-A: fixed synthetic bytes and a controlled monotonic clock; no long sleeps."""
-from contextlib import redirect_stdout, redirect_stderr
-from copy import deepcopy
+from contextlib import redirect_stderr
 import io as streams
-import json
-import math
 import os
 from pathlib import Path
-import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from tools.puzzle_production import catalog_io as io, catalog_transaction as tx
-from tools.puzzle_production import catalog_publication as pub, content_registry as cr
+from tools.puzzle_production import content_registry as cr
 from tools.puzzle_production import operation_diagnostics as diag, target_adapter as adapter
 from tools.puzzle_production.contract import Aborted, InvalidInput
 

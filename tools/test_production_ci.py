@@ -5,7 +5,6 @@ Synthetic gate fixtures claim no real production success; real CI uses the runne
 from copy import deepcopy
 import json
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch

@@ -16,8 +16,7 @@ from tools.puzzle_production import authoring_builder as builder
 from tools.puzzle_production import authoring_build_contract as bc
 from tools.puzzle_production.authoring_package import file_hash, open_package
 from tools.puzzle_production.contract import Aborted, load_json, write_json
-from tools.puzzle_production.za1_fixtures import make, FIXTURES
-from tools.puzzle_production.authoring_inspection import inspect_authoring as inspect
+from tools.puzzle_production.za1_fixtures import make
 from tests.puzzle_production.background_fixtures import BackgroundFixture, file_ref, put
 
 

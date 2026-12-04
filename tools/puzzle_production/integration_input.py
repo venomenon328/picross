@@ -2,14 +2,12 @@
 
 Transport origin is deliberately absent. Export copies only the declared files.
 """
-from copy import deepcopy
 from itertools import combinations
 from pathlib import Path
-import shutil
 import tempfile
 
 from . import current_content as content, catalog_io as io, catalog_rating as rating, current_qualification
-from . import catalog_method, catalog_added, palette_quality, verifier
+from . import palette_quality, verifier
 from .authoring_package import require
 from .contract import exact_keys, digest, Budget
 from .editor_raster import check_end

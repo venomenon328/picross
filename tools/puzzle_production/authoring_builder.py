@@ -393,7 +393,7 @@ def build(request, source_root, output_root, publish_to=None, *, history_repo=No
             ap.require(not output.is_relative_to(sources) and not sources.is_relative_to(output), 'Source/output roots overlap')
             root = io.external(publish_to) if publish_to is not None else output
             gitdir = git_root(root) if publish_to is not None else None
-            directory = (f"content/authoring/" if gitdir else '') + r['handoff']['puzzle_id'] + '/' + r['handoff']['revision']
+            directory = ("content/authoring/" if gitdir else '') + r['handoff']['puzzle_id'] + '/' + r['handoff']['revision']
             target = io.safe(root, directory)
             before = io.read(root, INDEX, 8 * 1024 * 1024) if gitdir else None
             index = index_value(before) if before is not None else None
