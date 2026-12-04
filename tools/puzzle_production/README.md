@@ -263,41 +263,10 @@ aktuellen Budgetverbrauch im Record fortführen. Aktueller Proof, echte Rechte,
 Motiv-/Parameterkonformität, Bildsichtung und tatsächliche Entscheidungen bleiben.
 Vorhandene aktive Produktbilder werden referenziert und nicht pro Job kopiert.
 
-Die folgenden alten BA-A-/PB-A-/PB-H-/HP-W2-Bundleformen sind ausdrücklich
+Die folgenden alten PB-A-/PB-H-/HP-W2-Bundleformen sind ausdrücklich
 historische beziehungsweise temporäre Operationswege, keine Aufbewahrungs- oder
 Zulassungsbedingung neuer aktueller Jobs. Kein automatisches Wiederherstellen
 entfernter Herstellungsunterlagen und keine allgemeine WIP-Migration.
-
-## BA-A: lokale Batchverarbeitung und Wiederaufnahme
-
-[`batch_cli`](batch_cli.py) verarbeitet ausdrücklich vorbereitete Jobs seriell.
-[PRODUCTION_BATCH](../../docs/tools/PRODUCTION_BATCH.md) beschreibt die vollständigen
-geschlossenen Formen, festen Operationen, Entscheidungen, Budgets und Zustände;
-maßgeblich ist [BA-A / #491](https://github.com/venomenon328/picross/issues/491#issuecomment-6779908657).
-Die Befehle laufen im Repositoryroot mit Python aus der isolierten
-[Bildumgebung](#rp-3-isolierte-image-umgebung-und-reale-befehle), Pillow exakt 12.3.0:
-
-```text
-python -m tools.puzzle_production.batch_cli validate --plan <plan.json> --source-root <quellen> --repo-root <checkout>
-python -m tools.puzzle_production.batch_cli run --plan <plan.json> --source-root <quellen> --work-root <neuer-leerer-root> --repo-root <checkout>
-python -m tools.puzzle_production.batch_cli resume --plan <plan.json> --source-root <quellen> --work-root <eigener-bisheriger-root> --repo-root <checkout>
-python -m tools.puzzle_production.batch_cli status --work-root <eigener-bisheriger-root>
-```
-
-Die API `validate/run/resume/status` liegt in `batch_runner`. Ein ausdrücklich
-angegebener `--history-root` wird nur lesend vom vorhandenen lokalen Builder
-verwendet. Plan-/Werkzeug-/Dateibindungen müssen aktuell sein; ein Nachfolgeplan
-bindet die exakten Vorgängerbytes und erhält sämtliche verbrauchten Versuche.
-`run` braucht einen neuen leeren Root außerhalb von Quellen und Checkout.
-`resume` prüft frühere Ausgaben mit einem eigenen begrenzten Prüfversuch neu.
-`status` bleibt lesend und kennzeichnet den Bericht mit `fresh=false`.
-
-Ein fehlender menschlicher Entscheid wartet als `waiting_human`, ein noch nicht
-gelieferter vollständiger Bauauftrag als `waiting_input`. Unabhängige Zweige
-laufen weiter. Paketbau verwendet ausschließlich `target=local` und
-`publish_to=None`; der technische Abschluss enthält keine Inhaltsfreigabe.
-Ein Exit 0 kann einen korrekt geprüften stalled-/Widerspruchsbefund enthalten.
-Vorhandene fachliche Status und Zertifizierungen bleiben im Bericht getrennt.
 
 ## BA-B: autorisierte serielle Einzelintegration
 
@@ -305,7 +274,7 @@ Der aktuelle Batchplan v2, seine Run-/Resume-/Statusbefehle und die geschlossene
 Ledgerformen stehen in [BA-B](../../docs/tools/PRODUCTION_BATCH.md#8-ba-b-autorisierte-serielle-einzelintegration).
 Jeder Job verwendet denselben [RI-ONE-Kern](#ri-one-aktuelle-integration) mit
 vollständigem aktuellen Input. Die frühere BA-B-Export-/Receiptgeneration ist
-abgelöst; die eigenständigen BA-A-Leser für 0.6/0.7 bleiben davon getrennt.
+abgelöst. Der frühere lokale Batch BA-A (0.6/0.7) ist mit #1025 entfernt.
 
 ## HP-W2: eigenständige Hintergrundableitung
 
@@ -422,8 +391,8 @@ Dieser Abschnitt beschreibt die weiterhin unterstützte 0.7-Werkzeuggeneration
 nach [#489/PB-H](https://github.com/venomenon328/picross/issues/489#issuecomment-6751071312).
 Ihre geschlossenen Hintergrundformen stehen im
 [Hintergrundvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md).
-Der isolierte [0.7-Referenztext](../../docs/legacy/authoring/PUZZLE_AUTHORING_0_7_0_PREVIEW.md)
-bleibt mit seinem tatsächlichen Dateihash verwendbar. Gespeicherte ältere
+Der isolierte 0.7-Referenztext liegt als Testfixture unter
+`tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt` und bleibt mit seinem tatsächlichen Dateihash verwendbar. Gespeicherte ältere
 Snapshots behalten dagegen exakt ihre ursprünglichen Bytes und Quellencommits;
 die Verschiebung und korrigierte Links behaupten keine alte Dateichecksumme.
 Für neue reguläre Produktion gilt [PW-B](#pw-b-neue-produktion-080).
