@@ -126,10 +126,40 @@ def safe(root, name):
         # One query returns the actual spelling of every existing component.
         output = ctypes.create_unicode_buffer(32768)
         length = _long_path(str(last_existing), output, len(output))
-        require(0 < length < len(output) and output.value[2:] == str(last_existing)[2:], "Catalog path case collision: " + str(last_existing))
+        # 8.3 aliases (TOBIAS~1) are compared by their long name; all other
+        # components must match the actual spelling exactly.
+        expected = str(expand_short_names(last_existing))
+        require(0 < length < len(output) and output.value[2:] == expected[2:], "Catalog path case collision: " + str(last_existing))
     checked = Path(current)
     require(checked.is_relative_to(root), "Catalog path escapes root")
     return checked
+
+
+def expand_short_names(path):
+    """Replace Windows 8.3 aliases (``TOBIAS~1``) with their long names.
+
+    Windows hands out such aliases, for example in TEMP for account names with
+    umlauts. Only components that contain ``~`` and exist are replaced. Every
+    other component keeps the caller's spelling, so ``safe`` still detects case
+    collisions in it. Elsewhere, or without ``~``, the path is returned unchanged.
+    """
+    path = Path(path)
+    if os.name != "nt" or "~" not in str(path):
+        return path
+    parts = path.parts
+    for count in range(len(parts), 0, -1):
+        prefix = Path(*parts[:count])
+        if os.path.lexists(prefix):
+            break
+    else:
+        return path
+    output = ctypes.create_unicode_buffer(32768)
+    length = _long_path(str(prefix), output, len(output))
+    long_parts = Path(output.value).parts if 0 < length < len(output) else ()
+    if len(long_parts) != count:
+        return path
+    merged = [full if "~" in given else given for given, full in zip(parts[:count], long_parts)]
+    return Path(*merged, *parts[count:])
 
 
 def external(path):

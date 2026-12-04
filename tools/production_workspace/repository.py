@@ -397,7 +397,8 @@ def configure(repository, state, *, remote=None, refs=None, launcher=False):
     root, state = io.external(repository), io.external(state)
     ap.require(root.is_dir(), 'Projektcheckout fehlt.')
     actual = Path(git(root, 'rev-parse', '--show-toplevel').decode().strip())
-    ap.require(actual == root, 'Bitte die Wurzel des Projektcheckouts angeben.')
+    # Git reports long names; the chosen path may contain 8.3 aliases (TOBIAS~1).
+    ap.require(io.expand_short_names(actual) == io.expand_short_names(root), 'Bitte die Wurzel des Projektcheckouts angeben.')
     ap.require(not state.is_relative_to(root) and not root.is_relative_to(state), 'Zustandsordner und Projekt müssen getrennt liegen.')
     # An existing parent working tree is foreign state; do not put the cache there.
     ancestor = state
