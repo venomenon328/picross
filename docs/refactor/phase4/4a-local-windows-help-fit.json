@@ -1,0 +1,229 @@
+{
+ "environment": {
+  "commit": "163fd26dbc96d899fe9ff7360b0a7769cdd31e82",
+  "cpu": "Intel64 Family 6 Model 204 Stepping 2, GenuineIntel",
+  "cpus": 16,
+  "date": "2026-12-05T00:36:47+0100",
+  "dirty": false,
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "machine": "AMD64",
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.7"
+ },
+ "format": "picross-refactor-bench-v1",
+ "game": {
+  "facts": {
+   "display": "Windows",
+   "largest_puzzle": "pz-b180c25084a34b019f35ad2244f03c24 44x48",
+   "renderer": "Intel(R) Arc(TM) Pro B390 GPU"
+  },
+  "metrics": {
+   "album_idle.max_ms": {
+    "max": 5.024,
+    "median": 4.014,
+    "min": 3.89,
+    "n": 5
+   },
+   "album_idle.mean_ms": {
+    "max": 2.199,
+    "median": 2.086,
+    "min": 2.046,
+    "n": 5
+   },
+   "album_idle.n": {
+    "max": 120,
+    "median": 120,
+    "min": 120,
+    "n": 5
+   },
+   "album_idle.p50_ms": {
+    "max": 2.049,
+    "median": 1.973,
+    "min": 1.935,
+    "n": 5
+   },
+   "album_idle.p95_ms": {
+    "max": 3.209,
+    "median": 2.919,
+    "min": 2.812,
+    "n": 5
+   },
+   "album_idle.process_p50_ms": {
+    "max": 3.671,
+    "median": 3.511,
+    "min": 2.878,
+    "n": 5
+   },
+   "album_idle.process_p95_ms": {
+    "max": 4.212,
+    "median": 3.844,
+    "min": 2.891,
+    "n": 5
+   },
+   "board_hover.max_ms": {
+    "max": 6.417,
+    "median": 5.497,
+    "min": 5.384,
+    "n": 5
+   },
+   "board_hover.mean_ms": {
+    "max": 3.538,
+    "median": 3.491,
+    "min": 3.441,
+    "n": 5
+   },
+   "board_hover.n": {
+    "max": 240,
+    "median": 240,
+    "min": 240,
+    "n": 5
+   },
+   "board_hover.p50_ms": {
+    "max": 3.426,
+    "median": 3.36,
+    "min": 3.312,
+    "n": 5
+   },
+   "board_hover.p95_ms": {
+    "max": 4.67,
+    "median": 4.551,
+    "min": 4.389,
+    "n": 5
+   },
+   "board_hover.process_p50_ms": {
+    "max": 605.333,
+    "median": 593.576,
+    "min": 574.924,
+    "n": 5
+   },
+   "board_hover.process_p95_ms": {
+    "max": 605.333,
+    "median": 593.576,
+    "min": 574.924,
+    "n": 5
+   },
+   "board_idle.max_ms": {
+    "max": 5.32,
+    "median": 5.032,
+    "min": 4.348,
+    "n": 5
+   },
+   "board_idle.mean_ms": {
+    "max": 3.177,
+    "median": 3.081,
+    "min": 3.053,
+    "n": 5
+   },
+   "board_idle.n": {
+    "max": 120,
+    "median": 120,
+    "min": 120,
+    "n": 5
+   },
+   "board_idle.p50_ms": {
+    "max": 3.061,
+    "median": 3.016,
+    "min": 2.949,
+    "n": 5
+   },
+   "board_idle.p95_ms": {
+    "max": 4.155,
+    "median": 4.011,
+    "min": 3.726,
+    "n": 5
+   },
+   "board_idle.process_p50_ms": {
+    "max": 605.333,
+    "median": 593.576,
+    "min": 574.924,
+    "n": 5
+   },
+   "board_idle.process_p95_ms": {
+    "max": 605.333,
+    "median": 593.576,
+    "min": 574.924,
+    "n": 5
+   },
+   "catalog_definitions_ms": {
+    "max": 80.349,
+    "median": 77.323,
+    "min": 75.747,
+    "n": 5
+   },
+   "catalog_size": {
+    "max": 103,
+    "median": 103,
+    "min": 103,
+    "n": 5
+   },
+   "engine_to_script_ms": {
+    "max": 1822,
+    "median": 1798,
+    "min": 1779,
+    "n": 5
+   },
+   "first_frame_ms": {
+    "max": 4014.854,
+    "median": 3950.076,
+    "min": 3908.576,
+    "n": 5
+   },
+   "memory_static_mib": {
+    "max": 503.287,
+    "median": 503.287,
+    "min": 503.287,
+    "n": 5
+   },
+   "nodes": {
+    "max": 1458.0,
+    "median": 1458.0,
+    "min": 1458.0,
+    "n": 5
+   },
+   "objects": {
+    "max": 6755.0,
+    "median": 6755.0,
+    "min": 6755.0,
+    "n": 5
+   },
+   "open_largest_ms": {
+    "max": 677.974,
+    "median": 669.838,
+    "min": 644.307,
+    "n": 5
+   },
+   "process_wall_ms": {
+    "max": 8672.418,
+    "median": 8604.709,
+    "min": 8473.686,
+    "n": 5
+   },
+   "return_album_ms": {
+    "max": 211.375,
+    "median": 207.419,
+    "min": 205.55,
+    "n": 5
+   },
+   "scene_ready_ms": {
+    "max": 1608.418,
+    "median": 1556.07,
+    "min": 1550.947,
+    "n": 5
+   },
+   "startup_total_ms": {
+    "max": 5914,
+    "median": 5824,
+    "min": 5765,
+    "n": 5
+   },
+   "video_mem_mib": {
+    "max": 190.963,
+    "median": 190.963,
+    "min": 190.963,
+    "n": 5
+   }
+  },
+  "runs": 5
+ },
+ "headless": false
+}

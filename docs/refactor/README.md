@@ -158,3 +158,24 @@ PW values are from the corrected benchmark (#1029): until then every run used a 
 - **Game startup**: about 2.5 s pass between scene ready and the first drawn frame, and static memory is about 500 MiB. Phase 4 candidates for profiling: shader/texture warm-up, atlas sizes.
 - **Board hover CPU spikes**: headless, about 5 % of hover frames on the largest puzzle cost about 200 ms of process time. Phase 4: profile it; windowed wall time p95 stays at 5.4 ms, so check how the spikes show up when rendering.
 - **Local `tools.ci` results**: 3 tests fail on this Windows machine on unmodified main (Node missing, workflow/storage bridge checks). These failures existed before this program.
+
+### Phase 4A findings (#1044)
+
+Attribution with temporary probes on a project copy (never inside the checkout), then an A/B run of `tools/refactor_bench.py` (local Windows, windowed, 5 runs, median): [main](phase4/4a-local-windows-main.json), [with the fix](phase4/4a-local-windows-help-fit.json).
+
+| Metric | main | help token cache |
+| --- | --- | --- |
+| scene ready | 2236 ms | 1556 ms |
+| first frame | 4665 ms | 3950 ms |
+| startup total | 6550 ms | 5824 ms |
+| open largest, hover p95, idle, memory | unchanged | unchanged |
+
+- **Hover "process p95 ~200 ms" is a measurement artifact.** Headless, `Performance.TIME_PROCESS` stays at a stale value of about 175 ms. Measured directly, input handling is 0.06 ms p50 / 0.09 ms p95, and wall time per hover step is at most 14 ms. No change needed.
+- **Startup:** about half of the book start went to the hidden help panel. The 18 teaching diagrams each searched all token sizes from 128 down with full glyph-ink rasterization, twice per diagram. This is now cached per token set and `Typography.geometry_key`, with identical results.
+- **Remaining first-frame cost:**
+  - about 1 s is autowrap shaping of the hidden help text (half of it in chapter 2);
+  - about 0.7 s is the visible catalog;
+  - about 0.2 s is the settings page.
+
+  Removing the help part would mean building help content on first open, which moves the wait to the first help visit. That is an owner decision.
+
