@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Original-PNG bytegleich. Vollständige Leinwand mit HG31 auf 2304 × 768 Pixel abgeleitet.
+source: Auftragsbezogene native OpenAI-Bildgenerierung aus einem Textbriefing zum venezianischen Umfeld. Keine Bildanlage oder Fremdassets verwendet.
+usage_basis: Für diesen Picross-Auftrag generierte Ausgabe zur Veröffentlichung im Arbeitsrelease. OpenAI-Nutzungsbedingungen, Rechte an der Ausgabe: https://openai.com/policies/eu-terms-of-use/
