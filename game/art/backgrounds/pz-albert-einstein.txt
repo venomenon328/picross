@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen im Codex-Auftrag
+changes: Original unverändert. Separate technische HG31-Ableitung der vollständigen Leinwand.
+source: Native OpenAI ImageGen-Ausgabe zum Kontextbriefing ohne fremde Bildvorlage
+usage_basis: Auftragsgemäße Neugenerierung für das Picross-Projekt
