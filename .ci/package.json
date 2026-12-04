@@ -1,15 +1,17 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1018",
-  "package": "REFACTOR-0-FIX",
-  "modules": [],
-  "purpose": "The RF0-D benchmark hung in headless CI because the dummy renderer never emits frame_post_draw. Headless runs now wait one more process frame instead, and every frame series also reports the engine's per-frame process time, which stays meaningful headless (wall time there shows only the fixed tick).",
-  "omitted": "No additional modules. The script runs only through tools/refactor_bench.py and the manual refactor-bench workflow, never in a native group. Verified locally with a headless Godot 4.7.2 run. The player build follows from the game/ diff.",
+  "issue": "https://github.com/venomenon328/picross/issues/1020",
+  "package": "REFACTOR-1C",
+  "modules": [
+    "tools.ci"
+  ],
+  "purpose": "Development sheet v3.0: 12 instead of 19 templates (owner decision in #1020), prompts aligned with the English rules (AGENTS route, HANDOFF completion, explicit authority) without the repeated 'gemäß Workflow'. Saved v2.x tasks and backups migrate to the replacing templates. New tools/test_dev_sheet.py (tools.ci) runs every template, the migration and the named repository paths in Node.",
+  "omitted": "Handoff format, schema, example and import validation are unchanged (owner keeps the JSON import). No product, PW or player behavior changes. The sheet is a docs resource, so the player build follows only from the tools/ diff.",
   "test_changes": [
     {
-      "path": "game/tests/refactor_bench.gd",
-      "disposition": "temporary",
-      "reason": "RF0-D timing script (#1018). Removed together with tools/refactor_bench.py when the program ends."
+      "path": "tools/test_dev_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Guards the sheet's generated prompts, template set, v2.x state migration and referenced repository files whenever the sheet or the rules it names change."
     }
   ],
   "core_change": null,
