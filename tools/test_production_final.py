@@ -359,7 +359,8 @@ class FinalTests(unittest.TestCase):
             fw.current._atomic(root, final.STATE, fw.current.encoded({JOB:op}))
             ctrl = final.Final(service)
             secret = 'synthetic-secret'
-            failures = [RuntimeError(secret), final.subprocess.CalledProcessError(19, secret, stderr=secret),
+            failures = [final.InvalidInput('Ungültige lokale Operationsbindung.'), RuntimeError(secret),
+                        final.subprocess.CalledProcessError(19, secret, stderr=secret),
                         fw.github_rest.Failure('access', secret, 403)] * 3
             for error in failures:
                 ctrl.running.add(JOB)
@@ -369,6 +370,8 @@ class FinalTests(unittest.TestCase):
             history = saved.orders[JOB]['diagnoses']
             self.assertEqual(len(history), 8)
             self.assertEqual(len({entry['id'] for entry in history}), 8)
+            self.assertEqual(history[-4]['exception'], 'InvalidInput')
+            self.assertIn('Repository', history[-4]['cause'])
             self.assertEqual(history[-2]['code'], 19)
             self.assertEqual((history[-1]['code'],history[-1]['http']), ('access',403))
             self.assertEqual(saved.view[0]['diagnosis'], history[-1])

@@ -10,7 +10,7 @@ from time import monotonic
 
 from tools.puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
 from tools.puzzle_production.authoring_package import require
-from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production.contract import Aborted, InvalidInput, InvalidProof, exact_keys
 from . import final_writer, runtime
 from .repository import github_identity
 
@@ -72,6 +72,10 @@ def diagnostic(exc, op):
                      'Repositoryregeln oder Mergefähigkeit sperren die Integration. Produkt-PR prüfen.',
                  'Foreign product PR or changed head': 'Fremder Produkt-PR oder geänderter Head. Bindungen prüfen.'}
         known.update({
+            'Ungültige lokale Operationsbindung.': 'Format oder Repository des gespeicherten Schlussauftrags weicht ab.',
+            'Changed CI run or attempt: foreign specific run or attempt': 'Einzelabruf gehört zu einem anderen Lauf oder Versuch.',
+            'Unexpected evidence delivery on the product PR': 'Der Belegjob des Produkt-PR hat einen unerwarteten Zustand.',
+            'Unsuccessful bound CI job': 'Ein bereits sichtbarer Pflichtjob bestätigt den erfolgreichen Versuch nicht.',
             'Foreign CI run or source': 'Workflow, Quellrepository oder Head des CI-Laufs weicht ab.',
             'Incomplete or foreign CI jobs': 'Job gehört zu einem anderen Head, Lauf oder Versuch oder ist unvollständig.',
             'Package CI did not check this PR, head, basis and test merge': 'Checkout-Schritt bestätigt PR, Head, Basis und Testmerge nicht.',
@@ -111,9 +115,11 @@ def failure_detail(exc, op, job):
                 and getattr(sys.modules.get(module), '__dict__', None) is frame.f_globals
                 and re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_]{0,80}', frame.f_code.co_name)
                 and frame.f_code.co_name != 'require'):
-            site = f'{module}.{frame.f_code.co_name}:{trace.tb_lineno}'
+            name = frame.f_code.co_qualname.replace('.<locals>.', '.')
+            if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]{0,150}', name):
+                site = f'{module}.{name}:{trace.tb_lineno}'
         trace = trace.tb_next
-    known_types = (github_rest.Failure, reader.CIIncomplete, reader.BaseChanged, writer_wait.BusyTimeout,
+    known_types = (InvalidInput, InvalidProof, Aborted, github_rest.Failure, reader.CIIncomplete, reader.BaseChanged, writer_wait.BusyTimeout,
                    final_writer.git.RefAccessDenied, final_writer.git.RefConflict, final_writer.git.PushUnconfirmed,
                    subprocess.CalledProcessError, subprocess.TimeoutExpired, ConnectionError, OSError,
                    PermissionError, FileNotFoundError, TimeoutError, ValueError, TypeError, KeyError,

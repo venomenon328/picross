@@ -603,7 +603,7 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
                         for j in jobs), 'Unsuccessful bound CI job')
             # Contradictory checkout evidence must stop even if another job is absent.
             docs = next((j for j in jobs if j['name'] == 'docs'), None)
-            if docs and docs.get('steps'):
+            if docs and not missing_checkout(docs):
                 checkout_step(docs, pr['number'], head, req['main'], merge, strict)
             raise CIIncomplete(result, 'jobs')
     attachment = [j for j in jobs if j['name'] == 'review-attachment']
@@ -617,12 +617,23 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
             value != 'success' for value in result['checks'].values()):
         return {**result, 'status': 'checks-incomplete', 'next': 'Inspect the missing or unsuccessful Package CI jobs.'}
     docs = next(j for j in rows if j['name'] == 'docs')
-    if strict and docs.get('steps') in (None, []):
+    if strict and missing_checkout(docs):
         raise CIIncomplete(result, 'steps')
     checkout_step(docs, pr['number'], head, req['main'], merge, strict)
     if strict and pr.get('mergeable') is not True:
         raise CIIncomplete(result, 'mergeability')
     return {**result, 'status': 'checks-passed', 'next': 'Review the complete product diff and actual merge authorization.'}
+
+
+def missing_checkout(docs):
+    steps = docs.get('steps')
+    if steps is None or steps == []:
+        return True
+    # Only the successful, known setup prefix is evidence of a partial list.
+    # An unexpected checkout, failure, or unrelated non-empty list stays a hard stop.
+    names = [s['name'] for s in steps]
+    return (names in (['Set up job'], ['Set up job', 'Start soft CI clock'])
+            and all(s['status'] == 'completed' and s['conclusion'] == 'success' for s in steps))
 
 
 def checkout_step(docs, number, head, base, merge, strict):

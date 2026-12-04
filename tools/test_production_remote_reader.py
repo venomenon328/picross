@@ -400,7 +400,8 @@ class ReaderTests(unittest.TestCase):
         jobs = reader.pages(ci['jobs'], 'jobs')
         def check(rows):
             return reader.gate(req, data['pr'], ci['attempt'], rows, merge_commit=ci['test_merge'], strict=True)
-        for rows, reason in (([], 'jobs'), (jobs[:-1], 'jobs'), ([dict(jobs[0], steps=[]), *jobs[1:]], 'steps')):
+        prefix = [dict(name='Set up job', status='completed', conclusion='success')]
+        for rows, reason in (([dict(jobs[0], steps=prefix), *jobs[1:]], 'steps'), ([], 'jobs'), (jobs[:-1], 'jobs'), ([dict(jobs[0], steps=[]), *jobs[1:]], 'steps')):
             with self.assertRaises(reader.CIIncomplete) as caught:
                 check(rows)
             self.assertEqual(caught.exception.missing, reason)
