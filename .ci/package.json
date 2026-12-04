@@ -1,17 +1,17 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1020",
-  "package": "REFACTOR-1C",
+  "issue": "https://github.com/venomenon328/picross/issues/1025",
+  "package": "REFACTOR-2B",
   "modules": [
     "tools.ci"
   ],
-  "purpose": "Development sheet v3.0: 12 instead of 19 templates (owner decision in #1020), prompts aligned with the English rules (AGENTS route, HANDOFF completion, explicit authority) without the repeated 'gemäß Workflow'. Saved v2.x tasks and backups migrate to the replacing templates. New tools/test_dev_sheet.py (tools.ci) runs every template, the migration and the named repository paths in Node.",
-  "omitted": "Handoff format, schema, example and import validation are unchanged (owner keeps the JSON import). No product, PW or player behavior changes. The sheet is a docs resource, so the player build follows only from the tools/ diff.",
+  "purpose": "Remove the ZS1 delivery diagnosis approved as group B in #1025: tools/zs1_delivery.py, game/tests/zs1_capture.gd and docs/legacy/zs1, which only referenced each other. Legacy and history indexes follow.",
+  "omitted": "game/study/ and game/tests/zs1_tests.gd stay: the current native drawing test zs2_tests.gd (run by p1_product.py) extends zs1_tests.gd, which loads the study scene. The removed capture script is not part of any native group; the regular player build verifies the export.",
   "test_changes": [
     {
-      "path": "tools/test_dev_sheet.py",
-      "disposition": "change-scoped",
-      "reason": "Guards the sheet's generated prompts, template set, v2.x state migration and referenced repository files whenever the sheet or the rules it names change."
+      "path": "game/tests/zs1_capture.gd",
+      "disposition": "remove",
+      "reason": "Only started by the removed zs1_delivery.py."
     }
   ],
   "core_change": null,
