@@ -45,7 +45,11 @@ Unten im Rätselbereich lässt sich das Integrationsprotokoll öffnen und
 kopieren. Bei belegtem Schreibzugriff und laufender CI setzt die Werkstatt
 den Auftrag selbst fort. Bei einem Fehler den angegebenen Schritt prüfen und
 mit der gebundenen Anmeldung fortsetzen. Nach Integration ist der gespeicherte
-Verlauf unter „Abschlussnachbereitung“ erreichbar, auch bei offenem Retirement.
+Verlauf unter „Abschlussnachbereitung“ erreichbar, solange ein tatsächlicher
+Abschlussrest offen ist, etwa Retirement, Abschlussmitteilung oder eine noch
+nicht erledigte Empfangsbereinigung/Quittierung. Endgültiges FINAL-`done` ohne
+Rest verschwindet aus dem Dropdown; ein Draft-PR ohne Integration bleibt offen.
+Die gespeicherte begrenzte Historie wird dadurch nicht gelöscht.
 
 PW2-B stellt Bilder, fällige Entscheidungen und relevante Parameter vor die
 technischen Originaldetails. Bei der Hintergrundwahl zeigt die Schlussübersicht
@@ -353,10 +357,14 @@ Fehlende Belege erscheinen konkret als Fehler und halten betroffene Arbeit offen
 Eine lokale Mainkopie, Cachezeit oder erfolgreiche Suche nur anderer Refs bestätigt
 keine Mainintegration. Ohne frischen tatsächlichen Mainbezug bleibt betroffene
 Arbeit sichtbar; ein bewusst abgewählter Mainref wird nicht zusätzlich geladen.
-Die Liste erklärt diesen Zustand. Passive Suche lässt auch eine inzwischen
-abgeschlossene geöffnete Quelle samt Bildern und ungesendeten Eingaben stehen.
-Erst „Neueren Stand laden“ meldet deren belegten Entfall und übernimmt offene Arbeit
-derselben ID, eine andere Produktion oder den leeren aktiven Zustand. Gespeicherte Motivtexte
+Die Git-Statuszeile nennt nur Quellenzustand und Ladezeitpunkt; konkrete Fehler
+bleiben in der Fehleranzeige. Passive Suche lässt die gebundene Quelle samt
+Bildern und ungesendeten Eingaben stehen. Erst „Neueren Stand laden“ übernimmt
+den neuen Snapshot. Bestätigt dagegen der lokale FINAL-/Empfangsstatus endgültigen
+Abschluss ohne weiteren Rest, wechselt die Auswahl sofort innerhalb der bereits
+gebundenen Liste zum ersten aktiven Eintrag, sonst zum ersten offenen Abschlussrest
+oder „Keine offenen Produktionen“. Eine alte Auswahl oder ein älterer Snapshot
+öffnet diese erledigte ID nicht erneut. Gespeicherte Motivtexte
 bleiben eigenständig gespeichert und werden nicht automatisch geöffnet. Es werden dabei keine Dateien oder Refs gelöscht.
 
 Nur lokale Nachweise, im konfigurierten Remote gefundene Commits, Zeitpunkt der

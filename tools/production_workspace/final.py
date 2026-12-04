@@ -186,7 +186,7 @@ class Final:
                 self.thread.start()
 
     def save_view(self):
-        self.view = [dict(job=job, label=LABELS[op['step']], pr=op['pr'], merge=op.get('merge'),
+        self.view = [dict(job=job, step=op['step'], label=LABELS[op['step']], pr=op['pr'], merge=op.get('merge'),
                           scope=op['execution']['scope'], running=job in self.running,
                           replace_basis=([op['request']['main'], op['request']['expected']]
                                          if job not in self.running and op['step'] == 'publish'
