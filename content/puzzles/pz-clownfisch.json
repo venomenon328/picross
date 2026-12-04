@@ -1,0 +1,200 @@
+{
+  "added": {
+    "added_at": "2026-12-04T22:47:38Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-04T22:47:38Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 265698,
+      "file": "game/art/backgrounds/pz-clownfisch.png",
+      "sha256": "d8d642f873eb4cbe756330e317d463806e3f6303709613d292ef83eae325ec29"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "wasserwelt",
+  "definition": {
+    "bytes": 1933,
+    "file": "game/data/content/pz-clownfisch.json",
+    "sha256": "9bda51071a6551bcd9e23d401424f953400480ffe4676952ad21a3b682a6df9e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "fe755c0e4fc065a2e9909a26dc00fbd8acbfce1e22e7f8b0c50a93f4f8f996f7",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 136,
+      "profiles_hash": "feaba9f5c0c1179024bcb116271bd062452f18d7934ad4ce93ea829a906a12bf",
+      "r4": null,
+      "reason": null,
+      "result_hash": "cc64b5a94050d63eb59741a870d106b9367080870202507e71cd054d816fa3e1",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 27,
+        "cells": 136,
+        "clue_length_histogram": {
+          "1": 22,
+          "2": 9,
+          "3": 11,
+          "4": 7,
+          "5": 3,
+          "6": 1,
+          "8": 1
+        },
+        "colors": 3,
+        "geometric_slack": 140,
+        "height": 8,
+        "mandatory_gaps": 2,
+        "short_blocks": 31,
+        "total_clue_length": 130,
+        "total_clues": 54,
+        "width": 17
+      },
+      "trace_hash": "791f26b993cd29517f4c0eaf8acfcf0aee934b2a92a3efae1bc3b1fa076e42de",
+      "wave_count": 8
+    },
+    "logic_binding": {
+      "matrix_hash": "b65ced94bfc174ec07440a127dfbbf73018c6309144ffbcb395a551928b4c6b2"
+    },
+    "rating": {
+      "analysis_result_hash": "cc64b5a94050d63eb59741a870d106b9367080870202507e71cd054d816fa3e1",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "1acc2959b826a3cf0b366ecf93d7f2c3af2b769091a3d53e16e9dbde680dc631",
+      "result": {
+        "analysis_result_hash": "cc64b5a94050d63eb59741a870d106b9367080870202507e71cd054d816fa3e1",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              415,
+              684
+            ],
+            "lower": null,
+            "nearest_distance": [
+              415,
+              684
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              49,
+              342
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            269,
+            684
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              49,
+              342
+            ],
+            "raw_workload": [
+              29,
+              640
+            ],
+            "spans": 69,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            269,
+            684
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 1933,
+        "definition_id": "pz-clownfisch",
+        "engine_logic_hash": "15172eff12172759bdcc5b1ad32dcb03c422e46362b08134951d912ea77a1bae",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "9bda51071a6551bcd9e23d401424f953400480ffe4676952ad21a3b682a6df9e"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-clownfisch",
+  "mode": "color",
+  "name": "Clownfisch",
+  "reveal": {
+    "asset": {
+      "bytes": 1817040,
+      "file": "game/art/content/pz-clownfisch.png",
+      "sha256": "14ad4f1be4cab21f80081781396b7a176bb19d95e56c080050b3c1efdeb80558"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 38010,
+            "file": "game/art/catalog/pz-clownfisch-ui100.png",
+            "sha256": "28a8323181f330ac4671830b1314203c037737f6e03e66c5a2e71c157e8f9858"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 56096,
+            "file": "game/art/catalog/pz-clownfisch-ui125.png",
+            "sha256": "afafd06d6c5dfc95e634dbcebfb994b29e1646e58f4341dceb0715478f5a85ac"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-clownfisch",
+  "visible": true
+}

@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Originalbytes unverändert. Separate vollständige HP-W2-Skalierung im HG31-Profil.
+source: Native OpenAI-Bildgenerierung aus dem Clownfisch-Kontextbriefing ohne externe Vorlagen.
+usage_basis: Für diesen Repositoryauftrag neu generierter Bildoutput zur Verwendung im Picross-Projekt.
