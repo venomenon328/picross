@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_docs import REQUIRED, ORIGINAL_NOTICES, check_links, check_tree, prose_only
+from check_docs import (REQUIRED, ORIGINAL_NOTICES, anchors, check_links, check_tree,
+                        github_slug, prose_only)
 
 
 class DocumentationChecks(unittest.TestCase):
@@ -46,7 +47,29 @@ class DocumentationChecks(unittest.TestCase):
         self.assertTrue(any("missing link target" in e for e in check_tree(self.root)))
 
     def test_local_link_and_fragment(self) -> None:
-        self.write("README.md", "[Rules](docs/dev-rules/WORKFLOW.md#deliberately-unchecked)\n")
+        self.write("docs/dev-rules/WORKFLOW.md", "# Rules\n\n## 5. Umsetzen & Prüfen\n\n## Doppelt\n\n## Doppelt\n")
+        self.write("README.md", "[A](docs/dev-rules/WORKFLOW.md#5-umsetzen--prüfen) "
+                   "[B](docs/dev-rules/WORKFLOW.md#doppelt-1) [C](#own)\n\n## Own\n")
+        self.assertEqual([], check_tree(self.root))
+
+    def test_missing_anchor(self) -> None:
+        self.write("README.md", "[Rules](docs/dev-rules/WORKFLOW.md#not-there)\n")
+        self.assertTrue(any("missing anchor" in e for e in check_tree(self.root)))
+        self.write("README.md", "[Self](#nowhere)\n")
+        self.assertTrue(any("missing anchor" in e for e in check_tree(self.root)))
+
+    def test_anchor_slugs(self) -> None:
+        cases = {"PW-PERF-C · aktuelle Prüfung": "pw-perf-c--aktuelle-prüfung",
+                 "`PW_B` and [link](x.md) **bold**": "pw_b-and-link-bold",
+                 "9.3 Sicherer automatischer Save-Neustart": "93-sicherer-automatischer-save-neustart"}
+        for heading, slug in cases.items():
+            self.assertEqual(slug, github_slug(heading))
+        text = "# A\n\n```\n# Not a heading\n```\n<a id=\"custom\"></a>\n## A\n"
+        self.assertEqual({"a", "a-1", "custom"}, anchors(text))
+
+    def test_fragments_into_non_markdown_are_not_checked(self) -> None:
+        self.write("tools/x.py", "pass\n")
+        self.write("README.md", "[Code](tools/x.py#L1)\n")
         self.assertEqual([], check_tree(self.root))
 
     def test_missing_target(self) -> None:

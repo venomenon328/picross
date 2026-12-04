@@ -133,7 +133,7 @@ Beispiel für `OPERATIONS.json` mit einer vorhandenen ID und Kategorie:
 
 `plan` erzeugt den aktuellen gezielten Editorplan. Die separate Fach-API
 `catalog_metadata.view/plan/apply` bleibt nach
-[PE §7.1](../../docs/tools/PUZZLE_EDITOR.md#71-getrennte-aktuelle-metadaten-fach-api)
+[PE §7](../../docs/tools/PUZZLE_EDITOR.md#7-metadatenpflege)
 verfügbar; `metadata_cli apply` akzeptiert auch deren Metadatenplan v2 mit dem
 aktuellen gemeinsamen Katalogjournal. Das ist keine Unterstützung der früheren
 v4/v7-Migration oder ihrer Journalformen. Namens-/Kategoriepflege verändert keine

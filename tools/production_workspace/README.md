@@ -342,7 +342,7 @@ Konflikte. Es wird keine höchste Revisionszeichenfolge gewählt.
 
 PW2-C gleicht konkrete aktuelle Lieferungen mit dem frisch bestätigten
 konfigurierten Remote-`main` ab. Registry, Runtime und die betroffenen Livebytes
-belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c--aktive-lieferungen-und-bestätigter-abschluss);
+belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c--aktive-produktionen-und-fachlicher-abschluss);
 historische ZIPs, Receipts und Produktionsketten werden nicht geöffnet. Regulärer
 Merge, Squash und unveränderte Sammelübernahme werden gleich behandelt. Bestätigte
 Lieferungen, identische Kopien und eindeutig zugehörige alte Schritte verschwinden
