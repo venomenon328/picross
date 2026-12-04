@@ -1,28 +1,23 @@
-# Rätselproduktion: Werkzeuge und Befehle
+# Puzzle production: tools and commands
 
-Diese Anleitung beschreibt die Bedienung der vorhandenen Werkzeuge. Geschlossene
-Datenformen, Grenzen und Befugnisse stehen in den verlinkten Fachverträgen.
-Alle Aufrufe starten im Repositoryroot; Bildbefehle benötigen die unten erläuterte
-[isolierte Image-Umgebung](#rp-3-isolierte-image-umgebung-und-reale-befehle).
+Scope: how to operate the production tools. Closed data forms, limits and authority are owned by the linked contracts; this guide only repeats what you need to run a command correctly. Run everything from the repository root. Image commands need the [isolated image environment](#rp-3-image-environment).
 
-| Aufgabe | Einstieg und maßgeblicher Vertrag |
-| --- | --- |
-| Neue Rätsel und Wiederaufnahme | [Authoring](../../docs/production/authoring/PUZZLE_AUTHORING.md), [PW-B](../../docs/tools/PW_B_CONTRACT.md) |
-| Finalen aktuellen Eingang integrieren | RI-ONE-Aufrufe im nächsten Abschnitt; [ZA-1](../../docs/production/ZA1_ADAPTER.md) und [RI](../../docs/production/PUZZLE_INTEGRATION.md) |
-| Registrierte Rätsel bearbeiten | Aktueller Editorweg unten; [PE §13](../../docs/tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
-| Bildtyp und Darstellung beurteilen | [Bildnormen](../../docs/production/images/README.md) und [Qualität](../../docs/production/PUZZLE_QUALITY.md) |
-| Logik, Rasterableitung und Analyse | Die jeweiligen Werkzeugabschnitte dieser Anleitung; [Produktionsvertrag](../../docs/production/PUZZLE_PRODUCTION.md) |
+| Task | Section | Governing contract |
+| --- | --- | --- |
+| New puzzle, resume, correction | [PW-B](#pw-b-current-production) | [Authoring](../../docs/production/authoring/PUZZLE_AUTHORING.md), [PW-B](../../docs/tools/PW_B_CONTRACT.md) |
+| Integrate a final input | [RI-ONE](#ri-one-current-integration) | [ZA-1](../../docs/production/ZA1_ADAPTER.md), [RI-ONE](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [RI](../../docs/production/PUZZLE_INTEGRATION.md) |
+| Edit registered puzzles | [Editor](#editing-registered-puzzles) | [PE §13](../../docs/tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
+| Raster import and final proof | [RP-3](#rp-3-image-import-and-raster-candidates) | [Production](../../docs/production/PUZZLE_PRODUCTION.md) |
+| Fixed correction, repair | [Fixed raster](#fixed-raster-derivation-596c), [RP-5](#rp-5-motif-protected-repair) | [FIXED_RASTER](../../docs/production/FIXED_RASTER.md), [RP-5 contract](../../examples/rp5/README.md) |
+| Background derivation | [HP-W2](#hp-w2-background-derivation) | [PUZZLE_BACKGROUNDS](../../docs/production/PUZZLE_BACKGROUNDS.md) |
+| Difficulty and rebind | [SD2-C](#sd2-c-catalog-analysis-and-adoption), [SD2-B](#sd2-a-and-sd2-b-standalone-analysis-and-rating-04) | [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md) |
+| Image type and presentation | — | [Image norms](../../docs/production/images/README.md), [Quality](../../docs/production/PUZZLE_QUALITY.md) |
 
-Für aktuelle PW-Produktionen erfolgt die unabhängige Proofprüfung vor dem Rasterangebot. Hintergrundangebote enthalten das Original und die in Schritt 4 gespeicherte und gesichtete profilgebundene PNG-Datei. Ein externer Aufruf mit `--input` prüft das Eingangsverzeichnis vollständig. Die gebundene Remote-Integration verwendet die Ergebnisse der Kandidaten und bestätigt Quell- und Zielbytes.
+For current PW productions, the independent proof check runs before the raster offer. Background offers contain the original and the profile-bound PNG saved and reviewed in step 4. An external call with `--input` checks the whole input directory. The bound remote integration uses the candidates' results and confirms source and target bytes.
 
-## RI-ONE: aktuelle Integration
+## RI-ONE: current integration
 
-Der aktuelle Eingang ist ein Verzeichnis mit `manifest.json` im Format
-`picross-integration-input-v1` und seinen finalen referenzierten Dateien.
-[ZA-1](../../docs/production/ZA1_ADAPTER.md) definiert allein die Feldformen,
-Qualitätsnachweise, Rechte und tatsächlichen Entscheidungen.
-[RI-ONE](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md) legt die
-Bestandsautorität fest; [RI](../../docs/production/PUZZLE_INTEGRATION.md) den Writer.
+The current input is a directory with `manifest.json` (`picross-integration-input-v1`) and its final referenced files. [ZA-1](../../docs/production/ZA1_ADAPTER.md) alone defines field forms, quality evidence, rights and decisions; [RI-ONE](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md) the inventory authority; [RI](../../docs/production/PUZZLE_INTEGRATION.md) the writer.
 
 ```text
 python -m tools.puzzle_production.target_adapter inspect --input FINAL_INPUT
@@ -35,34 +30,21 @@ python -m tools.puzzle_production.target_adapter check-registry --checkout CHECK
 python -m tools.puzzle_production.target_adapter sync-runtime --checkout CHECKOUT
 ```
 
-`inspect`, `verify-export` und `plan` lesen und prüfen. `export` schreibt eine
-neue geprüfte Kopie außerhalb des Checkouts. `register` prüft selbst vollständig
-und schreibt nur im ausdrücklich autorisierten Integrationsauftrag; die beiden
-separaten Diagnoseaufrufe sind davor keine zusätzliche Routinepflicht.
-`sync-runtime` schreibt die Projektion aus aktuellen gültigen Quellen.
-`prepare-integration` im Authoringbuilder verwendet denselben Exportkern.
+- **Read-only:** `inspect`, `verify-export` and `plan` read and check.
+- **Writing commands:**
+  - `export` writes a new checked copy outside the checkout.
+  - `register` checks everything itself and writes only within an explicitly authorized integration order. The two separate diagnostic calls before it are no extra routine duty.
+  - `sync-runtime` writes the projection from the current valid sources.
+- `prepare-integration` in the authoring builder uses the same export core.
+- An identical repeat is a no-op. An occupied ID with other data is a conflict and belongs to targeted editor maintenance.
+- Old authoring ZIPs, export/receipt generations and earlier journals are not alternative current integration inputs. Each new command call checks its own inputs; an earlier diagnostic success grants no write authority.
+- Budgets, diagnostics and recovery follow the contracts, with no extra compatibility promise for retired writers.
+- **Serial integration:** [BA-B plan v2](../../docs/tools/PRODUCTION_BATCH.md#8-ba-b-autorisierte-serielle-einzelintegration). Each job uses this RI-ONE core with a complete current input. The earlier BA-B export/receipt generation is retired; the local 0.6/0.7 batch BA-A was removed in #1025.
+- **After a confirmed authorized main integration**, the production actor runs the [v2 production completion](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung) with `python -m tools.work_publish retire ID --expected WORK_COMMIT`. The publisher reads back branch, release and tag absence. On partial failure, repeat in the same checkout with the same work SHA.
 
-Eine identische Wiederholung bleibt ein No-op. Eine belegte ID mit anderen Daten
-ist ein Konflikt und gehört in die gezielte Editorpflege. Alte Authoring-ZIPs,
-Export-/Receiptgenerationen und frühere Journale sind keine alternativen aktuellen
-Integrationseingänge. Getrennte neue Befehlsaufrufe prüfen ihre eigenen Eingänge;
-ein früherer Diagnoseerfolg erteilt keine Schreibbefugnis. Budgets, Diagnostik und
-Recovery folgen den Fachverträgen, ohne zusätzliches Kompatibilitätsversprechen
-für abgelöste Writer.
+## Editing registered puzzles
 
-Serielle Integration verwendet [BA-B Plan v2](../../docs/tools/PRODUCTION_BATCH.md#8-ba-b-autorisierte-serielle-einzelintegration).
-Nach bestätigter autorisierter Mainintegration führt der Produktionsakteur den
-[v2-Produktionsabschluss](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung)
-mit `python -m tools.work_publish retire ID --expected ARBEITSCOMMIT` aus.
-Der Publisher liest Branch-, Release- und Tagabwesenheit zurück. Bei Teilfehlern
-im selben Checkout mit derselben Arbeits-SHA wiederholen.
-
-## Aktuelle Bestandsbearbeitung
-
-[`editor_cli`](editor_cli.py) ist der gemeinsame CLI-Einstieg für Name, Kategorie,
-Bilder und Raster. Seine aktuelle Requestform und die gezielte Prüfgrenze gehören
-[PE §13](../../docs/tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
-Der Editor setzt aktuelle RI-ONE-Quellen voraus und führt keine Bestandsmigration aus.
+[`editor_cli`](editor_cli.py) is the shared CLI for name, category, images and raster. Its request form and targeted check boundary belong to [PE §13](../../docs/tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung). The editor assumes current RI-ONE sources and runs no inventory migration.
 
 ```text
 python -m tools.puzzle_production.editor_cli list --target-root CHECKOUT
@@ -72,8 +54,7 @@ python -m tools.puzzle_production.editor_cli apply --target-root CHECKOUT --plan
 python -m tools.puzzle_production.editor_cli recover --target-root CHECKOUT
 ```
 
-`INPUT` und die neue Plandatei liegen außerhalb des Inhaltscheckouts. Beispiel
-für eine reine Namensänderung an einer zuvor aus `list` gelesenen ID:
+`INPUT` and the new plan file live outside the content checkout. Example: a pure rename of an ID read from `list`:
 
 ```json
 {
@@ -88,33 +69,16 @@ für eine reine Namensänderung an einer zuvor aus `list` gelesenen ID:
 }
 ```
 
-Für Bildimporte ordnet `imports` die verwendeten Uploadschlüssel relativen neuen
-PNG-/SVG-Dateien unter `INPUT` zu. Reveal verwendet `{ "upload": "reveal" }`;
-ein eigenes Hintergrundbild `{ "status": "selected", "upload": "background" }`.
-Die vollständigen Zustände und Importgrenzen stehen in PE; es gibt keine
-Akteur-, Herkunfts- oder Bestätigungsfelder im aktuellen Editorrequest.
-Rastertext und Prüfprofil werden im selben Request übergeben. Nur tatsächliche
-Logikänderung erzeugt einen neuen Proof, eine neue Bewertung und Rasterrevision.
+- **Image imports:** `imports` maps the upload keys used to new relative PNG/SVG files under `INPUT`. Reveal uses `{"upload": "reveal"}`; an own background `{"status": "selected", "upload": "background"}`. All states and import limits are in PE. The current request has no actor, origin or confirmation fields.
+- **Raster:** raster text and check profile go in the same request. Only an actual logic change creates a new proof, rating and raster revision.
+- **Plan, then apply:**
+  - `plan` prepares the bound write bytes and changes no content. Review the preview and file list before `apply`.
+  - `apply` checks the plan hash and the current old bytes, uses the prepared image/raster bytes, and writes under the shared lock with the runtime last.
+  - Stale inputs need a fresh plan. Foreign bytes survive conflicts and recovery.
+- **Saves:** handled only by the player per [PE §9.3](../../docs/tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart), never by the editor.
+- **Thin adapters:** `images_cli` and `raster_cli` are thin adapters of this path (see `--help`). They revive no A2/A3 requests, migrations or old journals. `catalog_reveal` also forwards to the current image CLI. The former A1/A2/A3 and AT image-update guides are in the [historical README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md). Visual reveal rules: [REVEAL_TRANSPARENCY](../../docs/production/REVEAL_TRANSPARENCY.md).
 
-Planen bereitet die gebundenen Schreibbytes vor und verändert keinen Inhalt.
-Vor `apply` Vorschau und Dateiliste prüfen. Apply kontrolliert Planhash und
-aktuelle Altbytes, verwendet die vorbereiteten Bild-/Rasterbytes und schreibt
-unter gemeinsamem Lock mit Runtime zuletzt. Stale Eingänge verlangen einen
-frischen Plan; fremde Bytes bleiben bei Konflikt und Recovery erhalten.
-Spielstände behandelt ausschließlich der Spieler nach
-[PE §9.3](../../docs/tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart), nicht der Editor.
-
-`images_cli` und `raster_cli` bleiben schmale Bedienadapter dieses aktuellen
-Editorwegs; ihre eigenen Argumentnamen zeigt jeweils `--help`. Sie nehmen
-keine alten A2-/A3-Requests, Migrationen oder Altjournale wieder in Betrieb.
-Die früheren A1/A2/A3-Anleitungen sind im
-[historischen README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-erhalten.
-
-### Namen und Kategorien über die Metadaten-CLI
-
-[`metadata_cli`](metadata_cli.py) bietet einen direkten Einstieg für die
-Operationsliste aus [PE §13.2](../../docs/tools/PUZZLE_EDITOR.md#132-geschlossener-änderungsplan-und-kleines-journal):
+**Names and categories** via [`metadata_cli`](metadata_cli.py), with the operation list from [PE §13.2](../../docs/tools/PUZZLE_EDITOR.md#132-geschlossener-änderungsplan-und-kleines-journal):
 
 ```text
 python -m tools.puzzle_production.metadata_cli view --target-root CHECKOUT
@@ -123,1371 +87,102 @@ python -m tools.puzzle_production.metadata_cli apply --target-root CHECKOUT --pl
 python -m tools.puzzle_production.metadata_cli recover --target-root CHECKOUT
 ```
 
-Beispiel für `OPERATIONS.json` mit einer vorhandenen ID und Kategorie:
-
 ```json
 [
   {"op": "set_metadata", "id": "pz-beispiel", "name": "Neuer Motivname", "category_id": "voegel"}
 ]
 ```
 
-`plan` erzeugt den aktuellen gezielten Editorplan. Die separate Fach-API
-`catalog_metadata.view/plan/apply` bleibt nach
-[PE §7](../../docs/tools/PUZZLE_EDITOR.md#7-metadatenpflege)
-verfügbar; `metadata_cli apply` akzeptiert auch deren Metadatenplan v2 mit dem
-aktuellen gemeinsamen Katalogjournal. Das ist keine Unterstützung der früheren
-v4/v7-Migration oder ihrer Journalformen. Namens-/Kategoriepflege verändert keine
-Definitionen, Bilder, Rasterrevisionen, Bewertungen oder Hinzugefügt-Daten.
+`plan` creates the current targeted editor plan. The separate API `catalog_metadata.view/plan/apply` ([PE §7](../../docs/tools/PUZZLE_EDITOR.md#7-metadatenpflege)) stays available; `metadata_cli apply` also accepts its metadata plan v2 with the current shared catalog journal. Not supported: the former v4/v7 migration and its journals. Name/category maintenance never changes definitions, images, raster revisions, ratings or added data.
 
-## #596/C · Feste Rasterableitung
+**Added metadata (KU-B):** `catalog_added` validates time and origin in the record field `added`. Registration, maintenance, rating adoption and recovery use the shared inventory access. Runtime projection and player read compatibility: [RI-ONE §2.1](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion). The separate historical backfill runs explicitly and without analysis:
 
-Für aktuelle PW-Kandidaten verwendet der Chat [PW-REMOTE](../../docs/tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten).
-`fixed` prüft Originalkoordinaten, Vorwerte, Maske und erlaubte Außenseiten.
-`repair` verwendet den RP-5-Suchkern direkt am gebundenen Raster. Beide Wege
-übergeben die Enddefinition an den aktuellen Prüf- und Bewertungshelfer.
+```text
+python -m tools.puzzle_production.catalog_added_history plan --root . --run RUN --base FULL_MAIN_SHA --repository venomenon328/picross --output PLAN.json
+python -m tools.puzzle_production.catalog_added_history adopt --root . --plan PLAN.json
+python -m tools.puzzle_production.catalog_added_history adopt --root . --plan PLAN.json --apply
+```
 
-Der vor Code festgelegte [Vertrag](../../docs/production/FIXED_RASTER.md) definiert die
-geschlossenen Parameter-/Plan-/Record-/Manifestformen und deren Grenzen.
-`python -m tools.puzzle_production.fixed_raster derive --root ROOT --plan PLAN --output OUT`
-erzeugt das reguläre Bundle; `inspect --root ROOT --bundle BUNDLE` prüft es frisch.
-`source_type=fixed`, kein manueller Override; die aktuelle Authoringgeneration
-steht in [PW-B](../../docs/tools/PW_B_CONTRACT.md).
-Aktive Schwierigkeit zusätzlich über catalog_analysis mit expliziter Methode 0.4.
-
+- **Reads:** only `plan` reads git and, optionally, uniquely bound merged PR histories. Already checked direct first-registration evidence can be passed as a JSON list with `--direct-evidence`.
+- **Applying:** `adopt` without `--apply` only reads. Both check the full source bindings, and an identical adoption is a byte/mtime no-op.
+- **Follow-up plans:** existing metadata survives them. New IDs or changed sources need a new plan, and foreign bytes block recovery before any mutation.
+- **Contract:** [KU-B](../../docs/game/CATALOG_SORTING.md).
 
 <a id="pw-b-neue-produktion-080"></a>
 
-## PW-B: aktuelle Produktion ohne Entstehungsarchive
+## PW-B: current production
 
-Für neue Jobs die geschlossene [v3-Form](../../docs/tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten) verwenden.
-Im bestehenden Builderrequest den aktuellen Record mit `findings=[]` und `instructions={}` beginnen.
-Der Akteur bindet jede neue Beobachtung mit `finding_decisions.identity(job, target)` an ihren Inhalt.
-`declare(row, expected=…, action=…, treatment=…, actor=…, timestamp_utc=…, statement=…)` wendet die
-tatsächlich gesendete Erklärung an. Die im Auftrag sichtbare Standardbehandlung wird wörtlich gespeichert.
-Bei widersprüchlicher Behandlung vor der Fortsetzung die konkrete Erklärung klären.
+New jobs follow the [five-step authoring route](../../docs/production/authoring/PUZZLE_AUTHORING.md) and the closed [PW-B contract](../../docs/tools/PW_B_CONTRACT.md):
+- **Storage:** one record plus needed payload files and one shared reference index. No handoff, inventory, ZIP, rulebook snapshot, generator/prompt/repair archive, workspace snapshot or pointer per job. UI and follow-up orders derive from the record and its file/content bindings.
+- **Findings (v3 form):** use the closed [v3 form](../../docs/tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten). In the existing builder request, start the current record with `findings=[]` and `instructions={}`.
+  - Bind every new observation to its content with `finding_decisions.identity(job, target)`.
+  - `declare(row, expected=…, action=…, treatment=…, actor=…, timestamp_utc=…, statement=…)` applies the declaration actually sent. The default treatment visible in the order is stored verbatim.
+  - On contradictory treatment, clarify the concrete declaration before continuing.
+- **Corrections:** reassess against the actual immediate source record, then call `carry(previous, job, source_id, successor_id, continuing=…)`. `continuing` names the earlier texts still relevant for the successor, even if a finding disappeared. With further blockers, save the actual review state with the declarations already in effect.
+- **Upgrading an older current state:** `current_authoring.upgrade(job, observations=…, backgrounds=…, job_blockers=…)`.
+  - Negative collective verdicts need concrete newly bound single findings; background originals need their actual profile.
+  - Explain earlier assumptions only with an evidenced single mapping, and check job-wide old blockers explicitly.
+  - After resume, builder and finalizer, save with the regular publisher and the expected work commit.
 
-Für eine Korrektur zuerst am tatsächlichen unmittelbaren Ausgangsrecord neu beurteilen, dann
-`carry(previous, job, source_id, successor_id, continuing=…)` verwenden. In `continuing`
-die weiterhin relevanten früheren Texte für den Nachfolger angeben, auch wenn ein Befund verschwunden ist.
-Bei weiteren Blockern den tatsächlichen Reviewstand mit den bereits wirksamen Erklärungen sichern.
-Zum gezielten Wechsel eines aktuellen Altstands dient `current_authoring.upgrade(job, observations=…, backgrounds=…, job_blockers=…)`.
-Negative Sammelurteile benötigen konkrete neu gebundene Einzelbefunde, Hintergrundoriginale ihr tatsächliches Profil.
-Frühere Annahmen nur mit belegter Einzelzuordnung erklären. Auftragsweite Altblocker ausdrücklich prüfen.
-Nach Resume, Builder und Finalizer mit dem regulären Publisher und erwarteten Arbeitscommit sichern.
+**Builder:** `authoring_builder build --request REQUEST --source-root SOURCES --output-root WORK --publish-to CHECKOUT` processes `picross-authoring-current-request-v1`.
+- The actor builds the request from actual results and declarations; there is no manual JSON editing in the user flow.
+- `finalize-background` processes the same current continuation order.
+- An identical resume only completes its own open operation; its journal disappears afterwards.
+- The finalizer may derive two projections from one fully checked shared package/record/source context. Only a closed delta of the already independently checked state, background and approval fields is allowed; other presentation, image or offer sources need a full check. Sidecar before record, byte comparison, foreign-data protection, resume and no-op stay binding. Findings are never reused across calls, targets or locks.
 
-Neue Jobs verwenden den [fünfstufigen Authoringweg](../../docs/production/authoring/PUZZLE_AUTHORING.md)
-und den geschlossenen aktuellen [PW-B-Vertrag](../../docs/tools/PW_B_CONTRACT.md).
-Ein Record plus benötigte Nutzdateien, ein gemeinsamer Verweisindex. Kein
-Handoff, Inventar, ZIP, Regelwerksnapshot, Generator-/Prompt-/Reparaturarchiv,
-workspace-Snapshot oder Pointer pro neuem Job. Die UI und Folgeaufträge werden
-direkt aus dem Record und seinen konkreten Datei-/Inhaltsbindungen abgeleitet.
-
-`authoring_builder build --request REQUEST --source-root QUELLEN --output-root
-ARBEIT --publish-to CHECKOUT` verarbeitet `picross-authoring-current-request-v1`.
-Der Akteur erstellt den Auftrag aus tatsächlichen Ergebnissen und Erklärungen;
-keine manuelle JSON-Pflege im Benutzerablauf. Finalize-background verarbeitet
-denselben aktuellen Fortschreibungsauftrag. Identische Wiederaufnahme vollendet
-nur die eigene offene Operation; nach Abschluss verschwindet ihr Journal.
-Vor Originalabruf, Finalizer oder großem Checkout prüft der Akteur den geplanten
-Publisherzugang mit diesem Befehl aus dem vertrauenswürdigen Werkzeugstand.
+**Publisher access.** Before fetching originals, running the finalizer or a large checkout, preflight the planned publisher access from the trusted tool state:
 
 ```text
 python -m tools.work_publish preflight ID --for publish --repository venomenon328/picross --expected new --auth env
 ```
 
-Für einen laufenden Job ersetzt die erwartete Arbeits-SHA `new`. Mit
-`--for resume` oder `--for retire` und derselben SHA lässt sich der jeweilige
-Zugang vorprüfen. Der JSON-Bericht weist Gitrefs und Release-/Assetmetadaten
-aus. Erst die echte Publikation oder der Abschluss mit Remote-Readback belegt
-den jeweiligen Schreibzugriff. Eine frische eigene veränderbare Releasegeneration
-kann auch ohne Zugriff auf die Repository-Settings weitergeführt werden. Neue
-Releases erfordern eindeutig deaktivierte Unveränderlichkeit.
-
-Nach dem Preflight richtet der Akteur den [PW-LOCAL-Arbeitsplatz](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md)
-mit `python -B -m tools.production_git_workspace ID --root WURZEL --tools TOOL_SHA --main MAIN_SHA --expected new` ein.
-Bei Wiederaufnahme die aktuelle Arbeits-SHA und `--originals` angeben.
-Ein gesicherter älterer Jobworktree wird im selben Pfad nachgezogen.
-Nach einer Unterbrechung den gebundenen Einstieg erneut verwenden. Bei einem
-offenen Publisherjournal den gemeldeten zugehörigen Auftrag fortsetzen.
-Alle Fachbefehle aus dem ausgegebenen Werkzeugstand mit explizitem Datenpfad starten.
-Für die Integration liefert `--integration content/BRANCH` den eigenen Produktworktree.
-
-Der Akteur sichert das lokale Ergebnis mit
-`python -B -m tools.work_publish publish ID --workspace JOB --expected new --auth env`
-bzw. der erwarteten Arbeits-SHA. Für beide Befehle dieselbe explizite Authquelle
-verwenden. `env` verwendet `GH_TOKEN` oder `GITHUB_TOKEN`. Bei einem Konflikt
-die passende Variable mit `--auth GH_TOKEN` oder `--auth GITHUB_TOKEN` wählen.
-`--auth gh` wählt die aktive github.com-Anmeldung. Wiederaufnahme, Originalabruf
-und Abschluss folgen [PW-B](../../docs/tools/PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung).
-
-`prepare-integration --repository ARBEITSCHECKOUT --record RECORD --output-dir NEU`
-leitet den aktuellen RI-ONE-Eingang ab. Im verwalteten PW-Jobworktree bindet
-die Übergabe den Arbeitscommit und den Recordhash. Für diese Lieferung
-`target_adapter plan` und `register` jeweils mit `--input NEU --pw-worktree ARBEITSCHECKOUT --checkout ZIEL`
-aufrufen. Der Plan prüft die Pfadbelegung, die Erstregistrierung erzeugt beide Katalogprofile.
-Eine reine Hintergrundpflege erzeugt
-statt Erstregistrierung den aktuellen gemeinsamen Editorrequest. Die Integration
-bekommt einen sauberen Branch vom aktuellen Main und ausschließlich ausgewählte
-finale Produktdaten. Completion und Retirement benötigen keine Arbeitsarchive im
-Produktcommit. Aktuelle angebotene Alternativen bleiben bis zur tatsächlichen
-Wahl erreichbar; danach entbehrliche Varianten ohne Archivierung entfernen.
-
-Für eine Remote-Ausführung nutzt der Akteur den [gebundenen CLI-/Actions-Einstieg](../../docs/tools/PW_REMOTE.md) für Preflight, Rasterangebot, Produkt-PR, CI-Readback und Retirement.
-
-### Aktuelle Bild- und Rasterhelfer
-
-Die folgenden Befehle benutzen die vorhandenen Algorithmen in der isolierten
-Pillow-Umgebung; sie erzeugen keine neue Spielmechanik oder Solverregel:
-
-`python -m tools.puzzle_production.current_tools image --input BILD --design DESIGN
---puzzle-id ID --name NAME --output-dir NEU` schreibt je tatsächlichem Kandidaten
-nur Definition, aktuellen Proof, Preview und bei vollständigem Ergebnis aktuelle
-Difficulty. Original/Normalisierung/Generator-/Toolhash-/Vergleichsarchive entfallen.
-
-`python -m tools.puzzle_production.current_tools raster --input DEFINITION --mode
-mono|color --output-dir NEU` prüft einen aktuellen Rasterstand unabhängig von
-seiner Herstellung. Vollständiger geschriebener Proof wird in einem frischen
-Verifierprozess geprüft und mit der Endmatrix verglichen. Bei stalled bleibt
-Difficulty null; kein qualifiziertes Angebot oder falscher Erfolg. Paarprofil nur
-mit ausdrücklichem `--profile paired`. Methode standardmäßig aktuelle 0.4;
-keine neuen Algorithmen, automatische Profil-/Budgeterhöhung oder Kataloganalyse.
-
-`python -m tools.puzzle_production.current_tools background --input ORIGINAL.png
---output AKTUELL.png` bereitet allein aktuelle Bildbytes nach dem ausdrücklich
-gewählten HG31-Profil vor. Keine Ableitungs-/Tool-/Codecdatei. none/standard
-benötigen keinen Bildlauf und keinen Nullbefund. Angebote selbst prüfen/vorlegen.
-
-Temporäre Analyse-, Such-, Masken- oder Reparaturdaten dürfen während einer
-konkreten Operation existieren und enden nach dem aktuellen Ergebnis. Nur
-aktuellen Budgetverbrauch im Record fortführen. Aktueller Proof, echte Rechte,
-Motiv-/Parameterkonformität, Bildsichtung und tatsächliche Entscheidungen bleiben.
-Vorhandene aktive Produktbilder werden referenziert und nicht pro Job kopiert.
-
-Die folgenden alten PB-A-/PB-H-/HP-W2-Bundleformen sind ausdrücklich
-historische beziehungsweise temporäre Operationswege, keine Aufbewahrungs- oder
-Zulassungsbedingung neuer aktueller Jobs. Kein automatisches Wiederherstellen
-entfernter Herstellungsunterlagen und keine allgemeine WIP-Migration.
-
-## BA-B: autorisierte serielle Einzelintegration
-
-Der aktuelle Batchplan v2, seine Run-/Resume-/Statusbefehle und die geschlossenen
-Ledgerformen stehen in [BA-B](../../docs/tools/PRODUCTION_BATCH.md#8-ba-b-autorisierte-serielle-einzelintegration).
-Jeder Job verwendet denselben [RI-ONE-Kern](#ri-one-aktuelle-integration) mit
-vollständigem aktuellen Input. Die frühere BA-B-Export-/Receiptgeneration ist
-abgelöst. Der frühere lokale Batch BA-A (0.6/0.7) ist mit #1025 entfernt.
-
-## HP-W2: eigenständige Hintergrundableitung
-
-[`background_assets`](background_assets.py) stellt die lokale API/CLI für die
-Arbeits-, Entscheidungs-, Auftrags- und Befundformen aus
-[PUZZLE_BACKGROUNDS §§3–4](../../docs/production/PUZZLE_BACKGROUNDS.md) bereit. Maßgeblich
-ist die [Paketentscheidung HP-W2](https://github.com/venomenon328/picross/issues/560#issuecomment-6748799473).
-Sie verarbeitet gespeicherte ausgewählte PNG-Bytes oder eine tatsächliche
-ausdrückliche Leerentscheidung. Die API erzeugt keine Kandidaten und trifft
-keine Auswahl. Noch ungeklärte Rechte und ausstehende Sichturteile bleiben
-auch nach erfolgreicher technischer Vorbereitung offen.
-
-Die folgenden Aufrufe verwenden `python` aus der
-[isolierten Bildumgebung](#rp-3-isolierte-image-umgebung-und-reale-befehle) mit
-**Pillow exakt 12.3.0** und starten im Repositoryroot:
-
-```text
-python -m tools.puzzle_production.background_assets describe
-python -m tools.puzzle_production.background_assets derive --request <request.json> --source-root <quellen> --output-root <ausgaben>
-python -m tools.puzzle_production.background_assets verify --request <request.json> --source-root <quellen> --output-dir <befundordner>
-```
-
-API: `describe()`, `derive(request, source_root, output_root)` und
-`verify(request, source_root, output_directory)` aus
-`tools.puzzle_production.background_assets`. `describe` liefert das vollständige
-feste Profil, dessen kanonischen Hash und den tatsächlichen Tool-/Codecstand
-samt Hash sowie getrennte tatsächliche Git-Herkunft `producer={commit,dirty}`.
-V2-`dirty` beschreibt den Arbeitsbaum einschließlich unversionierter Dateien
-zu Aufrufbeginn vor eigenen Schreibvorgängen. Spätere eigene Lock-/Stagingdateien
-ändern keine Bildautorität; Quellen, Renderstand und Ziele werden frisch geprüft.
-Die genaue Provenienzsemantik steht in [Hintergrund §4.7](../../docs/production/PUZZLE_BACKGROUNDS.md#47-pw-perf-c-neue-hp-w2-beleggeneration-v2).
-`describe --generation 1` beschreibt ausdrücklich die alte Neun-Modul-Identität. Für einen neuen Auftrag diese Werte verwenden; ein abweichender
-`expected_tool_sha256` wird vor dem Schreiben zurückgewiesen.
-
-Der neue geschlossene `picross-background-derive-request-v2` bindet das
-`picross-background-work-v1`-Manifest, die `picross-background-decision-v1`-
-Entscheidung und bei `selected` das genaue Original über Pfad, Bytezahl und
-Dateihash. Sein `profile` ist das vollständige Profil aus `describe`, `output`
-ein neuer relativer Verzeichnisname unter dem Ausgabe-Root. Die beiden Roots
-müssen bereits existieren, explizit gewählt, sicher und voneinander getrennt
-sein; aktive Spiel-/Katalogziele sind ausgeschlossen. Sämtliche benötigten
-Quellen/Belege liegen unter genau einem `source_root` mit unveränderten
-relativen Pfaden. ZIP-Entpacken, `StoredRef`-Paketauflösung oder Beschaffen
-fehlender Dateien gehören nicht zu diesem Werkzeug.
-
-`derive` prüft die vollständigen Formen und die tatsächlich benötigten
-Referenzen frisch. Nur das gewählte Original wird dekodiert. Das ausdrücklich
-gewählte Profil aus [HG31](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile)
-bestimmt Ausgabegröße und Fit: neue 3:1-Arbeit verwendet
-`picross-background-png2304x768-v1` mit exakter vollständiger Skalierung;
-das alte Profil behält seinen proportionalen Contain-Fit. Gemeinsamer unterer
-mittiger Anker, vormultipliziertes Lanczos und unveränderte Originale bleiben.
-Keine individuellen Crop-/Masken-/Positionsparameter.
-Im neuen Ausgabeordner entstehen ausschließlich `derivation.json` und bei
-`selected` `background.png`. Gültiges `none` erzeugt nur den Befund; ein früher
-Verzicht auf die Kandidatenproduktion braucht zusätzlich den tatsächlichen
-Eigentümerbeleg. Fehlende, offene, abgelehnte oder fehlerhafte Eingänge werden
-nicht als Leerentscheidung ausgegeben.
-
-`verify` erhält den tatsächlichen Befundordner, liest Eingänge und Ergebnis
-erneut, reproduziert die Ausgabe und verändert keine Quellen oder Resultate.
-Der vollständige ursprüngliche Request steht in `derivation.json.request`;
-ohne ursprüngliche Requestdatei darf die CLI dieses exakte Objekt aus einer
-eigenen temporären Datei verwenden. Transportierte Ergebnisordner bleiben
-prüfbar, solange die erforderlichen unveränderten Quellen erreichbar sind.
-Beide Generationen prüfen vollständige Originalbefunde; bei v2 bleibt `producer`
-außerhalb der Bildidentität. Für v1 gilt weiterhin: Lesendes `verify` prüft
-originale Request-/Befund-/Toolhashes strikt, verlangt
-aber nur für `id`, vollständige `versions` und die exakte Modulpfad-/Bytehashmenge
-Gleichheit mit dem aktuellen Werkzeug. Originales `commit/dirty` bleibt
-Erzeugerherkunft; ein späterer reiner Contentcommit macht gleiche ausführbare
-Bytes nicht ungültig. Ausgabe und vollständigen Befund mit dem ursprünglichen
-Toolobjekt reproduzieren; geladene/gespeicherte Module und Eingänge müssen dabei
-unverändert bleiben. HP-W2-COMPAT-1 aus
-[#645](https://github.com/venomenon328/picross/issues/645#issuecomment-6882921168)
-ergänzt ausschließlich für `selected` die geschlossene Menge qualifizierter
-historischer Erzeugeridentitäten in `background_assets._SELECTED_PRODUCERS`.
-Ihr Hash bindet das vollständige Original-Toolobjekt einschließlich Commit,
-dirty, sämtlicher Modulhashes und Versionen. Erster Eintrag ist
-`23971ee3834218f28977a346e09f716de6eb18fd6fc3acb8cab25a5ad8cab691`
-aus `94f0fb35ab4f6623a1ddde6d0ca3b03590be0e57` (dirty=false), nach Abgleich
-der neun Originalmodule mit Git und tatsächlicher bytegenauer Reproduktion.
-Weitere Identitäten benötigen eigene Qualifizierung. Keine Modulnamenausnahme
-und keine Ausführung historischer Quellen. Aktuelle sichere Leser reproduzieren
-PNG und vollständigen Originalbefund einschließlich Diagnostik; die vollständige
-aktuelle Modul-/Codecbindung wird währenddessen vor/nach geprüft. ID und gesamte
-Versionsmap müssen auch bei dieser Route exakt stimmen. `none`, unbekannte alte
-Tools, geänderte Codecs/Profile oder abweichende Reproduktion bleiben Fehler.
-Finalizer (zuerst alter Record), Export und Offline-`verify-export` erreichen
-dieselbe zentrale Prüfung. Es entsteht kein zusätzlicher persistenter Beleg.
-`derive` einschließlich `reused` verlangt weiterhin den **vollständigen aktuellen**
-`expected_tool_sha256`. Keine Umschreibung alter Befunde oder Freigaben.
-
-`derive` und `verify` liefern genau `{status,derivation,output,error,remaining}`;
-Refs in erfolgreichen Antworten sind relativ zum Befundordner. Exit 0 mit
-`derived|none|reused|verified` bezeichnet nur technischen Erfolg, Exit 2
-ungültige Eingänge oder Konflikte, Exit 4 Abbruch und Exit 5 technischen Fehler.
-Stdout enthält genau ein JSON-Objekt, Diagnose steht auf stderr. Exakte
-Wiederholung wird nur nach frischer Prüfung als `reused` übernommen und erhält
-Bytes/mtimes; fremde, leere oder unvollständige Zielordner bleiben Konflikte.
-Bei Fehlern melden `error` die konkrete Ursache und `remaining` einen tatsächlich
-verbliebenen eigenen Restpfad oder null. Ressourcen-, Fehlercode-, Lock- und
-Veröffentlichungsvertrag stehen vollständig in Hintergrundvertrag §4.4.
-
-Die Standalone-Ableitung ist ein kreatives Werkzeug und registriert keinen
-Hintergrund im Spiel. Neue Produktion folgt [PW-B](#pw-b-neue-produktion-080),
-Integration [RI-ONE](#ri-one-aktuelle-integration), Bestandsänderung dem
-[Editor](#aktuelle-bestandsbearbeitung). Die folgenden PB-H-Formen erhalten ihre
-ausdrückliche 0.7-Lese-/Baukompatibilität; sie setzen keinen neuen Produktionsdefault.
-
-## PB-H: Hintergrundpakete und lesende Inhaltsprüfung
-
-Dieser Abschnitt beschreibt die weiterhin unterstützte 0.7-Werkzeuggeneration
-nach [#489/PB-H](https://github.com/venomenon328/picross/issues/489#issuecomment-6751071312).
-Ihre geschlossenen Hintergrundformen stehen im
-[Hintergrundvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md).
-Der isolierte 0.7-Referenztext liegt als Testfixture unter
-`tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt` und bleibt mit seinem tatsächlichen Dateihash verwendbar. Gespeicherte ältere
-Snapshots behalten dagegen exakt ihre ursprünglichen Bytes und Quellencommits;
-die Verschiebung und korrigierte Links behaupten keine alte Dateichecksumme.
-Für neue reguläre Produktion gilt [PW-B](#pw-b-neue-produktion-080).
-
-```sh
-python -m tools.puzzle_production.authoring_builder build --request <request-v2.json> --source-root <quellen> --output-root <arbeitsordner> [--publish-to <checkout>] [--history-repo <lokaler-checkout>]
-```
-
-API: `authoring_builder.build(request, source_root, output_root, publish_to=None,
-history_repo=None)`, wobei `history_repo` nur als benannter Parameter übergeben
-wird. `picross-authoring-build-request-v2` behält exakt die acht v1-Schlüssel
-`format,handoff,document_revision,files,target,category_id,reveal_options,external`.
-`handoff` ist unversiegeltes `picross-authoring-handoff-v3` mit Regelwerk 0.7.0,
-`inventory=null`, vollständigen zwölf `gates`/`gate_evidence` und zusätzlichem
-`background={manifest,decision,derivation,history}`. Die neuen Gates heißen
-`background_choice` und `background_asset`. Die übrigen Felder und die
-`files`-Einträge `{path,source,sha256,bytes}` behalten ihren Vertrag. Die äußere
-Dateimenge bleibt `approval.json`, `manual-authorization.json`,
-`owner-override.json`, `palette-exception.json`; vorhandene Endfreigabe ist v2.
-Unbekannte Felder/Formate sind Fehler, keine erweiterbare Metadatenhülle.
-
-| Neue Bauphase | Fällige Prüfung |
-| --- | --- |
-| `brief_ready`, `reveal_review` | Bisherige frühe Bild-/Dateibindungen plus tatsächliches Arbeitsmanifest; offenes Briefing bleibt offen. |
-| `motif_review` | Freigegebenes Reveal, Motivvorlage und drei tatsächlich gesicherte Hintergrundangebote; abweichende Zahl oder frühes `none` braucht die gebundene Eigentümererklärung. |
-| `motif_approved`, `raster_review` | Motiv-/Parameterfreigabe und vorhandene Kandidatenbindungen; offene, vorgelegte oder abgelehnte Hintergrundwahl stoppt unabhängige autorisierte Rasterarbeit nicht. |
-| `raster_ready` | Vollständige bisherige 0.6.0-Inhaltsprüfung am geschriebenen ZIP, einschließlich frischer Palette/Norm/Sichtung, Proof/Paarbaseline, Herkunft, Parametern, Randregel und Difficulty. Nur Hintergrundbereitschaft und Endabnahme dürfen fehlen. |
-| `content_ready` | Zusätzlich gültige Auswahl mit geklärten Rechten, konkreten Q-HG-Urteilen und frisch geprüfter HP-W2-Ableitung oder tatsächlich erklärtes `none` mit Nullbefund. Nur Endabnahme bleibt gegebenenfalls offen. |
-
-Der Builder erhöht keine Phase und erzeugt keine menschliche Erklärung. Neue
-Originale mit `editorially_approved`, `catalog_ready` oder `registered` sowie
-bereits versiegelte Eingänge werden nicht gebaut. `final_editorial` und
-`target_export` bleiben im Originalhandoff offen; tatsächlich schon vorhandene
-separate Belege werden ausschließlich gelesen.
-
-`background_package` löst typisierte Referenzen mit getrennten Paket-, Manifest-,
-Entscheidungs-, Befund- und Historywurzeln auf. Innere Pfade, Bytes und Hashes
-bleiben unverändert; nur äußere `StoredRef={storage,root,ref}` lokalisieren sie.
-`norm.file` und Toolmodulpfade binden Quellcode/Normstand, keine Paketpayloads.
-Es gibt keine automatische Dateisuche, Rootvermutung oder Netzbeschaffung.
-Sichere Pfade, Windows-/Casefoldaliase, Datei-/Ordnerkonflikte und Links werden
-an der vollständigen Referenzmenge geprüft. Ein verschachtelter, gebundener
-HP-W2-Befund `derivation.json` ist erlaubt; Authoring-Teilkopie im Root,
-ZIP-Verschachtelung und Neuversiegelung bleiben ausgeschlossen.
-
-Vor Auswahl enthält das Paket alle angebotenen Originale und Belege. Nach
-Auswahl darf es ausschließlich verworfene Kandidatendateien weglassen, wenn
-`history` die frühere identische Manifestrevision und alle betroffenen Bytes
-belegt. Dafür dient ausschließlich das ausdrücklich übergebene lokale Gitrepo
-`--history-repo`/`history_repo`; der Reader liest die angegebene vorhandene
-Commit-SHA, ohne Fetch, Checkout oder Git-Schreibzugriff. Ohne erreichbaren
-Historykontext sämtliche Dateien behalten; eine verlangte Weglassung ist sonst
-ein Fehler. Aktive Quelle, Entscheidung, Rechte-/Sichtbelege und Ableitung sind
-nie durch History ersetzbar. Der Historykontext ist kein neues Requestfeld.
-
-Ein deklarierter Ableitungsbefund wird mit HP-W2 `verify` frisch gegen die
-tatsächlichen Quellen, Originalrequest, Profil, Ausgabe und Tool-/Codecbindung
-geprüft. Die typisierten Quellen werden dafür unter einer eigenen sicheren
-temporären Wurzel mit unveränderten inneren Ref-Pfaden bereitgestellt. Nur der
-gewählte Kandidat wird abgeleitet beziehungsweise reproduziert. Fehlende oder
-veraltete Ableitung bleibt offen oder wird bei falscher deklarierter Bindung
-zurückgewiesen; kein stilles Re-Derive und kein Wechsel der gebundenen Werkzeuge.
-Technischer Erfolg erfindet weder Nutzungsrechte noch visuelle Annahmen.
-
-Die öffentliche **rein lesende API** verwendet die vorhandenen Prüfer:
-`authoring_package.open_package(path, allow_background=True,
-history_repo=..., external_root=...)` und anschließend
-`authoring_inspection.inspect_authoring(package, ..., allow_background=True)`. Optionaler
-`approval_path` bezeichnet eine schon vorhandene `picross-editorial-approval-v2`;
-`external_root` ist nur bei tatsächlich äußeren Hintergrundbelegen ausdrücklich
-anzugeben. Das Ergebnis `picross-authoring-content-inspection-v1` unterscheidet
-`original_state` und frisch ermittelten `effective_state`, führt offene Gates
-und setzt stets `integration_ready=false`. Keine frühere Phase oder gespeicherte
-Erfolgsflagge ersetzt eine neue Inhaltsprüfung. PB-H ergänzt keinen eigenen CLI;
-der Builder verwendet diese Arbeitsprüfung. Die aktuelle Integration nimmt
-anschließend den vollständigen [RI-ONE-Eingang](#ri-one-aktuelle-integration),
-keinen alten Paketexport.
-
-Endfreigabe v2 muss das unveränderte Original-ZIP, Handoff, Inventar, Rasterwahl,
-Manifest, tatsächliche Entscheidung, Original, Ableitung, Profil, Ausgabe und
-`test_only` exakt binden. Sie wird weder erzeugt, neu datiert noch an neue Bytes
-angepasst. Späte äußere Fortschreibung und frühere Export-v6-Strecke (aktuell durch RI-ONE ersetzt) folgen dem HP-I1a-Vertrag
-unten. HP-I1b1 ergänzt Registry-/Source-/Receiptformen, Erstintegration und
-deren Abschluss im kompatiblen Ziel; reiner Ersatz folgt HP-I1b2 unten, Runtime HP-I2.
-
-Ergebnis ist `picross-authoring-build-result-v2` mit denselben Erfolgs-/Fehler-
-Schlüsseln wie v1; darin Record v2 und eine aus diesem Record plus frisch
-geprüftem Manifest abgeleitete Sheet-v3-Projektion. Inventar v1 und Index v1
-bleiben unverändert. Offene Auswahl, tatsächliches `none`, technische Rasterreife
-und fehlende Integration bleiben in Record, Blockern und Projektion getrennt.
-Update v3 enthält zusätzlich `Hintergrunddaten`, `Hintergrundstatus`,
-`Hintergrund-Optionen` und `Hintergrundauswahl` nach dem Hintergrundvertrag.
-MJ-A übernimmt diese tatsächliche Projektion allein oder gemeinsam mit dem
-passenden Record v2; Sitzung v5 und Auftrag v4 erhalten alle Hintergrundbindungen.
-Ein nackter Record v2 reicht für Status und Kandidaten nicht aus und bleibt bis
-zur ausdrücklich zugeordneten v3-Projektion ohne Zustandsänderung.
-
-Determinismus, erneutes Lesen und Prüfen des geschriebenen ZIPs, bytegleiche
-Handoffkopie, exakter Dateisatz, Lock, unveränderter No-op, Kollisionsprüfung,
-Revisionspublikation vor atomarem Indexwechsel und ehrliche Restpfade bei
-Abbruch folgen vollständig dem untenstehenden PB-A-Vertrag. Ein erfolgreicher
-Bau schreibt keinen Gitcommit und behauptet keinen Sicherungsstand.
-
-## MJ-A: reguläre Jobs im Offline-Sheet
-
-Das frühere Offline-Sheet ist entfernt. Seine Bedienung ist ausschließlich im
-[historischen README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#mj-a-reguläre-jobs-im-offline-sheet)
-erhalten. Neue Produktion verwendet [PW-B](#pw-b-neue-produktion-080), die Pflege
-registrierter Bilder den [aktuellen Editor](#aktuelle-bestandsbearbeitung).
-
-## HP-I1a: äußere Endabnahme und frühere Export-v6-Strecke (aktuell durch RI-ONE ersetzt)
-
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
-
-## HP-I1b1: erste Hintergrundregistrierung und Produktionsabschluss
-
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
-
-## PB-A: deterministischer Authoring-Paketbau
-
-Bestehender 0.6.0-Bauvertrag, [Paketentscheidung #489/PB-A](https://github.com/venomenon328/picross/issues/489#issuecomment-6745424504).
-Der Builder sichert ausdrücklich benannte Produktionsdateien. Er erzeugt keine
-Bild-, Solver-, Bewertungs- oder Freigabeentscheidungen und führt keine Git-
-Schreibaktionen aus. Die additive PB-H-Generation steht oben; der folgende
-v1-/0.6.0-Vertrag bleibt erhalten.
-
-```sh
-python -m tools.puzzle_production.authoring_builder build --request <request.json> --source-root <quellen> --output-root <arbeitsordner> [--publish-to <checkout>]
-```
-
-API: `authoring_builder.build(request, source_root, output_root, publish_to=None)`.
-Request ist ein JSON-Objekt mit exakt `format,handoff,document_revision,files,
-target,category_id,reveal_options,external`. Format:
-`picross-authoring-build-request-v1`. `handoff` ist der noch **unversiegelte**
-Authoring-v2-Datensatz mit `inventory=null`, ID, neuer Revision, tatsächlichem
-gelesenem `repo_commit`, Regelwerk 0.6.0 samt Snapshot-Dateihash und Phase.
-`document_revision` ist eine positive Ganzzahl und muss zum Snapshot passen.
-Der Quellencommit ist eine Herkunftsangabe, kein behaupteter Sicherungscommit.
-`target` ist `local` oder `repository` (nur mit `--publish-to`); Kategorie darf
-null bleiben. `files` enthält ausschließlich explizite Objekte
-`{path,source,sha256,bytes}`: normalisierter Paketpfad, sicherer relativer Pfad
-unter `source-root`, erwarteter Datei-SHA-256 und Bytezahl. Keine Ordnersuche.
-Unbekannte Requestfelder und deklarierte technische Formate sind Fehler;
-redaktionelle Ergänzungen stehen im Handoff unter `editorial` und bleiben erhalten.
-
-`reveal_options` enthält die tatsächlich noch angebotenen Bilder mit genau
-`ID,Beschreibung,Datei,SHA-256` gemäß Authoring §7; jedes Bild benötigt Herkunft.
-Nach Auswahl ist die Liste leer und `handoff.reveal` bindet die konkrete Datei
-samt Entscheidung. Historische verworfene Varianten werden in `editorial` als
-Commit/Pfad/Hash/Entscheidung referenziert, nicht als ZIP/Galerie kopiert.
-`external` ist eine Map expliziter äußerer Dateien auf `{source,sha256,bytes}`:
-zulässig sind `approval.json`, `manual-authorization.json`, `owner-override.json`
-und `palette-exception.json`. Diese Bytes werden separat erhalten; vorhandene
-Autorisierungen müssen zu den tatsächlich erzeugten Originalbindungen passen.
-
-Phasen: `brief_ready` verlangt Briefing und Regelwerk; `reveal_review` zusätzlich
-alle angebotenen Revealoriginale/Herkunft; `motif_review` ein tatsächlich
-freigegebenes Reveal sowie Motivdatei/-herkunft; `raster_review` zusätzlich eine
-Motivfreigabe und vorhandene Kandidaten-/Bündelbindungen. Entscheidungen/Aufwand
-werden, soweit geführt, erhalten. Alle vorhandenen Datei-/Freigabe-/Gatebelege
-werden geprüft, fehlende Entscheidungen bleiben offen. `content_ready` verlangt
-den vollständigen bisherigen ZA-1-Eingang: Bildfreigaben, Parameter, RP-3/RP-5,
-Proofs, Herkunft, Berichte, Difficulty und gegebenenfalls Palettensichtung.
-Nur dort wird das **geschriebene ZIP** frisch mit ZA-1 inspiziert; ausschließlich
-die fehlende separate finale Endabnahme darf als Inhaltsblocker übrig bleiben.
-Der Builder setzt keine Gates auf `pass` und erhöht keine Phase automatisch.
-
-Inventar v1 schließt sich und Handoff aus. Alle Quellen einschließlich sämtlicher
-manifestgebundener Dateien werden vor und nach dem Lesen gegen Größe, SHA-256
-und Dateidentität geprüft. Dateihashes bleiben von kanonischen Logik-/Vertrags-
-Hashes getrennt. Sichere Pfade, Windowsaliase, Link-/Reparseverbot sowie die
-ZA-1-Datei-/ZIP-/Mengenlimits und 300 Sekunden gelten auch hier. Bereits
-versiegelte Eingänge werden zurückgewiesen; der vorhandene lesende ZA-1-Weg
-für Altpakete und deklarierte Teilkopien bleibt unverändert.
-
-Stabile JSON-Bytes, Memberreihenfolge und ZIP-Metadaten ergeben aus demselben
-Request dieselben Bytes. Zunächst entsteht eine eigene temporäre Revision;
-frische sichere Extraktion prüft CRC, exakten Dateisatz, Hashes und die bytegleiche
-äußere Handoffkopie. Ergebnisdateien: `package.zip,handoff.json,record.json` plus
-explizite äußere Belege. Der Record bindet Phase, Prüfung, offene Freigaben,
-Paket/Inventar, Blocker und nächsten Schritt; Sheet-v2 wird ausschließlich daraus
-abgeleitet und auf stdout geliefert. Lokale ungesicherte Arbeit führt einen
-Sicherungsblocker und `Quellbranch / Commit=null`; kein erfundener Gitstand.
-
-Lokales Ziel ist `<output-root>/<ID>/<Revision>`, Repositoryziel ausschließlich
-`<checkout>/content/authoring/<ID>/<Revision>`. Output-root dient bei Publikation
-nur als explizite Arbeitswurzel; veröffentlicht wird im Checkout auf demselben
-Dateisystem. Ein kooperativer einzelner Writer sperrt den Zielindex/-baum über
-einen OS-Dateilock; Prozessende gibt ihn frei. Vollständige Revisionen werden
-ohne Ersatz publiziert. Identische Wiederholung prüft alle Bytes und bleibt
-auch hinsichtlich mtimes unverändert; anderer Request oder andere Bytes unter
-derselben Revision sind Konflikte. Spätere äußere Recordpflege wird nicht ersetzt.
-
-Der bestehende Index v1 wird zuerst gelesen, dann unter Lock frisch verglichen
-und erst nach vollständiger Revisionspublikation atomar ersetzt. Fremde Änderungen
-bleiben erhalten und ergeben Konflikt, keinen stillen Retry. Revision und Index
-sind keine gemeinsame Transaktion: Abbruch dazwischen hinterlässt höchstens eine
-vollständige unindexierte Revision. Das Ergebnis meldet Fehler und konkreten
-Restpfad; derselbe unveränderte Request kann sie erneut prüfen und indexieren.
-Eigene unveröffentlichte Stages werden bei behandeltem Fehler/Abbruch entfernt;
-nach hartem Kill dürfen markierte eigene Stages erst nach Lock-/Besitzprüfung
-gemäß WORKSPACE entfernt werden. Der kooperative Lock verhindert keine beliebigen
-fremden OS-Schreibzugriffe; Vergleichsprüfungen erkennen sie an den Grenzen.
-Exit 0: `built`/`reused`; 2: Eingangs-/Kollisions-/Dateifehler; 4: Abbruch.
-Keine Teilpublikation wird als Erfolg gemeldet, kein `editorially_approved`-
-Übergang und keine Runtime-/Index-Gitaktion durch den Builder.
-
-## P-B2: automatische Frühdiagnose und finale Palettengates
-
-Die kreative Rasterprüfung berechnet die aktuelle Palette frisch: RP-3 vor dem
-Solver, RP-5 vor einer Bewertung und feste manuelle Wege vor dem Endproof.
-Negative Entwürfe bleiben als Diagnose sichtbar und werden dadurch nicht
-freigabefähig. Ein Entwurf ohne Matrix hat nur eine vorläufige Palette.
-
-Der [P-B1-Aufruf](#p-b1-lesende-palettendiagnose) liefert die eigenständige
-technische Diagnose. Der [Authoringbuilder](#pb-a-deterministischer-authoring-paketbau)
-führt die benötigte Arbeitsprüfung über `authoring_inspection` aus. Die exakten
-Palettengate-, Review-, Ausnahme- und Bindungsformen sowie ihre generationsabhängigen
-Unterschiede stehen ausschließlich in [PW-B · Palettenausnahme](../../docs/tools/PW_B_CONTRACT.md#palettenausnahme).
-[Qualität](../../docs/production/PUZZLE_QUALITY.md) besitzt die Kriterien und ihre
-redaktionelle Bedeutung. Ein positiver technischer Abstand ersetzt keine
-Bildsichtung; eine dokumentierte Ausnahme ersetzt keinen unabhängigen Endproof.
-
-Die frühere P-B2-Export-v5-/CLI-Zulassung ist im
-[historischen README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#p-b2-automatische-frühdiagnose-und-finale-palettengates)
-erhalten. Die aktuelle Integration verwendet [RI-ONE](#ri-one-aktuelle-integration)
-und die dort referenzierten finalen Qualitätsdaten; alte `target_adapter inspect`
-Optionen für Authoring-ZIPs werden nicht als aktuelle Bedienung angeboten.
-
-## P-B1: lesende Palettendiagnose
-
-Vertrag vor Implementierung, #488 / P-B1, 08.11.2026. Regel unverändert
-`picross-palette-separation-1`, Normquelle `docs/PUZZLE_QUALITY.md`, Vertrag 1.0,
-Dokumentrevision 4, Quellcommit `45b8fe697364bf73f4277c8b76f92d5c00400919`, §8.4.
-Diese feste Normbindung bezeichnet die Berechnung, nicht den jeweiligen Tool-Head.
-
-```sh
-python -m tools.puzzle_production check-palette --candidate <bundle/area-candidate.json>
-python -m tools.puzzle_production check-palette --candidate <bundle/area-candidate.json> --report <neue-externe-datei.json>
-python -m tools.puzzle_production check-palette --candidate <bundle/area-candidate.json> --verify <gespeicherter-report.json>
-```
-
-Python 3.11+, für den Kandidatenleser bestehende Image-Umgebung. `--report` und
-`--verify` schließen einander aus. `--seconds` ist das kumulative kooperative
-Lese-/Rechen-/Prüfbudget (Default 120, endlich, nicht negativ; 0 bricht ab).
-Der reine Kern `palette_quality.assess(matrix, palette, identity, budget=None)`
-braucht nur die Standardbibliothek und kann später vor dem Solver aufgerufen
-werden. `identity` enthält exakt `id` (stabile Zeichenkette, 1..128 ohne
-Steuerzeichen), `revision` (Ganzzahl 1..1000000), `source_id` (bestehende
-ASCII-ID-Grammatik), `normalized_sha256` (64 kleine Hexzeichen).
-Matrix 1..100 je Achse, rechteckige Zeilenlisten, Zellen ausschließlich
-`empty` oder deklarierte Vordergrund-ID. Palette 1..8 eindeutige IDs mit jeweils
-`#rrggbb`; gleiche RGB unter verschiedenen IDs ergeben im reinen Kern S=0.
-Null verwendete Farben ist ungültig. Unbenutzte Einträge werden nur gemeldet.
-Der bestehende RP-3-Designleser lehnt doppelte RGB weiterhin gesondert ab.
-
-Der CLI-Leser validiert das geschlossene bestehende Kandidatenformat, Design,
-Variante, Produzentenversionen, Quellhash, Matrix und frisch abgeleiteten
-Logikhash und rekonstruiert die Kandidaten-ID. Er vertraut keinem Erfolgsflag.
-Er rekonstruiert weder Originalbild noch Proof: Quellen-ID, Herkunft/Rechte und
-Normalisierungshash sind gebundene Herkunftsangaben, keine verifizierte
-Bildableitung oder Rechtefreigabe. Dafür bleiben die bisherigen Replaygates nötig.
-
-### Diagnoseformat picross-palette-assessment-v1
-
-Alle folgenden Top-Level-Felder sind Pflicht, zusätzliche Felder unzulässig:
-
-| Feld | Inhalt |
-| --- | --- |
-| `format`, `rule_id`, `norm` | Formatkennung, obige Regel-ID; `norm` exakt `file,contract,document_revision,commit` nach obiger Normbindung. |
-| `candidate` | Exakte `identity` wie oben. |
-| `matrix` | Exakt `width,height,order,sha256`; `order=row-major`, Hash über kanonisches Objekt `{width,height,order,cells}` mit vollständiger Matrix als `cells` (Zeilenlisten). |
-| `palette_sha256` | Hash der nach ID sortierten vollständigen Liste `{id,rgb}`; RGB wird kleingeschrieben. Unbenutzte Einträge bleiben darin gebunden. |
-| `source_fingerprint` | Hash über `{rule_id,norm,candidate,matrix,palette_sha256}` aus diesem Bericht. |
-| `used` | Nach ID sortierte Liste, je exakt `id,rgb,cells,q`; q drei quantisierte Ganzzahlen nach §8.4. |
-| `unused_ids`, `empty_cells`, `pair_count` | Sortierte unbenutzte IDs, getrennte Leerzahl, vollständige Anzahl ungeordneter Paare (maximal 28). |
-| `pairs` | Alle Paare lexikografisch nach IDs; je exakt `ids,rgb,q,S,D,status,rule_id`. Zwei IDs/RGB/q in derselben Reihenfolge; S exakte Ganzzahl, D Dezimalzeichenkette mit sechs Nachkommastellen (Half-even), nur Anzeige. Status `negative` bei S<10000000000, sonst `borderline` bei S<22500000000, sonst `positive`. |
-| `worst_pair` | Vollständiges Paarobjekt mit kleinstem S, Gleichstand nach IDs; bei einer Farbe null. |
-| `negative_pairs`, `warning_pairs` | Vollständige Listen derselben Paarobjekte mit Status `negative` bzw. `borderline`, auch bei negativem Gesamtbefund. Korrektur: klarere Palette, weniger Farben oder motivtreue neue Variante; bestehende Freigaben beachten. |
-| `status`, `complete` | `negative` falls irgendein negatives Paar, sonst `positive`; `complete=true` ausschließlich nach vollständiger Auswertung. Eine Farbe: positive, 0 Paare. |
-
-Hashes verwenden die bestehenden kanonischen JSON-UTF-8-Bytes/SHA-256 (ohne LF),
-Dateien kanonisches JSON plus LF. Kein Zertifikat, `content_ready`, Sichturteil
-oder Ausnahmerecord. Technisches `positive` ersetzt Q-R04/Q-H01/Q-H02 nicht.
-`verify_assessment(report, matrix, palette, identity, budget=None)` rekonstruiert
-Bindungen, Nutzung, q, sämtliche Paare und den Gesamtstatus frisch, unabhängig
-von gespeicherten Behauptungen; fehlende/zusätzliche/falsche Felder sind Fehler.
-Andere Matrix, ID, RGB, Nutzung, Herkunft, Revision oder Normbindung ist stale.
-Das ist Integritätsprüfung, keine Signatur gegen gemeinsam neu erzeugte Eingänge.
-
-Stdout enthält genau ein kompaktes JSON: bei abgeschlossener Diagnose bzw.
-erfolgreichem `--verify` den vollständigen Bericht, auch bei `negative` Exit 0.
-Fehler liefern ausschließlich `picross-palette-error-v1` mit `status,message`:
-`invalid_input`/2 (auch stale/manipulierter Bericht, unsicheres Ausgabeziel),
-`aborted`/4 (Budget, Signal, Speicher), `error`/5 (Rechen-/Dateifehler).
-Argparsefehler verwenden Exit 2; harter Kill garantiert keine Abschlussausgabe.
-Fehler/Abbruch erzeugen keinen Assessmentbericht oder positiven Teilbefund.
-
-Ein Reportziel muss einen vorhandenen regulären Elternordner und einen neuen
-einfachen `.json`-Dateinamen besitzen. Kein Überschreiben (auch nicht bei Rennen),
-keine Links/Reparsepunkte, kein Ziel innerhalb eines Git-Checkouts, des
-Kandidatenordners oder eines anhand `handoff.json`, `inventory.json`,
-`manifest.json` oder `package.zip` erkannten Paketordners. Die Eingabepfade
-werden ebenfalls ohne Links/Reparsepunkte gelesen. Reportpfade aus fremden
-JSONs werden nie geöffnet. Die CLI prüft den erzeugten Bericht vor Ausgabe
-erneut; optionale Reportdatei wird exklusiv neu angelegt und frisch gelesen.
-
-**Geltung:** Die einzelne P-B1-CLI ist eine freiwillige Diagnose, kein Zertifikat.
-Die kreative Arbeitsprüfung verwendet die generationsgebundenen Palettengates
-nach [PW-B](../../docs/tools/PW_B_CONTRACT.md#palettenausnahme); die aktuelle
-Integration prüft die finale Palette nach [ZA-1](../../docs/production/ZA1_ADAPTER.md).
-F05 bleibt metrisch negativ bei historisch dokumentierter visueller
-Referenzannahme, ohne Produktionsausnahme. Keine rückwirkende Bestandsprüfung
-oder zusätzliche Standard-Erfolgsausgabe.
-
-Die historische AT-Einführung und ihre tatsächliche Bestandsabnahme sind über
-[Transparenz](../../docs/production/REVEAL_TRANSPARENCY.md) und die
-[Eigentümerabnahme](../../docs/history/AT_B_OWNER_APPROVAL.md) erreichbar.
-Aktuelle Bildänderungen verwenden den [Editorweg](#aktuelle-bestandsbearbeitung).
-
-**Aktuelle Prüfzuordnung:** Konkrete Rätsel werden während ihrer Produktion und
-Integration geprüft, nicht als wachsender CI-Korpus. Keine rätselspezifischen
-Unit-Tests. Der aktuelle Paketplan wählt bei Werkzeugänderungen begründete Fachmodule
-mit festen synthetischen Eingängen. Reine Inhalts-PRs erhalten den allgemeinen Quellen-/Plankern ohne Player-Build;
-das ist keine erneute Logik-/Proof-/Rasterprüfung. Auch der Main-Nachlauf bleibt buildfrei.
-Maßgeblich: [CI-Vertrag](../../docs/ci/CI_WORKFLOW_V2.md) und
-[Authoringworkflow](../../docs/production/authoring/PUZZLE_AUTHORING.md).
-
-## Historische Integrationswege
-
-Die früheren KAT-1-/ZA-1-Exporte, RI-A/B/C, RI-REPLAY, RI-V9 und KE-Recoveryformen
-stehen im [gebundenen Vorgänger-README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md).
-Die damaligen RI-C-Phasengrenzen sind im
-[historischen Transaktionsvertrag](https://github.com/venomenon328/picross/blob/62401382f58adc2e3d303b19c1ecb1f1dc8a5040/docs/SD_CATALOG.md#ri-c--phasengrenzen-für-erstregistrierung-v6)
-nachschlagbar. Diese Quellen dokumentieren frühere Implementierungen und
-Nachweise; sie sind keine aktuelle Writer-, Recovery- oder Replaypflicht.
-Der aktuelle Integrationsweg steht ausschließlich im [RI-ONE-Einstieg](#ri-one-aktuelle-integration).
-
-## Deduktionskern
-
-Python **3.11+**, ausschließlich Standardbibliothek, ohne Installation von Paketen,
-Netzwerk-/Modellaufrufe oder P1-Abhängigkeit. Aus dem Repository-Root ausführen;
-unter Windows einen tatsächlichen Python-Interpreter statt eines Store-Alias nutzen.
-Fachvertrag: [Rätselproduktion](../../docs/production/PUZZLE_PRODUCTION.md).
-Prüfzuordnung: [RP1_VERIFICATION.md](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/RP1_VERIFICATION.md).
-Farberweiterung: [RP2_VERIFICATION.md](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/RP2_VERIFICATION.md).
-RP-1/RP-2 sind nach unabhängigem Review über PR #42/#43 in `main` integriert.
-RP-3-Bildbefehle benötigen die separate Image-Umgebung weiter unten; die bisherigen
-Kernbefehle bleiben ohne Pillow nutzbar. [RP-3-Prüfzuordnung](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP3_VERIFICATION.md).
-
-## Aufruf an gespeicherten Beispielen
-
-Die Ausgabe muss ein neuer Pfad ohne `proof.json`/`result.json` sein. Eine Wiederholung
-verwendet einen neuen Pfad, damit ein altes Zertifikat nicht als neues Ergebnis erscheint.
-
-```sh
-python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/deductive.json --output-dir artifacts/rp1-example
-python3 -m tools.puzzle_production verify --input tests/puzzle_production/fixtures/deductive.json --proof artifacts/rp1-example/proof.json
-python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/unique-stalled.json --output-dir artifacts/rp1-unique-stalled
-python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/color-four.json --output-dir artifacts/rp2-four
-python3 -m tools.puzzle_production verify --input tests/puzzle_production/fixtures/color-four.json --proof artifacts/rp2-four/proof.json
-python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/color-propagation.json --output-dir artifacts/rp2-propagation
-python3 -m unittest discover -s tests/puzzle_production -p 'test_*.py' -v
-python3 -m tools.puzzle_production.benchmark --output-dir artifacts/puzzle-production
-```
-
-`solve` serialisiert den zunächst ungeprüften Nachweis und prüft die gespeicherte Datei
-mit dem unabhängigen Prüfer. `verify` kann diese Datei in einem frischen Prozess
-prüfen; `--report <datei>` speichert zusätzlich das Prüfungsergebnis. Jede CLI gibt
-ein JSON-Ergebnis auf stdout aus. `proof_verified` bezeichnet die geprüfte Spur und
-den beanspruchten Status, `certified` ist ausschließlich bei `solved` wahr.
-Eine korrekt geprüfte Abbruchspur bleibt `aborted`, ohne Zertifikat.
-
-| Status / Exitcode | Bedeutung |
-| --- | --- |
-| `solved` / 0 | Vollständiges gültiges Raster und unabhängig geprüfter Nachweis; `certified=true`. |
-| `stalled` / 0 | Unvollständiger, unabhängig bestätigter Fixpunkt; kein Eindeutigkeits-/Mehrdeutigkeitsurteil. |
-| `contradiction` / 0 | Unabhängig bestätigte unmögliche Linie nach den bewiesenen Einschränkungen. |
-| `invalid_input` / 2 | Ungültiges oder nicht unterstütztes Logikformat/Parameter. Auch argparse-Aufruffehler verwenden 2. |
-| `invalid_proof` / 3 | Manipulierter, unpassender oder fehlerhaft formatierter Nachweis. |
-| `aborted` / 4 | Zeit-/Arbeitslimit, Abbruchsignal oder `MemoryError`; kein Zertifikat. |
-| `technical_error` / 5 | Datei-/interner Laufzeitfehler; kein logisches Rätselurteil. |
-
-Ein wohlgeformter Eingang mit überfüllter Linie oder unvereinbaren Hinweisen ist
-`contradiction`, kein Formatfehler. SIGKILL und ein harter OS-Prozessabbruch können
-keinen JSON-Abschluss garantieren; der übergeordnete Benchmark wertet sie als
-nicht erfolgreich. Ergebnisse sind nur aus erfolgreich beendeten Aufrufen zu übernehmen.
-
-## Versionierter Datenvertrag
-
-Alle Objekte sind UTF-8-JSON. Unbekannte Schlüssel, doppelte JSON-Schlüssel,
-NaN/Infinity, numerische Überläufe zu nicht-endlichen Werten, boolesche Dimensionen und versteckte Startannahmen werden abgewiesen.
-Dimensionen liegen in 1..100, Rechtecke und 1D eingeschlossen. Hinweislisten sind
-geordnet; Leerlinien verwenden `[]`, jeder Block positive Länge 1..100 und
-`color="ink"` im alten Monoformat. Maximal 100 Hinweise pro Linie. Auch formal übervolle Listen bleiben
-wohlgeformte, logisch widersprüchliche Eingänge.
-
-Ein minimales vollständiges Beispiel für 1×1:
-
-```json
-{
-  "format": "picross-logic-v1",
-  "width": 1,
-  "height": 1,
-  "colors": ["ink"],
-  "empty": "empty",
-  "rules": {"id": "mono-gap-v1", "same_color_gap": 1},
-  "initial_domain": ["empty", "ink"],
-  "row_clues": [[{"length": 1, "color": "ink"}]],
-  "column_clues": [[{"length": 1, "color": "ink"}]]
-}
-```
-
-`initial_domain` ist eine Broadcast-Domain für **jede** Zelle, keine Matrix mit
-Vorbelegungen. Der Leerwert und die stabile Vordergrund-ID bleiben getrennt;
-Domainmengen werden als geordnete Arrays `["empty","ink"]`, `["empty"]` oder
-`["ink"]` serialisiert. Intern nutzt RP-1 Bitmengen 1/2/3. RP-2 erweitert die
-Bitmengen um Farben, ohne Kanalzerlegung. Keine Motive, Bilder, Lösungsmatrix,
-Vorbelegungen oder Assetmetadaten gehören in den Logikeingang.
-
-Kanonische Hashbytes: `json.dumps(obj, sort_keys=True, separators=(',', ':'),
-ensure_ascii=False, allow_nan=False).encode('utf-8')`; **ohne** BOM/Abschlusszeile.
-SHA-256 als 64 kleine Hexzeichen. Der Logikhash umfasst das vollständig validierte,
-über `Puzzle.to_wire()` normalisierte Logikobjekt, einschließlich aller Regeln und
-der Startdomain. Gespeicherte Dateien besitzen zusätzlich eine LF-Abschlusszeile.
-Dateihashes wie `proof_sha256` umfassen die tatsächlich gespeicherten Bytes.
-Zeitmessungen, Auswertungsreihenfolge und Betriebssystemdaten sind keine Logikidentität.
-
-Das Regelprofil ist exakt:
-
-```json
-{"id":"full-line-mono","version":1,"start":"unknown","deduction":"all-line-supported-values","search":false}
-```
-
-Sein kanonischer SHA-256 ist
-`e49e4cd74c4c4c02e08170ce670a40f48b82490a6bea52c3c764143d7a0af4b0`.
-Es gibt kein auswählbares schwächeres/anderes Zertifizierungsprofil.
-
-### Farbvertrag und Kompatibilität
-
-Die ursprünglichen Monoformate, `mono-gap-v1` und `full-line-mono` Version 1 behalten
-ihre Bedeutung und kanonischen Hashbytes. Ein vor RP-2 mit `main@b18a234` erzeugter
-unveränderter [Referenzbeleg](../../tests/puzzle_production/fixtures/rp1-proof.json)
-wird tatsächlich erneut eingelesen. Seine Herkunft und Dateihashes stehen im RP-2-Prüfbericht.
-
-`picross-logic-v2` hat dieselben neun Top-Level-Felder wie v1, unterstützt jedoch
-**1..8 Vordergrundfarben plus Leer**. Farb-IDs sind eindeutig, 1..32 ASCII-Zeichen
-nach `[a-z][a-z0-9_-]{0,31}`; `empty` ist reserviert. Es gibt keine RGB-/Bildfelder.
-Die Eingabepalette kann beliebig geordnet sein; `initial_domain` muss exakt
-`["empty", *colors]` in dieser Eingabereihenfolge enthalten. Nach Validierung wird
-die Palette lexikografisch sortiert; Hinweise behalten ihre Reihenfolge und binden
-ihre semantische ID. Das normalisierte Objekt bestimmt den Logikhash. Eine andere
-Reihenfolge derselben Palette ändert diesen Hash nicht; andere IDs/Regeln/Hinweise schon.
-
-Die Regeln sind exakt
-`{"id":"color-gap-v1","same_color_gap":1,"different_color_gap":0}`.
-Gleiche Nachbarfarben brauchen Leer; verschiedene Farben können direkt berühren
-oder durch Leer getrennt sein. Der gemeinsame Zellautomat berücksichtigt alle Farben.
-Intern ist Leer Bit 0, Farbe i der normalisierten Palette Bit i+1. Domains sind
-nichtleere Bitmengen; Wire-Domains folgen immer `empty`, danach der sortierten Palette.
-Partielle Startdomains sind weiterhin unzulässig; Einschränkungen entstehen nur
-durch Deduktion oder in isolierten Linientests.
-
-Das zugehörige Profil ist exakt
-`{"id":"full-line-color","version":1,"start":"unknown","deduction":"all-line-supported-values","search":false}`
-mit SHA-256 `f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f`.
-`picross-proof-v2` nutzt dieselben Proof-Felder/Schrittregeln wie v1, jetzt mit
-farbigen Domains. Logik v2 verlangt Proof v2 und das Farbprofil; v1 verlangt weiterhin
-Proof v1 und das Monoprofil. Kein stiller Profilwechsel und keine frei auswählbaren Regeln.
-Eine einzelne ausgeschlossene Farbe zählt auch bei noch mehrwertiger Restdomain
-als Fortschritt und führt die kreuzende Linie erneut aus.
-
-`picross-proof-v1` besitzt genau die Felder `format`, `logic_hash`, `profile`,
-`profile_hash`, `steps`, `status`, `final_domains`, `contradiction`, `reason`.
-Jeder Schritt beider Versionen hat `axis` (`row`/`column`), nullbasierten `index` und `changes`.
-Jede Änderung hat nullbasierten `offset` sowie `before`/`after`-Domains. Sie umfasst
-alle unabhängig erzwungenen Einschränkungen dieser Linie im rekonstruierten Zustand.
-Die Reihenfolge der Änderungen ist aufsteigend; Linien ohne Fortschritt erzeugen
-keinen Schritt. Der Prüfer erlaubt verschiedene zulässige Linienreihenfolgen.
-`final_domains` ist die vollständige Domainmatrix nach Replay; kein Zielbild.
-`contradiction` ist bei Widerspruch eine Linienreferenz, sonst `null`.
-`reason` ist nur bei Abbruch `time_limit`, `work_limit` oder `cancelled`, sonst `null`.
-Ein CLI-`MemoryError` liefert einen Abbruchbericht und keinen beanspruchten Nachweis.
-
-`picross-result-v1` führt Status, `certified`, `proof_verified`, erfolgreiche
-Logik-/Profilbindung (einschließlich des tatsächlichen Profils), Schritt-/Linienzahlen und getrennte Zeiten; Fehlermeldungen
-führen `error`/`message`. Zusätzliche technische Berichtsfelder sind keine Beweisvoraussetzungen.
-Eine erfolgreiche Prozessausführung ist von vollständiger Zertifizierung zu unterscheiden.
-Python-API: zuerst `validate_logic`, dann `solve` und separat `verify`;
-`solve(Puzzle, Budget, order)` allein liefert einen **ungeprüften** Nachweis.
-
-## Separate Eindeutigkeitsdiagnose (#139/A)
-
-```sh
-python -m tools.puzzle_production diagnose --input tests/puzzle_production/fixtures/unique-stalled.json --output-dir artifacts/uniqueness-1
-python -m tools.puzzle_production check-diagnosis --input tests/puzzle_production/fixtures/unique-stalled.json --bundle artifacts/uniqueness-1
-```
-
-Python-API: `diagnosis.diagnose(Puzzle, DiagnosisBudget)` liefert unabhängig
-geprüfte Zeugenobjekte im Speicher; `diagnosis.diagnose_file(input_path, output_dir,
-DiagnosisBudget)` schreibt das dateigebundene Bundle.
-`diagnosis_verifier.verify_witness` prüft vollständige Matrizen durch eigene
-Runextraktion ohne Solverimport. Kein Sollraster wird akzeptiert; Eingang bleibt
-das strikte Logikformat v1/v2 mit Rechtecken/1D, 1..100 je Achse und 1..8
-Vordergrundfarben im Farbformat. Keine zusätzliche Produktionszertifizierung.
-
-| Diagnose / Exitcode | Voraussetzung |
-| --- | --- |
-| `unique` / 0 | Genau eine unabhängig geprüfte Lösung; Suchraum vollständig erschöpft. |
-| `multiple` / 0 | Zwei verschiedene unabhängig geprüfte Lösungen; weitere Suche endet. |
-| `no_solution` / 0 | Suchraum vollständig erschöpft, keine Lösung. |
-| `unknown` / 4 | Untersuchung unvollständig, auch nach genau einer gefundenen Lösung. |
-| `invalid_input` / 2 | Ungültiges Logikformat, Budget oder bereits vorhandenes Ausgabeziel. |
-| `invalid_diagnosis` / 3 | Checker: beschädigte, unpassende oder ungültige Belege. |
-| `technical_error` / 5 | Datei-/interner Fehler; kein logisches Negativurteil. |
-
-Aufruffehler verwenden argparse-Exitcode 2. Alle JSON-Ausgaben setzen
-`certified=false`. Fehler verwenden `picross-uniqueness-error-v1` mit `status`,
-`error` und `message`. Harte OS-Abbrüche garantieren keinen Abschluss. Nur
-geschriebene Berichte nach beendetem Aufruf übernehmen; Exitcode 4 kennzeichnet
-ausschließlich eine Teiluntersuchung.
-
-**Vollständigkeit und Reihenfolge:** `domain-dfs-line-support` Version 1 startet
-mit voller Domain jeder Zelle. Der vorhandene Zellautomat entfernt ausschließlich
-Werte ohne Unterstützung in einer zulässigen Linienbelegung. Jede tatsächliche
-Lösung des aktuellen Zweigs bleibt erhalten. Nach vollständiger Linienpropagation
-wird die erste Zelle mit kleinster mehrwertiger Domain gewählt (Gleichstand:
-Zeile, Spalte). Ihre Werte werden aufsteigend untersucht: Leer, danach sortierte
-Palette. Diese Zweige sind disjunkt und decken den Elternsuchraum vollständig ab.
-Jeder Abstieg bestimmt mindestens eine weitere Zelle; Tiefe höchstens Breite·Höhe.
-Unmögliche Linien verwerfen nur ihren aktuellen Zweig. Ein reversibler Änderungspfad
-stellt beim Rücksprung den Elternzustand wieder her; iterative Tiefensuche vermeidet
-Rekursionslimits und vollständige Rasterkopien je Knoten. Endmatrizen werden
-separat direkt gegen alle Hinweise geprüft. Erschöpfung beweist daher Eindeutigkeit
-beziehungsweise Unlösbarkeit; zwei verschiedene geprüfte Matrizen beweisen
-Mehrdeutigkeit. Worst-Case-Aufwand bleibt exponentiell; Erfolg im Budget ist keine Zusage.
-
-**Kumulative Budgets:** `--seconds` 120, `--max-lines` 100000 und `--max-nodes`
-100000 standardmäßig; Zählergrenzen jeweils 0..1000000. Ein Knoten ist die Wurzel
-oder ein betretenes Kind vor Propagation. Jede Linienauswertung und jede Zeilen-/
-Spaltenprüfung eines Zeugen verbraucht denselben Linienvorrat. Kein Zweig erhält
-neue Budgets. Die monotone CLI-Deadline beginnt vor Eingabelesen und umfasst
-Schreiben/Neueinlesen sowie notwendige Prüfung der Zeugen; abschließende kleine
-Berichtsserialisierung erfolgt danach. Kooperative Grenzen gelten zwischen den
-durch 100 Zellen begrenzten Linienoperationen; kein hartes RSS-/OS-Limit.
-`node_limit`, `work_limit`, `time_limit`, `cancelled` und `memory_limit` ergeben
-`unknown`. Ein während der Prüfung abgebrochener Zeuge zählt nicht als Lösung.
-Nullbudgets erlauben deterministische Abbruchproben. Zeitlimits garantieren
-keine identischen Teilverläufe auf anderer Hardware.
-
-**Dateivertrag:** Das Ausgabeziel muss neu/nicht vorhanden sein, auch ein leerer
-vorhandener Ordner wird zurückgewiesen. Es enthält `input.json` als exakte
-Eingabekopie, null bis zwei `solution-1.json`/`solution-2.json` und `diagnosis.json`.
-Unvollständig geprüfte Kandidaten können unreferenziert zurückbleiben; nur
-referenzierte Zeugen zählen. Fehler können eine Eingabekopie hinterlassen,
-niemals einen erfolgreichen Bericht. Limits: Logik 2 MiB, einzelne Zeugen 512 KiB,
-Berichte 64 KiB. 100×100 Werte mit maximal langen IDs passen ins Zeugenlimit.
-Dateihashes umfassen tatsächliche Bytes einschließlich Abschlusszeile.
-
-`picross-solution-witness-v1` hat exakt `format`, normalisierten `logic_hash`
-und `matrix`: vollständige Zellmatrix aus Leer-/Paletten-IDs, keine Domains.
-`picross-uniqueness-v1` hat exakt `format`, `tool` (`picross-uniqueness`, Version 1),
-`method` (ID/Version, obige `branch_order`/`value_order`, `search=true`), `logic_hash`,
-`status`, `search_complete`, `reason`, `certified`, `budgets` (`seconds`, `max_lines`,
-`max_nodes`), `statistics` (`nodes`, `line_evaluations`, `witness_line_evaluations`,
-`elapsed_seconds`), `input` und `witnesses`. Die letzten beiden binden `file`,
-`sha256` und `bytes`. In der Speicher-API stehen unter `witnesses` stattdessen
-Zeugenobjekte; `input` fehlt. `search_complete=true` gilt ausschließlich bei
-`unique`/`no_solution` mit `exhausted`; `multiple` endet mit `two_solutions`.
-
-`check-diagnosis` prüft Berichtskonsistenz, exakte Eingabebytes, referenzierte
-Dateibindungen, vollständige gültige Zeugen und deren Verschiedenheit. Feste lokale
-Dateinamen verhindern frei gewählte Pfade; Symlinks werden zurückgewiesen.
-Sein `picross-uniqueness-check-v1` meldet `file_bindings_verified`, die Zahl
-`witnesses_verified`, `reported_status`, `logic_hash`, `search_replayed=false`
-und `certified=false`. `confirmed_status` ist nur mit zwei Zeugen `multiple`, sonst
-`null`: keine unabhängige Bestätigung der erschöpfenden Suche oder Zertifizierung
-für `unique`/`no_solution`. Dafür ist der Diagnosealgorithmus mit vollständiger
-Suchraumabdeckung zu reviewen. Hashbindungen sind keine Signaturen. Der Checker
-hat ein eigenes kumulatives Zeit-/Linienbudget; Abbruch liefert keinen Prüferfolg.
-
-Ein Eindeutigkeitsurteil ersetzt kein Produktionsmanifest, keinen vollständigen
-Deduktionsnachweis und keine redaktionelle Abnahme. Der verifizierte Linienfixpunkt
-bleibt `stalled`, auch wenn die Suche `unique` ergibt. Import, Reparatur, ZA-1
-und Schwierigkeit L1–L5 werden durch diese Diagnose nicht verändert.
-
-## Paarlinienprofil und Schwierigkeit 0.2 (#139 B/C)
-
-Der [Paarlinienvertrag](../../docs/production/PAIRED_LINES.md) ergänzt ausdrücklich gewählte
-`paired-lines-mono`/`paired-lines-color` v1 und `picross-proof-v3`. Exakte Beziehungen
-zweier beliebiger paralleler Linien werden nach dem vollständigen Linienfixpunkt
-ausgewertet. Der getrennte Prüfer leitet sie selbst her. Standardaufrufe,
-`full-line-*`, alte Proofbytes und Diagnose A behalten ihren Vertrag.
-
-```sh
-python -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/unique-stalled.json --profile paired-lines-mono --output-dir artifacts/paired-example
-python -m tools.puzzle_production verify --input tests/puzzle_production/fixtures/unique-stalled.json --proof artifacts/paired-example/proof.json
-python -m tools.puzzle_production assess --input tests/puzzle_production/fixtures/unique-stalled.json --proof artifacts/paired-example/proof.json --baseline artifacts/paired-example/baseline-proof.json --report artifacts/paired-assessment.json
-```
-
-`solve` schreibt zusätzlich `baseline-proof.json` und `assessment.json`, prüft
-beide Proofdateien unabhängig und berichtet die gemeinsame Arbeit unter
-`certification_line_evaluations`/`certification_seconds`. `--max-pair-work`
-(20.000.000) und `--max-pair-records` (250.000) begrenzen innere Arbeit und
-gleichzeitig gespeicherte Struktureinträge, auch im unabhängigen Prüfer.
-Verbrauchte Arbeit wird niemals zurückgesetzt; unvollständige Projektionen
-werden nicht angewendet. Ressourcenende ist `aborted`, kein starker Fixpunkt.
-
-`import-image` erhält dieselbe ausdrückliche `--profile`-Auswahl und Paarbudgets.
-Es schreibt Manifest v2 mit `certification` und je Variante Baseline/Assessment.
-Reparaturen binden diese Konfiguration im [Plan v2](../../examples/rp5/README.md).
-Die aktuelle kreative Handoffbindung und alle Phasengates stehen in
-[PW-B](../../docs/tools/PW_B_CONTRACT.md) und
-[Authoring Schritt 3](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_3.md).
-Alte Import-/Reparaturmanifeste und Authoring 0.4.x legitimieren keine Paarproofs.
-Historische Handoff-v2- und Export-v4/v5-Hüllen behalten ihre Originalbedeutung
-nach dem [Paarlinienvertrag](../../docs/production/PAIRED_LINES.md#konkrete-produktionsbindungen-und-historische-hüllen);
-sie sind kein aktueller Integrationseingang.
-
-`assess` prüft die übergebenen gespeicherten Proofs frisch. Optionales
-`--diagnosis <A-Verzeichnis>` ergänzt den unveränderten A-Dateicheck, ohne eine
-erschöpfende Suche als unabhängig nachgewiesen auszugeben. Der Bericht trennt
-`multiple`, `reported_unique_without_complete_deduction`, `diagnosis_incomplete`,
-`line_logic_solved`, `paired_lines_solved` und vollständige Deduktion ohne
-Notwendigkeitsbeleg. Difficulty 0.2 meldet R4/L5 nur bei geprüfter Linienbaseline
-`stalled` und vollständigem Paarproof derselben Logik. Umfang, Zeit und
-redaktionelle Freigabe bleiben eigene Angaben; kein vollständiger R0–R3-Analysator.
-
-Die kreative Annahme monochromer Pixelvorlagen behält ihre tatsächlichen
-Motiv-/Parameterentscheidungen und unabhängigen RP-3-Nachweise.
-Historische Autorisierungs-v6-/Export-v3/v4-Bindungen sind am
-[ursprünglichen ZA-1-Vertrag](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/ZA1_ADAPTER.md)
-nachschlagbar. Die aktuelle Katalogintegration verwendet ausschließlich den
-[RI-ONE-Eingang](#ri-one-aktuelle-integration); dort gibt es keine Zulassung
-über alte Exportnummern oder `--manual-authorization`.
-
-## Instrumentierte Einzelanalyse (SD-A) und feste Bewertung (SD-B)
-
-Der freigegebene [SD-Vertrag](../../docs/difficulty/PUZZLE_DIFFICULTY.md), Ursprung
-[#235](https://github.com/venomenon328/picross/issues/235), bindet die getrennte
-Bewertungsspur mit instrumentierten R0–R3-Regeln und synchronen Wellen.
-Bestehende Proofverträge und der unabhängige R4-Notwendigkeitsbeleg bleiben
-unverändert. SD-B bindet feste Skalen- und Größenregeln an unabhängige synthetische
-Referenzen; der reale Katalog ist weder Kalibrierungskorpus noch Testbestand.
-Auch Kopien realer Rätsel dürfen keine automatisierten Bewertungsfälle werden.
-
-SD-C1 führt den gemeinsamen manuellen Weg für ausgewählte Bestandsrätsel und
-neue Rätsel nach finaler Deduktionsprüfung ein: Bericht erzeugen, Bindungen prüfen,
-ausdrücklich beauftragt übernehmen. Passende Berichte sind wiederverwendbar.
-Die [Methode 0.3](../../docs/difficulty/SD_CALIBRATION.md) ist als opt-in Einzelbewertung
-implementiert; [SD-C1](../../docs/difficulty/SD_CATALOG.md) liefert die technische Übernahme.
-Reale Bestandsbewertung/Übernahme bleibt der separate Auftrag SD-C2. Neue Registrierung
-und logikrelevante Updates verlangen zusätzlich den vollständig geprüften 0.3-Input.
-Authoring 0.5.0 und Produktionsfreigaben bleiben erhalten. Keine reale Analyse in CI,
-gewöhnlichem Build, Registryprüfung oder Katalogstart.
-
-```sh
-python -m tools.puzzle_production analyze-difficulty --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd-a-example
-python -m tools.puzzle_production check-analysis --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd-a-example
-python -m tools.puzzle_production analyze-difficulty --input tests/puzzle_production/fixtures/deductive.json --output-dir artifacts/sd-a-logic
-python -m unittest discover -s tests/puzzle_production -p 'test_analysis.py' -v
-```
-
-Für den eingefrorenen Methodenstand **zusätzlich bei Erzeugung und Prüfung**:
-
-```sh
-python -m tools.puzzle_production analyze-difficulty --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --method picross-difficulty-0.3 --output-dir artifacts/sd-b-example
-python -m tools.puzzle_production check-analysis --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd-b-example --method picross-difficulty-0.3
-python -m unittest discover -s tests/puzzle_production -p 'test_difficulty_rating.py' -v
-```
-
-SD-B schreibt zusätzlich `rating.json` (`picross-difficulty-rating-v1`, maximal
-64 KiB). Es bindet den vollständigen festen Methodensatz, exakte Konfiguration,
-Referenzen, Kalibrierungsbelege und Quellmodule sowie geprüften v1-Ergebnishash und
-Quellidentität. Der Checker prüft zuerst das gesamte v1-Bundle unabhängig neu,
-danach sämtliche Ratingfelder gegen die eingefrorene Berechnung. Fehlende oder
-veränderte Bindungen sind Fehler, auch bei neu berechnetem Hash. Keine Ratingpfade
-aus Berichten werden geöffnet. API: `analyze_file(..., method="picross-difficulty-0.3")`
-und `check_bundle(..., method="picross-difficulty-0.3")`; die reinen mathematischen
-Reducer sind selbst keine Proofprüfer und erwarten bereits geprüfte Metriken.
-
-Logische Basis, Größenbeitrag und Endstufe werden getrennt berichtet. Ein gültiger
-Wert ist `instrumented`/`medium`, ohne menschliche Kalibrierung oder Lösungszeit.
-Abbruch, Widerspruch und unvollständige Deduktion liefern `unrated` mit null als
-Stufe. Vollständiger Paarproof ohne unabhängig bewiesene R4-Notwendigkeit genügt
-nicht. Nur geprüftes notwendiges R4 erhält 5 bei unvollständigem Linienverlauf.
-Die vorhandenen Exitcodes und getrennten R4-Dateien gelten weiter.
-
-Ohne `--method` bleiben Erzeugung und Prüfung exakt SD-A/v1. Sie behaupten keine
-Ratingprüfung, auch wenn daneben ein Rating liegt. Die historische v1-Erklärung
-„SD-B ausstehend“ bleibt zur exakten alten Ergebnisrekonstruktion erhalten;
-die neue CLI zeigt bei gewählter Methode die aktuelle Ratingerklärung.
-
-Der erste Eingang ist ein fester künstlicher 3×2-Balken, ohne Produktionspaket
-oder Revealdatei. Nur das **neue** Analyseverzeichnis wird geschrieben. Es enthält
-`input.json` (exakte Quellbytes), `logic.json` (eigener kanonischer Analyseinput),
-`trace.json` und `report.json`. Bestehende Ausgabeordner werden abgewiesen.
-Der lesende Checker vergleicht die aktuelle explizite Quelle mit der Kopie und
-prüft Dateihashes, Regelstärken, vollständige gleichzeitige Möglichkeiten,
-schwächere Fixpunkte, Endstatus und rekonstruierte Berichtsfelder.
-
-`--input-kind logic` (Standard) liest unveränderte Logik v1/v2. `runtime` liest
-ausschließlich die benannte Schema-2-Definition und normalisiert numerische
-Farben auf `c1`…`c8` unter Farbregeln; auch bei einer Farbe wird kein historischer
-Produktionsmodus behauptet. Die Sollmatrix wird erst nach der Ableitung geprüft.
-Analysehash, Engine-Logikhash und tatsächlicher Definitions-Dateihash bleiben
-getrennt. Kein Bestandscheck und keine Rekonstruktion alter Produktionspakete.
-
-Der vollständige [SD-A-Vertrag](../../docs/difficulty/SD_ANALYZER.md) definiert die endlichen
-Regeln, Wellen, Zähler/Nenner, Symmetrie und die Formate
-`picross-analysis-input-v1`, `picross-analysis-trace-v1` sowie
-`picross-analysis-report-v1`. `result` mit `result_hash` ist deterministisch;
-Dateibindungen, `operation` mit Budgets/Verbrauch/Laufzeit und Prüfstatus sind
-getrennt. Kein Score: `method`, `level`, `confidence` und `estimated_minutes`
-bleiben im v1-Bericht null. Bei `stalled` ist der Linienfixpunkt geprüft, aber der Lösungsverlauf
-unvollständig. Ein geprüfter Abbruchpräfix bleibt `aborted`.
-
-Budgets: `--seconds 120`, `--max-lines 100000`, `--max-rule-work 20000000`,
-`--max-waves 80000`; eigene Prüfgrenzen `--verify-seconds 120`,
-`--verify-max-lines 100000`, `--verify-max-rule-work 20000000`.
-Der Checker verwendet seine eigenen `--seconds`/`--max-*`-Grenzen.
-Abbruch in einer Welle übernimmt keinen Teilfortschritt. Kann der gespeicherte
-Trace nicht fertig geprüft werden, entsteht kein erfolgreicher `report.json`.
-Teilartefakte können zur Diagnose bleiben; ein harter Prozessabbruch garantiert
-keine JSON-Abschlussausgabe. Fehler liefern auf stdout ein eigenes Fehlerobjekt.
-
-| Status / Exit | Bedeutung |
-| --- | --- |
-| `solved`, `stalled`, `contradiction` / 0 | Unabhängig geprüfter jeweiliger Linienstatus; nur solved ist vollständiger Linienverlauf. |
-| `invalid_input` / 2 | Ungültiger Eingang/Parameter oder vorhandenes Ausgabeziel. |
-| `invalid_analysis` / 3 | Falsche Spur, veraltete Bindung oder widersprüchlicher Bericht. |
-| `aborted` / 4 | Zeit-/Arbeits-/Wellen-/Speicherende oder Abbruch; keine Einstufung. |
-| `technical_error` / 5 | Datei-/interner Fehler, kein logisches Rätselurteil. |
-
-Optional bindet `--parameters <json>` genau `{"aggregation":null}` oder das
-im Vertrag definierte `sd-aggregation-1`-Objekt. Die angegebenen Engstellen- und
-Restaufräumkriterien erscheinen explizit im Trace; es gibt keine kalibrierten
-Defaults. SD-B verwendet die Rohmetriken mit exakt `{"aggregation":null}` und
-seine eigene gebundene Bewertungsaggregation. Andere Parameter zusammen mit
-`--method picross-difficulty-0.3` werden vor dem Analyselauf abgewiesen.
-
-Optional und ausschließlich zusammen: `--r4-proof <proof-v3.json>` und
-`--r4-baseline <linienproof.json>`. Beide werden unverändert kopiert und mit dem
-vorhandenen unabhängigen Verifier geprüft. Die Nachweise müssen exakt zur
-Engine-Logik passen; nach Runtime-Farbnormalisierung passen alte semantische IDs
-nicht automatisch. Nur eine bestätigte stalled-Linienbaseline und ein vollständiger
-Paarproof bei ebenso abgeschlossenem SD-Linienfixpunkt begründen R4. Seine Schritte
-bleiben außerhalb der Wellenzählung. `--max-pair-work` und `--max-pair-records`
-behalten die bestehenden Paarbudgets. Kein automatischer Paar-/Suchlauf.
-
-Python-API: `analysis.analyze(Puzzle, config, AnalysisBudget)` erzeugt eine noch
-ungeprüfte Spur; `analysis_verifier.verify_trace` beziehungsweise `verify_result`
-prüfen sie. `analysis_io.analyze_file` und `check_bundle` binden die gespeicherten
-Bytes. Vorhandene Proof-v1/v2/v3-Verifikation und `quality.assess()` bleiben erhalten.
-
-## SD2-A: Separater Analyseweg
-
-Der [technische Vertrag 1.0](../../docs/difficulty/SD2_ANALYZER.md) wurde vor Code versioniert.
-Der eigene Analysator und unabhängige Prüfer verwenden E0–E3 und liefern getrennte
-Rohprofile für Denkanspruch, Suchaufwand und Bearbeitungsumfang. Die eigene CLI
-ist ohne Pillow oder Engine ausführbar:
-
-```sh
-python -m tools.puzzle_production.sd2_cli analyze --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd2-example
-python -m tools.puzzle_production.sd2_cli check --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd2-example
-python -m unittest discover -s tests/puzzle_production -p 'test_sd2_analysis.py' -v
-```
-
-Das Beispiel ist ein fester synthetischer Balken. Ohne `--input-kind runtime`
-werden Logikdateien v1/v2 gelesen. Ausgabeordner müssen neu sein. Das Bundle
-enthält `input.json`, `logic.json`, `trace.json`, `report.json`; optional die
-beiden expliziten `--r4-proof`/`--r4-baseline`-Dateien. Der Checker ist lesend,
-prüft die ganze Spur und rekonstruiert sämtliche Profile. Keine Registry wird
-gelesen. Alle Dateiformate besitzen eigene `picross-sd2-*-v1`-Kennungen.
-
-`--seconds 120 --max-lines 100000 --max-rule-work 20000000 --max-waves 80000`
-sowie `--max-pair-work 20000000 --max-pair-records 250000` begrenzen den Lauf.
-Analyze hat eigene `--verify-seconds`, `--verify-max-lines`,
-`--verify-max-rule-work` mit denselben Defaults. Unterbrochene Wellen werden
-verworfen; Prüfabbruch schreibt keinen Erfolgsbericht. Exit 0 bestätigt den
-jeweiligen Status solved/stalled/contradiction, 2 ungültigen Input, 3 ungültige
-Analyse, 4 Abbruch und 5 technischen Fehler. Ein Fixpunkt ist kein vollständiger
-Lösungsverlauf. Proxys sind keine gemessenen menschlichen Zeiten oder Klickzahlen.
-
-Auch vollständige SD2-A-Berichte enthalten keine Endnote oder aktive Bewertung;
-`method`, `level`, `confidence`, `estimated_minutes` bleiben null. Alte Aufrufe
-und der vollständige 0.3-Freeze bleiben erhalten. A ist nach separatem Review
-über PR #408 integriert. [Historische Prüfzuordnung](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD2_A_VERIFICATION.md).
-
-## SD2-C: gemeinsamer Integrationsvertrag
-
-[SD2-C-V01](../../docs/difficulty/SD2_INTEGRATION.md) bindet vor Code die neuen Checked-/
-Rating-/Kontext-/Reportformate, Runtime-v5 und Journalgenerationen. Die bisherigen
-0.3-Formate und eigenständigen A-/B-CLIs bleiben geschlossen. Der reale
-Produktionsdefault ist nach [D-F01/T01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD2_D_ADOPTION.md)
-auf dem Arbeitsbranch 0.4. Neue `--method`-Auswahl und explizites
-`catalog_method plan/adopt` folgen diesem Vertrag.
-[SD2-C-T01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD2_C_VERIFICATION.md) ordnet die synthetischen Nachweise zu.
-C ist nach separatem R01 über PR #410 integriert;
-[D-V01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD2_D_VERIFICATION.md) liefert den gesondert beauftragten
-Bestandsvergleich und Planungsstand vor der anschließenden F01-Übernahme/Aktivierung.
-
-Einzelanalyse und frischer Import verwenden eine ausdrücklich übergebene
-Definition. Das neue äußere Arbeitsverzeichnis enthält `catalog-context.json`
-und das unveränderte geschlossene B-Bundle in `rating/`. Aktive Ratingquellen
-enthalten keine vollständigen Spuren; das Arbeitsbundle bleibt der vollständige
-externe Analysebeleg. Beispiel mit dem festen technischen Input:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis analyze --method picross-difficulty-0.4 --production-mode mono --input tests/puzzle_production/fixtures/sd-runtime.json --work-dir artifacts/sd2-c-single --output artifacts/sd2-c-checked.json
-python -m tools.puzzle_production.catalog_analysis import --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd2-c-single --output artifacts/sd2-c-imported.json
-```
-
-Für eine freigegebene neue Produktion bleibt der vorbereitende Weg
-`candidate --design ... --matrix ... --logic ... --puzzle-id ... --runtime-revision ... --output ...`,
-danach `analyze` oder `import`, abschließend
-`rebind --input <fertige-Definition> --rating <checked.json> --production-mode mono|color --output <neue-checked.json>`.
-Die geprüfte Bewertung wird als aktuelle Bewertung im finalen Input gebunden;
-Der Standalone-Intake liest diesen Input. Die gebundene PW-Übergabe verwendet zusätzlich den aktuellen Jobworktree. Rasteränderungen
-benutzen den separaten aktuellen Editor.
-Register/Update verlangen für neue oder tatsächlich geänderte Logik genau die
-aktive Produktionsmethode; ohne Defaultdatei ist dies **0.3**. Ein 0.4-Checked-
-Ergebnis aktiviert die Methode nicht. Einfarb-Color bleibt explizit Color.
-Metadaten-Rebind erhält den ursprünglichen Analysebeleg einschließlich seiner
-Methode, sofern Logik, Matrix und Produktionsmodus gleich bleiben. Ursprüngliche
-Authoringbewertungen und Freigaben werden nicht ersetzt.
-
-Auswahl und Übernahme sind getrennt. Die folgenden Aufrufe setzen einen
-**isolierten synthetischen Checkout** und passende gebundene Dateien voraus;
-sie sind kein Auftrag zur Ausführung am echten Bestand:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis preview-checked --method picross-difficulty-0.4 --checkout /tmp/sd2-c-checkout --id pz-sd-synthetic --checked pz-sd-synthetic /tmp/checked.json --work-dir /tmp/sd2-c-preview --run-id synthetic-c --source-commit 0000000000000000000000000000000000000000
-python -m tools.puzzle_production.catalog_analysis plan-adoption --checkout /tmp/sd2-c-checkout --work-dir /tmp/sd2-c-preview
-python -m tools.puzzle_production.catalog_analysis adopt --checkout /tmp/sd2-c-checkout --work-dir /tmp/sd2-c-preview
-```
-
-`preview` analysiert nur die explizite Auswahl; `preview-checked` konsumiert
-vorhandene geprüfte Ergebnisse. `--all` ersetzt die ID-Auswahl für einen ausdrücklich
-beauftragten Gesamtlauf. Ohne `--method` bleibt auch hier 0.3. JSON/Markdown nennen
-Alt-/Neumethode, Stufe, vollständiges 0.4-Assessment und offene Fälle. Unvollständige
-Versuche erhalten keine Ersatzstufe und verdrängen keinen aktiven Altwert.
-Plan/Adopt prüfen vollständige Quellen einschließlich Standarddatei; gleiche
-Übernahme ist nur bei exakt passendem Zielzustand ein byte-/mtimegleicher No-op.
-
-Explizite Aktivierung ist ein eigener Plan ohne Rating-/Runtimeänderung:
-
-```sh
-python -m tools.puzzle_production.catalog_method plan --checkout /tmp/sd2-c-checkout --expected-method picross-difficulty-0.3 --target-method picross-difficulty-0.4 --target-method-hash 5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf --output /tmp/sd2-c-activation.json
-python -m tools.puzzle_production.catalog_method adopt --checkout /tmp/sd2-c-checkout --plan /tmp/sd2-c-activation.json
-```
-
-Der Plan bindet vollständige Quellen, erwartete Vorgängerrevision und beide
-Methodenfreezes. `adopt` ändert ausschließlich `content/difficulty-method.json`
-über das gemeinsame Journal. Nach Unterbrechung zuerst `content_registry recover`;
-fremde Bytes bleiben mit offenem Journal erhalten. Exitcodes 0/2/4 bedeuten
-Erfolg/Vertragsfehler/Abbruch. C aktiviert ausschließlich synthetische Checkouts.
-Die echte Aktivierung, Analyse und Umstellung bleiben #406.
-
-## SD2-B: Eigenständige Bewertung 0.4
-
-Der [B-Vertrag](../../docs/difficulty/SD2_CALIBRATION.md) bindet vorab festgelegte unabhängige
-synthetische Referenzen, getrennte Validierung, genaue rationale Arithmetik und
-den eingefrorenen Methodensatz. Der folgende Weg bewertet nur den ausdrücklich
-übergebenen Input. 0.3 bleibt aktiv; gemeinsame Integration und reale Umstellung
-gehören ausschließlich zu SD2-C/D.
-
-```sh
-python -m tools.puzzle_production.sd2_rating_cli analyze --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd2-rating-example
-python -m tools.puzzle_production.sd2_rating_cli check --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd2-rating-example
-python -m tools.puzzle_production.sd2_rating_cli rate --input tests/puzzle_production/fixtures/sd-runtime.json --analysis-bundle artifacts/sd2-example --output-dir artifacts/sd2-rated-raw
-python -m unittest discover -s tests/puzzle_production -p 'test_sd2_rating.py' -v
-```
-
-Das Balkenbeispiel demonstriert nur die CLI, nicht den neuen B-Referenzsatz.
-Die Hülle enthält exakt `analysis/` (unverändertes A-v1-Rohbundle),
-`rating.json` und den deterministischen `report.md`. `rate` kopiert ein vorhandenes
-A-Bundle bytegetreu und prüft es frisch; `check` rekonstruiert Rohprofile,
-R4-Notwendigkeit und Bewertung unabhängig von gespeicherten Ergebnissen.
-Jeder Einstieg prüft den vollständigen Methoden-/Quellenfreeze.
-
-Alle drei Beiträge, Score, Stufe, Wert ohne Umfang und exakte Grenzabstände
-bleiben sichtbar. Zahlen sind gekürzte `[Zähler,Nenner]`; Gleichheit gehört zur
-höheren Stufe. Ohne vollständigen Liniennachweis oder separat nachgewiesenes
-notwendiges R4 bleibt die Bewertung leer. R4 verwendet einen festen L5-Anker und
-kennzeichnet Linienprofile als Präfixe. Keine menschlichen Minuten; bewertete
-Fälle sind Modellschätzungen höchstens mittlerer Aussagekraft.
-
-Analyse- und Prüfgrenzen entsprechen den oben aufgeführten A-Budgets;
-`analyze` hat ein getrenntes Verifikationsbudget. Exit 0 heißt vollständig
-geprüft, auch wenn stalled/contradiction keine Note erlauben. Exit 2/3/4/5
-bezeichnen Eingabe-/Beleg-/Abbruch-/Technikfehler. Ein verifizierter abgebrochener
-Präfix bleibt unrated und liefert Exit 4; Prüfabbrüche schreiben kein Rating.
-Ausgabeordner müssen neu sein. Explizites R4 erfordert beide `--r4-proof` und
-`--r4-baseline`; kein automatischer Paarlauf. [SD2-B-T01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD2_B_VERIFICATION.md)
-bindet den historischen Lieferstand/Selbstreview; B ist nach separatem R01
-über PR #409 integriert.
-
-## SD-C1: Kandidat, geprüfter Input, Vorschau und Übernahme
-
-[Daten-/Recoveryvertrag](../../docs/difficulty/SD_CATALOG.md). Keine dieser Operationen läuft
-automatisch bei Export, Registryprüfung, Build oder Spielstart. In C1 werden nur
-synthetische Fälle geprüft; der echte Erstlauf und seine Übernahme bleiben SD-C2.
-Alle Arbeits-/Ausgabepfade ausdrücklich wählen, außerhalb von `game/` und
-`content/difficulty/`; neue Ausgaben dürfen nicht bereits existieren.
-
-Nach endgültiger Deduktionsprüfung, vor redaktioneller Endfreigabe:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis candidate --design <design.json> --matrix <matrix-array.json> --logic <logic.json> --puzzle-id <pz-ID> --runtime-revision 1 --output <work/provisional.json>
-python -m tools.puzzle_production.catalog_analysis analyze --input <work/provisional.json> --production-mode <mono-oder-color> --work-dir <work/full-bundle> --output <work/checked.json>
-```
-
-`candidate` nutzt die validierte ZA-1-Farbabbildung; sein vorläufiger Reveal ist
-keine Freigabe. `analyze` ruft die eingefrorenen SD-A/SD-B-APIs auf und prüft das
-fertige Bundle vollständig. Den Produktionsmodus ausdrücklich aus dem geprüften
-Design übernehmen: Schema 2 allein unterscheidet Mono und Einfarb-Color nicht.
-Der Wrapper prüft für neue Bewertungen den expliziten Modus anhand der
-tatsächlich benutzten Vordergrundfarben nach [ZA-1](../../docs/production/ZA1_ADAPTER.md#eingang-und-grenzen)
-und bindet ihn an die analysierten Definitionsbytes in
-`catalog-context.json`; das eingefrorene SD-B-Bundleformat bleibt unverändert.
-Schon vorhandene Bundles werden ausdrücklich importiert:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis import --input <runtime-or-provisional.json> --bundle <full-bundle> --output <checked.json>
-```
-
-Nur passende ausdrücklich übergebene `--r4-baseline <file> --r4-proof <file>`
-ergänzen R4. Nach Farbremapping passen alte Produktionsproofs nicht automatisch.
-Ohne Notwendigkeitsbeleg bleibt ein Linienfixpunkt `unrated`; kein versteckter
-Paarlauf. `analyze`, `preview` und `import` bieten `--seconds` (120), `--max-lines`
-(100000), `--max-rule-work` (20000000), `--max-waves` (80000), `--max-pair-work`
-(20000000), `--max-pair-records` (250000). Analyse/Vorschau bieten dieselben
-`--verify-*`-Grenzen separat. Vorab festlegen; Budgets ändern keine Methodengrenze.
-Ein gültiger Bericht, auch `unrated`, beendet den Befehl mit 0; ungültige Daten
-mit 2, ein nicht als Bericht abgeschlossener Budgetabbruch mit 4. Status/Grund
-im Bericht sind maßgeblich, nicht allein der Prozessstatus.
-
-Eine geprüfte Bewertung bei Bedarf ausdrücklich an die finale Definition binden:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis rebind --input <final-definition.json> --production-mode <mono-oder-color> --rating <work/checked.json> --output <work/final-checked.json>
-```
-
-Rebind verlangt identische ID, Produktionsmodus, kanonische Logik und Zielmatrix;
-ursprüngliches `rating.source` bleibt erhalten. Die aktuelle fachliche Auswahl
-und zulässige Integration bestimmen [SD-Catalog](../../docs/difficulty/SD_CATALOG.md)
-und [SD2-Integration](../../docs/difficulty/SD2_INTEGRATION.md). Die passende fertige
-Bewertung gehört in den [RI-ONE-Eingang](#ri-one-aktuelle-integration).
-Alte `--rebind-difficulty`- und `plan-update`-/`update`-Routen sind abgelöst;
-Rasteränderung registrierter Rätsel verwendet den [Editor](#aktuelle-bestandsbearbeitung).
-
-Neue checked-/aktive Hüllen verwenden v2 mit separatem `production_mode`.
-Alte v1-Hüllen bleiben lesbar, aber ohne erfundene Modusherkunft: Rebind und neue
-Integration benötigen eine frische modegebundene Analyse. `import` kann ohne
-Kontextdatei nur checked-v1 liefern; es gibt keine nachträgliche Modusoption.
-Ein Moduswechsel verlangt auch bei gleichen numerischen Hinweisen eine neue Analyse.
-
-Ausdrücklich ausgewählte bestehende IDs werden in ein neues Arbeitsverzeichnis
-analysiert; `--id` darf wiederholt werden, `--all` wählt ausdrücklich alle:
-
-```sh
-python -m tools.puzzle_production.catalog_analysis preview --checkout <checkout> --id <pz-ID> --id <weitere-ID> --source-commit <volle-SHA> --run-id <run-id> --work-dir <work/preview>
-python -m tools.puzzle_production.catalog_analysis preview --checkout <checkout> --all --source-commit <volle-SHA> --run-id <anderer-run> --work-dir <work/all-preview>
-```
-
-Optional pro ID: `--r4 <pz-ID> <baseline.json> <proof.json>`. Vorab importierte
-Inputs verwenden stattdessen `preview-checked` mit denselben Auswahlargumenten
-und wiederholtem `--checked <pz-ID> <checked.json>`. Fehlende oder unvollständige
-Fälle bleiben mit Altwert, Status/Grund und Bindung sichtbar; keine ID entfällt.
-JSON und Markdown enthalten beobachtende Alt-/Neuverteilungen. `source-commit`
-ist ausdrücklich benannte Provenienz; die tatsächlichen Datei-/Ausgangshashes
-sichern die Übernahme, ohne Git oder Paketreplay im Analyzer vorauszusetzen.
-
-```sh
-python -m tools.puzzle_production.catalog_analysis plan-adoption --checkout <checkout> --work-dir <work/preview>
-python -m tools.puzzle_production.catalog_analysis adopt --checkout <checkout> --work-dir <work/preview>
-```
-
-Erst `adopt` schreibt die aktiven Bewertungen im Feld `difficulty` der betroffenen
-Einzelrecords, die Runtimeprojektion und beide Dauerberichte. Unvollständige
-Versuche ersetzen keine gültigen aktiven Werte. Identische Übernahme ist ein No-op.
-Produktionsbelege, Definitionen, Rasterrevisionen, Kategorien und Saves bleiben erhalten.
-Der aktuelle Bericht `picross-puzzle-difficulty-report-v1` bindet die gelesenen
-Quellen. `plan-adoption` und `adopt` prüfen vor einem No-op den erwarteten
-Übernahmezustand einschließlich dieser Bindungen. Bei abweichenden Quellen
-stoppen beide ohne Mutation. Der aktuelle gemeinsame Katalogjournalvertrag steht in
-[SD-Catalog](../../docs/difficulty/SD_CATALOG.md#aktuelle-katalogjournale);
-frühere Journalgenerationen sind keine aktuellen Recoveryeingänge.
-Der gemeinsame Lock schützt Registrierung, Editor, Sync und Adoption. Nach Unterbrechung:
-
-```sh
-python -m tools.puzzle_production.target_adapter recover-registration --checkout <checkout>
-```
-
-Recovery prüft vor der Mutation alle gebundenen Bytes und stellt die gültige
-Projektion vom Beginn der unterbrochenen Transaktion wieder her. Bei Fremdänderungen
-bleiben Dateien und Journal erhalten. Den Konflikt klären und Lock sowie Journal
-bis dahin erhalten. Formen und Grenzen stehen im
-[aktuellen Katalogvertrag](../../docs/difficulty/SD_CATALOG.md#aktuelle-katalogjournale).
-
-Der aktive Bewertungszustand liegt ausschließlich im Feld `difficulty` des
-Einzelrecords `content/puzzles/<id>.json`. Der gemeinsame Recordzugriff prüft
-das Inventar, die ID-Bindung und die jeweils betroffenen Quellen. Die
-Dauerberichte `report.json` und `report.md` unter
-`content/difficulty/reports/<run-id>/` belegen die Übernahme.
-
-## Linienverfahren und Ressourcen
-
-Solver: Vorwärts-/Rückwärtserreichbarkeit eines Zellautomaten aus Gap- und
-Blockfortschrittszuständen, Aufwand O(n·(Summe der Blocklängen + Blockzahl + 1)).
-Übervolle Linien werden vorher erkannt. Die Warteschlange führt betroffene
-kreuzende Linien nach; nur Domainausschlüsse, kein Probing/Backtracking.
-`--order rows-first|columns-first|reverse` bestimmt die deterministische Reihenfolge.
-
-Prüfer: separat implementierter DAG mit Knoten (vollständige Blockzahl, verbrauchte
-Zellen) und Kanten für ganze Blockintervalle samt Pflichtseparator bei gleicher
-Nachbarfarbe oder ein Leerfeld. Unterschiedliche Farben benötigen keinen Separator.
-Intervallkompatibilität verwendet eigene Präfixsummen je vorkommender Farbe. Vorwärts-/Rückwärtserreichbarkeit
-liefert die unterstützten Intervalle. Aufwand höchstens O(n²·(Blockzahl + 1)),
-Speicher O(n·(Blockzahl + 1)); keine vollständigen Belegungslisten. Der Prüfer importiert
-keine Solverroutine. Gemeinsam sind Datentypen, Schema, Domains, Budget und Hashes.
-Vollständige Endraster werden zusätzlich durch direkte Länge-/Farbrunextraktion geprüft;
-Fixpunkte durch jede Zeile/Spalte, Widersprüche durch die angegebene unmögliche Linie.
-
-CLI-Limits: **2 MiB Logikdatei**, **8 MiB Mono-/64 MiB Farbnachweisdatei**.
-Auch 200 Linien mit je 100 Hinweisen und maximal langen Farb-IDs passen unter 2 MiB
-in kanonischer Speicherung. Maximal **Breite·Höhe·Vordergrundfarbzahl** Proof-Schritte:
-jeder Schritt entfernt mindestens einen Wert; jede Zelle behält mindestens einen
-von anfangs K+1 Werten. Für Mono bleibt die Grenze Breite·Höhe; für acht Farben
-auf 100×100 sind es 80000. Eine konservative obere kanonische Proof-Größe mit
-einzelnem Wertverlust je Zelle/Schritt, längsten IDs und vollen Enddomains liegt unter
-64 MiB; der Grenztest rechnet dies aus und prüft den Loader auch oberhalb der alten
-8-MiB-Grenze. Zusätzlicher beliebiger JSON-Whitespace bleibt durch das Dateilimit begrenzt.
-`--seconds` (Standard 120) und `--max-lines` (Standard 100000, höchstens 1000000)
-gelten kooperativ für die ganze Solver-/Prüferarbeit; `--max-lines 0` demonstriert
-einen kontrollierten Abbruch. Eine einzelne Linienauswertung ist durch die
-Dimensionen polynomial begrenzt. Die CLI erzwingt kein OS-RSS-Limit.
-
-**Vorab festgelegte RP1-/RP2-A05-Budgets:** je Referenzfall 120 Sekunden einschließlich
-Solve, Serialisierung, frischer Prüfung und Prozessstart; je isoliertem Prozess
-512 MiB gemessener Peak-RSS auf Linux. Der Benchmark misst selbstständige Solve-
-und Verify-Prozesse via `getrusage(RUSAGE_SELF).ru_maxrss` (Linux-KiB → Bytes).
-Zusätzlich setzt jeder Worker `RLIMIT_AS=1024 MiB` als hartes virtuelles Speicherlimit;
-dies ist ausdrücklich **kein** RSS-Limit/-Messwert. Der Parent erzwingt das gemeinsame
-120-Sekunden-Prozesslimit. Fehlende RSS-Messung führt zu `accepted=false` (Windows),
-auch wenn der logische Lauf erfolgreich ist. Neue Ausgabepfade für Wiederholungen verwenden.
-
-Referenzen: 40×40/100×100 verschachtelte Balken mit variierenden Hinweisen,
-Leer-/Füllzellen und echter Propagation; zusätzlich 100×100 mit je zwanzig
-Einserblöcken pro Linie und `C(81,20)=4694436188839116720` Belegungsmöglichkeiten
-je unbekannter Linie. Der letzte Fall bleibt ein geprüfter unvollständiger Fixpunkt.
-Farbreferenzen: `color-woven-40`/`color-woven-100` mit wechselnden zusammenhängenden
-Farbblöcken in beiden Achsen, Leerfeldern und tausenden partiellen Domainänderungen.
-`color-sparse-100` stammt aus einem dünn besetzten diagonalen Vierfarbenraster;
-20 Einserblöcke je Linie mit unterschiedlichen Nachbarfarben erlauben
-`C(100,20)=535983370403809682970` Belegungen pro unbekannter Linie. Der unabhängig
-geprüfte Fixpunkt bleibt unvollständig. Die drei Mono-Referenzen bleiben unverändert.
-Diese technischen Referenzen behaupten keine Motiv-/Pilotqualität.
-
-## CI und Artefakte
-
-[Package CI](../../docs/ci/CI_WORKFLOW_V2.md) wählt `production.solver/images/adapter/catalog`
-über den aktuellen Paketplan. [Fachgruppen](../../docs/ci/CI_A_SELECTION.md) und
-`tools/production_contract.py` binden Tests und Integrationen. Kein pauschaler
-Fachlauf bei jedem PR/Main-Push. Der eigene Fachtestort liegt außerhalb des
-`tools`-Discoverys. Allgemeiner Windowsbau und Produktionsnachweis sind getrennt.
-
-Der Solver-Benchmark (`picross-benchmark-v2`) bindet Head, Basis, tatsächlichen
-Checkout, Profil/Profilhash und Eingänge je Fall. Mono- und Farbreferenzen werden
-nicht gleichgesetzt. `RP1_SOURCE_HEAD`/`RP1_BASE_COMMIT` bleiben technische
-Umgebungsnamen des gemeinsamen Läufers. Originale umfassen Logik, Proof, Ergebnis,
-frische Prüfung, Prozessmessdaten und Logs; der unabhängige Reader prüft sie im
-selben Job, bevor temporäre Daten entfernt werden. Upload nur mit aktuellem Zweck
-und Ablauf. Die Referenz-Prozessbudgets oben sind funktionale Benchmarkgrenzen,
-keine maximale CI-Gesamtlaufzeit.
-
-[puzzle-production.yml](../../.github/workflows/puzzle-production.yml) bleibt ein
-manueller/wiederverwendbarer Diagnoseworkflow ohne eigenen PR-/Push-Trigger.
-Sein ausdrücklich beauftragter Belegtransport wird im Diagnosevertrag beschrieben;
-er begründet keinen Standardupload der Haupt-CI. Die Machbarkeitsphase RP1–RP6 ist
-historisch abgeschlossen; neue Produktionspakete benötigen eigene Aufträge.
-
-## RP-3: isolierte Image-Umgebung und reale Befehle
-
-Pillow **exakt 12.3.0**, ausschließlich für Bildbefehle/-tests. Die CI installiert
-[requirements-image.txt](requirements-image.txt) in einer temporären venv. Lokal:
+- **Running jobs:** for a running job, the expected work SHA replaces `new`. `--for resume` or `--for retire` with the same SHA pre-checks that access.
+- **What the preflight proves:** the JSON report lists git refs and release/asset metadata. Only the real publication or completion with remote readback proves write access.
+- **Releases:** a fresh own mutable release generation can continue without access to repository settings; new releases need immutability clearly disabled.
+
+**Local workspace ([PW-LOCAL](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md)):**
+- **Setup:** `python -B -m tools.production_git_workspace ID --root ROOT --tools TOOL_SHA --main MAIN_SHA --expected new`. On resume, pass the current work SHA and `--originals`.
+- **Resuming:** a saved older job worktree is updated in place at the same path. After an interruption, use the bound entry again; with an open publisher journal, continue the reported order.
+- **Commands:** run all domain commands from the printed tool state with explicit data paths. `--integration content/BRANCH` provides the own product worktree.
+
+**Saving the local result:**
+- **Command:** `python -B -m tools.work_publish publish ID --workspace JOB --expected new --auth env`, or with the expected work SHA.
+- **Authentication:** use the same explicit auth source for preflight and publish.
+  - `env` uses `GH_TOKEN` or `GITHUB_TOKEN`; on conflict choose `--auth GH_TOKEN` or `--auth GITHUB_TOKEN`.
+  - `--auth gh` uses the active github.com login.
+- **Resume, originals, completion:** per [PW-B](../../docs/tools/PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung).
+
+**Integration hand-off:**
+- **Derive the input:** `prepare-integration --repository WORK_CHECKOUT --record RECORD --output-dir NEW` derives the current RI-ONE input. In the managed PW job worktree, the hand-off binds the work commit and record hash.
+- **Plan and register:** for this delivery, call `target_adapter plan` and `register` with `--input NEW --pw-worktree WORK_CHECKOUT --checkout TARGET`. The plan checks path occupation, and first registration creates both catalog profiles.
+- **Background-only maintenance:** creates the current shared editor request instead of a first registration.
+- **Product data:** integration gets a clean branch from current main with only the selected final product data. Completion and retirement need no work archives in the product commit.
+- **Alternatives:** offered alternatives stay reachable until the actual choice; afterwards, remove dispensable variants without archiving.
+- **Remote execution** (preflight, raster offer, product PR, CI readback, retirement): the [bound CLI/Actions entry](../../docs/tools/PW_REMOTE.md). For a qualified, already published step-5 job on an advanced main, locally: `python -B -m tools.production_remote execute --auth gh --root PRIVATE` ([request form and continuation](../../docs/tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)).
+
+### Current image and raster helpers
+
+These use the existing algorithms in the isolated Pillow environment and create no new game mechanics or solver rules.
+
+- `python -m tools.puzzle_production.current_tools image --input IMAGE --design DESIGN --puzzle-id ID --name NAME --output-dir NEW` writes, per actual candidate, only definition, current proof, preview and, for a complete result, current difficulty. No original/normalization/generator/tool-hash/comparison archives.
+- `python -m tools.puzzle_production.current_tools raster --input DEFINITION --mode mono|color --output-dir NEW` checks a current raster independently of how it was made.
+  - The full written proof is checked in a fresh verifier process and compared with the final matrix. When stalled, difficulty stays null; there is no qualified offer and no false success.
+  - The paired profile only runs with explicit `--profile paired`. The method defaults to the current 0.4.
+  - No new algorithms, no automatic profile or budget increase, no catalog analysis.
+- `python -m tools.puzzle_production.current_tools background --input ORIGINAL.png --output CURRENT.png` prepares only the current image bytes for the explicitly chosen HG31 profile, with no derivation/tool/codec file. `none`/`standard` need no image run and no null finding. Check and present offers yourself.
+
+**Temporary data:**
+- **Lifetime:** temporary analysis, search, mask or repair data may exist during an operation and ends with its current result. Only the current budget use continues in the record.
+- **What stays:** the current proof, real rights, motif/parameter conformity, image review and actual decisions stay. Existing active product images are referenced, not copied per job.
+- **Old bundle forms:** the old PB-A/PB-H/HP-W2 bundle forms below are historical or temporary operation paths, not retention or admission conditions for new jobs. No automatic restoration of removed production records and no general WIP migration.
+
+## RP-3: image import and raster candidates
+
+<a id="rp-3-isolierte-image-umgebung-und-reale-befehle"></a>
+
+### RP-3 image environment
+
+Pillow **exactly 12.3.0**, only for image commands and tests. CI installs [requirements-image.txt](requirements-image.txt) in a temporary venv. Locally (Windows: `.venv/rp3/Scripts/python.exe`; no global install):
 
 ```sh
 python3 -m venv .venv/rp3
@@ -1497,357 +192,581 @@ python3 -m venv .venv/rp3
 .venv/rp3/bin/python -m unittest discover -s tests/puzzle_production -p 'test_*.py' -v
 ```
 
-Unter Windows entsprechend `.venv/rp3/Scripts/python.exe`; keine globale
-Installation. Jedes Ausgabeziel muss **neu/nicht vorhanden** sein. Die
-[Beispielquelle](../../examples/rp3/README.md) liegt im Repository. Der
-[Offlinevergleich des damaligen Produktionsbundles](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/examples/rp3/production/index.html).
-PNG/JSON/Briefing können ohne Dienst an ChatGPT/Codex übergeben werden.
+Every output target must be new. [Example source](../../examples/rp3/README.md). The core solver commands work without Pillow. Reveal catalog profiles additionally need resvg_py 0.5.0 (see [Reveal catalog profiles](#reveal-catalog-profiles)).
 
-### Entwurf, Normalisierung und Rasterverfahren
+### Design, normalization and raster methods
 
-`picross-image-design-v1` hat exakt die Schlüssel des
-[Beispielentwurfs](../../examples/rp3/design.json). `source_id` und Varianten-/Farb-IDs
-folgen `[a-z][a-z0-9_-]{0,31}`, `empty` ist reserviert. Herkunft, Nutzungsgrundlage
-und Briefing haben jeweils 1..4096 Zeichen. `working_mode` ist ausdrücklich
-`faithful` oder `free`; Eingriffe sind im Briefing festzuhalten. Zielbreite/-höhe
-1..100, Rechtecke/1D eingeschlossen. Palette 1..8 eindeutige Vordergrund-IDs und
-`#rrggbb`-Werte; Mono verlangt genau `ink`. Hintergrund/Leer-RGB ist von jeder
-Vordergrundfarbe verschieden, auch von Weiß. Palette wird nach ID sortiert.
+**Design.** `picross-image-design-v1` has exactly the keys of the [example design](../../examples/rp3/design.json).
+- **IDs:** `source_id`, variant IDs and color IDs match `[a-z][a-z0-9_-]{0,31}`; `empty` is reserved.
+- **Texts:** origin, usage basis and brief are 1..4096 characters each.
+- **Working mode:** `working_mode` is explicitly `faithful` or `free`; record interventions in the brief.
+- **Size and palette:** target width/height 1..100, rectangles and 1D included. The palette has 1..8 unique foreground IDs with `#rrggbb`; mono requires exactly `ink`. The background/empty RGB differs from every foreground color, white included. The palette is sorted by ID.
 
-PNG/JPEG: 32 MiB kodierte Bytes, 8 Millionen dekodierte Pixel, höchstens 8192 je
-Quellachse, ein Frame. Beschädigte/trunkierte Dateien, Animation, andere Formate,
-High-depth-Modi und unprofiliertes CMYK werden ausdrücklich abgewiesen. Unterstützt
-werden 1/L/LA/P/RGB/RGBA sowie profiliertes CMYK. EXIF 1..8 einschließlich Spiegelung
-wird angewendet. ICC wird mit LittleCMS nach sRGB, perceptual intent 0, konvertiert;
-ungültiges/unpassendes ICC wird abgewiesen. Ungetaggtes RGB/Grau gilt als sRGB;
-abweichendes PNG-gamma ohne sRGB-Tag/ICC wird abgewiesen. Alpha bleibt separat
-erhalten. Normalisiertes PNG: RGBA, ohne EXIF/ICC/Text; Metadaten dokumentieren
-Quellmodus/-maße, Orientierung, Behandlung und ursprünglichen ICC-Hash.
+**Input images:**
+- **Limits:** PNG/JPEG, 32 MiB encoded, 8 million decoded pixels, at most 8192 per source axis, one frame.
+- **Rejected:** damaged or truncated files, animation, other formats, high-depth modes and unprofiled CMYK.
+- **Supported:** 1/L/LA/P/RGB/RGBA and profiled CMYK.
+- **Normalization:**
+  - EXIF 1..8 is applied, mirroring included. ICC converts to sRGB with LittleCMS, perceptual intent 0; invalid or unsuitable ICC is rejected.
+  - Untagged RGB/gray counts as sRGB; a deviating PNG gamma without sRGB tag/ICC is rejected. Alpha stays separate.
+  - The normalized PNG is RGBA without EXIF/ICC/text. Metadata records source mode/size, orientation, treatment and the original ICC hash.
 
-`crop=[left,top,right,bottom]` verwendet orientierte Quellpixel und muss vollständig
-innerhalb des Bilds liegen. `fit=exact` fordert gleiche Seitenverhältnisse.
-`contain` wählt ausdrücklich zentrierten Leerraum statt Strecken: Zielrechteck
-mittels ganzzahligem Verhältnis, mindestens eine Zelle je Achse; Restpixel rechts/
-unten. Sehr schmale Verhältnisse können dadurch um eine Zielzelle quantisiert sein.
-RGBA wird auf den gewählten Hintergrund komponiert, dann mit Pillow BOX auf
-Zellauflösung reduziert; Alpha wird separat mit BOX gemittelt. Unter
-`alpha_below` (1..255) bleibt die Zelle leer. Rechnen erfolgt im kodierten sRGB,
-keine behauptete lineare/perzeptuell optimale Bildabstraktion.
+**Crop and fit:**
+- `crop=[left,top,right,bottom]` uses oriented source pixels and must lie fully inside the image.
+- `fit=exact` requires equal aspect ratios. `contain` deliberately chooses centered blank space over stretching: target rectangle by integer ratio, at least one cell per axis, leftover pixels right/bottom. Very narrow ratios can therefore be quantized by one target cell.
+- RGBA is composited onto the chosen background, then reduced to cell resolution with Pillow BOX; alpha is averaged separately with BOX. Below `alpha_below` (1..255) a cell stays empty.
+- Computation is in encoded sRGB; no claimed linear or perceptually optimal abstraction.
 
-Höchstens acht Varianten: `area` nutzt im Mono-Modus Luminanz `< threshold`
-(0..255), im Farbmodus nächstes RGB per quadriertem euklidischem Abstand zur
-Palette einschließlich Leer. Gleiche Entfernung: Leer, dann lexikografische ID.
-Bei Farbe ist der Area-Schwellwert wirkungslos und dennoch explizit gespeichert.
-`contour` nutzt FIND_EDGES auf der Zellluminanz, innere Werte `> threshold`,
-äußerste Zeile/Spalte stets leer (Pillow erhält dort sonst Quellwerte). Ausgewählte
-Konturzellen werden Mono-ink oder der nächsten Farbe zugeordnet. 1D-Konturen sind
-damit leer; Area bleibt nutzbar. Finale Werte sind ausschließlich IDs, keine
-Zwischenfarben. Hinweise werden durch vollständige Länge-/Farbruns abgeleitet.
+**Variants (at most eight):**
+- **`area`:** in mono, luminance `< threshold` (0..255). In color, nearest RGB by squared Euclidean distance to the palette including empty; ties go to empty, then the lexicographic ID. In color the threshold has no effect but is still stored explicitly.
+- **`contour`:** FIND_EDGES on cell luminance, inner values `> threshold`, and the outermost row/column always empty (Pillow would otherwise keep source values there). Selected contour cells become mono `ink` or the nearest color. 1D contours are therefore empty; `area` still works.
+- **Final values** are only IDs, no intermediate colors. Clues derive from complete length/color runs.
 
-### Identität, Nachweis und P1-Grenze
+### Identity, evidence and the P1 boundary
 
-`picross-image-candidate-v1` führt Revision 1, Quellen-ID, normalisierten Datei-
-SHA-256, kompletten Entwurf/Variante, Werkzeug `rp3-image-1`, Pillow und tatsächlich
-verwendete JPEG-/LittleCMS-/zlib-Versionen, Matrix und normalisierten Logikhash.
-Sein SHA-256 verwendet die kanonischen JSON-Bytes des Kerns, ohne das `id`-Feld.
-Messzeiten sind ausgeschlossen. Gleiche Normalisierung/Parameter/Versionen liefern
-denselben Kandidaten. Unterschiedliche Codecbuilds können identische Pixel anders
-komprimieren und erhalten deshalb unterschiedliche neue Kandidatenkennungen.
-Bestehende Bundles behalten ihre tatsächlichen Produzentenbytes/-versionen.
-Replay verlangt dieselbe Werkzeug-/Pillowversion und zusätzlich **exakte** RGBA-
-Pixel-/Normalisierungsmetadaten-Gleichheit zur neu dekodierten Originaldatei,
-neu berechnete Matrix/Hinweise und exakte Vergleichsrasterpixel. Schon ein
-abweichendes Normalisierungspixel wird abgewiesen. JPEG/ICC-Rundungsunterschiede
-werden damit nicht toleriert. Keine plattformübergreifende Byteidentität versprochen.
+- **Candidate (`picross-image-candidate-v1`):**
+  - Carries revision 1, source ID, normalized file SHA-256, the full design/variant, tool `rp3-image-1`, the Pillow, JPEG, LittleCMS and zlib versions actually used, the matrix and the normalized logic hash.
+  - Its SHA-256 uses the canonical JSON bytes of the core without the `id` field; timings are excluded. Equal normalization, parameters and versions give the same candidate.
+  - Different codec builds may compress identical pixels differently and then get different candidate IDs. Existing bundles keep their actual producer bytes and versions.
+- **Replay:**
+  - Needs the same tool and Pillow version, plus **exact** RGBA pixel and normalization metadata equality with the freshly decoded original, recomputed matrix and clues, and exact comparison raster pixels.
+  - A single deviating normalization pixel is rejected; JPEG/ICC rounding is not tolerated. No cross-platform byte identity is promised.
+- **Manifest (`picross-image-manifest-v1`):**
+  - Binds original bytes, normalized PNG, design, candidate, logic, the actual proof, result, cell PNG, HTML and brief by file hash. All candidates stay comparable, also at a fixpoint or abort.
+  - Solver and independent verifier get only the existing v1/v2 logic input, without matrix, image or motif. `--seconds` 120 and `--max-lines` 100000 apply separately per solver/verifier and variant; there is no overall image time limit and no OS process/RSS limit claim.
+  - `import-image` returns `produced`/0 once the bundle is created, even if single candidates are **not** certified.
+- **`export-p1`:**
+  - Reconstructs original → normalization → matrix → clues, checks all bound files and independently replays the **written** proof. Result flags or exit codes are not enough.
+  - Only `solved`/certified with singleton final domains equal to the intended matrix may be exported.
+  - Changed raster, clues or color semantics bind other logic, so an old proof fails. Pure RGB/asset changes may keep the logic but need current origin, identity and asset binding and a separate motif check.
+- **First P1 adapter `rp3-p1-square-mono-1`** (historical demo):
+  - **Accepted input:** only square mono with at least one filled cell, fixed neutral ID **F-04**, revision 1..1000000, and a name of 1..128 characters set only at completion.
+  - **Mapping:** color IDs map deterministically to 1..N and empty to 0; no domain bitmasks in the P1 raster. Schema 2 with exactly derived clues, and `res://art/f04.svg` as bound reveal.
+  - **SVG:** a local bounded shape/gradient resource with square numeric size, at least two image pixels per cell and at most 8192; no external references, execution or entities.
+  - **Rejected:** PNG reveals and rectangle or color exports. No automatic overwrite or registration, no public import UI and no second game logic.
+  - **Export record:** `picross-p1-export-v1` binds production manifest, candidate, logic/proof, definition/revision, color mapping and reveal file hash. New content goes through ZA-1 with explicit approval, category and registration.
 
-`picross-image-manifest-v1` bindet Originalbytes, normalisiertes PNG, Entwurf,
-Kandidat, Logik, tatsächlichen Proof, Ergebnis, Zell-PNG, HTML und Briefing per
-Dateihash. Alle Kandidaten bleiben vergleichbar, auch bei Fixpunkt/Abbruch.
-Solver und unabhängiger Prüfer erhalten ausschließlich den bestehenden v1-/v2-
-Logikeingang ohne Matrix/Bild/Motiv. `--seconds` 120 und `--max-lines` 100000
-gelten getrennt pro Solver/Prüfer je Variante, keine gemeinsame Bildlaufzeitgrenze.
-OS-Prozess-/RSS-Limits werden vom Import selbst nicht behauptet. CLI-Fehlercodes
-entsprechen dem Kern; `import-image` meldet bei erfolgreicher Bundle-Erstellung
-`produced`/0, auch wenn einzelne Kandidaten **nicht** zertifiziert sind.
+## Fixed raster derivation (#596/C)
 
-`export-p1` rekonstruiert Original→Normalisierung→Matrix→Hinweise, prüft sämtliche
-gebundenen Dateien und replayt den **geschriebenen** Proof unabhängig neu.
-Ergebnisflags/Exitcode reichen nicht. Nur `solved`/zertifiziert und Singleton-
-Enddomains gleich der beabsichtigten Matrix erlauben Export. Geänderte Raster,
-Hinweise oder Farbsemantik binden andere Logik; ein alter unpassender Proof scheitert.
-Reine RGB-/Assetänderungen können Logik erhalten, erfordern aber aktuelle
-Herkunft/Identität/Assetbindung und separate Motivkontrolle.
+For current PW candidates the chat uses [PW-REMOTE](../../docs/tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten). The [contract](../../docs/production/FIXED_RASTER.md) defines the closed parameter/plan/record/manifest forms and limits.
+- **`fixed`:** checks original coordinates, previous values, mask and allowed outer sides.
+- **`repair`:** uses the RP-5 search core directly on the bound raster.
+- **Hand-off:** both pass the final definition to the current check and rating helper.
 
-Erster Adapter `rp3-p1-square-mono-1`: ausschließlich quadratisches Mono mit
-mindestens einer Füllzelle, feste neutrale ID **F-04**, Revision 1..1000000,
-Name 1..128 Zeichen erst nach Abschluss. Farb-IDs werden deterministisch auf
-1..N, Leer auf 0 abgebildet; keine Domain-Bitmasken im P1-Raster. Schema 2 mit
-exakt abgeleiteten Hinweisen, `res://art/f04.svg` als gebundener Reveal.
-SVG: lokale begrenzte Shape-/Gradientressource, quadratische numerische Maße,
-mindestens zwei Bildpixel je Zelle, höchstens 8192; keine externen Referenzen/
-Ausführung/Entities. PNG-Enthüllungen und Rechteck-/Farbexporte werden in diesem
-Adapter ausdrücklich abgewiesen. Kein automatisches Überschreiben/Registrieren
-beliebiger Inhalte, keine öffentliche Importoberfläche oder zweite Spiellogik.
-
-`picross-p1-export-v1` bindet Produktionsmanifest, Kandidat, Logik/Proof,
-Definition/Revision, Farbzuordnung und Reveal-Dateihash. Der historische
-RP3-Demo-Replay gehört nicht mehr zum aktiven Checkout. Für neue Inhalte gilt
-ZA-1 mit expliziter Freigabe, Kategorie und Registrierung.
-
-## RP-5: motivgeschützte Reparatur
-
-Für ausdrücklich autorisierte feste manuelle Mono-Entfernungen ohne Suchlauf
-unterstützt ZA-1 zusätzlich einen versionierten Replay-/Autorisierungsweg.
-Die gebundene `manual_authorization` und unveränderten Originalbindungen werden
-in der kreativen Arbeitsprüfung behandelt; fachliche Einordnung:
-[ZA-1: kreative Vorbereitung](../../docs/production/ZA1_ADAPTER.md#kreative-werkzeuge-und-fachliche-qualität).
-Dieser Weg ersetzt weder RP-5 noch dessen Such-/Nachweisvertrag.
-
-Die additive v2-Autorisierung unterstützt auch feste manuelle Einfügungen in
-gespeicherten Mono-Rasterimporten und eine ausdrücklich an die Endauswahl
-gebundene Randregel-Ausnahme. Beide RP-3-Bündel, sämtliche feste Edits und der
-Endproof werden frisch geprüft; Original-ZIP/Handoff/Inventar bleiben unverändert.
-Schema, Grenzen und synthetische Tests: [ZA-1-v2-Vertrag](../../docs/production/ZA1_ADAPTER.md).
-
-Die additive v3-Autorisierung bindet bereits versiegelte feste Farbkorrekturen
-mit nachträglicher menschlicher Motiv-/Parameterannahme. Sie replayt eine begrenzte
-Kette gespeicherter Edits mit exakten Schutzmasken und prüft sämtliche RP-3-/RP-5-
-Herkunfts- und Proofbindungen frisch. Originale bleiben unverändert, alle übrigen
-Inhaltsgates einschließlich Randregel Pflicht. Die Autorisierung gehört zur
-Arbeitsprüfung, der finale Katalogeingang zu [ZA-1](../../docs/production/ZA1_ADAPTER.md).
-
-Die additive v4-Autorisierung unterstützt feste manuelle Farbkorrekturen aus
-einer bereits freigegebenen Motivvorlage. Original-ZIP, Handoff, Inventar und
-Motivfreigabe bleiben unverändert; Parameter werden am Originalimport geprüft,
-danach die exakte feste Zellkette und sämtliche unabhängigen Proofs. Alle
-Inhaltsgates und echte Endabnahme bleiben Pflicht. Auch diese Arbeitsform ist
-kein eigener Katalogexport; aktueller Eingang nach [ZA-1](../../docs/production/ZA1_ADAPTER.md).
-
-V5 ergänzt ausdrücklich freigegebene feste Farbkorrekturen aus einem unabhängig
-bestätigten ursprünglichen `stalled`-Direktimport. Die Originalquelle und der
-vollständige Fixpunkt werden frisch geprüft; alle korrigierten Kindstufen
-benötigen vollständige Zertifikate. Eigentümerbindung, Masken und Endabnahme
-bleiben Pflicht; v1–v4 werden nicht gelockert. CLI/Exportformate bleiben gleich.
-[ZA-1-v5-Vertrag](../../docs/production/ZA1_ADAPTER.md).
-
-[Versionierter Vertrag, Status-/Exitcodes, Schema-/Hash-/Ressourcengrenzen](../../examples/rp5/README.md),
-[Prüfzuordnung](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP5_VERIFICATION.md), [Offlinevergleich](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/examples/rp5/index.html).
-Gleiche isolierte Image-Umgebung; keine neue Abhängigkeit. P1-Export und Spiel
-bleiben unverändert; `export-p1` weist das eigene Reparaturmanifest zurück.
-
-```sh
-python -m tools.puzzle_production.repair search --reference <aktuelles-importbundle> --plan <reparaturplan.json> --output-dir <neues-reparaturbundle>
-python -m tools.puzzle_production.repair verify --reference <aktuelles-importbundle> --bundle <reparaturbundle> --report <neuer-pruefbericht.json>
+```text
+python -m tools.puzzle_production.fixed_raster derive --root ROOT --plan PLAN --output OUT
+python -m tools.puzzle_production.fixed_raster inspect --root ROOT --bundle BUNDLE
 ```
 
-Alle Ausgabepfade neu. Der ausdrücklich benutzte alte Operationsreader rekonstruiert seine
-Kandidaten temporär; aktuelle Authoringreader prüfen nur das aktuelle Ergebnis. Ein ursprünglicher
-Abbruch wird nicht zur logischen Freigabe aufgewertet. Aktuelle Ergebnisse benötigen keine dauerhafte Vorher-/Nachher-, Plan- oder
-Schutzmaskenkopie nach Abschluss der Operation.
-Die CI prüft das allgemeine Verfahren mit synthetischen Eingängen; der alte
-RP5-Korpus, seine Suchpläne und der separate Replayjob werden nicht benötigt.
+`source_type=fixed`, no manual override. The current authoring generation is in [PW-B](../../docs/tools/PW_B_CONTRACT.md). For active difficulty, additionally run `catalog_analysis` with explicit method 0.4.
 
-## Historische Produktionen und Abschluss
+## RP-5: motif-protected repair
 
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
+The versioned contract, status/exit codes and schema/hash/resource limits are in the [RP-5 contract](../../examples/rp5/README.md). It uses the same isolated image environment. P1 export and the game are unchanged, and `export-p1` rejects the repair manifest.
 
-## KU-B: Hinzugefügt-Metadaten
-
-`catalog_added` validiert Zeitpunkt und Herkunft im Feld `added` des Einzelrecords.
-Registrierung, Pflege, Bewertungsadoption und Recovery nutzen den gemeinsamen
-aktuellen Bestandszugriff. Runtimeprojektion und reine
-Spieler-Lesekompatibilität stehen in [RI-ONE](../../docs/production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion).
-Der separate historische Nachtrag läuft ausdrücklich und ohne Analyse:
-
-```powershell
-python -m tools.puzzle_production.catalog_added_history plan --root . --run <run> --base <vollstaendiger-main-SHA> --repository venomenon328/picross --output <plan.json>
-python -m tools.puzzle_production.catalog_added_history adopt --root . --plan <plan.json>
-python -m tools.puzzle_production.catalog_added_history adopt --root . --plan <plan.json> --apply
+```text
+python -m tools.puzzle_production.repair search --reference CURRENT_IMPORT_BUNDLE --plan REPAIR_PLAN.json --output-dir NEW_REPAIR_BUNDLE
+python -m tools.puzzle_production.repair verify --reference CURRENT_IMPORT_BUNDLE --bundle REPAIR_BUNDLE --report NEW_REPORT.json
 ```
 
-Nur `plan` liest Git und optional eindeutig gebundene gemergte PR-Vorgeschichten.
-Direkte bereits geprüfte Erstregistrierungsbelege können mit `--direct-evidence`
-als JSON-Liste übergeben werden. `adopt` ohne `--apply` bleibt lesend; beide Wege
-prüfen vollständige Quellbindungen. Eine identische Übernahme ist ein echter
-Byte-/mtime-No-op. Bestehende Metadaten bleiben bei Folgeplänen erhalten, neue IDs
-oder geänderte Quellen verlangen einen neuen Plan. Fremde Bytes blockieren
-Recovery vor Mutation. Details: [KU-B-Vertrag](../../docs/game/CATALOG_SORTING.md),
-[Bestandsplan](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/KU_B_BACKFILL.md).
+- **Outputs:** all output paths are new.
+- **Readers:** the explicitly used old operation reader rebuilds its candidates temporarily; current authoring readers check only the current result. An original abort is never upgraded to a logical approval.
+- **What remains:** current results keep no before/after, plan or protection-mask copy after the operation. CI checks the method with synthetic inputs; the old RP5 corpus, its search plans and the replay job are not needed.
 
-## Bildrevisionen: aktueller Weg und AT-Historie
+**ZA-1 manual authorizations** (fixed manual edits without search; their field forms are in [ZA-1](../../docs/production/ZA1_ADAPTER.md#kreative-werkzeuge-und-fachliche-qualität)). All of them belong to the working check, not to the catalog input, and none replaces RP-5 or its search/evidence contract:
 
-Aktuelle registrierte Bilder werden über den
-[gezielten Editor](#aktuelle-bestandsbearbeitung) bearbeitet. `catalog_reveal`
-leitet ebenfalls auf die aktuelle Bild-CLI; der frühere eigene AT-Plan-/Adopt-
-Vertrag und seine Binärjournale sind abgelöst. Seine früheren Feldformen,
-Befugnisse und Nachweise bleiben im
-[historischen AT-Abschnitt](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#at-noch-zu-implementierender-bildupdateweg).
-Die weiterhin geltenden visuellen Regeln besitzt der
-[Transparenzstandard](../../docs/production/REVEAL_TRANSPARENCY.md).
-
-## HP-I1b2: eigenständiger Hintergrundwechsel und revisionsgenauer Abschluss
-
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
-
-## HP-I1c: Rasterupdate und Revealadoption gültiger Hintergrundziele
-
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
-
-## HP-I2: Runtimeanschluss und isolierter Hintergrundimport
-
-[Paketentscheidung](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470)
-und [normativer Runtimevertrag §13](../../docs/production/PUZZLE_BACKGROUNDS.md#13-hp-i2--runtime-darstellung-und-besuch)
-führen Reader v6, papiergebundene Darstellung A und begrenztes Bedarfsladen im
-regulären Buch. Die bestehende `game/data/background-capability.json` darf erst
-mit diesem funktionierenden und technisch abgenommenen Weg true sein. Die
-einmalige unabhängige Renderer-/Gestaltungsabnahme steht am konkreten Produkt-
-Head; sie ist keine zusätzliche persönliche Buchabnahme pro produzierter Datei.
-Neue Produktion folgt der aktuellen [Authoringroute](../../docs/production/authoring/PUZZLE_AUTHORING.md).
-0.6-/0.7-Paketformen behalten ausschließlich ihre bezeichnete Lesegeneration.
-Der historische Aktivierungsabgleich aus #560 ist kein neuer Default- oder Betriebsauftrag.
-
-### Regulärer Import- und Exportweg
-
-Die vorhandenen Builder verwenden den gemeinsamen Importvorbereiter automatisch
-in ihren eigenen temporären Godotkopien:
-
-```sh
-python tools/build_main_player.py --cache-dir <engine-cache> --output-dir <windows-ausgabe>
-python tools/build_web_player.py --cache-dir <engine-cache> --output-dir <web-ausgabe>
-```
-
-Die normalen nativen Prüf-/Exportwege verwenden denselben Helfer in ihrer
-isolierten Spielkopie. Es gibt keine neue öffentliche Import-CLI und keinen
-Editorimport im schreibenden Inhaltscheckout. Insbesondere erlaubt HP-I2 keine
-`.png.import`-Dateien im aktiven `game/art/backgrounds/`-Quellnamensraum und
-öffnet dessen Quellen-/Writer-/Journalguards nicht für technische Nebenprodukte.
-Aktive Dateien bleiben die gebundenen PNGs und Notices; bei none gibt es keine
-Nulltextur. Ausgewählte Quelldateien bleiben bytegleich und am kompakten
-Source-/Runtime-Ref gebunden.
-
-Der interne Helfer `tools/background_import.py` trennt vier Aufgaben:
-
-| Aufruf | Wirkung und Grenze |
+| Version | Adds |
 | --- | --- |
-| `source_inventory(root)` | Prüft die tatsächliche kompakte Inhaltsautorität, Runtimeprojektion, gewählte PNG2304-/Noticebytes und den geschlossenen aktiven Namensraum. Kein Solver- oder Produktionsreplay. |
-| `prepare_import(project, inventory=None)` | Prüft die isolierte Kopie und ihre exakte Bindung, schreibt nur deren eigene Importsidecars vor Godot. Ohne Inventar sind ausschließlich technische Kopien ohne selected zulässig. |
-| `verify_import(project, inventory)` | Prüft nach Godot tatsächliche Sidecars, Profilwerte, Importremap und `.ctex`-Header sowie getrennte Importbytes/-hashes. Dekodierte Pixel und vollständige Mipmaps benötigen die gesonderte tatsächliche PCK-Probe. |
-| `restore_sources(root, project, inventory=None)` | Stellt vor regulärem Export die wirklichen aktiven Hintergrundressourcen passend zum tatsächlichen Katalog wieder her und entfernt synthetische Dateien samt eigenen Importresten aus der isolierten Kopie. |
+| v1 | Fixed manual mono removals |
+| v2 | Fixed manual insertions in stored mono raster imports and a border-rule exception bound to the final choice. Both RP-3 bundles, all fixed edits and the final proof are checked fresh; original ZIP, handoff and inventory stay unchanged. |
+| v3 | Already sealed fixed color corrections with later human motif/parameter acceptance: a bounded chain of stored edits with exact protection masks, with all RP-3/RP-5 origin and proof bindings checked fresh |
+| v4 | Fixed manual color corrections from an already approved motif template; parameters are checked on the original import, then the exact fixed cell chain and all independent proofs |
+| v5 | Approved fixed color corrections from an independently confirmed original `stalled` direct import; the original source and the full fixpoint are checked fresh, and every corrected child stage needs a full certificate |
 
-Das gebundene HG31-Profil bestimmt Maße und Pixelmodus; der Import verwendet verlustfreie Kompression
-(`compress/mode=0`), generierte Mipmaps (`mipmaps/generate=true`), keine Alpha-
-Randkorrektur/Premultiplikation, keine Größenbegrenzung und keine 3D-Erkennung.
-Der Renderer verwendet passende Mipmapfilterung. Native und Web verwenden
-dieselbe Quelle und dasselbe Profil; die nichtthreaded Webkonfiguration bleibt.
-Der Webexport enthält `web/background_loader.js` für den gebundenen Workerweg
-nach §13.3, ohne eine neue Hosting-/COOP-/COEP-Pflicht.
+Owner binding, masks, all content gates (border rule included) and the real final approval stay mandatory; later versions do not loosen earlier ones. CLI and export formats are unchanged.
 
-### Was die Nachweise aussagen
+## Paired-line profile and difficulty 0.2 (Paarlinienprofil, #139 B/C)
 
-Quell-PNG-Hash und Engineimporthash sind verschiedene Bindungen. Das PCK muss
-die tatsächlich importierte ausgewählte Textur samt Mipmaps und benötigter
-Notice enthalten; eine zusätzliche rohe PNG-Kopie wird nicht vorausgesetzt.
-Kein Kandidatensatz, Originalproduktions-ZIP, Freigabedokument oder Prüfprogramm
-gehört in den Spielerexport. Kleine feste synthetische Regressionen erweitern
-keinen echten Produktionskorpus. Ein tatsächlicher Windows-/Webexport und
-PCK-Audit belegen Lieferung, keinen ausgeführten Windowsstart oder Browserlauf.
+The [paired-lines contract](../../docs/production/PAIRED_LINES.md) adds explicitly chosen `paired-lines-mono`/`paired-lines-color` v1 and `picross-proof-v3`. Exact relations between any two parallel lines are evaluated after the full line fixpoint; the separate verifier derives them itself. Default calls, `full-line-*`, old proof bytes and diagnosis A keep their contract.
 
-HP-I2-T01/T02 binden die einmalige echte native Interaktion, sechs unveränderte
-Originalbilder und getrennte Quellen-/Import-/PCK-/Dekodiermessungen an den
-konkreten Head. Das Paket führt keinen neuen Gameplaydauerlauf und kein hartes
-Laufzeit- oder Größenbudget ein. Revieworiginale werden nach dem befristeten
-Paketplan zugänglich gehalten; eigene technische Kopien enden nach ihrer Prüfung.
-Die unabhängige HP-I2-A01-Abnahme bleibt bis zur tatsächlichen Erklärung offen.
+```sh
+python -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/unique-stalled.json --profile paired-lines-mono --output-dir artifacts/paired-example
+python -m tools.puzzle_production verify --input tests/puzzle_production/fixtures/unique-stalled.json --proof artifacts/paired-example/proof.json
+python -m tools.puzzle_production assess --input tests/puzzle_production/fixtures/unique-stalled.json --proof artifacts/paired-example/proof.json --baseline artifacts/paired-example/baseline-proof.json --report artifacts/paired-assessment.json
+```
 
-Vor Capabilityänderung Zielstand und offene Journale prüfen. Geänderte
-Capabilitybytes machen vorhandene daran gebundene Pläne stale; sie erlauben
-keine alte Recovery auf inzwischen inkompatiblen Daten. Kein Flagwechsel als
-Umgehung und keine Änderung historischer Exportfalse-Felder. Echte Bestands-
-rätsel werden durch HP-I2 nicht migriert; Legacy-only bleibt Runtime v5.
+- **`solve` with a paired profile:**
+  - Also writes `baseline-proof.json` and `assessment.json`, checks both proofs independently, and reports the shared work as `certification_line_evaluations`/`certification_seconds`.
+  - `--max-pair-work` (20,000,000) and `--max-pair-records` (250,000) bound the inner work and the simultaneously stored structure entries, in the independent verifier too.
+  - Used work is never reset and incomplete projections are never applied; running out of resources is `aborted`, not a strong fixpoint.
+- **`import-image`:** takes the same explicit `--profile` and pair budgets, and writes manifest v2 with `certification` plus baseline and assessment per variant. Repairs bind this configuration in [plan v2](../../examples/rp5/README.md).
+- **Binding and admission:** the creative handoff binding and all phase gates are in [PW-B](../../docs/tools/PW_B_CONTRACT.md) and [Authoring step 3](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_3.md). Old import/repair manifests and authoring 0.4.x do not legitimize paired proofs. Historical handoff v2 and export v4/v5 envelopes keep their meaning ([contract](../../docs/production/PAIRED_LINES.md#konkrete-produktionsbindungen-und-historische-hüllen)) and are no current integration input.
+- **`assess`:**
+  - Checks the given stored proofs fresh. Optional `--diagnosis A_DIR` adds the unchanged A file check, without claiming an exhaustive search as independently proven.
+  - The report separates `multiple`, `reported_unique_without_complete_deduction`, `diagnosis_incomplete`, `line_logic_solved`, `paired_lines_solved` and complete deduction without a necessity proof.
+  - Difficulty 0.2 reports R4/L5 only with a checked line baseline `stalled` and a complete paired proof of the same logic. Scope, time and editorial approval stay separate statements; this is no full R0–R3 analyzer.
+- **Monochrome pixel templates:** their creative acceptance keeps the actual motif and parameter decisions and independent RP-3 evidence. Historical authorization v6 and export v3/v4 bindings are in the [original ZA-1 contract](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/ZA1_ADAPTER.md). Current catalog integration uses only the RI-ONE input, with no admission via old export numbers or `--manual-authorization`.
 
-## MJ-B: eigener Hintergrundwechsel im Offline-Sheet
+<a id="hp-w2-eigenständige-hintergrundableitung"></a>
 
-Das frühere Offline-Sheet ist entfernt. Seine Bedienung ist ausschließlich im
-[historischen README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#mj-b-eigener-hintergrundwechsel-im-offline-sheet)
-erhalten. Neue Produktion verwendet [PW-B](#pw-b-neue-produktion-080), die Pflege
-registrierter Bilder den [aktuellen Editor](#aktuelle-bestandsbearbeitung).
+## HP-W2: background derivation
 
-## PW-A: lesende Git-/Bildansicht
+[`background_assets`](background_assets.py) provides the local API/CLI for the work, decision, order and finding forms of [PUZZLE_BACKGROUNDS §§3–4](../../docs/production/PUZZLE_BACKGROUNDS.md) ([package decision HP-W2](https://github.com/venomenon328/picross/issues/560#issuecomment-6748799473)).
+- **Inputs:** stored selected PNG bytes or an actual explicit empty decision.
+- **What it does not do:** it creates no candidates and makes no choice. Unclear rights and pending visual verdicts stay open even after technical success.
+- **Not a registration:** this creative tool registers no background in the game. New production follows [PW-B](#pw-b-current-production), integration [RI-ONE](#ri-one-current-integration), and inventory changes the [editor](#editing-registered-puzzles).
 
-[Launcher, Projektor und geschlossene Datenformen](../production_workspace/README.md)
-stehen separat bereit. PW-A liest neu veröffentlichte Handoff-v3-/Record-v2-
-Arbeitsstände über Index und `workspace.json`; keine Alt-WIP-Konvertierung.
-Der Projektor schreibt ausschließlich die neue Ansichtsdatei, der HTTP-Dienst
-ist projektseitig Leser. Der fünfstufige Default und die verbindliche
-Phasenveröffentlichung folgen erst PW-B; bestehende Produktionsbefehle bleiben.
+Use `python` from the [image environment](#rp-3-image-environment) (**Pillow exactly 12.3.0**):
 
-## PW-PERF-B · Begrenzte Erstregistrierungsprüfung
+```text
+python -m tools.puzzle_production.background_assets describe
+python -m tools.puzzle_production.background_assets describe --profile-id picross-background-png2304x768-v1
+python -m tools.puzzle_production.background_assets derive --request REQUEST.json --source-root SOURCES --output-root OUTPUTS
+python -m tools.puzzle_production.background_assets verify --request REQUEST.json --source-root SOURCES --output-dir FINDING_DIR
+```
 
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
+**`describe`.** API: `describe()`, `derive(request, source_root, output_root)` and `verify(request, source_root, output_directory)`.
+- It returns the full fixed profile, its canonical hash, the actual tool/codec state with hash, and the separate git origin `producer={commit,dirty}`.
+- **`dirty` (v2):** describes the working tree, untracked files included, at call start before own writes. Later own lock/staging files change no image authority; sources, render state and targets are checked fresh. Provenance semantics: [Backgrounds §4.7](../../docs/production/PUZZLE_BACKGROUNDS.md#47-pw-perf-c-neue-hp-w2-beleggeneration-v2).
+- **Generation 1:** `describe --generation 1` describes the old nine-module identity.
+- **Tool hash:** use the returned values for a new order; a deviating `expected_tool_sha256` is rejected before any write.
 
-## PW-PERF-C · aufrufgebundene Prüfung und Hintergrund v2
+**Request v2 (`picross-background-derive-request-v2`):**
+- **Bindings:** binds the `picross-background-work-v1` manifest, the `picross-background-decision-v1` decision and, for `selected`, the exact original by path, bytes and file hash. `profile` is the full profile from `describe`; `output` is a new relative directory name under the output root.
+- **Roots:** both roots must already exist, be explicitly chosen, safe and separate; active game and catalog targets are excluded. All needed sources and evidence live under exactly one `source_root` with unchanged relative paths.
+- **Out of scope:** no ZIP extraction, `StoredRef` package resolution or fetching of missing files.
+- **Profiles:** new work uses tool `picross-background-2`; the git `producer` stays separate from the image core (`background_render.py`, `image_normalization.py`). All consumers check v1 and v2 generation-exactly. No resealing of old originals.
 
-Die geschlossenen HP-W2-v1/v2-Formen und das unveränderte PNG2304-Profil stehen
-in [Hintergrund §4](../../docs/production/PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
-Neue Ableitungen verwenden Request/Befund v2 und Tool `picross-background-2`;
-Git-`producer` bleibt getrennt vom Bildkern aus `background_render.py` und
-`image_normalization.py`. Alle Consumer prüfen v1 und v2 generationsgenau;
-keine Neusiegelung alter Originale oder Erweiterung von #645.
+**`derive`:**
+- **Input checks:** checks the full forms and the actually needed references fresh, and decodes only the chosen original.
+- **Size and fit:** the explicitly chosen [HG31 profile](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile) sets output size and fit. New 3:1 single compositions use `picross-background-png2304x768-v1` (2304×768 RGBA8, exact full scaling); the old profile keeps its proportional contain fit. Shared bottom-center anchor, premultiplied Lanczos and unchanged originals; no individual crop, mask or position parameters.
+- **Outputs:** the new output folder gets only `derivation.json` and, for `selected`, `background.png`.
+- **Empty decisions:** a valid `none` produces only the finding; an early waiver of candidate production additionally needs the actual owner evidence. Missing, open, rejected or faulty inputs are never reported as an empty decision.
+- **Reuse:** an exact repeat is taken as `reused` only after a fresh check and keeps bytes and mtimes. Foreign, empty or incomplete target folders are conflicts. `derive`, `reused` included, always needs the **full current** `expected_tool_sha256`.
 
-frühere Export-v6-Strecke (aktuell durch RI-ONE ersetzt) prüft Original und tatsächliches Staging jeweils vollständig. Zwischen
-beiden ersetzt ausschließlich der eigene unveränderte, byte-/pfadgebundene
-Aufrufkontext die redundante volle Pending-Inspektion. Ein geschlossener Vergleich
-der geschriebenen Pending-Dateimenge samt Bytes/Manifest und frischen Identitäten
-bleibt Pflicht. Inspection, Hashliste, Methoden, Freigaben, Notices, Kategorien und
-vollständige Readbacks bleiben gebunden. Vor Publikation werden Quellen und Ziel
-frisch geprüft. Separates verify-export beginnt immer eine vollständige Prüfung.
+**`verify`:**
+- **What it checks:** reads the actual finding folder, inputs and result again, reproduces the output, and changes no sources or results.
+- **Request source:** the full original request is in `derivation.json.request`; without the original request file, the CLI may use exactly that object from its own temp file. Transported result folders stay checkable while the required unchanged sources are reachable.
+- **Generations:** both check complete original findings; in v2, `producer` stays outside the image identity.
+- **v1 specifics:**
+  - Original request, finding and tool hashes are checked strictly. Only `id`, the full `versions` and the exact module path/byte hash set must equal the current tool.
+  - The original `commit`/`dirty` remain producer origin; a later pure content commit does not invalidate equal executable bytes.
+  - Output and full finding are reproduced with the original tool object; loaded/stored modules and inputs must stay unchanged.
+- **HP-W2-COMPAT-1** ([#645](https://github.com/venomenon328/picross/issues/645#issuecomment-6882921168)), only for `selected`:
+  - Adds the closed set of qualified historical producer identities in `background_assets._SELECTED_PRODUCERS`. Its hash binds the full original tool object: commit, dirty, all module hashes and versions.
+  - First entry: `23971ee3834218f28977a346e09f716de6eb18fd6fc3acb8cab25a5ad8cab691` from `94f0fb35ab4f6623a1ddde6d0ca3b03590be0e57` (dirty=false), qualified by matching the nine original modules with git and an actual byte-exact reproduction. More identities need their own qualification.
+  - No module-name exception and no execution of historical sources. Current safe readers reproduce the PNG and the full original finding, diagnostics included, with the full current module/codec binding checked before and after; ID and the whole version map must match exactly.
+  - `none`, unknown old tools, changed codecs or profiles, and deviating reproductions stay errors.
+- **Who reaches it:** finalizer (old record first), export and offline `verify-export` reach the same central check. No extra persistent evidence; old findings and approvals are never rewritten.
 
-Der Finalizer darf zwei Projektionen aus einem vollständig geprüften gemeinsamen
-Paket-/Record-/Quellkontext ableiten. Nur ein geschlossenes Delta der bereits
-unabhängig geprüften Zustands-, Hintergrund- und Freigabefelder ist zulässig;
-abweichende Darstellungs-/Bild-/Angebotsquellen verlangen vollständige Prüfung.
-Alte und neue Inhalts-/Freigabeprüfung bleiben eigenständig. Sidecar vor Record,
-Bytevergleich, Fremddatenschutz, Wiederaufnahme und No-op bleiben verbindlich.
-Keine Befunde über Aufrufe, Ziele oder Locks hinweg weiterverwenden.
+**Results and exit codes:**
+- **Output:** `derive` and `verify` return exactly `{status,derivation,output,error,remaining}`; refs in successful answers are relative to the finding folder. Stdout holds exactly one JSON object, diagnostics go to stderr.
+- **Exit codes:** 0 with `derived|none|reused|verified` means technical success only; 2 invalid inputs or conflicts; 4 abort; 5 technical error.
+- **Errors:** `error` names the concrete cause and `remaining` an actually remaining own path, or null.
+- **Full contract:** resources, error codes, lock and publication are in Backgrounds §4.4.
 
+**HG31 profile choice.** New single compositions are exactly 3:1: bind the full profile and hash from `describe --profile-id picross-background-png2304x768-v1` in request v2 and the decision; `verify` checks the same binding. The old profile stays unchanged. The finished import recognizes 2304×768 or 2304×576 from validated PNG bytes and takes them over unchanged. A v1 capability allows only the old profile. No candidate integration before a checked main merge, and no new WIP migration.
 
-## PW-PERF-E · Gezielter Abschluss aktueller Quellen
+### HP-I2: background import in game builds
 
-Dieser frühere Weg ist durch [RI-ONE](#ri-one-aktuelle-integration) ersetzt.
-Frühere Formen und Befehle bleiben im
-[gebundenen Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md)
-nachschlagbar. Aktuelle Bild-/Rasterpflege verwendet den [Editor](#aktuelle-bestandsbearbeitung),
-aktueller Abschluss [Authoring Schritt 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md).
+Runtime contract: [Backgrounds §13](../../docs/production/PUZZLE_BACKGROUNDS.md#13-hp-i2--runtime-darstellung-und-besuch) (reader v6, paper-bound presentation A, bounded on-demand loading in the regular book; [package decision](https://github.com/venomenon328/picross/issues/561#issuecomment-6770077470)).
+- **Capability:** `game/data/background-capability.json` may only be true with this working, technically accepted path. The one-time independent renderer/design acceptance is at the concrete product head, not a personal book acceptance per produced file. The historical activation check from #560 is no new default or operations order.
+- **Generations:** 0.6/0.7 package forms keep only their named read generation.
 
-## HG31: explizite Profilwahl
+The regular builders run the shared import preparation automatically in their own temporary Godot copies:
 
-Neue Einzelkompositionen sind exakt 3:1. HP-W2: `describe --profile-id
-picross-background-png2304x768-v1` (in einer Zeile aufrufen), dann dessen
-vollständiges Profil/Hash in Request v2 und Entscheidung binden. Ausgabe
-2304×768 RGBA8; verify prüft dieselbe Bindung. Altes Profil bleibt unverändert.
-Fertigimport erkennt 2304×768 bzw. 2304×576 aus validierten PNG-Bytes und
-übernimmt unverändert. V1-Capability erlaubt ausschließlich das alte Profil.
-[Geschlossener Vertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile).
-Keine Kandidatenintegration vor geprüftem Mainmerge oder neue WIP-Migration.
+```sh
+python tools/build_main_player.py --cache-dir ENGINE_CACHE --output-dir WINDOWS_OUTPUT
+python tools/build_web_player.py --cache-dir ENGINE_CACHE --output-dir WEB_OUTPUT
+```
 
-## Katalogprofile für Abschlussbilder
+- **Scope:** native check/export paths use the same helper in their isolated game copy. There is no public import CLI and no editor import in the writing content checkout.
+- **Active sources:** no `.png.import` files in the active `game/art/backgrounds/` namespace, and its source/writer/journal guards never open for technical by-products. Active files stay the bound PNGs and notices; `none` has no null texture. Selected source files stay byte-identical and bound to the compact source/runtime ref.
 
-Nach der Originalwahl erzeugt die Integrationsplanung beide Profile nach [Revealtechnik](../../docs/production/REVEAL_TRANSPARENCY.md). Die private Umgebung benötigt Pillow 12.3.0 und resvg_py 0.5.0. Ein identischer registrierter Eingang bewahrt Bildbytes und Dateizeiten. Änderungen am gewählten Original gehören in den Bestandseditor.
+| Internal helper (`tools/background_import.py`) | Effect and limit |
+| --- | --- |
+| `source_inventory(root)` | Checks the actual compact content authority, runtime projection, selected PNG2304/notice bytes and the closed active namespace. No solver or production replay. |
+| `prepare_import(project, inventory=None)` | Checks the isolated copy and its exact binding, and writes only its own import sidecars before Godot. Without an inventory, only technical copies without `selected` are allowed. |
+| `verify_import(project, inventory)` | After Godot, checks the actual sidecars, profile values, import remap and `.ctex` headers, and separate import bytes/hashes. Decoded pixels and full mipmaps need the separate actual PCK probe. |
+| `restore_sources(root, project, inventory=None)` | Before a regular export, restores the actual active background resources matching the real catalog, and removes synthetic files and own import leftovers from the isolated copy. |
 
-Für einen qualifizierten, bereits veröffentlichten Schritt-5-Job mit fortgeschrittenem Main gilt lokal `python -B -m tools.production_remote execute --auth gh --root PRIVAT`. [Requestform, erwartete Refs und Fortsetzung](../../docs/tools/PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen)
+- **Import settings:** the bound HG31 profile sets size and pixel mode. The import uses lossless compression (`compress/mode=0`), generated mipmaps (`mipmaps/generate=true`), no alpha border fix or premultiplication, no size limit and no 3D detection; the renderer uses matching mipmap filtering.
+- **Web:** native and web use the same source and profile, and the non-threaded web configuration stays. The web export contains `web/background_loader.js` for the bound worker path (§13.3), with no new hosting/COOP/COEP duty.
+- **What the evidence says:**
+  - Source PNG hash and engine import hash are different bindings. The PCK must contain the actually imported selected texture with mipmaps and the needed notice; no extra raw PNG copy is assumed.
+  - No candidate set, original production ZIP, approval document or check program goes into the player export. Small fixed synthetic regressions add no real production corpus.
+  - A real Windows/web export and PCK audit prove delivery, not a Windows start or browser run. HP-I2-T01/T02 bound the one-time native interaction to their head; the independent HP-I2-A01 acceptance stays open until actually declared.
+- **Capability changes:** before changing the capability, check the target state and open journals. Changed capability bytes make bound plans stale and allow no old recovery on incompatible data; flag changes are no workaround, and historical export `false` fields stay. Existing puzzles are not migrated; legacy-only stays runtime v5.
+
+### Reveal catalog profiles
+
+After the original choice, integration planning creates both profiles per [reveal technique](../../docs/production/REVEAL_TRANSPARENCY.md). The private environment needs Pillow 12.3.0 and resvg_py 0.5.0. An identical registered input keeps image bytes and file times. The tool binding contains resvg_py and the embedded resvg version; the reached state binds the current reveal source and both PNGs, and resume rechecks the full delivery. Older sealed jobs need their matching tool state. Changes to the chosen original belong in the editor.
+
+## Difficulty
+
+Current production method: **0.4** (active method file; without a default file the method is 0.3). Contracts: [SD2](../../docs/difficulty/PUZZLE_DIFFICULTY_V2.md), [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md), [SD catalog](../../docs/difficulty/SD_CATALOG.md). Nothing here runs automatically on export, registry check, build or game start, and real analysis never runs in CI. Choose all work and output paths explicitly, outside `game/` and `content/difficulty/`; new outputs must not exist yet.
+
+### SD2-C: catalog analysis and adoption
+
+**A single puzzle (new production):**
+- **Steps:** after the final deduction check and before the editorial final approval:
+  1. `candidate` (uses the validated ZA-1 color mapping; its provisional reveal is no approval)
+  2. `analyze` (or `import` for an existing bundle)
+  3. `rebind` to the final definition
+
+  The checked rating is bound in the final RI-ONE input. The standalone intake reads this input; the bound PW hand-off additionally uses the current job worktree. Raster changes use the editor.
+- **Production mode:** pass it explicitly from the checked design; schema 2 alone cannot tell mono from single-color color. For new ratings, the wrapper checks the mode against the foreground colors actually used ([ZA-1](../../docs/production/ZA1_ADAPTER.md#eingang-und-grenzen)) and binds it to the analyzed definition bytes in `catalog-context.json`. The frozen SD-B bundle format is unchanged.
+
+```sh
+python -m tools.puzzle_production.catalog_analysis candidate --design DESIGN.json --matrix MATRIX_ARRAY.json --logic LOGIC.json --puzzle-id PZ_ID --runtime-revision 1 --output WORK/provisional.json
+python -m tools.puzzle_production.catalog_analysis analyze --method picross-difficulty-0.4 --input WORK/provisional.json --production-mode mono|color --work-dir WORK/full-bundle --output WORK/checked.json
+python -m tools.puzzle_production.catalog_analysis import --input RUNTIME_OR_PROVISIONAL.json --bundle FULL_BUNDLE --output CHECKED.json
+python -m tools.puzzle_production.catalog_analysis rebind --input FINAL_DEFINITION.json --production-mode mono|color --rating WORK/checked.json --output WORK/final-checked.json
+```
+
+- **Work directory:** contains `catalog-context.json` and the unchanged closed B bundle in `rating/`. Active rating sources hold no full traces; the work bundle stays the full external analysis evidence.
+- **Methods:** register/update need exactly the active production method for new or actually changed logic. A 0.4 checked result does not activate the method; single-color color stays explicitly color. Without `--method`, analysis stays 0.3.
+- **Rebind:**
+  - Needs identical ID, production mode, canonical logic and target matrix, and keeps the original `rating.source`.
+  - A metadata rebind keeps the original analysis evidence including its method when logic, matrix and mode stay the same. Original authoring ratings and approvals are never replaced.
+  - The old `--rebind-difficulty`, `plan-update` and `update` routes are retired.
+- **R4:** only matching explicitly passed `--r4-baseline FILE --r4-proof FILE` add R4; after color remapping, old production proofs do not fit automatically. Without a necessity proof, a line fixpoint stays `unrated`; there is no hidden paired run.
+- **Budgets:** for `analyze`, `preview` and `import`: `--seconds` 120, `--max-lines` 100000, `--max-rule-work` 20000000, `--max-waves` 80000, `--max-pair-work` 20000000, `--max-pair-records` 250000. Analysis and preview have the same `--verify-*` limits separately. Set them in advance; budgets change no method limit.
+- **Exit codes:** a valid report, `unrated` included, exits 0; invalid data 2; a budget abort not finished as a report 4. The status/reason in the report is authoritative, not the process status alone.
+- **Envelopes:** new checked/active envelopes are v2 with a separate `production_mode`. Old v1 envelopes stay readable but get no invented mode origin, so rebind and new integration need a fresh mode-bound analysis. `import` without a context file can only produce checked v1, with no later mode option. A mode change needs a new analysis, even with equal numeric clues.
+
+**Existing puzzles: preview and adoption.** Selection and adoption are separate. Run these on an explicitly chosen checkout; a run on the real inventory needs its own order.
+
+```sh
+python -m tools.puzzle_production.catalog_analysis preview --method picross-difficulty-0.4 --checkout CHECKOUT --id PZ_ID --id OTHER_ID --source-commit FULL_SHA --run-id RUN --work-dir WORK/preview
+python -m tools.puzzle_production.catalog_analysis preview-checked --method picross-difficulty-0.4 --checkout CHECKOUT --id PZ_ID --checked PZ_ID CHECKED.json --work-dir WORK/preview --run-id RUN --source-commit FULL_SHA
+python -m tools.puzzle_production.catalog_analysis plan-adoption --checkout CHECKOUT --work-dir WORK/preview
+python -m tools.puzzle_production.catalog_analysis adopt --checkout CHECKOUT --work-dir WORK/preview
+```
+
+- **Preview:**
+  - `--id` may repeat, and `--all` explicitly selects everything for an ordered full run. Optional per ID: `--r4 PZ_ID BASELINE.json PROOF.json`. `preview-checked` consumes already checked results via repeated `--checked`.
+  - Missing or incomplete cases stay visible with their old value, status/reason and binding; no ID is dropped. JSON and Markdown name old and new method, level, the full assessment, open cases and observed old/new distributions.
+  - `source-commit` is named provenance; file and output hashes secure the adoption without git or package replay in the analyzer.
+- **Adoption:**
+  - Only `adopt` writes the active ratings in the field `difficulty` of the affected records `content/puzzles/<id>.json`, the runtime projection and both permanent reports (`content/difficulty/reports/<run-id>/report.json` and `report.md`, `picross-puzzle-difficulty-report-v1`).
+  - Incomplete attempts never replace valid active values. Production evidence, definitions, raster revisions, categories and saves stay.
+  - `plan-adoption` and `adopt` check the expected adoption state including the report bindings before a no-op, and stop without mutation on deviating sources. An identical adoption is a byte/mtime no-op.
+- **Recovery:**
+  - The shared lock protects registration, editor, sync and adoption.
+  - After an interruption: `python -m tools.puzzle_production.target_adapter recover-registration --checkout CHECKOUT`. Recovery checks all bound bytes before mutating and restores the valid projection from the start of the interrupted transaction.
+  - On foreign changes, files, lock and journal stay until the conflict is resolved. Journal forms: [SD catalog](../../docs/difficulty/SD_CATALOG.md#aktuelle-katalogjournale); earlier journal generations are no recovery inputs.
+
+**Method activation** is its own plan with no rating or runtime change:
+
+```sh
+python -m tools.puzzle_production.catalog_method plan --checkout CHECKOUT --expected-method picross-difficulty-0.3 --target-method picross-difficulty-0.4 --target-method-hash 5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf --output ACTIVATION.json
+python -m tools.puzzle_production.catalog_method adopt --checkout CHECKOUT --plan ACTIVATION.json
+```
+
+The plan binds the full sources, the expected previous revision and both method freezes. `adopt` changes only `content/difficulty-method.json` through the shared journal. After an interruption, run `content_registry recover` first; foreign bytes stay with an open journal. Exit codes: 0 success, 2 contract error, 4 abort.
+
+### SD2-A and SD2-B: standalone analysis and rating 0.4
+
+[SD2-A](../../docs/difficulty/SD2_ANALYZER.md) is the separate analyzer and independent checker (E0–E3) with separate raw profiles for reasoning demand, search effort and workload. It needs neither Pillow nor the engine. [SD2-B](../../docs/difficulty/SD2_CALIBRATION.md) rates only the explicitly given input against the frozen method set (exact rational arithmetic).
+
+```sh
+python -m tools.puzzle_production.sd2_cli analyze --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd2-example
+python -m tools.puzzle_production.sd2_cli check --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd2-example
+python -m tools.puzzle_production.sd2_rating_cli analyze --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd2-rating-example
+python -m tools.puzzle_production.sd2_rating_cli check --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd2-rating-example
+python -m tools.puzzle_production.sd2_rating_cli rate --input tests/puzzle_production/fixtures/sd-runtime.json --analysis-bundle artifacts/sd2-example --output-dir artifacts/sd2-rated-raw
+```
+
+- **Inputs and examples:** the bar example demonstrates only the CLI. Without `--input-kind runtime`, logic files v1/v2 are read. Output folders must be new.
+- **SD2-A bundle:** `input.json`, `logic.json`, `trace.json`, `report.json` and, optionally, the two explicit `--r4-proof`/`--r4-baseline` files. All formats have their own `picross-sd2-*-v1` IDs. The checker only reads, checks the whole trace and rebuilds all profiles; no registry is read.
+- **SD2-A report:** complete reports contain no final grade or active rating: `method`, `level`, `confidence` and `estimated_minutes` stay null. A fixpoint is no complete solution path, and proxies are no measured human times or click counts.
+- **SD2-B envelope:** exactly `analysis/` (unchanged A raw bundle), `rating.json` and the deterministic `report.md`. `rate` copies an existing A bundle byte-exactly and checks it fresh; `check` rebuilds raw profiles, R4 necessity and rating independently. Every entry checks the full method/source freeze.
+- **SD2-B values:**
+  - All three contributions, score, level, the value without workload and the exact distances to the level boundaries stay visible. Numbers are reduced `[numerator,denominator]`, and equality belongs to the higher level.
+  - Without a full line proof or a separately proven necessary R4, the rating stays empty. R4 uses a fixed L5 anchor and marks line profiles as prefixes.
+  - No human minutes: rated cases are model estimates of at most medium significance.
+- **Budgets:** `--seconds 120 --max-lines 100000 --max-rule-work 20000000 --max-waves 80000 --max-pair-work 20000000 --max-pair-records 250000`. `analyze` has its own `--verify-seconds`, `--verify-max-lines` and `--verify-max-rule-work` with the same defaults. Interrupted waves are discarded, and a check abort writes no success report.
+- **Exit codes:**
+  - 0 confirms the status `solved`/`stalled`/`contradiction` (for B: fully checked, even if `stalled`/`contradiction` allows no grade).
+  - 2 invalid input, 3 invalid analysis, 4 abort, 5 technical error.
+  - A verified aborted prefix stays unrated with exit 4, and check aborts write no rating.
+- **R4:** explicit R4 needs both `--r4-proof` and `--r4-baseline`; no automatic paired run.
+
+### Legacy: SD-A analysis and SD-B rating 0.3
+
+The [SD contract](../../docs/difficulty/PUZZLE_DIFFICULTY.md) ([#235](https://github.com/venomenon328/picross/issues/235)) binds the instrumented R0–R3 rules with synchronous waves; [SD-A](../../docs/difficulty/SD_ANALYZER.md) defines rules, waves, counters and the formats `picross-analysis-input-v1`, `-trace-v1` and `-report-v1`; [method 0.3](../../docs/difficulty/SD_CALIBRATION.md) is the frozen opt-in rating. The real catalog is neither calibration corpus nor test inventory; copies of real puzzles never become automated rating cases.
+
+```sh
+python -m tools.puzzle_production analyze-difficulty --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd-a-example
+python -m tools.puzzle_production check-analysis --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd-a-example
+python -m tools.puzzle_production analyze-difficulty --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --method picross-difficulty-0.3 --output-dir artifacts/sd-b-example
+python -m tools.puzzle_production check-analysis --input tests/puzzle_production/fixtures/sd-runtime.json --bundle artifacts/sd-b-example --method picross-difficulty-0.3
+```
+
+- **Without `--method`:** generation and check stay exactly SD-A/v1 and claim no rating check, even if a rating lies next to them. The historical v1 statement "SD-B pending" stays for exact old result reconstruction.
+- **Bundle:** a new folder with `input.json` (exact source bytes), `logic.json`, `trace.json` and `report.json`. The checker compares the explicit source with the copy and checks file hashes, rule strengths, all simultaneous possibilities, weaker fixpoints, the final status and the rebuilt report fields.
+- **v1 report:** `result` with `result_hash` is deterministic; file bindings, `operation` (budgets/use/runtime) and check status are separate. There is no score: `method`, `level`, `confidence` and `estimated_minutes` stay null.
+- **Input kinds:** `--input-kind logic` (default) reads unchanged logic v1/v2. `runtime` reads only the named schema-2 definition and normalizes numeric colors to `c1`…`c8` under color rules (no historical production mode claimed); the target matrix is checked only after derivation. Analysis hash, engine logic hash and definition file hash stay separate.
+- **SD-B (`--method picross-difficulty-0.3`):**
+  - Additionally writes `rating.json` (`picross-difficulty-rating-v1`, at most 64 KiB), binding the full method set, exact configuration, references, calibration evidence, source modules, the checked v1 result hash and the source identity.
+  - The checker rechecks the whole v1 bundle first, then all rating fields against the frozen computation. Missing or changed bindings are errors, even with a recomputed hash.
+  - A valid value is `instrumented`/`medium`; abort, contradiction and incomplete deduction give `unrated` with a null level. Only a checked necessary R4 gives 5 for an incomplete line path.
+- **API:** `analyze_file(..., method=...)`, `check_bundle(..., method=...)`, `analysis.analyze`, `analysis_verifier.verify_trace`/`verify_result`. The pure reducers are no proof checkers.
+- **Parameters:** `--parameters JSON` binds exactly `{"aggregation":null}` or the contract's `sd-aggregation-1` object; other parameters together with method 0.3 are rejected before running. `--r4-proof` and `--r4-baseline` only together, and they must match the engine logic exactly.
+- **Budgets:** `--seconds 120 --max-lines 100000 --max-rule-work 20000000 --max-waves 80000`; check limits `--verify-seconds`, `--verify-max-lines`, `--verify-max-rule-work`.
+- **Exit codes:** 0 checked line status, 2 invalid input or existing output, 3 invalid analysis, 4 abort, 5 technical error.
+
+## Solver core (deduction)
+
+Python **3.11+**, standard library only, no network or model calls, no P1 dependency. On Windows use a real Python interpreter, not a Store alias. Domain contract: [Puzzle production](../../docs/production/PUZZLE_PRODUCTION.md).
+
+```sh
+python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/deductive.json --output-dir artifacts/rp1-example
+python3 -m tools.puzzle_production verify --input tests/puzzle_production/fixtures/deductive.json --proof artifacts/rp1-example/proof.json
+python3 -m tools.puzzle_production solve --input tests/puzzle_production/fixtures/color-four.json --output-dir artifacts/rp2-four
+python3 -m tools.puzzle_production diagnose --input tests/puzzle_production/fixtures/unique-stalled.json --output-dir artifacts/uniqueness-1
+python3 -m tools.puzzle_production check-diagnosis --input tests/puzzle_production/fixtures/unique-stalled.json --bundle artifacts/uniqueness-1
+python3 -m unittest discover -s tests/puzzle_production -p 'test_*.py' -v
+python3 -m tools.puzzle_production.benchmark --output-dir artifacts/puzzle-production
+```
+
+- **Commands:**
+  - The output must be a new path without `proof.json`/`result.json`; repeats use a new path so an old certificate never appears as a new result.
+  - `solve` serializes the still unchecked proof and checks the stored file with the independent verifier. `verify` checks a proof in a fresh process; `--report FILE` also stores the check result. Every CLI prints one JSON result on stdout.
+- **Flags:** `proof_verified` means the checked trace and the claimed status; `certified` is true only for `solved`. A correctly checked abort trace stays `aborted`, with no certificate.
+- **API:** `validate_logic`, then `solve`, then a separate `verify`; `solve(Puzzle, Budget, order)` alone returns an **unchecked** proof.
+
+| Status / exit | Meaning |
+| --- | --- |
+| `solved` / 0 | Complete valid raster and independently checked proof; `certified=true` |
+| `stalled` / 0 | Incomplete, independently confirmed fixpoint; no uniqueness verdict |
+| `contradiction` / 0 | Independently confirmed impossible line after the proven restrictions (also for well-formed overfull lines) |
+| `invalid_input` / 2 | Invalid or unsupported logic format or parameter; also argparse errors |
+| `invalid_proof` / 3 | Manipulated, mismatching or malformed proof |
+| `aborted` / 4 | Time/work limit, cancel signal or `MemoryError`; no certificate |
+| `technical_error` / 5 | File or internal runtime error; no logical verdict |
+
+SIGKILL and hard OS aborts cannot guarantee a JSON result; the benchmark counts them as unsuccessful. Use results only from successfully finished calls.
+
+### Data contract (Datenvertrag)
+
+- **General:**
+  - All objects are UTF-8 JSON. Rejected: unknown keys, duplicate keys, NaN/Infinity, numeric overflow to non-finite values, boolean dimensions and hidden start assumptions.
+  - Dimensions are 1..100 (rectangles and 1D included).
+  - Clue lists are ordered; empty lines use `[]`. Each block has a positive length 1..100, at most 100 clues per line, and `color="ink"` in the old mono format. Formally overfull lists stay well-formed but logically contradictory inputs.
+- **`picross-logic-v1` (mono).** Minimal example:
+
+```json
+{"format":"picross-logic-v1","width":1,"height":1,"colors":["ink"],"empty":"empty",
+ "rules":{"id":"mono-gap-v1","same_color_gap":1},"initial_domain":["empty","ink"],
+ "row_clues":[[{"length":1,"color":"ink"}]],"column_clues":[[{"length":1,"color":"ink"}]]}
+```
+
+- **`initial_domain`:** a broadcast domain for **every** cell, not a pre-filled matrix. Empty value and stable foreground ID stay separate. Domains are serialized as ordered arrays (`["empty","ink"]`, `["empty"]`, `["ink"]`). Internally RP-1 uses bitsets 1/2/3 and RP-2 extends them by colors, without channel splitting. No motifs, images, solution matrix, presets or asset metadata belong in the logic input.
+- **Hashing:**
+  - Canonical bytes are `json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')`, **without** BOM or final newline, as 64 lower-case hex SHA-256. Stored files add a final LF, and file hashes such as `proof_sha256` cover the actually stored bytes.
+  - The logic hash covers the fully validated logic object normalized by `Puzzle.to_wire()`, rules and start domain included. Timings, evaluation order and OS data are no logic identity.
+- **Profiles:**
+  - `{"id":"full-line-mono","version":1,"start":"unknown","deduction":"all-line-supported-values","search":false}`, SHA-256 `e49e4cd74c4c4c02e08170ce670a40f48b82490a6bea52c3c764143d7a0af4b0`.
+  - Color: `{"id":"full-line-color",...}` with the same other fields, SHA-256 `f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f`.
+  - No selectable weaker or other certification profile.
+- **`picross-logic-v2` (color):**
+  - The same nine top-level fields as v1, with **1..8 foreground colors plus empty**. Color IDs are unique, 1..32 ASCII characters matching `[a-z][a-z0-9_-]{0,31}`; `empty` is reserved. No RGB or image fields.
+  - `initial_domain` must be exactly `["empty", *colors]` in input order. After validation, the palette is sorted lexicographically; clues keep their order and bind their semantic ID. Another order of the same palette gives the same logic hash; other IDs, rules or clues do not.
+  - Rules are exactly `{"id":"color-gap-v1","same_color_gap":1,"different_color_gap":0}`: equal neighbor colors need empty between them, different colors may touch. Internally, empty is bit 0 and color *i* of the normalized palette is bit *i+1*. Partial start domains stay forbidden.
+- **Compatibility:** the original mono formats, `mono-gap-v1` and `full-line-mono` v1 keep their meaning and hash bytes. An unchanged [reference proof](../../tests/puzzle_production/fixtures/rp1-proof.json) made before RP-2 (`main@b18a234`) is actually re-read.
+- **Proofs:**
+  - `picross-proof-v1` has exactly `format`, `logic_hash`, `profile`, `profile_hash`, `steps`, `status`, `final_domains`, `contradiction`, `reason`. `picross-proof-v2` has the same fields and step rules with colored domains.
+  - Logic v2 requires proof v2 and the color profile; v1 requires proof v1 and the mono profile. No silent profile switch.
+  - A step has `axis` (`row`/`column`), a 0-based `index` and `changes`. A change has a 0-based `offset` and `before`/`after` domains and covers all independently forced restrictions of that line in the rebuilt state, in ascending order. Lines without progress create no step, and the verifier allows different valid line orders. A single excluded color counts as progress and re-runs the crossing line.
+  - `final_domains` is the full domain matrix after replay, not a target image. `contradiction` is a line reference or `null`. `reason` is `time_limit`, `work_limit` or `cancelled` only on abort, otherwise `null`. A CLI `MemoryError` gives an abort report, not a claimed proof.
+- **`picross-result-v1`:** status, `certified`, `proof_verified`, the logic/profile binding (actual profile included), step and line counts and separate times; errors carry `error`/`message`. Extra technical fields are no proof preconditions, and a successful process run is distinct from full certification.
+
+### Line methods and resources (Ressourcen)
+
+- **Solver:**
+  - Forward/backward reachability of a cell automaton over gap and block-progress states, cost O(n·(sum of block lengths + block count + 1)). Overfull lines are detected first.
+  - The queue re-runs affected crossing lines; domain exclusions only, no probing or backtracking.
+  - `--order rows-first|columns-first|reverse` sets the deterministic order.
+- **Verifier:**
+  - A separately implemented DAG with nodes (complete block count, used cells) and edges for whole block intervals with the mandatory separator for equal neighbor colors, or one empty cell. Different colors need no separator.
+  - Interval compatibility uses its own prefix sums per color. Cost at most O(n²·(block count + 1)), memory O(n·(block count + 1)), no full assignment lists. It imports no solver routine; shared are data types, schema, domains, budget and hashes.
+  - Complete final rasters are also checked by direct length/color run extraction, fixpoints line by line, and contradictions by the named impossible line.
+- **CLI limits:**
+  - **2 MiB** logic file (200 lines × 100 clues with maximal IDs fit) and **8 MiB mono / 64 MiB color** proof file.
+  - At most width·height·foreground-colors proof steps: every step removes at least one value, and every cell keeps at least one of its K+1 values. Mono: width·height; eight colors on 100×100: 80000. The conservative canonical proof size stays under 64 MiB; the limit test computes this.
+  - `--seconds` (120) and `--max-lines` (100000, at most 1000000) apply cooperatively to all solver and verifier work; `--max-lines 0` demonstrates a controlled abort. No OS RSS limit.
+- **Benchmark budgets (RP1/RP2-A05):**
+  - Per reference case: 120 s including solve, serialization, fresh check and process start, and 512 MiB measured peak RSS on Linux per isolated process (`getrusage(RUSAGE_SELF).ru_maxrss`).
+  - Each worker also sets `RLIMIT_AS=1024 MiB` (a virtual memory limit, **not** an RSS measurement). Missing RSS measurement (Windows) gives `accepted=false`.
+  - References: 40×40/100×100 nested bars; 100×100 with twenty 1-blocks per line (`C(81,20)` assignments per line, stays a checked fixpoint); color `color-woven-40`/`-100` and `color-sparse-100` (`C(100,20)` per line). They claim no motif or pilot quality.
+- **Benchmark output:** `picross-benchmark-v2` binds head, base, actual checkout, profile/profile hash and inputs per case; mono and color references are not equated. `RP1_SOURCE_HEAD`/`RP1_BASE_COMMIT` stay the runner's technical environment names.
+- **CI:** Package CI selects `production.solver/images/adapter/catalog` via the package plan; the [selection contract](../../docs/ci/CI_A_SELECTION.md) and `tools/production_contract.py` bind tests and integrations. The domain tests live outside the `tools` discovery. [puzzle-production.yml](../../.github/workflows/puzzle-production.yml) is a manual/reusable diagnostic workflow without PR/push triggers. Concrete puzzles are checked during their production and integration, never as a growing CI corpus or puzzle-specific unit tests.
+
+### Uniqueness diagnosis (#139/A)
+
+API: `diagnosis.diagnose(Puzzle, DiagnosisBudget)` returns independently checked witness objects in memory; `diagnosis.diagnose_file(input_path, output_dir, DiagnosisBudget)` writes the file-bound bundle. `diagnosis_verifier.verify_witness` checks full matrices by its own run extraction without a solver import. No target raster is accepted; the input is strict logic v1/v2.
+
+| Diagnosis / exit | Precondition |
+| --- | --- |
+| `unique` / 0 | Exactly one independently checked solution; search space exhausted |
+| `multiple` / 0 | Two different independently checked solutions; further search ends |
+| `no_solution` / 0 | Search space exhausted, no solution |
+| `unknown` / 4 | Incomplete investigation, also after exactly one found solution |
+| `invalid_input` / 2 | Invalid logic, budget or existing output target (also argparse errors) |
+| `invalid_diagnosis` / 3 | Checker: damaged, mismatching or invalid evidence |
+| `technical_error` / 5 | File or internal error; no negative logical verdict |
+
+- **JSON output:** every result sets `certified=false`; errors use `picross-uniqueness-error-v1` (`status`, `error`, `message`).
+- **Method (`domain-dfs-line-support` v1):**
+  - Starts with the full domain per cell. The cell automaton removes only values without support in a valid line assignment, so every real solution of the branch survives.
+  - After full line propagation it picks the first cell with the smallest multi-valued domain (ties: row, column), with values ascending (empty, then sorted palette). The branches are disjoint and cover the parent space; depth is at most width·height.
+  - Iterative DFS with a reversible change path. Final matrices are checked directly against all clues. Exhaustion proves uniqueness or unsolvability; two different checked matrices prove ambiguity. Worst case is exponential, and success within budget is no promise.
+- **Budgets:**
+  - `--seconds` 120, `--max-lines` 100000 and `--max-nodes` 100000; counter limits 0..1000000. A node is the root or an entered child before propagation.
+  - Witness checks use the same line budget, and branches get no new budgets. The CLI deadline starts before input reading and includes writing, re-reading and the necessary witness check.
+  - `node_limit`, `work_limit`, `time_limit`, `cancelled` and `memory_limit` give `unknown`. A witness aborted during its check does not count as a solution.
+- **Files:**
+  - The output target must be new; an existing empty folder is rejected too. It holds `input.json` (exact copy), zero to two `solution-1.json`/`solution-2.json` and `diagnosis.json`.
+  - Limits: logic 2 MiB, witnesses 512 KiB, reports 64 KiB.
+  - Errors may leave an input copy but never a successful report.
+- **Formats:**
+  - `picross-solution-witness-v1`: exactly `format`, normalized `logic_hash` and `matrix` (empty/palette IDs).
+  - `picross-uniqueness-v1`: exactly `format`, `tool` (`picross-uniqueness` v1), `method` (ID/version, `branch_order`/`value_order`, `search=true`), `logic_hash`, `status`, `search_complete`, `reason`, `certified`, `budgets`, `statistics` (`nodes`, `line_evaluations`, `witness_line_evaluations`, `elapsed_seconds`), and `input` plus `witnesses` as `file`/`sha256`/`bytes` (in the memory API, `witnesses` holds objects and `input` is absent).
+  - `search_complete=true` only for `unique`/`no_solution` with `exhausted`; `multiple` ends with `two_solutions`.
+- **`check-diagnosis`:**
+  - Checks report consistency, exact input bytes, referenced file bindings, and full, valid and distinct witnesses; fixed file names, symlinks rejected. It reports `picross-uniqueness-check-v1` with `file_bindings_verified`, `witnesses_verified`, `reported_status`, `logic_hash`, `search_replayed=false` and `certified=false`.
+  - `confirmed_status` is `multiple` only with two witnesses, otherwise `null`: no independent confirmation of an exhaustive search. Hash bindings are no signatures, and the checker has its own budget.
+- **Scope:** a uniqueness verdict replaces no production manifest, deduction proof or editorial approval. A verified line fixpoint stays `stalled` even if the search says `unique`.
+
+<a id="diagnoseformat-picross-palette-assessment-v1"></a>
+
+## P-B1 palette diagnosis and P-B2 gates
+
+The creative raster check computes the current palette fresh: RP-3 before the solver, RP-5 before a rating, fixed manual paths before the final proof. Negative drafts stay visible as diagnosis and do not become approvable; a draft without a matrix has only a provisional palette. Exact palette gate, review, exception and binding forms per generation: [PW-B · palette exception](../../docs/tools/PW_B_CONTRACT.md#palettenausnahme); criteria and editorial meaning: [Quality](../../docs/production/PUZZLE_QUALITY.md). A positive technical distance never replaces image review; a documented exception never replaces an independent final proof. The current integration checks the final palette per [ZA-1](../../docs/production/ZA1_ADAPTER.md). F05 stays metrically negative with a historically documented visual reference acceptance, without a production exception.
+
+P-B1 is a voluntary diagnosis, not a certificate. Rule `picross-palette-separation-1`, norm source `docs/PUZZLE_QUALITY.md`, contract 1.0, document revision 4, source commit `45b8fe697364bf73f4277c8b76f92d5c00400919`, §8.4. This fixed norm binding names the computation, not the tool head.
+
+```sh
+python -m tools.puzzle_production check-palette --candidate BUNDLE/area-candidate.json
+python -m tools.puzzle_production check-palette --candidate BUNDLE/area-candidate.json --report NEW_EXTERNAL_FILE.json
+python -m tools.puzzle_production check-palette --candidate BUNDLE/area-candidate.json --verify STORED_REPORT.json
+```
+
+- **Options:** `--report` and `--verify` are mutually exclusive. `--seconds` is the cumulative cooperative budget (default 120, finite, non-negative; 0 aborts).
+- **Pure core:** `palette_quality.assess(matrix, palette, identity, budget=None)` needs only the stdlib.
+  - `identity` is exactly `id` (1..128 characters, no control characters), `revision` (1..1000000), `source_id` (ASCII ID grammar) and `normalized_sha256` (64 lower-case hex characters).
+  - The matrix is 1..100 per axis, rectangular, with cells `empty` or a declared foreground ID. The palette has 1..8 unique IDs with `#rrggbb`; equal RGB under different IDs gives S=0 in the pure core (the RP-3 design reader rejects duplicate RGB separately).
+  - Zero used colors is invalid; unused entries are only reported.
+- **CLI reader:** validates the closed candidate format, design, variant, producer versions, source hash, matrix and the freshly derived logic hash, and rebuilds the candidate ID; it trusts no success flag. It rebuilds neither original image nor proof: source ID, origin/rights and normalization hash are bound statements, not verified derivation or rights approval.
+
+**Format `picross-palette-assessment-v1`.** All fields are mandatory; extra fields are invalid.
+
+| Field | Content |
+| --- | --- |
+| `format`, `rule_id`, `norm` | Format ID, the rule ID above; `norm` exactly `file,contract,document_revision,commit` of the norm binding above |
+| `candidate` | Exact `identity` as above |
+| `matrix` | Exactly `width,height,order,sha256`; `order=row-major`, hash over the canonical object `{width,height,order,cells}` with the full matrix as `cells` (row lists) |
+| `palette_sha256` | Hash of the full ID-sorted list `{id,rgb}` (RGB lower case); unused entries stay bound |
+| `source_fingerprint` | Hash over `{rule_id,norm,candidate,matrix,palette_sha256}` of this report |
+| `used` | ID-sorted list, each exactly `id,rgb,cells,q`; q is three quantized integers per §8.4 |
+| `unused_ids`, `empty_cells`, `pair_count` | Sorted unused IDs, separate empty count, full count of unordered pairs (at most 28) |
+| `pairs` | All pairs lexicographically by IDs; each exactly `ids,rgb,q,S,D,status,rule_id`. S is an exact integer, D a decimal string with six digits (half-even, display only). Status `negative` if S<10000000000, else `borderline` if S<22500000000, else `positive` |
+| `worst_pair` | Full pair object with the smallest S (ties by IDs); null for one color |
+| `negative_pairs`, `warning_pairs` | Full lists of pair objects with status `negative` or `borderline`. Fix: clearer palette, fewer colors or a new motif-true variant; respect existing approvals |
+| `status`, `complete` | `negative` if any pair is negative, else `positive`; `complete=true` only after full evaluation. One color: positive, 0 pairs |
+
+- **Hashing:** hashes use the canonical JSON UTF-8 bytes/SHA-256 (no LF); files are canonical JSON plus LF. The report is no certificate, `content_ready`, visual verdict or exception record; a technical `positive` does not replace Q-R04/Q-H01/Q-H02.
+- **Verification:** `verify_assessment(report, matrix, palette, identity, budget=None)` rebuilds bindings, usage, q, all pairs and the overall status independently of stored claims; missing, extra or wrong fields are errors. Another matrix, ID, RGB, usage, origin, revision or norm binding is stale. This is an integrity check, not a signature.
+- **Output:**
+  - Stdout holds one compact JSON: the full report on success or successful `--verify` (exit 0 also for `negative`).
+  - Errors give only `picross-palette-error-v1` with `status,message`: `invalid_input`/2 (also stale or manipulated reports, unsafe targets), `aborted`/4 (budget, signal, memory), `error`/5. Errors and aborts never produce a report or a positive partial result.
+- **Report target:**
+  - Needs an existing regular parent folder and a new simple `.json` file name. No overwrite (not even in a race), no links or reparse points.
+  - Not allowed inside a git checkout, the candidate folder, or a package folder recognized by `handoff.json`, `inventory.json`, `manifest.json` or `package.zip`.
+  - Report paths from foreign JSON are never opened. The CLI rechecks the report before output, and the optional file is created exclusively and read back fresh.
+
+## Read generations 0.6 and 0.7: PB-A and PB-H builders
+
+These builders keep only their named read/build generations for 0.6/0.7 work and set no new production default; new production uses [PW-B](#pw-b-current-production). The 0.7 reference rulebook text is a test fixture (`tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt`) and stays usable with its actual file hash; stored older snapshots keep their original bytes and source commits.
+
+```sh
+python -m tools.puzzle_production.authoring_builder build --request REQUEST.json --source-root SOURCES --output-root WORK [--publish-to CHECKOUT] [--history-repo LOCAL_CHECKOUT]
+```
+
+API: `authoring_builder.build(request, source_root, output_root, publish_to=None, history_repo=None)` (`history_repo` keyword only). The builder creates no image, solver, rating or approval decisions, raises no phase, sets no gate to `pass`, and does no git writes, `editorially_approved` transition or runtime/index git action.
+
+**PB-A (0.6.0, `picross-authoring-build-request-v1`, [decision #489/PB-A](https://github.com/venomenon328/picross/issues/489#issuecomment-6745424504)):**
+- **Request:** exactly `format,handoff,document_revision,files,target,category_id,reveal_options,external`.
+  - `handoff` is the **unsealed** authoring v2 record with `inventory=null`, ID, new revision, the actual read `repo_commit`, rulebook 0.6.0 with its snapshot file hash, and the phase. `document_revision` is a positive integer matching the snapshot; the source commit is provenance, not a claimed backup commit.
+  - `target` is `local` or `repository` (only with `--publish-to`), and the category may stay null.
+  - `files` holds only explicit `{path,source,sha256,bytes}` objects; there is no folder search.
+  - Unknown request fields and declared technical formats are errors; editorial additions stay under `editorial` in the handoff.
+- **Reveal options:** `reveal_options` lists the images still offered with exactly `ID,Beschreibung,Datei,SHA-256` (authoring §7), each with an origin. After the choice the list is empty and `handoff.reveal` binds the file and decision. Discarded variants are referenced in `editorial` (commit/path/hash/decision), not copied.
+- **External files:** `external` maps explicit outer files to `{source,sha256,bytes}`, allowed for `approval.json`, `manual-authorization.json`, `owner-override.json` and `palette-exception.json`. These bytes are kept separately, and existing authorizations must match the actually produced original bindings.
+- **Phases:**
+  - `brief_ready` needs brief and rulebook; `reveal_review` adds all offered reveal originals with origin; `motif_review` an approved reveal plus motif file and origin; `raster_review` a motif approval plus existing candidate/bundle bindings.
+  - `content_ready` needs the full ZA-1 input (image approvals, parameters, RP-3/RP-5, proofs, origin, reports, difficulty and, where needed, palette review). Only there is the **written ZIP** inspected fresh with ZA-1, and only the missing separate final approval may remain as a content blocker. Missing decisions stay open.
+- **Inventory and integrity:**
+  - Inventory v1 excludes itself and the handoff. All sources, all manifest-bound files included, are checked before and after reading against size, SHA-256 and file identity.
+  - File hashes stay separate from canonical logic/contract hashes. Safe paths, Windows aliases, the link/reparse ban, the ZA-1 file/ZIP/count limits and 300 seconds apply. Already sealed inputs are rejected.
+- **Determinism and publication:**
+  - Stable JSON bytes, member order and ZIP metadata: the same request gives the same bytes.
+  - A temp revision is built first; a fresh safe extraction checks CRC, the exact file set, hashes and the byte-identical outer handoff copy.
+  - Outputs: `package.zip,handoff.json,record.json` plus explicit outer evidence. The record binds phase, check, open approvals, package/inventory, blockers and next step. Sheet v2 is derived from it only, on stdout. Unsaved local work carries a backup blocker and `Quellbranch / Commit=null`.
+  - Targets: local `OUTPUT_ROOT/ID/REVISION`, repository only `CHECKOUT/content/authoring/ID/REVISION` (same filesystem). A cooperative OS file lock guards index and tree. Complete revisions are published without replacement.
+  - An identical repeat checks all bytes and keeps mtimes; another request or other bytes under the same revision are conflicts. Later outer record maintenance is never replaced.
+- **Index:**
+  - Index v1 is read first, compared fresh under the lock, and replaced atomically only after full revision publication; foreign changes are a conflict, never a silent retry.
+  - Revision and index are no joint transaction: an abort in between leaves at most a complete unindexed revision, which the same unchanged request can check and index again.
+  - Own unpublished stages are removed on handled errors; after a hard kill, marked own stages are removed only after a lock/ownership check per [WORKSPACE](../../docs/dev-rules/WORKSPACE.md). The cooperative lock does not block arbitrary foreign OS writes; comparison checks detect them at the boundaries.
+- **Exit codes:** 0 `built`/`reused`; 2 input, collision or file error; 4 abort. No partial publication is reported as success.
+
+**PB-H (0.7.0, `picross-authoring-build-request-v2`, [#489/PB-H](https://github.com/venomenon328/picross/issues/489#issuecomment-6751071312)):**
+- **Request:** the same eight keys as v1.
+  - `handoff` is an unsealed `picross-authoring-handoff-v3` with rulebook 0.7.0, `inventory=null`, all twelve `gates`/`gate_evidence`, and additionally `background={manifest,decision,derivation,history}`. The new gates are `background_choice` and `background_asset`.
+  - The outer file set stays `approval.json`, `manual-authorization.json`, `owner-override.json`, `palette-exception.json`, and existing final approval is v2. Unknown fields and formats are errors.
+
+| Build phase | Due check |
+| --- | --- |
+| `brief_ready`, `reveal_review` | Early image/file bindings plus the actual work manifest; an open brief stays open |
+| `motif_review` | Approved reveal, motif template and three actually saved background offers; another count or an early `none` needs the bound owner declaration |
+| `motif_approved`, `raster_review` | Motif/parameter approval and existing candidate bindings; an open, presented or rejected background choice does not stop independent authorized raster work |
+| `raster_ready` | Full 0.6.0 content check on the written ZIP: fresh palette/norm/review, proof/paired baseline, origin, parameters, border rule and difficulty; only background readiness and final approval may be missing |
+| `content_ready` | Additionally a valid choice with cleared rights, concrete Q-HG verdicts and a freshly checked HP-W2 derivation, or an actually declared `none` with null finding; only the final approval may stay open |
+
+- **Inputs not built:** new originals with `editorially_approved`, `catalog_ready` or `registered`, and already sealed inputs. `final_editorial` and `target_export` stay open in the original handoff; existing separate evidence is only read.
+- **`background_package` reference resolution:**
+  - Resolves typed refs with separate package, manifest, decision, finding and history roots. Inner paths, bytes and hashes stay unchanged; only outer `StoredRef={storage,root,ref}` locates them. `norm.file` and tool module paths bind source/norm state, not package payloads.
+  - No automatic file search, root guessing or network fetch. Safe paths, Windows/casefold aliases, file/folder conflicts and links are checked on the full reference set.
+  - A nested bound HP-W2 `derivation.json` is allowed; an authoring partial copy in the root, ZIP nesting and resealing are not.
+- **History:**
+  - Before the choice, the package contains all offered originals and evidence. After the choice it may omit only discarded candidate files when `history` proves the earlier identical manifest revision and all affected bytes.
+  - This uses only the explicitly passed local git repo `--history-repo`/`history_repo`: it reads the named existing commit, with no fetch, checkout or git write. Without reachable history, keep all files; a requested omission is otherwise an error.
+  - Active source, decision, rights/visual evidence and derivation are never replaceable by history, and the history context is no request field.
+- **Derivation evidence:** a declared derivation finding is checked fresh with HP-W2 `verify` against the actual sources, original request, profile, output and tool/codec binding, staged under an own safe temp root with unchanged inner paths. Only the chosen candidate is derived or reproduced. A missing or stale derivation stays open; a wrongly declared binding is rejected. No silent re-derive or tool switch, and technical success invents no usage rights or visual acceptance.
+- **Read-only API:**
+  - `authoring_package.open_package(path, allow_background=True, history_repo=..., external_root=...)`, then `authoring_inspection.inspect_authoring(package, ..., allow_background=True)`.
+  - Optional `approval_path` names an existing `picross-editorial-approval-v2`; pass `external_root` only for actual outer background evidence.
+  - The result `picross-authoring-content-inspection-v1` separates `original_state` from a freshly computed `effective_state`, lists open gates and always sets `integration_ready=false`. No earlier phase or stored success flag replaces a new content check.
+- **Final approval v2:** must exactly bind the unchanged original ZIP, handoff, inventory, raster choice, manifest, actual decision, original, derivation, profile, output and `test_only`. It is never created, re-dated or adapted to new bytes. The current integration takes the full RI-ONE input, never an old package export.
+- **Result:**
+  - `picross-authoring-build-result-v2` has the same keys as v1: record v2 plus a sheet-v3 projection derived from that record and a freshly checked manifest. Inventory v1 and index v1 are unchanged.
+  - Open choice, actual `none`, technical raster readiness and missing integration stay separate in record, blockers and projection. Update v3 adds `Hintergrunddaten`, `Hintergrundstatus`, `Hintergrund-Optionen` and `Hintergrundauswahl` per the background contract.
+  - Determinism, lock, no-op, collisions, publication before the atomic index switch, and honest remaining paths follow PB-A above. A successful build writes no git commit and claims no backup state.
+
+## Retired and historical paths
+
+These are replaced and are no current writer, recovery or replay duty. Their forms and commands are in the [historical README](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md) unless linked otherwise:
+
+| Path | Replaced by |
+| --- | --- |
+| HP-I1a outer final approval and export v6, HP-I1b1 first background registration, HP-I1b2 background switch, HP-I1c raster update/reveal adoption, PW-PERF-B bounded first registration, PW-PERF-E targeted completion, historical productions and completion | [RI-ONE](#ri-one-current-integration), [editor](#editing-registered-puzzles), [Authoring step 5](../../docs/production/authoring/PUZZLE_AUTHORING_STEP_5.md) |
+| KAT-1/ZA-1 exports, RI-A/B/C, RI-REPLAY, RI-V9, KE recovery forms; RI-C phase limits in the [historical transaction contract](https://github.com/venomenon328/picross/blob/62401382f58adc2e3d303b19c1ecb1f1dc8a5040/docs/SD_CATALOG.md#ri-c--phasengrenzen-für-erstregistrierung-v6) | [RI-ONE](#ri-one-current-integration) |
+| MJ-A/MJ-B offline sheet ([MJ-A](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#mj-a-reguläre-jobs-im-offline-sheet), [MJ-B](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#mj-b-eigener-hintergrundwechsel-im-offline-sheet)) | [PW-B](#pw-b-current-production), [editor](#editing-registered-puzzles) |
+| P-B2 export v5/CLI admission ([historical](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#p-b2-automatische-frühdiagnose-und-finale-palettengates)), old `target_adapter inspect` options for authoring ZIPs | [P-B1/P-B2](#p-b1-palette-diagnosis-and-p-b2-gates), [RI-ONE](#ri-one-current-integration) |
+| AT image update plan/adopt ([historical](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/tools/puzzle_production/README.md#at-noch-zu-implementierender-bildupdateweg)); AT acceptance: [owner approval](../../docs/history/AT_B_OWNER_APPROVAL.md) | [Editor](#editing-registered-puzzles) |
+| PW-A read-only git/image view | [Production workspace](../production_workspace/README.md), PW-B |
+| Local 0.6/0.7 batch BA-A | Removed (#1025) |
+| Verification maps RP1/RP2/RP3/RP5, SD2-A/B/C/D verification and adoption reports | [Historical docs tree](https://github.com/venomenon328/picross/tree/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs) |
