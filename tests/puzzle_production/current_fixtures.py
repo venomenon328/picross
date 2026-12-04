@@ -1,5 +1,6 @@
 """Small synthetic current inputs, with no authoring ZIP or producer metadata."""
 from io import BytesIO
+from pathlib import Path
 from PIL import Image, PngImagePlugin
 from tools.puzzle_production import current_content as content, integration_input, catalog_rating, catalog_analysis, current_rating
 from tools.puzzle_production import categories, background_contract

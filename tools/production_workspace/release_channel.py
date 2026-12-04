@@ -17,7 +17,7 @@ import urllib.request
 
 from .payload import canonical, fingerprint, git
 from .release import release, version_tuple
-from .release_manifest import (REPOSITORY, require, digest, strict_json,
+from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, require, digest, strict_json,
                                validate_manifest, verify_files)
 from . import release_catalog, update_verifier
 

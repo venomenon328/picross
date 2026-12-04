@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.puzzle_production.catalog_difficulty import project
-from tools.puzzle_production.contract import InvalidInput, canonical_bytes
+from tools.puzzle_production.contract import InvalidInput, load_json, canonical_bytes
 
 
 def assessment():

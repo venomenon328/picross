@@ -1,4 +1,5 @@
 """Targeted edits on a synthetic registered puzzle."""
+from copy import deepcopy
 import json
 import os
 from pathlib import Path

@@ -1,7 +1,10 @@
 """Bounded loopback session and asynchronous calls to the shared writers."""
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import base64
 import hmac
+import json
 import os
 import re
 import secrets
@@ -14,7 +17,9 @@ import threading
 import time
 
 from tools.puzzle_production import catalog_io as io, editor_change
-from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production import catalog_transaction as tx, content_registry
+from tools.puzzle_production import catalog_publication
+from tools.puzzle_production.contract import digest, exact_keys
 from tools.puzzle_production.authoring_package import require
 from .instance import Instance
 

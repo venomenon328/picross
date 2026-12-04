@@ -1,13 +1,14 @@
 """One bounded first-registration transaction and its own recovery."""
 import base64
+from copy import deepcopy
 import os
 from pathlib import Path
 
 from . import catalog_io as io, current_content as content, categories
 from . import catalog_publication as publication, operation_diagnostics as diagnostics
 from .authoring_package import require
-from .contract import exact_keys
-from . import catalog_rating as rating, catalog_method
+from .contract import exact_keys, InvalidInput, Aborted
+from . import catalog_rating as rating, catalog_added as added, catalog_method
 from .sparse_registration import TrackedPaths
 from . import puzzle_record, puzzle_catalog
 

@@ -1,20 +1,21 @@
 """Small synthetic regressions for the new boundary, never catalog puzzles."""
 from copy import deepcopy
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from PIL import Image
 
-from tools.puzzle_production import images, palette_gate as gate
+from tools.puzzle_production import images, palette_gate as gate, palette_quality as quality
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import Aborted, Budget, InvalidInput, load_json, write_json
 from tools.puzzle_production.authoring_inspection import inspect
 
 def hashes(root):
     return {p.relative_to(root).as_posix(): images.file_hash(p) for p in root.rglob("*") if p.is_file()}
-from tools.puzzle_production.za1_fixtures import approve, make, seal
+from tools.puzzle_production.za1_fixtures import ROOT, approve, make, seal
 
 
 class PaletteGateTests(unittest.TestCase):

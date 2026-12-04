@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.puzzle_production import authoring_builder as builder, authoring_workflow as workflow
+from tools.puzzle_production import authoring_finalization as finalizer
 from tools.puzzle_production.contract import load_json
 from tools.production_workspace import presentation as p
 from tools.production_workspace.sources import git, GitSource, LocalSource
@@ -159,7 +160,7 @@ class WorkflowTests(unittest.TestCase):
                 rules.validate(rule, rules.HANDOFF, commit, payload.__getitem__, 9)
 
     def test_split_snapshot_builder_reader_finalizer(self):
-        from tools.puzzle_production import authoring_rulebook as rules
+        from tools.puzzle_production import authoring_rulebook as rules, target_adapter as adapter
         from tools.puzzle_production import authoring_package as ap
         for mode in ('mono', 'color'):
             f = WorkflowFixture(self, mode=mode)
@@ -335,7 +336,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse((f.helper.output/'content/authoring/pz-hp-synthetic/r02').exists())
 
     def test_current_view_finalizer_interruption_and_noop(self):
-        from tools.production_workspace import current_view as cv
+        from tools.production_workspace import current_view as cv, projector
         from tools.puzzle_production import catalog_io as io
         f = WorkflowFixture(self)
         f.build(); f.select(); f.build()

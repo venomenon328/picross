@@ -10,7 +10,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from tools.puzzle_production import repair
-from tools.puzzle_production.contract import Aborted, InvalidInput, InvalidProof, digest, load_json, write_json
+from tools.puzzle_production.contract import Aborted, Budget, InvalidInput, InvalidProof, digest, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image, inspect_candidate
 from tools.puzzle_production.p1_export import export_p1
 

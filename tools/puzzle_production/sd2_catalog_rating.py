@@ -4,6 +4,8 @@ Routine validation checks bounded data, arithmetic and definition bindings;
 it never invokes the analyzer, verifier, solver or raw-profile census.
 """
 from fractions import Fraction as F
+from pathlib import Path
+import hashlib
 import time
 
 from .authoring_package import require, sha, file_hash, file_table

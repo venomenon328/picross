@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from copy import deepcopy
+from io import BytesIO
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ import signal
 import subprocess
 import threading
 import time
+import zipfile
 
 from . import batch_io as bio, catalog_io as io, catalog_publication as publication
 from . import catalog_transaction as tx

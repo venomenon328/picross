@@ -1,6 +1,7 @@
 """Configured local refs and optional remote sync into a private bare cache."""
 from datetime import datetime, timezone
 import hashlib
+import json
 import os
 from pathlib import Path
 import re

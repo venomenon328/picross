@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from p1_preflight import PreflightError
+from p1_preflight import PreflightError, sha256_file
 
 
 def require(ok, label):

@@ -6,6 +6,7 @@ import shutil
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import background_import as background
 from product_background_fixtures import IDS, png
@@ -221,6 +222,7 @@ class BackgroundImportTests(unittest.TestCase):
 
     def test_current_import_preserves_optional_existing_notice_without_authority(self):
         from tools.puzzle_production import editor_change as edit, catalog_background as bg
+        from tools.puzzle_production.contract import digest
         root = self.source.parent
         identifier = IDS["a"]
         current = dict(status="selected", image_revision=1,

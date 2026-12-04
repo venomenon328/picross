@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 from tools.app_products import PW, PE
 from tools.production_workspace import payload, release_channel as channel, update_verifier as verifier
 from tools.production_workspace.release import release

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from .contract import InvalidInput,InvalidProof,Aborted
 from . import operation_diagnostics as diagnostic
+from .image_validation import validate_reveal
 
 def inspect(source):
     from .integration_input import Input

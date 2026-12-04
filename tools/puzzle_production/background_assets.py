@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io as bytes_io
+import os
 from pathlib import Path
 import platform
 import signal

@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 
 from . import editor_change as edit, catalog_io as io, operation_diagnostics as diagnostic
-from . import editor_image_input, content_registry
+from . import editor_image_input, target_adapter, content_registry
 from .authoring_package import require, relative
 from .contract import exact_keys
 

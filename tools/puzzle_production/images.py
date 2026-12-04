@@ -14,8 +14,9 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, __version__, features
 
-from .contract import (Aborted, Budget, InvalidInput, digest, exact_keys, load_json, validate_logic, write_json)
-from .image_design import ID, RGB, MAX_AXIS, MAX_VARIANTS, rgb, validate_design  # noqa: F401 (re-exported, e.g. images.ID)
+from .contract import (Aborted, Budget, InvalidInput, digest, exact_keys, integer,
+                       load_json, validate_logic, write_json)
+from .image_design import ID, RGB, MAX_AXIS, MAX_VARIANTS, rgb, validate_design
 from .image_normalization import normalize_bytes
 from .solver import solve
 from .verifier import verify

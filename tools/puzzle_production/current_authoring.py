@@ -493,6 +493,7 @@ class Checked:
                    if p.get('format') == raster_parameters.FORMAT}
         ap.require(crop['parameters_sha256'] in options, 'Crop diagnosis belongs to stale parameters')
         index, option = options[crop['parameters_sha256']]
+        len(definition['palette'])  # a palette is required
         raster_parameters.result(option, {**before, 'mode': mode}, before['solution'], empty=0)
         mask = io.json_bytes(self.bound(crop['protection'], LIMIT), LIMIT)
         exact_keys(mask, {'before_sha256', 'motif_sha256', 'cells'})
@@ -823,7 +824,7 @@ def build(request, source_root, root):
 @io.bounded
 def _build_locked(request, source_root, root):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
-    from .authoring_builder import index_value
+    from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
     ap.require(request['format']==REQUEST, 'Current publication request required')
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.

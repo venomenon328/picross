@@ -1,4 +1,5 @@
 """Current image declarations and identity binding, without production origin."""
+from copy import deepcopy
 
 from datetime import datetime
 
@@ -6,10 +7,11 @@ from pathlib import PurePosixPath
 
 import re
 
+from . import catalog_io as io, catalog_rating as rating
 
-from .authoring_package import require
+from .authoring_package import require, sha
 
-from .contract import exact_keys, InvalidInput
+from .contract import canonical_bytes, digest, exact_keys, integer, InvalidInput
 
 def decision(value):
     from . import reveal_source as at

@@ -51,6 +51,7 @@ RUNTIME = Path(__file__).parent / "fixtures" / "sd-runtime.json"
 
 from tools.puzzle_production.analysis_io import runtime_logic
 from tools.puzzle_production.sd2_profiles import profiles, ratio, span_signals, state_signals, bottlenecks
+from fractions import Fraction
 
 class RuleTests(unittest.TestCase):
     def test_long_combination_oracles_and_empty_local_sets(self):

@@ -1,5 +1,6 @@
 """Fast KAT-1 schema, bounds, initial inventory and projection checks."""
 from copy import deepcopy
+from unittest.mock import patch
 import hashlib
 from pathlib import Path
 import sys

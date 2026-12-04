@@ -4,12 +4,13 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import zipfile
 
 from tools.puzzle_production.authoring_package import open_package
 from tools.puzzle_production.contract import InvalidInput, InvalidProof, load_json, write_json
 from tools.puzzle_production.images import file_hash, import_image
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import make, seal, approve
+from tools.puzzle_production.za1_fixtures import ROOT, make, seal, approve, isolated_checkout
 
 
 class AcceptedRasterTests(unittest.TestCase):
@@ -55,6 +56,7 @@ class AcceptedRasterTests(unittest.TestCase):
     def inspect(self, approval=True):
         with open_package(self.p, allow_manual_review=True) as p:
             return inspect(p, self.approval if approval else None, manual_authorization=self.auth)[0]
+
 
     def test_explicit_auth_final_approval_and_all_other_gates_required(self):
         with self.assertRaises(InvalidInput), open_package(self.p): pass

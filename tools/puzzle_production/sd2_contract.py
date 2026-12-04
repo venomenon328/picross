@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 
-from .analysis_contract import AnalysisBudget as LegacyBudget
+from .analysis_contract import AnalysisBudget as LegacyBudget, apply_changes, combined_changes
 from .contract import InvalidInput, digest, exact_keys
 
 ANALYZER = "picross-sd2-analyzer-1"

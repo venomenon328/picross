@@ -2,6 +2,8 @@
 from copy import deepcopy
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -11,7 +13,8 @@ from tools.puzzle_production.images import file_hash, logic_from_matrix
 from tools.puzzle_production.solver import solve
 from tools.puzzle_production.verifier import verify
 from tools.puzzle_production.authoring_inspection import inspect
-from tools.puzzle_production.za1_fixtures import FIXTURES, approve, seal
+from tools.puzzle_production.content_registry import check_checkout
+from tools.puzzle_production.za1_fixtures import FIXTURES, ROOT, approve, seal, isolated_checkout
 
 
 class ManualAdapterTests(unittest.TestCase):

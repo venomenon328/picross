@@ -5,12 +5,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 import uuid
 
-from .build_windows import build, sha, PACKAGE
+from .build_windows import build, sha, ROOT, PACKAGE
 from .release import release
 
 from tools.app_products import PG, PW, PE

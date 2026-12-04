@@ -81,7 +81,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
         if mode == "adapter":
             from tools.puzzle_production.za1_fixtures import isolated_checkout
             from tests.puzzle_production import current_fixtures as current_fixture
-            from tools.puzzle_production import content_registry, target_adapter
+            from tools.puzzle_production import content_registry, current_content as current, target_adapter
             checkout = project.parent
             isolated_checkout(checkout)
             categories_path = checkout / "content/categories.json"

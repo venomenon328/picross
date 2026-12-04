@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.puzzle_production.current_fixtures import brief_job, checkout, make
+from tests.puzzle_production.current_fixtures import brief_job, checkout, make, json_file
 from tools.puzzle_production import current_authoring as current, current_content as content, catalog_io as io
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
 from tools.production_workspace import presentation, projector

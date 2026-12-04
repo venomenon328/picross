@@ -76,7 +76,7 @@ Then read only what the change touches. Read a listed document in full unless a 
   python -m unittest discover -s tools -p 'test_ci_modular.py' -v
   python tools/check_docs.py
   ```
-- Python static checks: `python -m ruff check` (rules in `ruff.toml`, version in `tools/requirements-lint.txt`); the `docs` CI job enforces it.
+- Python static checks: `python -m ruff check` (rules in `ruff.toml`, version in `tools/requirements-lint.txt`); the `docs` CI job enforces it. Unused imports (F401) stay allowed because modules re-export names. Frozen rating-method files are excluded; never edit them for lint, since their bytes are hashed.
 - `check_docs` checks UTF-8/LF, the final newline, trailing whitespace, required files, the rules version, local inline links and Markdown anchors. It does not check external URLs, reference links or game behavior.
 - Image commands use the isolated Pillow environment from the tool guide.
 - Native checks follow the [group harness](ci/CI_C_NATIVE_GROUPS.md). Actual Windows starts and personal acceptances are evidenced separately.

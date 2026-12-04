@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from . import work_publish as pw
 from .puzzle_production import writer_wait
 from . import production_remote_reader as reader
-from .production_remote_reader import associated, draft_metadata, product_branch, require
+from .production_remote_reader import WORKFLOW, associated, draft_metadata, product_branch, require
 
 
 def lookup(job):

@@ -141,7 +141,7 @@ def run_tests(groups, directory):
     # Measure complete calls (including aliases imported by tests), without
     # changing behavior or suppressing source validation. No stored outcomes.
     from tools.puzzle_production import current_registration, target_adapter, content_registry, images
-    from tools.puzzle_production import catalog_io, catalog_transaction
+    from tools.puzzle_production import catalog_io, catalog_transaction, catalog_publication
     from tools.puzzle_production import za1_fixtures
     suite_started = time.perf_counter()
     with contextlib.ExitStack() as stack:

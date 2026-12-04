@@ -13,7 +13,7 @@ import threading
 
 from .payload import canonical
 from .processes import external_environment, system_dlls
-from .release import release
+from .release import release, version_tuple
 from .release_manifest import require, strict_json, hex_string
 from .update_storage import no_links, read_small, atomic_json, recover
 from .update_verifier import VerifiedCandidate, assess_update, verify_candidate

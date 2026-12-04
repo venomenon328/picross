@@ -7,7 +7,7 @@ from uuid import uuid4
 from tools.plan_web import model
 from .contracts import (FORMATS, RES, INBOX, COMMENTS, empty_comments, SHA, ID, PUZZLE, Fault, check, decode,
                         operation, reason, token, utc)
-from .provider import StaleHead
+from .provider import BRANCH, StaleHead
 from .contracts import fields, idea_id, serialized
 from .comments import require_unused
 from .service import Change, same_operation
