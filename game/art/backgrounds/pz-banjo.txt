@@ -1,0 +1,4 @@
+author: KI-generierte Kontextzeichnung mit OpenAI ImageGen im Auftrag des Picross-Projekts
+changes: Native PNG-Bytes unverändert übernommen. HG31 skaliert die gesamte Leinwand proportional auf 2304 × 768.
+source: Mit Codex ImageGen als Neuzeichnung der eigenen Banjo-Kontextvariante banjo-veranda erzeugt.
+usage_basis: Für dieses Projekt erzeugter Output. Nutzungsgrundlage: OpenAI-Nutzungsbedingungen, Abschnitt Inhalte und Eigentum am Output, https://openai.com/policies/eu-terms-of-use/.

@@ -1,0 +1,206 @@
+{
+  "added": {
+    "added_at": "2026-12-04T22:09:44Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-04T22:09:44Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 424294,
+      "file": "game/art/backgrounds/pz-banjo.png",
+      "sha256": "73c43710d46b4a107ba77037b9d2649a453fb2663bd13c7de454aeff428f4192"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 2722,
+    "file": "game/data/content/pz-banjo.json",
+    "sha256": "45962401bfc4e2b2b908255216091e651d599a6989b1bb0f82822ce8429c8dd9"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "df14e5d0a8e10f4b9ccb55faf75e5e69f4f21e95e643a7ed859b93d8fe9b542c",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 299,
+      "profiles_hash": "26d99824c385f0ab722c3dc2ac14c5b7a84a72eebffb29e39a08525eafa7183b",
+      "r4": null,
+      "reason": null,
+      "result_hash": "f0c46f2b132775b11aea40be797e5fae6b8e6b7dc56c61a362dc40f1b8bda2a6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 299,
+        "clue_length_histogram": {
+          "1": 26,
+          "11": 2,
+          "2": 22,
+          "3": 18,
+          "5": 3,
+          "7": 4,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 360,
+        "height": 23,
+        "mandatory_gaps": 40,
+        "short_blocks": 48,
+        "total_clue_length": 198,
+        "total_clues": 76,
+        "width": 13
+      },
+      "trace_hash": "77dd9722736d7fdbbff9d02cdff331adbc48a89a536b186c919349823fde62fe",
+      "wave_count": 20
+    },
+    "logic_binding": {
+      "matrix_hash": "deda8fac5055415b2639307eb20bf8f1d4ba2a08387c38cea7d55d2395065901"
+    },
+    "rating": {
+      "analysis_result_hash": "f0c46f2b132775b11aea40be797e5fae6b8e6b7dc56c61a362dc40f1b8bda2a6",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "37f13adf997929c8aa7d50e2af54d550dab3c7a7aa67e0428ff46d7feccf0330",
+      "result": {
+        "analysis_result_hash": "f0c46f2b132775b11aea40be797e5fae6b8e6b7dc56c61a362dc40f1b8bda2a6",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              25263,
+              72320
+            ],
+            "distance_upper": [
+              47057,
+              72320
+            ],
+            "lower": [
+              2,
+              1
+            ],
+            "nearest_distance": [
+              25263,
+              72320
+            ],
+            "upper": [
+              3,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              1063,
+              904
+            ],
+            "workload": [
+              111,
+              640
+            ]
+          },
+          "level": 3,
+          "level_without_workload": 3,
+          "score": [
+            169903,
+            72320
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 5,
+            "narrow_waves": 8,
+            "peak_search": [
+              837,
+              904
+            ],
+            "raw_workload": [
+              111,
+              640
+            ],
+            "spans": 151,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            1967,
+            904
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2722,
+        "definition_id": "pz-banjo",
+        "engine_logic_hash": "1277a36d8ca2f1fbdc1e4c0fcc9c13380072d8ce3e41d3d18be80b9019a86b34",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 4,
+        "sha256": "45962401bfc4e2b2b908255216091e651d599a6989b1bb0f82822ce8429c8dd9"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-banjo",
+  "mode": "mono",
+  "name": "Banjo",
+  "reveal": {
+    "asset": {
+      "bytes": 1698701,
+      "file": "game/art/content/pz-banjo.png",
+      "sha256": "a4eb671f23078c87ca9fe98c10924d1e8f6f032a2ab594a2c7121132ecc61b8f"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 8211,
+            "file": "game/art/catalog/pz-banjo-ui100.png",
+            "sha256": "b1923fe12c5c2a003772754902e590f02cfcdb52eeeccb4957944ace9412a0e8"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 75
+        },
+        {
+          "asset": {
+            "bytes": 11818,
+            "file": "game/art/catalog/pz-banjo-ui125.png",
+            "sha256": "1c4a30b1db40d21e200e438e7f15c2c71515d899162c26b9af1ca8e5581ca191"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 94
+        }
+      ],
+      "source_height": 1536,
+      "source_width": 1024
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-banjo",
+  "visible": true
+}
