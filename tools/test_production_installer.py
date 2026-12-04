@@ -883,6 +883,24 @@ class AppReleaseTests(unittest.TestCase):
                 channel.GitHub('synthetic').request(channel.PREFIX + '/releases', method='POST', value={})
             self.assertEqual(opener.open.call_count, 3)
 
+    def test_read_only_distribution_target_authenticates_reads_but_never_writes(self):
+        target = channel.GitHub('synthetic', distribution=channel.PW.distribution, read_only=True)
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"id":1}'
+        opener = MagicMock()
+        opener.open.return_value = response
+        prefix = channel.repository_prefix(target)
+        with patch.object(channel.urllib.request, 'build_opener', return_value=opener):
+            self.assertEqual(target.request(prefix + '/releases/1'), {'id': 1})
+            self.assertEqual(opener.open.call_args.args[0].get_header('Authorization'), 'Bearer synthetic')
+            with self.assertRaisesRegex(ValueError, 'Target write credential required'):
+                target.request(prefix + '/releases', method='POST', value={})
+        self.assertEqual(opener.open.call_count, 1)
+        with self.assertRaisesRegex(ValueError, 'Separate target write credential required'):
+            channel.publish(channel.GitHub('source'), self.root, {}, enabled=True, target=target)
+        with self.assertRaisesRegex(ValueError, 'only for a distribution target'):
+            channel.GitHub('synthetic', read_only=True)
+
     def test_committed_fingerprint_ignores_irrelevant_changes_and_includes_new_modules_modes(self):
         root = self.root
         def write(name, raw):
