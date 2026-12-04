@@ -133,12 +133,14 @@ Python import cost is reported next to the PW metrics.
 | PW | Median |
 | --- | ---: |
 | Ready | 1.0 s |
-| Cold sync, real catalog | 25–30 s; **3 of 5 runs fail**: `Git antwortet nicht rechtzeitig` |
-| Cached listing / job detail / 3 images | 13 ms / 449 ms / 165 ms (successful runs) |
+| Cold sync, real catalog + 1 job | 2.9 s (5 of 5 ok) |
+| Cached listing / job detail / 3 images | 13 ms / 838 ms / 164 ms |
 | Stop | 132 ms |
 | Python import: PW server / authoring workflow / bare interpreter | 185 / 121 / 34 ms |
 
-The CI baseline (headless Linux) comes from `.github/workflows/refactor-bench.yml`. It can only be started manually once the workflow is on main.
+PW values are from the corrected benchmark (#1029): until then every run used a local clone as the PW remote without `uploadpack.allowFilter`. The PW's `blob:none` fetches therefore transferred the full ~300 MB tree, which caused the 25–30 s syncs and timeouts reported first. GitHub serves partial fetches, so this was a benchmark artifact. An in-process trace of a cold refresh shows 55 git calls and 2.9 s.
+
+**CI baseline** (headless Linux, 4 vCPU, run [47377799598](https://github.com/venomenon328/picross/actions/runs/47377799598), `baseline/ci-linux-headless.json`): engine→script 0.9 s, first frame 3.8 s, open largest 205 ms, per-frame process time p50 ≈ 0.25 ms (**hover p95 ≈ 200 ms**), definitions 56 ms. Its PW numbers (sync 2.8 s) predate the benchmark fix. Rerun the workflow after merging the fix.
 
 ## Phase 1 progress (#1020)
 
@@ -151,7 +153,8 @@ The CI baseline (headless Linux) comes from `.github/workflows/refactor-bench.ym
 
 ### Findings for later phases (not changed here)
 
-- **PW cold sync**: every blob read starts its own `git fetch <oid> --refetch` (`repository.py` `fetch_object`). Before each fetch the code also walks the whole cache with `rglob` to check its size. With the real catalog that means hundreds of sequential git processes, close to the 30 s per-call timeout. Phase 3 candidate: batch blob fetches and keep a running cache size.
+- **PW reads**: each file read costs 2–4 git processes, and each missing blob gets its own `fetch --refetch` after a full cache `rglob`. A cold refresh with one job therefore runs 55 git calls (2.9 s on Windows). This is a moderate gain, not a defect; the earlier timeout finding was a benchmark artifact (see above).
 - **Windows 8.3 TEMP**: the authoring builder's path check (`catalog_io.safe`) rejects short TEMP paths such as `TOBIAS~1`. Users with a non-ASCII account name get those paths. Phase 3 candidate.
 - **Game startup**: about 2.5 s pass between scene ready and the first drawn frame, and static memory is about 500 MiB. Phase 4 candidates for profiling: shader/texture warm-up, atlas sizes.
+- **Board hover CPU spikes**: headless, about 5 % of hover frames on the largest puzzle cost about 200 ms of process time. Phase 4: profile it; windowed wall time p95 stays at 5.4 ms, so check how the spikes show up when rendering.
 - **Local `tools.ci` results**: 3 tests fail on this Windows machine on unmodified main (Node missing, workflow/storage bridge checks). These failures existed before this program.
