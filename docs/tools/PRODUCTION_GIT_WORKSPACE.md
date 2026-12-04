@@ -1,296 +1,130 @@
-# PW-LOCAL: gemeinsame lokale Git-Arbeitsbasis
+# PW-LOCAL: shared local Git workspace
 
-Der Hauptrechner verwendet `--auth env` für CLI, Bildempfang und lokalen
-Schlusswriter. Bei ausdrücklicher Wahl von `gh` für CLI oder FINAL gilt
-diese Quelle für beide Rollen. Git und REST prüfen das konkrete Ziel.
-Bei v4 stammen Tag und Release aus der externen Rolle. Arbeitsrecord und
-Gitbasis liegen im Spielrepository. [Rollout und Rückweg](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten)
-gelten auch für wiederaufgenommene Jobs.
+Document ID: `production-git-workspace`
+Status: tool contract PW-LOCAL-A
+Decision: 2026-11-23 · [#859 / PW-LOCAL-A](https://github.com/venomenon328/picross/issues/859#pw-local-a)
+Scope: local object store, production worktrees, sparse materialization and their connection to safe publication.
 
-Dokument-ID: `production-git-workspace`
-Status: Werkzeugvertrag PW-LOCAL-A
-Entscheidung: 23.11.2026 · [#859 / PW-LOCAL-A](https://github.com/venomenon328/picross/issues/859#pw-local-a)
-Zuständigkeit: lokale Objektablage, Produktionsworktrees, Sparse-Materialisierung
-und ihre Anbindung an die sichere Publikation.
+Roles are defined in [PW-ISOLATION](PRODUCTION_ISOLATION.md); its [rollout and fallback](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten) also apply to resumed jobs. The shared Git base and the protection rules below apply to both the local and the remote path.
 
-[PW-ISOLATION](PRODUCTION_ISOLATION.md) beschreibt die Rollen. Qualifikation, Hydrierung und Wiederaufnahme prüfen bei v4 den Assetanker und die gebundene Releasegeneration. Arbeits- und Integrationsrefs liegen im Spielrepository. Die gemeinsame Gitbasis und die folgenden Schutzregeln gelten für beide Wege.
+- **Authentication:** the main machine uses `--auth env` for the CLI, image intake and the local final writer. If `gh` is chosen explicitly for CLI or FINAL, that source applies to both roles. Git and REST check the concrete target. With v4, tag and release come from the external role.
+- **Where state lives:** the work record and the Git base live in the game repository, as do work and integration refs. With v4, qualification, hydration and resume check the asset anchor and the bound release generation.
+- **Candidate findings:** the builder saves new candidate findings in the current record of the job worktree. Separate publication and resume use them. For a first integration, the actor passes exactly this job worktree as `--pw-worktree` to plan and register; the separate integration worktree is the target. The command order is in [Authoring step 5](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren).
+- **Resume:** read the work ref and the expected commit, compare release generation and originals, and use the candidate results bound there. A path change with byte-identical content needs no new image decision.
+- **Import writer:** the local import writer from [PW-IMPORT](PW_IMPORT.md) uses this workspace in the private app state under `import-writer`. Its synchronized file intake stays outside the Git store and the worktrees, so the existing PW read cache does not become a full write checkout.
 
-Der Builder sichert neue Kandidatenbefunde im aktuellen Record des Jobworktrees. Getrennte Publikation und Wiederaufnahme verwenden diese Befunde. Bei der Erstintegration übergibt der Akteur genau diesen Jobworktree mit `--pw-worktree` an Plan und Register. Der separate Integrationsworktree ist das Ziel. Die Befehlsfolge steht in [Authoring Schritt 5](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren).
+<a id="einstieg-und-wiederaufnahme"></a>
+## Entry and resume
 
-Für eine Wiederaufnahme den Arbeitsref und den erwarteten Commit lesen, Releasegeneration und Originale abgleichen und die dort gebundenen Kandidatenergebnisse verwenden. Ein Pfadwechsel bei bytegleichem Inhalt erfordert keine neue Bildentscheidung.
+For a published raster draft, a new chat can run the [bound step 3 operations](PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten) on the same job. Before every follow-up operation, read back the current work ref, record and original bindings. The worker uses the existing PW-LOCAL publisher.
 
-Der lokale Importwriter nach [PW-IMPORT](PW_IMPORT.md) verwendet diese
-Arbeitsablage im privaten Appzustand unter `import-writer`. Sein synchronisierter
-Dateieingang bleibt außerhalb des Git-Stores und der Worktrees; der bestehende
-PW-Lesecache wird dadurch nicht zum vollständigen Schreibcheckout.
-
-## Einstieg und Wiederaufnahme
-
-Für einen veröffentlichten Rasterentwurf kann ein neuer Chat die
-[gebundenen Schritt-3-Operationen](PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten)
-am selben Job ausführen. Vor jeder Folgeoperation aktuellen Arbeitsref, Record
-und Originalbindungen zurücklesen. Der Worker benutzt den vorhandenen PW-LOCAL-Publisher.
-
-Der Akteur startet im vertrauenswürdigen Werkzeugcheckout und bindet die
-vollständigen Commit-SHAs. Der lesende Preflight aus [PW-B](PW_B_CONTRACT.md)
-prüft frühzeitig den für eine geplante Veröffentlichung gewählten Transport.
+The actor starts in the trusted tool checkout and binds full commit SHAs. The read-only preflight from [PW-B](PW_B_CONTRACT.md) checks the transport chosen for a planned publication early.
 
 ```text
-python -B -m tools.production_git_workspace ID --root WURZEL --tools TOOL_SHA --main MAIN_SHA --expected new
-python -B -m tools.production_git_workspace ID --root WURZEL --tools TOOL_SHA --main MAIN_SHA --expected JOB_SHA --originals
+python -B -m tools.production_git_workspace ID --root ROOT --tools TOOL_SHA --main MAIN_SHA --expected new
+python -B -m tools.production_git_workspace ID --root ROOT --tools TOOL_SHA --main MAIN_SHA --expected JOB_SHA --originals
 ```
 
-Der erste Aufruf setzt einen freien Arbeitsref voraus. Der zweite prüft
-`content/pw/ID` und lädt dessen größen-, hash- und eigentumsgebundene Originale.
+The first call requires a free work ref. The second checks `content/pw/ID` and loads its originals, which are bound by size, hash and ownership.
 
-Ein extern fortgeschriebener, beauftragter Nachfolger wird im eigenen
-detached Jobworktree nachgezogen. Der Helfer prüft den tatsächlichen Ref,
-die lineare jobbezogene Gitfolge, Index, Sparse-Profil, Releasegeneration
-und Originalbindungen vor dem Nachzug. Er übernimmt am Zielcommit vollständig
-belegte Record- und Indexdaten. Ein technisch normalisierter lokaler Draft
-darf nur durch nachweislich veröffentlichte Daten ersetzt werden. Bereits
-passende Originalbytes bleiben in Verwendung. Mit --originals werden fehlende
-aktive Originale vor dem lokalen Abgleich geprüft und ergänzt.
+**Externally advanced successor.** A commissioned successor that was written elsewhere is pulled into its own detached job worktree. Before pulling, the helper checks the actual ref, the linear job-related Git history, index, sparse profile, release generation and original bindings. It takes over record and index data that are fully evidenced at the target commit. A technically normalized local draft may only be replaced by data that was demonstrably published. Original bytes that already match stay in use. With `--originals`, missing active originals are checked and added before the local comparison.
 
-Bei fremder Bindung, Divergenz, belegtem Pfad oder ungesicherten Änderungen
-bleiben die vorhandenen Daten erhalten. Den gemeldeten Pfad bzw. die offene
-Operation prüfen und den tatsächlichen Remote-Stand erneut binden. Ein veralteter
-Auftrag wird durch einen frischen Auftrag ersetzt. Ein unterbrochener lokaler
-Nachzug wird im selben Jobpfad mit der aktuell bestätigten SHA fortgesetzt.
-Für private Originale kann der Akteur mit `--auth env` oder einer expliziten
-Tokenquelle denselben Lesezugang für Git und REST wählen. Ein lokaler
-Credentialhelper ist für Git ebenfalls möglich. Reine Berechnung benötigt Git,
-Python und die Werkzeugabhängigkeiten. Der Akteur kann für eine einzelne
-ChatGPT-Sitzung eine frische temporäre Arbeitswurzel verwenden.
+**Conflicts.** On a foreign binding, divergence, an occupied path or unsaved changes, existing data stays as it is. Check the reported path or open operation and bind the actual remote state again. A stale order is replaced by a fresh order. An interrupted local pull continues in the same job path with the currently confirmed SHA.
 
-Das Ergebnis nennt `tools`, `tool_commit`, `job`, `data_commit`, `main`,
-`store` und `temporary`. Folgeprogramme mit Python `-B` aus `tools` ausführen,
-`PYTHONDONTWRITEBYTECODE=1` für Kinder und `TMPDIR`, unter Windows auch
-`TMP` und `TEMP`, auf `temporary` setzen. Den Jobpfad ausdrücklich als
-`--repository`, `--publish-to` bzw. `work_publish --workspace` übergeben.
-Nach einem Publish mit der zurückgelesenen SHA und `--originals` weiterarbeiten.
-Nach unterbrochenem Publish zuerst denselben Publisheraufruf im vorhandenen
-Jobordner mit der ursprünglichen erwarteten SHA wiederholen. Das persistierte
-Journal bindet Entwurf, Index und Kandidatencommit. Der Publisher gleicht den
-Remote-Ref, den lokalen detached HEAD, den Gitindex und beide Metadateien ab.
+**Access.** For private originals, the actor can choose the same read access for Git and REST with `--auth env` or an explicit token source; a local Git credential helper also works. Pure computation needs Git, Python and the tool dependencies. For a single ChatGPT session, the actor can use a fresh temporary work root.
 
-Ist der Kandidat einer normalen lokalen Publikation am beauftragten Remote-Ref
-bereits bestätigt, kann auch der gebundene PW-LOCAL-Einstieg das eigene Journal
-nachführen. Bei einer Remote- oder Inbox-Publikation gilt der ursprüngliche
-Auftrag.
+**Running follow-up programs.** The result names `tools`, `tool_commit`, `job`, `data_commit`, `main`, `store` and `temporary`.
+- Run follow-up programs with Python `-B` from `tools`. Set `PYTHONDONTWRITEBYTECODE=1` for children, and set `TMPDIR` (on Windows also `TMP` and `TEMP`) to `temporary`.
+- Pass the job path explicitly as `--repository`, `--publish-to` or `work_publish --workspace`.
+- After a publish, continue with the SHA read back and `--originals`.
+- After an interrupted publish, first repeat the same publisher call in the existing job folder with the original expected SHA. The persisted journal binds draft, index and candidate commit; the publisher compares the remote ref, the local detached HEAD, the Git index and both metadata files.
 
-In Schritt 5 ergänzt `--integration content/BRANCH` einen separaten
-Produktworktree auf der frisch geprüften Mainbasis. Für einen schon publizierten
-Integrationsbranch zusätzlich dessen tatsächliche SHA als `--integration-head`
-angeben. Beim Wiederöffnen nach der Registrierung erweitert Git das Profil
-im selben Arbeitsordner. Bereits vorhandene neue Zielpfade müssen bytegleich
-und als reguläre Dateien in diesem Commit und im Index gebunden sein.
-Nach Finalizer und Export den Adapter mit `--pw-worktree JOB --checkout INTEGRATION`
-planen und frisch registrieren lassen. Die einzeln geprüften Pfade aus
-`changes` über `git add --sparse -- PFAD ...` stagen, den vollständigen Diff
-prüfen. Für die reguläre Einzelrätsel-Erstintegration den Worktree auf
-`content/integrate-<id>` öffnen und darin
-`python <geprüfter-Toolcheckout>/tools/ci_production_plan.py <id>` ausführen.
-`.ci/package.json` zusammen mit den Lieferpfaden stagen und den Produktstand
-committen. Der Plan verwendet die Rätsel-ID. Ein ausdrücklich zugeordnetes
-Issue kann im Produkt-PR stehen. Completion erhält im Jobworktree die
-SHA dieses sauberen Integrationsworktrees und denselben geprüften Eingang.
-Produkt-PR, Mergefreigabe und Retirement folgen dem Auftrag für den Job.
-Der [Remote-Einstieg](PW_REMOTE.md) verwendet diese Arbeitsplätze für die gebundene Rasterproduktion und die Erstintegration. Seine Betriebsabnahme verlangt den isolierten Remote-Durchstich.
+If the candidate of a normal local publication is already confirmed at the commissioned remote ref, the bound PW-LOCAL entry may also update its own journal. For a remote or inbox publication, the original order applies.
 
-Zur Sichtung oder Wiederaufnahme ohne eigenen Gitstore dient der [gebundene Originalabruf](PW_REMOTE.md#originale-in-chatgpt-sichten).
+**Step 5 integration.**
+1. `--integration content/BRANCH` adds a separate product worktree on the freshly checked main base. For an integration branch that is already published, also pass its actual SHA as `--integration-head`. Reopening after registration extends the profile in the same folder. New target paths that already exist must be byte-identical and bound as regular files in this commit and in the index.
+2. After finalizer and export, have the adapter plan and register freshly with `--pw-worktree JOB --checkout INTEGRATION`.
+3. Stage the individually checked paths from `changes` with `git add --sparse -- PATH ...` and review the full diff.
+4. For a regular single-puzzle first integration, open the worktree on `content/integrate-<id>` and run `python <checked tool checkout>/tools/ci_production_plan.py <id>` there. Stage `.ci/package.json` together with the delivery paths and commit the product state. The plan uses the puzzle ID; an explicitly assigned issue may appear in the product PR.
+5. Completion receives, in the job worktree, the SHA of this clean integration worktree and the same checked input. Product PR, merge approval and retirement follow the job's order.
 
-## 1. Gemeinsame Basis und stabile Arbeitsorte
+The [remote entry](PW_REMOTE.md) uses these workspaces for bound raster production and first integration; its operational acceptance requires the isolated remote end-to-end run. For review or resume without an own Git store, use the [bound original download](PW_REMOTE.md#originale-in-chatgpt-sichten).
 
-Je Repository und tatsächlicher lokaler Arbeitswurzel eine eigene gemeinsame
-Git-Datenbank verwenden. Ihre Objektablage wird von den verknüpften Worktrees
-geteilt; pro Produktionsschritt entsteht weder ein neuer Clone noch ein
-erneut vollständig materialisierter Arbeitsbaum.
+## 1. Shared base and stable work locations
 
-Ein Rätsel behält einen stabilen eigenen Arbeitsworktree über seine Phasen,
-Korrekturen und Wiederaufnahmen. Unterschiedliche Rätsel haben getrennte
-Arbeitsbytes und Indizes. Der veröffentlichte Arbeitsref bleibt
-`content/pw/<puzzle_id>`; lokale HEAD-/Refbindung und bestätigte Remote-SHA
-werden ausdrücklich zugeordnet.
+- Use one shared Git database per repository and actual local work root. Linked worktrees share its object store. No production step creates a new clone or a freshly fully materialized tree.
+- A puzzle keeps one stable work worktree across its phases, corrections and resumes. Different puzzles have separate work bytes and indexes. The published work ref stays `content/pw/<puzzle_id>`; local HEAD/ref binding and the confirmed remote SHA are mapped explicitly.
+- The integration branch gets its own clean worktree of the same database, from freshly bound main. When work continues, the assigned existing integration branch or PR is respected. An additional review worktree, if needed, also uses the shared database. Production and integration data stay separate.
+- A repeated setup call finds its own store and matching job worktree again. Repository identity, canonical work root, ownership, puzzle ID, Git mapping and expected data state must match. Unknown or differing paths are not overwritten. Missing permissions, occupied paths and an unavailable work root are reported concretely; never fall back to another full clone.
+- [WORKSPACE](../dev-rules/WORKSPACE.md) decides work root, ownership and deletion authority. Local ownership and management data hold only technical bindings and the necessary recovery state, not a second production file. Personal absolute paths are never committed.
 
-Der Integrationsbranch erhält einen eigenen sauberen Worktree derselben
-Datenbank, aus frisch gebundenem main. Bei fortgesetzter Arbeit wird der
-zugeordnete vorhandene Integrationsbranch/PR respektiert. Ein erforderlicher
-zusätzlicher Sichtungsworktree nutzt ebenfalls die gemeinsame Datenbank.
-Die Trennung von Produktions- und Integrationsdaten bleibt erhalten.
+## 2. Tool state and data state
 
-Ein wiederholter Einrichtungsaufruf findet den eigenen Store und passenden
-Jobworktree wieder. Repositoryidentität, kanonische Arbeitswurzel, Besitz,
-Rätsel-ID, Gitzuordnung und erwarteter Datenstand müssen übereinstimmen.
-Unbekannte oder abweichende Pfade werden nicht überschrieben. Fehlende Rechte,
-belegte Pfade und eine nicht verfügbare Arbeitswurzel werden konkret gemeldet;
-kein Ausweichen in einen weiteren Vollclone.
+The program entry comes from an explicitly bound, trusted development state. A small shared sparse worktree for tools is allowed. An older valid production branch need not contain the new helper and is not reset to main to make it available.
 
-Die [Arbeitsablage](../dev-rules/WORKSPACE.md) bestimmt Arbeitswurzel,
-Eigentum und Löschbefugnisse. Lokale Besitz-/Verwaltungsdaten enthalten nur
-technische Bindungen und erforderlichen Recoveryzustand, keine zweite
-fachliche Produktionsakte. Persönliche absolute Pfade werden nicht committed.
+Tool revision, the expected published work commit and the main base of an integration are separate bindings. Commands receive the data worktree explicitly; its working directory must not accidentally decide which program state runs. The read-only [production assistant](PRODUCTION_WORKSPACE.md) keeps its protection: no executable programs from viewed production data.
 
-## 2. Werkzeugstand und Datenstand
+The shared store lives under `picross-production` in the respective root. The helper checks the ownership marker, repository, Git mapping, role and revision. Domain commands are in the [tool guide](../../tools/puzzle_production/README.md).
 
-Der Programmeinstieg stammt aus einem ausdrücklich gebundenen
-vertrauenswürdigen Entwicklungsstand. Ein kleiner gemeinsamer Sparse-Worktree
-für Werkzeuge ist zulässig. Ein älterer gültiger Produktionsbranch muss den
-neuen Helfer nicht enthalten und wird nicht auf main zurückgesetzt, um ihn
-verfügbar zu machen.
+## 3. Sparse checkout
 
-Werkzeugrevision, erwarteter veröffentlichter Arbeitscommit und Mainbasis
-einer Integration sind verschiedene Bindungen. Befehle erhalten den
-Datenworktree eindeutig; dessen Arbeitsverzeichnis darf nicht versehentlich
-den verwendeten Programmstand bestimmen. Der bisherige Schutz des lesenden
-[Produktionsassistenten](PRODUCTION_WORKSPACE.md) bleibt erhalten: keine
-ausführbaren Programme aus betrachteten Produktionsdaten.
+Create new worktrees without materializing the tree, then set the required sparse profile. A temporary full checkout followed by thinning does not meet this contract. Sparse settings and index state belong to their worktree and must not reconfigure other jobs. A `.git` file is a regular worktree binding; resolve Git paths with the Git commands meant for that.
 
-Die gemeinsame Ablage liegt unter `picross-production` in der jeweiligen Wurzel.
-Der Helfer prüft Besitzvermerk, Repository, Git-Zuordnung, Rolle und Revision.
-Die Werkzeuganleitung beschreibt die [Fachbefehle](../../tools/puzzle_production/README.md).
+The profile provides the actual dependencies:
+- current mandatory sources and the tool and method resources needed;
+- work index, categories, runtime projection and current job files;
+- the concretely bound active repository references;
+- for integration, also shared registration and runtime metadata, capability data and the product targets actually affected.
 
-## 3. Sparse-Checkout
+Add needed files selectively from the pinned Git state. The rest of the puzzle and image stock is not checked out as a precaution. A missing path is a concrete dependency finding, never a silent fallback to a full checkout. Package checks and the synthetic end-to-end run prove the actual dependency closure; an assumed directory list is not enough.
 
-Neue Worktrees zunächst ohne Arbeitsbaum-Materialisierung erzeugen, danach
-das erforderliche Sparse-Profil setzen. Ein vorübergehender Vollcheckout
-mit anschließender Ausdünnung erfüllt diesen Vertrag nicht. Sparse-Einstellungen
-und Indexzustand gehören zum jeweiligen Worktree und dürfen andere Jobs
-nicht umkonfigurieren. Eine `.git`-Datei ist eine reguläre Worktreebindung;
-Gitpfade über die dafür vorgesehenen Gitbefehle auflösen.
+**Not materialized does not mean absent from the repository.** Before creating, replacing, deleting or registering, check the target against the bound Git tree and index. A hidden versioned file must neither count as a free target path nor vanish from the next commit through incomplete staging. The cross-check and selective materialization may happen in the workspace helper or equivalently in the affected readers.
 
-Das Profil stellt die tatsächlichen Abhängigkeiten bereit:
+Profile changes must not remove unknown, unsaved or still needed originals, including ignored files. Bound original bytes, decisions and spent budgets stay unchanged. Pure local path or materialization changes trigger no new creative choice. The current record under [PW-B](PW_B_CONTRACT.md) stays the only domain authority.
 
-- aktuelle Pflichtquellen und benötigte Werkzeug-/Methodenressourcen;
-- Arbeitsindex, Kategorien, Runtimeprojektion und aktuelle Jobdateien;
-- die konkret gebundenen aktiven Repositoryreferenzen;
-- für Integration zusätzlich gemeinsame Registrierungs-/Runtime-Metadaten,
-  Capabilitydaten und die tatsächlich betroffenen Produktziele.
+## 4. Publisher and resume
 
-Benötigte Dateien gezielt aus dem fixierten Gitbestand ergänzen. Der gesamte
-fremde Rätsel-/Bildbestand wird nicht vorsorglich ausgecheckt. Ein fehlender
-Pfad ist ein konkreter Abhängigkeitsbefund, kein stiller Vollcheckout-Fallback.
-Paketprüfung und synthetischer Durchstich belegen die tatsächliche
-Abhängigkeitsschließung; eine vermutete Verzeichnisliste genügt nicht.
+The shared Git base, which starts out complete, may provide the publication objects for all worktrees. No worktree needs its own complete Git database. Sparse checkout affects the materialized work files, not the verifiability of the stored Git objects.
 
-**Nicht materialisiert bedeutet nicht im Repository abwesend.** Vor
-Neuanlage, Ersetzung, Löschung und Registrierung die Zielbelegung am gebundenen
-Gitbaum/Index prüfen. Eine ausgeblendete versionierte Datei darf weder als
-freier Zielpfad gelten noch durch unvollständiges Staging aus dem nächsten
-Commit verschwinden. Gegenprüfung und gezielte Materialisierung können im
-Arbeitsplatzhelfer oder gleichwertig in den betroffenen Readern erfolgen.
+Changes to `work_publish`, `publish_git` and their order-related helpers are in the approved scope, and existing technical implementation assumptions may be replaced. The functional guarantees from [Git publication](GIT_PUBLICATION.md) and PW-B stay binding: check outgoing objects before the first upload, keep the allowed file classes and cleaned provenance, bind the expected remote SHA atomically, assign own assets and read back actual remote success. PW-LOCAL-A needs no general extra shallow or partial clone mode.
 
-Profilwechsel dürfen keine unbekannten, ungesicherten oder weiterhin
-benötigten Originale entfernen; das schließt ignorierte Dateien ein.
-Gebundene Originalbytes, Entscheidungen und verbrauchte Budgets bleiben
-unverändert. Reine lokale Pfad-/Materialisierungsänderungen erzeugen keine
-erneute kreative Wahl. Der aktuelle Record nach [PW-B](PW_B_CONTRACT.md)
-bleibt alleinige fachliche Autorität.
+A successful publish must be safely resumable in the same job workspace. Local draft, published record, HEAD and index are compared explicitly. A legitimate local draft may differ from the published transport metadata; an unknown change must not pass as harmless because of that.
 
-## 4. Publisher und Wiederaufnahme
+The same operation must also be resumable after a confirmed remote success with a lost response, or after an abort between the local ref, index and record updates. Already confirmed results and the current local recovery state are checked instead of being blindly recreated. Never rescue data with a new checkout, blind pull, hard reset, automatic stash or blanket clean. Unassignable differences stay as a concrete conflict.
 
-Die zunächst vollständige gemeinsame Gitbasis darf die benötigten
-Publikationsobjekte für alle Worktrees bereitstellen. Eine eigene vollständige
-Git-Datenbank je Arbeitsbaum ist nicht erforderlich. Sparse-Checkout betrifft
-die materialisierten Arbeitsdateien, nicht die Prüfbarkeit der gespeicherten
-Gitobjekte.
+Locking:
+- Job and integration worktrees of the same Git base use the canonical job lock. The store serializes only shared Git management changes.
+- In a full checkout, sorted job locks and the shared builder lock also protect the multi-job index and commonly referenced files.
+- Local hydration rechecks the bound sources before taking them over.
+- Remotely, the job claim protects publication, for legacy also the catalog lease. Ownership proof, acquisition order, deadline and resume are in the [writer inventory](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg).
 
-Änderungen an `work_publish`, `publish_git` und ihren auftragsbezogenen
-Hilfsfunktionen sind Teil des freigegebenen Umfangs. Bestehende technische
-Implementierungsannahmen dürfen passend ersetzt werden. Verbindlich bleiben
-die funktionalen Garantien aus [Git-Publikation](GIT_PUBLICATION.md) und PW-B:
-ausgehende Objekte vor dem ersten Upload prüfen, erlaubte Dateiklassen und
-bereinigte Herkunft erhalten, erwartete Remote-SHA atomar binden, eigene
-Assets zuordnen und tatsächlichen Remoteerfolg zurücklesen. Ein allgemeiner
-zusätzlicher Shallow-/Partial-Clone-Modus ist für PW-LOCAL-A nicht nötig.
+## 5. Integration, existing work and lifecycle
 
-Ein erfolgreicher Publish muss im selben Jobarbeitsplatz sicher fortsetzbar
-sein. Lokaler Entwurf, publizierter Record, HEAD und Index werden ausdrücklich
-abgeglichen. Ein legitimer lokaler Entwurf kann von den veröffentlichten
-Transportmetadaten abweichen; eine unbekannte Änderung darf dadurch nicht als
-harmlos gelten.
+[Authoring integration](../production/authoring/PUZZLE_AUTHORING_STEP_5.md) takes only selected final product data into the clean integration worktree. The work branch with its alternatives is still never merged into main. Completion and retirement check the delivery actually bound; the local store grants no integration, merge or deletion authority.
 
-Auch nach bestätigtem Remoteerfolg mit verlorener Antwort oder nach Abbruch
-zwischen lokaler Ref-, Index- und Recordnachführung muss dieselbe Operation
-fortsetzbar sein. Bereits bestätigte Ergebnisse und aktueller lokaler
-Recoveryzustand werden geprüft statt blind erneut erzeugt. Keine
-Datenrettung durch neuen Checkout, blindes Pull, Hard-Reset, automatisches
-Stash oder pauschales Clean. Unzuordenbare Abweichungen bleiben als konkreter
-Konflikt erhalten.
+The read-only PW app keeps its separate shallow/partial cache. That cache is not a full writer database, and PW-LOCAL-A gives the app no new write surface.
 
-Job- und Integrationsworktrees derselben Gitbasis verwenden die kanonische
-Jobsperre. Der Store serialisiert nur gemeinsame Gitverwaltungsänderungen.
-Im Vollcheckout schützen sortierte Joblocks und die gemeinsame Buildersperre
-auch Mehrjobindex und gemeinsam referenzierte Dateien. Lokale Hydrierung
-prüft die gebundenen Quellen erneut vor der Übernahme. Remote schützt der
-Jobclaim die Publikation, bei Legacy zusätzlich die Kataloglease. Besitzbeleg,
-Erwerbsfolge, Frist und Wiederaufnahme stehen in der [Writerinventur](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg).
+Pre-existing full checkouts, foreign worktrees and unsaved changes are not migrated, changed or deleted automatically. A current, remotely saved job may continue in the new own workspace; that does not claim any backup of unpublished local legacy changes. Stop when the expected workspace is occupied or the mapping is unclear.
 
-## 5. Integration, vorhandene Arbeit und Lebenszyklus
+Permanent reuse does not replace a retention decision. Without a separate deletion order, do no later checkout cleanup and no blanket prune or old-folder action. Small own test data of a run still follows WORKSPACE. The shared database, active worktrees and the required recovery state are kept.
 
-Die [Authoringintegration](../production/authoring/PUZZLE_AUTHORING_STEP_5.md)
-übernimmt nur ausgewählte finale Produktdaten in den sauberen
-Integrationsworktree. Der Arbeitsbranch mit Alternativen wird weiterhin
-nicht nach main gemergt. Completion und Retirement prüfen die tatsächlich
-gebundene Lieferung; der lokale Store erweitert weder Integrations- noch
-Merge- oder Löschbefugnisse.
+For a confirmed step 5 double push, the actor can [redeliver the originals read-only](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector) to continue PR and CI. Interrupted publisher transactions keep using their bound ownership proof.
 
-Die lesende PW-App behält ihren getrennten flachen/partiellen Cache. Dieser
-Cache ist keine vollständige Writer-Datenbank. Die App erhält durch
-PW-LOCAL-A keine neue schreibende Oberfläche.
+## 6. Evidence and sources
 
-Vorbestehende Vollcheckouts, fremde Worktrees und ungesicherte Änderungen
-werden nicht automatisch migriert, verändert oder gelöscht. Ein aktueller
-remote gesicherter Job darf im neuen eigenen Arbeitsplatz fortgesetzt werden;
-das behauptet keine Sicherung lokaler unveröffentlichter Altänderungen.
-Bei einem belegten erwarteten Arbeitsplatz oder unklarer Zuordnung stoppen.
+PW-LOCAL-A proves the shared object store through the canonical `git-common-dir`, the stable job path across repeated phase changes, and the sparse effect on deliberately omitted versioned data. Measure shared Git objects, materialized work files and active payload separately; never derive a fixed physical GB saving from a logical folder size. Windows path and lock behavior needs an actual Windows run. Scenarios, modules, actor and lifecycle are in the [test plan](https://github.com/venomenon328/picross/issues/859#prüfplan).
 
-Die dauerhafte Wiederverwendung ersetzt keine Aufbewahrungsentscheidung.
-Ohne gesonderten Löschauftrag keine nachgelagerte Checkoutbereinigung und
-keine pauschale Prune- oder Altordneraktion. Kleine eigene
-laufinterne Testdaten folgen weiterhin WORKSPACE. Gemeinsame Datenbank,
-aktive Worktrees und erforderlicher Recoveryzustand bleiben erhalten.
+Technical references: [Git worktree](https://git-scm.com/docs/git-worktree), [Git sparse-checkout](https://git-scm.com/docs/git-sparse-checkout). The approved product and authority limits are decided by this repository.
 
-Für einen bestätigten Step5-Doppelpush kann der Akteur die Originale zur
-PR-/CI-Fortsetzung [lesend neu zustellen](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector).
-Unterbrochene Publishertransaktionen verwenden weiterhin ihren gebundenen Besitznachweis.
+On a remote worker, the tool tree belongs to the actual workflow revision and the integration tree to the checked publication base. A fresh projection uses the qualified delivery bytes of the same operation ([PW-REMOTE](PW_REMOTE.md)).
 
-## 6. Nachweis und Quellen
+### Workspace for published step 5 deliveries
 
-PW-LOCAL-A belegt die gemeinsame Objektablage über den kanonischen
-`git-common-dir`, den stabilen Jobpfad über wiederholte Phasenwechsel und
-die Sparse-Wirkung an gezielt ausgelassenen versionierten Daten.
-Gemeinsame Gitobjekte, materialisierte Arbeitsdateien und aktive Nutzdaten
-getrennt messen; aus einer logischen Ordnergröße keine feste physische
-GB-Einsparung ableiten. Windows-Pfad-/Sperrverhalten braucht einen tatsächlichen
-Windows-Lauf. Szenarien, Module, Akteur und Lebenszyklus stehen im
-[Prüfplan](https://github.com/venomenon328/picross/issues/859#prüfplan).
+`recover-step5` uses the private store, the bound job tree and the detached integration tree `recovery-<job>`. The projection is built with a private Git index on the expected base. Before the double push, the operation state binds the request, both predecessors and the prepared target SHAs. The [call](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) applies to local and Actions execution.
 
-Technische Referenzen:
-[Git worktree](https://git-scm.com/docs/git-worktree),
-[Git sparse-checkout](https://git-scm.com/docs/git-sparse-checkout).
-Die freigegebenen Produkt- und Befugnisgrenzen bestimmt dieses Repository.
+## Local final order
 
-Bei einem Remote-Worker gehören der Werkzeugbaum zur tatsächlichen Workflowrevision und der Integrationsbaum zur geprüften Publikationsbasis. Eine frische Projektion verwendet die qualifizierten Lieferbytes der gleichen Operation. [PW-REMOTE](PW_REMOTE.md)
+For completion, the installed workshop uses the same store under `import-writer` as the original intake. The job worktree and the separate integration worktree share objects and their job's lock. The app loads originals as data; executable final code comes from the installation.
 
-### Arbeitsplatz für veröffentlichte Schritt-5-Lieferungen
-
-`recover-step5` nutzt den privaten Store, den gebundenen Jobbaum und den abgetrennten Integrationsbaum `recovery-<job>`. Die Projektion wird mit einem privaten Gitindex auf der erwarteten Basis aufgebaut. Der Operationszustand bindet vor dem Doppelpush den Request, beide Vorgänger und die vorbereiteten Ziel-SHAs. Der [Aufruf](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) gilt für lokale und Actions-Ausführung.
-
-## Lokaler Schlussauftrag
-
-Die installierte Werkstatt verwendet für den Abschluss denselben Store unter
-`import-writer` wie der Originaleingang. Der Jobworktree und der separate
-Integrationsworktree teilen Objekte und die Sperre ihres Jobs. Die App
-lädt Originale als Daten. Ausführbarer Schlusscode stammt aus der Installation.
-
-Bei bestätigter lokaler Sperre oder belegtem Remoteclaim gibt der lokale
-Schlusscontroller seinen Schreibplatz sofort frei. Frühestens 15 Sekunden
-später prüft er den gebundenen Auftrag erneut. Die 300 Sekunden begrenzen
-eine Erwerbsrunde einschließlich Git-I/O. Ein Timeout ohne bestätigten
-fremden Halter bleibt ein eigener Fehlerfall. Dieselben Nonce- und
-Readbackregeln gelten bei unterbrochenem Erwerb und beim Retirement.
-
-Ein gültiger Schlussauftrag wird auch bei belegtem Service-Schreibplatz an die
-aktuelle Auswahl und Befugnis gebunden und gespeichert. Die Werkstatt serialisiert Writer desselben Jobs. Andere gebundene Jobs können gleichzeitig fortschreiten. Eine Erwerbsmeldung beendet das Warten auf genau
-die betreffende Sperre. Ihr lokaler Pfad erscheint nicht im Protokoll.
+- If a local lock is confirmed or a remote claim is held, the local final controller releases its write slot immediately and rechecks the bound order no earlier than 15 seconds later. 300 seconds bound one acquisition round including Git I/O. A timeout without a confirmed foreign holder is its own error case. The same nonce and read-back rules apply to an interrupted acquisition and to retirement.
+- A valid final order is bound to the current selection and authority and saved even when the service write slot is occupied. The workshop serializes writers of the same job; other bound jobs can progress at the same time. An acquisition message ends the wait for exactly that lock. Its local path never appears in the log.

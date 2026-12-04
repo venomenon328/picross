@@ -1,865 +1,307 @@
-# PW: Produktionsassistent
-
-In der Auswahl zeigt der Assistent die gebundenen Angebote. Bei Hintergrundangeboten zeigt das Bild die vorbereitete PNG-Datei. Fehlende Voraussetzungen und konkrete Befunde stehen am Kandidaten. Die kombinierte Schlussentscheidung verwendet die angezeigte Revision.
-
-## Geltung und Quellen
-
-- **Status:** aktiver Vertrag für Oberfläche, lokalen Git-/Bildzugriff und Ansichtsprojektion.
-- **Normale Produktion:** ausschließlich [Authoring-Quellenroute](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase); dieser Gesamtvertrag ist keine pauschale Produktionspflichtlektüre.
-- **Geschlossene Authoring-/Projektionsformen:** [PW-B](PW_B_CONTRACT.md).
-- Für den schreibenden Akteur richtet [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) die gemeinsame Gitbasis ein. Der [Remote-Einstieg](PW_REMOTE.md) orchestriert denselben Fachkern für den schreibenden Akteur. Die App verwendet ihren eigenen lesenden Cache.
-- **Aktuelle Ansicht und Lieferung:** [PRODUCTION_CURRENT_VIEW](PRODUCTION_CURRENT_VIEW.md).
-- **Installer und Updatekanal:** [PW-Distribution](https://github.com/venomenon328/picross-pw/releases) und [Updatevertrag](PRODUCTION_UPDATES.md). Der tatsächliche Umstiegsstand steht in [#931](https://github.com/venomenon328/picross/issues/931).
-- **Freigegebene Entkopplung:** [PW-ISOLATION](PRODUCTION_ISOLATION.md) beschreibt den A-Transport für zwei Rollen sowie die späteren Betriebsziele für Schreibbereiche und Appverteilung; der aktuelle Betriebsweg bleibt bis zum jeweiligen Paketabschluss maßgeblich.
-- **Bildgestaltung und Profile:** [Bildnormen](../production/images/README.md) beziehungsweise [Hintergrundtechnik](../production/PUZZLE_BACKGROUNDS.md).
-
-Unter „Einstellungen für Google Drive“ speichert der Benutzer Stammordner-ID und
-synchronisierten Windows-Pfad. Der normale [Empfangsauftrag](PW_IMPORT.md)
-verwendet die ausgewählte Produktion, den strukturierten Builder, einen eigenen PW-LOCAL-Store
-und den beim Start übernommenen Windows-Umgebungstoken. FINAL zeigt die gewählte
-Quelle vor der Ausführung und behält sie beim Fortsetzen bei. Die veröffentlichte Ansicht bleibt lesend. Der
-[Schritt-5-Writer PW-FINAL](https://github.com/venomenon328/picross/issues/907)
-bleibt ein eigener anschließender Umfang.
-
-## 1. Auftrag, Vorrang und Grenzen
-
-Der Eigentümer bestätigt einen lokalen, per Launcher/Skript gestarteten
-Produktionsassistenten mit automatischem Git-/Dateizugriff, sichtbaren
-Originalbildern, reduzierter Bedienoberfläche und fünf aufeinanderfolgenden
-Produktionsschritten. Manuelle Bild-/ZIP- und Routine-JSON-Importe sind kein
-regulärer Transportweg mehr. Einmalige Repositoryeinrichtung ist zulässig.
-
-**Nachträgliche Präzisierung:** Bestehende WIP-Stände müssen nicht lesbar bleiben.
-Es gibt keinen Migrationsauftrag, keinen Alt-Sitzungsimport und keinen parallel
-zu pflegenden alten Produktionsmodus. Keine Kompatibilitätsmatrix und keine
-neuen Altdatenregressionen als Voraussetzung der Lieferung. Die Wiederverwendung
-bewährter aktueller Datenformen ist erlaubt; sie erzeugt keine Zusicherung für
-alte Jobs. Vorhandene WIP-Dateien werden durch diesen Auftrag nicht gelöscht.
-Bereits integrierte Inhalte, Spielstände, IDs, Rechte und kompakte historische
-Belege sind keine WIP-Kompatibilitätslast und bleiben unverändert.
-
-Die aktuellen Datenformen und der Bestandsschutz für bereits gebundene
-Mono-Vorschauen stehen im [PW-B-Vertrag](PW_B_CONTRACT.md#rastervorschau-und-bindung).
-Der getrennte [Bestandseditor](PUZZLE_EDITOR.md) bearbeitet vorhandene Spielinhalte;
-der Assistent erstellt keine konkurrierenden Inhaltswriter.
-
-## 2. Produktionsphasen in der Oberfläche
-
-Die Phasenroute und Entscheidungen besitzt [Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase).
-Die Oberfläche zeigt genau die fällige Phase und ihre tatsächliche Bereitschaft.
-Technische Phasenbedingungen, Nullwerte und Zustandsübergänge definiert
-[PW-B](PW_B_CONTRACT.md#phasen-und-autorität). Ein Klick oder kopierter Auftrag
-ist keine Bild-/Raster-/Endfreigabe.
-
-Die fünf Bereiche heißen Abschlussbilder, Motivvorlage, Rasterangebote,
-Hintergrund und Abschluss/Integration. Hintergrundaufgaben erscheinen erst in
-Schritt 4. Ein intern notwendiges `pending` ist vorher kein Benutzerblocker.
-Eine bereits gültige Entscheidung wird nicht erneut verlangt; offene
-Hintergrundwahl und Endauftrag dürfen nach PW2-B gemeinsam transportiert werden.
-
-## 3. Bedienoberfläche und Datenautorität
-
-Der normale Einstieg zeigt die laufenden Produktionen, ihren verständlichen
-Stand und die nächste fällige Handlung. Ein gewählter Job hat eine kompakte
-Fünf-Schritte-Anzeige, den aktuellen Arbeitsbereich und eine primäre Aktion.
-Keine gleichrangige Sammlung sämtlicher Promptkarten, Suchfilter und
-Schemafelder als Hauptoberfläche.
-
-- Beginn: Motiv und optionales Referenzbild. Weitere Gestaltungswünsche auf
-  Wunsch; Rastermaße/Modus/Farbzahl dürfen früh als Einschränkung mitgegeben
-  werden, sind aber keine Pflichtfelder der Abschlussbilderzeugung.
-  Das eigene optionale Feld für Motivhinweise gelangt unverändert in den ersten
-  Auftrag. Die optionalen Rastervorgaben unterscheiden Breite/Höhe in Zellen,
-  Genauigkeit der ausgefüllten Achsen, Modus und die Vordergrundfarbzahl mit
-  eigener Genauigkeit. Die Farbzahl lässt sich auch bei offenem Modus vorgeben.
-  Wünsche werden im Motivbriefing des Produktionsauftrags
-  festgehalten. Bei der Abschlussbildauswahl für den Motivauftrag lassen sie sich
-  konkretisieren. Breite und Höhe sind unabhängig: keine, nur eine oder beide
-  Achsen sind frühe Wünsche. Offene Achsen passend zum Motiv bestimmen, niemals
-  durch 0, eine Quadratseite oder einen alten aufgehobenen Wert ersetzen.
-  Jede Achse besitzt eine eigene ausdrückliche Aufhebungswahl. Frühe Teilmaße
-  gehören in das veröffentlichte Motivbriefing; konkrete Raster haben zwei Maße.
-  Nach Vorlage des Parameterkorridors laufen Änderungen über die
-  Korrektur. Die Grenzen und die stets farbige Abschlussillustration folgen
-  [Authoring §2.1](../production/authoring/PUZZLE_AUTHORING_STEP_2.md).
-- Motiv-/Rasterphase: Konfiguration, geschützte Merkmale, echte Bildvergleiche
-  und verständlich bezeichnete Rasteroptionen. Maße, Farben und Schwierigkeit
-  sind Ergebnisdaten, keine zu kopierenden technischen Eingaben.
-- Hintergrundphase: optionaler Kontextwunsch, drei isolierte Bildkarten,
-  Original-Großansicht und klare Auswahl/Korrektur. Keine Engineansicht.
-- Schluss: gewähltes Raster, Abschlussbild und Hintergrund sowie die tatsächlich
-  noch fehlende Endabnahme/Integrationsbefugnis in einer kompakten Übersicht.
-
-IDs, Revisionen, Prüfsummen, Paketpfade und Commits werden aus den Quellen
-übernommen. Technische Details bleiben aufklappbar und kopierbar, aber nicht
-als reguläre editierbare Pflichtfelder. Bei fehlenden Quellen lautet die Aktion
-etwa „Veröffentlichung fehlt“ oder „Neuere Ergebnisse laden“, nicht „64-stelligen
-Hash eingeben“. Ein Defekt bleibt sichtbar; die Oberfläche rät keine Werte.
-
-System/Hell/Dunkel, Tastaturfokus, beschriftete Controls und sinnvolle
-Fensteranpassung gehören zum Werkzeug. Es muss nicht die Godot-Buchoberfläche
-nachbauen. Bildansichten erhalten das Seitenverhältnis, bieten Zoom/Großansicht
-und für transparente Bilder einen neutralen Prüfgrund. Keine unmarkiert
-umgerechneten Bilder als Freigabeoriginale verwenden.
-
-Git enthält die fachlichen Produktionsdaten. Browser-/Anwendungseinstellungen
-enthalten ausschließlich Einrichtung, Ansicht und noch nicht abgesendete
-Bedienabsichten. Keine zweite unabhängig bearbeitbare Produktionsdatenbank.
-Ein importierter Erfolgsstatus oder eine geprüfte Dateiprüfsumme ist keine
-frische Logikprüfung, keine Rechteklärung und keine menschliche Abnahme.
-
-Beim Wiederöffnen zeigt die Detailansicht die tatsächlich veröffentlichten
-Rasterwünsche und den als freigegeben überlieferten Korridor getrennt. Quelle ist ausschließlich der aktuelle Record nach PW-B. Ein Statuswort beweist keine menschliche Freigabe. Eindeutig
-abbildbare Einzelwünsche belegen die Rasterfelder vor, andere Formen und mehrere
-Optionen bleiben vollständig lesbar. Fehlende strukturierte Einzelwerte sagen
-nichts über freie Wünsche im Motivbriefing aus. Vollständige Parameteroriginale und veröffentlichtes
-Motivbriefing sind beim Öffnen, Wiederladen und Motiv-/Revisionswechsel geschlossen;
-Zusammenfassung, Quellenstatus und Fehler bleiben davor sichtbar. Das aktuelle Briefing steht direkt im geprüften Record.
-Fehlende oder widersprüchliche Originale sind Fehler.
-
-Veröffentlichte Stände haben genau einen Haupteintrag je Rätsel-ID und eine
-getrennte Versions-/Quellwahl nach [aktueller Ansichtsübergabe](PRODUCTION_CURRENT_VIEW.md).
-Im konfigurierten Remotebetrieb führen ausschließlich die gewählten Remotequellen,
-auch bei lokalen Vorsprüngen oder Divergenzen. Die gültige Spitze des zugeordneten
-Produktionsbranches hat Vorrang vor main; tatsächlich offene Main-only-Arbeit
-bleibt erreichbar. Die normale Fortsetzung benötigt keine Versions-/Quellwahl.
-Titelgleiche IDs sind unterscheidbar. Gespeicherte Motivtexte und deren Verwerfen
-bleiben sekundäre lokale Eingaben, keine laufenden Produktionen. Ohne aktive
-Auswahl beginnt ein erklärter Leerzustand; alte Texte öffnen niemals automatisch.
-Job-/Revisions-/Quellwechsel und das ausdrückliche
-Laden eines neueren Standes verwerfen ungesendete Absichten. Ein bloßes Suchen
-neuer Ergebnisse erhält die aktive gebundene Ansicht und ihre Eingaben.
-
-## 4. Quelle, Synchronisierung und Snapshot
-
-### 4.1 Einmalige Einrichtung
-
-Der Launcher erhält genau einen vorhandenen lokalen Projektcheckout und einen
-separaten eigenen Zustands-/Cacheordner. Primärer Einstieg ist der per-user
-Windows-x64-MSI aus dem vorhandenen App-Image mit `Picross-Start.exe`, privater Python-/Pillow-/Tcl/Tk-
-Laufzeit und sämtlichen benötigten unveränderten Readern aus einem Buildcommit.
-Kein globales Python/Node oder Laufzeitdownload. Git mit `--no-lazy-fetch` bleibt
-externe Voraussetzung; vorhandene Anmeldung wiederverwenden, Fehler früh auf Deutsch
-melden. Native Einrichtung/Status, Browser öffnen und geordneter Stop gehören dazu.
-Die CMD bleibt Entwicklerfallback mit vertrauenswürdigem Programmcheckout.
-Die vollständige [P4-Entscheidung](https://github.com/venomenon328/picross/issues/588#issuecomment-6825638437)
-und [Bau-/Lieferbindung](../../tools/production_workspace/WINDOWS_BUILD.md) sind maßgeblich. Der
-Zustandsordner liegt nicht in `content/`, `game/` oder einem fremden Arbeitsbaum.
-[WORKSPACE](../dev-rules/WORKSPACE.md) gilt; persönliche Pfade werden nicht committed.
-
-Verbindliches Schema für neue PW-Produktionen: `content/pw/<puzzle_id>`, zum
-Beispiel `content/pw/pz-eule`. Eine Produktion behält ihren Branch; ihre
-Revisionen liegen weiterhin in der bestehenden Ablage. Die Rätsel-ID besteht
-aus `pz-` und kleingeschriebenen Buchstaben/Ziffern mit optionalen Bindestrichen.
-Standardauswahl: `main` und `content/pw/*`; ausdrücklich kleinere Auswahlen
-daraus sind zulässig. Andere Produktionsbranches werden weder synchronisiert
-noch inhaltlich durchsucht. Auf einem Produktionsbranch liest der Assistent
-nur Indexeinträge der im Branchnamen gebundenen Rätsel-ID. Der gültige Katalog am gebundenen
-`main` bestimmt die dauerhafte Ausblendung bereits registrierter IDs vor dem
-Scannen der Arbeitsbranches und dem Lesen der Main-Records (PW2-C). Für die
-Katalogbindung wird main auch bei einer engeren Arbeitsrefauswahl gelesen.
-Der Produktionsakteur veröffentlicht neue PW-Übergaben auf dem zugehörigen
-Branch und schließt ihn nach bestätigter Integration nach Authoring Schritt 5 §9 ab.
-
-Die unveränderte bisherige Standardeinrichtung `main` + `content/*` wird einmalig
-im eigenen Zustand auf den neuen Filter eingeengt. Abweichende alte Auswahlen
-werden mit einer verständlichen Neueinrichtungsaufforderung zurückgewiesen,
-nicht still erweitert. Der neue Leser verwendet `git-cache-pw-v1` und den
-zugehörigen Synchronisierungsstatus. Ein vorhandener alter Cache bleibt
-unangetastet und wird nicht durchsucht. Der Benutzer wählt nötigenfalls einen
-Job-/Quellstand, aber keine einzelnen Bildpfade. Gitrevision und
-Produktionsrevision sind verschiedene Kennungen.
-
-### 4.2 Lesend gegenüber dem Projekt
-
-Der Dienst liest **committete Objekte**, nicht ungeprüft gemischte Arbeitsbytes.
-Auch ein verschmutzter Benutzercheckout darf verbunden werden: Seine Änderungen
-bleiben unangetastet und werden nicht als veröffentlichter Stand dargestellt.
-Ein lokaler Commit ist im ausdrücklich eingerichteten lokalen Diagnosebetrieb lesbar;
-daraus folgt keine Remote-Erreichbarkeit. Ein bestehender lokaler Betrieb wird
-nicht automatisch auf Remote umgestellt. Im Remotebetrieb bleiben lokale Refs
-für P2 und gezielte Diagnose verfügbar, ohne die aktive Auswahl zu bestimmen.
-
-Die einmalige Einrichtung bietet „Nur lokale Gitstände“ oder „Mit konfiguriertem
-Remote aktualisieren“. Im zweiten Fall werden beim Start und über eine klar
-bezeichnete Aktualisierungsaktion die gewählten Refs in einen eigenen Gitcache
-geholt. Der Browser öffnet vor dieser Arbeit; eine einzelne Hintergrundoperation
-liefert Fortschrittsstatus und meldet auch einen Fehlerabschluss. Status- und
-vorhandene Bildansichten bleiben währenddessen erreichbar. Aktualisieren erzeugt
-keinen zweiten parallelen Suchlauf. Das ist ausschließlich Cachepflege. Außer der separat bestätigten lokalen Refbereinigung nach §4.4 keine
-Schreiboperation im Benutzercheckout; kein Pull, Checkout, Reset, Stash, Add,
-Commit oder Merge. Der einzige Push ist die konditionale Remoteentfernung nach §4.4.
-Keine automatische Authentifizierungsänderung. Bestehende Git-Anmeldung nutzen;
-kein GitHub-Token in HTML, Browserstorage, Prompt oder Protokoll aufnehmen.
-
-Remote und erlaubte Refs kommen aus der bewusst bestätigten Einrichtung, niemals
-aus einem Produktionspaket. Keine frei parametrierbare Git-/Shell-API. Kommandos
-als Argumentlisten, ohne Shellauswertung; Submodule, Hooks, externe Filter und
-beliebige Remote-Helper nicht als Teil des Lesepfads ausführen. Cachepflege darf
-keine fremden Gitrefs löschen. Bei Offline-, Authentifizierungs- oder Katalogfehlern zeigt PW den letzten
-erfolgreich gebundenen Listenstand als veraltet an. Beim Neustart gelten dessen
-gesicherte Commits. Ohne gebundenen Stand zeigt PW den Ladefehler.
-
-### 4.3 Konsistenz
-
-Vor einer Anzeige jeden Ref in eine volle Commit-SHA auflösen. Index, aktueller Record, abgeleitete Ansicht und Bilder werden innerhalb dieser Ansicht ausschließlich aus
-diesem Snapshot oder aus ausdrücklich darin gebundenen historischen Commits
-gelesen. Keine Mischung aus `main` von eben und einem Bild vom späteren Head.
-
-Doppelte identische ID-/Revisionsbindungen verschiedener Refs dürfen zusammen-
-gefasst werden. Abweichende Bytes unter derselben ID/Revision sind ein Konflikt,
-kein Anlass, nach Dateiname, Zeitstempel oder größter Revisionszeichenfolge zu
-raten. Unterschiedliche angebotene Rasterrevisionen bleiben Angebote; eine
-neuere Revision wird nicht automatisch gewählt oder freigegeben.
-
-Ein Refwechsel während der Betrachtung lässt die aktive Ansicht unverändert.
-Die Oberfläche meldet einen neueren Stand und lädt ihn ausdrücklich vollständig.
-Alte Bildantworten dürfen nach Job-/Revisionswechsel keine neue Karte überschreiben.
-Historische Bildreferenzen werden bei Bedarf aus den erreichbaren Gitobjekten
-aufgelöst; fehlende Objekte sind Fehler, keine Aufforderung zum Einzelbildupload.
-Es entsteht kein allgemeiner Archivbrowser für alte WIP.
-
-Der eigene Cache holt nur die gewählten Branchspitzen mit flacher Historie und
-ohne Bildblobs. Ausdrücklich gebundene historische Commits und benötigte Blobs
-werden gezielt nachgeladen. Unveränderte Index-/Projektionsbefunde werden
-commitgebunden in einem begrenzten Prozesscache wiederverwendet. Statusabrufe
-lesen ausschließlich den zuletzt fertiggestellten Listenstand und starten
-keine erneute Git-Suche.
-
-### 4.4 P2 · ausdrücklich bestätigte Produktionsentfernung
-
-[P2/K07](https://github.com/venomenon328/picross/issues/588#issuecomment-6808562897)
-erlaubt genau eine benutzerinitiierte Ausnahme: den vollständigen ausgewählten
-Remote-Produktionsbranch `refs/heads/content/pw/<puzzle_id>` entfernen. Keine
-Revision einzeln löschen, keine Inhaltsdateien, Worktrees oder Mainintegration
-entfernen. Produktion, Veröffentlichung und Freigaben bleiben beim Akteur.
-
-Die Vorprüfung löst Job und aktuellen Listensnapshot serverseitig auf. Nur eine
-konfliktfreie Remotequelle mit exakter ID-/Branchbindung ist zulässig. Produktiv
-ist allein der bewusst konfigurierte GitHub-Remote `venomenon328/picross` über
-HTTPS oder gewöhnliche GitHub-SSH-URL freigegeben. Rein lokale Quellen und andere
-Remotes bleiben lesbar, ihre Löschfunktion ist gesperrt. Lokale Bare-Remotes sind
-nur über einen kontrollierten Testadapter in isolierten Prüfungen zulässig;
-weder Einrichtung noch HTTP-API besitzen dafür einen Freigabeschalter.
-
-Die Vorschau nennt Repository, Quelltyp, exakten Ref, frische Remote-SHA, alle
-sichtbaren Revisionen des Branches, lokale SHA/Worktrees, PR-Befunde und auf main
-vorhandene Stände. Effektive Fetch-/Pushziele werden geprüft; versteckte
-Pushziele, Mehrfachziele, URL-Rewrites und Redirects werden nicht akzeptiert.
-GitHub-Repositoryidentität und öffentliche Sichtbarkeit werden lesend verifiziert.
-Die paginierte Pull-Request-Abfrage nutzt `head=owner:branch` und `state=all`.
-Unprüfbare PRs oder offene PRs sperren; geschlossene ungemergte PRs warnen,
-gemergte PRs und vorhandene Mainstände erklären die erhaltene Integration.
-
-Alle verknüpften Worktrees und der exakte lokale Branchref werden geprüft.
-Ausgecheckter Zielbranch oder abweichende lokale SHA sperren die ganze Aktion.
-Dirty-Arbeitsbäume anderer Branches bleiben unberührt und blockieren nicht.
-Vorprüfung verändert keine aktive Ansicht oder Quelldatei. Bestätigung verlangt
-einen eigenhändig eingegebenen exakten Branchnamen und einen einmaligen,
-kurzlebigen Sitzungsplan, gebunden an Job, Snapshot, Ziel und Vorprüfungsbefunde.
-Vor dem Push werden diese Prüfungen frisch wiederholt. Refresh und Transaktionen
-laufen seriell; die reine Statusabfrage bleibt erreichbar.
-
-Bei bisherigen Git-Records erhält Git ohne Shell genau eine Lösch-Refspec und eine explizite
-`--force-with-lease=<voller Ref>:<erwartete SHA>`. Hooks werden abgeschaltet;
-nur vorhandene nichtinteraktive Anmeldung wird benutzt. Keine neuen Credentials
-im Browser, Zustand oder Log. Erfolg verlangt danach das tatsächlich geprüfte
-Fehlen des exakten Remote-Refs. Push-/Timeout-/Berechtigungsfehler, unbekannter
-Ausgang und fehlgeschlagene Cachesynchronisierung bleiben getrennte Resultate.
-Erst verifizierter Erfolg aktualisiert die Remoteansichten.
-Mainquellen bleiben mit dem ID-Filter nach PW2-C lesbar. Lokale Refreste
-bleiben für P2 prüfbar. Fehler offener Produktionen bleiben sichtbar. Bei
-Cachefehlern wird der letzte gebundene Listenstand als veraltet markiert.
-
-Bei v2-Records legt PW mit der eingerichteten HTTPS- oder SSH-Git-Anmeldung
-einen bedingten Auftragsref unter `work-prod-control/remove/` am bestätigten
-Maincommit an. Job, Arbeits-SHA und die bei Bestätigung sichtbaren PR-Befunde
-binden den Auftrag. Der erfolgreiche Arbeitsref-Check löst auf main den
-[Actions-Auftrag](../../.github/workflows/work-removal.yml) aus. Dessen
-Ausführungsjob verwendet das eingebaute Repositorytoken mit `contents: write`
-und `pull-requests: read`. Er führt ausschließlich Code des bestätigten
-Mainstands aus und authentifiziert seine PR-Prüfungen mit diesem Token.
-Unter dem Jobclaim und bei Legacy zusätzlich unter der Katalogsperre prüft er erneut Main, Arbeitsref, offene
-und geschlossene PRs, Record, Indexdelta, Release-ID, Tag und zugehörige
-Asset-IDs. Nach dem gezielten Releaseabbau quittiert er am Auftragsref.
-PW verwendet für Git die vorhandene Git-/SSH-Anmeldung und für öffentliche
-Repository- und PR-Abfragen den unten beschriebenen optionalen REST-Zugang.
-Die Worker-Authentifizierung wird mit dem Workflow auf main wirksam
-und erfordert für PW-Installationen mit v2-Entfernung kein neues MSI.
-
-PW wartet bis zu vier Minuten, wiederholt seine Vorprüfung und prüft anonym
-die öffentliche Release-ID und den Tagnamen auf Abwesenheit. So kann ein vom
-Tokenzugriff abhängiges HTTP 404 keine Entfernung bestätigen. Nach bestätigtem
-Fehlen entfernt der Client Arbeitsref, vorhandenen gebundenen Tag und Quittung gemeinsam per
-atomarem Lease-Push und prüft das Ergebnis. Bei Ablehnung, abgelaufenem Auftrag
-oder unbekanntem Ausgang die Quellen aktualisieren und denselben Job neu
-vorprüfen und bestätigen. Bis zum letzten Push bleibt der Arbeitsref erhalten.
-Ein bereits abgebauter Release und eine zum selben Stand gehörige Quittung
-sind wiederaufnehmbar. Der Client räumt seinen temporären Auftrag auch bei
-kontrolliertem Abbruch bedingt auf. Die spätere lokale Refentfernung bleibt
-separat bestätigt.
-
-Ein noch vorhandener identischer lokaler Branchref kann erst danach separat
-vorgeprüft und ausdrücklich bestätigt entfernt werden. Die Option ist anfangs
-aus. Erneute Worktree-/SHA-/Remoteprüfung und ein bedingtes `update-ref -d`
-verhindern die Entfernung eines inzwischen geänderten Refs. Nie Checkout,
-Worktree, Bild, ZIP, Ordner oder andere Refs löschen. Unsichere Reste bleiben.
-
-Die API ergänzt nur `/api/removal/preview` und `/api/removal/confirm` als POSTs
-mit striktem kleinen UTF-8-JSON (maximal 2048 Bytes). Vorprüfung nimmt entweder
-opake Job-/Snapshot-IDs oder die serververgebene Quittung für die lokale Folgeaktion;
-Bestätigung ausschließlich opake Plan-/Job-/Snapshot-IDs und den Bestätigungstext.
-Alle sonstigen API-Aufrufe behalten ihr Bodyverbot. Sitzung, Host, Origin und CSP
-bleiben verbindlich. Kein allgemeiner Gitwriter, keine freie URL-/Ref-/Pfad-API.
-
-Kleine Git-/Endpointregressionen laufen nur im gewählten `tools`-Modul. Echte
-isolierte Remotetransaktionen und die Windows-/Browserbedienprobe sind einmalige
-P2-T01–T03-Nachweise; ausschließlich synthetische Testrefs dürfen dafür entfallen.
-Die nicht gelieferten P2-Browser-/PNG-/A01-Gates wurden durch die
-[Eigentümerentscheidung](https://github.com/venomenon328/picross/pull/590#issuecomment-6809311950)
-aufgehoben. P3-Paketierung und deren neue Nachweise bleiben separat.
-
-### Optionaler REST-Zugang unter Windows
-
-Die Windows-EXE übernimmt beim Start das vorhandene `GH_TOKEN`, ersatzweise
-`GITHUB_TOKEN`. Sind beide Werte in ihrer Prozessumgebung leer, liest sie diese
-Benutzervariablen aus dem aktuellen Windows-Benutzerprofil. Das gilt auch beim
-Wiederanlauf durch den getrennten Updatehelfer. Ohne Token bleiben öffentliche
-Abfragen anonym. Ein geänderter Wert gilt nach vollständigem Beenden und
-erneutem Start.
-
-Der Wert bleibt flüchtig im Prozess. Der Assistent entfernt beide Variablen
-vor dem Start von Browser, Git oder Updatehelfer aus seiner Prozessumgebung.
-Gesendet wird der Token als Bearer-Header ausschließlich bei den festen
-HTTPS-REST-GETs an `api.github.com` für Originalmetadaten, Repository-/PR-Daten
-und den [Updatekatalog](PRODUCTION_UPDATES.md). API-Redirects werden abgewiesen.
-Browser- und Assetdownloads laufen ohne Token. Browser, Prompts, Logs und
-gespeicherter Arbeitszustand enthalten den Wert nicht.
-
-Rate-Limits, Anmelde-/Zugriffsfehler und technische Abrufstörungen werden als
-solche angezeigt. Ein authentifiziertes 404 kann auch fehlenden Zugriff
-bedeuten. Nachgewiesene fehlende Quellen oder abweichende Originalbindungen
-bleiben Quellenfehler. Bei einem nicht bestätigten PR- oder Releasebefund bleibt
-die Entfernung gesperrt.
-
-### 4.5 P3 · Instanz, Origin und geordneter Stop
-
-`config.json`, explizite Ref-/Remotewahl und vorhandene PW-Caches bleiben erhalten.
-Neue Launcherdateien liegen getrennt in `.launcher/`. Ein OS-Dateilock sichert
-atomar pro Benutzer und kanonischem Zustand; kurzlebige Instanzschlüssel erhalten
-unter Windows eine geschützte DACL für den eigenen Benutzer und SYSTEM.
-Datei-PID/-Portwerte allein erlauben weder Übernahme noch Prozessbeendigung.
-Versionierter Kontrollweg `/control/v1`: ausschließlich challenge-authentisierte
-Identifikation, Öffnen und Stop, mit signierter Antwort und eigener Instanz-/
-Buildbindung. Keine freien Pfade, Ziel-URLs oder Programme. Die passend gebundene
-Browseradresse wird ausschließlich nach Authentisierung zurückgegeben; Geheimnisse
-erscheinen nicht in Logs, Prompts oder dauerhaften Optionen. Bestehender Browser-
-Sitzungs-/Host-/Origin-/CSP- und P2-Bestätigungsschutz bleibt bestehen.
-
-Die erste Bereitschaft und Browseröffnung gehen der Git-Suche voraus. Beim
-installierten Windows-GUI-Start mit bestehendem Update-Opt-in wartet gemäß
-[APP-B2-S / Updatevertrag §7](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss)
-zuerst die Browseröffnung samt initialer Git-Suche auf die nebenläufige
-Updateentscheidung. Das native Fenster bleibt bedienbar; „Ohne Update fortfahren“
-verwirft den Versuch und gibt den einmaligen Arbeitsstart frei. Ein Zweitstart
-übersteuert dieses Gate nicht. Ohne Updatefreigabe startet der bisherige Weg.
-Die Loopbackadresse wird ab P3 pro Zustand gespeichert und wiederverwendet. Bei
-Fremdbelegung kein stiller Portwechsel: Wiederholen oder ausdrücklich neuen Port
-mit Hinweis auf getrennte Browseroptionen/Entwürfe wählen. Frühere Zufallsport-
-Browserdaten bleiben unverändert; Migration wird nicht behauptet. Eine historische
-CMD ohne Protokoll zuerst regulär beenden. Produktionsbranches und Datencheckout
-liefern niemals ausführbaren Code. Vor Bereitschaft prüft PW die benötigten
-Reader, UI/Tcl/Tk, echte Pillowdekodierung sowie die vollständigen unveränderten
-Ressourcen beider unterstützten Bewertungsmethoden. Fehlende oder beschädigte
-interne Methodenressourcen werden als Programmpaketfehler auf Deutsch gemeldet.
-Die Ressourcen- und Pfadbindung folgt
-[WINDOWS_BUILD](../../tools/production_workspace/WINDOWS_BUILD.md). Der
-Datencheckout liefert dafür weder ausführbaren Code noch Methodenoriginale.
-Diese Startprüfung validiert Methodenidentitäten. Sie analysiert oder bewertet
-kein Rätsel neu.
-
-Fensterschließen und „Assistent beenden“ sperren neue Arbeit, warten auf eigene
-Requests und Worker und geben Port/Lock erst nach deren Ende frei. Eine begonnene
-P2-Transaktion samt Ergebnisprüfung läuft unverändert aus; unbekannter Ausgang
-bleibt unbekannt, kein automatischer Retry. Keine pauschale Python-/Gitbeendigung.
-Minimieren/Tab schließen stoppt nicht. Absturzreste werden nach tatsächlich
-freigegebenem OS-Lock ersetzt, nicht anhand eines PIDs als sicher angenommen.
-Updates ersetzen nach vollständigem Stop per neuerem MSI alle installierten
-Programmdateien gemeinsam. Der [APP-A-Releasekanal](PRODUCTION_UPDATES.md) plant
-Produktversionen aus der veröffentlichten Releaseautorität; bis zu dessen
-Aktivierung gibt es keine neuen automatischen Veröffentlichungen.
-[release.json](../../tools/production_workspace/release.json) bleibt 0.1.0-Startanker
-und stabile Paketidentitäts-/Pinquelle, unabhängig von Authoring,
-Spielversion und der alten Paketkennung 588-P3. Feste Upgradeidentität, neue
-ProductCodes je Version, keine Same-Version-Installation und kein Downgrade.
-Installation ohne Elevation unter dem eigenen per-user-Programmverzeichnis;
-Startmenü und optional Desktoplink. Konfiguration/Refs/Remote, Cache, `.launcher`-
-Dateien/Port, Browserprofil und externer Checkout bleiben beim Update, Uninstall
-und Wiederinstallieren erhalten. Uninstall entfernt nur eigene Programmdateien,
-Links und den Anwendungseintrag; alte portable Ordner bleiben unangetastet.
-Gitrefresh ist kein Appupdate. Ein Windows-Lebenszeichen pro Benutzer/Produkt
-gilt unabhängig vom `--state` schon während Einrichtung und bis nach dem Drain.
-Vor Dateimanipulation prüft MSI dieses Zeichen, den älteren Standardzustandslock
-und belegte Payloaddateien über Restart Manager. Laufend, fremd oder unklar:
-verständlich abbrechen und nach regulärem Stop wiederholen; kein Kill, kein
-automatischer Stop/Restart und keine erzwungene Rebootaktion. Neue Launcherstarts
-während der Windows-MSI-Ausführung werden zurückgewiesen. Der getrennte Bau
-hat einen isolierten erfolgreichen Main-CI-Folgetrigger und diagnostischen
-`workflow_dispatch`; keinerlei Einbindung in Package CI. APP-B2 ergänzt den
-Opt-in-Updater gemäß Updatevertrag; kein dauerhafter Dienst. Das App-Image und der Installer sind ohne Zertifikatauftrag unsigniert;
-Lizenzen und mögliche SmartScreenhinweise gehören zur Lieferung.
-
-## 5. Direkt abgeleitete aktuelle Ansicht
-
-Neue Jobs besitzen genau einen aktuellen Record nach [PW-B](PW_B_CONTRACT.md).
-Der gemeinsame Index verweist darauf; kein persistiertes workspace.json oder
-current-view.json ist erforderlich. Liste, Bilder, Angebots-IDs, tatsächliche
-Auswahl, Briefing, Parameter und Folgeauftrag werden am selben fixierten Gitstand
-daraus abgeleitet. Die Bedienung bleibt unverändert. Ein aktuelles Rasterpreview
-bei reiner Hintergrundpflege wird aus der aktiven Definition nur für den Abruf
-gerendert; keine neue Produktionsdatei oder Bildkopie.
-
-## 6. Geschlossener Sichtvertrag
-
-Aktuelle Rasterkachel und Großansicht verwenden dieselbe PNG-Ableitung aus
-Definition und geprüftem Modus nach [PW-B](PW_B_CONTRACT.md#rastervorschau-und-bindung).
-Die Angebotsüberschrift in beiden Ansichten stammt aus dem gebundenen Label.
-
-Der Reader vergleicht die ganze abgeleitete Ansicht mit dem kanonischen aktuellen
-Record und den tatsächlichen aktiven Datei-/Inhaltsbindungen. Fremde Angebote,
-vertauschte Bilder und stale Auswahl scheitern. Technische Detailprüfung ist
-keine neue kreative Entscheidung und führt im HTTP-Lesepfad keinen Solver aus.
-Der geschlossene persistente Vertrag und die Limits stehen ausschließlich in
-[PW-B](PW_B_CONTRACT.md); die vorhandene transiente Präsentationshülle bleibt
-für die UI erhalten. Historische workspace-/Pointerformen werden ausdrücklich
-als alte Formen erkannt und niemals still als aktuelle Daten etikettiert.
-
-## 7. Lokale Auslieferung und Schutzgrenzen
-
-Eine kleine Pythonanwendung stellt vertrauenswürdige UI-Dateien und eine eng
-begrenzte JSON-/Bildschnittstelle bereit. Keine Freigabe des gesamten Checkout-
-Verzeichnisses durch einen generischen Dateiserver. Nur Loopback binden; Host
-und Origin gegen die tatsächlich gestartete Adresse prüfen. Ein zufälliges
-Sitzungsgeheimnis schützt sämtliche Daten-/Aktualisierungszugriffe. Keine
-freigebende CORS-Konfiguration. Ein fremder Browserursprung darf weder Inhalte
-lesen noch Aktualisierungen auslösen. Geheimnisse nicht in Logs oder kopierte
-Aufträge aufnehmen.
-
-Die Oberfläche und die API stammen aus demselben vertrauenswürdigen
-Programmstand. Betrachtete Produktionsbranches liefern ausschließlich Daten,
-niemals ausführbaren UI-/Python-/JavaScriptcode. HTML aus einem Paket wird
-nicht ausgeführt, SVG nicht als aktive Webseite eingebettet. Text als Text
-rendern. CSP gezielt auf eigene UI-/API-Ressourcen und lokal erzeugte
-Bild-Blob-URLs begrenzen; keine pauschale Freigabe beliebiger Netzwerkziele.
-
-HTTP-Endpunkte akzeptieren serverseitig vergebene Snapshot-/Job-/Assetkennungen
-und die eng begrenzten Löschbestätigungen nach §4.4,
-keine beliebigen Dateipfade, Shellkommandos, URLs oder Archivpfade. Der Server
-löst ausschließlich die von validierten Projektionen freigegebenen Ressourcen
-auf. Gitobjekte nach Typ und Größe prüfen; Symlinks, Submodule und Links aus dem
-Produktionsbaum heraus nicht verfolgen. Pfade in ZIPs vollständig normalisieren;
-Elternpfade, absolute Pfade, Laufwerke, Aliase, doppelte/Windows-kollidierende
-Namen, Dateitypkonflikte und Spezialdateien ablehnen.
-
-Die aktuellen [Authoring-Paketgrenzen](../../tools/puzzle_production/authoring_package.py)
-bleiben maßgeblich: ZIP höchstens 128 MiB, einzelne Datei höchstens 64 MiB,
-2048 Dateien und insgesamt höchstens 512 MiB entpackte Daten. CRC, tatsächlich
-gelesene Bytezahl und SHA-256 prüfen. Nur benötigte Mitglieder lesen; keine
-rekursive Entpackung weiterer Archive. Bewährte vorhandene Guards wiederverwenden,
-ohne dadurch unbeabsichtigt Solver/Export/Writer aufzurufen. PNG/JPEG anhand
-Bytes und tatsächlicher Dekodierung prüfen; Bildressourcengrenzen der bestehenden
-Produktionswerkzeuge erhalten. Bilder unverändert ausliefern. Jede Darstellung
-mit künstlichem Prüfgrund ist eine Ansicht, kein neues Original.
-
-Index-/Jobliste zuerst günstig lesen; Pakete und Originalbilder bedarfsabhängig
-laden. Metadaten dürfen vor vollständiger Bildprüfung angezeigt werden, jedoch
-mit entsprechendem Status. Keine vorzeitige Meldung „vollständig geprüft“.
-Nachgewiesene fehlende Originale bleiben als Quellenfehler sichtbar.
-Interne Ladefehler bei Detail- oder Bildabruf erhalten eine feste Meldung zum
-Programmstand ohne interne Pfade, Zugangsdaten oder Tracebacks.
-Cacheeinträge an Gitblob, Paket-/Dateihash und Readerstand binden, begrenzen und
-bei Neustart/Änderung korrekt prüfen. Keine vollständige Bestandsentpackung,
-kein permanentes Kandidatenarchiv und kein Speichern sämtlicher Bilder im
-Browserstorage. Langsame/abgebrochene Ladevorgänge lassen andere Jobs bedienbar.
-
-## 8. Auftragstransport und Befugnisse im vollständigen Assistenten
-
-PW-B erzeugt pro Handlung einen kurzen, überprüfbaren Auftrag mit Repository,
-fixiertem erreichbarem Quellencommit, einem kanonischen Recordpfad als Einstieg
-und tatsächlichen Auswahl-IDs. Bei regulären Folgeaufträgen werden daraus
-erreichbare Parameter, Briefings, Hashes, Paket-/Projektionspfade und allgemeine
-Regeln nicht kopiert.
-Ein kurzer verbindlicher Verweis auf AGENTS und Authoring 0.8.0 genügt; er aktiviert
-die phasenbezogene Quellenroute einschließlich der zugeordneten Bildtypnormen, nicht
-die Volllektüre aller Fachhandbücher. Nur neue Absicht, Freigabe, Änderung oder
-Aufhebung sowie persönliche Befugnisse ergänzen.
-Das gilt für alle Phasen, Korrekturen, Wiederaufnahme und spätere Bildaufträge.
-Bei einer Korrektur bestimmt die Rolle der konkreten Arbeitsgrundlage die Phase:
-Reveal 1, Motiv 2, Raster einschließlich Sichtungsentwurf 3, Hintergrund 4.
-Dieselbe Zuordnung steuert Auftragskopf, Ausführungspräferenz, Vorschau und
-Bildempfang; der globale Jobzustand ersetzt sie bei einem Rücksprung nicht.
-Wiederaufnahme bleibt in der offenen Phase; nur Fortsetzen beziehungsweise
-eine neue Auswahl darf den Folgeschritt beauftragen.
-
-Beim Wechsel zurück zur lokalen Ausführung liest der Akteur den beauftragten
-Arbeitsref und öffnet dessen bestätigten Stand über [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md).
-Der Nachzug eines gesicherten Vorgängers läuft im selben Jobpfad. Bei einem
-gemeldeten lokalen Konflikt bleiben die Daten erhalten und der Folgeauftrag
-wartet auf die Klärung.
-Neue Eingaben der jeweiligen Auftragsart bleiben im gekürzten Prompt erhalten. Allgemeine
-Mono-/Farbregeln, Bildvorgaben, Publikationsbefehle, Prüf- und Abschlussverfahren
-gehören ausschließlich in die Pflichtquellen. Auch passende Regeln werden nicht
-als vorsorgliche Hinweise angehängt.
-Ein neuer Erstauftrag enthält dagegen Motiv, Hinweise, Referenz und frühe Wünsche.
-Der Empfänger löst die vollständigen Definitionen und Bilder aus diesen Quellen
-auf. Ein relativer Paketpfad allein beweist keinen Zugang. Cloudschritte dürfen
-keine localhost-Adresse oder bloß lokale Windowsdatei als erreichbare Quelle
-bekommen; ungesicherte neue Bilder erst passend veröffentlichen.
-
-Direkt bei Kopieraktion und Vorschau steht „Auftrag ausführen mit“ für alle fünf
-Schritte und Auftragsarten. Maßgeblich ist die Phase im Auftragskopf. Eine
-Rasterdiagnose mit anschließender Fortsetzung führt den Auftrag für Schritt 3
-und behält die Folgeabsicht für Schritt 4. `pw-options` merkt sich die
-Ausführungswahl pro Auftragsphase und Browserorigin. Ohne gültige Einstellung
-gilt Codex in 1, 2 und 4 sowie ChatGPT in 3 und 5. Ein Wechsel aktualisiert
-Vorschau und Kopieraktion und erhält ungesendete Absichten und den Mergeumfang.
-
-Codex-Aufträge verweisen auf [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Nur dabei
-ist die optionale Codex-Arbeitswurzel sichtbar und wird bei nichtleerem Wert
-mitgegeben. Auch die Aufbereitung/Bewertung veröffentlichter Hintergründe wird
-lokal beauftragt. ChatGPT-Bildangebote und -korrekturen verwenden den gebundenen
-[Bildempfang](PW_IMPORT.md); Rasterarbeit, Hintergrundaufbereitung nach bestätigtem
-Import und Erstintegration/Git-Abschluss verwenden [PW-REMOTE](PW_REMOTE.md).
-Spätere Hintergrundrevisionen verwenden den eigenen Bestandsweg nach
-Authoring Schritt 5 §9. Reguläre Aufträge lesen die aktuellen Regeln aus main
-und den bestehenden Produktionsstand aus dem festen Recordlink. Beim aktivierten
-ChatGPT-Bildempfang stammen AGENTS, geroutete Authoring-/Bildquellen und PW-IMPORT
-dagegen aus der gebundenen Regelbasis `source.main_commit`. Der vorhandene Record
-bleibt am `source.work_head` erreichbar. Die vollständige technische Quellen- und
-private Empfangsbindung sowie unveröffentlichte Eingaben bleiben nach
-[IMPORT-03](PW_IMPORT.md#import-03--einrichtung-und-tatsächlicher-auftrag) im
-knappen Bildauftrag; allgemeine Empfangsverfahren stehen dort in der Quelle.
-
-„Bild neu bewerten“ richtet sich ausschließlich an ein noch offenes Reveal-
-oder Motivangebot der aktuellen Phase. Die Auswahl bietet nur diese Ziele an;
-bereits gewählte frühere Bilder sind keine neuen Bewertungsziele. Codex sichtet
-die vorhandenen unveränderten Bytes lokal und sichert die Bewertung, ChatGPT
-verwendet das bestehende Empfangs-Assessment. Beide Aufträge binden das
-gewählte Bild und die zulässigen neuen Befundentscheidungen an diesem Bild.
-Vorgemerkte kreative Wünsche bleiben mit sichtbarem Hinweis in der Ansicht
-erhalten. Bei offenen Eingaben erfolgt der Wechsel auf den veröffentlichten
-Nachfolger ausdrücklich. Die Neubewertung erzeugt weder neue Bildbytes noch
-eine Auswahl, Endabnahme oder Integrationsbefugnis.
-
-Reguläre Frühphasenaufträge enden bei der veröffentlichten Auswahlvorlage nach
-Authoring; sie verlangen keinen Produkt-PR. Diagnoseaufträge transportieren die
-konkrete Crop-/Frame-Erklärung mit ihren Bindungen und dem gewünschten Ende.
-Ihre allgemeinen Prüfverfahren stehen ausschließlich in Schritt 3.
-
-ChatGPT-Aufträge sind für einen frischen Chat mit dem festen Record oder dem
-neuen Motivbriefing und der beigefügten Referenz bestimmt. Bei Unterbrechung
-am zuletzt bestätigt veröffentlichten Stand fortsetzen und fehlende Originale
-oder Fähigkeiten benennen. „Auftrag starten und kopieren“ bindet die angezeigten
-Entscheidungen und aktiviert den begrenzten Empfang im Rätselunterordner.
-Er erscheint sofort unter „Offene Produktionen“. Der Hauptbereich zeigt je
-Produktions-ID das gebundene Briefing oder den gewählten Gitstand und genau
-einen aktuellen Auftragsbereich. Dort kopiert „Auftrag kopieren“ den bereits
-gebundenen Text auch nach einem Neustart. Ein gespeicherter Motivtext allein
-bleibt ein Entwurf. Übernahmestatus und fachliche Gitphase sind getrennt sichtbar.
-Nach abgeschlossener Bereinigung lädt PW auch einen nachgewiesenen Nachfolger des Imports auf demselben Produktionsbranch. Bei ungeklärter Abstammung bleibt die Quittung sichtbar. Der Hauptbereich verlinkt den bestätigten Import oder den Vergleich mit dem aktuellen Arbeitsstand auf GitHub.
-Passives Ansehen und erneutes Kopieren erteilen keine zusätzliche Befugnis.
-Neue Vorlagen oder Einstellungen ändern keinen bereits gespeicherten Auftrag,
-auch keine in einem früheren Programmstand gespeicherte Textfassung. Die
-Quellenprüfung vor Veröffentlichung bleibt nach PW-IMPORT wirksam. Vor der Aktivierung
-eines Bildempfangs gibt es noch keinen ausführbaren Producertext; anschließend
-zeigen Vorschau und Kopie denselben gebundenen Text. Eine Vorschau vor dem Start
-ist keine zusätzliche Pflicht.
-
-Vorgefüllte Quellwerte sind keine neue Absicht oder Freigabe. Der Folgeauftrag
-trennt den veröffentlichten Kontext von Änderungen, ausdrücklich aufgehobenen
-Rasterwünschen und neuen/zusätzlichen Wünschen zur Motivvorlage. Bloßes Leeren
-oder „Offen“ hebt einen vorhandenen Wunsch nicht auf; dafür gibt es eine eigene
-beschriftete Aufhebungswahl je Achse beziehungsweise Modus/Farbzahl. Sie hat Vorrang
-vor den betroffenen Eingabefeldern; die andere Achse bleibt unverändert wirksam.
-Ein geänderter freigegebener Korridor geht über den bestehenden Korrekturweg zur
-erneuten Entscheidung. Die bewusst angeforderte reguläre Freigabe in Schritt 3
-bleibt erhalten.
-
-Die Auswahl im Assistenten ist zunächst Bedienabsicht. Beim gebundenen Bildempfang
-bestätigt „Auftrag starten und kopieren“ unter „Fortsetzen / Entscheidung senden“
-die angezeigte Auswahl. „Arbeit wieder aufnehmen“ bindet bei ChatGPT den offenen
-Empfang oder das aktuelle Reveal- oder Motivangebot nach [PW-IMPORT](PW_IMPORT.md).
-Auf dem übrigen Auftragsweg erklärt das Absenden die Freigabe oder beauftragt die Integration.
-Ein neuer Quellstand oder geänderte relevante Bildbytes entwerten
-stale Auswahlabsichten gezielt. Kein automatischer Modellaufruf, keine Modell-API,
-kein Freigabewriter im Hilfsdienst und keine automatische Serienfreigabe.
-
-Mit der tatsächlich abgesendeten und an aktuelle Originalbytes gebundenen
-Kandidatenwahl ist die eng begrenzte Publisherbereinigung der ausgeschiedenen
-eigenen Alternativen bereits autorisiert. Dafür keine weitere Bestätigungsrunde
-im Assistenten, im Folgeauftrag oder im Produktionschat anfordern; die Prüfung
-und sichere Veröffentlichung folgen [PW-B](PW_B_CONTRACT.md). Scheitert nur
-der automatische Assetabbau, bleibt die gültige Bild-/Motiv-/Raster-/Hintergrundwahl
-bestehen; den technischen Rest gesondert ausweisen. Die eigenständig ausdrücklich
-bestätigte Entfernung einer vollständigen Produktion nach §4.4 ist davon
-nicht betroffen.
-
-Bei der Motivfreigabe genügt die ausdrückliche Motivwahl, wenn der aktuelle
-Record genau einen vollständigen Parametervorschlag enthält. Bei mehreren
-vollständigen Vorschlägen ist eine eigene Auswahl erforderlich. Die Ansicht
-ordnet Ziel, Genauigkeit, Grenzen, erlaubte Beschnittseiten und geschützte
-Merkmale der jeweiligen Option zu. Der kopierte Auftrag bindet die Motiv-ID
-und den jeweiligen Eintrag in `parameters.proposed` im fixierten Record.
-Der Produktionsakteur liest und prüft dort das vollständige Original.
-
-Die lesende Oberfläche darf aktuelle Repositorydaten automatisch übernehmen;
-unabgesendete menschliche Eingaben nicht unbemerkt überschreiben. Persönliche
-Arbeitswurzel und Merge bleiben eigene ausdrücklich angezeigte
-Auftragsparameter, keine aus einem Produktionsrecord abgeleiteten Rechte.
-Der Assistent fordert keine zusätzliche Bereinigung lokaler Arbeitsdaten an;
-eine frühere gespeicherte Bereinigungsoption hat keine Wirkung. Der fachliche Produktionsabschluss folgt Authoring Schritt 5 §9. Bei neuem Job muss dessen Motivbriefing im kopierten Erstauftrag stehen;
-noch nicht vorhandene Repositorydaten werden nicht als existent behauptet.
-
-Die normalen beauftragten Produktionsakteure verwenden tools.work_publish nach PW-B für Originalassets und Git-Metadaten an den fälligen Übergängen. Die Befugnis zum Merge folgt dem tatsächlichen Auftrag. Nach bestätigter
-Mainintegration führt der Akteur den gebundenen Produktionsabschluss in
-Authoring Schritt 5 §9 direkt aus. Der nächste übernommene Listenstand blendet
-die integrierte ID aus.
-
-Der kurze Schritt-5-Auftrag gilt auch im frischen Chat. Die technische
-Originalzustellung, PR-/CI-Fortsetzung und Wiederaufnahme folgen dem
-[Remote-Vertrag](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector).
-
-## PW-FIND · Befunde am Kandidaten
-
-Bei v3-Produktionen zeigt die Werkstatt die Wählbarkeit direkt am Bild.
-„Korrigieren“ an einer Karte übernimmt diese Variante und fokussiert das Änderungsfeld.
-Die fachliche Annahmesemantik besitzt
-[Qualität §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen),
-Daten-/Prüfbindung [PW-B](PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten).
-
-In allen Phasen stehen konkrete Befunde direkt an der jeweiligen Reveal-,
-Motiv-, Raster- oder Hintergrundkarte. Die Schlussübersicht verwendet die
-gewählten Bestandteile; sie braucht keinen künstlichen fünften Kandidatentyp.
-Zusätzliche Befunde am Zusammenspiel stehen direkt an der konkret gebundenen
-Schlusskombination; ein betroffener Bestandteilwechsel verlangt ihre Neubewertung,
-ohne unveränderte Einzelannahmen aufzuheben.
-Ein Befund zeigt Kürzel, kurze Beschreibung und Zustand. Nähere Erklärung per
-Tooltip oder Aufklappen auch mit Tastatur erreichbar machen. Annahmefähige
-Befunde erhalten eine beschriftete Checkbox und „Umgang mit diesem Befund“.
-Bei einer nicht annehmbaren Voraussetzung ohne zugelassenen Ausnahmeweg
-stattdessen die konkrete fehlende Prüfung oder nötige Korrektur nennen.
-Unterstützte technische Ausnahmen dürfen diese Befundbedienung nutzen und müssen
-ihren vorgeschriebenen aktuellen Ausnahme- und Bindungsweg vollständig erfüllen.
-Auftragsweite Quellen-/Transportfehler bleiben
-getrennt sichtbar und werden nicht als redaktionell akzeptierbar angeboten.
-
-Gleiche Kriterien an mehreren Kandidaten und mehrere konkrete Befunde desselben
-Kriteriums behalten eigene Eingaben. Gültige Übernahmen zeigen Checkbox und
-bisherigen Text vorgefüllt mit kurzer Herkunftskennzeichnung. Bei erstmaliger
-Annahme ohne Text vor Absenden sichtbar „Unverändert beibehalten“ einsetzen;
-ein Placeholder allein ist kein übertragener Text. Individuelle übernommene
-Eingaben erhalten. Die wirksame Wählbarkeit wird bei Annahme oder Rücknahme
-unmittelbar neu angezeigt; andere Kandidaten bleiben unverändert.
-
-„Nächste Aktion“ bleibt erhalten:
-
-| Aktion | Bedeutung der Kandidatenwahl |
+# PW: production assistant
+
+In the selection, the assistant shows the bound offers. For background offers, the image shows the prepared PNG file. Missing prerequisites and concrete findings are shown at the candidate. The combined final decision uses the revision on display.
+
+UI labels are quoted in German as they appear in the app.
+
+## Scope and sources
+
+- **Status:** active contract for the interface, local Git and image access, and the view projection.
+- **Normal production:** only the [authoring source route](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase). This overall contract is not general mandatory reading for production.
+- **Closed authoring and projection forms:** [PW-B](PW_B_CONTRACT.md).
+- For the writing actor, [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) sets up the shared Git base, and the [remote entry](PW_REMOTE.md) orchestrates the same domain core. The app uses its own read cache.
+- **Current view and delivery:** [PRODUCTION_CURRENT_VIEW](PRODUCTION_CURRENT_VIEW.md).
+- **Installer and update channel:** [PW distribution](https://github.com/venomenon328/picross-pw/releases) and the [update contract](PRODUCTION_UPDATES.md). The actual migration state is in [#931](https://github.com/venomenon328/picross/issues/931).
+- **Approved decoupling:** [PW-ISOLATION](PRODUCTION_ISOLATION.md) describes the A transport for two roles and the later operating targets for write areas and app distribution. The current operating path stays authoritative until the respective package is done.
+- **Image design and profiles:** [image norms](../production/images/README.md) and [background technique](../production/PUZZLE_BACKGROUNDS.md).
+
+Under „Einstellungen für Google Drive“ the user saves the root folder ID and the synchronized Windows path. The normal [intake order](PW_IMPORT.md) uses the selected production, the structured builder, its own PW-LOCAL store and the Windows environment token taken over at start. FINAL shows the chosen source before execution and keeps it when continuing. The published view stays read-only. The [step 5 writer PW-FINAL](https://github.com/venomenon328/picross/issues/907) is its own subsequent scope.
+
+## 1. Order, precedence and limits
+
+The owner confirmed a local production assistant, started by launcher or script, with automatic Git and file access, visible original images, a reduced interface and five consecutive production steps. Manual image/ZIP and routine JSON imports are no longer a regular transport. One-time repository setup is allowed.
+
+**Later clarification:** existing WIP states need not stay readable. There is no migration order, no import of old sessions and no old production mode to maintain in parallel; no compatibility matrix and no new legacy-data regressions are prerequisites. Reusing proven current data forms is allowed but promises nothing for old jobs. This order deletes no existing WIP files. Already integrated content, saves, IDs, rights and compact historical evidence are not a WIP compatibility burden and stay unchanged.
+
+The current data forms and the protection of already bound mono previews are in the [PW-B contract](PW_B_CONTRACT.md#rastervorschau-und-bindung). The separate [puzzle editor](PUZZLE_EDITOR.md) edits existing game content; the assistant creates no competing content writers.
+
+## 2. Production phases in the interface
+
+[Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) owns the phase route and decisions. The interface shows exactly the phase that is due and its actual readiness. [PW-B](PW_B_CONTRACT.md#phasen-und-autorität) defines technical phase conditions, null values and state transitions. A click or a copied order is not an image, raster or final approval.
+
+The five areas are final images, motif template, raster offers, background, and completion/integration. Background tasks appear only in step 4; an internally needed `pending` is not a user blocker before that. A decision that is already valid is not requested again; an open background choice and the final order may travel together under PW2-B.
+
+## 3. Interface and data authority
+
+The normal entry shows running productions, their state in plain words and the next due action. A selected job has a compact five-step display, the current work area and one primary action. The main interface is not an equal-ranked collection of all prompt cards, search filters and schema fields.
+
+- **Start:** motif and an optional reference image. Further design wishes on request. Raster size, mode and colour count may be given early as constraints but are not mandatory for final image generation.
+  - The optional motif hints field reaches the first order unchanged.
+  - The optional raster preferences distinguish width and height in cells, the precision of the filled axes, mode, and the foreground colour count with its own precision. The colour count can be set even when the mode is open.
+  - Wishes are recorded in the motif briefing of the production order and can be made concrete during final image selection for the motif order.
+  - Width and height are independent: none, one or both axes may be early wishes. Open axes are decided to fit the motif and never replaced by 0, a square side or an old cancelled value. Each axis has its own explicit cancel choice. Early partial sizes belong in the published motif briefing; concrete rasters have two sizes.
+  - Once the parameter corridor is proposed, changes go through correction. Limits and the always coloured final illustration follow [Authoring §2.1](../production/authoring/PUZZLE_AUTHORING_STEP_2.md).
+- **Motif/raster phase:** configuration, protected features, real image comparisons and clearly labelled raster options. Size, colours and difficulty are result data, not technical inputs to copy.
+- **Background phase:** optional context wish, three isolated image cards, original large view and a clear choice or correction. No engine view.
+- **Completion:** the chosen raster, final image and background, plus the final acceptance or integration authority that is actually still missing, in one compact overview.
+
+IDs, revisions, checksums, package paths and commits come from the sources. Technical details stay expandable and copyable, never regular editable mandatory fields. When sources are missing, the action reads like „Veröffentlichung fehlt“ or „Neuere Ergebnisse laden“, never "enter a 64-digit hash". A defect stays visible; the interface never guesses values.
+
+System/light/dark theme, keyboard focus, labelled controls and sensible window resizing are part of the tool; it need not copy the Godot book interface. Image views keep the aspect ratio, offer zoom and a large view, and a neutral check background for transparent images. Never use unmarked converted images as approval originals.
+
+Git holds the production data. Browser and application settings hold only setup, view and intentions not yet sent. There is no second independently editable production database. An imported success status or a checked file checksum is not a fresh logic check, rights clearance or human acceptance.
+
+**Reopening.** The detail view shows the actually published raster wishes and the corridor handed down as approved separately. The only source is the current record under PW-B; a status word proves no human approval. Single wishes that map unambiguously prefill the raster fields; other forms and multiple options stay fully readable. Missing structured single values say nothing about free wishes in the motif briefing. Full parameter originals and the published motif briefing are collapsed on open, reload and motif or revision change; summary, source status and errors stay visible above them. The current briefing is in the checked record. Missing or contradictory originals are errors.
+
+**Published states.** Each puzzle ID has exactly one main entry and a separate version/source choice per the [current view handover](PRODUCTION_CURRENT_VIEW.md).
+- In configured remote mode, only the chosen remote sources lead, even with local lead or divergence. The valid tip of the assigned production branch takes precedence over main; actually open main-only work stays reachable. Normal continuation needs no version or source choice.
+- IDs with the same title stay distinguishable. Saved motif texts and their discarding stay secondary local inputs, not running productions. Without an active selection, an explained empty state starts; old texts never open automatically.
+- Switching job, revision or source, and explicitly loading a newer state, discard unsent intentions. A mere search for new results keeps the active bound view and its inputs.
+
+## 4. Source, synchronization and snapshot
+
+### 4.1 One-time setup
+
+The launcher receives exactly one existing local project checkout and a separate own state/cache folder.
+- The primary entry is the per-user Windows x64 MSI built from the app image with `Picross-Start.exe`, a private Python/Pillow/Tcl/Tk runtime and all needed unchanged readers from one build commit. No global Python or Node and no runtime download.
+- Git with `--no-lazy-fetch` stays an external prerequisite. Reuse the existing login and report errors early in German. Native setup and status, opening the browser and an orderly stop are included.
+- The CMD stays a developer fallback with a trusted program checkout.
+- The full [P4 decision](https://github.com/venomenon328/picross/issues/588#issuecomment-6825638437) and the [build and delivery binding](../../tools/production_workspace/WINDOWS_BUILD.md) are authoritative.
+- The state folder is never in `content/`, `game/` or a foreign worktree. [WORKSPACE](../dev-rules/WORKSPACE.md) applies; personal paths are never committed.
+
+**Branch scheme.** New PW productions use `content/pw/<puzzle_id>`, for example `content/pw/pz-eule`. A production keeps its branch; its revisions stay in the existing store. The puzzle ID is `pz-` followed by lowercase letters and digits with optional hyphens.
+- The default selection is `main` and `content/pw/*`; explicitly smaller subsets are allowed. Other production branches are neither synchronized nor searched.
+- On a production branch, the assistant reads only index entries of the puzzle ID bound in the branch name.
+- The valid catalog at the bound `main` decides the permanent hiding of already registered IDs before work branches are scanned and main records are read (PW2-C). For this catalog binding, main is read even with a narrower work ref selection.
+- The production actor publishes new PW handovers on the matching branch and closes it after confirmed integration per Authoring step 5 §9.
+
+The unchanged old default setup `main` + `content/*` is narrowed once in the own state to the new filter. Other old selections are rejected with a clear request to set up again, never silently widened. The new reader uses `git-cache-pw-v1` and its synchronization status; an existing old cache stays untouched and is not searched. If needed, the user picks a job or source state, never single image paths. Git revision and production revision are different identifiers.
+
+### 4.2 Read-only towards the project
+
+The service reads **committed objects**, never unchecked mixed working bytes. A dirty user checkout may be connected; its changes stay untouched and are never shown as published state. A local commit is readable in an explicitly set up local diagnosis mode, which implies no remote reachability. An existing local mode is not switched to remote automatically. In remote mode, local refs stay available for P2 and targeted diagnosis without deciding the active selection.
+
+One-time setup offers „Nur lokale Gitstände“ or „Mit konfiguriertem Remote aktualisieren“. With the second, the chosen refs are fetched into an own Git cache at start and through a clearly labelled refresh action.
+- The browser opens before that work. A single background operation reports progress and also reports a failed end. Status and existing image views stay reachable meanwhile. Refresh never starts a second parallel search.
+- This is cache maintenance only. Apart from the separately confirmed local ref cleanup in §4.4, there is no write operation in the user checkout: no pull, checkout, reset, stash, add, commit or merge. The only push is the conditional remote removal in §4.4.
+- No automatic authentication change. Use the existing Git login; never put a GitHub token into HTML, browser storage, prompt or log.
+
+Remote and allowed refs come from the deliberately confirmed setup, never from a production package. There is no freely parameterizable Git or shell API. Commands are argument lists without shell evaluation; submodules, hooks, external filters and arbitrary remote helpers are never run as part of the read path. Cache maintenance must not delete foreign Git refs. On offline, authentication or catalog errors, PW shows the last successfully bound list state as stale; on restart its saved commits apply. Without a bound state, PW shows the load error.
+
+### 4.3 Consistency
+
+Before display, resolve every ref to a full commit SHA. Index, current record, derived view and images of that view are read only from this snapshot or from historical commits explicitly bound in it. Never mix `main` from a moment ago with an image from a later head.
+
+Identical ID/revision bindings from different refs may be merged. Different bytes under the same ID/revision are a conflict, never a reason to guess by file name, timestamp or the largest revision string. Different offered raster revisions stay offers; a newer revision is never chosen or approved automatically.
+
+A ref change while viewing leaves the active view unchanged. The interface reports a newer state and loads it fully on request. After a job or revision change, old image responses must not overwrite a new card. Historical image references are resolved from reachable Git objects when needed; missing objects are errors, not a request for a single image upload. There is no general archive browser for old WIP.
+
+The own cache fetches only the chosen branch tips, with shallow history and without image blobs. Explicitly bound historical commits and needed blobs are fetched selectively. Unchanged index and projection findings are reused, bound to the commit, in a bounded process cache. Status requests read only the last finished list state and start no new Git search.
+
+<a id="44-p2--ausdrücklich-bestätigte-produktionsentfernung"></a>
+### 4.4 P2: explicitly confirmed production removal
+
+[P2/K07](https://github.com/venomenon328/picross/issues/588#issuecomment-6808562897) allows exactly one user-initiated exception: removing the complete selected remote production branch `refs/heads/content/pw/<puzzle_id>`. No single revision is deleted, and no content files, worktrees or main integration are removed. Production, publication and approvals stay with the actor.
+
+**Preview.**
+- The preview resolves job and current list snapshot on the server. Only a conflict-free remote source with an exact ID/branch binding is allowed.
+- In production, only the deliberately configured GitHub remote `venomenon328/picross` over HTTPS or a normal GitHub SSH URL is enabled. Purely local sources and other remotes stay readable, but their removal is locked. Local bare remotes are allowed only through a controlled test adapter in isolated checks; neither setup nor HTTP API has a switch for that.
+- The preview names repository, source type, exact ref, fresh remote SHA, all visible revisions of the branch, local SHA and worktrees, PR findings and states present on main. Effective fetch and push targets are checked; hidden push targets, multiple targets, URL rewrites and redirects are rejected. GitHub repository identity and public visibility are verified read-only.
+- The paginated pull request query uses `head=owner:branch` and `state=all`. Unverifiable or open PRs lock the removal; closed unmerged PRs warn; merged PRs and existing main states explain the kept integration.
+- All linked worktrees and the exact local branch ref are checked. A checked-out target branch or a differing local SHA locks the whole action. Dirty trees of other branches stay untouched and do not block.
+- The preview changes no active view or source file.
+
+**Confirmation.** It requires the exact branch name typed by hand and a single-use, short-lived session plan bound to job, snapshot, target and preview findings. These checks are repeated freshly before the push. Refresh and transactions run serially; the plain status request stays reachable.
+
+**Legacy Git records.** Git receives, without a shell, exactly one delete refspec and an explicit `--force-with-lease=<full ref>:<expected SHA>`. Hooks are disabled; only an existing non-interactive login is used. No new credentials in browser, state or log. Success then requires the actually verified absence of the exact remote ref. Push, timeout and permission errors, unknown outcome and a failed cache synchronization stay separate results. Only verified success updates the remote views. Main sources stay readable with the PW2-C ID filter, local ref remnants stay checkable for P2, errors of open productions stay visible, and on cache errors the last bound list state is marked stale.
+
+**v2 records.**
+- With the configured HTTPS or SSH Git login, PW creates a conditional order ref under `work-prod-control/remove/` at the confirmed main commit. Job, work SHA and the PR findings visible at confirmation bind the order.
+- A successful work ref check triggers the [Actions job](../../.github/workflows/work-removal.yml) on main. Its execution job uses the built-in repository token with `contents: write` and `pull-requests: read`, runs only code of the confirmed main state and authenticates its PR checks with that token.
+- Under the job claim, and for legacy also under the catalog lock, it rechecks main, work ref, open and closed PRs, record, index delta, release ID, tag and the related asset IDs. After the targeted release teardown, it acknowledges at the order ref.
+- PW uses the existing Git/SSH login for Git and the optional REST access below for public repository and PR queries. Worker authentication takes effect with the workflow on main and needs no new MSI for PW installations with v2 removal.
+- PW waits up to four minutes, repeats its preview and checks anonymously that the public release ID and tag name are absent, so an HTTP 404 that depends on token access cannot confirm a removal. After confirmed absence, the client removes the work ref, the bound tag if present and the acknowledgement together in one atomic lease push and checks the result.
+- On rejection, an expired order or an unknown outcome, refresh the sources and preview and confirm the same job again. The work ref stays until the last push. An already torn-down release and an acknowledgement for the same state are resumable. The client also conditionally cleans up its temporary order on a controlled abort. The later local ref removal is confirmed separately.
+
+**Local ref.** An identical local branch ref that still exists can only afterwards be previewed separately and removed with explicit confirmation. The option starts switched off. A fresh worktree/SHA/remote check and a conditional `update-ref -d` prevent removing a ref that changed in the meantime. Never delete a checkout, worktree, image, ZIP, folder or other ref. Unsafe remnants stay.
+
+**API.** It only adds `/api/removal/preview` and `/api/removal/confirm` as POSTs with strict small UTF-8 JSON (at most 2048 bytes). The preview takes either opaque job/snapshot IDs or the server-issued acknowledgement for the local follow-up action; confirmation takes only opaque plan/job/snapshot IDs and the confirmation text. All other API calls keep their body ban. Session, host, origin and CSP stay binding. No general Git writer and no free URL, ref or path API.
+
+**Evidence.** Small Git and endpoint regressions run only in the selected `tools` module. Real isolated remote transactions and the Windows/browser operation check are one-time P2-T01–T03 evidence; only synthetic test refs may be omitted for them. The undelivered P2 browser/PNG/A01 gates were lifted by the [owner decision](https://github.com/venomenon328/picross/pull/590#issuecomment-6809311950). P3 packaging and its new evidence stay separate.
+
+<a id="optionaler-rest-zugang-unter-windows"></a>
+### Optional REST access on Windows
+
+At start, the Windows EXE takes over an existing `GH_TOKEN`, otherwise `GITHUB_TOKEN`. If both are empty in its process environment, it reads these user variables from the current Windows user profile; this also applies to a restart by the separate update helper. Without a token, public queries stay anonymous. A changed value applies after a full exit and restart.
+
+The value stays in process memory only. The assistant removes both variables from its process environment before starting the browser, Git or the update helper. The token is sent as a bearer header only on the fixed HTTPS REST GETs to `api.github.com` for original metadata, repository and PR data and the [update catalog](PRODUCTION_UPDATES.md). API redirects are rejected. Browser and asset downloads run without the token. Browser, prompts, logs and saved work state never contain the value.
+
+Rate limits, login or access errors and technical fetch failures are shown as such. An authenticated 404 can also mean missing access. Proven missing sources or differing original bindings stay source errors. If a PR or release finding is not confirmed, removal stays locked.
+
+### 4.5 P3: instance, origin and orderly stop
+
+**Instance.** `config.json`, the explicit ref/remote choice and existing PW caches are kept. New launcher files live separately in `.launcher/`. An OS file lock secures each user and canonical state atomically; on Windows, short-lived instance keys get a protected DACL for the own user and SYSTEM. File PID or port values alone allow neither takeover nor process termination.
+
+**Control path.** The versioned control path `/control/v1` offers only challenge-authenticated identification, open and stop, with a signed response and its own instance and build binding. No free paths, target URLs or programs. The matching bound browser address is returned only after authentication; secrets never appear in logs, prompts or persistent options. The existing browser session, host, origin, CSP and P2 confirmation protection stays.
+
+**Start order.**
+- First readiness and opening the browser come before the Git search.
+- For an installed Windows GUI start with an existing update opt-in, per [APP-B2-S / update contract §7](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss), opening the browser and the initial Git search first wait for the concurrent update decision. The native window stays usable; „Ohne Update fortfahren“ discards the attempt and releases the one-time work start. A second start does not override this gate. Without update approval, the previous path starts.
+- From P3 on, the loopback address is saved and reused per state. If the port is taken, there is no silent port change: retry or explicitly choose a new port, with a note that browser options and drafts are separate. Earlier random-port browser data stays unchanged; no migration is claimed. Stop a historical CMD without a protocol normally first.
+- Production branches and the data checkout never deliver executable code. Before readiness, PW checks the needed readers, UI/Tcl/Tk, real Pillow decoding and the complete unchanged resources of both supported rating methods. Missing or damaged internal method resources are reported in German as a program package error. Resource and path binding follow [WINDOWS_BUILD](../../tools/production_workspace/WINDOWS_BUILD.md); the data checkout delivers neither executable code nor method originals for this. This start check validates method identities; it does not analyse or rate any puzzle again.
+
+**Stop.** Closing the window and „Assistent beenden“ lock new work, wait for own requests and workers and release port and lock only after they end. A started P2 transaction including its result check runs to the end unchanged; an unknown outcome stays unknown, with no automatic retry. No blanket killing of Python or Git. Minimizing or closing the tab does not stop. Crash remnants are replaced after the OS lock is actually released, never assumed safe based on a PID.
+
+**Updates and installation.**
+- After a full stop, a newer MSI replaces all installed program files together. The [APP-A release channel](PRODUCTION_UPDATES.md) plans product versions from the published release authority; until it is activated, there are no new automatic publications.
+- [release.json](../../tools/production_workspace/release.json) stays the 0.1.0 start anchor and stable source of package identity and pins, independent of authoring, game version and the old package label 588-P3.
+- Fixed upgrade identity, new ProductCodes per version, no same-version install and no downgrade.
+- Installation runs without elevation into the own per-user program directory, with a start menu entry and an optional desktop link. Configuration, refs and remote, cache, `.launcher` files and port, browser profile and the external checkout survive update, uninstall and reinstall. Uninstall removes only own program files, links and the application entry; old portable folders stay untouched.
+- A Git refresh is not an app update. A Windows liveness marker per user and product applies regardless of `--state`, already during setup and until after the drain. Before touching files, the MSI checks this marker, the older default state lock and payload files in use via Restart Manager. If running, foreign or unclear: abort with a clear message and retry after a normal stop; no kill, no automatic stop/restart and no forced reboot. New launcher starts are rejected while the Windows MSI runs.
+- The separate build has an isolated follow-up trigger on successful main CI and a diagnostic `workflow_dispatch`; it is not part of Package CI. APP-B2 adds the opt-in updater per the update contract; there is no permanent service. Without a certificate order, the app image and installer are unsigned; licences and possible SmartScreen warnings are part of the delivery.
+
+## 5. Directly derived current view
+
+New jobs have exactly one current record under [PW-B](PW_B_CONTRACT.md). The shared index points to it; no persisted workspace.json or current-view.json is needed. List, images, offer IDs, actual selection, briefing, parameters and follow-up order are derived from it at the same pinned Git state. Operation stays unchanged. For pure background maintenance, a current raster preview is rendered from the active definition for the request only, without a new production file or image copy.
+
+## 6. Closed view contract
+
+The current raster tile and the large view use the same PNG derivation from definition and checked mode per [PW-B](PW_B_CONTRACT.md#rastervorschau-und-bindung). The offer heading in both views comes from the bound label.
+
+The reader compares the whole derived view with the canonical current record and the actual active file and content bindings. Foreign offers, swapped images and a stale selection fail. A technical detail check is no new creative decision and runs no solver in the HTTP read path. The closed persistent contract and its limits are only in [PW-B](PW_B_CONTRACT.md); the existing transient presentation wrapper stays for the UI. Historical workspace and pointer forms are recognized explicitly as old forms and never silently labelled as current data.
+
+## 7. Local delivery and protection limits
+
+A small Python application serves trusted UI files and a tightly limited JSON and image interface. The checkout directory is never exposed through a generic file server.
+- Bind loopback only and check host and origin against the address actually started. A random session secret protects all data and refresh access. No permissive CORS. A foreign browser origin may neither read content nor trigger refreshes. Secrets never go into logs or copied orders.
+- UI and API come from the same trusted program state. Viewed production branches deliver only data, never executable UI, Python or JavaScript code. HTML from a package is never executed, SVG never embedded as an active page; text is rendered as text. CSP is limited to own UI and API resources and locally created image blob URLs, with no blanket permission for arbitrary network targets.
+- HTTP endpoints accept server-issued snapshot, job and asset IDs and the tightly limited removal confirmations from §4.4; never arbitrary file paths, shell commands, URLs or archive paths. The server resolves only resources released by validated projections. Check Git objects by type and size; never follow symlinks, submodules or links out of the production tree. Normalize paths in ZIPs fully; reject parent paths, absolute paths, drives, aliases, duplicate or Windows-colliding names, file type conflicts and special files.
+
+The current [authoring package limits](../../tools/puzzle_production/authoring_package.py) stay authoritative: ZIP at most 128 MiB, a single file at most 64 MiB, 2048 files and at most 512 MiB unpacked in total. Check CRC, the number of bytes actually read and SHA-256. Read only needed members; never unpack nested archives recursively. Reuse proven existing guards without accidentally calling solver, export or writer. Check PNG/JPEG by bytes and actual decoding, and keep the image resource limits of the existing production tools. Deliver images unchanged; any display with an artificial check background is a view, not a new original.
+
+Read the index and job list cheaply first; load packages and original images on demand. Metadata may show before the full image check, but with a matching status; never report "fully checked" early. Proven missing originals stay visible as source errors. Internal load errors on detail or image requests get a fixed message about the program state without internal paths, credentials or tracebacks. Bind cache entries to Git blob, package or file hash and reader state, bound their size and check them correctly after restart or change. No full stock unpacking, no permanent candidate archive and no storing of all images in browser storage. Slow or cancelled loads leave other jobs usable.
+
+## 8. Order transport and authority in the full assistant
+
+**Order content.** PW-B creates one short, verifiable order per action, with repository, a pinned reachable source commit, one canonical record path as entry and the actual selection IDs.
+- Follow-up orders do not copy parameters, briefings, hashes, package or projection paths or general rules reachable from there. A short binding reference to AGENTS and Authoring 0.8.0 is enough; it activates the phase-specific source route including the assigned image type norms, not full reading of all manuals. Only new intent, approval, change or cancellation and personal authority are added. This applies to all phases, corrections, resumes and later image orders.
+- New inputs of the order type stay in the shortened prompt. General mono/colour rules, image requirements, publication commands, check and completion procedures belong only in the mandatory sources; even fitting rules are not appended as precautionary hints.
+- A new first order, by contrast, contains motif, hints, reference and early wishes.
+- The receiver resolves full definitions and images from these sources. A relative package path alone proves no access. Cloud steps must never receive a localhost address or a merely local Windows file as a reachable source; publish unsaved new images first.
+
+**Phase of an order.** For a correction, the role of the concrete work basis decides the phase: reveal 1, motif 2, raster including review draft 3, background 4. The same mapping drives order header, execution preference, preview and image intake; the global job state does not replace it on a step back. A resume stays in the open phase; only continuing or a new selection may commission the next step.
+
+**Switching back to local execution.** The actor reads the commissioned work ref and opens its confirmed state through [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Pulling a saved predecessor runs in the same job path. On a reported local conflict, the data stays and the follow-up order waits for clarification.
+
+**Executor choice.** „Auftrag ausführen mit“ sits right at the copy action and preview for all five steps and order types; the phase in the order header decides. A raster diagnosis with continuation runs the order for step 3 and keeps the follow-up intent for step 4. `pw-options` remembers the executor choice per order phase and browser origin. Without a valid setting, Codex applies in steps 1, 2 and 4 and ChatGPT in 3 and 5. A change updates preview and copy action and keeps unsent intentions and the merge scope.
+
+**Executor routes.**
+- Codex orders point to [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Only there is the optional Codex work root visible, and it is passed when not empty. Preparing and rating published backgrounds is also commissioned locally.
+- ChatGPT image offers and corrections use the bound [image intake](PW_IMPORT.md). Raster work, background preparation after a confirmed import, and first integration and Git completion use [PW-REMOTE](PW_REMOTE.md).
+- Later background revisions use their own stock path per Authoring step 5 §9.
+- Regular orders read the current rules from main and the existing production state from the fixed record link. With the ChatGPT image intake enabled, AGENTS, the routed authoring and image sources and PW-IMPORT come from the bound rule base `source.main_commit` instead; the existing record stays reachable at `source.work_head`. The full technical source and private intake binding and unpublished inputs stay in the short image order per [IMPORT-03](PW_IMPORT.md#import-03--einrichtung-und-tatsächlicher-auftrag); general intake procedures are in that source.
+
+**Re-rating an image.** „Bild neu bewerten“ targets only a still open reveal or motif offer of the current phase. The selection offers only these targets; earlier chosen images are no new rating targets. Codex reviews the unchanged existing bytes locally and saves the rating; ChatGPT uses the existing intake assessment. Both orders bind the chosen image and the allowed new finding decisions to that image. Noted creative wishes stay in the view with a visible note. With open inputs, the switch to the published successor is explicit. Re-rating creates no new image bytes, no selection, final acceptance or integration authority.
+
+**Early phases and diagnosis.** Regular early-phase orders end at the published selection template per authoring and require no product PR. Diagnosis orders carry the concrete crop/frame explanation with its bindings and the desired end; their general check procedures are only in step 3.
+
+**ChatGPT orders.**
+- They are meant for a fresh chat with the fixed record or the new motif briefing and the attached reference. On interruption, continue from the last confirmed published state and name missing originals or capabilities.
+- „Auftrag starten und kopieren“ binds the decisions on display and activates the limited intake in the puzzle subfolder. The order appears at once under „Offene Produktionen“. Per production ID, the main area shows the bound briefing or the chosen Git state and exactly one current order area, where „Auftrag kopieren“ copies the already bound text, also after a restart. A saved motif text alone stays a draft. Takeover status and the production Git phase are shown separately.
+- After a finished cleanup, PW also loads a proven successor of the import on the same production branch. With unclear ancestry, the acknowledgement stays visible. The main area links the confirmed import or the comparison with the current work state on GitHub.
+- Passive viewing and copying again grant no extra authority. New templates or settings change no saved order, not even a text version saved by an earlier program state. The source check before publication stays in force per PW-IMPORT. Before an image intake is activated there is no executable producer text; afterwards preview and copy show the same bound text. A preview before start is not an extra duty.
+
+**Prefilled values and cancellations.** Prefilled source values are no new intent or approval. The follow-up order separates the published context from changes, explicitly cancelled raster wishes and new or additional wishes for the motif template. Merely clearing a field or choosing „Offen“ does not cancel an existing wish; each axis, and mode and colour count, has its own labelled cancel choice, which takes precedence over the affected input fields while the other axis stays in force. A changed approved corridor goes through the existing correction path for a new decision. The deliberately requested regular approval in step 3 stays.
+
+**Selection and approval.**
+- A selection in the assistant is first an intention. For the bound image intake, „Auftrag starten und kopieren“ under „Fortsetzen / Entscheidung senden“ confirms the selection on display. With ChatGPT, „Arbeit wieder aufnehmen“ binds the open intake or the current reveal or motif offer per [PW-IMPORT](PW_IMPORT.md). On the other order paths, sending declares the approval or commissions the integration.
+- A new source state or changed relevant image bytes invalidate stale selection intentions specifically. No automatic model call, no model API, no approval writer in the helper service and no automatic series approval.
+- A candidate choice that was actually sent and bound to current original bytes already authorizes the tightly limited publisher cleanup of the own discarded alternatives. Do not request another confirmation round in the assistant, the follow-up order or the production chat for that; checking and safe publication follow [PW-B](PW_B_CONTRACT.md). If only the automatic asset teardown fails, the valid image, motif, raster or background choice stays; report the technical remnant separately. The separately confirmed removal of a full production per §4.4 is not affected.
+- For motif approval, the explicit motif choice is enough when the current record holds exactly one complete parameter proposal. With several complete proposals, a separate choice is needed. The view maps target, precision, limits, allowed crop sides and protected features to each option. The copied order binds the motif ID and the respective entry in `parameters.proposed` in the pinned record, where the production actor reads and checks the full original.
+
+**Data updates and personal parameters.** The read-only interface may take over current repository data automatically but must never silently overwrite unsent human inputs. Personal work root and merge stay separate, explicitly shown order parameters, not rights derived from a production record. The assistant requests no extra cleanup of local work data; an earlier saved cleanup option has no effect. Production completion follows Authoring step 5 §9. For a new job, its motif briefing must be in the copied first order; repository data that does not exist yet is never claimed to exist.
+
+**Publication and merge.** The commissioned production actors use `tools.work_publish` per PW-B for original assets and Git metadata at the due transitions. Merge authority follows the actual order. After confirmed main integration, the actor runs the bound production completion in Authoring step 5 §9 directly; the next list state taken over hides the integrated ID. The short step 5 order also works in a fresh chat. Technical original delivery, PR/CI continuation and resume follow the [remote contract](PW_REMOTE.md#draft-pr-und-package-ci-über-den-connector).
+
+<a id="pw-find--befunde-am-kandidaten"></a>
+## PW-FIND: findings at the candidate
+
+For v3 productions, the workshop shows eligibility directly at the image. „Korrigieren“ on a card takes over that variant and focuses the change field. [Quality §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen) owns the acceptance semantics; [PW-B](PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten) owns data and check binding.
+
+**Display.**
+- In all phases, concrete findings sit directly at the respective reveal, motif, raster or background card. The final overview uses the chosen parts and needs no artificial fifth candidate type. Extra findings about how the parts work together sit at the concretely bound final combination; changing an affected part requires their re-rating without cancelling unchanged single acceptances.
+- A finding shows code, short description and state. Make the longer explanation reachable by tooltip or expansion, also by keyboard. Acceptable findings get a labelled checkbox and „Umgang mit diesem Befund“. For a prerequisite that cannot be accepted and has no allowed exception path, name the concrete missing check or needed correction instead. Supported technical exceptions may use this finding control and must fully meet their prescribed current exception and binding path. Order-wide source and transport errors stay visible separately and are never offered as editorially acceptable.
+- The same criteria at several candidates and several concrete findings of the same criterion keep their own inputs. Valid takeovers show the checkbox and the previous text prefilled with a short origin mark. For a first acceptance without text, insert „Unverändert beibehalten“ visibly before sending; a placeholder alone is no transferred text. Keep individual taken-over inputs. The effective eligibility is shown again immediately on acceptance or withdrawal; other candidates stay unchanged.
+
+The „Nächste Aktion“ choice stays:
+
+| Action | Meaning of the candidate choice |
 | --- | --- |
-| Fortsetzen / Entscheidung senden | Den vorhandenen Kandidaten einschließlich der im selben Auftrag erklärten zulässigen Annahmen für die fällige Folge verwenden. Keine zusätzliche Annahme-/Auswahlrunde. |
-| Korrigieren | Den Kandidaten, auch mit offenen Blockern, als Grundlage der beschriebenen Änderung verwenden. Behandlungsvorgaben mitnehmen; keine kreative Wahl künftiger Bytes. |
+| „Fortsetzen / Entscheidung senden“ | Use the existing candidate, including the allowed acceptances declared in the same order, for the due next step. No extra acceptance or selection round. |
+| „Korrigieren“ | Use the candidate, even with open blockers, as the basis of the described change. Carry the handling instructions; no creative choice of future bytes. |
 
-Checkbox, Texte und Auswahl bleiben bis zur Start-und-Kopieraktion beim Bildempfang bzw. zum Absenden des übrigen Auftrags lokale
-Bedienabsichten. Das UI unterscheidet vorgemerkte und veröffentlichte Entscheidungen.
-Der Auftrag trägt neue Annahmen/Widerrufe mit Kandidaten-/Befundzuordnung,
-Behandlung, konkrete Wahl oder Korrekturgrundlage und nächste Aktion. Bereits
-veröffentlichte gültige Entscheidungen werden aus derselben festen Quelle gelesen;
-keine komplette Historie oder allgemeinen Regeln erneut in Prompts kopieren.
+Checkbox, texts and selection stay local intentions until the start-and-copy action for the image intake, or until the other order is sent. The UI distinguishes noted from published decisions. The order carries new acceptances and withdrawals with candidate and finding mapping, handling, the concrete choice or correction basis and the next action. Already published valid decisions are read from the same fixed source; never copy the full history or general rules into prompts again.
 
-Passives Suchen erhält die aktuelle gebundene Ansicht und Eingaben. Ausdrücklicher
-Job-/Quellenwechsel überträgt ungesendete Absichten nicht still auf neue Inhalte.
-Ein abgesendeter Widerruf folgt dem fachlichen Kandidatenscope. Die Oberfläche
-schreibt keine Produktionsdaten und behauptet nach Kopieren keinen neuen Stand.
-Nach Veröffentlichung müssen dieselben Annahmen und Behandlungstexte aus dem
-Record wieder sichtbar sein. Endabnahme, Integrations- und Mergebefugnis werden
-durch ein Häkchen nicht ergänzt. Die tatsächliche Bedienprobe für Karten,
-Erklärung/Fokus, Texte und Aktionseffekt steht im Paket; DOM-Nachbildung allein
-belegt keine Browserbedienung.
+A passive search keeps the current bound view and inputs. An explicit job or source change never silently transfers unsent intentions to new content. A sent withdrawal follows the domain candidate scope. The interface writes no production data and claims no new state after copying. After publication, the same acceptances and handling texts must be visible again from the record. A checkmark adds no final acceptance, integration or merge authority. The package holds the actual operation check for cards, explanation and focus, texts and action effect; a DOM imitation alone proves no browser operation.
 
-## PW2-B · Schlussübersicht und gebundener Auftrag
+<a id="pw2-b--schlussübersicht-und-gebundener-auftrag"></a>
+## PW2-B: final overview and bound order
 
-Die normale Hintergrundentscheidung zeigt zuerst das tatsächlich gewählte Raster,
-dessen Reveal und die vorgemerkte Hintergrunddatei beziehungsweise `none`. Der
-primäre Schlussauftrag erklärt diese konkrete Wahl, Endabnahme und Integration
-zusammen. Er nennt den gewählten Umfang: Commit, Push und Draft-PR ohne Merge
-oder PR samt bedingtem Squash-Merge und anschließendem Produktionsabschluss.
-Für Bedingungen und Verfahren verweist er auf Authoring Schritt 5 §§8–9.
-Der reguläre Auftragsweg verwendet die Rätsel-ID im Produktionsplan.
-`content_ready`, echte äußere Endfreigabe, Finalizer, Export/Plan/Register und
-bestätigtes main bleiben getrennte technische Tatsachen.
+**Overview and scope.** The normal background decision first shows the actually chosen raster, its reveal and the noted background file, or `none`. The primary final order declares this concrete choice, final acceptance and integration together. It names the chosen scope: commit, push and draft PR without merge, or PR with conditional squash merge and subsequent production completion. For conditions and procedure it points to Authoring step 5 §§8–9. The regular order path uses the puzzle ID in the production plan. `content_ready`, a real outer final approval, finalizer, export/plan/register and confirmed main stay separate technical facts.
 
-Für einen veröffentlichten qualifizierten Arbeitsstand ist in der Schlussübersicht
-auch die lokale Ausführung möglich. Die Zugangsauswahl gilt gemeinsam für Git
-und GitHub. Die beschriftete Ausführungstaste bestätigt die angezeigte Kombination
-und den Umfang. Ein PR-Auftrag endet am verifizierten Draft. Der kombinierte
-Auftrag prüft die tatsächliche Paket-CI, hebt den Draftstatus auf und integriert
-per Squash mit gebundenem Head. Das standardmäßig geschlossene Integrationsprotokoll am Ende des
-Rätselbereichs zeigt die zeitlich geordneten Schritte. Nach der Registrierung
-bleibt es unter „Abschlussnachbereitung“ erreichbar, solange tatsächlich noch
-Abschlussarbeit offen ist (einschließlich eigenständiger Empfangsbereinigung oder
-Quittierung). FINAL liefert den autoritativen Schritt additiv; `done` allein
-ist keine offene Produktion, `draft` ohne Mainintegration dagegen schon. Die
-Bildansicht behält bei normaler Aktualisierung ihren Quellenstand. Endet die
-ausgewählte Produktion endgültig, wird aus der gebundenen Liste der erste aktive
-Eintrag, sonst der erste offene Abschlussrest, sonst der Leerzustand gewählt.
-Ein bereits bekannter Abschluss kann durch einen alten Snapshot oder eine
-frühere Auswahl nicht erneut geöffnet werden. Kein automatischer Wechsel auf
-einen neu gefundenen Snapshot, keine zusätzliche Quittierung oder Löschung.
-Integration, offenes Retirement und bestätigter Abschluss haben getrennte Anzeigen.
+**Local execution.** For a published, qualified work state, local execution is also possible from the final overview. The access choice applies to Git and GitHub together. The labelled execute button confirms the combination and scope on display. A PR order ends at the verified draft. The combined order checks the actual package CI, lifts the draft status and integrates by squash with a bound head.
 
-In `final-operations-v1.json` bleiben offene oder angehaltene Aufträge samt
-Bindungen erhalten. Pro ID bleiben die jüngsten 48 Ereignisse. Nach Draft oder
-Abschluss genügen Umfang, Ergebnis, bestätigter PR/Mainbezug und Verlauf. Die
-jüngsten 16 Ergebnisse bleiben bis zur Verdrängung durch weitere Abschlüsse.
-Der Verlauf dient der Bedienung, nicht als Liste offener Produktionen. Fachlich maßgeblich sind Record und Readbacks.
-Die globale Zeile „Git-Quelle“ nennt ausschließlich Git-/Aktualisierungszustand
-und verfügbaren Ladezeitpunkt; konkrete Fehler stehen in der bestehenden
-Fehleranzeige, rätselspezifische Abschlussdetails nur beim jeweiligen Vorgang.
-Beim Neustart läuft nur ein ausdrücklich mit `automatic=true` gespeicherter
-Auftrag nach Zugangs- und Bindungsprüfung weiter. Ältere Aufträge und
-Konfliktstopps benötigen „Fortsetzen“ mit ihrer ursprünglichen Erklärung.
+**Integration log.**
+- The integration log at the end of the puzzle area is collapsed by default and shows the steps in time order. After registration, it stays reachable under „Abschlussnachbereitung“ as long as completion work is actually still open (including separate intake cleanup or acknowledgement). FINAL adds the authoritative step. `done` alone is not an open production; `draft` without main integration is.
+- The image view keeps its source state on normal refresh. When the selected production ends for good, the first active entry of the bound list is selected, otherwise the first open completion remnant, otherwise the empty state. An already known completion cannot be reopened by an old snapshot or an earlier selection. No automatic switch to a newly found snapshot, no extra acknowledgement or deletion. Integration, open retirement and confirmed completion have separate displays.
 
-[PW-FINAL-DIAG-A](https://github.com/venomenon328/picross/issues/1013) bindet
-jeden neuen Halt an die tatsächlich betretene Teilphase. Im Protokoll stehen
-Kennung, Ursache, letzte Bestätigung und offene Aktion. Die kopierbaren Details
-enthalten UTC, App-/Buildbindung, Fehlerklasse, interne Aufrufstelle und bekannte
-öffentliche Git-/PR-/CI-Kennungen. Unbekannte Werte erscheinen als „unbekannt“.
-Fehlermeldungen externer Prozesse, Header, Pfade und Antwortkörper bleiben privat.
-Der Zustand behält je offenem Auftrag die jüngsten acht Diagnosen. Alte Halte
-behalten ihren früheren Meldungstext. Mit dem Abschluss endet die Detailhistorie.
+**Stored operations.** `final-operations-v1.json` keeps open or paused orders with their bindings. Per ID, the newest 48 events stay. After draft or completion, scope, result, confirmed PR/main reference and history are enough; the newest 16 results stay until pushed out by further completions. The history serves operation, not as a list of open productions; record and read-backs are authoritative. The global „Git-Quelle“ line names only the Git/refresh state and the available load time; concrete errors are in the existing error display, puzzle-specific completion details only at the respective operation. On restart, only an order saved explicitly with `automatic=true` continues after access and binding checks. Older orders and conflict stops need „Fortsetzen“ with their original declaration.
 
-Fehlen in einem erfolgreichen, eindeutig gebundenen Attempt ganze Pflichtjobs
-oder die Schritte des docs-Jobs, prüft PW dieselbe Generation höchstens dreimal
-im Abstand von 15 Sekunden erneut. Dasselbe Budget gilt, wenn GitHub die
-Mergefähigkeit noch berechnet und die Testmerge-SHA oder das Commit-Original
-noch fehlt. Das Sichtbarwerden der SHA allein startet kein neues Budget.
-Erst der Testmerge mit exakten Eltern und der vollständige Checkoutnachweis
-erlauben die nächste Schreibaktion. Widersprüche, rote CI und ungeklärte
-Schreibantworten halten den Auftrag an. Die reguläre laufende CI hat keine
-Zeitobergrenze. Nach einem Halt beginnt „Fortsetzen“ mit einer frischen
-Quellenprüfung im ursprünglichen Ausführungsumfang.
+**Diagnosis.** [PW-FINAL-DIAG-A](https://github.com/venomenon328/picross/issues/1013) binds each new halt to the sub-phase actually entered. The log shows code, cause, last confirmation and open action. The copyable details contain UTC, app and build binding, error class, internal call site and known public Git, PR and CI identifiers; unknown values appear as „unbekannt“. Error messages of external processes, headers, paths and response bodies stay private. The state keeps the newest eight diagnoses per open order. Old halts keep their earlier message text. The detail history ends with completion.
 
-Die Browseroption `pw-options.auth` speichert beim Auswählen ausschließlich
-`gh` oder `env`. Sie gilt für neue Aufträge im selben Browserprofil und
-derselben Loopback-Origin. Standard ist die aktive GitHub-CLI-Anmeldung.
-Der Umgebungstoken wird beim Programmstart übernommen.
+**CI waiting.** If whole mandatory jobs or the docs job's steps are missing in a successful, uniquely bound attempt, PW rechecks the same generation at most three times, 15 seconds apart. The same budget applies while GitHub still computes mergeability and the test merge SHA or the commit original is still missing; the SHA becoming visible alone starts no new budget. Only the test merge with exact parents and the complete checkout evidence allow the next write action. Contradictions, red CI and unclear write responses halt the order. Regular running CI has no time limit. After a halt, „Fortsetzen“ starts with a fresh source check in the original execution scope.
 
-Ohne gültigen gespeicherten Mergewert ist der bedingte Merge eingeschaltet. Ein
-explizites gespeichertes `false` bleibt erhalten. Die Option und die Wirkung des
-konkreten Schlussauftrags sind sichtbar; Kopieren ist noch kein Absenden.
-Korrektur, Neubewertung und Wiederaufnahme erzeugen weder eine neue Endabnahme
-noch eine neue Mergefreigabe. Wiederaufnahme übernimmt keine vorgemerkte Auswahl
-oder neue Befunderklärung. Vorhandene passende Endabnahmen werden nicht erneut
-erklärt; ein registrierter Stand erhält nur seinen noch offenen Git-/PR-Abschluss.
-Unabhängigen Rätsel-Proof, vollständiges PR-Diff-Selbstreview, das Verbot
-routinemäßiger Zweitreview-/Copilot-Anfragen und die tatsächlichen Mergegates regelt
-[Authoring Schritt 5 §8](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren).
-Diese dauerhaften Regeln werden über die Pflichtquellen gelesen. Die Oberfläche
-beschreibt denselben gewählten Umfang, ohne ein zusätzliches Reviewgate einzuführen.
-Unveränderte Quellenwerte und allgemeine Regeln werden aus den Pflichtquellen
-gelesen. Der Auftrag enthält feste Recordquelle, neue Absichten und die
-Ausführungsreferenz mit optionaler Arbeitswurzel bei Codex.
+**Access and merge options.**
+- The browser option `pw-options.auth` stores only `gh` or `env` when selected. It applies to new orders in the same browser profile and loopback origin. The default is the active GitHub CLI login. The environment token is taken over at program start.
+- Without a valid saved merge value, the conditional merge is on; an explicitly saved `false` stays. The option and the effect of the concrete final order are visible; copying is not sending.
+- Correction, re-rating and resume create neither a new final acceptance nor a new merge approval. Resume takes over no noted selection or new finding declaration. Existing matching final acceptances are not declared again; a registered state only gets its still open Git/PR completion.
+- [Authoring step 5 §8](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren) governs the independent puzzle proof, the full PR diff self-review, the ban on routine second-review or Copilot requests, and the actual merge gates. These permanent rules are read through the mandatory sources; the interface describes the same chosen scope without adding a review gate. The order contains the fixed record source, new intentions and the execution reference, with an optional work root for Codex.
 
-Die interne Detailantwort leitet Metadaten, aktuelle Recorddaten und die
-Komposition aus genau den ausgewählten aktuellen Dateien ab. Keine Kopien alter
-Angebotsrecords oder Inventare. Fehlende Rollen oder Entscheidungen bleiben
-sichtbar offen. `facts.originals.record` enthält den kanonischen Record;
-es gibt keinen zweiten Handoff als eigene Autorität.
+**Detail response.** The internal detail response derives metadata, current record data and the composition from exactly the selected current files. No copies of old offer records or inventories. Missing roles or decisions stay visibly open. `facts.originals.record` holds the canonical record; there is no second handoff as its own authority.
 
-Bilder und relevante Parameter stehen vor dem Auftrag; handlungsrelevante Probleme
-bleiben sichtbar. Die Rasteransicht zeigt qualifizierte Angebote und
-Sichtungsentwürfe nebeneinander. Ein negativer H-01-Randbefund benennt die
-betroffenen Kanten und zeigt eine gültige technische frame-Ausnahme mit eigenem
-Nachweis. Bei einem gebundenen Außenbeschnitt lassen sich beide Originale
-vergrößern; die Ansicht nennt Maße, Zellzahlen und die vorgeschlagene Änderung
-der ungefähren Untergrenze. Der kopierte Auftrag kann diese konkrete Änderung
-und die beabsichtigte Rasterwahl zusammen erklären. Die aktuelle Auswahl bleibt
-bis zur erneuten Prüfung durch den Produktionsakteur offen. Technische
-Diagnoseaufträge sind an die aktuelle Quelle und Endrevision gebunden.
-Der standardmäßig geschlossene, kopierbare Detailbereich unten
-enthält Original-JSON, Hashes, Revisionen, Commit-/Import- und Diagnosebindungen.
-Briefing und vollständige Parameter sind weiterhin erreichbar. Die vorhandene
-Snapshot-, Bildlade-, Quellwechsel-, P2- und Origin-Sicherheit bleibt erhalten.
-Der CMD-Fallback wird aus denselben Quellen regeneriert. Neue Originale der
-Browserprobe dienen nur PW2-B-T01/A01 im Liefer-PR, nicht einer Dauergalerie.
+**Raster view.** Images and relevant parameters come before the order; actionable problems stay visible. The raster view shows qualified offers and review drafts side by side. A negative H-01 edge finding names the affected edges and shows a valid technical frame exception with its own evidence. For a bound outer crop, both originals can be enlarged; the view names sizes, cell counts and the proposed change of the approximate lower bound. The copied order can declare this concrete change and the intended raster choice together. The current selection stays open until the production actor checks again. Technical diagnosis orders are bound to the current source and final revision. The collapsed, copyable detail area at the bottom contains original JSON, hashes, revisions, commit, import and diagnosis bindings. Briefing and full parameters stay reachable. The existing snapshot, image load, source switch, P2 and origin security stays. The CMD fallback is regenerated from the same sources. New originals from the browser check serve only PW2-B-T01/A01 in the delivery PR, not a permanent gallery.
 
-Ein Klick während einer laufenden Produktion speichert den gültigen, frisch
-gebundenen Schlussauftrag. Verschiedene Jobs können gleichzeitig fortschreiten. Der Writer prüft Quellen und Anmeldung vor der
-Ausführung erneut. Ein bestätigter Main-Fast-Forward vor Ready oder Merge
-führt nach der Pollpause über die gebundene Recovery zu neuer Liefer-, PR- und
-CI-Prüfung. Stop schließt die Zulassung neuer Schreibabschnitte. Der Readback
-eines bereits gesendeten Mergeaufrufs gehört noch zum laufenden Abschnitt.
+**Concurrency.** A click during a running production saves the valid, freshly bound final order. Different jobs can progress at the same time. The writer rechecks sources and login before execution. A confirmed main fast-forward before ready or merge leads, after the poll pause, through the bound recovery to a new delivery, PR and CI check. Stop closes admission of new write sections. The read-back of an already sent merge call still belongs to the running section.
 
-## PW2-C · aktive Produktionen und fachlicher Abschluss
+<a id="pw2-c--aktive-produktionen-und-fachlicher-abschluss"></a>
+## PW2-C: active productions and completion
 
-[PW-DONE / #721](https://github.com/venomenon328/picross/issues/721) bindet den
-Listenfilter an die registrierten IDs aus dem gültigen aktuellen
-Runtime v9 und flachem Inventar von `content/puzzles/` am Listen-Maincommit. Im Remotebetrieb entscheidet
-der gewählte Remote-main. PW ermittelt die IDs einmal pro gebundenem Stand.
-Bereits registrierte `content/pw/<id>`-Branches werden vor dem Scan übersprungen.
-In main überspringt PW entsprechende Indexeinträge vor dem Lesen ihrer Records.
-Das gilt für jede Produktionsphase, Revision und Hintergrundarbeit derselben
-ID. Spätere Katalog-, Bild- und Rasterpflege läuft über den Bestandseditor.
+[PW-DONE / #721](https://github.com/venomenon328/picross/issues/721) binds the list filter to the registered IDs from the valid current runtime v9 and the flat inventory of `content/puzzles/` at the list's main commit. In remote mode, the chosen remote main decides. PW determines the IDs once per bound state. Already registered `content/pw/<id>` branches are skipped before the scan; on main, PW skips matching index entries before reading their records. This applies to every production phase, revision and background work of the same ID. Later catalog, image and raster maintenance goes through the puzzle editor.
 
-Offene IDs und deren Fehler bleiben sichtbar. Ein fehlender oder ungültiger
-Mainkatalog lässt die Aktualisierung fehlschlagen. Die passive Suche erhält die
-aktive Ansicht und ihre Eingaben. Nach einer erfolgreichen Aktualisierung
-übernimmt der Benutzer den neuen Listenstand ausdrücklich.
+Open IDs and their errors stay visible. A missing or invalid main catalog makes the refresh fail. The passive search keeps the active view and its inputs. After a successful refresh, the user takes over the new list state explicitly.
 
-Completion prüft weiterhin die tatsächliche Integration der gewählten
-Lieferung. Der Akteur führt nach bestätigter autorisierter Mainintegration
-den vorhandenen eng gebundenen Retirementweg nach
-[Authoring Schritt 5 §9](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung)
-aus. Erst der verifizierte Abbau von eigenem Arbeitsref, Release und Tag
-schließt die Arbeitsgeneration ab. Bei einem Rest wird derselbe erwartete
-Arbeitscommit zur Wiederaufnahme verwendet.
+Completion still checks the actual integration of the chosen delivery. After confirmed authorized main integration, the actor runs the existing tightly bound retirement path per [Authoring step 5 §9](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). Only the verified teardown of the own work ref, release and tag closes the work generation. With a remnant, the same expected work commit is used to resume.
 
-## 9. Herkunft der Schnittstellen
+## 9. Origin of the interfaces
 
-PW-A/PW-A2 führten Projektor, lesenden Dienst und Launcher ein; PW-B den heutigen
-Produktionsweg. Ihre damaligen Paketgrenzen sind im
-[gebundenen Vorgänger](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PRODUCTION_WORKSPACE.md)
-erhalten. Sie definieren keine heute erneut offene Einführung oder persönliche
-Abnahme. Die Anleitung steht unter [tools/production_workspace](../../tools/production_workspace/README.md).
+PW-A/PW-A2 introduced projector, read service and launcher; PW-B the current production path. Their package limits at the time are kept in the [bound predecessor](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PRODUCTION_WORKSPACE.md). They define no introduction or personal acceptance that is open again today. The guide is in [tools/production_workspace](../../tools/production_workspace/README.md).
 
-## Quellen
+## Sources
 
-Für normale Produktion gilt ausschließlich das operative Routing am Anfang
-und in Authoring §1.1. Die folgende Liste ordnet Entwicklungs-/Herkunftsquellen
-zu und erteilt keine zusätzliche pauschale Volllektüreplicht:
+For normal production, only the operational routing at the top and in Authoring §1.1 applies. The following list maps development and origin sources and imposes no extra general full-reading duty:
 
-[Workflow](../dev-rules/WORKFLOW.md), [Projektprofil](../PROJECT_PROFILE.md),
-[Authoring](../production/authoring/PUZZLE_AUTHORING.md), [Bildstil](../production/images/README.md),
-[Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md), [Qualität](../production/PUZZLE_QUALITY.md),
-[Produktionswerkzeuge](../../tools/puzzle_production/README.md),
-[CI](../ci/CI_WORKFLOW_V2.md).
+[Workflow](../dev-rules/WORKFLOW.md), [project profile](../PROJECT_PROFILE.md), [Authoring](../production/authoring/PUZZLE_AUTHORING.md), [image style](../production/images/README.md), [background contract](../production/PUZZLE_BACKGROUNDS.md), [quality](../production/PUZZLE_QUALITY.md), [production tools](../../tools/puzzle_production/README.md), [CI](../ci/CI_WORKFLOW_V2.md).
 
-Technische Referenzen zur Umsetzung: [Git-Objektzugriff](https://git-scm.com/docs/git-cat-file),
-[Python-HTTP-Sicherheitsgrenzen](https://docs.python.org/3/library/http.server.html#security-considerations),
-[CSP und lokale Verbindungen](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src).
-Ein bloßer Aufruf von `python -m http.server` erfüllt die hier definierten
-Zugriffs- und Autoritätsgrenzen nicht.
+Technical references: [Git object access](https://git-scm.com/docs/git-cat-file), [Python HTTP security limits](https://docs.python.org/3/library/http.server.html#security-considerations), [CSP and local connections](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src). A plain `python -m http.server` does not meet the access and authority limits defined here.
 
-## PW-PERF-B · Begrenzte Erstregistrierungsprüfung
+## PW-PERF-B: limited first registration check
 
-Aktueller Integrationseingang und Quellen-/Recoverygrenzen stehen ausschließlich
-in [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md). Der Assistent zeigt gebundene
-Lieferstände an; er erzeugt daraus keine Schreib- oder Mergefreigabe.
+The current integration input and source and recovery limits are only in [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md). The assistant shows bound delivery states; it derives no write or merge approval from them.
 
-## PW-PERF-C · aufrufgebundene Prüfung und Hintergrund v2
+## PW-PERF-C: call-bound check and background v2
 
-Aufrufgebundene Finalisierung und Quellprüfung: [PW-B](PW_B_CONTRACT.md#pw-perf-c--aktuelle-prüfung).
-Bildableitung und Profilformen: [Hintergrund §4](../production/PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
+Call-bound finalization and source check: [PW-B](PW_B_CONTRACT.md#pw-perf-c--aktuelle-prüfung). Image derivation and profile forms: [background §4](../production/PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
 
-## Katalogprofile für Abschlussbilder
+## Catalog profiles for final images
 
-Die registrierte Lieferung bindet Original, Revealquelle und beide Katalogprofile. Die private Windowslaufzeit liefert den SVG-Renderer mit. Der prüfende Programmstart mit `--catalog-svg-self-test` rasterisiert ein kleines teiltransparentes SVG ohne Benutzercheckout.
+The registered delivery binds the original, the reveal source and both catalog profiles. The private Windows runtime ships the SVG renderer. A checking program start with `--catalog-svg-self-test` rasterizes a small partly transparent SVG without a user checkout.

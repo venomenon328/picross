@@ -1,20 +1,11 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1029",
-  "package": "REFACTOR-3B",
-  "modules": [
-    "production.adapter",
-    "tools.pw.workspace"
-  ],
-  "purpose": "Windows 8.3 aliases (TOBIAS~1 for account names with umlauts) were rejected as case collisions by catalog_io.safe and by two checkout-root comparisons (authoring builder publish root, PW configure). The final long-path comparison now expands only alias components; all other components still must match the actual spelling. production.adapter runs the authoring suites and the new path test, tools.pw.workspace the PW configure path.",
-  "omitted": "No change on Linux/macOS or for paths without '~' (expand_short_names returns the path unchanged; no extra system call). Returned paths keep the caller's spelling. Local Windows evidence: with the owner's short TEMP, tools.pw.workspace drops from 86 to 3 failing tests and the authoring suites from 54 to 1 (pre-existing CLI test).",
-  "test_changes": [
-    {
-      "path": "tests/puzzle_production/test_catalog_paths.py",
-      "disposition": "change-scoped",
-      "reason": "Real 8.3 alias of a temp directory with an umlaut: expansion, safe external/read through the alias, and a still-detected wrong-case component; identity on other platforms."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/1033",
+  "package": "REFACTOR-5B",
+  "modules": [],
+  "purpose": "Rewrite the three technical PW manuals in English (owner decision in #1033): PW_REMOTE (remote worker, original delivery, draft PR/CI, recovery), PRODUCTION_WORKSPACE (assistant interface, Git cache, P2 removal, P3 launcher, PW-FIND, PW2-B/C) and PRODUCTION_GIT_WORKSPACE (PW-LOCAL store, sparse worktrees, publisher resume). Every rule, field, command and limit stays; long paragraphs become labelled blocks and lists. The executable reader bootstrap in PW_REMOTE is byte-identical. German UI labels stay quoted as they appear in the app. Compat anchors keep every inbound German anchor working, including PW_REMOTE.md#originale-in-chatgpt-sichten, which inbox_contract.py puts into production prompts.",
+  "omitted": "Documentation only; no code, test or workflow changes. These manuals are not PW-pinned rule files (AGENTS.md, docs/production/**, PW_B_CONTRACT, PW_IMPORT), so open PW orders stay publishable. Pinned docs that link here keep their German anchors until the 5C bundle updates them. check_docs validates all links and anchors.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",
