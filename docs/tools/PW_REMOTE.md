@@ -613,6 +613,18 @@ Für einen veröffentlichten oder quittierten Request:
 
 `python -B -m tools.production_remote request-status --auth gh --ref refs/heads/work-prod-control/remote/JOB/DIGEST --commit SHA`
 
+Die Diagnose trennt einen belegten Fehler am Request-Gate von Fehlern bei
+Lese-/Render-Vorbereitung, Upload oder Verifikation anhand der Schritte des
+gebundenen Actions-Versuchs. Ohne ausreichenden Schrittbeleg bleibt die Phase
+unbekannt. Ein Artefaktfund (`found`) ist keine Lesefreigabe: `available`
+setzt einen erfolgreichen aktuellen Versuch, nachgewiesene Verifikation und
+Quittierung, den entfernten Requestref und bestätigte aktuelle Quellen sowie
+bei Ergebniszustellung einen geklärten Publisher voraus. Der Originalreader
+prüft weiterhin das Archiv und alle frischen Bindungen eigenständig. Bei
+laufendem Versuch abwarten; bei fehlgeschlagener Zustellung eines bestätigten
+Nachfolgers kommt nach Quellenprüfung ein rein lesender Inspect infrage.
+Der Diagnoseweg öffnet kein ZIP und schreibt keine Refs.
+
 Optionale `--trigger ID` und `--worker ID` dienen als Suchhilfe. In Python sind
 `production_remote.prepare_request(req, mode)`,
 `production_remote_status.request_status(ref, commit)` und

@@ -1357,6 +1357,9 @@ class RequestStatusTests(unittest.TestCase):
         self.trigger_now = dict(self.trigger)
         self.queries = []
         self.failure = None
+        self.job_steps = [{'name': "Resolve asset role from the request's verified predecessor",
+                           'conclusion': 'failure'}]
+        self.block = 'main_changed'
 
     def run_row(self, ident, workflow, file, event, branch, sha):
         return {'id': ident, 'run_attempt': 1, 'workflow_id': workflow, 'repository': self.repo,
@@ -1403,11 +1406,12 @@ class RequestStatusTests(unittest.TestCase):
         if path.startswith('actions/runs/12/attempts/') and path.endswith('/jobs'):
             job = {'id': 101, 'run_id': 12, 'run_attempt': self.worker['run_attempt'], 'head_sha': self.main,
                    'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/101',
-                   'name': 'request', 'steps': [], 'conclusion': 'failure'}
+                   'name': 'request', 'steps': self.job_steps, 'conclusion': 'failure'}
             return {'total_count': 1, 'jobs': [job]}
         if path == 'check-runs/101/annotations':
-            return ([{'message': remote.INVOCATION_MARKER + json.dumps(self.invocation)},
-                     {'message': remote.BLOCK_MARKER + 'main_changed'}] if self.invocation else [])
+            return ([{'message': remote.INVOCATION_MARKER + json.dumps(self.invocation)}] +
+                    ([{'message': remote.BLOCK_MARKER + self.block}] if self.block else [])
+                    if self.invocation else [])
         if path == 'actions/runs/12/artifacts':
             return {'total_count': 0, 'artifacts': []}
         raise AssertionError('Unexpected endpoint or mutation: ' + endpoint)
@@ -1422,6 +1426,120 @@ class RequestStatusTests(unittest.TestCase):
         self.assertEqual(report['origin']['main'], self.req['main'])
         self.assertEqual(report['current_worker']['head'], self.main)
         self.assertEqual(report['actions']['hints'], {'trigger': 'bound', 'worker': 'bound'})
+
+    def test_design_import_closed_before_upload_without_image_packages(self):
+        design = {'format': 'picross-image-design-v1', 'source_id': 'motif', 'origin': 'fixture',
+                  'rights': 'fixture', 'briefing': 'Synthetic', 'working_mode': 'faithful',
+                  'width': 10, 'height': 10, 'crop': [0, 0, 10, 10], 'fit': 'exact',
+                  'background': '#ffffff', 'alpha_below': 1, 'mode': 'mono',
+                  'palette': [{'id': 'ink', 'rgb': '#000000'}],
+                  'variants': [{'id': 'raster-a', 'method': 'area', 'threshold': 128}]}
+        req = dict(self.req, operation='step3', input={'motif_sha256': 'd' * 64, 'design': design,
+                                                       'profile': 'line', 'label': 'Synthetic'})
+        import sys
+        command = [sys.executable, '-S', '-B', '-c',
+                   "import json,sys; from tools.production_remote import prepare_request; "
+                   "prepare_request(json.load(sys.stdin), 'execute'); assert 'PIL' not in sys.modules"]
+        valid = subprocess.run(command, input=json.dumps(req), text=True, capture_output=True)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        invalid = [{'variants': [{'id': 'raster-a'}]}, dict(design, foreign=True),
+                   dict(design, variants=[{'id': 'raster-a'}]),
+                   dict(design, variants=[dict(design['variants'][0], foreign=True)])]
+        for bad in invalid:
+            broken = dict(req, input=dict(req['input'], design=bad))
+            with self.subTest(design=bad), patch.object(git, 'publish') as publish:
+                with self.assertRaisesRegex(ValueError, 'input.design'):
+                    remote.submit('.', broken, 'execute')
+                publish.assert_not_called()
+                with patch.object(git, 'remote_head') as live:
+                    with self.assertRaisesRegex(remote.RequestBlocked, 'input.design'):
+                        remote.verify_live_request('.', self.ref, self.source, self.main,
+                                                   {'request': broken, 'mode': 'execute'})
+                    live.assert_not_called()
+
+    def test_request_failures_are_classified_by_actual_step(self):
+        self.worker['conclusion'] = 'failure'
+        for step, phase in [('Stage only requested originals and views', 'read_render'),
+                            ('Deliver review originals', 'upload'),
+                            ('Read back the actual uploaded archive', 'verification')]:
+            self.job_steps = [{'name': step, 'conclusion': 'failure'}]
+            for marker in ('main_changed', None):
+                self.block = marker
+                report = self.read()
+                self.assertEqual(report['state'], 'delivery_failed')
+                self.assertEqual(report['failure'], {'job': 'request', 'step': step, 'phase': phase})
+        self.job_steps = []
+        self.assertEqual(self.read()['state'], 'request_failure_unknown')
+        self.job_steps = [{'name': 'Verify request and current sources', 'conclusion': 'failure'}]
+        self.assertEqual(self.read()['state'], 'request_failure_unknown')
+        self.block = 'main_changed'
+        self.assertEqual(self.read()['state'], 'blocked_before_computation')
+
+    def test_artifact_discovery_is_not_reader_readiness(self):
+        req = dict(self.req, operation='step4', input={'prepare': ['background-a']},
+                   delivery=[{'role': 'prepared', 'candidate': 'background-a'}])
+        successor = {'work': 'f' * 40, 'record_sha256': '1' * 64}
+        trigger = self.status.glance(self.trigger)
+        worker = dict(self.status.glance(self.worker), head=req['main'], trigger=trigger,
+                      current_trigger=trigger, invocation=dict(self.invocation, execution=req['main']),
+                      block=None, jobs={'result': {'conclusion': 'success', 'steps': [
+                          {'name': self.status.VERIFY_STEP, 'conclusion': 'success'}]},
+                          'acknowledge': {'conclusion': 'success', 'steps': [
+                              {'name': self.status.ACK_STEP, 'conclusion': 'success'}]}})
+        now = datetime.now(timezone.utc)
+        context = delivery.context(req, self.source, worker['id'], worker['attempt'],
+                                   trigger['id'], trigger['attempt'], successor)
+        artifact = {'id': 42, 'name': delivery.artifact_name(context), 'expired': False,
+                    'workflow_run': {'id': worker['id'], 'head_sha': req['main'], 'head_branch': 'main',
+                                     'repository_id': self.repo['id'], 'head_repository_id': self.repo['id']},
+                    'created_at': (now - timedelta(minutes=1)).isoformat(),
+                    'expires_at': (now + timedelta(hours=1)).isoformat(),
+                    'digest': 'sha256:' + 'a' * 64, 'size_in_bytes': 123}
+        def get(endpoint):
+            if endpoint.startswith('actions/runs/12/artifacts?'):
+                return {'total_count': 1, 'artifacts': [artifact]}
+            if endpoint == 'actions/artifacts/42':
+                return artifact
+            raise AssertionError('Unexpected endpoint or mutation: ' + endpoint)
+
+        def evaluate(*, status='completed', conclusion='success', ack='absent', publisher='clear',
+                     verify=True, ack_step=True):
+            current_worker = deepcopy(worker)
+            current_worker.update(status=status, conclusion=conclusion)
+            if not verify:
+                current_worker['jobs']['result']['steps'][0]['conclusion'] = 'failure'
+                current_worker['jobs']['result']['conclusion'] = 'failure'
+            if not ack_step:
+                current_worker['jobs']['acknowledge']['steps'] = []
+            found = {'workers': [current_worker], 'pushes': [trigger], 'unverified_workers': []}
+            report = {'validation': {'state': 'valid'}, 'request_ref': {'state': ack},
+                      'publication': {'state': 'published', 'publisher': publisher, 'result': successor}}
+            report['state'] = self.status.progress(found, report, get, req, self.source, 'execute')
+            return report
+
+        with patch.object(self.status, 'confirm_delivery_sources') as confirm:
+            for opts, expected in [
+                ({'status': 'in_progress', 'conclusion': None}, 'worker_running'),
+                ({'conclusion': 'failure', 'verify': False}, 'delivery_failed'),
+                ({'ack': 'present'}, 'acknowledgment_open'),
+                ({'ack_step': False}, 'delivery_open'),
+                ({'publisher': 'unknown'}, 'publisher_unknown'),
+            ]:
+                with self.subTest(opts=opts):
+                    report = evaluate(**opts)
+                    self.assertEqual(report['state'], expected)
+                    self.assertEqual(report['delivery']['state'], 'found')
+                    self.assertNotIn('original reader', self.status.next_step(report))
+            confirm.assert_not_called()
+            confirm.side_effect = ValueError('Different source')
+            report = evaluate()
+            self.assertEqual(report['state'], 'delivery_binding_unknown')
+            self.assertEqual(report['delivery']['state'], 'found')
+            confirm.side_effect = None
+            report = evaluate()
+            self.assertEqual(report['state'], 'completed')
+            self.assertEqual(report['delivery']['state'], 'available')
+            self.assertIn('original reader', self.status.next_step(report))
 
     def test_delayed_pagination_foreign_candidate_and_attempt(self):
         self.pushes = []

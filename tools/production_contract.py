@@ -261,6 +261,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/editor_raster.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/fixed_raster.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/image_cli.py': ('solver', 'images'),
+ 'tools/puzzle_production/image_design.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/image_normalization.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/image_validation.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/images.py': ('solver', 'images', 'adapter', 'catalog'),

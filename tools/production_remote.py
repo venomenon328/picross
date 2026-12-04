@@ -102,12 +102,14 @@ def request(value):
         sha(data['motif_sha256'])
         require(data['profile'] in ('line', 'paired'), 'Unknown proof profile')
         current.text(data['label'], 'raster label', 512)
-        design = data['design']
-        require(isinstance(design, dict) and isinstance(design.get('variants'), list) and
-                len(design['variants']) == 1, 'One explicitly selected candidate per attempt')
+        from .puzzle_production.image_design import validate_design
+        try:
+            design = validate_design(data['design'])
+        except ValueError as exc:
+            raise ValueError(f'input.design: {exc}') from exc
+        require(len(design['variants']) == 1, 'One explicitly selected candidate per attempt')
         if 'delivery' in value:
-            require(isinstance(design['variants'][0], dict), 'Expected an explicitly named import result')
-            current.identifier(design['variants'][0].get('id'))
+            current.identifier(design['variants'][0]['id'])
     elif op == 'step4':
         require(isinstance(data, dict) and set(data) in ({'prepare'}, {'assessment'}), 'Expected background preparation or assessment')
         if 'prepare' in data:

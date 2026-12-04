@@ -13,6 +13,19 @@ from .puzzle_production.contract import exact_keys
 BLOCKS = {'input_schema', 'main_changed', 'request_changed'}
 PHASES = ('preparation', 'ref_check', 'commit_create', 'commit_readback', 'ref_create', 'ref_readback')
 FAILURES = {'platform_blocked', 'input_schema', 'provider', 'transport', 'unknown'}
+GATE_STEPS = {"Resolve asset role from the request's verified predecessor",
+              'Verify request and current sources'}
+DELIVERY_PHASES = {
+    'Load pinned drawing resources for cell and clue inspection': 'render_preparation',
+    'Restore exactly the pinned editor archive': 'render_preparation',
+    'Stage only requested originals and views': 'read_render',
+    'Stage explicitly requested results': 'read_render',
+    'Save the verified editor archive': 'render_cache',
+    'Deliver review originals': 'upload',
+    'Read back the actual uploaded archive': 'verification',
+}
+VERIFY_STEP = 'Read back the actual uploaded archive'
+ACK_STEP = 'Confirm current delivery and acknowledge only the request ref'
 
 
 class Incomplete(ValueError):
@@ -122,6 +135,8 @@ def job_evidence(get, worker):
                 or job['check_run_url'] != f'https://api.github.com/repos/{pw.REPO}/check-runs/{cid}'):
             raise Incomplete('Job does not belong to this worker attempt')
         results[job['name']] = {'conclusion': job['conclusion'],
+                                'steps': [{'name': step['name'], 'conclusion': step['conclusion']}
+                                          for step in job['steps']],
                                 'acknowledged': any(step['name'] == 'Execute and acknowledge bound operation'
                                                     and step['conclusion'] == 'success' for step in job['steps']),
                                 'url': f'{run_url(worker["id"])}/job/{cid}'}
@@ -217,6 +232,30 @@ def actions(get, repo_id, ref, commit, *, trigger, worker):
             'hints': hints}
 
 
+def release_evidence(get, req, record):
+    """Read the exact release, tag and currently bound asset metadata."""
+    binding = record['work_release']
+    origin = work_refs.asset_role(binding)
+    asset_get = (lambda path: pw.asset_api(origin, path)) if origin is not None else get
+    if origin is not None:
+        info = asset_get('')
+        require(info['id'] == origin.repository_id and info['full_name'] == origin.repository,
+                'Different asset repository identity')
+    tag = 'work-prod-' + req['job']
+    release = pw.owned_release(asset_get(f'releases/{binding["id"]}'), req['job'])
+    require(release['id'] == binding['id'] and release['target_commitish'] == binding['anchor']
+            and ref_head(asset_get, 'refs/tags/' + tag) == binding['anchor'], 'Different release generation')
+    assets = {row_id(a): a for a in release['assets']}
+    required = {ref['asset']['asset_id']: ref for ref in current.references(record) if 'asset' in ref}
+    require(len(assets) == len(release['assets']), 'Duplicate release asset')
+    for ident, ref in required.items():
+        row = assets.get(ident)
+        require(row and row['name'] == 'original-' + ref['sha256'] and row['size'] == ref['bytes']
+                and row['state'] == 'uploaded' and row.get('digest') in (None, 'sha256:' + ref['sha256']),
+                'Missing or different bound asset')
+    return release, assets, required
+
+
 def publication(get, req, work):
     result = {'state': 'unconfirmed', 'publisher': 'unknown', 'work': work, 'record': None}
     if not work:
@@ -238,26 +277,8 @@ def publication(get, req, work):
     before_bytes = pw.remote_record(expected, req['job'])
     before, _, binding = delivery.publication(req, commit_row(get, expected), after, before_bytes, raw)
     result.update(state='published', result=binding)
-    release_binding = record['work_release']
-    origin = work_refs.asset_role(release_binding)
-    tag = 'work-prod-' + req['job']
     try:
-        asset_get = (lambda path: pw.asset_api(origin, path)) if origin is not None else get
-        if origin is not None:
-            info = asset_get('')
-            require(info['id'] == origin.repository_id and info['full_name'] == origin.repository,
-                    'Different asset repository identity')
-        release = pw.owned_release(asset_get(f'releases/{release_binding["id"]}'), req['job'])
-        require(release['id'] == release_binding['id'] and release['target_commitish'] == release_binding['anchor']
-                and ref_head(asset_get, 'refs/tags/' + tag) == release_binding['anchor'], 'Different release generation')
-        assets = {row_id(a): a for a in release['assets']}
-        required = {ref['asset']['asset_id']: ref for ref in current.references(record) if 'asset' in ref}
-        require(len(assets) == len(release['assets']), 'Duplicate release asset')
-        for ident, ref in required.items():
-            row = assets.get(ident)
-            require(row and row['name'] == 'original-' + ref['sha256'] and row['size'] == ref['bytes']
-                    and row['state'] == 'uploaded' and row.get('digest') in (None, 'sha256:' + ref['sha256']),
-                    'Missing or different bound asset')
+        release, assets, required = release_evidence(get, req, record)
         lease = ref_head(get, 'refs/heads/' + pw.job_branch(req['job']))
         own_claim = bool(lease and f'PW-Catalog-Publish: {req["job"]} {expected}'
                          in commit_row(get, lease)['message'].splitlines())
@@ -309,9 +330,81 @@ def delivery_status(get, req, commit, mode, worker, invocation, published):
     row = delivery.metadata(get(f'actions/artifacts/{artifact_id}'), context, artifact_id, datetime.now(timezone.utc))
     # The worker head in this metadata must match its actual execution revision.
     require(context['main'] == invocation['execution'], 'Delivery execution does not match the request')
-    return {'state': 'available', 'id': artifact_id, 'name': row['name'], 'digest': row['digest'],
+    return {'state': 'found', 'id': artifact_id, 'name': row['name'], 'digest': row['digest'],
             'bytes': row['size_in_bytes'], 'expires_at': row['expires_at'],
             'url': f'{run_url(worker["id"])}/artifacts/{artifact_id}'}
+
+
+def successful_step(job, name):
+    return job.get('conclusion') == 'success' and any(
+        step['name'] == name and step['conclusion'] == 'success' for step in job.get('steps', []))
+
+
+def request_failure(worker, report):
+    """Only a marker on a failed ingress gate establishes a pre-computation block."""
+    for name in ('request', 'result'):
+        job = worker['jobs'].get(name, {})
+        if job.get('conclusion') != 'failure':
+            continue
+        failed = [step['name'] for step in job.get('steps', []) if step['conclusion'] == 'failure']
+        if len(failed) == 1 and failed[0] in DELIVERY_PHASES:
+            report['failure'] = {'job': name, 'step': failed[0], 'phase': DELIVERY_PHASES[failed[0]]}
+            return 'delivery_failed'
+        if name == 'request' and worker['block'] and len(failed) == 1 and failed[0] in GATE_STEPS:
+            report['failure'] = {'job': name, 'step': failed[0], 'phase': 'request_gate',
+                                 'reason': worker['block']}
+            return 'blocked_before_computation'
+        report['failure'] = {'job': name, 'steps': failed, 'phase': 'unknown'}
+        return 'request_failure_unknown' if name == 'request' else 'delivery_failure_unknown'
+    return None
+
+
+def confirm_delivery_sources(get, req, report, worker):
+    """Fresh public bindings, not an archive or a substitute for the original reader."""
+    from . import production_remote_reader as reader
+    pub = report['publication']
+    result = 'delivery' in req
+    require(pub['state'] == ('published' if result else 'predecessor'), 'Different work generation')
+    if result:
+        require(pub['publisher'] == 'clear', 'Publisher state not clear')
+    job, work = req['job'], pub['work']
+    raw = pw.remote_record(work, job)
+    require(current.io.checksum(raw) == pub['record']['sha256'], 'Different work record')
+    record = pw.bound_record(raw, job)
+    require(record['test_only'] is work_refs.FIXTURE and
+            (not work_refs.FIXTURE or work_refs.fixture_job(job)), 'Wrong production/test boundary')
+    if result:
+        before, after, binding = delivery.publication(
+            req, commit_row(get, req['expected']), commit_row(get, work),
+            pw.remote_record(req['expected'], job), raw)
+        require(binding == pub['result'] and delivery.result_available(req, before, after),
+                'Requested result not confirmed')
+        fresh = publication(get, req, work)
+        require(fresh['state'] == 'published' and fresh['publisher'] == 'clear'
+                and fresh['result'] == pub['result'], 'Publisher or successor changed')
+    else:
+        require(work == req['expected'] and current.io.checksum(raw) == req['record_sha256'],
+                'Different pinned work record')
+        release_evidence(get, req, record)
+    delivery.sources(req, record)
+    if req['operation'] == 'inspect-product':
+        product = req['product']
+        row = commit_row(get, product)
+        work_row = commit_row(get, work)
+        require(len(work_row['parents']) == 1 and record['state'] == 'registered'
+                and record['integration']['commit'] == product
+                and reader.owner(row, product, req['main']) ==
+                reader.owner(work_row, work, work_row['parents'][0]['sha'])
+                and ref_head(get, 'refs/heads/' + reader.product_branch(job)) == product,
+                'Different product or work owner')
+        reader.associated(req, get('pulls/' + str(req['pr'])), product,
+                          reader.product_origin(row, job)[1], repository_id=delivery.REPOSITORIES[pw.REPO])
+    require(ref_head(get, 'refs/heads/main') == req['main'] == worker['head']
+            and ref_head(get, 'refs/heads/content/pw/' + job) == work
+            and ref_head(get, report['request_ref']['ref']) is None, 'Stale main, work or acknowledgment')
+    for run in (worker, worker['current_trigger']):
+        require(glance(get(f'actions/runs/{run["id"]}')) == {key: run[key] for key in
+                ('id', 'attempt', 'status', 'conclusion', 'head', 'url')}, 'Current run changed')
 
 
 def progress(found, report, get, req, commit, mode):
@@ -334,28 +427,55 @@ def progress(found, report, get, req, commit, mode):
         return 'worker_not_visible' if state['conclusion'] == 'success' else 'trigger_failed'
     worker, = current_workers
     report['current_worker'] = worker
+    failed = request_failure(worker, report) if worker['status'] == 'completed' else None
     if report['validation']['state'] != 'valid':
-        return 'blocked_before_computation' if worker['block'] == 'input_schema' else 'invalid_input'
-    invocation = worker['invocation']
-    report['delivery'] = delivery_status(get, req, commit, mode, worker, invocation, report['publication'])
+        return 'blocked_before_computation' if failed == 'blocked_before_computation' else 'invalid_input'
+    try:
+        report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        report['delivery'] = {'state': 'unknown', 'issue': issue(exc)}
+    jobs = worker['jobs']
+    required = mode == 'execute' and (req['operation'] in delivery.READS or 'delivery' in req)
+    if required:
+        verify_job = jobs.get('result' if 'delivery' in req else 'request', {})
+        report['delivery']['verification'] = ('confirmed' if successful_step(verify_job, VERIFY_STEP)
+                                              else 'unconfirmed')
+        report['delivery']['acknowledgment'] = ('confirmed' if report['request_ref']['state'] == 'absent'
+                                               and successful_step(jobs.get('acknowledge', {}), ACK_STEP)
+                                               else 'unconfirmed')
     if worker['status'] != 'completed':
         return 'worker_running' if worker['status'] == 'in_progress' else 'worker_pending'
-    if worker['block'] or worker['jobs'].get('request', {}).get('conclusion') == 'failure':
-        return 'blocked_before_computation'
-    if worker['jobs'].get('worker', {}).get('conclusion') == 'failure':
+    if failed:
+        return failed
+    if jobs.get('worker', {}).get('conclusion') == 'failure':
         return 'writer_failed'
     if worker['conclusion'] != 'success':
         return 'worker_failed'
+    if (worker['current_trigger']['status'], worker['current_trigger']['conclusion']) != ('completed', 'success'):
+        return 'superseded_attempt'
     if report['request_ref']['state'] != 'absent':
         return 'acknowledgment_open'
-    if report['publication'].get('publisher') == 'open':
+    pub = report['publication']
+    if pub.get('publisher') == 'open':
         return 'publisher_open'
-    jobs = worker['jobs']
+    if pub['state'] == 'published' and pub['publisher'] != 'clear':
+        return 'publisher_unknown'
     acknowledged = (jobs.get('acknowledge', {}).get('conclusion') == 'success'
                     or jobs.get('worker', {}).get('acknowledged', False))
     if not acknowledged:
         return 'acknowledgment_unverified'
-    return 'completed' if report['delivery']['state'] in ('available', 'not_required') else 'delivery_open'
+    if not required:
+        return 'completed' if report['delivery']['state'] == 'not_required' else 'delivery_open'
+    if (report['delivery']['state'] != 'found' or report['delivery']['verification'] != 'confirmed'
+            or report['delivery']['acknowledgment'] != 'confirmed'):
+        return 'delivery_open'
+    try:
+        confirm_delivery_sources(get, req, report, worker)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        report['delivery']['source_issue'] = issue(exc)
+        return 'delivery_binding_unknown'
+    report['delivery']['state'] = 'available'
+    return 'completed'
 
 
 def next_step(report):
@@ -365,26 +485,25 @@ def next_step(report):
         return 'Check access or completeness and read the bound sources again before deciding whether to continue.'
     if report['validation']['state'] == 'invalid':
         return 'Correct the indicated input against the current contract before any new submission.'
+    if state in ('trigger_not_visible', 'worker_not_visible', 'trigger_pending', 'worker_running',
+                 'worker_pending', 'superseded_attempt', 'unverified_worker', 'ambiguous'):
+        return 'Read the exact ref and runs again after visibility or attempt state changes.'
+    if publication_state['state'] == 'different_generation':
+        return 'Read the new work generation and verify ownership before deciding whether to continue.'
+    worker = report.get('current_worker')
+    if state == 'blocked_before_computation' and worker and worker['block'] == 'main_changed':
+        return 'Check the original and current Main, tools and work bindings. This request is stale for execution.'
+    if (worker and worker['block'] == 'request_changed') or report['request_ref']['state'] == 'different':
+        return 'Read the exact request ref and current attempt before deciding how to continue.'
+    if state == 'completed' and report['delivery']['state'] == 'available':
+        return 'Open the existing artifact with the bound original reader and its fresh readbacks.'
     if publication_state['state'] == 'published':
         if publication_state['publisher'] == 'open':
             return 'Have the original publisher verify its private ownership and finish the bound transaction.'
         if publication_state['publisher'] != 'clear':
             return 'Verify the bound release and publisher state before using the published successor.'
-        if report['delivery']['state'] == 'available':
-            return 'Use the current attempt and the existing original reader for this artifact.'
-        return 'Use a read-only Inspect of the confirmed successor after checking current bindings.'
-    if publication_state['state'] == 'different_generation':
-        return 'Read the new work generation and verify ownership before deciding whether to continue.'
-    worker = report.get('current_worker')
-    if worker and worker['block'] == 'main_changed':
-        return 'Check the original and current Main, tools and work bindings. This request is stale for execution.'
-    if (worker and worker['block'] == 'request_changed') or report['request_ref']['state'] == 'different':
-        return 'Read the exact request ref and current attempt before deciding how to continue.'
-    if state in ('trigger_not_visible', 'worker_not_visible', 'trigger_pending', 'worker_running',
-                 'worker_pending', 'superseded_attempt', 'unverified_worker', 'ambiguous'):
-        return 'Read the exact ref and runs again after visibility or attempt state changes.'
-    if state == 'completed' and report['delivery']['state'] == 'available':
-        return 'Open the existing artifact with the bound original reader.'
+        if state in ('delivery_failed', 'delivery_open', 'worker_failed'):
+            return 'Use a read-only Inspect of the confirmed successor after checking current bindings.'
     if state == 'completed':
         return 'Read the confirmed result of the current attempt.'
     return 'Read the current attempt and work ref to verify the outcome before any further operation.'
