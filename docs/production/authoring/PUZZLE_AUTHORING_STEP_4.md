@@ -1,6 +1,6 @@
 # Schritt 4: Kontextzeichnungen
 
-**Version 0.8.0 · Dokumentrevision 11 · 26.11.2026 · PW-REMOTE-G**
+**Version 0.8.0 · Dokumentrevision 12 · 04.12.2026 · REFACTOR-5C**
 
 Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
 danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
@@ -18,9 +18,10 @@ beginnt das Kontextbriefing. Die vorhandenen Raster- und Revealentscheidungen ge
 Für jedes Angebot die fälligen Urteile einschließlich H-07 an Original und fertige HP-W2-Ableitung binden. Die [Remote-Ergebniszustellung](../../tools/PW_REMOTE.md#originale-in-chatgpt-sichten) liefert beide Ansichten. Liegen für dasselbe Original, Profil und dieselben Ausgabebytes bereits gültige Sichturteile vor, mit der Auswahl fortfahren.
 
 1. Voraussetzung: tatsächliche Wahl eines vollständig qualifizierten Rasters.
-   Danach Kontextbriefing und drei inhaltlich unterschiedliche echte
-   ImageGen-Originale erzeugen. Reine Format-/Auflösungsvarianten zählen nicht
-   mehrfach. Nur eine dokumentierte Eigentümervorgabe ändert die anfängliche
+   Danach Kontextbriefing und drei inhaltlich und in der Raumnutzung
+   unterschiedliche echte ImageGen-Originale nach HG-09 erzeugen. Das Briefing
+   nennt Maße und Seitenverhältnis des gewählten Rasters für die Raumnutzung
+   nach HG-07. Reine Format-/Auflösungsvarianten zählen nicht mehrfach. Nur eine dokumentierte Eigentümervorgabe ändert die anfängliche
    Bildzahl oder erlaubt frühen Kandidatenverzicht; fehlende Bilder sind kein none.
 2. Originale speichern; Q-HG01–Q-HG04 und H-07 nach dem Qualitätsvertrag tatsächlich
    prüfen. Maße aus den PNG-Bytes lesen; Prompt und Vorschau ersetzen dies nicht.
