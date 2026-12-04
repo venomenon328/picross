@@ -169,11 +169,23 @@ class RemoteTests(unittest.TestCase):
             return {'id': 8 if name == prs.WORKFLOW else 9, 'state': 'active', 'path': '.github/workflows/' + name}
         if path.startswith('issues/'):
             return {'number': 1}
+        if path.startswith('compare/'):
+            base, head = path.split('/', 1)[1].split('?')[0].split('...')
+            ancestor = fixtures.git(self.repo, 'merge-base', base, head)
+            count = int(fixtures.git(self.repo, 'rev-list', '--count', base + '..' + head))
+            status = 'identical' if base == head else 'ahead' if ancestor == base else 'behind' if ancestor == head else 'diverged'
+            return dict(base_commit={'sha': base}, merge_base_commit={'sha': ancestor}, ahead_by=count,
+                        total_commits=count, status=status)
+        if path.startswith('git/blobs/'):
+            from base64 import b64encode
+            oid = path.split('/')[-1]
+            raw = subprocess.check_output(['git', '-C', str(self.repo), 'cat-file', 'blob', oid])
+            return dict(sha=oid, size=len(raw), content=b64encode(raw).decode(), encoding='base64')
         if path.startswith('git/commits/'):
             commit = path.split('/')[-1]
             stamp = int(fixtures.git(self.repo, 'show', '-s', '--format=%ct', commit))
             return {'sha': commit, 'committer': {'date': datetime.fromtimestamp(stamp, timezone.utc).isoformat()},
-                    'parents': [{'sha': fixtures.git(self.repo, 'rev-parse', commit + '^')}],
+                    'parents': [{'sha': p} for p in fixtures.git(self.repo, 'show', '-s', '--format=%P', commit).split()],
                     'tree': {'sha': fixtures.git(self.repo, 'rev-parse', commit + '^{tree}')},
                     'message': fixtures.git(self.repo, 'show', '-s', '--format=%B', commit)}
         if path.startswith('git/trees/'):
@@ -211,6 +223,60 @@ class RemoteTests(unittest.TestCase):
                 'conclusion': 'skipped'}] + [{'name': n, 'head_sha': head, 'run_id': 11, 'conclusion': 'success',
                 'steps': [{'name': f'PR 2 / {head} / {self.main} / {merge}', 'conclusion': 'success'}]} for n in names]}
         return self.fixture.api(path, method, value)
+
+    def test_worker_progress_and_replay_bind_one_operation(self):
+        from tools import production_remote_steps as steps
+        self.f.job['test_only'] = False
+        _, source, _, _, _ = self.color_session()
+        work = git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job)
+        req = self.req('step3', work, {'profile_check': {
+            'source': source('clasp'), 'profile': 'paired', 'rationale': 'Compare attempt bindings'}},
+            format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
+        submission = remote.submit(self.toolbox, req, 'execute')
+        def advance(name):
+            path = self.f.root / 'tools' / 'plan_web' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'[]\n')
+            fixtures.git(self.f.root, 'add', '--', 'tools/plan_web/' + name)
+            fixtures.git(self.f.root, 'commit', '-qm', name)
+            oid = fixtures.git(self.f.root, 'rev-parse', 'HEAD')
+            fixtures.git(self.f.root, 'push', str(self.repo), oid + ':refs/heads/main')
+            return oid
+        # The fixture's working tree now carries an authoring generation. Use a clean Main for planning.
+        self.f.root = self.toolbox
+        execution = advance('chapters.json')
+        inv = dict(ref='refs/heads/' + submission['ref'], commit=submission['commit'], trigger=2, trigger_attempt=1,
+                   worker=3, worker_attempt=1, repository_id=delivery.REPOSITORIES[pw.REPO], execution=execution)
+        worker = remote.WorkerExecution(self.repo, req, inv)
+        record = self.read_record(work, self.job)
+        api = pw.api.side_effect
+        with patch.object(pw, 'api', side_effect=lambda path, *args: ({'full_name': pw.REPO,
+                'id': inv['repository_id'], 'default_branch': 'main'} if path == '' else api(path, *args))):
+            worker.history.get = pw.api
+            writer = steps.step3
+            def once(*args):
+                result = writer(*args)
+                self.f.root = self.f.work / 'planning'
+                subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(self.f.root)], check=True)
+                advance('puzzles.json')
+                return result
+            with patch.object(steps, 'step3', side_effect=once) as compute:
+                result = self.execute(req, execution=worker, check_invocation=worker.check)
+                again = self.execute(req, execution=worker, check_invocation=worker.check)
+            self.assertEqual(compute.call_count, 1)
+            self.assertEqual(result['work'], again['work'])
+            self.assertEqual(result['execution_binding'], worker.proof())
+            self.assertNotEqual(worker.basis, execution)
+            self.assertEqual(self.read_record(work, self.job), record)
+            self.assertEqual(result['request'], remote.digest(req))
+            path = self.f.root / 'AGENTS.md'
+            path.write_text('Changed rules\n', encoding='utf-8')
+            fixtures.git(self.f.root, 'add', 'AGENTS.md')
+            fixtures.git(self.f.root, 'commit', '-qm', 'change rule')
+            fixtures.git(self.f.root, 'revert', '--no-edit', 'HEAD')
+            fixtures.git(self.f.root, 'push', str(self.repo), 'HEAD:refs/heads/main')
+            with self.assertRaisesRegex(remote.RequestBlocked, 'AGENTS.md'):
+                worker.check()
 
     def req(self, op, work, data, **extra):
         return {'format': 'pw-remote-v1', 'repository': pw.REPO, 'job': self.job, 'operation': op,

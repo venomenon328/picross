@@ -183,20 +183,35 @@ def owner(commit, *, parent=None):
     return match[1]
 
 
-def preflight(root, req, auth, *, publication_snapshot=None):
+def verified_parent(req, product, execution):
+    if execution is None:
+        return req['main']
+    _, parents = execution.history.commit(product)
+    require(len(parents) == 1, 'Expected one product integration parent')
+    parent, = parents
+    execution.history.introduced(req['main'], parent)
+    execution.history.introduced(parent, execution.basis)
+    return parent
+
+
+def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
+    basis = execution.check() if execution else req['main']
+    tool = execution.invocation['execution'] if execution else req['tools']
     op, job, expected = req['operation'], req['job'], req['expected']
     if op == 'recover-step5':
         from .production_recovery import inspect
-        return inspect(root, req, auth)
+        result = inspect(root, req, auth)
+        result['tool_commit'] = tool
+        return result
     if op in delivery.READS:
         from .production_remote_inspect import bound
-        bound(root, req)
-        return {'request': digest(req), 'work_head': expected, 'main': req['main'], 'operation': op}
-    require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Stale main or tool binding')
+        bound(root, req, basis=basis)
+        return {'request': digest(req), 'work_head': expected, 'main': basis, 'operation': op}
+    require(git.remote_head(root, 'refs/heads/main') == basis, 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
     observed = pw.observe(root, operation, job, expected, pw.REPO, auth, result_delivery='delivery' in req,
                           publication_snapshot=publication_snapshot)
-    require(observed['main'] == req['main'], 'Stale main')
+    require(observed['main'] == basis, 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
@@ -232,18 +247,18 @@ def preflight(root, req, auth, *, publication_snapshot=None):
             require(product is None and existing is None, 'Occupied product branch or PR')
         else:
             require(record['state'] == 'registered' and product == record['integration']['commit']
-                    and owner(product, parent=req['main']) == request_id, 'Different completed product')
+                    and owner(product, parent=verified_parent(req, product, execution)) == request_id, 'Different completed product')
             if existing:
-                prs.associated(req, existing, product, request_id)
+                prs.associated(req, existing, product, request_id, basis=basis)
     if op in ('status', 'retire'):
         require(record['state'] == 'registered' and record['integration']['commit'] == req['product']
                 and (product == req['product'] or op == 'retire' and product is None),
                 'Work record and expected product generation differ')
-        owner(req['product'], parent=req['main'] if op == 'status' else None)
+        owner(req['product'], parent=verified_parent(req, req['product'], execution) if op == 'status' else None)
         pr_owner = prs.pr_owner(req)
-        prs.associated(req, pw.api('pulls/' + str(req['pr'])), req['product'], pr_owner, merged=op == 'retire')
+        prs.associated(req, pw.api('pulls/' + str(req['pr'])), req['product'], pr_owner, merged=op == 'retire', basis=basis)
     return {**observed, 'auth_source': os.environ.get('PW_REMOTE_AUTH_KIND') or auth,
-            'request': request_id, 'record_sha256': req['record_sha256'], 'tool_commit': req['tools'],
+            'request': request_id, 'record_sha256': req['record_sha256'], 'tool_commit': tool,
             'product': product, 'worker': worker, 'package_ci': ci, 'job_lease': 'occupied' if lock else 'free',
             'transport': {'invocation': 'expected-new request ref; verify upstream push and Main worker',
                           'originals': 'bound Git and release assets; hashes checked at resume',
@@ -277,18 +292,19 @@ def retire(root, req, auth, token):
     return pw.finish(data, req['job'], req['expected'], auth=auth, token=token)
 
 
-def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check_invocation=lambda: None, checkpoint=None):
+def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check_invocation=lambda: None, checkpoint=None, execution=None):
     request(req)
     require(req['operation'] != 'continue', 'Send the continuation to the Actions reader')
     require(not recover_delivery or 'delivery' in req, 'Recovery requires the original v2 request with delivery')
-    require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
+    tool = execution.invocation['execution'] if execution else req['tools']
+    require(ws.git(TOOLS, 'rev-parse', 'HEAD') == tool and not ws.changes(TOOLS),
             'Execute from the clean, explicitly pinned trusted tool checkout')
     def check_tools():
         check_invocation()
-        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
+        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == tool and not ws.changes(TOOLS),
                 'Tool checkout changed during acquisition')
     return _execute(root, req, auth, token, diagnose=diagnose, recover_delivery=recover_delivery,
-                    check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False)
+                    check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False, execution=execution)
 
 
 def local_step5(root, req, auth, token, check_invocation):
@@ -302,33 +318,50 @@ def local_step5(root, req, auth, token, check_invocation):
                         check_invocation=check_invocation, checkpoint=None, shared_workspace=True)
 
 
-def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint, shared_workspace):
+def validate_private_intent(intent, req, execution):
+    exact_keys(intent, {'format', 'id', 'main', 'product', 'execution', 'expected', 'draft_sha256', 'release_sha256'})
+    require(execution and intent['format'] == 'pw-remote-intent/v1' and intent['expected'] == req['expected']
+            and intent['id'] == digest(req) and intent['execution'] == execution.proof(intent['main']),
+            'Resume the original owner of the private intent')
+    sha(intent['draft_sha256'])
+    sha(intent['release_sha256'])
+    execution.history.introduced(intent['main'], execution.check())
+
+
+def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint, shared_workspace, execution=None):
     times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
     def check_source():
         check_invocation()
-        require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
+        if execution is None:
+            require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
 
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
-            snapshot = {} if checkpoint else None
-            report = preflight(root, req, auth, publication_snapshot=snapshot)
+            snapshot = {} if execution or checkpoint else None
+            report = preflight(root, req, auth, publication_snapshot=snapshot, execution=execution)
+            if execution:
+                report['execution_binding'] = execution.record('preflight')
         if diagnose:
             return {**report, 'seconds': times}
         require(req['operation'] not in delivery.READS, 'Submit a bound Actions request for binary delivery')
         job, expected, op = req['job'], req['expected'], req['operation']
         req_id = report['request']
         result = {'request': req_id, 'repository': pw.REPO, 'job': job, 'operation': op, 'expected': expected,
-                  'main': req['main'], 'tools': req['tools'], 'record_sha256': req['record_sha256'], 'seconds': times}
+                  'main': report['main'], 'tools': report.get('tool_commit', req['tools']),
+                  'record_sha256': req['record_sha256'], 'seconds': times}
+        if execution:
+            result['execution_binding'] = execution.proof()
         if op == 'recover-step5':
             from .production_recovery import execute
             return {**result, **execute(root, req, report, auth, check_source)}
         if op == 'status':
             pr = pw.api('pulls/' + str(req['pr']))
             marker = prs.pr_owner(req)
-            prs.associated(req, pr, req['product'], marker)
+            prs.associated(req, pr, req['product'], marker, basis=report['main'])
             with measured(times, 'ci'):
                 result.update(prs.ci_status(req, pr, report['package_ci'],
-                                            recovered=marker != owner(req['product'], parent=req['main'])))
+                                            recovered=marker != owner(req['product'], parent=verified_parent(req, req['product'], execution)),
+                                            basis=report['main'] if execution else None))
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
         area = root if shared_workspace else io.safe(root, 'pw-' + req_id[:16])
@@ -380,8 +413,13 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 if not replay or pending:
                     raw = io.read(state, 'pw-remote-intent.json', 4096, missing=not pending or not replay)
                     if raw:
-                        intent = exact_keys(io.json_bytes(raw, 4096), {'id', 'main', 'product'})
-                        require(intent['id'] == req_id and intent['main'] == req['main']
+                        intent = io.json_bytes(raw, 4096)
+                        if 'format' in intent:
+                            validate_private_intent(intent, req, execution)
+                        else:
+                            exact_keys(intent, {'id', 'main', 'product'})
+                            require(intent['main'] == req['main'], 'Different legacy intent basis')
+                        require(intent['id'] == req_id
                                 and (op == 'step5' or intent['product'] is None), 'Different private operation intent')
         require(not recover_delivery or replay_delivery and intent,
                 'Resume the pushed successor with its original private intent and pending publisher journal')
@@ -395,12 +433,14 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                                    remote_request={**intent, 'recover_pushed': True} if replay else intent)
         elif work == expected:
             with measured(times, 'bootstrap'):
-                paths = ws.prepare(area, job, req['tools'], req['main'], expected,
+                basis = execution.check() if execution else req['main']
+                paths = ws.prepare(area, job, result['tools'], basis, expected,
                                    integration=prs.product_branch(job) if op == 'step5' else None)
             data = Path(paths['job'])
             with measured(times, 'fetch_originals'):
                 pw.resume(data, job, expected, auth=auth, token=token)
             original = io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT)
+            check_source()
             saved = checkpoint.previous() if checkpoint else None
             if saved:
                 check_source()
@@ -413,27 +453,58 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                     elif op == 'step4':
                         result.update(steps.step4(req, original, data, Path(tmp)))
                     else:
-                        product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp))
+                        product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp), basis=basis)
             if result.get('status') in ('no-op', 'diagnosed'):
                 check_invocation()
-                require(preflight(root, req, auth)['work_head'] == expected, 'Read-only raster source changed')
+                require(preflight(root, req, auth, execution=execution)['work_head'] == expected, 'Read-only raster source changed')
                 return {**result, 'work': expected}
             with measured(times, 'publication'):
                 check_invocation()
-                intent = {'id': req_id, 'main': req['main'], 'product': product if op == 'step5' else None}
-                current._atomic(ws.gitdir(data), 'pw-remote-intent.json', current.encoded(intent))
-                publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
-                try:
-                    work = pw.push_job(data, job, expected, auth=auth, token=token, remote_request=publication)
-                except writer_wait.BusyTimeout:
-                    if checkpoint is None:
-                        raise
-                    checkpoint.mark_required()
-                    check_source()
-                    name = checkpoint.save(data, intent, publication['release_sha256'])
-                    check_source()
-                    return {**result, 'status': 'timeout', 'checkpoint': name,
-                            'next': 'After retention, rerun the failed worker jobs of this same Actions run.'}
+                deadline = monotonic() + writer_wait.LIMIT
+                while True:
+                    if execution:
+                        publish_basis = execution.check()
+                        if op == 'step5' and publish_basis != basis:
+                            from .production_remote_steps import reproject
+                            product = reproject(req, data, paths, product, publish_basis)
+                        basis = publish_basis
+                    intent = {'id': req_id, 'main': basis, 'product': product if op == 'step5' else None}
+                    if execution:
+                        intent.update(format='pw-remote-intent/v1', execution=execution.record('publication', basis),
+                                      expected=expected, draft_sha256=io.checksum(io.read(data, current.path(job), current.LIMIT)),
+                                      release_sha256=digest(snapshot['release']))
+                        result.update(main=basis, execution_binding=intent['execution'])
+                    state = ws.gitdir(data)
+                    current._atomic(state, 'pw-remote-intent.json', current.encoded(intent))
+                    publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
+                    try:
+                        work = pw.push_job(data, job, expected, auth=auth, token=token, remote_request=publication)
+                        break
+                    except pw.BasisAdvanced:
+                        if execution is None:
+                            raise
+                        latest = execution.check()
+                        require(latest != basis and monotonic() < deadline, 'Admission ended; preserve the private draft')
+                        require(not pw.pending_claim(state, job) and not (state / pw.asset_journal_name(job)).exists()
+                                and git.remote_head(data, 'refs/heads/content/pw/' + job) == expected
+                                and io.file_hash(data, current.path(job), current.LIMIT) == intent['draft_sha256'],
+                                'Publication ownership or mutation outcome unresolved')
+                        prior = pw.previous_operation(data, job, expected)
+                        if prior:
+                            require(not prior['target'] and not prior['confirmed'] and prior['parent'] == expected
+                                    and prior['draft'] == intent['draft_sha256']
+                                    and prior['index'] == io.file_hash(data, current.INDEX, 8 * current.LIMIT),
+                                    'Original private journal required')
+                            (state / pw.JOURNAL).unlink()
+                    except writer_wait.BusyTimeout:
+                        if checkpoint is None:
+                            raise
+                        checkpoint.mark_required()
+                        check_source()
+                        name = checkpoint.save(data, intent, publication['release_sha256'])
+                        check_source()
+                        return {**result, 'status': 'timeout', 'checkpoint': name,
+                                'next': 'Within retention, rerun the failed worker jobs of this same Actions run.'}
         require(git.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 owner(work, parent=expected) == req_id, 'Work publication not confirmed')
         published = pw.remote_record(work, job)
@@ -459,27 +530,33 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             completed = pw.bound_record(published, job)
             require(completed['state'] == 'registered' and completed['integration']['commit'] == product,
                     'Published Completion does not bind the product commit')
-            require(git.remote_head(root, 'refs/heads/main') == req['main'] and
+            if execution:
+                execution.check()
+            parent = verified_parent(req, product, execution)
+            require((execution is not None or git.remote_head(root, 'refs/heads/main') == parent) and
                     git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
-                    owner(product, parent=req['main']) == req_id, 'Product publication not confirmed on bound basis')
+                    owner(product, parent=parent) == req_id, 'Product publication not confirmed on bound basis')
+            if execution and parent != execution.basis:
+                return {**result, 'status': 'recovery-required', 'head': product, 'product_parent': parent,
+                        'next': 'Read back the committed pair and use recover-step5 with the original request commit.'}
             with measured(times, 'publication'):
                 check_invocation()
                 if req['format'] == delivery.WIRE_V2:
                     metadata = prs.draft_metadata(req, req_id)
-                    pr = prs.product_pr(req, product, req_id, actor=True)
+                    pr = prs.product_pr(req, product, req_id, actor=True, basis=parent)
                     return {**result, 'status': 'pr-bound' if pr else 'pr-ready', 'head': product,
                             'pr': pr['number'] if pr else None, 'draft_pr': metadata,
                             'next': 'Read the published generation and bind the product PR through the connector.'}
                 try:
                     _, db = ws.store_for(area, pw.REPO)
-                    pr = prs.create_bound(db, req, work, product, req_id, completed['work_release'])
+                    pr = prs.create_bound(db, req, work, product, req_id, completed['work_release'], basis=parent)
                 except github_rest.Failure as exc:
                     if exc.status != 403 or os.environ.get('PW_REMOTE_AUTH_KIND') != 'workflow-token':
                         raise
                     return {**result, 'status': 'pr-access-required', 'head': product,
                             'next': 'The invoking actor must repeat this request with its authorized PR identity.'}
             with measured(times, 'ci'):
-                result.update(prs.ci_status(req, pr, report['package_ci']))
+                result.update(prs.ci_status(req, pr, report['package_ci'], basis=parent if execution else None))
         return result
 
 
@@ -570,7 +647,58 @@ def historical_request(ref, source, *, get=None):
     return value, tree
 
 
-def verify_live_request(root, ref, source, main, value):
+class WorkerExecution:
+    """One trusted workflow attempt. A check can advance the phase basis, never its tools or owner."""
+    def __init__(self, root, req, invocation):
+        from .production_remote_basis import History
+        self.root, self.req, self.invocation = root, req, invocation
+        self.history = History(pw.api)
+        self.basis = None
+        self.classes = []
+
+    def check(self):
+        inv = self.invocation
+        if git.remote_head(self.root, inv['ref']) != inv['commit']:
+            raise RequestBlocked('request_changed', 'Request withdrawn or replaced')
+        return self.check_basis()
+
+    def check_published(self):
+        require(git.remote_head(self.root, self.invocation['ref']) is None, 'Expected acknowledged publication')
+        return self.check_basis()
+
+    def check_basis(self):
+        inv, req = self.invocation, self.req
+        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == inv['execution'] and not ws.changes(TOOLS),
+                'Worker checkout differs from the trusted execution revision')
+        observed = git.remote_head(self.root, 'refs/heads/main')
+        check_commit(observed)
+        if observed != self.basis:
+            try:
+                paths = self.history.request_paths(req)
+                self.classes = self.history.compatible(req, inv['execution'], observed, paths)
+                if self.basis and observed != self.basis:
+                    self.history.introduced(self.basis, observed)
+            except github_rest.Failure:
+                raise
+            except (TypeError, KeyError, ValueError) as exc:
+                raise RequestBlocked('main_changed', f'Main comparison {req["main"]} / {inv["execution"]} / '
+                                     f'{observed}: {exc}') from exc
+            self.basis = observed
+        return self.basis
+
+    def record(self, phase, basis=None):
+        value = self.proof(basis)
+        print('::notice::PW-Execution: ' + json.dumps({'phase': phase, 'binding': value},
+                                                      sort_keys=True, separators=(',', ':')))
+        return value
+
+    def proof(self, basis=None):
+        from .production_remote_reader import execution_binding
+        inv = self.invocation
+        return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis)
+
+
+def verify_live_request(root, ref, source, main, value, *, execution=None):
     req, mode = value['request'], value['mode']
     try:
         prepare_request(req, mode)
@@ -580,7 +708,9 @@ def verify_live_request(root, ref, source, main, value):
     if git.remote_head(root, ref) != source:
         raise RequestBlocked('request_changed', 'Request withdrawn or replaced; read the exact ref and attempt')
     observed = git.remote_head(root, 'refs/heads/main')
-    if req['main'] != main or observed != main:
+    if execution is not None:
+        execution.check()
+    elif req['main'] != main or observed != main:
         raise RequestBlocked('main_changed', f'Request main is stale: origin {req["main"]}, '
                              f'execution {main}, current Main {observed}. Recheck source bindings')
     return req, mode
@@ -597,7 +727,7 @@ def public_id(value):
     return integer(value, 1, 2**53 - 1, 'public Actions identity')
 
 
-def event_request(root, *, report_invocation=False):
+def event_request(root, *, report_invocation=False, with_execution=False):
     require(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_run' and os.environ.get('GITHUB_REPOSITORY') == pw.REPO
             and os.environ.get('GITHUB_REF') == 'refs/heads/main'
             and os.environ.get('GITHUB_WORKFLOW_REF') == f'{pw.REPO}/.github/workflows/{WORKFLOW}@refs/heads/main',
@@ -614,20 +744,23 @@ def event_request(root, *, report_invocation=False):
             and run['conclusion'] == 'success' and main == os.environ['GITHUB_WORKFLOW_SHA'], 'Unexpected worker trigger')
     ref, source = 'refs/heads/' + run['head_branch'], run['head_sha']
     value, _ = historical_request(ref, source)
-    if report_invocation:
-        invocation = {'format': 'pw-request-invocation/v1', 'repository_id': repository_id,
+    invocation = {'format': 'pw-request-invocation/v1', 'repository_id': repository_id,
                       'ref': ref, 'commit': source, 'trigger': public_id(run['id']),
                       'trigger_attempt': public_id(run['run_attempt']),
                       'worker': public_id(int(os.environ['GITHUB_RUN_ID'])),
                       'worker_attempt': public_id(int(os.environ['GITHUB_RUN_ATTEMPT'])), 'execution': main}
+    execution = WorkerExecution(root, value['request'], invocation)
+    if report_invocation:
         print('::notice::' + INVOCATION_MARKER + json.dumps(invocation, sort_keys=True, separators=(',', ':')))
     try:
-        req, mode = verify_live_request(root, ref, source, main, value)
+        req, mode = verify_live_request(root, ref, source, main, value, execution=execution)
+        execution.record('request')
     except RequestBlocked as exc:
         if report_invocation:
             print('::notice::' + BLOCK_MARKER + exc.kind)
         raise
-    return req, mode, ref, source
+    result = req, mode, ref, source
+    return (*result, execution) if with_execution else result
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -668,21 +801,16 @@ def main():
         require(root.is_dir(), 'Existing private work root required')
         with pw.publisher_auth(args.auth, token):
             if args.action not in ('preflight', 'execute', 'recover', 'submit'):
-                req, mode, ref, source = event_request(root, report_invocation=True)
+                req, mode, ref, source, execution = event_request(root, report_invocation=True, with_execution=True)
                 if args.action == 'asset-role':
                     role = pw.published_asset_role(req['expected'], req['job'], checksum=req['record_sha256'])
                     outputs({'external': str(role is not None).lower()})
                     return
                 diagnose = args.action == 'worker-preflight' or mode == 'preflight'
-                def check_invocation():
-                    if git.remote_head(root, ref) != source:
-                        raise RequestBlocked('request_changed', 'Request withdrawn or replaced before publication')
-                    observed = git.remote_head(root, 'refs/heads/main')
-                    if observed != req['main']:
-                        raise RequestBlocked('main_changed', f'Main advanced before publication: origin {req["main"]}, current {observed}')
+                check_invocation = execution.check
                 if args.action == 'route' or args.action.startswith('inspect-'):
                     from . import production_remote_inspect as inspect
-                    require(ws.git(TOOLS, 'rev-parse', 'HEAD') == req['tools'] and not ws.changes(TOOLS),
+                    require(ws.git(TOOLS, 'rev-parse', 'HEAD') == execution.invocation['execution'] and not ws.changes(TOOLS),
                             'Clean pinned tool checkout required')
                     if args.action == 'route':
                         if req['operation'] == 'continue':
@@ -692,7 +820,7 @@ def main():
                             return
                         reading = req['operation'] in delivery.READS
                         if reading:
-                            _, record, _ = inspect.bound(root, req)
+                            _, record, _ = inspect.bound(root, req, basis=execution.basis)
                         result = {'route': 'read' if reading else 'write', 'mode': mode}
                         if reading and mode == 'execute':
                             result['artifact'] = delivery.artifact_name(inspect.github_context(req, source))
@@ -704,7 +832,7 @@ def main():
                                 result['editor_key'] = cache_key(req['repository'])
                         outputs(result)
                     else:
-                        result = inspect.process(args.action, root, req, mode, ref, source, check_invocation)
+                        result = inspect.process(args.action, root, req, mode, ref, source, check_invocation, execution=execution)
                         if args.action == 'inspect-stage' and 'delivery' in req:
                             outputs({'artifact': result['artifact']})
                     print(json.dumps(result, sort_keys=True))
@@ -716,9 +844,9 @@ def main():
                     from .production_remote_checkpoint import Checkpoint
                     checkpoint = Checkpoint(root, req, source, int(os.environ['GITHUB_RUN_ID']),
                                             int(os.environ['GITHUB_RUN_ATTEMPT']),
-                                            mark_required=lambda: outputs({'timeout_required': 'true'}))
+                                            execution=execution, mark_required=lambda: outputs({'timeout_required': 'true'}))
                 result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation,
-                             checkpoint=checkpoint)
+                             checkpoint=checkpoint, execution=execution)
                 if args.action == 'worker-preflight':
                     images = (mode == 'execute' and req['operation'] != 'status'
                               and not (('delivery' in req or req['operation'] == 'step5'

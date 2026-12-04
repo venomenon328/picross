@@ -271,6 +271,8 @@ Technische Referenzen:
 [Git sparse-checkout](https://git-scm.com/docs/git-sparse-checkout).
 Die freigegebenen Produkt- und Befugnisgrenzen bestimmt dieses Repository.
 
+Bei einem Remote-Worker gehören der Werkzeugbaum zur tatsächlichen Workflowrevision und der Integrationsbaum zur geprüften Publikationsbasis. Eine frische Projektion verwendet die qualifizierten Lieferbytes der gleichen Operation. [PW-REMOTE](PW_REMOTE.md)
+
 ### Arbeitsplatz für veröffentlichte Schritt-5-Lieferungen
 
 `recover-step5` nutzt den privaten Store, den gebundenen Jobbaum und den abgetrennten Integrationsbaum `recovery-<job>`. Die Projektion wird mit einem privaten Gitindex auf der erwarteten Basis aufgebaut. Der Operationszustand bindet vor dem Doppelpush den Request, beide Vorgänger und die vorbereiteten Ziel-SHAs. Der [Aufruf](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) gilt für lokale und Actions-Ausführung.

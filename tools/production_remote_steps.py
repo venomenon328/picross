@@ -1,11 +1,12 @@
 """Produce current raster offers or commit the adapter's exact product delivery."""
 from copy import deepcopy
+from pathlib import Path
 
 from . import production_git_workspace as ws, publish_git
 from .puzzle_production import authoring_builder, catalog_io as io, catalog_integration, current_authoring as current
 from .puzzle_production import current_tools
 from .puzzle_production.authoring_package import require
-from .puzzle_production.contract import exact_keys
+from .puzzle_production.contract import digest, exact_keys
 
 
 def observations(draft, target, values):
@@ -225,7 +226,42 @@ def verify_delivery(product, job, parent, commit, expected):
     plans.validate(read(plans.PLAN_PATH), changes, plans.product_branch(job), read)
 
 
-def step5(req, request_id, job, root, product, scratch):
+def reproject(req, data, paths, previous, basis):
+    """Project the already qualified product bytes into a fresh verified first-integration tree."""
+    from .production_workspace.sources import GitSource
+    from . import production_recovery as recovery, work_publish as pw
+    from .puzzle_production import current_delivery
+    job = req['job']
+    target, db = Path(paths['integration']), Path(paths['store'])
+    name = current.path(job)
+    raw = io.read(data, name, current.LIMIT)
+    draft = current.validate(io.json_bytes(raw, current.LIMIT))
+    require(draft['state'] == 'registered' and draft['integration']['commit'] == previous,
+            'Different qualified completion before reprojection')
+    source = GitSource(db)
+    parent = ws.git(db, 'show', '-s', '--format=%P', previous)
+    recovery.product_diff(db, job, parent, previous, legacy_request=req if req['format'] == 'pw-remote-v1' else None)
+    publish_git.git(db, 'fetch', '--no-tags', '--', publish_git.REMOTE, basis)
+    ws.git(db, 'merge-base', '--is-ancestor', parent, basis)
+    clean = ws.recovery_target(db.parent, db, job, basis)
+    result = draft['integration']['result']
+    files = catalog_integration.confirmed_registration(clean, source, previous, draft, result)
+    files['.ci/package.json'] = current.encoded(package(req))
+    message = 'Integrate ' + job + '\n\nPW-Remote: ' + digest(req)
+    candidate = pw.metadata_commit(db, basis, files, message)
+    recovery.product_diff(db, job, basis, candidate, legacy_request=req if req['format'] == 'pw-remote-v1' else None)
+    require(current_delivery.from_source(source, candidate, job) == result, 'Reprojected delivery differs')
+    require(ws.git(target, 'rev-parse', 'HEAD') == previous and not ws.changes(target)
+            and io.read(data, name, current.LIMIT) == raw, 'Private draft or product changed')
+    ws.git(target, 'reset', '--keep', candidate)
+    ws.check_product(data, job, candidate)
+    draft['integration']['commit'] = candidate
+    current._atomic(data, name, current.encoded(draft))
+    return candidate
+
+
+def step5(req, request_id, job, root, product, scratch, *, basis=None):
+    basis = basis or req['main']
     finalize(req, job, root, scratch)
     name = current.path(req['job'])
     exported = scratch / 'export'
@@ -243,7 +279,7 @@ def step5(req, request_id, job, root, product, scratch):
     plan_file = io.safe(product, plan_path)
     existing = io.read(product, plan_path, current.LIMIT, missing=True)
     if existing is not None:
-        require(existing == publish_git.git(product, 'show', req['main'] + ':' + plan_path), 'Product plan changed')
+        require(existing == publish_git.git(product, 'show', basis + ':' + plan_path), 'Product plan changed')
     current._atomic(product, plan_path, current.encoded(package(req)))
     paths.add(plan_path)
     ws.git(product, 'add', '--sparse', '--', *sorted(paths))
@@ -251,10 +287,10 @@ def step5(req, request_id, job, root, product, scratch):
     require({n.decode() for n in staged} == paths, 'Staged product differs from the planned delivery')
     ws.git(product, 'commit', '--no-gpg-sign', '-qm', 'Integrate ' + req['job'] + '\n\nPW-Remote: ' + request_id)
     commit = ws.git(product, 'rev-parse', 'HEAD')
-    require(ws.git(product, 'show', '-s', '--format=%P', commit) == req['main'] and not ws.changes(product),
+    require(ws.git(product, 'show', '-s', '--format=%P', commit) == basis and not ws.changes(product),
             'Committed product differs from the bound worktree')
     if req['format'] == 'pw-remote-v2':
         expected = {**operation.delivery_hashes, plan_path: io.checksum(current.encoded(package(req)))}
-        verify_delivery(product, req['job'], req['main'], commit, expected)
+        verify_delivery(product, req['job'], basis, commit, expected)
     current.complete(root, name, commit, current_input=exported)
     return commit

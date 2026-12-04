@@ -19,7 +19,7 @@ def pr_owner(req):
     return generation
 
 
-def product_pr(req, head, owner, *, create=False, actor=False):
+def product_pr(req, head, owner, *, create=False, actor=False, basis=None):
     branch = product_branch(req['job'])
     row = lookup(req['job'])
     if row is None:
@@ -37,25 +37,26 @@ def product_pr(req, head, owner, *, create=False, actor=False):
         else:
             row = lookup(req['job'])
     require(row is not None, 'PR creation not confirmed; repeat the same request')
-    return associated(req, pw.api('pulls/' + str(row['number'])), head, owner)
+    return associated(req, pw.api('pulls/' + str(row['number'])), head, owner, basis=basis)
 
 
-def create_bound(root, req, work, product, owner, binding):
+def create_bound(root, req, work, product, owner, binding, *, basis=None):
+    basis = basis or req['main']
     job = req['job']
-    pw.transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', pw.transport.REMOTE, req['main'])
+    pw.transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', pw.transport.REMOTE, basis)
     identity = dict(operation='product-pr', job=job, expected=work)
-    with pw.production_writer(root, req['main'], identity, binding, request=owner, product=product):
+    with pw.production_writer(root, basis, identity, binding, request=owner, product=product):
         require(pw.transport.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 pw.transport.remote_head(root, 'refs/heads/' + product_branch(job)) == product,
                 'Product PR generation changed before creation')
-        return product_pr(req, product, owner, create=True)
+        return product_pr(req, product, owner, create=True, basis=basis)
 
 
-def ci_status(req, pr, workflow_id, *, recovered=False):
-    if recovered:
+def ci_status(req, pr, workflow_id, *, recovered=False, basis=None):
+    if recovered or basis:
         from .production_remote_continuation import ci_originals
         evidence = ci_originals(pw.api, req['job'], pr, workflow_id)
-        return reader.ci_status(req, pr, evidence, reader.REPOSITORIES[pw.REPO], workflow_id=workflow_id)
+        return reader.ci_status(req, pr, evidence, reader.REPOSITORIES[pw.REPO], workflow_id=workflow_id, basis=basis)
     if pr.get('mergeable') is False or pr.get('mergeable_state') == 'dirty':
         return reader.gate(req, pr)
     head = pr['head']['sha']

@@ -16,11 +16,12 @@ FORMAT = 'pw-remote-timeout-v1'
 
 
 class Checkpoint:
-    def __init__(self, root, req, source, run, attempt, *, mark_required=lambda: None):
+    def __init__(self, root, req, source, run, attempt, *, execution=None, mark_required=lambda: None):
         self.root = root
         self.req = req
         self.binding = {'request': digest(req), 'commit': check_commit(source), 'run': run, 'main': req['main'],
                         'repository_id': delivery.REPOSITORIES[req['repository']], 'operation': 'timeout'}
+        self.execution = execution
         self.attempt = attempt
         self.mark_required = mark_required
 
@@ -38,7 +39,7 @@ class Checkpoint:
             if not workers:
                 continue  # Only other jobs may have been rerun.
             worker, = workers
-            require(worker['run_id'] == run and worker['head_sha'] == self.req['main'], 'Foreign prior worker')
+            require(worker['run_id'] == run and worker['head_sha'] == (self.execution.invocation['execution'] if self.execution else self.req['main']), 'Foreign prior worker')
             steps = {s['name']: s for s in worker['steps']}
             require(UPLOAD_STEP in steps and PAUSE_STEP in steps, 'Incomplete timeout steps of prior worker')
             upload = steps[UPLOAD_STEP]
@@ -47,6 +48,8 @@ class Checkpoint:
             require(upload['conclusion'] == 'success',
                     'Timeout draft transfer unconfirmed. Preserve the request and inspect the original attempt.')
             ctx = self.context(attempt)
+            if self.execution:
+                ctx['tool_commit'] = self.execution.invocation['execution']
             name = delivery.artifact_name(ctx)
             rows = pw.api(f'actions/runs/{run}/artifacts?name={name}')
             require(rows['total_count'] == len(rows['artifacts']) == 1, 'Required timeout draft missing or expired')
@@ -67,8 +70,14 @@ class Checkpoint:
         req, job = self.req, self.req['job']
         state = ws.gitdir(data)
         expected = req['expected']
-        require(intent == {'id': digest(req), 'main': req['main'], 'product': intent['product']}
-                and io.json_bytes(io.read(state, 'pw-remote-intent.json', 4096), 4096) == intent,
+        basis = req['main']
+        if self.execution:
+            from .production_remote import validate_private_intent
+            validate_private_intent(intent, req, self.execution)
+            basis = intent['main']
+        else:
+            require(intent == {'id': digest(req), 'main': basis, 'product': intent['product']}, 'Different legacy intent')
+        require(io.json_bytes(io.read(state, 'pw-remote-intent.json', 4096), 4096) == intent,
                 'Different private timeout intent')
         require(ws.git(data, 'rev-parse', 'HEAD') == expected and
                 ws.git(data, 'write-tree') == ws.git(data, 'rev-parse', expected + '^{tree}') and
@@ -89,6 +98,8 @@ class Checkpoint:
                 current.encoded(draft) == raw, 'Expected canonical local timeout draft')
         current.check_transition(before, draft)
         ctx = self.context(self.attempt)
+        if self.execution:
+            ctx.update(tool_commit=self.execution.invocation['execution'], execution_binding=self.execution.proof(basis))
         target = io.safe(self.root, 'pw-timeout-output')
         target.mkdir(mode=0o700)
         total = 0
@@ -112,8 +123,8 @@ class Checkpoint:
         product = None
         require((intent['product'] is not None) == (req['operation'] == 'step5'), 'Unbound timeout product')
         if intent['product']:
-            product = save_product(data, req, draft, intent['product'], put)
-        meta = {'format': checkpoint_format(before), 'context': ctx, 'record': io.checksum(raw), 'product': product,
+            product = save_product(data, req, draft, intent['product'], put, basis=basis)
+        meta = {'format': 'pw-remote-timeout-v3' if self.execution else checkpoint_format(before), 'context': ctx, 'record': io.checksum(raw), 'product': product,
                 'release': release}
         put('binding.json', current.encoded(meta))
         return delivery.artifact_name(ctx)
@@ -121,7 +132,10 @@ class Checkpoint:
     def restore(self, source, data, paths, hydrated):
         archive, ctx = source
         req, job = self.req, self.req['job']
-        require(ctx == self.context(ctx['attempt']) and ctx['attempt'] < self.attempt, 'Foreign timeout attempt')
+        expected_context = self.context(ctx['attempt'])
+        if self.execution:
+            expected_context['tool_commit'] = self.execution.invocation['execution']
+        require(ctx == expected_context and ctx['attempt'] < self.attempt, 'Foreign timeout attempt')
         before = predecessor(data, req)
         require(hydrated == pw.local_record(before), 'Fresh worker predecessor differs')
         with ZipFile(archive) as z:
@@ -138,7 +152,19 @@ class Checkpoint:
             meta = exact_keys(io.json_bytes(get('binding.json', current.LIMIT), current.LIMIT),
                               {'format', 'context', 'record', 'product', 'release'})
             raw = get('record.json', current.LIMIT)
-            require(meta['format'] == checkpoint_format(before) and meta['context'] == ctx and meta['release'] == release_digest(data, before, job) and
+            basis = req['main']
+            if self.execution:
+                from .production_remote_reader import execution_binding
+                proof = meta['context']['execution_binding']
+                basis = proof['basis']
+                inv = {**self.execution.invocation, 'worker_attempt': ctx['attempt']}
+                require(proof == execution_binding(req, inv['ref'], inv['commit'], inv, basis), 'Foreign checkpoint execution')
+                protected = {r['file'] for r in current.references(before)} | {current.path(job)}
+                self.execution.history.compatible(req, inv['execution'], basis, protected)
+                self.execution.history.introduced(basis, self.execution.check())
+                ctx = {**ctx, 'execution_binding': proof}
+            version = 'pw-remote-timeout-v3' if self.execution else checkpoint_format(before)
+            require(meta['format'] == version and meta['context'] == ctx and meta['release'] == release_digest(data, before, job) and
                     io.checksum(raw) == meta['record'],
                     'Timeout draft binding differs')
             draft = current.validate(io.json_bytes(raw, current.LIMIT))
@@ -153,10 +179,12 @@ class Checkpoint:
                 require(len(payload) == ref['bytes'] and io.checksum(payload) == ref['sha256'], 'Different draft bytes')
                 files[name] = payload
             require((meta['product'] is not None) == (req['operation'] == 'step5'), 'Unexpected timeout product')
-            product = restore_product(paths, req, draft, meta['product'], get) if meta['product'] is not None else None
+            product = restore_product(paths, req, draft, meta['product'], get, basis=basis) if meta['product'] is not None else None
             require(members.keys() == names, 'Unexpected timeout archive entries')
         if product is not None:
-            ws.git(Path(paths['integration']), 'merge', '--ff-only', product)
+            tree = Path(paths['integration'])
+            require(ws.git(tree, 'rev-parse', 'HEAD') == paths['main'] and not ws.changes(tree), 'Changed restore target')
+            ws.git(tree, 'reset', '--keep', product)
         # Fresh, request-private worktree. Only remove a superseded, verified predecessor original.
         wanted = {r['file'] for r in current.references(draft)}
         for ref in current.references(hydrated):
@@ -170,6 +198,9 @@ class Checkpoint:
             current._atomic(data, name, payload)
         current._atomic(data, current.path(job), raw)
         ws.check_work(data, job)
+        if product and basis != paths['main']:
+            from .production_remote_steps import reproject
+            product = reproject(req, data, paths, product, paths['main'])
         return product
 
 
@@ -202,13 +233,14 @@ def product_paths(draft):
     return {n for n, ref in draft['integration']['result']['files'].items() if ref} | {content.RUNTIME, '.ci/package.json'}
 
 
-def save_product(data, req, draft, oid, put):
+def save_product(data, req, draft, oid, put, *, basis=None):
+    basis = basis or req['main']
     ws.check_product(data, req['job'], oid)
     require(req['operation'] == 'step5' and draft['integration']['commit'] == oid and
-            ws.git(data, 'show', '-s', '--format=%P', oid) == req['main'] and
+            ws.git(data, 'show', '-s', '--format=%P', oid) == basis and
             ws.git(data, 'show', '-s', '--format=%B', oid) == 'Integrate ' + req['job'] + '\n\nPW-Remote: ' + digest(req),
             'Different prepared product commit')
-    changed = git.git(data, 'diff', '--name-only', '--no-renames', '-z', req['main'], oid).split(b'\0')[:-1]
+    changed = git.git(data, 'diff', '--name-only', '--no-renames', '-z', basis, oid).split(b'\0')[:-1]
     allowed = product_paths(draft)
     source = GitSource(data)
     require(current_delivery.from_source(source, oid, req['job']) == draft['integration']['result'],
@@ -232,11 +264,12 @@ def save_product(data, req, draft, oid, put):
     return rows
 
 
-def restore_product(paths, req, draft, rows, get):
+def restore_product(paths, req, draft, rows, get, *, basis=None):
+    basis = basis or req['main']
     product = Path(paths['integration'])
     oid = check_commit(draft['integration']['commit'])
     require(req['operation'] == 'step5' and isinstance(rows, dict) and rows.keys() <= product_paths(draft) and
-            ws.git(product, 'rev-parse', 'HEAD') == req['main'] and not ws.changes(product), 'Foreign product basis')
+            ws.git(product, 'rev-parse', 'HEAD') == paths['main'] and not ws.changes(product), 'Foreign product basis')
     files = {}
     for name, checksum in rows.items():
         payload = get(ap.sha(checksum), ap.MAX_FILE)
@@ -245,10 +278,10 @@ def restore_product(paths, req, draft, rows, get):
     commit = get('product.commit', 16384)
     require(git.git(product, 'hash-object', '-t', 'commit', '--stdin', data=commit).decode().strip() == oid,
             'Product commit differs')
-    tree_commit = pw.metadata_commit(product, req['main'], files, 'Verify timeout product tree')
+    tree_commit = pw.metadata_commit(product, basis, files, 'Verify timeout product tree')
     git.git(product, 'hash-object', '-w', '-t', 'commit', '--stdin', data=commit)
     require(ws.git(product, 'rev-parse', tree_commit + '^{tree}') == ws.git(product, 'rev-parse', oid + '^{tree}') and
-            ws.git(product, 'show', '-s', '--format=%P', oid) == req['main'] and
+            ws.git(product, 'show', '-s', '--format=%P', oid) == basis and
             ws.git(product, 'show', '-s', '--format=%B', oid) == 'Integrate ' + req['job'] + '\n\nPW-Remote: ' + digest(req),
             'Product tree, parent or request differs')
     return oid

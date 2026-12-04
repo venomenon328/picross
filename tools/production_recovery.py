@@ -70,6 +70,16 @@ def predecessor_originals(api, req):
     product = commit(options['product'])
     originals = dict(origin=origin, origin_main=commit(origin['parents'][0]['sha']),
                      work=commit(req['expected']), product=product)
+    if reader.product_origin(product, req['job'])[0] is None and product['parents'][0]['sha'] != origin['parents'][0]['sha']:
+        from . import production_remote_continuation as continuation
+        from .production_remote_basis import History
+        original_req = continuation.invocation(origin)
+        parent = product['parents'][0]['sha']
+        trigger, worker = continuation.locate(api, parent, req['job'], reader.digest(original_req), None)
+        evidence = continuation.worker_originals(api, trigger, worker, continuation.original_log)
+        history = History(api)
+        history.compatible(original_req, evidence['run']['head_sha'], parent, history.request_paths(original_req))
+        originals['execution_origin'] = {'format': 'pw-recovery-origin/v1', 'worker': evidence}
     if reader.product_origin(product, req['job'])[0] is not None:
         originals['pair'] = pair_originals(api, req, product)
     return originals

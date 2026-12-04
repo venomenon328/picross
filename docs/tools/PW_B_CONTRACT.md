@@ -423,6 +423,8 @@ an Revealquelle, PNG-Maße, Pfad und Digest. Mit bestätigter Byteidentität
 am gelieferten Produktcommit erfüllt dieser Nachweis die technische
 Profilprüfung in Schritt 5. Eine zusätzliche Miniaturabnahme entfällt.
 
+Die Remote-Ausführungsbindung hält Requestursprung, Workercheckout und geprüfte Phasenbasis außerhalb des Authoringrecords fest. Der Operationsdigest im Arbeitscommit bleibt über einen kompatiblen Basiswechsel stabil. [PW-REMOTE](PW_REMOTE.md)
+
 ### Bestätigte Completion nach unabhängigem Mainfortschritt
 
 Der [Schritt-5-Recoveryrequest](PW_REMOTE.md#veröffentlichte-schritt-5-lieferung-auf-aktuellem-main-fortsetzen) darf im veröffentlichten Record ausschließlich `integration.commit` fortschreiben. Er prüft den vollständigen Liefervergleich am alten und neuen Produktcommit. Releasegeneration, Entscheidungen, technische Befunde und verwendete Budgets stammen aus dem bestätigten Vorgänger.

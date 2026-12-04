@@ -12,13 +12,13 @@ from .puzzle_production import catalog_io as io, current_authoring as current, g
 from .puzzle_production.authoring_package import require
 
 
-def bound(root, req, *, publication=None):
+def bound(root, req, *, publication=None, basis=None):
     job = req['job']
     info = pw.api('')
     require(info['full_name'] == pw.REPO == req['repository'] and info['id'] == delivery.REPOSITORIES[pw.REPO],
             'Different repository identity')
     work = req['expected'] if publication is None else publication['commit']['sha']
-    require(publish_git.remote_head(root, 'refs/heads/main') == req['main']
+    require(publish_git.remote_head(root, 'refs/heads/main') == (basis or req['main'])
             and publish_git.remote_head(root, 'refs/heads/content/pw/' + job) == work, 'Stale main or job')
     raw = pw.remote_record(work, job)
     require(raw == publication['record'] if publication else io.checksum(raw) == req['record_sha256'], 'Stale record')
@@ -105,6 +105,8 @@ def collect(req, ctx, record, release, result):
                 release=fields(release, 'id target_commitish tag_name body draft prerelease immutable'),
                 tag=pw.asset_api(work_refs.asset_role(record['work_release']), 'git/ref/tags/' + release['tag_name']),
                 assets=[fields(a, 'id name size digest label state') for a in release['assets'] if a['id'] in selected])
+    if 'execution_binding' in ctx:
+        data['execution_binding'] = ctx['execution_binding']
     origin = work_refs.asset_role(record['work_release'])
     if origin:
         data['release']['url'] = release['url']
@@ -130,7 +132,7 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
     """Only selected references are materialized. Never infer a visual decision."""
     specs, missing = delivery.resolve_sources(req, record)
     v2 = req.get('format') == delivery.WIRE_V2
-    manifest = {'format': delivery.manifest_format(req, record), 'context': ctx, 'release': record['work_release'],
+    manifest = {'format': delivery.manifest_format(req, record, ctx), 'context': ctx, 'release': record['work_release'],
                 'purpose': 'authoring-review', 'expires': (datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=23, minutes=59)).isoformat(),
                 'files': []}
     if v2:
@@ -184,11 +186,11 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
             'editor': engine_metrics, 'artifact': delivery.artifact_name(ctx), 'members': len(specs) + 1 + len(transport or {})}
 
 
-def github_context(req, source, successor=None):
+def github_context(req, source, successor=None, *, execution=None):
     event = io.json_bytes(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes(), current.LIMIT)
     trigger = event['workflow_run']
     return delivery.context(req, source, int(os.environ['GITHUB_RUN_ID']), int(os.environ['GITHUB_RUN_ATTEMPT']),
-                            trigger['id'], trigger['run_attempt'], successor)
+                            trigger['id'], trigger['run_attempt'], successor, execution=execution)
 
 
 def upload_record(req, ctx):
@@ -245,17 +247,24 @@ def download_uploaded(artifact_id, archive, *, size):
             raise ValueError(f'Cannot download Actions artifact {artifact_id} ({error.status or error.kind})') from None
 
 
-def process(action, root, req, mode, ref, source, check):
+def process(action, root, req, mode, ref, source, check, *, execution=None):
     require(req['operation'] in delivery.READS or 'delivery' in req and mode == 'execute', 'Expected a delivery request')
     raw, successor, result = result_publication(root, req) if 'delivery' in req else (None, None, None)
-    ctx = github_context(req, source, successor)
-    published_raw, record, release = bound(root, req, publication=result)
+    proof = execution.record(action) if execution else None
+    if execution and action == 'inspect-verify':
+        manifest = delivery.parse((root / 'pw-delivery/manifest.json').read_bytes())
+        saved = manifest['context']['execution_binding']
+        require(saved == execution.proof(saved['basis']), 'Different staged request or attempt')
+        execution.history.introduced(saved['basis'], execution.basis)
+        proof = saved
+    ctx = github_context(req, source, successor, execution=proof)
+    published_raw, record, release = bound(root, req, publication=result, basis=execution.basis if execution else None)
     raw = raw if result else published_raw
     def recheck():
         check()
         if result:
             require(result_publication(root, req) == (raw, successor, result), 'Published result changed during delivery')
-        bound(root, req, publication=result)
+        bound(root, req, publication=result, basis=execution.basis if execution else None)
     if action == 'inspect-stage':
         require(mode == 'execute', 'Expected an executable delivery')
         origin = work_refs.asset_role(record['work_release'])
@@ -281,7 +290,7 @@ def process(action, root, req, mode, ref, source, check):
             pins = {name: remote.ws.git(remote.TOOLS, 'rev-parse', 'HEAD:tools/' + name)
                     for name in (delivery.READER, delivery.COMMON)}
             manifest = delivery.verify_originals(archive, row, {**run, 'repository_id': run['repository']['id']},
-                                                 tools=req['tools'], pins=pins, staging=True)
+                                                 tools=ctx.get('tool_commit', req['tools']), pins=pins, staging=True)
             require(current.encoded(manifest) == (root / 'pw-delivery/manifest.json').read_bytes(),
                     'Uploaded manifest differs from staging')
         recheck()
