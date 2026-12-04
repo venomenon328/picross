@@ -125,7 +125,9 @@ def compatible(db, main, record):
         git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, build)
         paths = ['tools/production_workspace/processes.py', 'tools/production_workspace/final.py', 'tools/production_workspace/final_writer.py', 'tools/production_workspace/final_pr.py',
                  'tools/work_refs.py', 'tools/puzzle_production', *sorted(n.replace('.', '/') + '.py'
-                 for n in PW_WRITER_MODULES)]
+                 for n in PW_WRITER_MODULES),
+                 # Documentation never runs; a README change must not mark the installed writer stale.
+                 ':(exclude,glob)tools/puzzle_production/**/*.md']
         require(not git.git(db, 'diff', '--name-only', build, main, '--', *paths),
                 'Der installierte Schlusswriter ist veraltet. Verifiziertes PW-Update ausführen.')
 

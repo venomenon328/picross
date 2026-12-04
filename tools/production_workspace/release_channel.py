@@ -148,11 +148,14 @@ class RefAlreadyExists(RuntimeError):
 
 
 class GitHub:
-    def __init__(self, token, *, distribution=None):
+    def __init__(self, token, *, distribution=None, read_only=False):
         require(token or distribution is not None, 'Source GitHub token required')
         require(distribution is None or distribution in (PW.distribution, PE.distribution), 'Unknown distribution')
+        require(not read_only or distribution is not None, 'Read-only access is only for a distribution target')
         self.token = token
         self.distribution = distribution
+        # Read-only targets authenticate GETs only for the API rate limit; they never write.
+        self.read_only = read_only
 
     def request(self, path, *, method='GET', value=None, raw=None, binary=False, upload=False):
         prefix = repository_prefix(self)
@@ -160,7 +163,7 @@ class GitHub:
         require((route.path == prefix and method == 'GET' or route.path.startswith(prefix + '/')) and
                 not route.scheme and not route.netloc and not route.fragment and '%' not in route.path and
                 not any(part in ('.', '..') for part in route.path.split('/')), 'Fixed repository API only')
-        require(method == 'GET' or self.token, 'Target write credential required')
+        require(method == 'GET' or (self.token and not getattr(self, 'read_only', False)), 'Target write credential required')
         host = 'https://uploads.github.com' if upload else 'https://api.github.com'
         headers = {'X-GitHub-Api-Version': '2022-11-28',
                    'Accept': 'application/octet-stream' if binary else 'application/vnd.github+json',
@@ -214,7 +217,7 @@ class GitHub:
 
     def asset(self, row):
         require(type(row['id']) is int and row['id'] > 0 and row['state'] == 'uploaded', 'Incomplete release asset')
-        if self.distribution is not None and not self.token:
+        if self.distribution is not None and (not self.token or getattr(self, 'read_only', False)):
             download = urllib.parse.urlsplit(row['browser_download_url'])
             expected = '/' + self.distribution.repository + '/releases/download/'
             require(download.scheme == 'https' and download.netloc == 'github.com' and
@@ -648,8 +651,8 @@ def confirm_distribution_ref(api, ref, anchor, mutate):
 
 def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW, target=None):
     if target is not None:
-        require(getattr(target, 'token', None) and target.token != getattr(api, 'token', None),
-                'Separate target write credential required')
+        require(getattr(target, 'token', None) and not getattr(target, 'read_only', False) and
+                target.token != getattr(api, 'token', None), 'Separate target write credential required')
     draft, reservation = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled,
                                    app=app, target=target)
     provenance, files = _candidate(build, planned, app=app, target=target)
@@ -785,7 +788,8 @@ def main(*, app=PW):
                     'Wrong triggering source')
         else:
             require(os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch', 'Unsupported release event')
-        target = GitHub(None, distribution=app.distribution) if app.distribution else None
+        target = (GitHub(os.environ['GH_TOKEN'], distribution=app.distribution, read_only=True)
+                  if app.distribution else None)
         result = plan(GitHub(os.environ['GH_TOKEN']), args.root, source, run_id, app=app, target=target)
         args.plan.write_bytes(canonical(result))
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
@@ -805,11 +809,13 @@ def main(*, app=PW):
                    'signing_enabled': os.environ.get(app.key.upper() + '_UPDATE_SIGNING_ENABLED') == 'true'}
         if app.distribution:
             options['enabled'] &= os.environ.get(app.key.upper() + '_DISTRIBUTION_ENABLED') == 'true'
-            token = os.environ.get('DISTRIBUTION_TOKEN') if args.command == 'publish' else None
             if args.command == 'publish':
+                token = os.environ.get('DISTRIBUTION_TOKEN')
                 require(token and token.startswith('ghs_') and token != os.environ['GH_TOKEN'],
                         'Separate scoped installation token required')
-            options['target'] = GitHub(token, distribution=app.distribution)
+                options['target'] = GitHub(token, distribution=app.distribution)
+            else:
+                options['target'] = GitHub(os.environ['GH_TOKEN'], distribution=app.distribution, read_only=True)
         if args.command == 'publish':
             options['secret'] = os.environ.get(app.key.upper() + '_UPDATE_SIGNING_KEY')
         result = operation(GitHub(os.environ['GH_TOKEN']), args.build, planned, app=app, **options)
