@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI ImageGen), erstellt mit Codex im Auftrag des Nutzers
+changes: Bytegleiches PNG aus der Generierung.
+source: Native Bildgenerierung im aktuellen Codex-Auftrag anhand des Motivbriefings.
+usage_basis: Für diesen Picross-Produktionsauftrag neu generierter Output zur beauftragten Veröffentlichung und Bildauswahl.
