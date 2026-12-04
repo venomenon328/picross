@@ -276,7 +276,7 @@ def step5(req, request_id, job, root, product, scratch, *, basis=None):
     require(all(n.startswith(('game/', 'content/')) and not n.startswith('content/authoring/') for n in paths),
             'Unexpected product path')
     # The package plan can be sparse-hidden. Compare its tracked version before replacement.
-    plan_file = io.safe(product, plan_path)
+    io.safe(product, plan_path)
     existing = io.read(product, plan_path, current.LIMIT, missing=True)
     if existing is not None:
         require(existing == publish_git.git(product, 'show', basis + ':' + plan_path), 'Product plan changed')

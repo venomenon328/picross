@@ -415,7 +415,7 @@ class MotifTests(unittest.TestCase):
         # A deliberately earlier handoff, with a nonnumeric revision, still leads.
         raw = GitSource(writer).read(remote_new, cv.path('pz-workspace-test'))
         cv.handoff(writer, 'pz-workspace-test', 'r-z')
-        correction = commit(writer)
+        commit(writer)
         git(writer, 'push', str(remote), 'content/pw/pz-workspace-test')
         value = service.listing(refresh=True)
         self.assertEqual(service.job(value['motifs'][0]['current_job'])['revision'], 'r-z')

@@ -20,7 +20,7 @@ def pr_owner(req):
 
 
 def product_pr(req, head, owner, *, create=False, actor=False, basis=None):
-    branch = product_branch(req['job'])
+    product_branch(req['job'])  # validates the job name
     row = lookup(req['job'])
     if row is None:
         if actor:

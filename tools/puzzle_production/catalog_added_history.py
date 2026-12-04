@@ -148,7 +148,6 @@ def adopt(root, plan_path, *, apply=False, fail_step=None):
 
 def main():
     import argparse
-    from pathlib import Path
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     p = commands.add_parser("plan")

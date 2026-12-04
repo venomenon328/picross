@@ -493,7 +493,7 @@ class Checked:
                    if p.get('format') == raster_parameters.FORMAT}
         ap.require(crop['parameters_sha256'] in options, 'Crop diagnosis belongs to stale parameters')
         index, option = options[crop['parameters_sha256']]
-        colors = len(definition['palette'])
+        len(definition['palette'])  # a palette is required
         raster_parameters.result(option, {**before, 'mode': mode}, before['solution'], empty=0)
         mask = io.json_bytes(self.bound(crop['protection'], LIMIT), LIMIT)
         exact_keys(mask, {'before_sha256', 'motif_sha256', 'cells'})

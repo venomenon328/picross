@@ -219,7 +219,7 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state'] = 'raster_review'
         self.publish()
         first = self.finding('raster-a', 'contrast')
-        second = self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
+        self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
         self.accept(first)
         self.publish()
         self.job['selected']['raster'] = 'raster-a'
