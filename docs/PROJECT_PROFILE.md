@@ -19,7 +19,7 @@ Repository `venomenon328/picross`, target branch `main` (a commissioned work bra
 | Production work | One current job under `content/authoring/` plus its payload. Completion: [Authoring step 5 §9](production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). |
 | New creative production | Phase image rules and the current version/revision: [Authoring](production/authoring/PUZZLE_AUTHORING.md). Technical form: [PW-B](tools/PW_B_CONTRACT.md). |
 | Image and raster integration, maintenance | [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [ZA-1](production/ZA1_ADAPTER.md), [puzzle editor](tools/PUZZLE_EDITOR.md) |
-| Background profiles | Only [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile); no automatic conversion of active images |
+| Background profiles | Only [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles); no automatic conversion of active images |
 | Difficulty | [SD2 integration](difficulty/SD2_INTEGRATION.md) and the active method file |
 
 - Active resources, usage rights, real user data and compact approval or integration bindings are product data.

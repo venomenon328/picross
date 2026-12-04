@@ -12,7 +12,7 @@ Vor dem Rasterangebot je endgültiger Revision Proof, Endmatrix, Difficulty, ben
 
 ## 4. Rasterproduktion und technische Pflichtprüfung
 
-Wenn ChatGPT die gebundenen Motiv- oder Rasterbytes fehlen, öffnet der Akteur sie über den [Remote-Originalabruf](../../tools/PW_REMOTE.md#originale-in-chatgpt-sichten). Die Sichtung des publizierten Rasters und seiner Zell-/Hinweisansicht gehört vor die Angebotsqualifikation.
+Wenn ChatGPT die gebundenen Motiv- oder Rasterbytes fehlen, öffnet der Akteur sie über den [Remote-Originalabruf](../../tools/PW_REMOTE.md#reviewing-originals-in-chatgpt). Die Sichtung des publizierten Rasters und seiner Zell-/Hinweisansicht gehört vor die Angebotsqualifikation.
 
 Rasterprüfung hat einen eigenen Gegenstand. Hintergründe liefern keine Zellwerte
 und werden nicht durch Solvererfolg freigegeben. Für 0.8.0 ist vollständig
@@ -83,7 +83,7 @@ Einen negativen Randbefund am tatsächlichen Raster als H-01-Befund mit den
 betroffenen Kanten sichtbar machen. Nur die ausdrücklich erteilte technische
 `frame`-Ausnahme für genau diesen Kandidaten und seine aktuelle Endrevision
 kann die Randverletzung decken. Akteur, Erklärung und aktuellen Beleg nach
-[PW-B](../../tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten)
+[PW-B](../../tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data)
 und [RI-ONE](../ZA1_ADAPTER.md) binden. Negativer Befund und Ausnahmebeleg bleiben
 getrennt sichtbar. Alle übrigen Gates bleiben hart.
 
@@ -163,7 +163,7 @@ Korrekturmöglichkeiten nach §4.5 vorlegen.
 Im Remoteweg den Kandidaten am aktuellen Arbeitsref über `diagnosis`,
 `profile_check`, `fixed` oder `repair` adressieren. Für die erklärte
 Wahl nach der Sichtung `select` mit den konkreten Befundentscheidungen
-verwenden. Felder und Zählwirkung stehen im [Workervertrag](../../tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten).
+verwenden. Felder und Zählwirkung stehen im [Workervertrag](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
 
 Konkrete kleine Kontur-/Flächenmängel und störende leere Außenlinien innerhalb
 des freigegebenen Korridors vor Rückgabe bearbeiten, auch bei solved. Gute
@@ -298,7 +298,7 @@ die konkreten Inhaltsbytes nach [PW-B](../../tools/PW_B_CONTRACT.md).
 Für monochrome Angebote im aktuellen PW-B-Record ein Label mit Maßen, dem
 Modus „Monochrom“ und sichtbaren Motivmerkmalen formulieren, beispielsweise
 „19 × 13 · Monochrom · Aussparung und drei Bögen“. Konkrete Rasterfarbnamen und
-RGB-Angaben bleiben aus dem Label. Die Vorschau nach [PW-B](../../tools/PW_B_CONTRACT.md#rastervorschau-und-bindung)
+RGB-Angaben bleiben aus dem Label. Die Vorschau nach [PW-B](../../tools/PW_B_CONTRACT.md#raster-preview-and-binding)
 zeigt belegte Zellen schwarz und Leerzellen transparent. Ein gebundenes älteres
 Label bei beauftragter Korrektur redaktionell im aktuellen Record fortschreiben.
 Schritt 4 beginnt erst mit der tatsächlichen qualifizierten Rasterwahl.

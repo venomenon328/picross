@@ -1,5 +1,10 @@
 # Rules package changes
 
+## 0.3.2 — 2026-12-04
+
+Picross #1033: the CI_CONTRACT redirect is removed. Its last inbound links
+now point directly to `docs/ci/CI_WORKFLOW_V2.md`. No rule changes.
+
 ## 0.3.1 — 2026-12-04
 
 Picross #1020: the development sheet v3.0 merges its 19 templates into 12.

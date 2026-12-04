@@ -496,7 +496,7 @@ class InboxTests(unittest.TestCase):
                 self.assertIn('Parametervorschlägen', order['prompt'])
             if role == 'background':
                 self.assertIn('Nach bestätigtem Import am veröffentlichten Nachfolger', order['prompt'])
-                self.assertIn('/docs/tools/PW_REMOTE.md#originale-in-chatgpt-sichten', order['prompt'])
+                self.assertIn('/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt', order['prompt'])
                 self.assertIn('Original und fertige Ausgabe tatsächlich sichten', order['prompt'])
                 self.assertIn('qualifizierte Hintergrundangebot zur Wahl', order['prompt'])
             body['expected'] = order['request_id']

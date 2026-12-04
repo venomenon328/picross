@@ -12,7 +12,7 @@ Save-Neustart sowie die feste Windows-Produktbindung.
 | Aktuelle Inhalts- und Bildquellen, Integration | [RI](../production/PUZZLE_INTEGRATION.md) und [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
 | Editorrequest, Plan, Journal und Prüfgrenze | §13 dieses Dokuments |
 | Lokaler Dienst und HTTP-Formen | §11 dieses Dokuments |
-| Hintergrundprofile und Geometrie | [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile) |
+| Hintergrundprofile und Geometrie | [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles) |
 | Gestalterische Bildanforderungen | [Bildnormen](../production/images/README.md) |
 | Gemeinsames App-Updateprotokoll | [Updatevertrag](PRODUCTION_UPDATES.md); PE-spezifische Werte in §14–15 |
 | Freigegebene Zielarchitektur der Distribution | [PW-ISOLATION](PRODUCTION_ISOLATION.md); noch nicht implementiert, §14–15 beschreiben weiterhin den gelieferten PE-Weg |
@@ -111,7 +111,7 @@ Eigenschaften zurückgewiesen; es gibt keine automatische Reparatur.
 
 | Bildtyp | Importgrenzen |
 | --- | --- |
-| Hintergrund | Fertiges Einzel-PNG nach einem ausdrücklich unterstützten [Hintergrundprofil](../production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile), höchstens 32 MiB. Profil, Geometrie, sRGB-/Alphaeigenschaften und Mindestbelegung werden gemeinsam geprüft. |
+| Hintergrund | Fertiges Einzel-PNG nach einem ausdrücklich unterstützten [Hintergrundprofil](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles), höchstens 32 MiB. Profil, Geometrie, sRGB-/Alphaeigenschaften und Mindestbelegung werden gemeinsam geprüft. |
 | Abschlussbild | Bestehende PNG-/begrenzte lokale SVG-Zulassung und Bildprüfung. Höchstens 32 MiB, 8192 Pixel je Achse und 8.000.000 Pixel insgesamt; mindestens zwei Bildpixel je Rasterzelle in jeder Achse. PNG bereits korrekt orientiert. |
 | Abschlussbildgröße | Keine neue Einheitsgröße, keine Gleichheit mit den bisherigen Bildmaßen und kein erzwungenes Seitenverhältnis zum Raster. |
 
@@ -148,7 +148,7 @@ Kein Hintergrund behalten ihre Bedeutung. Eine defekte individuelle Quelle ist
 ein Fehler und kein stiller Wechsel zu einem anderen Zustand.
 
 Die geschlossenen aktuellen Bildquellen stehen in [RI](../production/PUZZLE_INTEGRATION.md),
-die Runtimeprojektion in [RI-ONE §2.1](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion).
+die Runtimeprojektion in [RI-ONE §2.1](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-closed-current-runtime-projection).
 Historische `legacy`-Werte werden nicht als neue manuelle Entscheidung ausgegeben.
 
 ## 5. Rastertext und Spielstandrevision
@@ -542,7 +542,7 @@ Die gemeinsamen Recoverydispatches erkennen diese Generation ausdrücklich.
 
 ### 13.3 Aktive Quellen
 
-Der Rätselrecord enthält Name, Kategorie, Modus sowie Reveal- und Hintergrundentscheidung nach [RI-ONE §2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-aktuelle-inhalte-als-einzige-bestandsautorität).
+Der Rätselrecord enthält Name, Kategorie, Modus sowie Reveal- und Hintergrundentscheidung nach [RI-ONE §2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority).
 Die Runtime v9 projiziert die Spielerwerte. Nur eine tatsächliche Bildänderung erhöht die betroffene Bildrevision.
 
 Der Editor führt keine automatische Migration aus. Runtime-/Rätselrevision,

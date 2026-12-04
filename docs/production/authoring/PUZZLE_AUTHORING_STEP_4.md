@@ -11,11 +11,11 @@ Sicherung, Wiederaufnahme und Abschlussausgabe: Kern §§6–7.
 
 ### 6.3 Hintergrundarbeit in Schritt 4
 
-Ein bestätigtes [Remote-`select`](../../tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten)
+Ein bestätigtes [Remote-`select`](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate)
 sichert die konkrete Rasterwahl und eröffnet `background_review`. Mit diesem Record
 beginnt das Kontextbriefing. Die vorhandenen Raster- und Revealentscheidungen gelten weiter.
 
-Für jedes Angebot die fälligen Urteile einschließlich H-07 an Original und fertige HP-W2-Ableitung binden. Die [Remote-Ergebniszustellung](../../tools/PW_REMOTE.md#originale-in-chatgpt-sichten) liefert beide Ansichten. Liegen für dasselbe Original, Profil und dieselben Ausgabebytes bereits gültige Sichturteile vor, mit der Auswahl fortfahren.
+Für jedes Angebot die fälligen Urteile einschließlich H-07 an Original und fertige HP-W2-Ableitung binden. Die [Remote-Ergebniszustellung](../../tools/PW_REMOTE.md#reviewing-originals-in-chatgpt) liefert beide Ansichten. Liegen für dasselbe Original, Profil und dieselben Ausgabebytes bereits gültige Sichturteile vor, mit der Auswahl fortfahren.
 
 1. Voraussetzung: tatsächliche Wahl eines vollständig qualifizierten Rasters.
    Danach Kontextbriefing und drei inhaltlich und in der Raumnutzung

@@ -7,7 +7,7 @@ Stand: 04.12.2026 · [#955](https://github.com/venomenon328/picross/issues/955),
 Normwörter und Geltung: [Bildverträge](README.md). Prüfzeitpunkt, Methode und
 Einzelurteile: [Qualität §9.1](../PUZZLE_QUALITY.md#91-isolierte-visuelle-beurteilung).
 Kandidaten, Korrekturbudget und Auswahl: [Schritt 4](../authoring/PUZZLE_AUTHORING_STEP_4.md).
-Profile und Runtimegeometrie: [Hintergrundtechnik](../PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile).
+Profile und Runtimegeometrie: [Hintergrundtechnik](../PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles).
 
 ## HG-01 Kontext
 

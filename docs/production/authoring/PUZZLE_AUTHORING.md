@@ -231,7 +231,7 @@ bleiben begrenzt; Wiederaufnahme setzt sie nicht zurück und verlangt kein
 Versuchstagebuch. Aktuelle offene Blocker und noch relevante Entscheidungen
 kompakt im Record führen; fehlende Erklärungen niemals erfinden.
 
-Den [lesenden Publisher-Preflight](../../tools/PW_B_CONTRACT.md#bau-auswahl-und-sichere-fortschreibung) vor Originalabruf, Finalizer oder großem Checkout mit der erwarteten SHA und vorgesehenen Authquelle aufrufen. Den Arbeitsstand mit `python -m tools.work_publish publish <id> --expected <new-oder-arbeitscommit>` und derselben Authquelle sichern. Der Publisher liefert Originale als Releaseassets und den Record mit Index im Arbeitsref. Feste Remotequelle tatsächlich prüfen. Ungesicherte lokale Dateien
+Den [lesenden Publisher-Preflight](../../tools/PW_B_CONTRACT.md#build-selection-and-safe-update) vor Originalabruf, Finalizer oder großem Checkout mit der erwarteten SHA und vorgesehenen Authquelle aufrufen. Den Arbeitsstand mit `python -m tools.work_publish publish <id> --expected <new-oder-arbeitscommit>` und derselben Authquelle sichern. Der Publisher liefert Originale als Releaseassets und den Record mit Index im Arbeitsref. Feste Remotequelle tatsächlich prüfen. Ungesicherte lokale Dateien
 sind keine Cloudquelle. Wiederaufnahme prüft aktuelle Dateien, Freigaben,
 Parameter und offene Arbeit. Reine Pfadumstellung gleicher Bytes erhält die
 Auswahl; materiell geänderte Inhalte invalidieren abhängige Freigaben.
@@ -248,7 +248,7 @@ bestehenden Editor-/Revisionsweg.
 Neue Produktionen verwenden den v3-Record mit konkreten Befunden.
 Bestehende aktuelle v2-Stände lassen sich gezielt fortschreiben. Die Annahmesemantik
 steht in [Qualität §6.1](../PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen),
-ihre technische Bindung in [PW-B](../../tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten).
+ihre technische Bindung in [PW-B](../../tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data).
 
 Dieser Weg gilt für Abschlussbild, Motivvorlage, Raster, Kontextzeichnung und
 Schlussübersicht. Ein Auftrag kann konkrete zulässige Befundannahmen samt

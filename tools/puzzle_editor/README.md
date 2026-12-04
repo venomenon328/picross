@@ -183,5 +183,5 @@ vollständiges Profil/Hash in Request v2 und Entscheidung binden. Ausgabe
 2304×768 RGBA8; verify prüft dieselbe Bindung. Altes Profil bleibt unverändert.
 Fertigimport erkennt 2304×768 bzw. 2304×576 aus validierten PNG-Bytes und
 übernimmt unverändert. V1-Capability erlaubt ausschließlich das alte Profil.
-[Geschlossener Vertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile).
+[Geschlossener Vertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles).
 Keine Kandidatenintegration vor geprüftem Mainmerge oder neue WIP-Migration.

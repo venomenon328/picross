@@ -158,7 +158,7 @@ kein Hintergrundfeld. Das Original aus `record.background` unter
 `game/art/backgrounds/<id>.png` stammt aus demselben gebundenen Git-Commit.
 Pfad, reguläre Datei, Bytezahl, SHA-256, PNG-Struktur und Geometrie werden
 geprüft, mit der bestehenden 32-MiB-Einzelgrenze und den
-[HG31-Profilen](../production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile).
+[HG31-Profilen](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles).
 Der Bericht enthält exakt die referenzierten Originale. ZIP, Manifest,
 Aktivierer und statische Allowlist verwenden dieselben relativen Pfade.
 Fehlende oder ungültige `selected`-Quellen stoppen den Build.

@@ -152,7 +152,7 @@ Schemas, Zahlen und Befehle bleiben ausschließlich in den verlinkten Normen.
 
 | ID / Voraussetzung | Herkunft | Methode und fälliger Zeitpunkt |
 | --- | --- | --- |
-| H-01 · Maße, Werte, verwendete Farbzahl und Farb-/Randregeln | [Authoring §4.2](authoring/PUZZLE_AUTHORING_STEP_3.md), [ZA-1](ZA1_ADAPTER.md), [CLI](../../tools/puzzle_production/README.md) | Bei jedem Import/finalen Kandidaten automatisch an exakter Matrix/Design/Hinweisen prüfen; vor `content_ready` vollständig belegen. Bei einem sonst brauchbaren Kandidaten die Randverletzung nach §5 mit betroffenen Kanten als negativen H-01-Befund sichtbar machen. Nur eine ausdrücklich erteilte technische `frame`-Ausnahme nach [PW-B](../tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten) und ZA-1 am konkreten aktuellen Kandidaten deckt den Randbefund. Befund und Ausnahmebeleg getrennt führen. Eine Korridorabweichung erfordert eine gültige Parameteränderung nach [Schritt 3 §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen). |
+| H-01 · Maße, Werte, verwendete Farbzahl und Farb-/Randregeln | [Authoring §4.2](authoring/PUZZLE_AUTHORING_STEP_3.md), [ZA-1](ZA1_ADAPTER.md), [CLI](../../tools/puzzle_production/README.md) | Bei jedem Import/finalen Kandidaten automatisch an exakter Matrix/Design/Hinweisen prüfen; vor `content_ready` vollständig belegen. Bei einem sonst brauchbaren Kandidaten die Randverletzung nach §5 mit betroffenen Kanten als negativen H-01-Befund sichtbar machen. Nur eine ausdrücklich erteilte technische `frame`-Ausnahme nach [PW-B](../tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data) und ZA-1 am konkreten aktuellen Kandidaten deckt den Randbefund. Befund und Ausnahmebeleg getrennt führen. Eine Korridorabweichung erfordert eine gültige Parameteränderung nach [Schritt 3 §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen). |
 | H-02 · Vollständige Deduktion und unabhängiger Proof | [Produktion §5](PUZZLE_PRODUCTION.md), [Authoring §§4.2/4.2.1](authoring/PUZZLE_AUTHORING_STEP_3.md) | Nach letzter Logikänderung vom unbekannten Start unter benanntem zugelassenem Profil lösen, geschriebenen vollständigen Proof unabhängig frisch prüfen und Endmatrix vergleichen; vor `content_ready`. `stalled`, Abbruch, Such-`unique` und bloßer Exitcode genügen nicht. |
 | H-03 · Aktuelle Inhaltsbindung und Nutzungsgrundlage | [Produktion](PUZZLE_PRODUCTION.md), [PW-B](../tools/PW_B_CONTRACT.md), [ZA-1](ZA1_ADAPTER.md) | Aktuelle Bilder, Matrix/Hinweise, Motiv-/Parameterkonformität und tatsächlich nötige Rechte/Notices prüfen. Keine Normalisierungs-, Generator-, Codec-, Toolhash-, Import- oder Reparaturhistorie und kein Herstellungsreplay als Zulassung. Ungeklärte Rechte bleiben Blocker. |
 | H-04 · Tatsächliche Bild-/Motivfreigaben und erlaubte Änderungen | [Bildwahl §2.4](authoring/PUZZLE_AUTHORING_STEP_1.md) / [Motiv §2.4](authoring/PUZZLE_AUTHORING_STEP_2.md) / [Änderung §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md) / [Sicherung §6](authoring/PUZZLE_AUTHORING.md), [AT](REVEAL_TRANSPARENCY.md), [ZA-1](ZA1_ADAPTER.md) | Vor Abstraktion die konkrete Bildfreigabe, vor Rasterproduktion die Motivfreigabe samt Parameterkorridor prüfen. Materielle Änderungen erneut freigeben; vor `content_ready` alle gültigen Bindungen abgleichen. Ein ausdrücklich unterstützter historischer Autorisierungsweg gilt nur unter seinen eigenen Bedingungen. |
@@ -252,7 +252,7 @@ keine Übernahme durch Freitext oder ein zusätzliches `pass` erlaubt.
 
 Dieser Qualitätsvertrag begründet den redaktionellen Weg. Die geschlossenen
 Sicht- und Ausnahmeformen einschließlich ihrer Generationen stehen ausschließlich
-in [PW-B · Palettenausnahme](../tools/PW_B_CONTRACT.md#palettenausnahme).
+in [PW-B · Palettenausnahme](../tools/PW_B_CONTRACT.md#palette-exception).
 Ein negatives Messergebnis bleibt auch bei Übernahme negativ. Sämtliche übrigen
 Inhaltsgates bleiben erforderlich; die bloße Sichtung oder ein Freitextvermerk
 ist keine technische Ausnahme.
@@ -294,7 +294,7 @@ Ungeprüfte oder fehlende Voraussetzungen, falsche Inhaltsbindungen und
 ungeklärte Rechte bleiben offen. Beim Hintergrund bleiben zusätzlich zu Q-HG01/H-07 echte Transparenz
 freier Räume einschließlich nicht gezeichneter Objektinnenflächen nach HG-04
 und ausgeschlossene technische Kompositionsmanipulationen nach
-[Hintergrund §3.4](PUZZLE_BACKGROUNDS.md#34-effektiver-zustand-und-referenzgraph)
+[Hintergrund §3.4](PUZZLE_BACKGROUNDS.md#34-effective-state-and-reference-graph)
 unabdingbar; Q-HG03/Q-HG04 erlauben nur die dort zugelassenen Teilabweichungen.
 Eine helle Grundfüllung im Sinne von HG-04 ist ein Q-HG04-Befund der Teilregel
 `transparent-space`, nicht `stroke-quality` oder `pencil-style`; sie ist nicht
@@ -341,8 +341,8 @@ klärender Widerspruch. Freiwillige Verbesserung bleibt möglich. Annahmen und n
 relevante Behandlungsvorgaben gelten bis zum Abschluss des laufenden Jobs; sie
 erzeugen keine automatische Spieländerung, Endabnahme, Integration oder neue
 dauerhafte Produktionsakte. Technische Form und Fortschreibung besitzt
-[PW-B](../tools/PW_B_CONTRACT.md#pw-find--freigegebene-erweiterung-der-entscheidungsdaten),
-Bedienung der [Produktionsassistent](../tools/PRODUCTION_WORKSPACE.md#pw-find--befunde-am-kandidaten).
+[PW-B](../tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data),
+Bedienung der [Produktionsassistent](../tools/PRODUCTION_WORKSPACE.md#pw-find-findings-at-the-candidate).
 
 ## 7. Vier endliche synthetische Entscheidungsbeispiele
 
@@ -402,7 +402,7 @@ alle Farbwerte/Nutzungen und offene Fragen. Plancommit
 `ebeb0fdd518cc1da23e2ed50a730b9b81e04a8ce2cbf53058e4d670c7b1b74b7`.
 Kein Katalogrätsel oder Bestandsderivat. Die folgende kleine Textreferenz bleibt;
 Originalbilder, Berechnungsscripte und vollständige Paaroutputs sind befristete
-Reviewdaten im separaten Ref gemäß [CI-Vertrag](../dev-rules/CI_CONTRACT.md).
+Reviewdaten im separaten Ref gemäß [CI-Vertrag](../ci/CI_WORKFLOW_V2.md#review-files).
 Der Lieferkommentar verlinkt ihren unveränderlichen Belegcommit und das Manifest
 mit Produkt-Head, Dateihashes/Bytes, Bildmaßen und Abruf-/Reproduktionsweg.
 
@@ -665,11 +665,11 @@ Paarliste vollständig und kanonisch mit q/S/angezeigtem D; schlechtestes Paar
 nach kleinstem S, Gleichstand nach Paarreihenfolge. Negativ- und Warnpaare nennen
 IDs, Werte, genaue verletzte Regel und Korrekturmöglichkeit. Kein Globalmittel.
 Visuelle Einzelurteile Q-R04/Q-H01/Q-H02 samt Ansichten/Stand separat binden.
-Der [P-B1-Diagnosevertrag](../../tools/puzzle_production/README.md#diagnoseformat-picross-palette-assessment-v1)
+Der [P-B1-Diagnosevertrag](../../tools/puzzle_production/README.md#p-b1-palette-diagnosis-and-p-b2-gates)
 konkretisiert Hash-/Berichts-/Readerbindung separat; geschlossene
 Altformate erhalten dadurch keine neuen Pflichtfelder. Die aktuelle
 Generationsbindung des getrennten äußeren Ausnahmerecords steht in
-[PW-B · Palettenausnahme](../tools/PW_B_CONTRACT.md#palettenausnahme).
+[PW-B · Palettenausnahme](../tools/PW_B_CONTRACT.md#palette-exception).
 
 Vereinbarte Fehlersemantik für die P-B-Implementierung: `invalid_input` bei ungültiger Domäne/Bindung,
 `aborted` bei Budget-/Prozessabbruch, `error` bei Rechen-/Dateifehler;
@@ -721,7 +721,7 @@ werden. Eine unzulässige Grundfüllung nach HG-04 ist als `nicht erfüllt` für
 Q-HG04 (`transparent-space`) zu führen und vor qualifizierter Vorlage im
 bestehenden Bildkorrekturbudget zu beheben; zulässige dichte Graphitschraffur
 ist kein Mangel. Keine zusätzliche Spielintegration oder persönliche Abnahme. Hintergrundbereitschaft und zulässige `accepted_deviations` folgen
-[Hintergrundtechnik §3.4](PUZZLE_BACKGROUNDS.md#34-effektiver-zustand-und-referenzgraph).
+[Hintergrundtechnik §3.4](PUZZLE_BACKGROUNDS.md#34-effective-state-and-reference-graph).
 
 ### 9.2 Technische Diagnose und Entscheidung
 
@@ -729,7 +729,7 @@ Datei-, Format-, Maß-, Hash- und Alphadiagnosen betreffen gespeicherte Bytes.
 Sie beweisen weder visuelle Qualität, Herkunft/Rechte noch eine tatsächliche
 Bildwahl. Ein lokaler PNG-Befund ist kein Nachweis von Engineimport oder Mipmaps.
 
-- Technische Prüfung und Nullbefund: [Hintergrundtechnik §4](PUZZLE_BACKGROUNDS.md#4-hp-w2-eigenständige-datei--und-ableitungsschnittstelle).
+- Technische Prüfung und Nullbefund: [Hintergrundtechnik §4](PUZZLE_BACKGROUNDS.md#4-hp-w2-standalone-file-and-derivation-interface).
 - Kandidatenvorlage, Wahl/none, Korrektur und Übergabe: [Schritt 4](authoring/PUZZLE_AUTHORING_STEP_4.md).
 - Materielle Änderung und Wiederverwendung unveränderter Nachweise: [Schritt 3 §4.4](authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen).
 - Integration und Abschluss: [Schritt 5](authoring/PUZZLE_AUTHORING_STEP_5.md).

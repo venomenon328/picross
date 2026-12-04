@@ -5,7 +5,7 @@ Status: `active`
 Zuständigkeit: Kategorienquelle, Kategorie-ID, Anzeigename, Reihenfolge und
 fachliche Zuordnung. Geschlossene Registry-, Transaktions- und Bildformen
 stehen in [RI](../production/PUZZLE_INTEGRATION.md), Runtimeprojektion und ihre
-Spieler-Lesekompatibilität in [RI-ONE §2.1–2.2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-geschlossene-aktuelle-runtimeprojektion), Editoraktionen in
+Spieler-Lesekompatibilität in [RI-ONE §2.1–2.2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#21-closed-current-runtime-projection), Editoraktionen in
 [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
 
 ## 1. Fachliche Bedeutung
@@ -82,7 +82,7 @@ definiert. Spieleransichten erhalten keine Produktionsfreitexte oder Freigaben.
 | Katalogdarstellung und Spoilergrenze | [CATALOG_PRESENTATION](CATALOG_PRESENTATION.md) |
 | Erstaufnahme und lokale Sortierauswahl | [CATALOG_SORTING](CATALOG_SORTING.md) |
 | Aktuelle Bewertung | [SD_CATALOG](../difficulty/SD_CATALOG.md) und [SD2-Integration](../difficulty/SD2_INTEGRATION.md) |
-| Kategoriezeichnungen im Buch | [UI_DRAWING_STYLE](UI_DRAWING_STYLE.md) und [Hintergrunddarstellung](../production/PUZZLE_BACKGROUNDS.md#13-hp-i2--runtime-darstellung-und-besuch) |
+| Kategoriezeichnungen im Buch | [UI_DRAWING_STYLE](UI_DRAWING_STYLE.md) und [Hintergrunddarstellung](../production/PUZZLE_BACKGROUNDS.md#13-hp-i2-runtime-display-and-visit) |
 
 ## 5. Historische Generationen
 
@@ -90,6 +90,6 @@ Frühere Inhalts-v2/v3/v4-, Runtime-v2…v7-, AT-, KU-B- und HP-Übergangsformen
 sind im festen [Vorgängerstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/CATEGORIES.md) nachschlagbar.
 Sie sind keine aktuelle Kategorien- oder Recoveryschnittstelle. Die weiterhin
 unterstützte reine Spieler-Lesekompatibilität für Runtime v2…v8 steht in
-[RI-ONE §2.2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-spieler-lesekompatibilität).
+[RI-ONE §2.2](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-player-read-compatibility).
 Historische Originale behalten ihre Bytes und Bedeutung.
 Es gibt keine implizite Formatumstellung durch Lesen oder Kategorienpflege.
