@@ -236,7 +236,7 @@ class WorkflowTests(unittest.TestCase):
         from tools.puzzle_production import authoring_package as ap
         f = finalization_tests.AuthoringFinalizationTests()
         f.setUp(); self.addCleanup(f.doCleanups)
-        raw = (Path(__file__).resolve().parents[2] / 'docs/legacy/authoring/PUZZLE_AUTHORING_0_7_0_PREVIEW.md').read_bytes()
+        raw = (Path(__file__).resolve().parents[2] / 'tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt').read_bytes()
         ref = put(f.source, 'rulebook.md', raw)
         f.handoff['rulebook'] = {'version':'0.7.0', 'file':'rulebook.md', 'sha256':ref['sha256']}
         f.build_request['document_revision'] = 9
