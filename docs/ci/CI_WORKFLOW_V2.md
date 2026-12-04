@@ -1,292 +1,121 @@
-# Picross: modularer Entwicklungsworkflow v2
+# CI: package plans, modules and test lifecycle
 
-Dokument-ID: `ci-workflow`
-Status: `active`
-Zuständigkeit: Picross-Paketplan, automatische Auswahl, Buildpflicht und
-Aufbewahrung. Generische Befugnisse/Testlebenszyklen bleiben in `dev-rules`.
-Ursprüngliche Entscheidung: [#517](https://github.com/venomenon328/picross/issues/517).
+Scope: Picross Package CI. Covers the package plan, module selection, build obligation, test lifecycle, artifacts and reviewer delivery. Authority and procedure live in [WORKFLOW](../dev-rules/WORKFLOW.md); module internals live in the routed group contracts ([native](CI_C_NATIVE_GROUPS.md), [selection](CI_A_SELECTION.md), [browser](CI_B_BROWSER_GROUPS.md), [toolchain](TOOLCHAIN.md)). Origin: [#517](https://github.com/venomenon328/picross/issues/517).
 
-## Geltung und Herkunft
+## Core
 
-[WORKFLOW](../dev-rules/WORKFLOW.md), [CI-Vertrag](../dev-rules/CI_CONTRACT.md), [Arbeitsablage](../dev-rules/WORKSPACE.md) und [Übergabe](../dev-rules/HANDOFF.md) sind generisch. Dieses Profil bindet ihre tatsächliche Picross-Ausführung. Der lokale Regelstand wird ausdrücklich weiterentwickelt; `venomenon328/dev-rules` und andere Projekte werden nicht geändert.
+[Package CI](../../.github/workflows/ci-modular.yml) runs for PRs and `main`. Its stable checks are `docs` and `ci-required`.
 
-Dieser Vertrag ersetzt frühere automatische Vollauswahl, verpflichtende Gesamtlaufzeiten, feste CI-Artefaktmengen, pauschale technische Uploads und den P3-A-Fingerprint-Freigabeprozess. Die alten CI2-/P3-A-Berichte bleiben historische Nachweise. Produktgarantien und erforderliche aktuelle Abnahmen werden dadurch nicht aufgehoben. Module verwenden die jeweils aktuellen nativen Reader/Verträge; [P2-F-C/D03](CI_C_NATIVE_GROUPS.md#p2-f-c-v01--502-buch-lifecycle-nur-auf-ausdrücklichen-anlass) entfernt den eigenen Buch-Lifecycle auch aus dem ausdrücklich gewählten `native.export`.
+- `docs` validates the current package plan, small plan/result regressions, document integrity (`tools/check_docs.py`) and the metadata check for new generated archive classes. No full `unittest discover`.
+- `ci-required` needs a real successful core. It re-reads the plan from the original event and source commit. If the diff requires it, it builds the regular Windows x64 player, then runs exactly the requested modules.
+  - Each module runs as its own `verify` matrix part on a separate runner. Each part reads the same original plan and freshly checks its membership plus head, base and test merge; parts never take over each other's results. The Windows build is its own part unless `native.export` already delivers it.
+  - Originals of the selected modules are verified independently inside the producing job.
+  - Missing, skipped, aborted or failed parts are no success. Without modules and without a build obligation, an explicit `source` part checks the binding.
+- Windows download: EXE, console helper, PCK, guide and licenses in one flat ZIP; no technical tree. A Linux export is never a claimed Windows start.
+- `main` runs only this core. It inherits no modules from the package just merged. Build exceptions apply on `main` too.
 
-## Automatischer Kern
+### Build-free changes
 
-[Package CI](../../.github/workflows/ci-modular.yml) läuft für PRs und main; die stabilen Checks heißen `docs` und `ci-required`.
+The selection binds the full event diff, including deletions and both sides of renames. A diff that only combines the following classes triggers no player build:
 
-- `docs`: aktuellen Paketplan prüfen, kleine Plan-/Ergebnisregressionen, Dokumentintegrität und Metadatencheck gegen neue generierte Archivklassen. Kein vollständiges `unittest discover` im Kern.
-- `ci-required`: echte erfolgreiche Kernprüfung voraussetzen, Plan aus ursprünglichem Ereignis/Quellcommit erneut lesen, bei buildpflichtigem Umfang das reguläre Windows-x64-Paket erstellen und ausschließlich angeforderte Zusatzmodule ausführen. Originale der gewählten nativen/Fachmodule werden im selben Job unabhängig geprüft.
-- Die angeforderten Module laufen als exakte `verify`-Matrixteile auf getrennten
-  Runnern. Jeder Teil liest denselben ursprünglichen Gesamtplan und prüft seine
-  Zugehörigkeit sowie Head/Basis/Testmerge frisch. Modulinhalt und Originalreader
-  bleiben vollständig; keine Ergebnisübernahme zwischen Jobs. Der Windowsbau ist
-  ein eigener Teil, außer `native.export` liefert ihn bereits. `ci-required`
-  verlangt erfolgreiche `docs` und **alle** angeforderten Matrixteile; fehlende,
-  übersprungene, abgebrochene oder fehlgeschlagene Teile sind kein Erfolg.
-  Ohne Zusatzmodule und Baupflicht prüft ein expliziter `source`-Teil die Bindung.
-- Windows-Download: EXE, Konsolenhilfe, PCK, Anleitung und Lizenzen; ein flaches ZIP durch den Uploaddienst. Kein Technikbaum. Ein Linuxexport ist kein behaupteter nativer Windows-Start. Bei gewähltem `native.export` wird dessen geprüftes Paket wiederverwendet statt doppelt gebaut.
-- main führt nur diesen Kern aus und übernimmt keine Zusatzmodule des gerade abgeschlossenen Pakets. Die Buildausnahmen gelten auch im Main-Nachlauf. Quellen-/Planintegrität und Ergebnisgate bleiben erforderlich.
+- **Docs:** Markdown in the doc areas, HTML sheets and their doc resources, and the package plan.
+- **Production data** per [`content_path`](../../tools/ci_paths.py): authoring storage, registered puzzle content, generated runtime data and images, and pure data cleanup. This includes `content/puzzles/pz-<id>.json` and `game/art/backgrounds/pz-<id>.png`/`.txt`, where `<id>` matches `pz-[a-z0-9][a-z0-9-]{0,59}`.
+- **Planning data**, file mode `100644` (or `000000` for the absent side):
+  - `tools/plan_web/{chapters,candidates,puzzles}.json`
+  - `tools/plan_web/idea-resolution-requests/<UUIDv4>.json` (canonical lower case; the data module checks creation and deletion)
+- **Server:** regular `server/**` files, alone or with build-free docs and plan files.
 
-### Buildfreie Änderungen
+Not build-free: capability files, loaders, shaders, `.import` files, code, shared game graphics, tool or CI changes, unknown paths and irregular file modes. If the diff cannot be classified safely, the exception does not apply.
 
-Die Auswahl bindet den vollständigen Ereignis-Diff, einschließlich Löschungen und
-beider Seiten einer Umbenennung. Dokumente (Markdown in den Dokumentationsbereichen,
-HTML-Sheets und ihre Dokumentressourcen), reine Produktionsdateien gemäß
-[`content_path`](../../tools/ci_paths.py), der aktuelle Paketplan und die
-unten genannten Planungsdatenpfade lösen allein keinen Player-Build aus.
-Die Produktionsausnahme umfasst Authoringablage, registrierte Rätselinhalte,
-generierte Runtime-Daten/-Bilder und deren reine Datenbereinigung. Dazu gehören
-auch die Rätselrecords `content/puzzles/pz-<id>.json`
-und ihre Assets `game/art/backgrounds/pz-<id>.png` / `.txt`. Diese vollständigen
-Pfadmatches verwenden dieselbe geschlossene ID-Grammatik wie das flache Recordinventar:
-`pz-[a-z0-9][a-z0-9-]{0,59}`. Capabilitydateien, Loader, Shader und `.import`-Dateien
-sind keine Produktionsdaten. Code, gemeinsame Spielgrafik, Werkzeug-/CI-Änderungen,
-unbekannte Pfade oder nicht reguläre Dateimodi
-fallen nicht unter die Ausnahme. Der Diff darf die erlaubten Klassen kombinieren.
-Die getrennte Serverausnahme behält ihren Umfang.
+The run plan records `player.required` and its reason. Without a build obligation, no player is created or uploaded and no engine archive is restored. Choosing a tool module or `production.*` alone does not force a player. An explicitly requested `native.*`, `preflight` or `delivery` needs the toolchain and does build; that is an extra technical order, not a per-puzzle duty. A manual Package CI dispatch is an explicit build order.
 
-Diese Planungsdatenpfade sind in PR und Main buildfrei, jeweils mit Git-Modus
-`100644` oder `000000` für die fehlende Seite:
+## Package plan
 
-- `tools/plan_web/chapters.json`
-- `tools/plan_web/candidates.json`
-- `tools/plan_web/puzzles.json`
-- `tools/plan_web/idea-resolution-requests/<UUIDv4>.json` mit kanonischer
-  kleingeschriebener UUIDv4. Das Datenmodul prüft Neuanlage und Löschung.
+[`.ci/package.json`](../../.ci/package.json) belongs to the current PR and must differ from its base.
 
-`player.required` und der Auswahlgrund stehen im Laufplan. Ohne Buildpflicht werden
-weder Player erzeugt/hochgeladen noch Enginearchive wiederhergestellt. Die Wahl eines Werkzeugmoduls oder von
-`production.*` erzwingt allein keinen Player. Ausdrücklich angeforderte
-`native.*`, `preflight` und `delivery` benötigen dagegen die Toolchain und aktivieren
-den Build; das ist zusätzlicher technischer Prüfauftrag, keine Pflicht je Rätsel.
-Ein manueller Package-CI-Dispatch bleibt ein ausdrücklicher Bauauftrag. Ohne sicher
-klassifizierbaren Diff wird die Ausnahme nicht angenommen.
+- A missing plan, an unknown or duplicate module, or a missing test lifecycle decision is an error. Nothing falls back to "run everything".
+- The plan binds issue, package, module selection, purpose, deliberately omitted coverage, test and core changes, and optional retention. New packages set `evidence.mode` to `none`.
+- Every changed `test_*.py`, `*_test.py` or `game/tests/*` file needs a `test_changes` row: `core`, `change-scoped`, `temporary` or `remove`, with a reason.
+- Changes to core paths (`ci_modular.py`, `ci-modular.yml`, `build_main_player.py`, `ci_paths.py`, `ci_production_plan.py`, `test_ci_modular.py`) need `core_change` text.
 
-## Paketplan und verfügbare Module
+### Modules
 
-[.ci/package.json](../../.ci/package.json) gehört zum aktuellen PR und muss gegenüber dessen Basis geändert sein. Kein Plan, unbekannte/duplizierte Module oder fehlende Testlebenszyklusentscheidung sind Fehler; es wird nicht ersatzweise alles gestartet. Der Plan bindet Issue, Paket, Auswahl, Zweck, bewusst ausgelassene Abdeckung, Änderungen an Tests/Kern und optionale technische Aufbewahrung. Neue Pakete setzen `evidence.mode` standardmäßig auf `none`.
-
-| Modul | Tatsächlicher Umfang |
+| Module | Scope |
 | --- | --- |
-| `sync.server` | Isolierter Konto-/Snapshotdienst, HTTP, PostgreSQL und Restore gemäß SYNC-A |
-| `tools` | Ausdrücklich gewählte vollständige Python-Werkzeugdiagnose mit optionaler Produkthead-Vorschau |
-| `tools.plan_web.data` | Vollständiger gebundener PLAN-WEB-Bericht, Manifestprüfung, statische Abschlussaufträge und kleine synthetische Modulregressionen |
-| `tools.plan_web.generator` | Berichtsgenerator und Darstellung mit Python, Node und POSIX |
-| `tools.plan_web.writes` | Schreibdienst und atomarer Vorschlagsabschluss mit synthetischem GitHub, SQLite, Threads und isoliertem Loopback |
-| `tools.pw.remote` | PW-Remote und Originalreader mit synthetischer API und lokalen Git-Remotes |
-| `tools.pw.workspace` | Workspace, Inbox, Entfernung, Lieferungen, Launcher, GitHub-HTTP und Authoring-Sheet |
-| `tools.pw.publication` | Arbeits- und FINAL-Publikation mit lokalen Git-/Worktree-/Lease-Fällen |
-| `tools.editor` | Bestandseditor mit synthetischen Bild- und Loopbackfällen |
-| `tools.updates` | Installer, Launchersmoke und signierte Update-/Release-Eingänge |
-| `tools.production` | Vorhandene top-level Produktions-, Katalog- und JS-Werkzeugtests |
-| `tools.ci` | CI-Auswahl, Offline-Harness-/Reader-, Speicherbrücken- und Git-Publikationsregressionen |
-| `preflight` | Gebundene Toolchain-/Smoke-/Exportprüfung |
-| `native.core`, `native.history`, `native.catalog`, `native.completion`, `native.adapters`, `native.graphics`, `native.export` | Unabhängige Gruppen des aktuellen nativen Harness; aktuelle Gruppenverträge und Reader |
-| `production.solver`, `production.images`, `production.adapter`, `production.catalog` | Bestehende synthetische Fachgruppen und zugeordnete Integrationen |
-| `delivery` | Regulärer Webbuild und isolierte lokale SSH-/HTTP-Referenz; kein Live-Deployment |
+| `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). SQLite or internal calls do not replace it. |
+| `tools` | Full Python tool diagnosis with optional product-head preview. Rejected together with a group it already contains; allowed with `tools.plan_web.data`. |
+| `tools.plan_web.data` | Full bound PLAN-WEB report from the real sources of `tested_checkout` (`kind=preview`, expected commit and kind checked), checked by the existing manifest/output readers, plus static resolution orders and small synthetic regressions. Bad or missing files, invalid data or references, and reader errors fail. A bare exit code, `basis`, mock data or old results do not count. No fixed real motif or puzzle counts. No operational data writes. Python and Git only. |
+| `tools.plan_web.generator` | Report generator and rendering (Python, Node, POSIX) |
+| `tools.plan_web.writes` | Write service and atomic proposal resolution (synthetic GitHub, SQLite, threads, loopback) |
+| `tools.pw.remote` | PW remote and original readers (synthetic API, local git remotes) |
+| `tools.pw.workspace` | Workspace, inbox, removal, deliveries, launcher, GitHub HTTP, authoring sheet |
+| `tools.pw.publication` | Work and FINAL publication (local git, worktree and lease cases) |
+| `tools.editor` | Puzzle editor (synthetic images, loopback) |
+| `tools.updates` | Installers, launcher smoke, signed update and release inputs |
+| `tools.production` | Top-level production, catalog and JS tool tests |
+| `tools.ci` | CI selection, offline harness/readers, storage bridge, git publication regressions |
+| `preflight` | Bound toolchain/smoke/export check |
+| `native.core`, `.history`, `.catalog`, `.completion`, `.adapters`, `.graphics`, `.export` | Independent groups of the current native harness ([contract](CI_C_NATIVE_GROUPS.md)) |
+| `production.solver`, `.images`, `.adapter`, `.catalog` | Existing synthetic domain groups and their integrations |
+| `delivery` | Regular web build and isolated local SSH/HTTP reference; no live deployment |
 
-Für eine reine erstmalige RI-Lieferung genau einer regulären `pz-<id>`
-auf `content/integrate-<id>` gilt der geschlossene Plan
-`production-ci-plan/v1`. Er ersetzt das Feld `issue` durch
-`puzzle_id`, nennt `package=Integration-<id>`, begründet
-Zweck und ausgelassene Abdeckung und setzt `modules=[]`,
-`test_changes=[]`, `core_change=null` sowie
-`evidence={mode:none,purpose:null,expires:null}`.
-Record und Produkt-PR tragen die tatsächliche Produktionsentscheidung.
-Die [gemeinsame Planerzeugung](../../tools/ci_production_plan.py) gilt für
-Codex lokal und den ChatGPT-Worker v2.
+**Plan rules for specific modules and changes**
+- **Planning data:** packages with editorial changes to official ideas, chapters, assessments or resolution orders select `tools.plan_web.data`. Pure resolution deliveries also select it; it checks the changed order files (modes, form, main references) in the bound test merge. The inbox receipt and revision are checked only at actual resolution by the separate [resolution workflow](../../.github/workflows/plan-web-resolve.yml), which needs neither a player nor a report build. Data semantics: [PLAN-WEB](../tools/PLAN_WEB.md#daten-und-referenzen).
+- **Python tool runner:** [`tools/ci_tools.py`](../../tools/ci_tools.py) maps every discoverable test file to exactly one group and loads only the selected suites. It checks unique test IDs, file membership and loader errors, then compares started cases with logged results. Empty runs or missing results fail. Declared Windows-only exceptions appear in the Linux log with test ID and reason; any other skip or missing dependency fails.
+- **Dependencies:** Pillow and cryptography are installed per part. Only `tools.updates` and `tools` need cryptography. The data, generator and write parts need neither.
+- **Server:** `sync.server` is change-scoped and is not built into `tools`, browser diagnosis or the `main` core.
+- **Chromium:** the old [diagnostic workflow](../../.github/workflows/ci-chromium.yml) runs only on explicit manual dispatch. Its result is `Diagnostic result`, not `ci-required`. No module, `tools` or shared path starts a browser.
+- **Manual dispatch:** Package CI runs exactly the modules given, none by default. A selection alone does not prove sufficient coverage; that decision belongs to the spec and the review.
+- **Git publication:** `tools.ci` and `tools` hold the offline regressions for [GIT_PUBLICATION](../tools/GIT_PUBLICATION.md). The object check before the first upload belongs to each publisher.
 
-CI liest den neuen Plan aus dem Original-PR-Head. Der vollständige
-Git-Diff muss genau den regulären Satz neuer Lieferdateien für die gebundene
-ID, den Paketplan und die bestehende Runtimeprojektion enthalten. Der Vergleich prüft beide Seiten einer Umbenennung und die Git-Dateimodi. Die Runtime erhält ausschließlich die Zeile der neuen ID. Neu entstehen genau der Einzelrecord, die Definition, Reveal mit Notice und beide UI-Profile. Bei selected kommen Hintergrund-PNG und Notice hinzu. none und standard benötigen allein die Entscheidung im Record. Gemischte Diffs, weitere IDs, Bestandsrevisionen und Cleanup benötigen einen Entwicklungsplan.
-`development-ci-plan/v1` behält die eigene Issue-URL und den bisherigen
-Test-/Kernvertrag. In beiden Fällen folgt die Buildpflicht aus dem tatsächlichen
-Diff.
+<a id="paketplan-und-verfügbare-module"></a>
 
-Die Module `tools.ci` und `tools` enthalten die Offline-Regressionen zum
-[Git-Publikationsvertrag](../tools/GIT_PUBLICATION.md). Der Metadatencheck im
-Kern läuft nach Veröffentlichung. Die Objektprüfung vor dem ersten Upload
-gehört zum jeweiligen Publisher.
+### Production plan
 
-Chromium bleibt ein separat ausdrücklich manuell gestarteter Diagnosepfad. Allgemeine Module, `tools` oder ein gemeinsamer Dateipfad starten keinen Browser. Der alte [Diagnoseworkflow](../../.github/workflows/ci-chromium.yml) besitzt keine automatischen PR-/Push-Trigger; sein Ergebnis heißt `Diagnostic result`, nicht `ci-required`. Alte Auswahl-/Lifecyclehelfer sind kein zweiter aktueller Normvertrag. Ein manueller Diagnosevollumfang erteilt keine dauerhafte Pflicht.
+A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-<id>` uses the closed plan `production-ci-plan/v1`, created by the [shared generator](../../tools/ci_production_plan.py) (used by Codex locally and by the ChatGPT worker v2):
+- It sets `puzzle_id` (no `issue`), `package=Integration-<id>`, a purpose and omitted coverage, and `modules=[]`, `test_changes=[]`, `core_change=null`, `evidence={mode:none,purpose:null,expires:null}`.
+- CI reads the plan from the original PR head. The full diff (both rename sides, file modes) must be exactly the regular set of new delivery files for that ID, the plan and the existing runtime projection. The runtime gains only the new ID's row.
+- New files: the record, the definition, reveal with notice and both UI profiles; with `selected` also the background PNG and its notice. `none` and `standard` need only the record decision.
+- Mixed diffs, more IDs, revisions of existing puzzles and cleanup need a `development-ci-plan/v1`.
 
-Der manuelle Einstieg in Package CI erlaubt die ausdrücklich angegebenen Module, standardmäßig keine; er übernimmt keine gespeicherte Feature-Uploadanforderung. Die Auswahl allein beweist keine fachlich ausreichende Abdeckung: diese Entscheidung gehört in Spezifikation und Review.
+## Test lifecycle
 
-## SYNC-A: Servermodul
+- The core is only source/plan integrity, the agreed deliverable product and an honest result gate. Even core checks may be re-cut by benefit, cost and risk.
+- Modules are chosen per package and versioned with the change. A plan inherited from a finished package never stays valid silently. Shared changes need a reasoned selection, not automatically every module. Selected modules run fully; unselected ones are reported as not requested.
+- Before adding a check, answer: which defect does it find, at which cheapest level, what already covers it, what are its permanent costs, and does it belong in the core, change-scoped, manual or one-off at introduction?
+- No test family, historical number, image duty or unique assertion is protected as such. A product guarantee (for example, safe saving) stays binding, but it requires no particular test chain forever. Document deliberate gaps, damage potential and alternatives briefly; a 1:1 replacement oracle of equal cost is not required.
+- Temporary checks end at their named completion, review point or date: remove them, replace them more cheaply, offer them on demand, or keep them as a small permanent regression with a concrete reason. New heavy core load is justified in the package and confirmed in review.
 
-[SYNC-A in #821](https://github.com/venomenon328/picross/issues/821#sync-a) wählt das optionale Modul `sync.server` für den [Konto-/Snapshotdienst](../../server/save_sync/README.md).
+## Runtime and artifacts
 
-`sync.server` baut das wirkliche Serviceimage aus einem abgegrenzten Serverkontext,
-startet eine isolierte Compose-/PostgreSQL-Umgebung und prüft die HTTP-Grenze mit
-synthetischen Konten: Authentifizierung/Mandantentrennung, Einladung/Recovery,
-geschlossene Fortschrittsstruktur, echte konkurrierende Schreiber, Antwortverlust und
-Sequenzwiederholung, Reset, Konfliktentscheidung, Kontingente, Neustart sowie
-echtes Backup/Restore in einer zweiten leeren Datenbank einschließlich sicherem
-Abgleich nach Restore. SQLite oder ausschließlich interne Funktionsaufrufe
-ersetzen diesen Durchstich nicht. Leere, übersprungene oder fehlende erwartete
-Prüfungen und fehlerhafte Ergebnisbindung sind kein erfolgreicher Matrixteil.
+- **Runtime:** soft target 600 s, measured from before the first checkout through setup and verification to upload. Exceeding it warns and continues. Verification time, module time and bytes are measured separately; queue time and the total come from Actions. There is no maximum runtime or artifact size as a project gate. Hang protection and platform limits are separate technical limits, not performance targets.
+- **Results:** keep measured runtime, waiting, parallelism, produced bytes and uploaded bytes apart, and claim only measured effects. Passed, not requested, missing, aborted and failed stay distinguishable. Source, base, test merge and run/attempt bind every statement. The standard `main` follow-up does not repeat a feature check.
+- **Default:** technical originals stay in the run's own temp folder, are checked by the readers and then removed. The compact result goes to the Actions log and summary. No permanent collection, no second technical download package.
+- **Not test data:** active product resources, usage rights, real user data and compact approvals ([inventory](../history/README.md)).
+- **Player package:** product and runtime files only. Reports, profiles, exports and image series never go into the player or user package.
+- **Screenshots and videos:** may be temporary review inputs. Keep permanent image references only for a regression in use, at most the last accepted state per reference. No growing gallery and no automatic films. Review reference changes on content; never declare faulty output the new truth.
+- **Evidence modes:** `evidence.mode=review` delivers current, bounded originals and logs to a named reviewer; `failure` only on a failed run. Both need a purpose and a date. Retention is at most 7 days and never longer than the chosen deadline; the Windows player keeps 14 days. Expired artifacts are not claimed as available. A later need is requested again. A personal acceptance after expiry needs its candidate secured some other way or rebuilt.
 
-Das Modul ist `change-scoped`; kein automatischer Einbau in `tools`, Browser-
-diagnose oder den Main-Kern. Kleine Gegenproben für Auswahl, Ergebnisgate und
-Buildklassifikation bleiben im bestehenden Kern `test_ci_modular.py`. SYNC-A
-wählt deshalb kein zusätzliches vollständiges `tools`-Modul; andere Fachmodule
-werden nur bei tatsächlichem Änderungsbedarf neu begründet.
+### Review files
 
-Reine reguläre `server/**`-Dateiänderungen sind vom Windows-Playerbau ausgenommen. Der
-vollständige Diff einschließlich Umbenennung/Löschung muss ausschließlich diese
-Klasse und bereits buildfreie Dokument-/Paketplandateien enthalten. Gemeinsame
-Werkzeuge/CI-Dateien, Spielcode, unbekannte Pfade und nicht reguläre Dateimodi
-bleiben außerhalb. Der erste gemischte SYNC-A-PR mit CI-Kern-/Workflowänderungen
-behält deshalb den regulären Windowsbau.
+For `review`/`failure`, the plan names exactly the run files per matrix part under `evidence.files`, for example `{"tools": ["tools.log"]}`. Names are relative paths inside the part's temp work folder. Missing originals, patterns and indirect paths are errors.
 
-Einmalige Liefernachweise, ausgelassene Spiel-/Liveabdeckung und Gatezeitpunkte
-stehen im Paket. Standardmäßig `evidence.mode=none`, kompakte Actions-Ergebnisse
-und laufinterne Entfernung eigener Testdaten/Compose-Ressourcen. Keine Dumps
-oder Testgeheimnisse als routinemäßige Downloads; gezielt erforderliche
-Revieworiginale folgen dem bestehenden Zustell-/Aufbewahrungsvertrag.
+- **`native.graphics`:** HS PNGs are selected by file name. `web-review.zip` exports the bound product head with the regular web toolchain in a temp checkout; the archive holds local serving instructions and the export manifest. No browser is started.
+- **`tools.plan_web.data`:** `plan-web-preview.zip` is bound to `source_head` and manifest-checked. For identical commits, one checked ZIP serves both purposes.
+- **Manual dispatch:** with `review_attachment` (a full PW-B file reference), the dispatch takes exactly that current job file as a 7-day review artifact after reading and verifying its bytes. It needs neither a player nor a matrix.
+- Before upload, the run logs path, size, SHA-256, product head and deadline for each file.
 
-## CI-SLIM-A: redaktionelle Planungsdaten
+### Delivery to an independent reviewer
 
-[CI-SLIM-A in #995](https://github.com/venomenon328/picross/issues/995#ci-slim-a)
-legt Paketschnitt, Akzeptanz und Prüfplan fest. Pakete mit redaktionellen
-Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder Abschlussaufträgen wählen den
-eigenständigen Matrixteil **`tools.plan_web.data`**.
-Es erzeugt bei jeder Auswahl, auch bei `evidence.mode=none`, aus den realen
-Quellen des gebundenen `tested_checkout` einen vollständigen Bericht mit
-`kind=preview` und prüft das wirkliche Paket mit den vorhandenen Manifest-/
-Ausgabereadern. Erwarteten Commit und Kind kontrollieren. Fehlende oder
-inkonsistente Pflichtdateien, ungültige Daten/Referenzen und Readerfehler sind
-Fehler. `basis`, bloßer Befehls-Exitcode, Mockdaten oder alte Ergebnisse
-ersetzen diese Prüfung nicht. Keine feste reale Motiv-/Rätselzahl als Regression.
+- **Plan:** the test plan names which originals each scenario needs, who must open them and until when. The implementer provides exactly those before the review, for example the named original PNGs plus a small map of resolution and UI scale to the product head.
+- **Channels:** run-produced originals go out as a time-limited Actions artifact through the plan's exact file selection. A locally produced original is attached directly to the message for the reviewer (for example, dragged into a GitHub PR comment). For a time-boxed review, use a channel with verifiable deletion or expiry; removing a link does not prove the bytes are deleted.
+- **PR record:** product head, recipient, scenario, file name, bytes, SHA-256, access and expiry.
+- **Reviewer:** downloads in their own system (for example `gh run download RUN -n NAME`), compares length and SHA-256, and opens the file with the intended decoder. A preview or log is not enough. Missing access is reported and keeps the gate open.
+- Evidence stays outside git. Technical retention ends after 7 days at the latest.
 
-[PLAN-WEB-G](https://github.com/venomenon328/picross/issues/1002) bindet auch
-reine Abschlusslieferungen an dieses Modul. Es prüft die geänderten
-Auftragsdateien samt Modi, Form und Main-Referenzen im gebundenen Testmerge.
-Inboxbeleg und Revision werden erst beim tatsächlichen Abschluss geprüft.
-Das Modul verwendet keinerlei Betriebsdatenwrites.
-Der separate [Abschlussworkflow](../../.github/workflows/plan-web-resolve.yml)
-rechnet den Main-Pushbereich selbst nach. Er läuft unabhängig vom
-Package-CI-Nachlauf und benötigt weder Player noch Berichtsbau. Der
-Implementierungs-PR von G behält den regulären Windowsbau und wählt
-`tools.plan_web.data` sowie `tools.plan_web.writes`.
+## Local work root and sheet
 
-Die [PLAN-WEB-Datensemantik](../tools/PLAN_WEB.md#daten-und-referenzen) bleibt
-unverändert: gültige offene oder veraltete Beurteilungen und
-`unresolved`/`no_fit` werden sichtbar ausgewiesen, nicht pauschal abgewiesen.
-Keine automatische Kuration, Hashbestätigung, Solverläufe, Neubewertungen,
-Neuproduktion oder Reads des Betriebsbranches.
-
-Für eine angeforderte Reviewvorschau nennt der Plan
-`evidence.files["tools.plan_web.data"] = ["plan-web-preview.zip"]`.
-Bei `mode=review` wird dieses Original an `source_head` gebunden und
-manifestgeprüft. Der Lauf protokolliert Zweck, Commit, Kind und Dateiumfang
-für jedes geprüfte Ergebnis. Bei identischen Commits erfüllt das einmal
-geprüfte ZIP beide Zwecke.
-Aufbewahrung bleibt optional, zweckgebunden und befristet. Kein Live-Publish.
-
-Der Daten-Matrixteil benötigt ausschließlich den vorhandenen Python-/Git-Weg:
-keine vollständige `tools`-Discovery, fachfremden Tests, Playererzeugung,
-Enginecache- oder Bild-/Kryptografieinstallation. Ein gesondert wegen des
-tatsächlichen Diffs oder ausdrücklich gewählter Module erforderlicher
-Playerteil bleibt erhalten. Der Implementierungs-PR von A ändert CI-Code und
-benötigt deshalb selbst den regulären Windowsbau.
-
-Head/Basis/Testcheckout/Lauf/Versuch, exakte Matrixzugehörigkeit und vollständiges
-Ergebnisgate bleiben verbindlich. Main erbt weiterhin keine Featuremodule.
-Das neue Modul ist kein Kernbestandstest und erzwingt keine automatische
-Modulauswahl für beliebige Datenänderungen; der Paketplan entscheidet.
-A erhält den bisherigen ausdrücklich gewählten `tools`-Umfang samt
-Previewweg, ohne neuen Vollsuite-Fallback. Kleine Auswahl-/Bindungsregressionen
-gehören begründet in den vorhandenen Kern, fachliche Modulprüfungen bleiben
-`change-scoped`; reale Durchstiche und Kostenvergleiche sind einmalige
-Paketnachweise nach #995.
-
-## CI-SLIM-B: gezielte Werkzeugprüfungen
-
-Je nach Änderung wählt der Paketplan die betroffenen Werkzeugmodule
-aus der Tabelle. Der [Werkzeugrunner](../../tools/ci_tools.py) enthält
-die ausführbare Dateizuordnung und lädt nur die gewählten Suites mit ihren
-bisherigen Importnamen. Importierte Fixturemodule bleiben als Helfer nutzbar.
-`tools.ci` und `tools` gleichen zusätzlich die discoverbaren Dateien mit
-der Zuordnung ab. Jede Datei muss genau einmal zugeordnet sein. Der Runner
-prüft beim Laden eindeutige Test-IDs, Dateizugehörigkeit und Loaderfehler und
-gleicht sie nach dem Lauf mit den gestarteten Fällen und protokollierten
-Ergebnissen ab. Leere Ausführung und fehlende Ergebnisse verhindern Erfolg.
-
-Ausdrücklich deklarierte Windows-Ausnahmen erscheinen mit Test-ID und
-Grund im Log des Linuxjobs. Dazu gehören die Windows-Dateidisposition
-im Inbox-Test, die liveness-Prüfung des Editors, der Kernelmutex des
-Installers und ein separater stderr-Handle im Windows-Fensterbetrieb des
-Publikationswerkzeugs.
-Fehlende Pflichtabhängigkeiten und sonstige Skips verhindern Erfolg.
-
-`tools` verwendet denselben Runner für die vollständige Python-Werkzeugdiagnose.
-Der bestehende optionale Vorschauweg am Produkthead bleibt für diese Auswahl
-verfügbar. Der Paketplan und der manuelle Dispatch weisen die Kombination
-mit einer bereits enthaltenen Werkzeuggruppe zurück. Die Kombination mit
-`tools.plan_web.data` ist zulässig, weil der gebundene Datenbericht und seine
-eigenen Regressionen einen separaten Prüfauftrag erfüllen.
-
-Bilder und Kryptografie werden getrennt anhand des tatsächlichen Matrixteils
-installiert. Die Daten-, Generator- und Schreibdienstteile benötigen weder
-Pillow noch Kryptografie. Kryptografie benötigen ausschließlich `tools.updates`
-und `tools`. Die Werkzeugteile setzen je nach Gruppe das vorhandene Git, Node
-oder Bash/POSIX voraus. Playerbau und Toolchain folgen dem tatsächlichen Diff
-und den ausdrücklichen Bauaufträgen.
-
-Die [Paketentscheidung](https://github.com/venomenon328/picross/issues/995#issuecomment-7383501388)
-legt die Vorher-/Nachhermessungen und den Testlebenszyklus der
-Publikationswächter, der Node-Speicherbrücke und der Workspace-Abbruchprüfung
-fest. Zeit- und Bytewerte dienen dem Vergleich. Das allgemeine Laufzeitziel
-bleibt weich.
-
-## Laufzeit und Artefakte
-
-Weiches Ziel: **600 Sekunden / zehn Minuten**. Der Runner warnt bei Überschreitung und arbeitet weiter. Die weiche Uhr beginnt vor dem ersten Checkout und umfasst Kernprüfung, Wartezeit zwischen Jobs, Setup und Verifikation bis zum Upload. Verifikation, Modulzeiten und Byteumfang werden getrennt gemessen; anfängliche Queuezeit und endgültige Gesamtlaufzeit einschließlich Upload kommen aus Actions. Es gibt keine maximale Gesamtlaufzeit oder Artefaktgröße als Projekt-Erfolgsgate. Bestehende Prozess-/Netzwerk-Hängerschutzgrenzen bleiben getrennt. Allgemeine Workflow-Timeouts des alten Browserpfads sind entfernt; Plattformgrenzen werden nicht umgangen.
-
-Ohne gesonderte Anforderung bleiben technische Originale nur im eigenen temporären Laufordner. Nach den Readerprüfungen beseitigt der Kontextmanager diesen Ordner. Der kompakte Ergebnistext steht in Actions-Log/Summary. Ein dauerhafter Sammlungskatalog entsteht nicht. Aktive Produktressourcen,
-Nutzungsrechte, echte Nutzerdaten und kompakte Freigaben sind keine entbehrlichen
-Prüfarbeitsdaten; deren Zuständigkeit steht im [Bestandswegweiser](../history/README.md).
-
-`evidence.mode=review` liefert aktuelle begrenzte Originale/Logs für den benannten Reviewer; `failure` nur bei einem Fehllauf. Beide verlangen einen Zweck und ein Datum. Uploadretention höchstens sieben Tage und nicht über die gewählte Frist hinaus, Windows vierzehn Tage. Das ist eine Aufbewahrungsregel, kein Mengenlimit. Ein späterer Bedarf wird neu angefordert. Liegt eine persönliche Abnahme nach dem Ablauf, muss ihr passender Kandidat bis dahin anderweitig gesichert oder gezielt neu gebaut werden; die verfügbaren Bytes nicht nur behaupten.
-
-### Gezielte Reviewdateien
-
-Für erforderliche unabhängige Abnahmen gilt der [Zustellvertrag](../dev-rules/CI_CONTRACT.md#zustellung-an-einen-unabhängigen-reviewer).
-Der Paketplan nennt für review/failure unter evidence.files genau die
-Laufdateien pro Matrixteil, beispielsweise {"tools": ["tools.log"]}. Namen
-sind relative Pfade im temporären Modul-Arbeitsordner. Fehlende Originale,
-Muster und indirekte Dateipfade sind Fehler. Für ausschließlich lokale
-Originale gilt die direkte Dateizustellung nach dem Zustellvertrag. Liegt
-das lokale Original bereits als aktueller Jobanhang vor, kann ein manueller
-Package-CI-Dispatch am Produkt-Head aus dem Eingabefeld review_attachment
-(eine vollständige PW-B-Dateireferenz) genau diese Datei als siebentägiges
-Reviewartefakt übernehmen. Der Dispatch liest und verifiziert die externen
-Bytes vor dem Upload. Er benötigt weder Playerbau noch technische Matrix.
-
-HK-A wählt die erforderlichen HS-PNGs aus dem Grafiklauf per Dateiname. Die
-Option `web-review.zip` in `evidence.files["native.graphics"]` exportiert bei
-`review` bis zur Planfrist den gebundenen Produkt-Head mit der regulären
-Web-Toolchain in einem temporären Checkout. Das Archiv für den menschlichen
-Tester enthält die Anleitung zur lokalen Bereitstellung und das Manifest der
-Exportdateien. Dieser befristete Zustellweg startet keinen Browser.
-Vor dem Upload schreibt der Lauf pro Reviewdatei Pfad, Größe, SHA-256,
-Produkt-Head und Frist ins Log.
-
-## Lokale Arbeitsablage
-
-Die im Sheet gespeicherte Codex-Wurzel wird in den Auftrag übernommen; neue eigene Checkouts, Worktrees, Downloads und temporäre Arbeitsdaten bleiben ausschließlich darunter. Ein nicht verfügbarer Pfad ist ein zu meldender Konflikt, keine Erlaubnis für einen Ersatzpfad. Das Sheet beauftragt keine zusätzliche lokale Abschlussbereinigung; alte gespeicherte Bereinigungswerte werden ignoriert. Laufinterne Test-/Artefaktbereinigung und außerhalb des Sheets separat ausdrücklich beauftragte Bereinigung folgen [WORKSPACE](../dev-rules/WORKSPACE.md). Fremde Checkouts und ungesicherte Änderungen bleiben erhalten. Dies konkretisiert [HIL-F01](https://github.com/venomenon328/picross/pull/501#issuecomment-6601103689); Full Access bleibt unverändert. Historisch blockierte Altpfade werden nicht als bereits bereinigt gemeldet.
-
-## Sheet und Abnahme
-
-[Entwicklungssheet](../workflow/Entwicklungsworkflow_Cheat-Sheet.html): Offline-Datei mit Projekten, Browserpersistenz, wählbarer Darstellung (System/Hell/Dunkel), Sicherungsexport, geprüftem JSON-Import und aktiver bedingter Mergeoption. Einstellungen sind browser-/originabhängig; ein anderer Browser oder verschobene lokale Datei kann einen Sicherungsimport benötigen. JSON-Import ändert keine Mergefreigabe oder lokale Arbeitswurzel; frühere Bereinigungswerte sind keine neue Beauftragung.
-
-Mergebefugnis, Review und Selbstreview folgen [WORKFLOW](../dev-rules/WORKFLOW.md)
-und dem aktuellen Auftrag. Ein Merge startet den Main-Kern und kein Spieldeployment.
-Ein separat freigegebener aktiver App-Releaseworkflow kann nach erfolgreicher
-Main-CI geänderte Programmpayloads veröffentlichen; Produkt- und Betriebszuordnung
-stehen im [Projektprofil](../PROJECT_PROFILE.md) und [Updatevertrag](../tools/PRODUCTION_UPDATES.md).
-Historische #517-Einführungsgates sind keine neuen Aufträge.
-
+- **Work root:** the Codex root stored in the [development sheet](../workflow/Entwicklungsworkflow_Cheat-Sheet.html) goes into the order. Own checkouts, worktrees, downloads and temp data stay below it; an unavailable path is a conflict to report, not permission to use another one.
+- **Cleanup:** the sheet orders no extra final cleanup, and old stored cleanup values are ignored. In-run cleanup and separately ordered cleanup follow [WORKSPACE](../dev-rules/WORKSPACE.md). Foreign checkouts and unsaved changes stay.
+- **Sheet:** an offline file with projects, browser persistence, theme choice, backup export, checked JSON import and an active conditional-merge option. Settings depend on browser and origin. A JSON import never changes merge approval or the work root.
+- **Merge:** a merge starts the `main` core, not a game deployment. Release effects: [profile](../PROJECT_PROFILE.md#merge-and-operations).

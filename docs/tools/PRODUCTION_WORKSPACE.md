@@ -841,7 +841,7 @@ zu und erteilt keine zusätzliche pauschale Volllektüreplicht:
 [Authoring](../production/authoring/PUZZLE_AUTHORING.md), [Bildstil](../production/images/README.md),
 [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md), [Qualität](../production/PUZZLE_QUALITY.md),
 [Produktionswerkzeuge](../../tools/puzzle_production/README.md),
-[CI v2](../ci/CI_WORKFLOW_V2.md), [CI-Vertrag](../dev-rules/CI_CONTRACT.md).
+[CI](../ci/CI_WORKFLOW_V2.md).
 
 Technische Referenzen zur Umsetzung: [Git-Objektzugriff](https://git-scm.com/docs/git-cat-file),
 [Python-HTTP-Sicherheitsgrenzen](https://docs.python.org/3/library/http.server.html#security-considerations),

@@ -19,7 +19,7 @@ The TSV files show the tree at the commit they were generated from. Regenerate t
 | --- | --- | --- |
 | `code-inventory.tsv` | every tracked code file (py, gd, js/mjs/cjs, cs, sh, ps1, cmd, tscn, tres, gdshader, html, css, sql) outside `docs/` | `class`, `pkg_named` (named after a package ID), `lines`, inbound reference counts by source kind |
 | `doc-inventory.tsv` | every tracked `.md` | `chars`, `tokens_est` (chars/3.5, German text), inbound doc links, readers in code/tests/CI, broken links |
-| `route-costs.tsv` | development entry, each row of the [profile routing table](../PROJECT_PROFILE.md#pflichtquellen-nach-entwicklungsauftrag), production entry and each phase in [Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) | estimated mandatory-reading tokens. Issue bodies, Tool-README sections and operation references are not counted. |
+| `route-costs.tsv` | development entry, each row of the [profile routing table](../PROJECT_PROFILE.md#source-routing-for-development), production entry and each phase in [Authoring §1.1](../production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase) | estimated mandatory-reading tokens. Issue bodies, Tool-README sections and operation references are not counted. |
 
 ### Code classes
 
@@ -139,6 +139,15 @@ Python import cost is reported next to the PW metrics.
 | Python import: PW server / authoring workflow / bare interpreter | 185 / 121 / 34 ms |
 
 The CI baseline (headless Linux) comes from `.github/workflows/refactor-bench.yml`. It can only be started manually once the workflow is on main.
+
+## Phase 1 progress (#1020)
+
+| Route (chars/3.5, same method as Phase 0) | Phase 0 | After 1B |
+| --- | ---: | ---: |
+| Development entry: AGENTS, WORKFLOW, PROFILE (+ CI v2 in Phase 0) | 17.1k | 7.7k |
+| Implementing/reviewing: entry + CI | 17.1k | 12.2k |
+
+`check_docs` enforces the entry budgets at 4 chars/token for English (`ROUTE_BUDGETS`). Production routes are unchanged until Phase 5.
 
 ### Findings for later phases (not changed here)
 

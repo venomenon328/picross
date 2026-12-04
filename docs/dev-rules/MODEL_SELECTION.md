@@ -1,88 +1,76 @@
-# Ausführungsweg und Modellauswahl
+# Execution path and model selection
 
-## 1. Wann diese Regeln greifen
+**When to read it:** when a package is prepared for implementation, or when concrete technical review rework still has to be implemented. It supplements [WORKFLOW](WORKFLOW.md) and replaces neither the start check nor approval.
 
-Diese Datei vollständig lesen, wenn ein neues Paket zur Umsetzung vorbereitet wird oder konkrete technische Review-Nacharbeiten noch umgesetzt werden müssen. Sie ergänzt den [Workflow](WORKFLOW.md), ersetzt aber weder Startprüfung noch Freigabe.
+**When not to recommend:** for pure advice, retrospectives, a review without new implementation need, only an open manual acceptance, or after implementation or rework is done. If a self-implementation recommended earlier in the same order gets finished, do not repeat the recommendation at the end. Unclear or blocked work is never output as a ready Codex order.
 
-Keine Empfehlung bei bloßer Beratung, reiner Rückschau, einem Review ohne neuen Implementierungsbedarf, ausschließlich offener manueller Abnahme oder nach bereits erledigter Implementierung/Nacharbeit. Wird eine zunächst empfohlene Eigenumsetzung im selben Auftrag abgeschlossen, die Empfehlung am Ende nicht wiederholen. Noch unklare beziehungsweise blockierte Arbeit nicht als startbereiten Codex-Auftrag ausgeben.
+## Order of decisions
 
-## 2. Reihenfolge
+1. Clarify requirements, quality expectations and blocking decisions.
+2. Check whether the package splits sensibly into independently testable end states.
+3. Determine the execution and verification paths that are actually available.
+4. Choose the preferred path, ChatGPT or Codex, by expected result quality.
+5. Only then choose model class and reasoning, if delegation is due.
 
-1. Anforderungen, Qualitätsanspruch und blockierende Entscheidungen klären.
-2. Paket auf sinnvolle Teilbarkeit und eigenständig prüfbaren Endzustand prüfen.
-3. Tatsächlich verfügbare Ausführungs- und Verifikationswege ermitteln.
-4. Bevorzugten Ausführungsweg unter Berücksichtigung der erwarteten Ergebnisqualität bestimmen: ChatGPT oder Codex.
-5. Erst dann passende Modellklasse und Reasoning wählen, soweit eine Delegation ansteht.
+A stronger model replaces neither missing repository access, a forbidden test run nor an open product decision. Artificial splitting must not lose needed context or overall quality. A smaller package does not imply a smaller model.
 
-Ein stärkeres Modell ersetzt keinen fehlenden Repositoryzugriff, keinen verbotenen Testlauf und keine offene Produktentscheidung. Eine künstliche Zerlegung darf weder notwendige Kontextzusammenhänge noch die Qualität des Gesamtergebnisses beeinträchtigen. Ein kleineres Paket muss nicht mit einem kleineren Modell bearbeitet werden.
+## Self-implementation
 
-## 3. Eigenumsetzung einschätzen
+For pending implementation, always state one of these for the actual environment:
+- `Self-implementable: yes`: ChatGPT can reliably do the ordered scope including the needed automated checks, commit and push. Remote CI may supply the checks if its results are accessible.
+- `Self-implementable: partly`: only a nameable part works reliably with the tools at hand. Name the missing step and the environment that can do it.
+- `Self-implementable: no`: a Codex path fits better, for example because of runtime, context or tool/test loops.
 
-Immer eine konkrete, umgebungsbezogene Aussage für noch anstehende Umsetzung treffen:
+Being able to write code is not enough, and few touched files do not make self-implementation safe. Prefer doing small isolated fixes and related rework yourself when the whole path is reliably available and delegation brings no relevant quality gain. "Yes" describes ability, not necessarily the best path. In ChatGPT, judge the connector and the local git/`gh` path separately; [WORKFLOW §5](WORKFLOW.md#5-implement) decides which publication is verifiably executable.
 
-- `Selbst umsetzbar: Ja`: ChatGPT kann den beauftragten Implementierungsumfang einschließlich notwendiger automatisierter Prüfung, Commit und Push zuverlässig erledigen. Remote-CI darf die Prüfung liefern, wenn ihre Ergebnisse zugänglich sind.
-- `Selbst umsetzbar: Teilweise`: Nur ein benennbarer Teil dieses Umfangs ist mit den vorhandenen Werkzeugen zuverlässig möglich. Fehlenden Schritt und zuständige Umgebung konkret nennen.
-- `Selbst umsetzbar: Nein`: ChatGPT kann die beauftragte Ausführung in dieser Umgebung nicht zuverlässig durchführen; ein passender Codex-Ausführungsweg ist beispielsweise aufgrund benötigter Laufzeit, Kontextführung oder Werkzeug-/Testzyklen geeigneter.
+A user acceptance agreed outside the implementation scope does not make an otherwise complete self-implementation "partly". Name it separately as an open merge or release gate. If it explicitly belongs to the ordered end state, count it in. Codex cannot replace it either. Authority to implement comes from the order, not from this assessment.
 
-Code schreiben können allein genügt nicht. Umgekehrt machen wenige berührte Dateien die Eigenumsetzung nicht automatisch sicher. Kleine isolierte Fixes und zusammengehörige Nacharbeiten bevorzugt selbst erledigen, wenn der gesamte Implementierungsweg belastbar verfügbar ist und kein relevanter Qualitätsvorteil einer Delegation zu erwarten ist. `Selbst umsetzbar: Ja` beschreibt die Fähigkeit, nicht zwangsläufig den qualitativ besten Ausführungsweg.
+## Model and reasoning
 
-In ChatGPT den Connector und den lokalen Git-/gh-Weg getrennt beurteilen.
-Welche Publikation für den konkreten Branchzustand geprüft ausführbar ist,
-bestimmt [WORKFLOW §5](WORKFLOW.md#5-umsetzen).
+The mapping below is a local working heuristic, not a proven ranking of quality, success or cost. Classes are starting points, not ceilings.
 
-**Manuelle Abnahme separat behandeln:** Eine außerhalb des Implementierungsumfangs vereinbarte Nutzerprüfung macht eine sonst vollständige Eigenumsetzung nicht automatisch „Teilweise“. Sie muss separat als offenes Merge- oder Releasegate genannt werden. Gehört sie ausdrücklich zum beauftragten Endzustand, ist die verbleibende Einschränkung entsprechend einzurechnen. Codex kann dieselbe Abnahme ebenfalls nicht automatisch ersetzen.
-
-Die Befugnis zur tatsächlichen Eigenumsetzung folgt aus dem Auftrag, nicht aus dieser Einschätzung.
-
-## 4. Modell und Reasoning wählen
-
-Modellnamen und derzeit dokumentierte Bezeichnungen stehen im [Modellkatalog](MODEL_CATALOG.md). Die folgende Zuordnung ist eine lokale Arbeitsheuristik, keine empirisch bewiesene Qualitäts-, Erfolgs- oder Kostenrangliste. Die Klassen sind Ausgangspunkte, keine Obergrenzen.
-
-| Schwierigste relevante Eigenschaft oder Qualitätsanforderung | Ausgangspunkt |
+| Hardest relevant property or quality need | Starting point |
 | --- | --- |
-| Eindeutige, mechanische Änderung ohne fachlichen oder stilistischen Gestaltungsspielraum und mit einfachem Nachweis | Kleine, kostengünstige Modellklasse |
-| Klar spezifizierte normale Feature-/Fixarbeit mit beherrschbaren Schnittstellen und Tests | Ausgewogene Allroundklasse |
-| Hoher Verständnisbedarf, schwierige Modellierung, anspruchsvolle Fehlerursache oder differenzierte redaktionelle/kuratorische Arbeit | Starke Analyse-/Implementierungsklasse |
-| Nicht sinnvoll weiter teilbarer, schwieriger Gesamtprozess mit interagierenden Zuständen, Recovery, Konkurrenz oder langen Werkzeugschleifen | Stärkste geeignete agentische Klasse |
+| Unambiguous mechanical change, no design latitude, simple proof | Small, low-cost class |
+| Clearly specified normal feature or fix work with manageable interfaces and tests | Balanced all-round class |
+| High understanding need, hard modeling, demanding root cause, differentiated editorial or curatorial work | Strong analysis/implementation class |
+| A hard overall process that cannot sensibly be split further, with interacting states, recovery, concurrency or long tool loops | Strongest suitable agentic class |
 
-Bewerte neben Anforderungsklarheit, Wechselwirkungen, Erkennbarkeit und Folgekosten von Fehlern auch die relevanten Qualitätsmerkmale: fachliche Richtigkeit, Vollständigkeit, Differenzierung, Quellenbewertung, Konsistenz, sprachliche Präzision beziehungsweise Wartbarkeit und Nutzbarkeit. Welche davon zählen, ergibt sich aus dem Auftrag; nicht für jede Kleinigkeit einen neuen Kriterienkatalog verlangen. Bloße Datei-/Zeilenzahl und Modellmarketing sind keine ausreichende Begründung.
+- Weigh requirement clarity, interactions, detectability and the cost of errors. Also weigh the quality traits the order needs: correctness, completeness, differentiation, source judgment, consistency, precision or maintainability, usability. File or line counts and model marketing are no reason.
+- Editing and curation are not automatically mechanical. Synthesis, domain judgment and consistent tailored texts can justify stronger models or reasoning even for few files. Consider known user experience with similar tasks; do not wait for a failed run before counting an expected quality gain.
+- **High is the default reasoning**, also for normal, clearly described packages; it needs no proof of special difficulty. Recommend Medium or Low only with a concrete task reason and no relevant quality loss (for example, purely mechanical changes with clear proof). A clear spec or small scope alone does not justify lowering it.
+- Extra High, Max or a stronger class are fine when extra quality, care or reliability likely justifies the cost. Name the expected gain briefly. Do not escalate automatically without plausible benefit, and do not force a structurally unsuitable small class with maximum reasoning.
+- Multi-agent or parallel modes are a separate execution decision: only for separable tasks with clear integration and an allowed cost frame. **No automatic multi-agent execution.**
+- Check availability in the surface actually used; an API model name does not prove it is selectable in the account. If availability is unknown, mark the recommendation as such and name access as an open precondition. If it is confirmed unavailable, choose a concrete available alternative or name the start blocker. Do not re-ask when a current confirmation exists.
 
-**Redaktion und Kuratierung sind nicht automatisch mechanische Arbeit.** Ein exakt definierter Textaustausch unterscheidet sich von der Synthese mehrerer Quellen, einer fachlichen Einordnung oder der Formulierung individuell passender, konsistenter Texte. Bei solchen Aufgaben können stärkere Modelle oder höheres Reasoning auch für wenige Dateien oder kurze Texte sinnvoll sein. Bekannte Nutzererfahrungen mit vergleichbaren Aufgaben berücksichtigen; nicht erst einen gescheiterten Lauf verlangen, bevor ein erwarteter Qualitätsgewinn berücksichtigt wird.
+**Quality and cost.** The aim is a fitting ratio of result quality, reliability and total expected cost until acceptance, not the cheapest barely acceptable result.
+- Never trade agreed quality for fewer tokens. A plausible quality gain within scope can justify extra cost; at comparable quality, prefer the cheaper path. Explicit budget limits stay binding.
+- Total cost includes model use, repeats, fixes, CI and manual handovers. Normal autonomous test/fix loops are not failed runs. Claim exact quality, price or time advantages only with evidence, and do not transfer API prices to a Codex subscription.
+- In rework, first find the failure mechanism (unclear spec, wrong environment, oversized package, too little reasoning depth, shallow content, skipped requirements, unreliable process) and adjust scope, access, check procedure, reasoning or model class accordingly. Do not escalate on every red test, and do not repeat identically after a serious model failure. Investing in quality at the first choice is fine; it allows no unrequested features or invented merge blockers.
+- Optionally note in the PR the model and reasoning actually used, observed quality differences and major fix loops with their cause. Only record what is really known; no mandatory reporting for trivial changes.
 
-**High ist das Standard-Reasoning dieser Heuristik**, auch bei normalen, klar beschriebenen Umsetzungspaketen. Es benötigt keinen Nachweis außergewöhnlicher Schwierigkeit. Medium oder Low nur empfehlen, wenn eine konkrete aufgabenbezogene Begründung dafür spricht und kein relevanter Qualitätsverlust zu erwarten ist, etwa bei rein mechanischen Änderungen mit eindeutigem Nachweis. Eine klare Spezifikation oder geringer Umfang allein rechtfertigt keine Absenkung.
+## Catalog
 
-Extra High oder Max sowie eine stärkere Modellklasse sind zulässig, wenn zusätzliche Qualität, Sorgfalt oder Zuverlässigkeit den Mehraufwand voraussichtlich rechtfertigt; nicht ausschließlich bei außergewöhnlich schwierigen technischen Aufgaben. Den erwarteten Mehrwert knapp benennen. Höhere Einstellungen sind keine Qualitätsgarantie und kein Selbstzweck; bei fehlendem plausiblen Mehrwert nicht automatisch eskalieren. Keine strukturell ungeeignete kleine Modellklasse mit maximalem Reasoning erzwingen.
+Official information checked on 2026-11-05. Dated orientation only; it does not promise availability in the user's account.
 
-Mehragenten-/Parallelmodi sind eine gesonderte Ausführungsentscheidung, nicht bloß „noch mehr Reasoning“. Nur bei trennbaren Aufgaben, klarer Integration und erlaubtem Ressourcen-/Kostenrahmen einsetzen; keine automatische Aktivierung.
+| Model | API/CLI ID | Local starting point (no performance promise) |
+| --- | --- | --- |
+| GPT-6 Luna | `gpt-6-luna` | Unambiguous mechanical changes with a narrow, easily checked result |
+| GPT-6.1 Terra | `gpt-6.1-terra` | Bounded normal work, especially visual checks, operation and editing |
+| GPT-6.1 Sol | `gpt-6.1-sol` | Coherent feature/fix work, demanding understanding, differentiated synthesis |
+| GPT-6 Astra | `gpt-6-astra` | Hard overall processes with high analysis and integration needs |
 
-Verfügbarkeit in der tatsächlich verwendeten Oberfläche prüfen. Ein bekannter API-Modellname beweist nicht die Auswahlmöglichkeit im Nutzerkonto. Bei unbekannter Verfügbarkeit die konkrete Empfehlung als solche kennzeichnen und den Zugriff als offene Voraussetzung nennen, statt eine verfügbare Alternative zu erfinden. Bei bestätigter Nichtverfügbarkeit eine konkrete geeignete verfügbare Alternative wählen oder den Startblocker benennen. Keine wiederholte Befragung, wenn eine aktuelle Bestätigung bereits vorliegt.
+- Reasoning levels (Low/Light, Medium, High, Extra High, Max) are surface-specific. "Ultra" means multi-agent execution in the Work/Codex docs and is no extension of the High default.
+- Models, options and access depend on client, login, plan and rollout. Prices, quotas and billing are not fixed here.
+- Sources opened on the check date: [Work/Codex models and reasoning](https://learn.chatgpt.com/docs/models), [OpenAI API model overview](https://developers.openai.com/api/docs/models).
+- Before a concrete pending recommendation, check current official information when changes are plausible, and record the findings with a date. No model research for finished work. Project exceptions (puzzle production) take precedence.
 
-## 5. Qualität, Kosten und Eskalation
+## Output
 
-Ziel ist ein angemessenes Verhältnis aus **Ergebnisqualität, Zuverlässigkeit und erwarteten Gesamtkosten** bis zur Abnahme, nicht das billigste gerade noch abnahmefähige Ergebnis. Den vereinbarten Qualitätsanspruch nicht zugunsten geringerer Tokenkosten unterschreiten. Ein plausibler zusätzlicher Qualitätsgewinn innerhalb des beauftragten Scopes kann Mehrkosten rechtfertigen, auch wenn dadurch keine Korrekturschleife eingespart wird. Bei voraussichtlich vergleichbarer Qualität und Zuverlässigkeit den wirtschaftlicheren Weg bevorzugen. Explizite Budget- oder Ressourcenlimits bleiben verbindlich.
-
-Zu den Gesamtkosten gehören Modellnutzung, Wiederholungen, Fehlerkorrekturen, CI und manuelle Übergaben. Normale autonome Test-/Korrekturschleifen sind kein gescheiterter Lauf. Präzise Qualitäts-, Preis- oder Zeitvorteile nur mit passenden Belegen behaupten; erwarteten Nutzen als Einschätzung kennzeichnen und API-Preise nicht ungeprüft auf ein Codex-Abonnement übertragen.
-
-Bei Nacharbeit zuerst den Fehlermechanismus beziehungsweise das Qualitätsdefizit prüfen: unklare Spezifikation, unpassende Umgebung, übergroßes Paket, mangelnde Denktiefe, oberflächliche oder undifferenzierte Inhalte, ausgelassene Anforderungen oder unzuverlässiger Gesamtprozess. Entsprechend Scope, Zugang, Prüfverfahren, Reasoning oder Modellklasse anpassen. Nicht wegen jedes roten Tests automatisch eskalieren; bei ernsthaftem Modellversagen aber ebenso wenig identisch wiederholen. Eine Qualitätsinvestition schon bei der Erstwahl ist ausdrücklich möglich. Sie erlaubt keine ungefragten Features oder nachträglich erfundenen Mergeblocker.
-
-Optional im PR knapp festhalten: tatsächlich verwendetes Modell/Reasoning, beobachtete Qualitätsunterschiede, wesentliche Korrekturschleifen und Ursache. Nutzerurteil, eigene Beobachtung und messbaren Nachweis unterscheiden; nur wirklich bekannte Daten erfassen. Daraus später die lokale Heuristik verbessern; kein Pflicht-Reporting für triviale Änderungen.
-
-## 6. Ausgabe und Übergabe
-
-Zuerst `Bevorzugter Weg: ChatGPT` oder `Bevorzugter Weg: Codex` und die Einschätzung zur Eigenumsetzung mit kurzer Begründung nennen. Bei empfohlener Delegation zusätzlich genau eine Kombination im Format `Codex: <Modell> — Reasoning: <Stufe>` samt 1–3 Sätzen zu Qualitätsanspruch, Schwierigkeit, Risiko und Kostenabwägung liefern. Abweichungen vom High-Standard knapp begründen; bei höheren Einstellungen den erwarteten Zusatznutzen nennen. Keine Auswahlspanne wie „Terra oder Sol“ beziehungsweise „High bis Max“.
-
-Bei bevorzugter Eigenumsetzung muss nicht zusätzlich ein gleichrangiger Codex-Auftrag erzeugt werden. Eine ausdrücklich verlangte Codex-Alternative als Alternative kennzeichnen. Diese bewusste Vereinfachung ersetzt den bisherigen Zwang, für jede mögliche Eigenumsetzung dennoch eine vollständige parallele Codex-Empfehlung auszugeben.
-
-Ohne Sheet erhält jeder an Codex zu delegierende **startbereite** Auftrag einen direkt kopierbaren Codeblock. Er identifiziert Repository, Issue/Paket, Arbeits-/Zielbranch oder bestehenden PR, `AGENTS.md` als Einstieg und gewünschten Endzustand. Bei Nacharbeit den konkreten Reviewkommentar beziehungsweise die Revision und aktiven Befundkennungen referenzieren. Modellwahl wird in der Oberfläche getroffen; kein langer Modellmonolog im Arbeitsauftrag.
-
-Wenige Zeilen sind das Ziel, keine starre Zeichenzahl. Akzeptanzkriterien, allgemeine Tests, Commitregeln und Abschlussformat nicht aus den verbindlichen Quellen abschreiben. Neue fachliche Einschränkungen zuerst dort persistieren. Nur echte nicht anderweitig zuverlässig abrufbare Übergabeinformationen ergänzen. Ein Pflichtdokument ohne Zugriff wird nicht durch einen vermeintlich kompakten, aber unvollständigen Prompt ersetzt.
-
-### Aufträge aus dem Entwicklungssheet
-
-Bei einem Auftrag aus dem Entwicklungssheet gilt [HANDOFF.md](HANDOFF.md) für die
-Abschlussausgabe. Ausführungswahl und notwendige aktuelle Modellentscheidung im
-Paket festhalten; das JSON transportiert sie in `execution` samt maßgeblicher Quelle.
-Nach erledigter Umsetzung stehen diese Empfehlungswerte auf `null`. Keinen zweiten
-parallelen Handoff-Prompt ausgeben, wenn das Sheet den Folgeauftrag erzeugt.
-Modellnamen werden nicht als dauerhafte Sheet-Defaults eingefroren.
-
+- Start with `Preferred path: ChatGPT` or `Preferred path: Codex`, plus the self-implementation assessment with a short reason.
+- For delegation, give exactly one combination as `Codex: <model> — Reasoning: <level>`, plus 1–3 sentences on quality need, difficulty, risk and cost. Justify deviations from High, and name the expected gain for higher settings. Never give ranges.
+- When self-implementation is preferred, no parallel Codex order is needed. Mark an explicitly requested Codex alternative as an alternative.
+- **Without the sheet:** every ready Codex order gets one directly copyable code block. It names repository, issue/package, work or target branch or existing PR, `AGENTS.md` as entry, and the desired end state; for rework, the concrete review comment or revision and the active finding IDs.
+  - Aim for a few lines. Do not copy acceptance criteria, general tests, commit rules or the completion format from the binding sources. Persist new domain constraints there first, and add only real handover information that is not reliably available elsewhere.
+  - A prompt never replaces a mandatory source that cannot be accessed.
+- **With the sheet:** [HANDOFF](HANDOFF.md) governs the completion. The package records the execution choice; the JSON carries it in `execution` with its source and sets these values to `null` after implementation. Give no second parallel handoff prompt, and never freeze model names as sheet defaults.

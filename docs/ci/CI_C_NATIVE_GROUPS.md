@@ -24,7 +24,7 @@ Umfang einer ausgewählten Gruppe.
 
 Dieser Vertrag beschreibt die derzeitigen Module und bewusst akzeptierte Lücken.
 Er schützt keine Testfamilie vor begründeter Änderung nach
-[CI_CONTRACT](../dev-rules/CI_CONTRACT.md). Eine Änderung von Auswahl oder Testinventar
+[CI test lifecycle](CI_WORKFLOW_V2.md#test-lifecycle). Eine Änderung von Auswahl oder Testinventar
 muss mit Producer, unabhängigem Reader und fachlicher Risikobewertung zusammenpassen.
 Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführungsort.
 

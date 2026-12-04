@@ -1,81 +1,40 @@
-# Dokumentation: Zuständigkeiten und Einstieg
+# Docs: map and writing rules
 
-Dokument-ID: `docs-index`
-Status: `active`
-Zuständigkeit: Navigation, Dokumentrollen und Regeln zur Pflege der Quellen.
+Scope: where each kind of rule lives, and how AI-facing docs are written. Start at [AGENTS](../AGENTS.md); it routes production and development work. This page replaces no specification.
 
-## 1. Passende Quellen wählen
+## Map
 
-1. Mit [AGENTS](../AGENTS.md) beginnen und den passenden Auftragsweg wählen.
-2. Für Entwicklungsarbeit [PROJECT_PROFILE](PROJECT_PROFILE.md) und die dort
-   benannten Regeln/Fachquellen lesen. Für Rätselproduktion die Phasenroute im
-   [Authoring](production/authoring/PUZZLE_AUTHORING.md) verwenden.
-3. Den aktuellen Auftrag, Lieferstand und tatsächliche Abnahmen am zuständigen
-   Issue/PR prüfen. Ein datierter Bericht beweist nur seinen damaligen Stand.
-
-Diese Seite ersetzt keine Fachnorm. Ein Querverweis verlangt keine rekursive
-Volllektüre sämtlicher verlinkter Dokumente. Maßgeblich sind die expliziten
-Pflichtquellen des aktuellen Aufgabenbereichs und die unmittelbar benötigte Norm.
-
-## 2. Ordner und Dokumentrollen
-
-| Pfad | Inhalt und Geltung |
+| Path | Owns |
 | --- | --- |
-| [PROJECT_PROFILE.md](PROJECT_PROFILE.md) | Stabile Projekteigenschaften und aufgabenbezogene Fachroute. |
-| [dev-rules/](dev-rules/WORKFLOW.md) | Lokaler generischer Entwicklungsworkflow, Befugnisse, Modellwahl, CI- und Übergabevertrag. |
-| [project/](project/PRODUCT_DEFINITION.md) | Produktanforderungen, gestalterische Richtung und Herkunft des Regelpakets. |
-| [game/](game/PROTOTYPE_P1.md) | Spielverhalten, Buch/UI, Kategorien, Eingabe, Anzeige und Darstellung; [CAMPAIGN](game/CAMPAIGN.md) besitzt das Kampagnenziel mit Hilfen, Sternen und Fortschritt, [SYNC](game/SAVE_SYNC.md) Konten und gemeinsame Spielstände. Spezifikation und tatsächlichen Lieferstand unterscheiden. |
-| [production/authoring/](production/authoring/PUZZLE_AUTHORING.md) | Kern und fünf Phasen der Rätselproduktion: Ablauf, Auswahl und Übergaben. |
-| [production/images/](production/images/README.md) | Gestalterische Norm je Bildtyp; keine zweite Ablaufbeschreibung. |
-| [production/](production/PUZZLE_PRODUCTION.md) | Technische Produktion, Qualität, Bildprofile, Rasterableitung und Integration. |
-| [tools/](tools/PRODUCTION_WORKSPACE.md) | Produktionsworkspace, Batch, Bestandseditor, Anzeigeverträge und App-Updates; [PW-IMPORT](tools/PW_IMPORT.md) für den gebundenen Originaleingang; [PLAN-WEB](tools/PLAN_WEB.md) für die Planungswebsite und [PLAN-WEB-C/E](tools/PLAN_WEB_WRITES.md) für deren Schreibaktionen und [PLAN-WEB-F](tools/PLAN_WEB_COMMENTS.md) für die öffentliche Anmerkungsfunktion. |
-| [difficulty/](difficulty/PUZZLE_DIFFICULTY_V2.md) | Aktuelle und weiterhin lesbare Bewertungsmethoden, Analyzer und Kalibrierung. |
-| [ci/](ci/CI_WORKFLOW_V2.md) | Projektspezifische Modulauswahl, Toolchain und tatsächliche Prüfgruppen. |
-| [operations/](operations/WEB_HOSTING.md) | Webbuild, Persistenz, manuelles Deployment und [Windows-Spielinstaller](operations/WINDOWS_GAME_APP.md). |
-| [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline-Bedienhilfe für den Entwicklungsworkflow. |
-| [design/](design/README.md) | Benötigte Originale, Freigaben, Nutzungsrechte und Ressourcenherkunft. |
-| [font-inputs/](font-inputs/delight_coffee.zip) | Unveränderte Schriftoriginale als gebundene Herstellungsinputs. |
-| [legacy/](legacy/README.md) | Noch konsumierte frühere Eingänge und Diagnoseverträge; keine aktuelle Produktionsroute. |
-| [history/](history/README.md) | Kompakter Wegweiser zu entfernten Berichten und tatsächlich benötigten historischen Freigaben. |
-| [evidence/kk/](evidence/kk/README.md) | Weiterhin verwendete Eingänge einer ausdrücklich aufrufbaren Diagnose. |
+| [PROJECT_PROFILE.md](PROJECT_PROFILE.md) | Stable project facts and the development source routing |
+| [dev-rules/](dev-rules/WORKFLOW.md) | Local rules fork: workflow, authority, workspace, handover, model choice |
+| [project/](project/PRODUCT_DEFINITION.md) | Product requirements, design direction, ChatGPT settings, rules origin |
+| [game/](game/PROTOTYPE_P1.md) | Game behavior: book/UI, categories, input, display, rendering; [CAMPAIGN](game/CAMPAIGN.md), [SAVE_SYNC](game/SAVE_SYNC.md). Spec and delivered state are distinct. |
+| [production/authoring/](production/authoring/PUZZLE_AUTHORING.md) | Production core and its five phases: flow, choices, handovers |
+| [production/images/](production/images/README.md) | Design norm per image type; no second flow description |
+| [production/](production/PUZZLE_PRODUCTION.md) | Technical production, quality, image profiles, raster derivation, integration |
+| [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
+| [difficulty/](difficulty/PUZZLE_DIFFICULTY_V2.md) | Current and still-readable rating methods, analyzer, calibration |
+| [ci/](ci/CI_WORKFLOW_V2.md) | Package plans, modules, toolchain, group contracts |
+| [operations/](operations/WEB_HOSTING.md) | Web build, persistence, manual deployment, [Windows game installer](operations/WINDOWS_GAME_APP.md) |
+| [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline development sheet (operator aid) |
+| [design/](design/README.md), [font-inputs/](font-inputs/delight_coffee.zip) | Required originals, approvals, usage rights, resource origin |
+| [legacy/](legacy/README.md), [history/](history/README.md), [evidence/kk/](evidence/kk/README.md) | Still-consumed old inputs and pointers to removed sources; no current route |
+| [refactor/](refactor/README.md) | Working data of the refactoring program (#1018) |
 
-## 3. Eindeutige Zuständigkeit
+## Writing rules
 
-- Eine Regel hat genau eine maßgebliche Quelle. Andere Dokumente verlinken den
-  zuständigen Abschnitt und beschreiben nur ihre eigene Anwendung oder Schnittstelle.
-- Ablauf, Gestaltung, Qualität, technische Form und Darstellung sind getrennte
-  Zuständigkeiten. Beispielsweise bestimmt Authoring Schritt 4 die Hintergrundphase,
-  `images/BACKGROUND.md` ihren Stil und `PUZZLE_BACKGROUNDS.md` Profil und Ableitung.
-- Bei einer Änderung die überholte Fassung direkt ersetzen. Keine Kette aus
-  vorangestellten Zusätzen, die widersprüchliche Absätze erst nachträglich übersteuert.
-- Aktuelle Formate und weiterhin unterstützte Altformate ausdrücklich benennen.
-  Eine historische Spezifikation ist kein Nachweis, dass ihr Reader noch existiert.
-- Eine vorgeschlagene Funktion, bestätigte Anforderung, Implementierung, erfolgreiche
-  Prüfung und Abnahme sind verschiedene Aussagen. Keine davon aus einer anderen ableiten.
-
-## 4. Schreib- und Parsekonventionen
-
-Aktive Fachquellen nennen am Anfang Gegenstand und Geltung. Neue Regelabschnitte
-verwenden stabile IDs oder eindeutige Überschriften. Strukturierte Formen nennen
-exakte Feldmengen, Typen, Grenzen, Pflicht-/Nullwerte und unbekannte Werte ausdrücklich.
-Beispiele sind als Beispiele gekennzeichnet und erweitern keine geschlossene Form.
-
-Tabellen dienen der Zuordnung gleichartiger Felder und Kriterien. Nummerierte
-Listen beschreiben Reihenfolgen; Aufzählungen beschreiben unabhängige Regeln.
-Ganze Fachverträge nicht in Fußnoten, Screenshots oder HTML-Bedienhilfen verstecken.
-Die Normwörter der Bildproduktion stehen zentral im
-[Bildindex](production/images/README.md#img-02-normwörter).
-
-Relative Markdownlinks verweisen auf aktuelle Repositoryquellen. Historische
-Behauptungen verwenden einen festen Commit oder den tatsächlichen Issue-/PR-Beleg.
-Dateiverschiebungen aktualisieren Links und reale Dateileser gemeinsam. Bereits
-gebundene Snapshots, Originale, Freigaben, Methodendaten und Nutzungsrechte behalten
-ihre Bytes; sie werden nicht auf neue Pfade oder Revisionen umetikettiert.
-
-## 5. Entfernte Dokumente
-
-Obsolete Lieferberichte, abgelöste Sammelnormen und die alte Produktions-Bedienhilfe
-stehen nicht mehr als konkurrierende aktuelle Quellen im Arbeitsbaum. Ihre noch
-gültigen Einzelregeln sind in den zuständigen Fachquellen enthalten. Der
-[Historienwegweiser](history/README.md) erklärt die verbliebenen Bestände und
-verlinkt die vollständigen früheren Quellen im Git-Verlauf.
+- **One source per rule.** Other docs link to the owning section and describe only their own use or interface. Flow, design, quality, technical form and presentation are separate owners. For example, Authoring step 4 owns the background phase, `images/BACKGROUND.md` its style, and `PUZZLE_BACKGROUNDS.md` profile and derivation.
+- **Replace, don't append.** When a rule changes, rewrite it in place. No chains of prepended additions that override earlier paragraphs.
+- **Current rules only.** Delivery chronicles, package histories and superseded wording belong in git history and issues. Link a fixed commit or the real issue/PR as evidence; a dated report proves only its own state.
+- **Keep statements apart.** Proposal, decided requirement, implementation, successful check and acceptance are distinct. Name current formats and still-supported legacy formats explicitly; a historical spec proves no reader still exists.
+- **English** for AI-facing rules (RF-D3, #1018). Game content, puzzle names and UI text stay German. Existing German docs are translated when they are rewritten.
+- **Token-lean.**
+  - Start with scope and ownership in one or two sentences.
+  - Prefer tables for same-kind fields or criteria, numbered lists for sequences and bullets for independent rules.
+  - Give exact field sets, types, limits and null rules for structured forms, and mark examples as examples.
+  - Never hide contracts in footnotes, screenshots or HTML aids.
+- **Stable anchors.** Rule sections use stable IDs or unique headings. When a heading another doc links to changes, update the links or keep a compatibility `<a id="…">`. `check_docs` validates anchors.
+- **Moves.** A file move updates links and real file readers together. Bound snapshots, originals, approvals, method data and usage rights keep their bytes and are not relabeled to new paths or revisions.
+- **Pinned production docs.** Changes to `AGENTS.md`, `docs/production/**`, `PW_B_CONTRACT.md` or `PW_IMPORT.md` affect open PW orders ([profile](PROJECT_PROFILE.md#merge-and-operations)); `authoring_rulebook.py` and `production_git_workspace.py` bind some paths in code.
+- Image production norm words are defined in the [image index](production/images/README.md#img-02-normwörter).
