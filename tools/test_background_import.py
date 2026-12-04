@@ -225,10 +225,6 @@ class BackgroundImportTests(unittest.TestCase):
         from tools.puzzle_production.contract import digest
         root = self.source.parent
         identifier = IDS["a"]
-        definition = json.dumps({"id":identifier,"revision":1}).encode()
-        entry = dict(id=identifier, key=identifier, save_slot="background_a",
-                     definition="data/content/background_a.json", reveal="art/content/background_a.png",
-                     visible=True, category_id="test", mode="mono")
         current = dict(status="selected", image_revision=1,
                        asset={**self.inventory["assets"][0]["asset"], "file":"game/"+self.inventory["assets"][0]["asset"]["file"]})
         from tests.puzzle_production.current_fixtures import checkout,make

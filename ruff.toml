@@ -1,0 +1,49 @@
+# Static checks for Python tools, tests and servers (#1029). Local use:
+#   python -m ruff check
+# Scope: pyflakes errors (undefined names, unused variables, redefinitions) and
+# syntax errors.
+target-version = "py311"
+extend-exclude = [
+  "game", "docs", "content",
+  # Frozen rating methods: these bytes are hashed under "implementation" in
+  # tools/puzzle_production/difficulty_method_0_3.json and sd2_method_0_4.json.
+  # Never edit them for lint.
+  "tools/puzzle_production/__init__.py",
+  "tools/puzzle_production/analysis.py",
+  "tools/puzzle_production/analysis_cli.py",
+  "tools/puzzle_production/analysis_contract.py",
+  "tools/puzzle_production/analysis_io.py",
+  "tools/puzzle_production/analysis_rules.py",
+  "tools/puzzle_production/analysis_verifier.py",
+  "tools/puzzle_production/certification.py",
+  "tools/puzzle_production/contract.py",
+  "tools/puzzle_production/difficulty_identity.py",
+  "tools/puzzle_production/difficulty_rating.py",
+  "tools/puzzle_production/paired_solver.py",
+  "tools/puzzle_production/paired_verifier.py",
+  "tools/puzzle_production/sd2_analysis.py",
+  "tools/puzzle_production/sd2_cli.py",
+  "tools/puzzle_production/sd2_contract.py",
+  "tools/puzzle_production/sd2_io.py",
+  "tools/puzzle_production/sd2_profiles.py",
+  "tools/puzzle_production/sd2_rating.py",
+  "tools/puzzle_production/sd2_rating_cli.py",
+  "tools/puzzle_production/sd2_rating_freeze.py",
+  "tools/puzzle_production/sd2_rating_io.py",
+  "tools/puzzle_production/sd2_reference_checks.py",
+  "tools/puzzle_production/sd2_rules.py",
+  "tools/puzzle_production/sd2_verifier.py",
+  "tools/puzzle_production/solver.py",
+  "tools/puzzle_production/verifier.py",
+]
+
+[lint]
+select = ["F", "E9"]
+# Modules re-export names that other modules and tests use as attributes (for
+# example production_remote_pr.WORKFLOW), and the PW app build derives its
+# writer exclusions from the import graph. Unused imports therefore stay.
+ignore = ["F401"]
+
+[lint.per-file-ignores]
+# The launcher build injects PROGRAM_ARCHIVE/PROGRAM_SHA256/PROGRAM_FILES.
+"tools/production_workspace/launcher_bootstrap.py" = ["F821"]
