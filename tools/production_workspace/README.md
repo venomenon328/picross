@@ -36,6 +36,8 @@ Die Details bleiben nach dem Neustart beim selben Rätsel. Je offenem Auftrag
 bleiben acht Diagnosen erhalten. Alte Meldungen können ohne Detail vorliegen.
 Bei grüner CI mit noch fehlenden Job- oder Checkoutdaten wartet der Assistent
 15 Sekunden und liest denselben gebundenen Versuch bis zu dreimal erneut.
+Das gilt auch während GitHub den Testmerge berechnet. Bleibt sein Original
+aus, nennt die Diagnose den fehlenden Testmerge.
 Bei dauerhaft fehlendem Nachweis lässt sich der bestehende Auftrag nach Prüfung
 der Ursache fortsetzen.
 

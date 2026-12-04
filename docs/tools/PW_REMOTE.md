@@ -278,7 +278,10 @@ Zahlen dezimal angeben. Gleichheit muss der Reader feststellen.
 
 Der strikte Attempt-Reader meldet fehlende Jobs oder vollständig fehlende
 docs-Schritte eines erfolgreich abgeschlossenen, gebundenen Versuchs gesondert.
-Ein vorhandener abweichender Checkout, fremde Jobbindung oder doppelte Jobs
+Meldet der PR ausdrücklich noch unbekannte Mergefähigkeit, wartet der lokale
+Schlusscontroller auch auf die Testmerge-SHA oder das noch fehlende Original
+(404 beim Lesen dieses Commits). Ein Checkout-Schritt allein bestätigt den
+Testmerge nicht. Ein vorhandener abweichender Checkout, fremde Jobbindung oder doppelte Jobs
 sperren die Fortsetzung. Der lokale Schlusscontroller verwendet das begrenzte
 Nachprüfbudget aus [PW2-B](PRODUCTION_WORKSPACE.md#pw2-b--schlussübersicht-und-gebundener-auftrag).
 

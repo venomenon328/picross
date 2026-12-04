@@ -728,8 +728,11 @@ behalten ihren früheren Meldungstext. Mit dem Abschluss endet die Detailhistori
 
 Fehlen in einem erfolgreichen, eindeutig gebundenen Attempt ganze Pflichtjobs
 oder die Schritte des docs-Jobs, prüft PW dieselbe Generation höchstens dreimal
-im Abstand von 15 Sekunden erneut. Erst der vollständige Checkoutnachweis
-erlaubt die nächste Schreibaktion. Widersprüche, rote CI und ungeklärte
+im Abstand von 15 Sekunden erneut. Dasselbe Budget gilt, wenn GitHub die
+Mergefähigkeit noch berechnet und die Testmerge-SHA oder das Commit-Original
+noch fehlt. Das Sichtbarwerden der SHA allein startet kein neues Budget.
+Erst der Testmerge mit exakten Eltern und der vollständige Checkoutnachweis
+erlauben die nächste Schreibaktion. Widersprüche, rote CI und ungeklärte
 Schreibantworten halten den Auftrag an. Die reguläre laufende CI hat keine
 Zeitobergrenze. Nach einem Halt beginnt „Fortsetzen“ mit einer frischen
 Quellenprüfung im ursprünglichen Ausführungsumfang.

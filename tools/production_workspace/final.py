@@ -80,6 +80,7 @@ def diagnostic(exc, op):
             'Incomplete or foreign CI jobs': 'Job gehört zu einem anderen Head, Lauf oder Versuch oder ist unvollständig.',
             'Package CI did not check this PR, head, basis and test merge': 'Checkout-Schritt bestätigt PR, Head, Basis und Testmerge nicht.',
             'Missing current test merge original': 'Testmerge der aktuellen PR-Generation ist nicht belegt.',
+            'Missing bound CI test merge': 'GitHub hat das Testmerge-Original des gebundenen PR noch nicht bereitgestellt.',
             'Missing bound CI mergeability': 'GitHub hat die Mergefähigkeit des gebundenen PR noch nicht bestätigt.',
             'Missing bound CI jobs': 'Pflichtjobs des gebundenen erfolgreichen Versuchs fehlen.',
             'Missing bound CI steps': 'Checkout-Schritte des erfolgreichen docs-Jobs fehlen.',
@@ -357,9 +358,13 @@ class Final:
         except Exception as exc:
             if isinstance(exc, final_writer.reader.CIIncomplete):
                 retry = op.get('ci_followup') or {}
-                count = retry.get('count', 0) if retry.get('binding') == exc.binding else 0
+                binding = dict(exc.binding)
+                if exc.missing in ('test merge', 'mergeability'):
+                    # An intermittently visible SHA is still the same calculation.
+                    binding['test_merge'] = None
+                count = retry.get('count', 0) if retry.get('binding') == binding else 0
                 if count < FOLLOWUPS:
-                    op['ci_followup'] = dict(binding=exc.binding, count=count + 1)
+                    op['ci_followup'] = dict(binding=binding, count=count + 1)
                     op['message'] = diagnostic(exc, op) + ' Automatische Nachprüfung.'
                     event(op, op['message'])
                     poll_later()

@@ -13,12 +13,12 @@
     {
       "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
-      "reason": "Wiederaufnahme, gebundene Lesefolge, bestätigte Mutationen und private, begrenzte Fehlerdiagnosen."
+      "reason": "Wiederaufnahme, gebundene Lesefolge und begrenztes Testmerge-Warten bis zur bestätigten Mutation oder zum Diagnosehalt."
     },
     {
       "path": "tools/test_production_remote_reader.py",
       "disposition": "change-scoped",
-      "reason": "Unvollständige erfolgreiche Attempts von widersprüchlichen Originalen unterscheiden."
+      "reason": "Unvollständige erfolgreiche Attempts und laufende Testmerge-Berechnung von widersprüchlichen Originalen unterscheiden."
     },
     {
       "path": "tools/production_workspace/check_ui_loading.cjs",
