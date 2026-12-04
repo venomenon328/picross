@@ -131,7 +131,7 @@ Für eine neue Originalzustellung den Readerblob unabhängig am Worker-Head
 `--fresh main SHA` und den Wert `fresh` aus der geprüften Phase
 `inspect-stage` als `--fresh compatibility WERT` übergeben. Er gehört zum
 selben Request, Run und Attempt. Die übrigen Ref-, Release- und Assetreadbacks
-sind weiterhin erforderlich. Bei einer Continuation den Wert der
+sind weiterhin erforderlich. Bei `inspect-product` außerdem `product-parent` aus dem ersten und einzigen Parent des Produktcommits angeben. Bei einer Continuation den Wert der
 Publikationsphase des ursprünglichen Writers verwenden. Die PR-/CI-Fortsetzung
 bindet weiterhin den aktuellen Produktparent und die aktuelle Testmergebasis.
 

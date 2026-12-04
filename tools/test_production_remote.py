@@ -164,6 +164,9 @@ class RemoteTests(unittest.TestCase):
 
     def api(self, path, method='GET', value=None):
         repo = {'full_name': pw.REPO}
+        if path == '':
+            return {**self.fixture.api(path, method, value), **repo, 'id': delivery.REPOSITORIES[pw.REPO],
+                    'default_branch': 'main'}
         if path.startswith('actions/workflows/') and '?' not in path:
             name = path.split('/')[-1]
             return {'id': 8 if name == prs.WORKFLOW else 9, 'state': 'active', 'path': '.github/workflows/' + name}
@@ -224,6 +227,135 @@ class RemoteTests(unittest.TestCase):
                 'steps': [{'name': f'PR 2 / {head} / {self.main} / {merge}', 'conclusion': 'success'}]} for n in names]}
         return self.fixture.api(path, method, value)
 
+    def test_foreign_registration_and_full_merge_history(self):
+        from tools.production_remote_basis import History
+        from tools.puzzle_production import catalog_integration
+        from tests.puzzle_production.current_fixtures import make
+
+        root = self.toolbox
+        req = {'main': self.main, 'job': self.job, 'repository': pw.REPO}
+        def get(endpoint):
+            if endpoint == '':
+                return dict(default_branch='main', full_name=pw.REPO, id=delivery.REPOSITORIES[pw.REPO])
+            return self.api(endpoint)
+
+        history = History(get)
+        source = make(self.f.work / 'foreign-input', identifier='pz-foreign', method='picross-difficulty-0.4')
+        catalog_integration.integrate(source, root, apply=True)
+        other = fixtures.commit(root, 'register another puzzle')
+        fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/main')
+        protected = {current.path(self.job)}
+        self.assertEqual(history.compatible(req, self.main, other, protected), ['foreign-integration'])
+        with self.assertRaisesRegex(ValueError, 'collides'):
+            history.compatible({**req, 'job': 'pz-foreign'}, self.main, other, protected)
+        with self.assertRaisesRegex(ValueError, 'Bound source'):
+            history.compatible(req, self.main, other, {'game/art/content/pz-foreign.png'})
+
+        fixtures.git(root, 'switch', '-qc', 'hidden')
+        (root / 'AGENTS.md').write_bytes(b'changed\n')
+        fixtures.git(root, 'add', '--', 'AGENTS.md')
+        fixtures.git(root, 'commit', '-qm', 'change a rule on the side branch')
+        fixtures.git(root, 'revert', '--no-edit', 'HEAD')
+        fixtures.git(root, 'switch', '-q', 'main')
+        fixtures.git(root, 'merge', '--no-ff', '-qm', 'merge reverted side branch', 'hidden')
+        merged = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/main')
+        self.assertEqual(fixtures.git(root, 'diff', '--name-only', other, merged), '')
+        with self.assertRaisesRegex(ValueError, 'AGENTS.md'):
+            history.compatible(req, self.main, merged, protected)
+        fixtures.git(root, 'switch', '-qc', 'foreign-removal', other)
+        fixtures.git(root, 'revert', '--no-edit', other)
+        removed = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/foreign-removal')
+        self.assertEqual(history.classify(other, removed, req, protected), {'foreign-integration'})
+        planning = 'tools/plan_web/chapters.json'
+        (root / planning).parent.mkdir(parents=True, exist_ok=True)
+        (root / planning).write_bytes(b'{}')
+        fixtures.git(root, 'add', '--', planning)
+        fixtures.git(root, 'commit', '-qm', 'add planning data')
+        normal = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'update-index', '--chmod=+x', planning)
+        fixtures.git(root, 'commit', '-qm', 'executable planning data')
+        executable = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/mode')
+        with self.assertRaisesRegex(ValueError, 'Nonregular'):
+            history.classify(normal, executable, req, protected)
+        fixtures.git(root, 'switch', '-qc', 'renamed', normal)
+        fixtures.git(root, 'mv', planning, 'rule.py')
+        fixtures.git(root, 'commit', '-qm', 'move planning data into code')
+        rename = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/renamed')
+        with self.assertRaisesRegex(ValueError, 'rule.py'):
+            history.classify(normal, rename, req, protected)
+
+        tree = history.commit(merged)[0]
+        with self.assertRaisesRegex(ValueError, 'Incomplete Git tree'):
+            History(lambda path: {**get(path), 'truncated': True}).tree(tree)
+        with self.assertRaisesRegex(ValueError, 'Incomplete commit comparison'):
+            History(lambda path: {**get(path), 'total_commits': 0}).introduced(other, merged)
+
+    def test_step5_progress_reprojects_only_the_confirmed_delivery(self):
+        from tools import production_remote_steps as steps
+        from tools.puzzle_production import current_delivery
+
+        from tests.puzzle_production.current_fixtures import make
+        f = self.f
+        f.input = make(f.work / 'current-method', method='picross-difficulty-0.4')
+        f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
+        f.raster_ready()
+        f.job['selected']['raster'] = 'raster-a'
+        fixtures.decide(f.job, 'raster')
+        f.job['state'] = 'background_review'
+        f.publish()
+        expected = pw.push_job(f.root, self.job, None)
+        f.job['selected']['background'] = 'none'
+        for scope in ('background', 'final', 'integration'):
+            fixtures.decide(f.job, scope)
+        req = self.req('step5', expected, {'background': 'none', 'decisions': f.job['decisions'][-3:]},
+                       format=delivery.WIRE_V2, issue=None)
+        submission = remote.submit(self.toolbox, req, 'execute')
+        inv = dict(ref='refs/heads/' + submission['ref'], commit=submission['commit'], trigger=2,
+                   trigger_attempt=1, worker=3, worker_attempt=1, repository_id=delivery.REPOSITORIES[pw.REPO],
+                   execution=self.main)
+        execution = remote.WorkerExecution(self.repo, req, inv)
+        planning = self.f.work / 'planning'
+        subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(planning)], check=True)
+        initial_delivery = {}
+        original = steps.step5
+        def calculate(req, request_id, job, data, product, scratch, *, basis):
+            completed = original(req, request_id, job, data, product, scratch, basis=basis)
+            initial_delivery.update(current_delivery.from_source(GitSource(product), completed, self.job))
+            self.advance_planning(planning, 'chapters.json')
+            return completed
+
+        api = pw.api.side_effect
+        with patch.object(pw, 'api', side_effect=lambda path, *args: ({'full_name': pw.REPO,
+                'id': inv['repository_id'], 'default_branch': 'main'} if path == '' else api(path, *args))):
+            execution.history.get = pw.api
+            with patch.object(steps, 'step5', side_effect=calculate) as called:
+                result = self.execute(req, execution=execution, check_invocation=execution.check)
+                self.assertEqual(called.call_count, 1)
+        head, work = result['head'], result['work']
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', head+'^'), execution.basis)
+        self.assertNotEqual(execution.basis, self.main)
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', work+'^'), expected)
+        self.assertEqual(initial_delivery, current_delivery.from_source(GitSource(self.repo), head, self.job))
+        record = pw.bound_record(self.read_record(work, self.job), self.job)
+        self.assertEqual(record['integration']['commit'], head)
+        self.assertEqual(record['budgets'], f.job['budgets'])
+        self.assertEqual(self.post_count, 0)
+        self.assertEqual(result['status'], 'pr-ready')
+
+    def advance_planning(self, root, name):
+        path = root / 'tools' / 'plan_web' / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'[]\n')
+        fixtures.git(root, 'add', '--', 'tools/plan_web/' + name)
+        fixtures.git(root, 'commit', '-qm', name)
+        oid = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'push', str(self.repo), oid + ':refs/heads/main')
+        return oid
+
     def test_worker_progress_and_replay_bind_one_operation(self):
         from tools import production_remote_steps as steps
         self.f.job['test_only'] = False
@@ -233,18 +365,8 @@ class RemoteTests(unittest.TestCase):
             'source': source('clasp'), 'profile': 'paired', 'rationale': 'Compare attempt bindings'}},
             format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
         submission = remote.submit(self.toolbox, req, 'execute')
-        def advance(name):
-            path = self.f.root / 'tools' / 'plan_web' / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b'[]\n')
-            fixtures.git(self.f.root, 'add', '--', 'tools/plan_web/' + name)
-            fixtures.git(self.f.root, 'commit', '-qm', name)
-            oid = fixtures.git(self.f.root, 'rev-parse', 'HEAD')
-            fixtures.git(self.f.root, 'push', str(self.repo), oid + ':refs/heads/main')
-            return oid
-        # The fixture's working tree now carries an authoring generation. Use a clean Main for planning.
-        self.f.root = self.toolbox
-        execution = advance('chapters.json')
+        execution = self.advance_planning(self.toolbox, 'chapters.json')
+        planning = self.f.work / 'planning'
         inv = dict(ref='refs/heads/' + submission['ref'], commit=submission['commit'], trigger=2, trigger_attempt=1,
                    worker=3, worker_attempt=1, repository_id=delivery.REPOSITORIES[pw.REPO], execution=execution)
         worker = remote.WorkerExecution(self.repo, req, inv)
@@ -256,9 +378,8 @@ class RemoteTests(unittest.TestCase):
             writer = steps.step3
             def once(*args):
                 result = writer(*args)
-                self.f.root = self.f.work / 'planning'
-                subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(self.f.root)], check=True)
-                advance('puzzles.json')
+                subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(planning)], check=True)
+                self.advance_planning(planning, 'puzzles.json')
                 return result
             with patch.object(steps, 'step3', side_effect=once) as compute:
                 result = self.execute(req, execution=worker, check_invocation=worker.check)
@@ -269,12 +390,12 @@ class RemoteTests(unittest.TestCase):
             self.assertNotEqual(worker.basis, execution)
             self.assertEqual(self.read_record(work, self.job), record)
             self.assertEqual(result['request'], remote.digest(req))
-            path = self.f.root / 'AGENTS.md'
+            path = planning / 'AGENTS.md'
             path.write_text('Changed rules\n', encoding='utf-8')
-            fixtures.git(self.f.root, 'add', 'AGENTS.md')
-            fixtures.git(self.f.root, 'commit', '-qm', 'change rule')
-            fixtures.git(self.f.root, 'revert', '--no-edit', 'HEAD')
-            fixtures.git(self.f.root, 'push', str(self.repo), 'HEAD:refs/heads/main')
+            fixtures.git(planning, 'add', 'AGENTS.md')
+            fixtures.git(planning, 'commit', '-qm', 'change rule')
+            fixtures.git(planning, 'revert', '--no-edit', 'HEAD')
+            fixtures.git(planning, 'push', str(self.repo), 'HEAD:refs/heads/main')
             with self.assertRaisesRegex(remote.RequestBlocked, 'AGENTS.md'):
                 worker.check()
 
@@ -286,18 +407,27 @@ class RemoteTests(unittest.TestCase):
     def execute(self, req, area=None, **kwargs):
         return remote.run(area or self.area, req, 'env', 'synthetic-token', **kwargs)
 
-    def timeout_attempts(self, req):
+    def timeout_attempts(self, req, *, advance=False):
         """Run the real writer to timeout, transport only its checked artifact, then use a new root."""
         from tools.production_remote_checkpoint import Checkpoint, PAUSE_STEP, UPLOAD_STEP
         originals = deepcopy(self.fixture.assets)
         invocation = remote.submit(self.toolbox, req, 'execute')
-        first = Checkpoint(self.area, req, invocation['commit'], 74, 1)
+        def worker(root, attempt):
+            if not advance:
+                return None
+            inv = dict(ref='refs/heads/' + invocation['ref'], commit=invocation['commit'], repository_id=delivery.REPOSITORIES[pw.REPO],
+                       trigger=73, trigger_attempt=1, worker=74, worker_attempt=attempt, execution=self.main)
+            return remote.WorkerExecution(root, req, inv)
+
+        initial = worker(self.repo, 1)
+        first = Checkpoint(self.area, req, invocation['commit'], 74, 1, execution=initial)
         lock = 'refs/heads/' + pw.release_catalog.LOCK_BRANCH
         fixtures.git(self.repo, 'update-ref', lock, self.main, '0' * 40)
         clock = [0]
         with (patch.object(writer_wait, 'monotonic', lambda: clock[0]),
               patch.object(writer_wait, 'sleep', side_effect=lambda _: clock.__setitem__(0, 300))):
-            paused = self.execute(req, checkpoint=first)
+            paused = self.execute(req, checkpoint=first, execution=initial,
+                                  check_invocation=initial.check if initial else lambda: None)
         self.assertEqual(paused['status'], 'timeout')
         self.assertEqual(self.fixture.assets, originals)
         self.assertEqual(git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job), req['expected'])
@@ -312,6 +442,8 @@ class RemoteTests(unittest.TestCase):
             for path in folder.iterdir():
                 bundle.write(path, path.name)
         binding = json.loads((folder/'binding.json').read_bytes())
+        if initial:
+            self.assertEqual(binding['context']['execution_binding'], initial.proof())
         now = datetime.now(timezone.utc)
         row = {'id': 81, 'name': paused['checkpoint'], 'workflow_run': {'id': 74, 'head_sha': self.main,
                'head_branch': 'main', 'repository_id': binding['context']['repository_id'],
@@ -319,8 +451,11 @@ class RemoteTests(unittest.TestCase):
                'created_at': now.isoformat(), 'expires_at': (now + timedelta(days=1)).isoformat(),
                'size_in_bytes': archive.stat().st_size, 'digest': 'sha256:' + io.checksum(archive.read_bytes())}
         def api(path, *args):
+            if path == 'check-runs/76/annotations?per_page=100&page=1':
+                return [{'message': 'PW-Execution: ' + json.dumps(dict(phase='publication', binding=initial.proof()))}]
             if path == 'actions/runs/74/attempts/1/jobs?per_page=100':
-                return {'total_count': 1, 'jobs': [{'name': 'worker', 'run_id': 74, 'head_sha': self.main,
+                return {'total_count': 1, 'jobs': [{'name': 'worker', 'id': 76, 'run_id': 74, 'run_attempt': 1,
+                        'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/76', 'head_sha': self.main,
                         'steps': [{'name': UPLOAD_STEP, 'conclusion': 'success',
                                    'started_at': (now - timedelta(seconds=1)).isoformat(),
                                    'completed_at': (now + timedelta(seconds=1)).isoformat()},
@@ -335,7 +470,11 @@ class RemoteTests(unittest.TestCase):
         fresh.mkdir()
         self.enterContext(patch.object(pw, 'api', side_effect=api))
         self.enterContext(patch.object(inspect, 'download_uploaded', download))
-        return fresh, Checkpoint(fresh, req, invocation['commit'], 74, 2), json.loads((folder/'record.json').read_bytes())
+        if advance:
+            planning = self.f.work / 'timeout-planning'
+            subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(planning)], check=True)
+            self.advance_planning(planning, 'chapters.json')
+        return fresh, Checkpoint(fresh, req, invocation['commit'], 74, 2, execution=worker(self.repo, 2)), json.loads((folder/'record.json').read_bytes())
 
     def test_controlled_timeout_resumes_exact_draft_on_fresh_worker(self):
         from tools import production_remote_steps as steps
@@ -346,7 +485,7 @@ class RemoteTests(unittest.TestCase):
             'source': source('clasp'), 'profile': 'paired', 'rationale': 'Synthetic timeout recovery'}},
             format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
         with patch.object(steps, 'step3', wraps=steps.step3) as compute:
-            fresh, checkpoint, draft = self.timeout_attempts(req)
+            fresh, checkpoint, draft = self.timeout_attempts(req, advance=True)
             api = pw.api.side_effect
             def changed_row(path, *args):
                 response = api(path, *args)
@@ -358,7 +497,9 @@ class RemoteTests(unittest.TestCase):
                 with (self.subTest(error=error), patch.object(pw, 'api', side_effect=changed_row),
                       self.assertRaisesRegex(ValueError, error)):
                     checkpoint.previous()
-            done = self.execute(req, fresh, checkpoint=checkpoint)
+            done = self.execute(req, fresh, checkpoint=checkpoint, execution=checkpoint.execution,
+                                check_invocation=checkpoint.execution.check)
+            self.assertNotEqual(done['execution_binding']['basis'], self.main)
             self.assertEqual(compute.call_count, 1)
         self.assertTrue(done['deliver'])
         self.assertIsNone(done['seconds']['computation'])
