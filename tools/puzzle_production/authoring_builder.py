@@ -181,7 +181,9 @@ def git_root(root):
         run = processes.run(['git', '-C', str(root), *args], capture_output=True, timeout=15)
         ap.require(run.returncode == 0, 'Repository publication requires a verified Git checkout')
         return run.stdout.decode('utf-8').strip()
-    ap.require(io.external(git('rev-parse', '--show-toplevel')) == root, 'publish-to must be the checkout root')
+    # Git reports long names; the caller's root may contain 8.3 aliases (TOBIAS~1).
+    ap.require(io.expand_short_names(io.external(git('rev-parse', '--show-toplevel'))) == io.expand_short_names(root),
+               'publish-to must be the checkout root')
     # A common Git directory keeps worktree writers cooperative without adding
     # lock files to the versioned authoring tree. These are read-only Git calls.
     return io.external(git('rev-parse', '--path-format=absolute', '--git-common-dir'))
