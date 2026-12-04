@@ -300,6 +300,7 @@ class RemoteTests(unittest.TestCase):
 
     def test_v3_background_and_incomplete_asset_cleanup(self):
         f = self.f
+        f.job['test_only'] = False  # Production-shaped publication in the synthetic local repository.
         f.input = fixtures.make(f.work / 'current-input', method='picross-difficulty-0.4')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
         f.publish()
