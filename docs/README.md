@@ -19,7 +19,7 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
 | [operations/](operations/WEB_HOSTING.md) | Web build, persistence, manual deployment, [Windows game installer](operations/WINDOWS_GAME_APP.md) |
 | [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline development sheet (operator aid) |
 | [design/](design/README.md), [font-inputs/](font-inputs/delight_coffee.zip) | Required originals, approvals, usage rights, resource origin |
-| [legacy/](legacy/README.md), [history/](history/README.md), [evidence/kk/](evidence/kk/README.md) | Still-consumed old inputs and pointers to removed sources; no current route |
+| [history/](history/README.md) | Pointers to removed sources and still-needed historical approvals; no current route |
 | [refactor/](refactor/README.md) | Working data of the refactoring program (#1018) |
 
 ## Writing rules

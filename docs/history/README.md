@@ -13,7 +13,7 @@ abgrenzen. Aktuelle Regeln stehen im [Dokumentationsindex](../README.md).
 | Laufende Authoringarbeit | Noch benötigte Eingänge/Entscheidungen; Abschluss nach [Authoring Schritt 5](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). |
 | Aktuelle Definitionen, Bilder, Ratings, Datums- und Kategorienquellen | Produktdaten nach [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md); keine CI-Arbeitsdaten. |
 | Methodische Referenzen und synthetische Testinputs | Tatsächlich konsumierte Regression, Kompatibilität oder eingefrorene Bewertungsgrundlage. |
-| Authoring 0.7 und ZS1-Diagnosequellen | Ausdrücklich begrenzte alte Eingänge; [Legacy-Abgrenzung](../legacy/README.md). |
+| Authoring-0.7-Referenztext | Testfixture des weiterhin lesbaren 0.7-Builders: `tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt`. |
 | KK-Originale | Weiterhin konsumierte Diagnoseinputs; [KK-Wegweiser](../evidence/kk/README.md). |
 | [AT_B_OWNER_APPROVAL](AT_B_OWNER_APPROVAL.md) | Kompakte tatsächliche bildgebundene Eigentümerfreigabe; keine pauschale Freigabe heutiger Bildänderungen. |
 

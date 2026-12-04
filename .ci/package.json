@@ -1,17 +1,33 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1020",
-  "package": "REFACTOR-1C",
+  "issue": "https://github.com/venomenon328/picross/issues/1025",
+  "package": "REFACTOR-2A",
   "modules": [
+    "production.adapter",
     "tools.ci"
   ],
-  "purpose": "Development sheet v3.0: 12 instead of 19 templates (owner decision in #1020), prompts aligned with the English rules (AGENTS route, HANDOFF completion, explicit authority) without the repeated 'gemäß Workflow'. Saved v2.x tasks and backups migrate to the replacing templates. New tools/test_dev_sheet.py (tools.ci) runs every template, the migration and the named repository paths in Node.",
-  "omitted": "Handoff format, schema, example and import validation are unchanged (owner keeps the JSON import). No product, PW or player behavior changes. The sheet is a docs resource, so the player build follows only from the tools/ diff.",
+  "purpose": "Remove the local authoring batch BA-A (rulebook 0.6.0/0.7.0 only) approved as group A in #1025: batch_cli/runner/worker/operations/contract and their tests and fixtures. The BA-B integration batch keeps working; the few helpers it used from batch_contract are inlined into integration_batch_contract. The 0.7 preview rulebook moves byte-identically from docs/legacy to a test fixture, because the still supported 0.7 builder reader tests use it; docs/legacy disappears. PRODUCTION_BATCH and the tool README drop BA-A. production.adapter runs the authoring and integration suites, tools.ci the contract map and doc checks.",
+  "omitted": "Removing the 0.7 reading capability of the authoring builder is not part of the approved scope. PRODUCTION_BATCH.md is in the BA-B tool binding norms, so a BA-B batch started before this merge must be finished or restarted on the old tool state; none is known to be running. No PW-pinned rule docs change.",
   "test_changes": [
     {
-      "path": "tools/test_dev_sheet.py",
+      "path": "tests/puzzle_production/test_batch.py",
+      "disposition": "remove",
+      "reason": "Covered only the removed BA-A runner."
+    },
+    {
+      "path": "tests/puzzle_production/test_batch_operations.py",
+      "disposition": "remove",
+      "reason": "Covered only the removed BA-A operations."
+    },
+    {
+      "path": "tests/puzzle_production/test_authoring_builder.py",
       "disposition": "change-scoped",
-      "reason": "Guards the sheet's generated prompts, template set, v2.x state migration and referenced repository files whenever the sheet or the rules it names change."
+      "reason": "Reads the 0.7 rulebook from its new test fixture path."
+    },
+    {
+      "path": "tests/puzzle_production/test_authoring_workflow.py",
+      "disposition": "change-scoped",
+      "reason": "Reads the 0.7 rulebook from its new test fixture path."
     }
   ],
   "core_change": null,
