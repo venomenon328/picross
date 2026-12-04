@@ -692,8 +692,8 @@ const run = code => vm.runInContext(code, context);
     assert.equal(document.getElementById('jobs').value,nextId);
     assert.equal(run('active'),null);
     assert(fields().some(el=>el.textContent==='Nächste offene Produktion'));
-    assert(document.getElementById('sourceStatus').textContent.includes('ist in main registriert'));
-    assert(document.getElementById('sourceStatus').textContent.includes('nächste offene Produktion'));
+    assert.equal(document.getElementById('sourceStatus').textContent,run('sourceStatus(completionSnapshot)'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/Registriert|registriert|pz-|Produktion/);
 
     context.completionSnapshot=base;run('adopt(completionSnapshot)');
     await run(`open(${JSON.stringify(done.id)})`);
@@ -706,7 +706,8 @@ const run = code => vm.runInContext(code, context);
     assert.equal(document.getElementById('load').hidden,true,'failed refresh retains the existing snapshot');
     assert(document.getElementById('orderStatus').textContent.includes('Remote nicht aktuell bestätigt'));
     assert(document.getElementById('sourceStatus').textContent.includes('letzter Cache'));
-    assert(document.getElementById('sourceStatus').textContent.includes('Offline test'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/Offline test|Veralteter Listenstand/);
+    assert.match(document.getElementById('error').textContent,/Offline test/);
 
     run('newDraft()');input('Was soll dein Rätsel zeigen?').value='Keep this local brief';input('Was soll dein Rätsel zeigen?').oninput();
     input('Breite').value='33';input('Breite').oninput();
@@ -741,11 +742,71 @@ const run = code => vm.runInContext(code, context);
     assert.equal(cards().length,0,'late completed detail cannot resurrect the removed view');
     assert.equal(stored.get('pw-briefs'),keptDraftStorage,'saved drafts survive completion of all published work');
     assert.equal(run('drafts.length'),1);
-    assert(document.getElementById('sourceStatus').textContent.includes('ist in main registriert'));
+    assert.equal(document.getElementById('sourceStatus').textContent,run('sourceStatus(completionSnapshot)'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/registriert|pz-|Produktion/);
     run('adopt(completionSnapshot)');
     assert.equal(run('draft'),null,'empty adoption never resurrects a saved text');
     assert.equal(run('drafts.length'),1,'stored text remains explicitly reachable');
+    // PW-FINAL-UI-A: status and navigation use the actual controller with synthetic rows.
+    const remote={...base,mode:'remote',remote_confirmed:true,synced_at:'2026-12-04T11:40:34Z',
+      sync_error:null,completion:{confirmed:true,completed_ids:['pz-registered'],note:'Katalognotiz pz-registered'},errors:[]};
+    const syntheticMotif=id=>({...base.motifs[0],puzzle_id:id,title:id,label:id,current_job:null,versions:[],notes:[]});
+    const bound={...remote,snapshot:'ui-bound',jobs:[],motifs:['pz-finished','pz-open','pz-registered'].map(syntheticMotif)};
+    context.uiBound=bound;
+    run("showFinal([{job:'pz-finished',step:'done',label:'not a localized status'}]);lastSelection='pz-finished';adopt(uiBound)");
+    assert.equal(run('selectedId()'),'pz-open','saved completed ID is not reopened');
+    const exact='Remote zuletzt geladen: '+new Date(remote.synced_at).toLocaleString('de-DE');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact);
+    context.uiStatus={...bound,update:{state:'running',elapsed_seconds:3}};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,'Git-Quellen werden gesucht · 3 Sekunden');
+    context.uiStatus={...bound,update:{state:'done'}};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact,'same snapshot refresh ends search');
+    assert.equal(run("sourceStatus({...uiBound,mode:'local'})"),'Nur lokale Gitstände');
+    context.uiStatus={...bound,snapshot:'ui-pending',motifs:[syntheticMotif('pz-new')]};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact+' · Neuer Stand noch nicht geladen');
+    const mixed=[
+      {job:'pz-finished',step:'done',label:'history',merge:'a'},
+      {job:'pz-draft',step:'draft',label:'draft',resume:false},
+      {job:'pz-running',step:'ci',label:'running',running:true},
+      {job:'pz-retire',step:'retire',label:'retire',merge:'a',resume:true,events:[['now','retire']]},
+      {job:'pz-retire-note',step:'retire-note',label:'retire-note',merge:'a'},
+      {job:'pz-close-note',step:'close-note',label:'close-note',merge:'a'}];
+    context.uiMixed=mixed;
+    const generationBefore=run('generation');
+    run('showFinal(uiMixed)');
+    assert.equal(run('generation'),generationBefore,'other completion preserves selected view');
+    assert.equal(run("navigationRows().map(r=>r.id).join(',')"),'pz-open,pz-draft,pz-running,pz-retire,pz-retire-note,pz-close-note');
+    assert.equal(run("navigationRows().filter(r=>r.remainder).map(r=>r.id).join(',')"),'pz-retire,pz-retire-note,pz-close-note');
+    context.uiInbox={orders:[{puzzle_id:'pz-finished',request_id:'ui-receipt',step:'cleanup',paused:true,result:{head:'b'}}],drafts:{},folder:null};
+    run('showInbox(uiInbox,false)');
+    assert.equal(run("navigationRows().find(r=>r.id==='pz-finished').remainder"),true);
+    run("showFinal([...uiMixed,{job:'pz-open',step:'done',label:'closed'}])");
+    assert.equal(run('selectedId()'),'pz-draft');
+    assert.equal(run('listing.snapshot'),'ui-bound');
+    assert.equal(run('pending.snapshot'),'ui-pending');
+    run("showFinal([...uiMixed,{job:'pz-open',step:'ci',label:'late',resume:true}])");
+    assert.equal(run("navigationRows().some(r=>r.id==='pz-open')"),false,'late FINAL cannot revive known completion');
+    assert.equal(run('selectedId()'),'pz-draft');
+    run("chooseMotif('pz-retire')");
+    assert.equal(document.getElementById('resumeFinal').hidden,false);
+    run("showFinal(uiMixed.map(r=>({...r,step:'done',resume:false})))");
+    assert.equal(run('selectedId()'),'pz-finished','remaining real inbox work stays reachable');
+    assert.equal(document.getElementById('resumeFinal').hidden,true);
+    run("showFinal([{job:'pz-finished',step:'done',label:'history'}])");
+    assert.equal(run("navigationRows().some(r=>r.id==='pz-open')"),false,'evicted done history cannot revive adopted stale motif');
+    run('showInbox({...uiInbox,orders:[]},false)');
+    assert.equal(run('selectedId()'),null);
+    assert.equal(document.getElementById('jobs').value,'');
+    assert.equal(document.getElementById('finalOperations').hidden,true);
+    assert.equal(document.getElementById('finalText').textContent,'');
+    assert.equal(document.getElementById('load').hidden,false);
+    assert.equal(run('listing.snapshot'),'ui-bound','last receipt removal never adopts pending source');
+    assert.equal(run('drafts.length'),1);
     run('dispose()');
+    console.log('PW-FINAL-UI-A: source status, closed/active/remainder navigation, draft, pending snapshot and last receipt passed.');
     console.log('PW-DONE controller: bound inputs, passive refresh, explicit next/empty adoption, offline status, late detail and separate stored drafts passed.');
     return;
   }

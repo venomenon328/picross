@@ -9,6 +9,8 @@ let detail=null,intent={},draft=null,drafts=[];
 let inboxState=null, folderDirty=false, starting=false;
 let localSelection=null, inboxEpoch=0, viewEdited=0, navSignature=null;
 let finalRows=[], finalEpoch=0;
+// Transient guard for stale snapshots after the bounded FINAL result history advances.
+const knownDone=new Set();
 let lastSelection='';
 try{lastSelection=sessionStorage.getItem('pw-selection')||'';}catch{}
 function rememberSelection(id){
@@ -556,10 +558,20 @@ function imageRequest(path,signal){return new Promise((resolve,reject)=>{imageQu
 function dispose(){$('finalOperations').hidden=true;$('finalSource').hidden=true;$('view').dataset.final='';$('view').inert=false;localSelection=null;viewEdited=0;closeRemoval();generation++;controller?.abort();controller=new AbortController();for(const url of urls)URL.revokeObjectURL(url);urls=[];assetLoads=new Map();readyImages=new Set();$('large').close();}
 function sourceStatus(value){
  const age=value.synced_at?new Date(value.synced_at).toLocaleString('de-DE'):'unbekannt';
- const source=value.mode==='local'?'Nur lokale Gitstände · Remote-Sicherung nicht bestätigt':!value.remote_confirmed?['Remote nicht aktuell bestätigt','letzter Cache: '+age,value.sync_error].filter(Boolean).join(' · '):'Remote zuletzt geladen: '+age;
- return [source,value.completion?.note].filter(Boolean).join(' · ');
+ const state=value.update?.state;
+ if(state==='running')return 'Git-Quellen werden gesucht · '+Math.floor(value.update.elapsed_seconds||0)+' Sekunden';
+ const failed=state==='error'||Boolean(value.sync_error);
+ if(value.mode==='local')return failed?'Git-Aktualisierung fehlgeschlagen':'Nur lokale Gitstände';
+ if(failed)return 'Remote-Aktualisierung fehlgeschlagen · letzter Cache: '+age;
+ if(!value.remote_confirmed)return 'Remote nicht aktuell bestätigt · letzter Cache: '+age;
+ return 'Remote zuletzt geladen: '+age;
 }
-function currentMotif(){return listing?.motifs.find(m=>m.puzzle_id===selectedId());}
+function sourceErrors(value){
+ return [...new Set([value.update?.error,value.sync_error,...(value.errors||[])].filter(Boolean))].join('\n');
+}
+function sourceClosed(id){return knownDone.has(id)||finalRows.some(r=>r.job===id&&r.step==='done')||completedIn(listing,id);}
+function visibleMotif(id){return sourceClosed(id)?undefined:listing?.motifs.find(m=>m.puzzle_id===id);}
+function currentMotif(){return visibleMotif(selectedId());}
 function versionControls(motif,id){
  $('versions').hidden=false;$('version').replaceChildren();
  const empty=node('option','Version bewusst wählen');empty.value='';$('version').append(empty);
@@ -572,8 +584,8 @@ function versionControls(motif,id){
  $('jobSource').value=remoteExplicit?id||'':'';$('jobSource').disabled=!version;setText($('motifStatus'),currentOrder()?orderStatus(currentOrder()):motif.status);$('versionNotes').textContent=motif.notes.join(' ');
 }
 function chooseMotif(puzzleId){
- const motif=listing?.motifs?.find(m=>m.puzzle_id===puzzleId),order=orderById(puzzleId);
- const final=finalRows.find(row=>row.job===puzzleId);
+ const motif=visibleMotif(puzzleId),order=orderById(puzzleId);
+ const final=finalRows.find(row=>row.job===puzzleId&&row.step!=='done');
  if(!motif&&!order&&!final)return;
  rememberSelection(puzzleId);$('jobs').value=puzzleId;
  $('jobs').title=$('jobs').selectedOptions?.[0]?.title||motif?.label||(order?orderTitle(order):puzzleId);
@@ -585,7 +597,7 @@ function chooseMotif(puzzleId){
   view.append(node('p','Aktuelle Übergabe nicht eindeutig. Bitte eine Version wählen.','validation'),node('p',motif.notes.join(' '),'hint'));
  }else if(order){
   $('versions').hidden=true;setText($('motifStatus'),orderStatus(order));
-  const completed=completedIn(listing,puzzleId);
+  const completed=sourceClosed(puzzleId);
   if(!completed&&order.phase==='reveal'&&!order.work_head)progress(view,null);
   const origin=completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
    order.work_head?'Der gebundene Gitstand ist hier noch nicht geladen.':'Erster Bildauftrag · noch nicht veröffentlicht';
@@ -602,18 +614,21 @@ function receiptPanel(view){
 }
 function completedIn(source,id){return source?.completion?.confirmed&&source.completion.completed_ids.includes(id);}
 function navigationRows(){
- const rows=new Map((listing?.motifs||[]).map(m=>[m.puzzle_id,{id:m.puzzle_id,label:m.label||m.title||m.puzzle_id}]));
+ const rows=new Map((listing?.motifs||[]).filter(m=>!sourceClosed(m.puzzle_id)).map(m=>[m.puzzle_id,{id:m.puzzle_id,label:m.label||m.title||m.puzzle_id}]));
  for(const order of inboxState?.orders||[]){
   const id=order.puzzle_id,motif=listing?.motifs?.find(m=>m.puzzle_id===id);
-  const remainder=completedIn(listing,id);
+  // Inbox status contains current orders only, including done awaiting acknowledgement.
+  const remainder=Boolean(sourceClosed(id));
   const title=motif?.title||orderTitle(order),status=orderStatus(order);
   const short=title.length>40?title.slice(0,39)+'…':title;
   rows.set(id,{id,label:short+' – '+(remainder?'Abschlussrest':status),title:title+' – '+status,remainder});
  }
  for(const row of finalRows){
   const found=rows.get(row.job);
-  if(!found||row.merge||completedIn(listing,row.job)){
-   rows.set(row.job,{id:row.job,label:(found?.label||row.job)+' – '+row.label,remainder:true});
+  if(row.step==='done')continue;
+  if(!found||row.merge||sourceClosed(row.job)){
+   const remainder=Boolean(found?.remainder||row.merge||sourceClosed(row.job)||['retire','retire-note','close-note'].includes(row.step));
+   rows.set(row.job,{id:row.job,label:(found?.label||row.job)+' – '+row.label,remainder});
   }
  }
  return [...rows.values()];
@@ -634,20 +649,32 @@ function renderNavigation(){
  if(selected)select.value=selected.id;else if(draft)select.selectedIndex=-1;
  return rows;
 }
+function selectAvailable(rows,keepId=selectedId()||lastSelection){
+ const next=rows.find(r=>r.id===keepId)||rows.find(r=>!r.remainder)||rows[0];
+ if(next)return chooseMotif(next.id);
+ dispose();active=null;detail=null;intent={};remoteExplicit=false;
+ rememberSelection('');$('jobs').value='';$('versions').hidden=true;$('motifStatus').textContent='';
+ $('view').replaceChildren(node('h2','Keine offenen Produktionen'),node('p',drafts.length?'Über „Neues Motiv“ beginnen oder einen gespeicherten Motivtext ausdrücklich öffnen.':'Über „Neues Motiv“ beginnen.'));
+ renderFinal();
+}
+function reconcileSelection(rows){
+ if(draft||!listing)return false;
+ const id=selectedId();
+ if(id&&rows.some(r=>r.id===id)&&!(sourceClosed(id)&&(active||!$('versions').hidden)))return false;
+ if(!id&&!rows.length)return false;
+ selectAvailable(rows,id||lastSelection);
+ return true;
+}
 function adopt(value,loadedJob=null){
- const keepDraft=draft?.id,keepId=selectedId()||lastSelection;
- const completed=!keepDraft&&value.completion?.confirmed&&value.completion.completed_ids.includes(keepId);
- const notice=completed?'Die bisherige Produktion ('+keepId+') ist in main registriert. '+(value.motifs.length?'Die nächste offene Produktion ist ausgewählt.':'Die aktive Liste enthält keine offenen Produktionen. Gespeicherte Motivtexte bleiben erhalten.') : '';
- listing=value;pending=null;$('load').hidden=true;$('sourceStatus').textContent=[sourceStatus(value),notice].filter(Boolean).join(' · ');error(value.errors.join('\n'));
+ const keepId=selectedId()||lastSelection;
+ listing=value;pending=null;
+ // Once the adopted catalog itself excludes a job, its transient FINAL guard is redundant.
+ if(value.completion?.confirmed)for(const id of value.completion.completed_ids)knownDone.delete(id);
+ $('load').hidden=true;$('sourceStatus').textContent=sourceStatus(value);error(sourceErrors(value));
  const rows=renderNavigation();
- if(keepDraft)return;
- if(!rows.length){
-  dispose();active=null;detail=null;intent={};remoteExplicit=false;
-  $('versions').hidden=true;$('motifStatus').textContent='';$('view').replaceChildren(node('h2','Keine offenen Produktionen'),node('p',drafts.length?'Über „Neues Motiv“ beginnen oder einen gespeicherten Motivtext ausdrücklich öffnen.':'Über „Neues Motiv“ beginnen.'));
-  return;
- }
- if(loadedJob)return open(loadedJob.id,false,loadedJob.detail);
- return chooseMotif(rows.find(r=>r.id===keepId)?.id||rows.find(r=>!r.remainder)?.id||rows[0].id);
+ if(draft)return;
+ if(loadedJob&&visibleMotif(value.jobs.find(j=>j.id===loadedJob.id)?.puzzle_id))return open(loadedJob.id,false,loadedJob.detail);
+ return selectAvailable(rows,keepId);
 }
 function assetURL(id,asset,current,signal){
  if(!assetLoads.has(asset.id)){
@@ -820,8 +847,10 @@ function technicalDetails(view,value){
  panel.append(copy,status,text);view.append(panel);
 }
 async function open(id,explicit=false,loadedDetail=null){
+ const job=listing?.jobs.find(j=>j.id===id);
+ if(!job||!visibleMotif(job.puzzle_id))return;
  dispose();draft=null;detail=null;intent={};remoteExplicit=explicit;renderDrafts();
- const current=generation,signal=controller.signal;active=listing.jobs.find(j=>j.id===id);$('jobs').value=active.puzzle_id;versionControls(currentMotif(),id);renderFinal();
+ const current=generation,signal=controller.signal;active=job;$('jobs').value=active.puzzle_id;versionControls(currentMotif(),id);renderFinal();
  $('view').replaceChildren(node('p','Originalbindungen und Bilder werden geprüft …'));
  try{
   const value=loadedDetail||await(await request('/api/jobs/'+id,{signal})).json();if(current!==generation)return;
@@ -951,26 +980,33 @@ let pollTimer=null,sourceRequest=0;
 async function checkSources(value){
  clearTimeout(pollTimer);
  const update=value.update||{state:'done'};
- if(update.state!=='running'){
-  remoteFresh=value.mode==='remote'?value.remote_confirmed===true&&update.state!=='error':null;
-  updatePrompt();
- }
- $('refresh').disabled=update.state==='running';
- if(update.state==='running'){$('sourceStatus').textContent=`Arbeitsstände werden gesucht · ${Math.floor(update.elapsed_seconds||0)} Sekunden`;}
- else if(!listing&&value.snapshot){adopt(value);}
- else if(listing&&value.snapshot!==listing.snapshot&&value.snapshot!==pending?.snapshot){
-  pending=value;$('load').hidden=false;$('sourceStatus').textContent=sourceStatus(value)+' · aktive Ansicht bleibt unverändert';error(value.errors.join('\n'));updatePrompt();
- }
- if(update.state==='error'){
-  if(value.snapshot===listing?.snapshot){pending=null;$('load').hidden=true;}
-  else if(value.snapshot===pending?.snapshot)pending=value;
+ const running=update.state==='running';
+ $('refresh').disabled=running;
+ if(running){
   $('sourceStatus').textContent=sourceStatus(value);
-  error([update.error||'Aktualisierung fehlgeschlagen. Erneut suchen.',...value.errors].filter((msg,i,all)=>all.indexOf(msg)===i).join('\n'));
+  pollTimer=setTimeout(pollSources,1000);
+  return;
  }
- if(update.state==='running')pollTimer=setTimeout(pollSources,1000);
+ remoteFresh=value.mode==='remote'?value.remote_confirmed===true&&update.state!=='error':null;
+ if(!listing&&value.snapshot){adopt(value);}
+ else if(listing){
+  if(value.snapshot&&value.snapshot!==listing.snapshot)pending=value;
+  else if(value.snapshot===listing.snapshot)pending=null;
+ }
+ $('load').hidden=!pending;
+ $('sourceStatus').textContent=sourceStatus(value)+(pending?' · Neuer Stand noch nicht geladen':'');
+ error(sourceErrors(value));
+ updatePrompt();
 }
-async function pollSources(){const epoch=++sourceRequest;try{const value=await(await request('/api/jobs')).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest){$('refresh').disabled=false;error(exc.message);}}}
-$('refresh').onclick=async()=>{const epoch=++sourceRequest,button=$('refresh');clearTimeout(pollTimer);button.disabled=true;try{const value=await(await request('/api/refresh',{method:'POST'})).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest){error(exc.message);button.disabled=false;}}};
+function sourceRequestFailed(exc){
+ $('refresh').disabled=false;
+ const last=pending||listing;
+ if(!last||last.mode==='remote')remoteFresh=false;
+ $('sourceStatus').textContent=sourceStatus({...last,update:{state:'error'}})+(pending?' · Neuer Stand noch nicht geladen':'');
+ error(exc.message);updatePrompt();
+}
+async function pollSources(){const epoch=++sourceRequest;try{const value=await(await request('/api/jobs')).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest)sourceRequestFailed(exc);}}
+$('refresh').onclick=async()=>{const epoch=++sourceRequest,button=$('refresh');clearTimeout(pollTimer);button.disabled=true;try{const value=await(await request('/api/refresh',{method:'POST'})).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest)sourceRequestFailed(exc);}};
 $('load').onclick=()=>{if(pending)adopt(pending);};
 function theme(value){document.documentElement.dataset.theme=value;try{localStorage.setItem('pw-theme',value);}catch{}}
 $('theme').onchange=()=>theme($('theme').value);try{$('theme').value=localStorage.getItem('pw-theme')||'system';}catch{}theme($('theme').value);
@@ -1103,12 +1139,16 @@ function showInbox(value,navigate=true){
  }
  inboxState=value;
  const rows=renderNavigation(),order=currentOrder();
- if(!navigate)return;
+ if(!navigate){
+  if(selectedId()&&sourceClosed(selectedId()))reconcileSelection(rows);
+  return;
+ }
  if(draft&&orderById(value.drafts?.[draft.id])&&!starting){chooseMotif(value.drafts[draft.id]);}
- else if(!selectedId()&&!draft&&rows.length&&listing)chooseMotif(rows.find(r=>r.id===lastSelection)?.id||rows[0].id);
- else if(previous&&!order&&localSelection){
+ else if(previous&&!order&&localSelection&&!sourceClosed(localSelection)){
   if(currentMotif())chooseMotif(localSelection);
-  else if(previous.result||!recoverDraft(previous))adopt(listing);
+  else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
+ }else if(reconcileSelection(rows)){
+  // The last real remainder disappeared; keep the currently adopted Git snapshot.
  }else if(JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
@@ -1138,13 +1178,13 @@ function reconcileResult(){
 }
 async function loadResult(order,explicit){
  if(loadingResult===order.request_id)return;
- const epoch=generation,edits=viewEdited;
- const stillHere=()=>currentOrder()?.request_id===order.request_id&&generation===epoch&&viewEdited===edits;
+ const epoch=generation,edits=viewEdited,sourceEpoch=sourceRequest;
+ const stillHere=()=>currentOrder()?.request_id===order.request_id&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
  loadingResult=order.request_id;
  try{
   if(explicit&&viewEdited&&!confirm('Den veröffentlichten Stand laden und die ungesendeten Eingaben dieser Ansicht verwerfen?'))return;
   const source=await(await request('/api/jobs')).json();if(!stillHere())return;
-  const job=resultJob(source,order);
+  const job=sourceClosed(order.puzzle_id)?null:resultJob(source,order);
   if(job){
    if(!detail||active?.id!==job.id||active?.commit!==job.commit){
     const loaded=await(await request('/api/jobs/'+job.id)).json();
@@ -1161,7 +1201,7 @@ async function loadResult(order,explicit){
   if(order.step==='done'){
    if(!job){
     await inboxAction('acknowledge',receiptBinding(order),false);
-    if(generation===epoch&&selectedId()===order.puzzle_id)adopt(source);
+    if(generation===epoch&&selectedId()===order.puzzle_id&&sourceRequest===sourceEpoch)adopt(source);
    }else await inboxAction('acknowledge',receiptBinding(order));
   }
  }catch(exc){if(currentOrder()?.request_id===order.request_id&&$('orderStatus'))setText($('orderStatus'),exc.message);}
@@ -1200,7 +1240,11 @@ function renderFinal(){
  const explanation=detail?'Letzte Bestätigung: '+detail.confirmed+'. '+detail.next:
   row?.resume&&row.message?'Für diesen früheren Fehler wurden keine Details gespeichert.':'';
  failure.hidden=!explanation;setText(failure,explanation);
- if(!row)return;
+ if(!row){
+  panel.open=false;panel.dataset.job='';$('resumeFinal').hidden=true;$('finalPR').hidden=true;
+  setText($('finalText'),'');setText($('finalSummary'),'');setText(source,'');
+  return;
+ }
  if(!active&&!currentMotif()&&!orderById(row.job))setText($('motifStatus'),row.label);
  if(panel.dataset.job!==row.job){panel.open=false;panel.dataset.job=row.job;$('finalText').scrollTop=0;}
  setText(source,'Gebundene Quellenansicht · '+row.label+'. Der Verlauf steht im Integrationsprotokoll.');
@@ -1216,11 +1260,11 @@ function renderFinal(){
  $('resumeFinal').hidden=!row.resume;
 }
 function showFinal(rows){
- finalRows=rows;renderFinal();
- if(listing){
-  const rows=renderNavigation();
-  if(!selectedId()&&!draft&&rows.length)chooseMotif(rows.find(row=>row.id===lastSelection)?.id||rows[0].id);
- }
+ // A late pre-completion FINAL response must not reintroduce a completed ID.
+ for(const row of [...finalRows,...rows])if(row.step==='done')knownDone.add(row.job);
+ finalRows=rows.filter(row=>row.step==='done'||!knownDone.has(row.job));
+ if(listing&&reconcileSelection(renderNavigation()))return;
+ renderFinal();
 }
 $('copyDiagnosis').onclick=async()=>{
  const detail=finalRows.find(row=>row.job===selectedId())?.diagnosis;
@@ -1249,5 +1293,5 @@ async function pollFinal(){
  }catch(exc){error(exc.message);}
  const timer=setTimeout(pollFinal,3000);timer.unref?.();
 }
-pollFinal();
-pollInbox().finally(pollSources);
+// Read both local status views before opening a saved selection from Git.
+Promise.all([pollFinal(),pollInbox()]).finally(pollSources);

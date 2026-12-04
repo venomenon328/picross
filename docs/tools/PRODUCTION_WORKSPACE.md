@@ -704,15 +704,26 @@ und den Umfang. Ein PR-Auftrag endet am verifizierten Draft. Der kombinierte
 Auftrag prüft die tatsächliche Paket-CI, hebt den Draftstatus auf und integriert
 per Squash mit gebundenem Head. Das standardmäßig geschlossene Integrationsprotokoll am Ende des
 Rätselbereichs zeigt die zeitlich geordneten Schritte. Nach der Registrierung
-bleibt es unter „Abschlussnachbereitung“ erreichbar. Die Bildansicht behält
-ihren Quellenstand. Integration, offenes Retirement und bestätigter Abschluss
-haben getrennte Anzeigen.
+bleibt es unter „Abschlussnachbereitung“ erreichbar, solange tatsächlich noch
+Abschlussarbeit offen ist (einschließlich eigenständiger Empfangsbereinigung oder
+Quittierung). FINAL liefert den autoritativen Schritt additiv; `done` allein
+ist keine offene Produktion, `draft` ohne Mainintegration dagegen schon. Die
+Bildansicht behält bei normaler Aktualisierung ihren Quellenstand. Endet die
+ausgewählte Produktion endgültig, wird aus der gebundenen Liste der erste aktive
+Eintrag, sonst der erste offene Abschlussrest, sonst der Leerzustand gewählt.
+Ein bereits bekannter Abschluss kann durch einen alten Snapshot oder eine
+frühere Auswahl nicht erneut geöffnet werden. Kein automatischer Wechsel auf
+einen neu gefundenen Snapshot, keine zusätzliche Quittierung oder Löschung.
+Integration, offenes Retirement und bestätigter Abschluss haben getrennte Anzeigen.
 
 In `final-operations-v1.json` bleiben offene oder angehaltene Aufträge samt
 Bindungen erhalten. Pro ID bleiben die jüngsten 48 Ereignisse. Nach Draft oder
 Abschluss genügen Umfang, Ergebnis, bestätigter PR/Mainbezug und Verlauf. Die
 jüngsten 16 Ergebnisse bleiben bis zur Verdrängung durch weitere Abschlüsse.
-Der Verlauf dient der Bedienung. Fachlich maßgeblich sind Record und Readbacks.
+Der Verlauf dient der Bedienung, nicht als Liste offener Produktionen. Fachlich maßgeblich sind Record und Readbacks.
+Die globale Zeile „Git-Quelle“ nennt ausschließlich Git-/Aktualisierungszustand
+und verfügbaren Ladezeitpunkt; konkrete Fehler stehen in der bestehenden
+Fehleranzeige, rätselspezifische Abschlussdetails nur beim jeweiligen Vorgang.
 Beim Neustart läuft nur ein ausdrücklich mit `automatic=true` gespeicherter
 Auftrag nach Zugangs- und Bindungsprüfung weiter. Ältere Aufträge und
 Konfliktstopps benötigen „Fortsetzen“ mit ihrer ursprünglichen Erklärung.
