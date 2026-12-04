@@ -1,431 +1,196 @@
-# Rätselproduktion: technischer Raster- und Proofvertrag
+# Puzzle production: technical raster and proof contract
 
-## 1. Geltung und Zuständigkeit
+## 1. Scope
 
-- **Status:** aktiver technischer Vertrag für Import, diskrete Logikdaten, Zertifizierung und begrenzte Reparatur.
-- **Operativer Ablauf:** [Authoring](authoring/PUZZLE_AUTHORING.md).
-- **Gestaltung:** [Bildnormen](images/README.md); Kriterien und Ausnahmen in [Qualität](PUZZLE_QUALITY.md).
-- **Aktuelle Integration:** [RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md), [RI](PUZZLE_INTEGRATION.md), [ZA-1](ZA1_ADAPTER.md).
-- **Feste Rasterkorrektur:** [FIXED_RASTER](FIXED_RASTER.md).
-- **Schwierigkeit:** [SD2-Integration](../difficulty/SD2_INTEGRATION.md).
-- **Befehle und Dateiformen:** [Werkzeuganleitung](../../tools/puzzle_production/README.md).
+- **Status:** active technical contract for import, discrete logic data, certification and bounded repair.
+- **Operational procedure:** [Authoring](authoring/PUZZLE_AUTHORING.md).
+- **Design:** [image norms](images/README.md); criteria and exceptions in [Quality](PUZZLE_QUALITY.md).
+- **Current integration:** [RI-ONE](PUZZLE_INTEGRATION_SINGLE_PATH.md), [RI](PUZZLE_INTEGRATION.md), [ZA-1](ZA1_ADAPTER.md).
+- **Fixed raster correction:** [FIXED_RASTER](FIXED_RASTER.md).
+- **Difficulty:** [SD2 integration](../difficulty/SD2_INTEGRATION.md).
+- **Commands and file forms:** [tool guide](../../tools/puzzle_production/README.md).
 
-Ein technischer Erfolg ist keine Inhaltsfreigabe. Neue Produktionsjobs verwenden
-den Authoringweg; historische RP-Pilotaufträge werden nicht erneut ausgeführt.
+A technical success is no content approval. New production jobs use the authoring path; historical RP pilot orders are not run again.
 
-## 2. Verbindliche Entscheidungen
+## 2. Binding decisions
 
-| Kennung | Festlegung |
+| ID | Decision |
 | --- | --- |
-| RP-D01 | Die Produktion erfolgt außerhalb des regulären Spiels. Der freigegebene Inhalt und das Solo-Spiel benötigen keine KI oder Onlineverbindung zur Laufzeit. |
-| RP-D02 | KI-/API-Grenze gemäß [Produktdefinition §3.4](../project/PRODUCT_DEFINITION.md#34-inhaltsproduktion). |
-| RP-D03 | Der Übergang zwischen KI-Arbeit und Werkzeug erfolgt über tatsächlich vorhandene Dateien und nachvollziehbare Briefings. Codex darf die deterministischen lokalen Werkzeuge ausführen. |
-| RP-D04 | Exakte Zellwerte und Randhinweise werden durch Programmlogik erzeugt. Ein generiertes Bild mit sichtbarem Raster ist noch kein validierter Rätseldatensatz. |
-| RP-D05 | Erstes ausreichendes Zertifizierungsprofil ist vollständige Linienlogik aus einem vollständig unbekannten Raster. Zusätzliche Startfelder sowie notwendige hypothetische Spielfortsetzungen mit Rücksprung sind ausgeschlossen. |
-| RP-D06 | #139/B-D01 ergänzt die unabhängig prüfbaren Profile `paired-lines-mono` / `paired-lines-color` v1 gemäß [Paarlinienvertrag](PAIRED_LINES.md). B-D02 bindet notwendige Paarlinienlogik als R4/L5 unter Schwierigkeit 0.2. Weitere Regeln brauchen einen eigenen Vertrag. |
-| RP-D07 | Logische Zulässigkeit, Motivqualität, Schwierigkeit, Bearbeitungsumfang und redaktionelle Freigabe werden getrennt erfasst. Ein technischer Erfolg ersetzt keine Motiv- oder Spielabnahme. |
-| RP-D08 | Der Generator darf Entwurfsvarianten suchen, verwerfen und verändern. Jeder zur Freigabe vorgesehene Endstand braucht einen neuen, an genau diesen Stand gebundenen Nachweis vom unbekannten Raster aus. |
-| RP-D09 | Motivschutz, Änderungsbudget und Suchbudget begrenzen automatische Reparaturen. Kein brauchbarer Kandidat gefunden ist ein reguläres Ergebnis; die Grenzen werden nicht zur Erzwingung eines Erfolgs gelockert. |
+| RP-D01 | Production happens outside the regular game. Approved content and solo play need no AI or online connection at runtime. |
+| RP-D02 | AI/API limit per [product definition §3.4](../project/PRODUCT_DEFINITION.md#34-inhaltsproduktion). |
+| RP-D03 | The handover between AI work and tools uses files that actually exist and traceable briefings. Codex may run the deterministic local tools. |
+| RP-D04 | Program logic creates the exact cell values and edge clues. A generated image with a visible grid is not yet a validated puzzle record. |
+| RP-D05 | The first sufficient certification profile is full line logic from a completely unknown raster. Extra start cells and necessary hypothetical continuation with backtracking are excluded. |
+| RP-D06 | #139/B-D01 adds the independently checkable profiles `paired-lines-mono` / `paired-lines-color` v1 per the [paired-line contract](PAIRED_LINES.md). B-D02 binds necessary paired-line logic as R4/L5 under difficulty 0.2. Further rules need their own contract. |
+| RP-D07 | Logical validity, motif quality, difficulty, editing effort and editorial approval are recorded separately. A technical success replaces no motif or game acceptance. |
+| RP-D08 | The generator may search, discard and change draft variants. Every final state meant for approval needs new evidence from the unknown raster, bound to exactly that state. |
+| RP-D09 | Motif protection, change budget and search budget limit automatic repairs. Finding no usable candidate is a regular result; the limits are never loosened to force a success. |
 
-## 3. KI-Arbeit und Bildvorbereitung
+## 3. AI work and image preparation
 
-### 3.1 Dateibasierter Ablauf
+### 3.1 File-based procedure
 
-Die kreative Reihenfolge, Freigaben und Briefingpflichten stehen ausschließlich im
-[Authoring](authoring/PUZZLE_AUTHORING.md). Der technische Import verarbeitet die
-tatsächlich gespeicherte Ausgabe wie eine gewöhnliche Illustration. Es entstehen keine Provideradapter, Prompt-Queues,
-automatischen ChatGPT-Browserabläufe oder eigene Modellhosting-Komponenten.
-Die tatsächlichen Fähigkeiten der jeweiligen ChatGPT-/Codex-Umgebung sind bei
-Ausführung zu prüfen; fehlende Bildausgaben dürfen nicht durch behauptete Assets
-oder eine verdeckte API-Integration ersetzt werden.
+The creative order, approvals and briefing duties are only in [Authoring](authoring/PUZZLE_AUTHORING.md). The technical import processes the actually saved output like an ordinary illustration. No provider adapters, prompt queues, automatic ChatGPT browser flows or own model hosting. Check the actual capabilities of the ChatGPT/Codex environment at execution time; missing image output must never be replaced by claimed assets or a hidden API integration.
 
-Ein Briefing hält mindestens Hauptmotiv, wichtige Merkmale, Zielabmessungen,
-Mono-/Farbmodus, gewünschte Detailreduktion und erlaubte Abweichung fest.
-Diagnosebilder und Berichte können für eine weitere ChatGPT-/Codex-Runde exportiert
-werden. Die Rückgabe ist erneut eine Datei; der Logikprüfer erhält kein Motivwissen.
-Es ist keine eigene Modellschulung erforderlich oder beauftragt.
+A briefing records at least the main motif, important features, target size, mono/colour mode, the desired detail reduction and the allowed deviation. Diagnosis images and reports can be exported for another ChatGPT/Codex round; the return is again a file, and the logic checker gets no motif knowledge. No own model training is needed or commissioned.
 
-Dauerhaft im laufenden Job bleiben nur aktuell benötigte Eingaben, Angebote,
-gewählte Ergebnisse, knappe aktuelle Prüfungen und echte Nutzungsgrundlagen nach
-[PW-B](../tools/PW_B_CONTRACT.md). Kein Herstellungsbeweis, Prompt-/Seed-/
-Normalisierungs-/Generatorarchiv oder Korrekturverlauf. Temporäre Arbeitsdaten
-enden nach Vorliegen des aktuellen Ergebnisses.
+Only currently needed inputs, offers, chosen results, short current checks and real usage grounds per [PW-B](../tools/PW_B_CONTRACT.md) stay in a running job. No production proof, prompt/seed/normalization/generator archive or correction history. Temporary work data ends once the current result exists.
 
-### 3.2 Motivtreue und Rastervarianten
+### 3.2 Motif fidelity and raster variants
 
-Motividentität und zulässige Vereinfachung folgen [MOTIF](images/MOTIF.md)
-und [RASTER](images/RASTER.md). Ein Importbriefing unterscheidet
-`vorlagentreu` und ausdrücklich freigegebene `freie Motivübertragung`; kein
-stiller Wechsel der Arbeitsweise. Konkrete Raster- und Cropvarianten müssen vom
-freigegebenen Parameterkorridor gedeckt sein.
+Motif identity and allowed simplification follow [MOTIF](images/MOTIF.md) and [RASTER](images/RASTER.md). An import briefing distinguishes `vorlagentreu` (faithful to the template) and an explicitly approved `freie Motivübertragung` (free motif transfer); the working mode never changes silently. Concrete raster and crop variants must be covered by the approved parameter corridor.
 
-Die erste Importstrecke verarbeitet PNG und JPEG. Dekodierung, Bildorientierung,
-Transparenz/Hintergrund und Farbraum werden eindeutig normalisiert und versioniert.
-Ein normalisiertes Zwischenbild verhindert Abhängigkeit von unsichtbaren
-Darstellungsunterschieden. Beschädigte oder nicht unterstützte Dateien erhalten
-einen verständlichen Fehler. Ressourcenlimits für Bildgröße und Variantenanzahl
-werden im jeweiligen Werkzeug dokumentiert.
+- **Formats:** PNG and JPEG. Decoding, orientation, transparency/background and colour space are normalized unambiguously and versioned; a normalized intermediate image prevents dependence on invisible display differences. Damaged or unsupported files get a clear error. Each tool documents its resource limits for image size and variant count.
+- **Size:** target width and height are explicit; never distort the aspect ratio unnoticed.
+- **Variants:** crop, background handling, area/threshold or contour variant and a limited palette reduction yield several traceable candidates. Simple classic procedures form the baseline; a quality gain of AI stylization over them is examined, not assumed. All candidates use exact discrete cell values without antialiasing in-between values. Background/empty is its own value, never confused with a light puzzle colour.
 
-Zielbreite und -höhe sind explizit; Seitenverhältnis nicht unbemerkt verzerren.
-Zuschnitt, Hintergrundbehandlung, Flächen-/Schwellwert- oder Konturvariante und
-eine begrenzte Palettenreduktion liefern mehrere nachvollziehbare Kandidaten.
-Einfache klassische Verfahren bilden die Vergleichsbasis. Ein Qualitätsgewinn
-gegenüber diesen Verfahren wird für KI-Stilisierung untersucht, nicht angenommen.
-Alle Kandidaten verwenden exakte diskrete Zellwerte ohne Antialiasing-Zwischenwerte.
-Hintergrund/Leer ist ein eigener Wert, keine Verwechslung mit einer hellen Rätselfarbe.
+The tool may recommend another format or stronger simplification. Successful conversion of every image at every raster size is not promised. Current parameters and open blockers are in the one current record; failures need no permanent report.
 
-Das Werkzeug darf ein anderes Format oder eine stärkere Vereinfachung empfehlen.
-Die universelle erfolgreiche Umwandlung jedes Bilds bei jeder Rastergröße ist kein
-Versprechen. Aktuelle Parameter und offene Blocker stehen im einen aktuellen Record;
-Fehlschläge benötigen keinen dauerhaften Bericht.
+## 4. Shared data and check contract
 
-## 4. Gemeinsamer Daten- und Prüfvertrag
+The internal production format stays separate from the Godot P1 resource format; an export adapter translates approved states into the game format. The production tools decide neither the final game engine, product language nor operating system matrix.
 
-Das interne Produktionsformat bleibt vom Godot-P1-Ressourcenformat getrennt.
-Ein Exportadapter übersetzt freigegebene Stände in das jeweilige Spielformat.
-Die Produktionswerkzeuge sind kein Beschluss der endgültigen Spielengine,
-Produktsprache oder Betriebssystemmatrix.
-
-| Objekt | Mindestinhalt und Invariante |
+| Object | Minimum content and invariant |
 | --- | --- |
-| Motivquelle | Aktuelle sichere Dateireferenz, gültiges Briefing/Parameter und tatsächliche Nutzungsgrundlage; keine Normalisierungs- oder Zwischenbildkette. |
-| Rasterentwurf | Stabile ID/Revision, Breite/Höhe, Zellmatrix mit Leerwert und stabilen Farb-IDs, Palette, Quellenbezug und Schutzinformationen. |
-| Rätseldefinition | Dimensionen, vollständige geordnete Randhinweise mit Länge/Farbe, Regelversion und Bezug zum exakten Rasterentwurf. Die Hinweise müssen aus diesem Raster reproduzierbar ableitbar sein. |
-| Logikeingang | Ausschließlich Dimensionen, Hinweise, Farb-/Abstandsregeln und initiale volle Zell-Domains. Keine Lösungsmatrix, Bilder, Motivnamen oder vorgegebenen Zellen. |
-| Nachweis | Regelprofil-/Formatversion, Hash der relevanten Logikdaten, geordnete Schlussfolge mit prüfbaren Voraussetzungen und Folgerungen sowie Endstatus. |
-| Aktueller Qualitätsstand | Knappe gebundene technische Befunde, Motivvergleich, passende Schwierigkeit, offene Blocker und tatsächliche Einzelurteile im aktuellen Record. |
-| Integrationsinput | Ausgewählte finale Daten und aktuelle Qualitäts-/Entscheidungsbindungen nach RI-ONE; keine Herstellungsarchive. |
+| Motif source | Current safe file reference, valid briefing/parameters and actual usage grounds; no normalization or intermediate image chain. |
+| Raster draft | Stable ID/revision, width/height, cell matrix with empty value and stable colour IDs, palette, source reference and protection information. |
+| Puzzle definition | Size, complete ordered edge clues with length/colour, rule version and reference to the exact raster draft. The clues must be reproducibly derivable from this raster. |
+| Logic input | Only size, clues, colour and gap rules and initial full cell domains. No solution matrix, images, motif names or given cells. |
+| Proof | Rule profile and format version, hash of the relevant logic data, ordered deduction sequence with checkable premises and conclusions, and final status. |
+| Current quality state | Short bound technical findings, motif comparison, a matching difficulty, open blockers and actual single verdicts in the current record. |
+| Integration input | Selected final data and current quality and decision bindings per RI-ONE; no production archives. |
 
-RP-1 konkretisiert serialisierbare Schemas und Schnittstellen für Logikeingang,
-Ergebnis und Nachweis sowie die dafür erforderlichen Raster-/Hinweisbezüge,
-Fehlerzustände, kanonische Hashbildung und Profilkennungen. Ergänzungen für weitere
-Produktionsstufen folgen im jeweils zuständigen Paket. Begrenzte Suchen dürfen während der Operation Seeds, Masken und
-Zähler benötigen. Nach Vorliegen des aktuellen Ergebnisses bleibt nur der noch
-benötigte aktuelle Budgetverbrauch; keine Versuchsliste oder rückwirkende
-Dokumentationspflicht. Datei-/Matrix-/Hinweiskonsistenz und der vollständige
-unabhängig geprüfte aktuelle Proof bleiben verbindlich.
+RP-1 defines serializable schemas and interfaces for logic input, result and proof, with the raster/clue references, error states, canonical hashing and profile identifiers they need. Additions for further production stages follow in the responsible package. Bounded searches may need seeds, masks and counters during the operation. Once the current result exists, only the current budget use still needed stays; no attempt list or retroactive documentation duty. File/matrix/clue consistency and the complete independently checked current proof stay binding.
 
-### 4.1 Technische Konkretisierung RP-1
+### 4.1 RP-1 technical details
 
-RP-1 verwendet Python 3.11+ mit ausschließlich Standardbibliothek als getrenntes
-lokales Werkzeug unter `tools/puzzle_production/`. Der vollständige versionierte
-Wire-/Hash-/CLI-Vertrag steht in der [Werkzeuganleitung](../../tools/puzzle_production/README.md).
-`picross-logic-v1` führt Dimensionen, geordnete Länge-/Farbhinweise, Leerwert,
-stabile Vordergrund-ID `ink`, `mono-gap-v1` mit Pflichtabstand 1 und eine volle
-Broadcast-Startdomain für jede Zelle. Keine Lösung/Asset-/Motivfelder oder
-Vorbelegungen. `picross-proof-v1` bindet Logikhash und exaktes Profil
-`full-line-mono` Version 1, geordnete Linien-/Domainänderungen und Endstatus samt
-Enddomains/Widerspruchsreferenz. Kanonische JSON-UTF-8-Bytes mit sortierten Schlüsseln,
-ohne Whitespace/BOM/Abschlusszeile werden mit SHA-256 gebunden; Messdaten bleiben außen vor.
+RP-1 uses Python 3.11+ with only the standard library, as a separate local tool under `tools/puzzle_production/`. The full versioned wire, hash and CLI contract is in the [tool guide](../../tools/puzzle_production/README.md).
+- `picross-logic-v1` carries size, ordered length/colour clues, the empty value, the stable foreground ID `ink`, `mono-gap-v1` with mandatory gap 1 and a full broadcast start domain for every cell. No solution, asset or motif fields and no pre-filled cells.
+- `picross-proof-v1` binds the logic hash and the exact profile `full-line-mono` version 1, ordered line and domain changes and the final status with final domains or contradiction reference.
+- Canonical JSON UTF-8 bytes with sorted keys, without whitespace, BOM or final newline, are bound with SHA-256; measurement data stays outside.
 
-Der Solver nutzt Zellautomaten-Erreichbarkeit, der unabhängig implementierte Prüfer
-einen Blockintervall-DAG mit eigener Intervallkompatibilität. Gemeinsam sind nur
-Vertrag/Validierung, Datentypen, Domainkonvention, Budgets und Hashbildung.
-Vollständige Endraster werden zusätzlich direkt gegen die Hinweise geprüft;
-Fixpunkt/Widerspruch erhalten eigenständige Statusprüfung. Nur der erfolgreich
-geprüfte vollständige Status wird als zertifiziert ausgegeben.
+The solver uses cell automaton reachability; the independently implemented checker uses a block interval DAG with its own interval compatibility. They share only contract and validation, data types, the domain convention, budgets and hashing. Complete final rasters are also checked directly against the clues; fixpoint and contradiction get their own status check. Only a successfully checked complete status is output as certified.
 
-### 4.2 Technische Konkretisierung RP-2
+### 4.2 RP-2 technical details
 
-RP-2 erweitert denselben Python-/Standardbibliothekskern. `picross-logic-v2`,
-`picross-proof-v2`, `color-gap-v1` und `full-line-color` Version 1 binden gemeinsam
-geordnete Länge-/Farbhinweise, volle Startdomains und partielle Farbausschlüsse.
-Unterstützt werden 1..8 stabile Vordergrund-IDs plus Leer und 1..100 je Achse.
-Die Palette wird lexikografisch normalisiert; semantische IDs bleiben erhalten.
-Die alten Monoformate/-profile und ihre Hashbedeutung bleiben prüfbar; ein vor
-der Erweiterung erzeugter unveränderter RP-1-Nachweis ist eine Testfixture.
-ID-Grammatik, kanonische Domains, Dateilimits und vollständiger Wire-Vertrag stehen
-in der [Anleitung](../../tools/puzzle_production/README.md).
+RP-2 extends the same Python/standard-library core. `picross-logic-v2`, `picross-proof-v2`, `color-gap-v1` and `full-line-color` version 1 together bind ordered length/colour clues, full start domains and partial colour exclusions.
+- Supported: 1..8 stable foreground IDs plus empty, and 1..100 per axis. The palette is normalized lexicographically; semantic IDs stay.
+- The old mono formats and profiles and their hash meaning stay checkable; an unchanged RP-1 proof created before the extension is a test fixture. ID grammar, canonical domains, file limits and the full wire contract are in the [guide](../../tools/puzzle_production/README.md).
+- Cell automaton and the independently implemented block interval DAG treat colours together. Every domain loss is stored and propagated at crossings; progress needs no singleton. The maximum step count is width·height·K for K foreground colours, derived from monotonically removable values.
+- 2 MiB input, 8 MiB mono / 64 MiB colour proof and cooperative work and time budgets are justified and checked at their limits. Complete final rasters are also checked by direct run extraction, including touching colour changes. No second check core, game adapter, image import or search profile.
 
-Zellautomat und unabhängig implementierter Blockintervall-DAG berücksichtigen
-Farben gemeinsam. Jeder Domainverlust wird gespeichert und an Kreuzungen propagiert;
-kein Singletonzwang für Fortschritt. Die maximale Schrittzahl ist Breite·Höhe·K
-bei K Vordergrundfarben, abgeleitet aus monoton entfernbaren Werten. 2 MiB Eingang,
-8 MiB Mono-/64 MiB Farbnachweis und kooperative Arbeits-/Zeitbudgets sind begründet
-und an Grenzen geprüft. Vollständige Endraster werden zusätzlich durch direkte
-Runextraktion einschließlich berührender Farbwechsel geprüft. Kein zweiter
-Prüfkern, Spieladapter, Bildimport oder Suchprofil wird eingeführt.
+### 4.3 Image algorithms and historical RP-3 bundles
 
-### 4.3 Bildalgorithmen und historische RP-3-Bundles
+The current result helper current_tools uses the same image and logic algorithms without an archive writer. It persists the current definition, proof, rating and preview; no original, normalization or manifest copy. The old bundle forms below are explicit temporary operation forms, not an admission or retention duty for current jobs.
 
-Der aktuelle Ergebnishelfer current_tools benutzt dieselben Bild-/Logikalgorithmen
-ohne Archivwriter. Persistiert werden aktuelle Definition, Proof, Rating und
-Preview; keine Original-/Normalisierungs-/Manifestkopie. Die folgenden alten
-Bundleformen sind explizite temporäre Operationsformen, keine Zulassungs- oder
-Aufbewahrungspflicht aktueller Jobs.
+Image commands use the separate isolated dependency Pillow 12.3.0; the logic core stays standard library.
+- `picross-image-design-v1` binds source, origin/usage grounds, briefing, faithful or free working mode, target size, oriented crop, explicit fit, background/alpha, mono/colour palette and at most eight area/contour variants.
+- PNG/JPEG are decoded strictly, EXIF including mirroring is applied and ICC is transformed to sRGB. Untagged RGB/grey images count explicitly as sRGB. Original bytes and the normalized RGBA PNG are kept separately.
+- 32 MiB file size, 8 million decoded pixels and 8192 per source axis limit the import. The final matrix holds only stable palette IDs and empty; complete clues come only from run extraction.
+- `picross-image-candidate-v1` binds normalization hash, draft, variant, tool and codec versions, matrix and logic hash; times are no identity. `picross-image-manifest-v1` carries actual file hashes and separate technical, motif and editorial statuses. A static offline HTML page shows the full comparison including the raster at real cell resolution.
 
-Bildbefehle verwenden die separate isolierte Abhängigkeit Pillow 12.3.0;
-der Logikkern bleibt Standardbibliothek. `picross-image-design-v1` bindet Quelle,
-Herkunft/Nutzungsgrundlage, Briefing, vorlagentreue oder freie Arbeitsweise,
-Zieldimensionen, orientierten Ausschnitt, expliziten Fit, Hintergrund/Alpha,
-Mono-/Farbpalette und höchstens acht Flächen-/Konturvarianten.
-PNG/JPEG werden strikt dekodiert, EXIF inklusive Spiegelung angewendet und ICC
-nach sRGB transformiert. Ungetaggte RGB-/Graubilder gelten ausdrücklich als sRGB.
-Originalbytes und normalisiertes RGBA-PNG bleiben getrennt erhalten.
+`picross-p1-export-v1` / adapter `rp3-p1-square-mono-1` rebuilds the bound source and matrix, derives clues again, checks the stored proof independently and compares the proven final domains with the matrix; only a complete certificate allows export. P1 gets empty 0 and consecutive palette IDs 1..N, explicit in the manifest; the first registered content was F-04. Non-square or non-mono candidates and local SVG reveals are rejected by this first adapter; production still supports colours, rectangles and 100×100. Details and limits: [guide](../../tools/puzzle_production/README.md), [real example](../../examples/rp3/README.md), [test mapping](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP3_VERIFICATION.md).
 
-32 MiB Dateigröße, 8 Millionen dekodierte Pixel und 8192 je Quellachse begrenzen
-den Import. Die endgültige Matrix enthält nur stabile Paletten-IDs/Leer;
-vollständige Hinweise entstehen ausschließlich durch Runextraktion daraus.
-`picross-image-candidate-v1` bindet Normalisierungshash, Entwurf, Variante,
-Werkzeug-/Codecversionen, Matrix und Logikhash; Zeiten sind keine Identität.
-`picross-image-manifest-v1` führt tatsächliche Dateihashes und getrennte technische,
-Motiv- und redaktionelle Status. Eine statische Offline-HTML-Seite zeigt den
-vollständigen Vergleich samt Raster bei echter Zellauflösung.
+### 4.4 Bounded repair and historical RP-5 bundles
 
-`picross-p1-export-v1` / Adapter `rp3-p1-square-mono-1` rekonstruiert die gebundene
-Quelle und Matrix, leitet Hinweise neu ab, prüft den gespeicherten Nachweis
-unabhängig und vergleicht die bewiesenen Enddomains mit der Matrix. Erst ein
-vollständiges Zertifikat erlaubt den Export. P1 erhält Leer 0 und fortlaufende
-Paletten-IDs 1..N, ausdrücklich im Manifest; erster registrierter Inhalt ist F-04.
-Andere als quadratische monochrome Kandidaten und lokale SVG-Enthüllungen werden
-in diesem ersten Adapter abgewiesen. Die Produktion unterstützt weiterhin Farben,
-Rechtecke und 100×100. Details/Grenzen: [Anleitung](../../tools/puzzle_production/README.md),
-[reales Beispiel](../../examples/rp3/README.md), [Prüfzuordnung](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP3_VERIFICATION.md).
+`picross-repair-plan-v1`, `picross-repair-v1` and the own repair manifest bind the unchanged checked import, colour semantics, boolean protection mask, fixed search configuration and seed, actual proposals and parent changes, all candidates and the final matrix. Never relabelled as an unchanged RP-3 import. The [package contract](../../examples/rp5/README.md) documents exact hash, counter and resource limits and abort and replay rules; see also the [test mapping](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP5_VERIFICATION.md).
 
-### 4.4 Begrenzte Reparatur und historische RP-5-Bundles
+- Single local changes, Manhattan priority around originally open cells, SHA-256 tie order and a bounded frontier are enough for the package. Partial colour domain losses, open cells and change distance stay separate features.
+- Protection and distance are checked before every rating; duplicates, reversals and discarded variants use up cumulative proposals.
+- One shared search budget covers import rebuild and all solve and check operations; the fresh final check has its own time/line budget set in advance. Cooperative limits are not hard OS limits. An aborted final check grants no approval, even if a later replay could confirm the stored proof.
+- Every matrix and its clues are rebuilt, and every written proof is checked independently from the unknown raster. Only a completely checked final proof with identical singleton final domains allows logical approval.
 
-`picross-repair-plan-v1`, `picross-repair-v1` und eigenes Reparaturmanifest
-binden unveränderten geprüften Import, Farbsemantik, boolesche Schutzmaske,
-festgelegte Suchkonfiguration/Seed, tatsächliche Vorschläge/Elternänderungen,
-alle Kandidaten und Endmatrix. Keine Umetikettierung als unveränderter RP-3-Import.
-Der [Paketvertrag](../../examples/rp5/README.md) dokumentiert genaue Hash-/Zähler-/
-Ressourcengrenzen und Abbruch-/Replayregeln; [Prüfzuordnung](https://github.com/venomenon328/picross/blob/37f500d5e6599a6c8ff85c8ca8edb4d190474c5f/docs/RP5_VERIFICATION.md).
+The v1 P1 adapter explicitly rejects repair manifests; RP-5 itself delivered no new target profile, and the additive RP-6 v2 adapter is defined below. Manual raster corrections are imported as a new input file/revision and need a new complete check.
 
-Einzellokale Änderungen, Manhattan-Priorität um ursprünglich offene Zellen,
-SHA-256-Tiereihenfolge und begrenzte Frontier genügen dem Paket. Partielle
-Farb-Domainverluste, offene Zellen und Änderungsabstand bleiben getrennte
-Merkmale. Schutz und Abstand werden vor jeder Bewertung kontrolliert;
-Duplikate/Rücknahmen/verworfene Varianten verbrauchen kumulative Vorschläge.
-Ein gemeinsames Suchbudget umfasst Importrekonstruktion und alle Solve-/
-Prüfoperationen; die frische Abschlussprüfung besitzt ihr eigenes vorab
-festgelegtes Zeit-/Linienbudget. Kooperative Grenzen sind keine harten OS-Limits.
-Abgebrochene Abschlussprüfung verleiht keine Freigabe, auch wenn ein späterer
-Replay den gespeicherten Proof bestätigen kann.
+## 5. Deduction proof
 
-Jede Matrix und ihre Hinweise werden neu rekonstruiert, jeder geschriebene
-Proof unabhängig vom unbekannten Raster geprüft. Nur ein vollständig geprüfter
-Endproof mit identischen Singleton-Enddomains erlaubt logische Freigabe.
-Der v1-P1-Adapter weist Reparaturmanifeste ausdrücklich zurück; RP-5 selbst
-lieferte kein neues Zielprofil. Der additive RP-6-v2-Adapter ist unten festgelegt.
-Manuelle Rasterkorrekturen werden als neue Eingabedatei/-revision importiert
-und verlangen eine neue vollständige Prüfung.
+### 5.1 First profile: full line logic
 
-## 5. Deduktionsnachweis
+Every cell starts with all values possible in its colour mode. For a line, all assignments matching its complete clues and the already safely narrowed cell domains are considered. A value may be excluded exactly when no such assignment supports it at that position. Singleton domains determine their cell. Changed domains propagate to crossing lines. Full iteration ends with a solved raster, a proven contradiction or a fixpoint.
 
-### 5.1 Erstes Profil: vollständige Linienlogik
+Line evaluation must also find partially forced values while the whole line still has several possible assignments. Mere leftmost/rightmost placement is no substitute without proof of completeness. The check core must not use full assignment lists as its scaling default; dynamic programming or an equivalent complete state analysis is intended. Small independent assignment enumerations are useful as a test oracle.
 
-Jede Zelle beginnt mit allen nach dem Farbmodus möglichen Werten. Für eine Linie
-werden sämtliche Belegungen berücksichtigt, die ihren vollständigen Hinweisen
-und den bereits sicher eingeschränkten Zell-Domains entsprechen. Ein Wert darf
-genau dann ausgeschlossen werden, wenn keine solche Belegung ihn an dieser
-Position unterstützt. Singleton-Domains bestimmen die entsprechende Zelle.
-Veränderte Domains werden an kreuzende Linien weitergegeben. Vollständige
-Iteration endet bei gelöstem Raster, bewiesenem Widerspruch oder Fixpunkt.
+Not allowed in this profile: hypothetical raster continuation, probing, backtracking, or conclusions from the known image, a suspected symmetry or the mere promise of a unique solution. A deterministic execution order alone does not mean a solver works without such trial steps.
 
-Die Linienauswertung muss auch partielle erzwungene Werte finden, wenn die ganze
-Linie noch mehrere mögliche Belegungen hat. Bloße linke/rechte Extremplatzierung
-ist ohne Vollständigkeitsnachweis kein Ersatz. Der Prüfkern darf vollständige
-Belegungslisten nicht als skalierenden Standardweg verwenden; dynamische
-Programmierung oder eine gleichwertige vollständige Zustandsanalyse ist vorgesehen.
-Kleine unabhängige Belegungsaufzählungen sind als Testoracle sinnvoll.
+### 5.2 Colours and limits
 
-Unzulässig in diesem Profil sind hypothetische Rasterfortsetzungen, Probing,
-Backtracking oder Folgerungen aus dem bekannten Bild, einer vermuteten Symmetrie
-beziehungsweise der bloßen Zusage einer eindeutigen Lösung. Deterministische
-Ausführungsreihenfolge allein bedeutet nicht, dass ein Solver ohne solche
-Versuchsschritte arbeitet.
+Same-colour adjacent clue blocks need at least one empty cell between them; different colours may touch or be separated by empty cells. Colours are solved together, not as independent mono channels. A safe exclusion such as "only blue or empty" is progress even though no cell is final yet. That is why the contract was domain-capable already in RP-1; RP-2 implements and checks the multi-colour cases on the same basis.
 
-### 5.2 Farben und Grenzen
+The first supported range covers positive rectangular sizes up to and including 100 per axis; small edge cases and 1×N/N×1 belong to the domain check. The first colour extension proves at least the four foreground colours already used in P1, plus empty. The tool states a concrete higher palette limit explicitly; unlimited colours are not promised. The later product target beyond 100×100 is unaffected.
 
-Gleichfarbige benachbarte Hinweisblöcke benötigen mindestens ein Leerfeld;
-unterschiedliche Farben dürfen sich berühren oder durch Leerfelder getrennt sein.
-Farben werden gemeinsam gelöst, nicht als unabhängige monochrome Kanäle.
-Auch ein sicherer Ausschluss wie nur noch Blau oder Leer ist ein Fortschritt,
-obwohl noch keine endgültige Zelle feststeht. Der Vertrag ist deshalb bereits
-in RP-1 domainfähig; RP-2 implementiert und prüft die Mehrfarbenfälle auf derselben Grundlage.
+### 5.3 Separate results
 
-Der erste unterstützte Bereich umfasst positive rechteckige Dimensionen bis
-einschließlich 100 je Achse. Kleine Randfälle und 1×N/N×1 gehören zur Fachprüfung.
-Die erste Farberweiterung weist mindestens die vier bereits im P1 verwendeten
-Vordergrundfarben plus Leer nach. Eine konkrete höhere Palettenobergrenze wird
-im Werkzeug ausdrücklich angegeben; unbegrenzte Farben werden nicht versprochen.
-Das spätere Produktziel jenseits von 100×100 bleibt hiervon unberührt.
-
-### 5.3 Getrennte Ergebnisse
-
-| Status | Bedeutung |
+| Status | Meaning |
 | --- | --- |
-| Vollständig nachgewiesen | Alle Zellen wurden ausschließlich durch erlaubte Schritte bestimmt und erfüllen die Randhinweise; der unabhängige Prüfer hat den Nachweis einschließlich Endstatus bestätigt. |
-| Fixpunkt unvollständig | Vollständige Linieniteration kann keine weitere Domain einschränken. Das ist kein Beweis für Mehrdeutigkeit oder notwendiges Raten mit anderen Profilen. |
-| Widerspruch | Mindestens eine Linie besitzt nach den gesicherten Voraussetzungen keine zulässige Belegung beziehungsweise eine Domain ist leer. |
-| Abgebrochen/nicht abgeschlossen | Zeit-/Ressourcenlimit oder Abbruch; weder Eindeutigkeit noch Ungültigkeit sind dadurch bewiesen. |
-| Ungültiger Eingang/Fehler | Format, Parameter oder interner Ablauf sind fehlerhaft. Nicht als logische Eigenschaft des Rätsels ausgeben. |
+| Fully proven | All cells were determined only by allowed steps and meet the edge clues; the independent checker confirmed the proof including the final status. |
+| Incomplete fixpoint | Full line iteration cannot narrow any further domain. This proves neither ambiguity nor that guessing is needed with other profiles. |
+| Contradiction | At least one line has no allowed assignment under the secured premises, or a domain is empty. |
+| Aborted/not finished | Time or resource limit or abort; neither uniqueness nor invalidity is proven. |
+| Invalid input/error | Format, parameters or internal flow are faulty. Never output as a logical property of the puzzle. |
 
-Existenz, Eindeutigkeit und Profilnachweis sind getrennte Aussagen. Eine korrekt
-aus dem Entwurf abgeleitete Hinweismenge besitzt bereits den Entwurf als Lösung.
-Ein korrekter vollständiger Deduktionsnachweis bestimmt jede Zelle zwingend und
-beweist damit zugleich Eindeutigkeit. Ein allgemeiner zusätzlicher SAT-/Suchsolver
-ist für diese Phase optional, kein Pflichtbestandteil. Wird er zur Diagnose
-eingesetzt, bleiben sein Modus und sein Ergebnis getrennt; er ersetzt niemals
-den Profilnachweis. Mehrdeutigkeit ist nur mit entsprechendem Nachweis, etwa zwei
-verschiedenen gültigen Lösungen, als festgestellt auszugeben.
+Existence, uniqueness and profile proof are separate statements. A clue set correctly derived from the draft already has the draft as a solution. A correct complete deduction proof determines every cell necessarily and so also proves uniqueness. A general extra SAT or search solver is optional in this phase, not mandatory. If used for diagnosis, its mode and result stay separate; it never replaces the profile proof. Ambiguity may be reported as established only with matching evidence, such as two different valid solutions.
 
-### 5.4 Unabhängige Nachweisprüfung
+### 5.4 Independent proof check
 
-Der Prüfer rekonstruiert die Domains vom unbekannten Start aus, bindet den Nachweis
-an die tatsächlich geprüften Logikdaten und prüft jeden Schluss selbstständig.
-Ein Aufruf derselben Herleitungsroutine und Vergleich ihres Logs ist keine
-unabhängige Nachweisprüfung. Gemeinsame Format-/Eingabevalidierung darf verwendet
-werden; die Rechtfertigung einer Folgerung muss unabhängig vom Ergebnis und den
-internen Flags des erzeugenden Solvers erfolgen. Das konkrete unabhängige Verfahren
-wird im RP-1-PR begründet und durch gezielt verfälschte Nachweise abgesichert.
+The checker rebuilds the domains from the unknown start, binds the proof to the logic data actually checked and checks every conclusion on its own. Calling the same derivation routine and comparing its log is no independent proof check. Shared format and input validation may be used; the justification of a conclusion must be independent of the result and internal flags of the producing solver. The concrete independent procedure is justified in the RP-1 PR and secured with deliberately corrupted proofs.
 
-Der Nachweis beschreibt Linienbezug, vorangehenden Zustand beziehungsweise
-rekonstruierbare Voraussetzungen und neu ausgeschlossene Werte. Jeder Ausschluss
-muss aus den Linienbedingungen folgen; keine unbegründeten Startannahmen.
-Der Prüfer bestätigt auch den beanspruchten Endstatus. Bei vollständigem Abschluss
-müssen alle Domains eindeutig sein und sämtliche Hinweise erfüllt werden. Bei
-einem unvollständigen Fixpunkt bleiben unbestimmte Zellen; zugleich bestätigt eine
-vollständige unabhängige Prüfung aller Linien, dass keine weitere Domain
-eingeschränkt werden kann. Ein beanspruchter Widerspruch benötigt einen unabhängig
-bestätigten Widerspruchsgrund aus den geprüften Voraussetzungen. Eine korrekt
-geprüfte Teilspur allein bestätigt weder Fixpunkt noch Abschluss. Ein Abbruch
-bleibt als solcher bezeichnet, auch wenn die bis dahin vorliegenden Schritte
-korrekt sind.
+The proof describes the line reference, the previous state or reconstructible premises and the newly excluded values. Every exclusion must follow from the line conditions; no unjustified start assumptions. The checker also confirms the claimed final status:
+- On full completion, all domains must be unique and all clues met.
+- At an incomplete fixpoint, undetermined cells remain, and a complete independent check of all lines confirms that no further domain can be narrowed.
+- A claimed contradiction needs an independently confirmed reason from the checked premises.
+- A correctly checked partial trace alone confirms neither fixpoint nor completion. An abort stays labelled as such even if the steps up to then are correct.
 
-Bei vollständigem Abschluss wird anschließend separat die Übereinstimmung mit
-dem beabsichtigten Raster geprüft. Geänderte Logikdaten machen
-einen alten Nachweis ungültig; reine Assetänderungen erhalten einen neuen
-Manifeststand und eine erneute Zuordnungs-/Motivprüfung.
+On full completion, the match with the intended raster is checked separately afterwards. Changed logic data invalidates an old proof; pure asset changes get a new manifest state and a new mapping and motif check.
 
-Für den freigegebenen [AT-Sollvertrag](REVEAL_TRANSPARENCY.md) werden ursprüngliche
-Bild-/Paket-/Integrationsbindungen dabei nicht rückwirkend umgeschrieben. Die
-neue Bildrevision, ihre tatsächliche Freigabe und der aktive Bildhash werden
-außerhalb der historischen Belege nachvollziehbar gebunden. Definition samt
-Runtime-Revision, Raster, Hinweise, Identität, Ressourcenpfade, Slots, Ratings und
-Hinzugefügt-Daten bleiben bei einem reinen Bildupdate unverändert. Dafür entsteht
-kein neuer Logik-, Proof- oder Schwierigkeitslauf. Der gegenwärtige Rasterupdateweg
-ist kein Bildupdateweg; die zusätzliche Technik und ihre synthetischen
-Regressionen gehören zu AT-A, die konkrete Motivbearbeitung und Bildabnahme zu AT-B.
+A pure image revision never rewrites earlier image, package or integration bindings and needs no new logic, proof or difficulty run; the invariants are in the [reveal technique](REVEAL_TRANSPARENCY.md#3-pure-image-revision-identity-and-historical-bindings). The historical AT-A/AT-B introduction is documented in [AT-A-T01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/AT_A_VERIFICATION.md) and PR #263.
 
-AT-A-P01 schließt vor Codeänderungen den exakten
-[Quellen-/Freigabevertrag](ZA1_ADAPTER.md), die
-[gemeinsame aktive Auflösung](../game/CATEGORIES.md),
-[Journale/Recovery](../difficulty/SD_CATALOG.md) und die
-[CLI](../../tools/puzzle_production/README.md). P01 ist über #257 integriert;
-die historische AT-A-Lieferung steht in [AT-A-T01](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/AT_A_VERIFICATION.md).
-AT-A ist nach qualifiziertem AT-A-R01 über PR #263 integriert. Die reale
-Bildübernahme ist nach AT-B-V01 und Eigentümerabnahme gesondert als AT-B-F01 beauftragt.
-Aktuelle Reveal-/Hintergrundquellen binden ausschließlich aktive Identität und
-Livebytes nach RI-ONE. Benötigte Notices bleiben erhalten. Keine ursprüngliche
-Produktions-/Freigabehistorie oder Abschlussreceipt als neue Bestandsautorität.
+### 5.5 Separate uniqueness diagnosis (#139, package A)
 
-### 5.5 Separate Eindeutigkeitsdiagnose (#139, Paket A)
+The additive diagnosis examines only validated logic inputs v1/v2, without target matrix, motif knowledge or pre-filled cells. Its internally branching complete domain search creates no deduction steps. Existing profiles, proof and logic hashes, import/repair/ZA-1 certification and production approvals stay unchanged.
 
-Die additive Diagnose untersucht ausschließlich validierte Logikeingänge v1/v2,
-ohne Zielmatrix, Motivwissen oder Vorbelegungen. Die intern verzweigende vollständige
-Domain-Suche erzeugt keine Deduktionsschritte. Bestehende Profile, Proof-/Logikhashes,
-Import-/Reparatur-/ZA-1-Zertifizierung und Produktionsfreigaben bleiben unverändert.
+| Result | Requirement |
+| --- | --- |
+| `unique` | Exactly one independently checked solution witness and full exhaustion of all search branches. |
+| `no_solution` | Full exhaustion without a solution. |
+| `multiple` | Two different final matrices, independently checked against the same clues; the search ends then. |
+| `unknown` | No final verdict, even after a solution was found. |
 
-`unique` (eindeutig) verlangt genau einen unabhängig geprüften Lösungszeugen und
-vollständige Erschöpfung aller Suchzweige. `no_solution` (keine Lösung) verlangt
-vollständige Erschöpfung ohne Lösung. `multiple` (mehrdeutig) verlangt zwei verschiedene,
-unabhängig gegen dieselben Hinweise geprüfte Endmatrizen; danach endet die Suche.
-`unknown` erlaubt kein abschließendes Urteil, auch nach einer gefundenen Lösung.
-Ungültiger Eingang und technische Fehler bleiben gesonderte Fehlerzustände.
+Invalid input and technical errors stay separate error states.
 
-Ein neues Diagnoseverzeichnis bindet exakte Eingabebytes und geprüfte Lösungsdateien
-per SHA-256 und Bytezahl an `picross-uniqueness-v1` mit Werkzeugversion, Methode,
-kumulativen Budgets, tatsächlichen Zählern und Endgrund. Die notwendige Prüfung der
-geschriebenen Zeugen gehört zum Suchbudget. `check-diagnosis` prüft Dateibindungen und
-Zeugen unabhängig durch direkte Runextraktion; es replayt keinen Suchbaum und
-bestätigt allein aus einem Zeugen weder Eindeutigkeit noch Unlösbarkeit.
-Vollständigkeitsargument, Reihenfolge, Formate, Grenzen und CLI stehen in der
-[Werkzeuganleitung](../../tools/puzzle_production/README.md).
+A new diagnosis directory binds exact input bytes and checked solution files by SHA-256 and byte count to `picross-uniqueness-v1`, with tool version, method, cumulative budgets, actual counters and end reason. The necessary check of the written witnesses belongs to the search budget. `check-diagnosis` checks file bindings and witnesses independently by direct run extraction; it replays no search tree and confirms neither uniqueness nor unsolvability from one witness alone. Completeness argument, order, formats, limits and CLI are in the [tool guide](../../tools/puzzle_production/README.md).
 
-Die Diagnose ersetzt weder Produktionsmanifest noch vollständigen Deduktionsnachweis;
-`certified` bleibt stets falsch. `unique` bei bisherigem `stalled` erlaubt keine
-Produktionsfreigabe oder neue Schwierigkeitsstufe. Die bestätigten B/C-Regeln
-stehen im folgenden Abschnitt; Diagnose A bleibt davon getrennt.
+The diagnosis replaces neither the production manifest nor the complete deduction proof; `certified` is always false. `unique` with a previous `stalled` allows no production approval or new difficulty level. The confirmed B/C rules follow below; diagnosis A stays separate from them.
 
-### 5.6 Paarlinienprofil und nachgewiesener Technikbedarf (#139 B/C)
+### 5.6 Paired-line profile and proven technique need (#139 B/C)
 
-Der [vollständige Vertrag](PAIRED_LINES.md) definiert Regel, unabhängige Herleitung,
-Proof-v3, Reihenfolge und kumulative Ressourcen. Zwei beliebige gleichgerichtete
-Linien werden gemeinsam betrachtet. Jede Kreuzlinie liefert die exakte Relation
-der Werte an beiden Kreuzungen. Entfernt werden ausschließlich Werte außerhalb
-der vollständigen Projektion aller kompatiblen Linienpaare. Keine hypothetische
-Rasterfortsetzung, keine Sollwerte und keine Eindeutigkeitsprämisse.
+The [full contract](PAIRED_LINES.md) defines the rule, independent derivation, proof v3, order and cumulative resources. Any two parallel lines are considered together; each crossing line supplies the exact relation of values at both crossings. Only values outside the complete projection of all compatible line pairs are removed. No hypothetical raster continuation, no target values and no uniqueness premise.
 
-Neue Profile werden ausdrücklich gewählt. Alte Logik-/Proofbytes und Standardaufrufe
-bleiben unverändert. Neue Import-/Reparaturversionen binden Profil, Budgets,
-eigenen Linienbaseline-Proof und Assessmentdatei. Endmatrix, ursprüngliche Abbrüche,
-Motivschutz und menschliche Freigaben behalten ihre Wirkung. Ein starker Fixpunkt
-schöpft alle Einzel- und alle ungeordneten Paarlinien aus; Zeit-/Arbeitsende ist
-Abbruch. Ein Widerspruch wird ohne Anwendung einer leeren Projektion belegt.
+New profiles are chosen explicitly. Old logic and proof bytes and default calls stay unchanged. New import and repair versions bind profile, budgets, an own line baseline proof and an assessment file. Final matrix, original aborts, motif protection and human approvals keep their effect. A strong fixpoint exhausts all single and all unordered paired lines; running out of time or work is an abort. A contradiction is proven without applying an empty projection.
 
-`picross-difficulty-0.2` ergänzt R4 innerhalb L1–L5. Ausschließlich ein separat
-dateigebundener, unabhängig bestätigter `full-line-* / stalled` und vollständiger
-geprüfter Paarproof derselben Logik begründen R4, L5 und „linienübergreifend /
-besonders hoher logischer Anspruch“. Solververwendung allein genügt nicht.
-R0–R3-Kriterien und alte 0.1-Bewertungen bleiben erhalten. Instrumentiert wird
-R4-Notwendigkeit, kein vollständiger R0–R3-Analysator und keine menschliche
-Kalibrierung. Unvollständige Nachweise erhalten keine Freigabe durch eine hohe Zahl.
+`picross-difficulty-0.2` adds R4 within L1–L5. Only a separately file-bound, independently confirmed `full-line-* / stalled` and a complete checked pair proof of the same logic justify R4, L5 and „linienübergreifend / besonders hoher logischer Anspruch“. Using the solver alone is not enough. R0–R3 criteria and old 0.1 ratings stay. What is instrumented is R4 necessity, not a full R0–R3 analyzer and no human calibration. Incomplete proofs get no approval through a high number.
 
-`assess` berichtet Diagnose, Deduktion, Technikbedarf und Umfang getrennt.
-Ein aus A übernommenes `unique` bleibt ausdrücklich ein berichtetes Suchurteil:
-der Zeugenchecker replayt keine erschöpfende Suche. Zwei geprüfte verschiedene
-Zeugen bestätigen Mehrdeutigkeit. Vollständige Deduktion beweist selbst Eindeutigkeit.
-Authoring 0.5.0 und ZA-1-v4 binden die neuen Profile ausdrücklich; alte Snapshots
-oder alte Exportformate können sie nicht durch gelockerte Flags legitimieren.
+`assess` reports diagnosis, deduction, technique need and scope separately. A `unique` taken over from A stays explicitly a reported search verdict: the witness checker replays no exhaustive search. Two checked different witnesses confirm ambiguity; a complete deduction proves uniqueness itself. Authoring 0.5.0 and ZA-1 v4 bind the new profiles explicitly; old snapshots or old export formats cannot legitimize them through loosened flags.
 
-## 6. Überarbeitung und Motivschutz
+## 6. Revision and motif protection
 
-Ein zur Reparatur ausgewählter Entwurf ist die unveränderte Vergleichsreferenz.
-Geschützte Zellen/Bereiche gelten hart; dazu gehören bei Bedarf auch wichtige
-Leerstellen wie ein Henkelinnenraum. Das Änderungsbudget begrenzt bei jedem
-bewerteten Kandidaten die Anzahl gegenüber der Referenz veränderter Zellwerte.
-Hinzu kommen separate kumulative Grenzen für Suchschritte, Kandidaten und
-Rechenzeit; temporäres Zurücknehmen setzt diese Suchbudgets nicht zurück.
-Parameter und Schutzmaske werden vor dem Lauf festgelegt; die konkrete Operation
-darf sie temporär halten. Kein historisches Reparaturprotokoll danach.
+A draft chosen for repair is the unchanged comparison reference.
+- Protected cells and areas apply hard, including, if needed, important empty spaces such as the inside of a handle.
+- The change budget limits, for every rated candidate, the number of cell values changed against the reference. Separate cumulative limits apply to search steps, candidates and computing time; temporarily reverting resets none of these search budgets.
+- Parameters and protection mask are set before the run; the concrete operation may hold them temporarily. No historical repair log afterwards.
 
-Zunächst genügen einzelne Zelländerungen und wenige nachvollziehbare lokale
-Formänderungen. Der reguläre [C-Weg](FIXED_RASTER.md) ergänzt ausdrücklich
-freigegebene feste Zellkorrekturen und leeren Außenbeschnitt aus direkten RP-3-
-Importen, auch bei bereits gelöster Logik. Originalimportdesign und Endgeometrie
-bleiben getrennt. Offene/ungefähre Endvorgaben werden durch konkrete Importstarts
-nicht exakt. Geschützte Leerstellen dürfen weder verändert noch beschnitten werden;
-jede entfernte Zelle muss bereits im unveränderten Original leer sein.
-Andere neue Abmessungen, Ausschnitte oder Stilisierungen sind ein neuer
-Entwurfsauftrag mit neuer Referenz, kein versteckter Reparaturschritt.
-Die vollständigen Hinweise werden für jeden bewerteten Kandidaten neu abgeleitet.
-Der endgültige Nachweis gilt vom unbekannten Raster aus; alte Teilbeweise und
-Caches dürfen nur bei nachweislich identischen Eingaben wiederverwendet werden.
+At first, single cell changes and a few traceable local shape changes are enough. The regular [C path](FIXED_RASTER.md) adds explicitly approved fixed cell corrections and empty outer crops of direct RP-3 imports, even for already solved logic. Original import design and final geometry stay separate. Open or approximate final values do not become exact through concrete import starts. Protected empty spaces may be neither changed nor cropped; every removed cell must already be empty in the unchanged original. Other new sizes, crops or stylizations are a new draft order with a new reference, not a hidden repair step. The complete clues are derived anew for every rated candidate. The final proof starts from the unknown raster; old partial proofs and caches may be reused only for demonstrably identical inputs.
 
-Die Bewertung berücksichtigt logischen Fortschritt, Abweichung vom Entwurf und
-gemessene Aufwandsmerkmale. Sie darf Schutzgrenzen nicht durch einen besseren Score
-überstimmen. Weniger unbekannte Zellen sind ein Suchsignal, keine Erfolgszusage;
-Verbesserung muss nicht mit jeder einzelnen Änderung monoton sein. Abbruch oder
-kein akzeptabler Kandidat gefunden werden regulär berichtet. Vorher-/Nachher-
-Ansicht zeigt alle Änderungen. Jede manuelle Rasteränderung verlangt ebenfalls
-erneute Prüfung, bevor eine logische Freigabe möglich ist.
+The rating considers logical progress, deviation from the draft and measured effort features. It must never override protection limits with a better score. Fewer unknown cells are a search signal, not a promise of success; improvement need not be monotonic with every single change. An abort or finding no acceptable candidate is reported normally. A before/after view shows all changes. Every manual raster change also needs a new check before logical approval is possible.
 
-## 7. Qualitätsurteil und Schwierigkeit
+## 7. Quality verdict and difficulty
 
-- Redaktionelle Einzelurteile, Prüfzeitpunkte, Sichtungsentwürfe und Ausnahmen: [Qualität](PUZZLE_QUALITY.md).
-- Bildidentität und diskrete Gestaltung: [Bildnormen](images/README.md).
-- Aktive Methodenwahl und gültige Altbindungen: [SD2-Integration](../difficulty/SD2_INTEGRATION.md).
-- Aufbewahrung und Produktionsabschluss: [Authoring Schritt 5](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung).
+- Editorial single verdicts, check times, review drafts and exceptions: [Quality](PUZZLE_QUALITY.md).
+- Image identity and discrete design: [image norms](images/README.md).
+- Active method choice and valid old bindings: [SD2 integration](../difficulty/SD2_INTEGRATION.md).
+- Retention and production closure: [Authoring step 5](authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung).
 
-Diese Quellen besitzen ihre Regeln; technische Zertifizierung ersetzt weder
-redaktionelles Urteil noch tatsächliche Freigabe. Der echte Katalog ist kein
-wachsender CI-Korpus. Die Paketwahl folgt [CI v2](../ci/CI_WORKFLOW_V2.md).
+These sources own their rules; technical certification replaces neither the editorial verdict nor the actual approval. The real catalog is no growing CI corpus. The package choice follows [CI v2](../ci/CI_WORKFLOW_V2.md).
 
-## Herkunft
+## Origin
 
-RP-D10 bis RP-D12 waren der abgeschlossene Einführungs-/Pilotplan und sind keine
-aktuellen Produktionspflichten. Der vollständige
-[Vorgänger mit Lieferchronologie](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_PRODUCTION.md)
-bleibt erhalten. Die Größenautorität ist die [Produktdefinition](../project/PRODUCT_DEFINITION.md);
-die technische Zulässigkeit eines Stresstests erweitert keine Produktgrenze.
+RP-D10 to RP-D12 were the completed introduction and pilot plan and are not current production duties. The full [predecessor with delivery chronology](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_PRODUCTION.md) is kept. The size authority is the [product definition](../project/PRODUCT_DEFINITION.md); the technical admissibility of a stress test extends no product limit.
