@@ -18,6 +18,7 @@ SOURCE_PATHS = (
     "content/categories.json", "content/puzzles", "game/data/content", "game/art/catalog",
     model.IDEAS, "tools/plan_web",
 )
+BACKGROUND_SOURCE = "game/art/backgrounds"
 DEFAULT_BASE = "https://picross.venomenon.de/planung/"
 
 
@@ -102,7 +103,9 @@ def build_commit(commit, output, kind, base):
     with tempfile.TemporaryDirectory(prefix=".plan-web-source-", dir=output.absolute().parent) as temporary:
         root = Path(temporary)
         # git archive reads the tracked commit, even if the checkout is a PR test merge or has local edits.
-        with subprocess.Popen(["git", "archive", "--format=tar", commit, "--", *SOURCE_PATHS], stdout=subprocess.PIPE) as archive:
+        background_tree = subprocess.check_output(["git", "ls-tree", "-d", commit, "--", BACKGROUND_SOURCE])
+        paths = (*SOURCE_PATHS, BACKGROUND_SOURCE) if background_tree else SOURCE_PATHS
+        with subprocess.Popen(["git", "archive", "--format=tar", commit, "--", *paths], stdout=subprocess.PIPE) as archive:
             with archive.stdout:
                 with tarfile.open(fileobj=archive.stdout, mode="r|") as document:
                     document.extractall(root, filter="data")

@@ -1,12 +1,13 @@
 """Read the registered inventory and validate the editorial planning data."""
 import hashlib
+from io import BytesIO
 import json
 from pathlib import PurePosixPath
 import re
 
 from tools.puzzle_production import catalog_io, catalog_profiles, catalog_rating, categories, puzzle_record
 
-from . import raster
+from . import publication, raster
 
 IDEAS = "docs/production/MOTIF_IDEAS.md"
 PLAN = "tools/plan_web/chapters.json"
@@ -70,7 +71,22 @@ def difficulty(value, identifier):
     return projection["level"]
 
 
-def read_inventory(root, category_ids):
+def read_background(root, identifier, record, images):
+    value = fields(record["background"], "status image_revision asset", identifier)
+    status = value["status"]
+    require(status in ("selected", "none", "standard"), f"Ungültiger Hintergrundstatus: {identifier}")
+    if status != "selected":
+        require(value["asset"] is None, f"Unerwartete Hintergrundquelle: {identifier}")
+        return {"status": status, "file": None, "width": None, "height": None}
+    name = f"{identifier}.png"
+    raw = read_ref(root, value["asset"], f"game/art/backgrounds/{name}", publication.BACKGROUND_LIMIT)
+    (width, height), _ = publication.background_png(BytesIO(raw), name)
+    target = f"backgrounds/{name}"
+    images[target] = raw
+    return {"status": status, "file": target, "width": width, "height": height}
+
+
+def read_inventory(root, category_ids, *, backgrounds=False):
     result = {}
     images = {}
     for identifier in sorted(puzzle_record.inventory(root)):
@@ -104,6 +120,8 @@ def read_inventory(root, category_ids):
             "preview": preview_path, "grid": grid_path, "source": record_path, "definition": definition_path,
         }
         row["basis"] = digest([row["name"], row["category"], preview_ref["sha256"]])
+        if backgrounds:
+            row["background"] = read_background(root, identifier, record, images)
         result[identifier] = row
     return result, images
 
@@ -234,10 +252,10 @@ def link_produced(puzzles, candidates, links):
             }
 
 
-def inputs(root):
+def inputs(root, *, backgrounds=False):
     category_list = categories.ordered(categories.load(root / categories.PATH))
     ids = {category["id"] for category in category_list}
-    puzzles, images = read_inventory(root, ids)
+    puzzles, images = read_inventory(root, ids, backgrounds=backgrounds)
     return category_list, puzzles, read_candidates(root, ids), images
 
 
@@ -252,7 +270,7 @@ def read_assessments(root, kind):
 
 
 def compile_data(root):
-    category_list, puzzles, candidates, images = inputs(root)
+    category_list, puzzles, candidates, images = inputs(root, backgrounds=True)
     plan = read_plan(root)
     chap = chapter_data(plan)
     annotate(puzzles, read_assessments(root, "puzzles"), chap, "puzzles")

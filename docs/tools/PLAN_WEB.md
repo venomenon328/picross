@@ -135,6 +135,38 @@ Seit Berichtsformat v2 bindet der Generator je Rätsel das Abschlussbild unter
 Rätsel-ID. Die Manifestprüfung prüft beide Ressourcen und den Rasterkopf mit
 den gebundenen Maßen. Commit, Erzeugungszeit und verfügbarer Actions-Lauf
 stehen am Seitenende.
+
+### Rätseldetail und Hintergrund (PLAN-WEB-H-B)
+
+Listen und Karten laden weiterhin das Lösungsraster und das Abschlussbild.
+Im geöffneten Rätseldetail steht danach bei individuell gewähltem Hintergrund
+ein drittes beschriftetes Bild. Bei genügend Platz sind die drei Bildflächen
+gleich hoch, bei schmaler Ansicht umbrechbar. Die Bilder behalten ihr
+Seitenverhältnis. Der Hintergrund liegt in voller Auflösung auf neutralem
+Papier und lässt sich per Klick oder Enter vergrößern. Escape oder Schließen
+führt zum Detail und zur aktuellen Schaltfläche zurück. Filter, Navigation und
+Anmerkungsentwurf bleiben erhalten. Die Vergrößerung verwendet dieselbe
+statische URL. Ein Ladefehler wird im Detail angezeigt. Für `none` erscheint
+„Kein Hintergrund“, für `standard` „Kein individuelles Hintergrundbild (Standard)“.
+
+Neue Berichte verwenden `picross-plan-web-report-v4`. Das bisherige Bundleformat
+bleibt gültig. Jede Rätselzeile erhält zusätzlich genau
+`background: {status, file, width, height}`. Bei `selected` verweist
+`file` auf `backgrounds/<id>.png`, mit 2304 × 576 oder 2304 × 768 laut PNG.
+Bei `none` und `standard` sind diese drei Werte `null`. Ideen enthalten
+kein Hintergrundfeld. Das Original aus `record.background` unter
+`game/art/backgrounds/<id>.png` stammt aus demselben gebundenen Git-Commit.
+Pfad, reguläre Datei, Bytezahl, SHA-256, PNG-Struktur und Geometrie werden
+geprüft, mit der bestehenden 32-MiB-Einzelgrenze und den
+[HG31-Profilen](../production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile).
+Der Bericht enthält exakt die referenzierten Originale. ZIP, Manifest,
+Aktivierer und statische Allowlist verwenden dieselben relativen Pfade.
+Fehlende oder ungültige `selected`-Quellen stoppen den Build.
+Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. v1/v2/v3
+bleiben lesbar. Für neue Liveberichte zuerst die
+[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-plan-web-h-b)
+durchführen.
+
 Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
 **Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
 
@@ -247,9 +279,9 @@ Die folgenden Beurteilungsfelder beschreiben die redaktionellen Quellen
 und das gelieferte statische Format bis einschließlich D. C löst die Autorität
 von `preferred` gemäß [Schreibvertrag](PLAN_WEB_WRITES.md#datenautorität-und-umstellung)
 ab: Das Altquellenfeld dient nur der einmaligen kontrollierten Übernahme;
-neue v3-Berichte geben es weder bei Rätseln noch bei Ideen aus. Berichtsbau
+Berichte ab v3 geben es weder bei Rätseln noch bei Ideen aus. Berichtsbau
 liest keine Betriebsdaten und importiert keine alten Vormerkungen erneut.
-Die v3-Oberfläche erhält aktuelle Vormerkungen ausschließlich über den
+Die Oberfläche erhält seit v3 aktuelle Vormerkungen ausschließlich über den
 getrennten Dienst; Ausfall ist kein Anlass für einen Snapshotfallback.
 
 Jede Beurteilung hat die exakten Felder
@@ -295,9 +327,9 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
   Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
   als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
-  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v2-Snapshot
-  das Aktivierungsskript aus dem entsprechenden Produktcommit installieren.
-  Bereits ausgelieferte v1-Snapshots bleiben unter ihren URLs lesbar.
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v4-Snapshot
+  Dienst, Aktivierer und Proxy wie in der Betriebsanleitung aktualisieren.
+  Bereits ausgelieferte Snapshots bleiben unter ihren URLs lesbar.
 - GitHub-Environment `plan-web` für `main` konfigurieren. Dort
   `PLAN_WEB_SSH_HOST`, `PLAN_WEB_SSH_USER`, optional
   `PLAN_WEB_SSH_PORT` (Standard 22), `PLAN_WEB_REMOTE_ROOT` (absoluter
@@ -314,7 +346,8 @@ Für eine separat beauftragte Erstbereitstellung:
   Die tatsächliche Serveränderung bleibt Teil eines gesonderten Liveauftrags.
   Das Hosting braucht
   `index.html` bei Verzeichnisaufrufen, `text/javascript` für `.mjs` und
-  `application/json` für `.json`. Das Wurzel-`index.html` mit
+  `application/json` für `.json` und `image/png` für die explizit erlaubten
+  Rätsel-PNGs unter `images/`, `grids/` und `backgrounds/`. Das Wurzel-`index.html` mit
   `Cache-Control: no-cache` ausliefern. `snapshots/` kann wegen
   unveränderlicher URLs mit langem Cache ausgeliefert werden.
   Verzeichnisauflistung und Dateien mit Dot-Präfix bleiben gesperrt.

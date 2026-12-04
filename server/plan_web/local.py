@@ -94,7 +94,7 @@ class Runtime:
                     check(folder.resolve() == folder and not (folder / publication.MANIFEST).is_symlink())
                     snapshot, data, manifest_hash = publication.validate(folder, with_report=True)
                     check(publication.publication_id(snapshot) == identifier)
-                    if data["format"] != publication.REPORT_FORMAT:
+                    if data["format"] not in publication.WRITABLE_REPORT_FORMATS:
                         raise Fault("report_incompatible")
                     report = {"snapshot_id": identifier, "manifest_sha256": manifest_hash}
                     puzzles = {row["id"]: row for row in data["puzzles"]}

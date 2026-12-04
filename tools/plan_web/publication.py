@@ -10,23 +10,31 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import struct
 import sys
 import tempfile
 import time
+import zlib
 from zipfile import ZipFile
 
 FORMAT = "picross-plan-web-bundle-v1"
 LEGACY_REPORT_FORMAT = "picross-plan-web-report-v1"
 V2_REPORT_FORMAT = "picross-plan-web-report-v2"
-REPORT_FORMAT = "picross-plan-web-report-v3"
+V3_REPORT_FORMAT = "picross-plan-web-report-v3"
+REPORT_FORMAT = "picross-plan-web-report-v4"
+WRITABLE_REPORT_FORMATS = frozenset({V3_REPORT_FORMAT, REPORT_FORMAT})
+REPORT_FORMATS = WRITABLE_REPORT_FORMATS | {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT}
 SHA = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SNAPSHOT = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})")
 STATIC = {"index.html", "style.css", "app.mjs", "report.mjs", "report.json"}
-IMAGE = re.compile(r"(?:images|grids)/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
+IMAGE = re.compile(r"(?:images|grids|backgrounds)/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
 MANIFEST = "manifest.json"
 GRID_CELL_PIXELS = 8
+BACKGROUND_LIMIT = 32 * 1024**2
+BACKGROUND_SIZES = {(2304, 576), (2304, 768)}
+PNG_DEPTHS = {0: {1, 2, 4, 8}, 2: {8}, 3: {1, 2, 4, 8}, 4: {8}, 6: {8}}
 
 
 def require(condition, message):
@@ -63,31 +71,138 @@ def manifest_for(source, snapshot):
     }
 
 
+def background_png(stream, name):
+    """Check HG31 framing and hash the same bytes in one pass, without decoding pixels."""
+    message = f"Ungültiges Hintergrund-PNG: {name}"
+    digest = hashlib.sha256()
+    size = 0
+
+    def read(length):
+        nonlocal size
+        require(size + length <= BACKGROUND_LIMIT, message)
+        data = stream.read(length)
+        require(len(data) == length, message)
+        size += length
+        digest.update(data)
+        return data
+
+    require(read(16) == b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR", message)
+    header = read(13)
+    width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", header)
+    require((width, height) in BACKGROUND_SIZES and depth in PNG_DEPTHS.get(color, ())
+            and compression == filtering == 0 and interlace in (0, 1)
+            and (height == 576 or (depth, color) == (8, 6)), message)
+    require(read(4) == struct.pack(">I", zlib.crc32(header, zlib.crc32(b"IHDR"))), message)
+    palette = 0
+    transparency = False
+    image_bytes = 0
+    seen_idat = False
+    previous = None
+    while previous != b"IEND":
+        length, tag = struct.unpack(">I4s", read(8))
+        require(re.fullmatch(rb"[A-Za-z]{2}[A-Z][A-Za-z]", tag), message)
+        if tag == b"PLTE":
+            require(not palette and not transparency and not seen_idat and color not in (0, 4)
+                    and 0 < length <= 768 and length % 3 == 0, message)
+            palette = length // 3
+            require(color != 3 or palette <= 2**depth, message)
+        elif tag == b"tRNS":
+            require(not transparency and not seen_idat
+                    and (color == 0 and length == 2 or color == 2 and length == 6
+                         or color == 3 and 0 < length <= palette), message)
+            transparency = True
+        elif tag == b"IDAT":
+            require((not seen_idat or previous == b"IDAT") and (color != 3 or palette), message)
+            seen_idat = True
+            image_bytes += length
+        elif tag == b"IEND":
+            require(image_bytes and length == 0, message)
+        else:
+            require(tag[:1].islower(), message)  # Unknown critical chunks are invalid.
+        crc = zlib.crc32(tag)
+        while length:
+            block = read(min(length, 65536))
+            length -= len(block)
+            crc = zlib.crc32(block, crc)
+        require(read(4) == struct.pack(">I", crc), message)
+        previous = tag
+    require(not stream.read(1), message)
+    return (width, height), {"bytes": size, "sha256": digest.hexdigest()}
+
+
+def background_resources(report, names):
+    if report["format"] != REPORT_FORMAT:
+        require(not any(name.startswith("backgrounds/") for name in names), "Hintergründe benötigen v4")
+        return {}
+    require(all("background" not in row for row in report["candidates"]), "Ideen haben keine Hintergrundressource")
+    resources = {}
+    for row in report["puzzles"]:
+        identifier = row["id"]
+        background = row.get("background")
+        require(isinstance(background, dict) and background.keys() == {"status", "file", "width", "height"},
+                f"Ungültige Hintergrundfelder: {identifier}")
+        if background["status"] == "selected":
+            name = f"backgrounds/{identifier}.png"
+            size = background["width"], background["height"]
+            require(background["file"] == name and name in names and name not in resources
+                    and all(type(edge) is int for edge in size) and size in BACKGROUND_SIZES,
+                    f"Ungültige Hintergrundreferenz: {identifier}")
+            resources[name] = size
+        else:
+            require(background["status"] in ("none", "standard")
+                    and all(background[key] is None for key in ("file", "width", "height")),
+                    f"Ungültiger Hintergrundstatus: {identifier}")
+    require(set(resources) == {name for name in names if name.startswith("backgrounds/")},
+            "Hintergrundbilder sind nicht vollständig an den Bericht gebunden")
+    return resources
+
+
 def validate(source, *, with_report=False):
+    require(not source.is_symlink(), "Ungültiger Paketordner")
+    manifest_info = (source / MANIFEST).lstat()
+    require(stat.S_ISREG(manifest_info.st_mode)
+            and not getattr(manifest_info, "st_file_attributes", 0) & 1024,
+            "Manifest ist keine reguläre Datei")
     manifest_bytes = (source / MANIFEST).read_bytes()
     manifest = decode(manifest_bytes)
     require(manifest.keys() == {"format", "snapshot", "files"} and manifest["format"] == FORMAT, "Unbekanntes Paketformat")
     names = set(manifest["files"])
     require(STATIC <= names and all(name in STATIC or IMAGE.fullmatch(name) for name in names), "Paketdateien stimmen nicht")
-    actual = {path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()}
+    actual = set()
+    directories = {name.split("/")[0] for name in names if "/" in name}
+    for path in source.rglob("*"):
+        info = path.lstat()
+        name = path.relative_to(source).as_posix()
+        require(not getattr(info, "st_file_attributes", 0) & 1024, f"Verknüpfte Paketdatei: {name}")
+        if stat.S_ISDIR(info.st_mode):
+            require(name in directories, f"Unerwarteter Paketordner: {name}")
+        else:
+            require(stat.S_ISREG(info.st_mode), f"Keine reguläre Paketdatei: {name}")
+            actual.add(name)
     require(names | {MANIFEST} == actual, "Fehlende oder zusätzliche Paketdateien")
     report_bytes = (source / "report.json").read_bytes()
+    report = decode(report_bytes)
+    snapshot = manifest["snapshot"]
+    require(report["format"] in REPORT_FORMATS and report["snapshot"] == snapshot,
+            "Bericht und Manifest stammen aus unterschiedlichen Läufen")
+    backgrounds = background_resources(report, names)
     for name in names:
         ref, path = manifest["files"][name], source / name
         if name == "report.json":
             actual_ref = {"bytes": len(report_bytes), "sha256": hashlib.sha256(report_bytes).hexdigest()}
+        elif name in backgrounds:
+            with path.open("rb") as stream:
+                size, actual_ref = background_png(stream, name)
+            require(size == backgrounds[name], f"Hintergrundmaße stimmen nicht: {name}")
         else:
             actual_ref = {"bytes": path.stat().st_size, "sha256": sha256(path)}
-        require(not path.is_symlink() and ref == actual_ref, f"Dateibindung: {name}")
-    report = decode(report_bytes)
-    snapshot = manifest["snapshot"]
-    require(report["format"] in {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT, REPORT_FORMAT} and report["snapshot"] == snapshot, "Bericht und Manifest stammen aus unterschiedlichen Läufen")
+        require(ref == actual_ref, f"Dateibindung: {name}")
     require(isinstance(snapshot["commit"], str) and SHA.fullmatch(snapshot["commit"]), "Ungültiger Quellcommit")
     generated = datetime.fromisoformat(snapshot["generatedAt"])
     require(generated.utcoffset() is not None, "Erzeugungszeit ohne Zeitzone")
-    if report["format"] == REPORT_FORMAT:
+    if report["format"] in WRITABLE_REPORT_FORMATS:
         for row in [*report["puzzles"], *report["candidates"]]:
-            require(set(row["assessment"]) == {"status", "note", "matches"}, "Ungültige v3-Beurteilung")
+            require(set(row["assessment"]) == {"status", "note", "matches"}, "Ungültige Beurteilung")
     previews = []
     for row in report["puzzles"]:
         if report["format"] == LEGACY_REPORT_FORMAT:
@@ -110,7 +225,7 @@ def validate(source, *, with_report=False):
         with (source / grid).open("rb") as stream:
             require(stream.read(len(expected_header)) == expected_header, f"Ungültiges Raster-PNG: {identifier}")
         previews.extend((preview, grid))
-    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC,
+    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC - backgrounds.keys(),
             "Vorschaubilder sind nicht vollständig an den Bericht gebunden")
     if with_report:
         return snapshot, report, hashlib.sha256(manifest_bytes).hexdigest()
@@ -119,13 +234,23 @@ def validate(source, *, with_report=False):
 
 def extract(archive, destination):
     with ZipFile(archive) as source:
-        names = source.namelist()
+        entries = source.infolist()
+        names = [entry.filename for entry in entries]
         require(len(names) == len(set(names)) and all(name in STATIC or name == MANIFEST or IMAGE.fullmatch(name) for name in names),
                 "Unerwartete Archiveinträge")
-        for name in names:
-            target = destination / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with source.open(name) as stream, target.open("xb") as output:
+        require(all(stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG)
+                    and not entry.external_attr & 0x10 for entry in entries), "Keine reguläre Archivdatei")
+        destination.mkdir(exist_ok=True)
+        require(not destination.is_symlink(), "Ungültiges Archivziel")
+        destination.chmod(0o755)
+        for entry in entries:
+            target = destination / entry.filename
+            target.parent.mkdir(exist_ok=True)
+            require(not target.parent.is_symlink(), "Ungültiger Archivordner")
+            target.parent.chmod(0o755)
+            require(not entry.filename.startswith("backgrounds/") or 0 < entry.file_size <= BACKGROUND_LIMIT,
+                    f"Ungültige Hintergrundgröße: {entry.filename}")
+            with source.open(entry) as stream, target.open("xb") as output:
                 shutil.copyfileobj(stream, output)
             target.chmod(0o644)
     return validate(destination)
@@ -175,10 +300,6 @@ def activate(root, archive, expected_sha, marker=None):
         bundle = stage / "snapshot"
         bundle.mkdir(mode=0o755)
         identifier = publication_id(extract(archive, bundle))
-        bundle.chmod(0o755)
-        for name in ("images", "grids"):
-            if (bundle / name).exists():
-                (bundle / name).chmod(0o755)
         pending = stage / "index.html"
         with pending.open("xb") as stream:
             stream.write(entry_page(identifier))
@@ -197,11 +318,11 @@ def activate(root, archive, expected_sha, marker=None):
             index = root / "index.html"
             previous = active_identifier(index)
             if previous != identifier:
-                # A switch away from v3 also has to fence an outstanding write.
+                # Fence an outstanding write on either side of a snapshot switch.
                 versions = {decode((bundle / "report.json").read_bytes())["format"]}
                 if previous:
                     versions.add(decode((root / "snapshots" / previous / "report.json").read_bytes())["format"])
-                if REPORT_FORMAT in versions:
+                if versions & WRITABLE_REPORT_FORMATS:
                     marker = marker or root.parent / ".plan-web-state" / "pending.json"
                     require(marker.is_file() and decode(marker.read_bytes()) ==
                             {"format": "picross-plan-web-pending-v1", "operation": None},

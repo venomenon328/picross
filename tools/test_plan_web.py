@@ -2,16 +2,28 @@
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import stat
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 import zlib
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from tools.plan_web import model, publication, raster
 from tools.plan_web.__main__ import build
+
+
+def background_png(height, *, color=6, width=2304):
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    channels = {0: 1, 2: 3, 6: 4}[color]
+    rows = (b"\x00" + bytes([160]) * (width * channels)) * height
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
 class EditorialTest(unittest.TestCase):
@@ -120,7 +132,8 @@ class PublicationTest(unittest.TestCase):
         self.marker = self.work / "pending.json"
         self.marker.write_bytes(publication.encode({"format": "picross-plan-web-pending-v1", "operation": None}))
 
-    def fixture(self, run, *, kind="main", corrupt=False):
+    def fixture(self, run, *, kind="main", corrupt=False, version=publication.REPORT_FORMAT,
+                status="none", height=768):
         snapshot = {"kind": kind, "commit": "a" * 40, "runNumber": run, "runAttempt": 1,
                     "generatedAt": "2026-01-01T10:00:00+00:00"}
         grid = raster.render({"palette": [{"id": 1, "color": "aabbcc"}], "solution": [[1]]},
@@ -128,9 +141,32 @@ class PublicationTest(unittest.TestCase):
         images = {"images/pz-tasse.png": b"synthetic", "grids/pz-tasse.png": grid}
         data = {"candidates": [], "puzzles": [{"assessment": {"status": "unreviewed", "note": None, "matches": []}, "id": "pz-tasse", "preview": "images/pz-tasse.png",
                              "grid": "grids/pz-tasse.png", "difficulty": "L2", "width": 1, "height": 1}]}
+        if version == publication.REPORT_FORMAT:
+            background = {"status": status, "file": None, "width": None, "height": None}
+            if status == "selected":
+                path = "backgrounds/pz-tasse.png"
+                background.update(file=path, width=2304, height=height)
+                images[path] = background_png(height, color=2 if height == 576 else 6)
+            data["puzzles"][0]["background"] = background
+        elif version == publication.LEGACY_REPORT_FORMAT:
+            del data["puzzles"][0]["grid"]
+            del images["grids/pz-tasse.png"]
         source = self.work / f"report-{run}"
-        with patch("tools.plan_web.model.compile_data", return_value=(data, images)):
-            build(Path(__file__).resolve().parents[1], source, snapshot)
+        if version == publication.REPORT_FORMAT:
+            with patch("tools.plan_web.model.compile_data", return_value=(data, images)):
+                build(Path(__file__).resolve().parents[1], source, snapshot)
+        else:
+            source.mkdir()
+            for name in publication.STATIC - {"report.json"}:
+                (source / name).write_bytes(b"synthetic")
+            (source / "report.json").write_bytes(publication.encode(
+                data | {"format": version, "snapshot": snapshot}))
+            for name, raw in images.items():
+                target = source / name
+                target.parent.mkdir(exist_ok=True)
+                target.write_bytes(raw)
+            (source / publication.MANIFEST).write_bytes(
+                publication.encode(publication.manifest_for(source, snapshot)))
         archive = self.work / f"publish-{run}.zip"
         if corrupt:
             (source / "images/pz-tasse.png").write_bytes(b"other snapshot")
@@ -165,40 +201,122 @@ class PublicationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Ungültiges Raster-PNG"):
             publication.validate(source)
 
-    def test_historical_formats_and_v3_assessments(self):
-        source = self.root / "legacy"
-        publication.extract(self.fixture(1), source)
-        report_file = source / "report.json"
-        report = publication.decode(report_file.read_bytes())
-        row = report["puzzles"][0]
-        row["assessment"]["preferred"] = "nord"
-        for version in [publication.REPORT_FORMAT, publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT]:
-            report["format"] = version
-            if version == publication.LEGACY_REPORT_FORMAT:
-                (source / row.pop("grid")).unlink()
-            report_file.write_bytes(publication.encode(report))
-            manifest = source / publication.MANIFEST
-            manifest.unlink()
-            manifest.write_bytes(publication.encode(publication.manifest_for(source, report["snapshot"])))
-            if version == publication.REPORT_FORMAT:
-                with self.assertRaisesRegex(ValueError, "v3-Beurteilung"):
+    def test_historical_formats_and_closed_assessments(self):
+        for run, version in enumerate((publication.LEGACY_REPORT_FORMAT, publication.V2_REPORT_FORMAT,
+                                       publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT), 1):
+            with self.subTest(version=version):
+                source = self.root / str(run)
+                publication.extract(self.fixture(run, version=version), source)
+                path = source / "report.json"
+                report = publication.decode(path.read_bytes())
+                report["puzzles"][0]["assessment"]["preferred"] = "nord"
+                path.write_bytes(publication.encode(report))
+                self.rebind(source, report)
+                if version in publication.WRITABLE_REPORT_FORMATS:
+                    with self.assertRaisesRegex(ValueError, "Ungültige Beurteilung"):
+                        publication.validate(source)
+                else:
+                    self.assertEqual(publication.validate(source), report["snapshot"])
+
+    def rebind(self, source, report):
+        manifest = source / publication.MANIFEST
+        manifest.unlink()
+        manifest.write_bytes(publication.encode(publication.manifest_for(source, report["snapshot"])))
+
+    def test_background_format_paths_framing_and_binding(self):
+        for run, (status, height) in enumerate((("selected", 576), ("selected", 768),
+                                                ("none", 768), ("standard", 768)), 1):
+            with self.subTest(status=status, height=height):
+                source = self.root / str(run)
+                publication.extract(self.fixture(run, status=status, height=height), source)
+                path = source / "report.json"
+                report = publication.decode(path.read_bytes())
+                background = report["puzzles"][0]["background"]
+                if status != "selected":
+                    self.assertEqual(background, dict(status=status, file=None, width=None, height=None))
+                    self.assertFalse((source / "backgrounds").exists())
+                    continue
+                image = source / background["file"]
+                original = image.read_bytes()
+                foreign = image.with_name("pz-foreign.png")
+                foreign.write_bytes(original)
+                with self.assertRaisesRegex(ValueError, "zusätzliche Paketdateien"):
                     publication.validate(source)
-            else:
-                self.assertEqual(publication.validate(source), report["snapshot"])
+                self.rebind(source, report)
+                with self.assertRaisesRegex(ValueError, "nicht vollständig"):
+                    publication.validate(source)
+                foreign.unlink()
+                for key, invalid, error in (("file", "backgrounds/pz-foreign.png", "Hintergrundreferenz"),
+                                            ("height", 576 if height == 768 else 768, "Hintergrundmaße"),
+                                            ("status", "none", "Hintergrundstatus")):
+                    previous = background[key]
+                    background[key] = invalid
+                    path.write_bytes(publication.encode(report))
+                    self.rebind(source, report)
+                    with self.assertRaisesRegex(ValueError, error):
+                        publication.validate(source)
+                    background[key] = previous
+                path.write_bytes(publication.encode(report))
+                self.rebind(source, report)
+                image.write_bytes(background_png(height, color=0 if height == 576 else 6) + b"bad")
+                self.rebind(source, report)
+                with self.assertRaisesRegex(ValueError, "Hintergrund-PNG"):
+                    publication.validate(source)
+                image.write_bytes(original)
+                with self.assertRaisesRegex(ValueError, "Dateibindung"):
+                    publication.validate(source)
+                self.rebind(source, report)
+                image.unlink()
+                with self.assertRaisesRegex(ValueError, "Fehlende"):
+                    publication.validate(source)
+                image.write_bytes(original)
+                report["format"] = publication.V3_REPORT_FORMAT
+                path.write_bytes(publication.encode(report))
+                self.rebind(source, report)
+                with self.assertRaisesRegex(ValueError, "Hintergründe benötigen v4"):
+                    publication.validate(source)
+
+    def test_background_archive_requires_regular_entries(self):
+        for number, name, mode in ((1, "backgrounds/../pz-tasse.png", stat.S_IFREG),
+                                   (2, "backgrounds/pz-tasse.png", stat.S_IFLNK)):
+            archive = self.work / f"invalid-{number}.zip"
+            entry = ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = (mode | 0o644) << 16
+            with ZipFile(archive, "x") as output:
+                output.writestr(entry, b"report.json")
+            with self.assertRaisesRegex(ValueError, "Archiveinträge|Archivdatei"):
+                publication.extract(archive, self.root / "invalid")
+
+    @unittest.skipUnless(os.name == "posix", "Die Zielaktivierung verwendet POSIX-Dateisperren")
+    def test_marker_blocks_switches_in_both_directions(self):
+        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT,
+                                       publication.V3_REPORT_FORMAT), 1):
+            archive = self.fixture(run, version=version)
+            previous = publication.active_identifier(self.root / "index.html")
+            if previous:
+                self.marker.write_bytes(publication.encode({"format": "picross-plan-web-pending-v1",
+                                                            "operation": {"kind": "comment_create"}}))
+                with self.assertRaisesRegex(ValueError, "Schreibmerker"):
+                    self.publish(archive)
+                self.assertEqual(publication.active_identifier(self.root / "index.html"), previous)
+                self.marker.write_bytes(publication.encode({"format": "picross-plan-web-pending-v1", "operation": None}))
+            current = self.publish(archive)
+            self.assertEqual(current, f"{run}-1-{'a' * 40}")
 
     def publish(self, archive):
         return publication.activate(self.root, archive, publication.sha256(archive), self.marker)
 
     @unittest.skipUnless(os.name == "posix", "Die Zielaktivierung verwendet POSIX-Dateisperren")
     def test_published_image_directories_ignore_restrictive_umask(self):
-        archive = self.fixture(1)
+        archive = self.fixture(1, status="selected")
         previous_umask = os.umask(0o077)
         try:
             identifier = self.publish(archive)
         finally:
             os.umask(previous_umask)
         target = self.root / "snapshots" / identifier
-        for name in ("images", "grids"):
+        for name in ("images", "grids", "backgrounds"):
             with self.subTest(directory=name):
                 self.assertEqual((target / name).stat().st_mode & 0o777, 0o755)
                 self.assertEqual((target / name / "pz-tasse.png").stat().st_mode & 0o777, 0o644)

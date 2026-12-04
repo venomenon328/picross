@@ -1,4 +1,4 @@
-import { byName, chapterPools, reportSelection, groupRows, levels, matches,
+import { byName, chapterPools, commentDate, puzzleMedia, reportSelection, groupRows, levels, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -6,6 +6,9 @@ const find = (selector) => document.querySelector(selector);
 const form = find("#filters");
 const dialog = find("#detail");
 const dialogBody = find("#dialog-body");
+const backgroundDialog = find("#background-detail");
+const backgroundBody = find("#background-body");
+let detailPuzzleId;
 const number = new Intl.NumberFormat("de-DE");
 let data, chapterNames, categoryNames, allRows;
 const sortByView = { bestand: "name", motivideen: "name" };
@@ -82,17 +85,82 @@ function statusBadge(row) {
   return badge(statusNames[status], status === "stale" ? "attention" : status === "assessed" ? "" : "neutral");
 }
 
-function puzzleImages(row, detail) {
-  const pair = element("div", { class: detail ? "puzzle-images detail-images" : "puzzle-images" });
-  for (const [src, label] of [[row.grid, "Lösungsraster"], [row.preview, "Abschlussbild"]]) {
-    const image = element("img", { src, alt: detail ? "" : label, loading: detail ? "eager" : "lazy" });
-    if (detail) pair.append(element("figure", {}, image, element("figcaption", {}, label)));
-    else pair.append(image);
-  }
-  return pair;
+function openBackground(row, media) {
+  if (backgroundDialog.open || detailPuzzleId !== row.id) return;
+  const image = element("img", { alt: media.label, width: media.width, height: media.height });
+  image.addEventListener("error", () => {
+    if (image.isConnected) image.replaceWith(element("p", { role: "status" }, "Hintergrundbild konnte nicht geladen werden."));
+  });
+  backgroundBody.replaceChildren(image);
+  backgroundDialog.dataset.puzzle = row.id;
+  find("#background-title").textContent = "Hintergrund · " + row.name;
+  backgroundDialog.showModal();
+  image.src = media.file;
 }
 
-function showDialog(title, body, redraw) {
+function puzzleImages(row, detail) {
+  const media = puzzleMedia(row, detail);
+  if (!detail) {
+    return element("div", { class: "puzzle-images" }, ...media.map(({ file, label }) =>
+      element("img", { src: file, alt: label, loading: "lazy" })));
+  }
+
+  const images = element("div", { class: "detail-images" });
+  const ratios = media.map(({ width, height }) => width ? width / height : 1);
+  const resize = () => {
+    images.style.setProperty("--ratio-sum", ratios.reduce((sum, ratio) => sum + ratio, 0));
+    images.style.setProperty("--gaps", (media.length - 1) * .65 + "rem");
+  };
+  media.forEach((source, index) => {
+    const { file, label, width, height, zoom } = source;
+    const figure = element("figure", {});
+    figure.style.setProperty("--ratio", ratios[index]);
+    const image = element("img", { alt: "" });
+    if (width) {
+      image.width = width;
+      image.height = height;
+    } else {
+      image.addEventListener("load", () => {
+        ratios[index] = image.naturalWidth / image.naturalHeight;
+        figure.style.setProperty("--ratio", ratios[index]);
+        resize();
+      });
+    }
+    if (zoom) {
+      const enlarge = button("", "background-zoom", () => {
+        if (image.complete && image.naturalWidth) openBackground(row, source);
+      });
+      enlarge.setAttribute("aria-label", "Hintergrund vergrößern");
+      enlarge.append(image, element("span", { "aria-hidden": "true" }, "⤢"));
+      const failure = element("p", { role: "status", hidden: "" }, "Hintergrundbild konnte nicht geladen werden.");
+      enlarge.setAttribute("aria-disabled", "true");
+      image.addEventListener("load", () => enlarge.removeAttribute("aria-disabled"));
+      image.addEventListener("error", () => {
+        enlarge.hidden = true;
+        failure.hidden = false;
+      });
+      figure.append(enlarge, failure);
+    } else {
+      figure.append(image);
+    }
+    figure.append(element("figcaption", {}, label));
+    images.append(figure);
+    image.src = file;
+  });
+  resize();
+  const group = element("div", { class: "detail-media" }, images);
+  if (row.background.status !== "selected") {
+    const message = row.background.status === "none"
+      ? "Kein Hintergrund" : "Kein individuelles Hintergrundbild (Standard)";
+    group.append(element("p", { class: "muted" }, message));
+  }
+  return group;
+}
+
+function showDialog(title, body, redraw, puzzleId) {
+  detailPuzzleId = puzzleId;
+  dialog.classList.toggle("puzzle-detail", Boolean(puzzleId));
+  if (backgroundDialog.open && backgroundDialog.dataset.puzzle !== puzzleId) backgroundDialog.close();
   if (dialog.open && !redrawing) {
     historyInDialog.push({
       redraw: currentDialog,
@@ -147,7 +215,7 @@ function showEntry(row) {
   if (row.definition) sources.append(sourceLink("Definition", row.definition));
   sources.append(sourceLink("Planungsdaten", `tools/plan_web/${row.hint ? "candidates" : "puzzles"}.json`));
   body.push(sources);
-  showDialog(row.name, body, () => showEntry(row));
+  showDialog(row.name, body, () => showEntry(row), row.preview ? row.id : undefined);
 }
 
 function entries(rows, ordering = "name") {
@@ -390,7 +458,7 @@ async function start() {
     const response = await fetch("./report.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
-    if (data.format !== "picross-plan-web-report-v3") throw new Error("Unbekanntes Berichtsformat");
+    if (data.format !== "picross-plan-web-report-v4") throw new Error("Unbekanntes Berichtsformat");
     categoryNames = new Map(data.categories.map(({ id, name }) => [id, name]));
     chapterNames = new Map(data.chapters.map(({ id, name }) => [id, name]));
     allRows = new Map([...data.puzzles, ...data.candidates].map((row) => [row.id, row]));
@@ -408,7 +476,24 @@ async function start() {
       find("#back-detail").hidden = !historyInDialog.length;
       find("#close-detail").focus();
     });
+    find("#close-background").addEventListener("click", () => backgroundDialog.close());
+    backgroundDialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      backgroundDialog.close();
+    });
+    backgroundDialog.addEventListener("close", () => {
+      if (backgroundDialog.open) return;
+      backgroundBody.replaceChildren();
+      if (dialog.open) {
+        const zoom = find(".background-zoom:not([hidden])");
+        const target = detailPuzzleId === backgroundDialog.dataset.puzzle && zoom
+          ? zoom : find("#close-detail");
+        target.focus({ preventScroll: true });
+      }
+    });
     dialog.addEventListener("close", () => {
+      if (backgroundDialog.open) backgroundDialog.close();
+      detailPuzzleId = undefined;
       historyInDialog.length = 0;
       currentDialog = null;
       if (dialogOpener?.isConnected) dialogOpener.focus();
@@ -432,8 +517,10 @@ function redrawDialog(draw = currentDialog) {
   redrawing = true;
   const focused = document.activeElement;
   const editing = focused?.id === "comment-text";
+  const scrollTop = dialog.scrollTop;
   const selection = editing && [focused.selectionStart, focused.selectionEnd];
   try { draw(); } finally { redrawing = false; }
+  dialog.scrollTop = scrollTop;
   if (editing && find("#comment-text")) {
     find("#comment-text").focus({ preventScroll: true });
     find("#comment-text").setSelectionRange(...selection);
@@ -576,8 +663,7 @@ function commentPanel(row) {
   if (!available) box.append(element("p", {}, live?.stale ? "Dieser Bericht ist veraltet." : comments.message));
   else if (!rows.length) box.append(element("p", {}, "Noch keine Anmerkungen."));
   for (const entry of rows) {
-    const time = element("time", { datetime: entry.created_at, title: entry.created_at },
-      new Date(entry.created_at).toLocaleString("de-DE"));
+    const time = element("time", { datetime: entry.created_at }, commentDate(entry.created_at));
     const remove = button("Löschen", "quiet", () => {
       if (!window.confirm("Diese Anmerkung löschen?\n\n" + entry.text)) return;
       commentIntent = { row, path: "comments/" + entry.comment_id, method: "DELETE",

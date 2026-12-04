@@ -1,3 +1,22 @@
+const commentCalendar = new Intl.DateTimeFormat("de-DE", {
+  year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+export function commentDate(timestamp) {
+  return commentCalendar.format(new Date(timestamp));
+}
+
+export function puzzleMedia(row, detail) {
+  const sources = [
+    { file: row.grid, label: "Lösungsraster", width: row.width * 8 + 1, height: row.height * 8 + 1 },
+    { file: row.preview, label: "Abschlussbild" },
+  ];
+  if (detail && row.background.status === "selected") {
+    sources.push({ ...row.background, label: "Hintergrund", zoom: true });
+  }
+  return sources;
+}
+
 export const levels = ["L1", "L2", "L3", "L4", "L5"];
 
 export const statusNames = {
