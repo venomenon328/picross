@@ -1,17 +1,33 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1025",
-  "package": "REFACTOR-2B",
+  "package": "REFACTOR-2A",
   "modules": [
+    "production.adapter",
     "tools.ci"
   ],
-  "purpose": "Remove the ZS1 delivery diagnosis approved as group B in #1025: tools/zs1_delivery.py, game/tests/zs1_capture.gd and docs/legacy/zs1, which only referenced each other. Legacy and history indexes follow.",
-  "omitted": "game/study/ and game/tests/zs1_tests.gd stay: the current native drawing test zs2_tests.gd (run by p1_product.py) extends zs1_tests.gd, which loads the study scene. The removed capture script is not part of any native group; the regular player build verifies the export.",
+  "purpose": "Remove the local authoring batch BA-A (rulebook 0.6.0/0.7.0 only) approved as group A in #1025: batch_cli/runner/worker/operations/contract and their tests and fixtures. The BA-B integration batch keeps working; the few helpers it used from batch_contract are inlined into integration_batch_contract. The 0.7 preview rulebook moves byte-identically from docs/legacy to a test fixture, because the still supported 0.7 builder reader tests use it; docs/legacy disappears. PRODUCTION_BATCH and the tool README drop BA-A. production.adapter runs the authoring and integration suites, tools.ci the contract map and doc checks.",
+  "omitted": "Removing the 0.7 reading capability of the authoring builder is not part of the approved scope. PRODUCTION_BATCH.md is in the BA-B tool binding norms, so a BA-B batch started before this merge must be finished or restarted on the old tool state; none is known to be running. No PW-pinned rule docs change.",
   "test_changes": [
     {
-      "path": "game/tests/zs1_capture.gd",
+      "path": "tests/puzzle_production/test_batch.py",
       "disposition": "remove",
-      "reason": "Only started by the removed zs1_delivery.py."
+      "reason": "Covered only the removed BA-A runner."
+    },
+    {
+      "path": "tests/puzzle_production/test_batch_operations.py",
+      "disposition": "remove",
+      "reason": "Covered only the removed BA-A operations."
+    },
+    {
+      "path": "tests/puzzle_production/test_authoring_builder.py",
+      "disposition": "change-scoped",
+      "reason": "Reads the 0.7 rulebook from its new test fixture path."
+    },
+    {
+      "path": "tests/puzzle_production/test_authoring_workflow.py",
+      "disposition": "change-scoped",
+      "reason": "Reads the 0.7 rulebook from its new test fixture path."
     }
   ],
   "core_change": null,

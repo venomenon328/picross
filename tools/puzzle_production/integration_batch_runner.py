@@ -47,7 +47,7 @@ def _head(repo):
     result = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                             capture_output=True, text=True, timeout=10, check=False)
     value = result.stdout.strip()
-    bio.require(result.returncode == 0 and bc.local.COMMIT.fullmatch(value), "Missing actual tool checkout HEAD")
+    bio.require(result.returncode == 0 and bc.COMMIT.fullmatch(value), "Missing actual tool checkout HEAD")
     return value
 
 
