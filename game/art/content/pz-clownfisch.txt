@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Unverändertes PNG-Original der Generierung.
+source: Native OpenAI-Bildgenerierung aus dem Clownfisch-Motivbriefing ohne externe Vorlagen.
+usage_basis: Für diesen Repositoryauftrag neu generierter Bildoutput zur Verwendung im Picross-Projekt.
