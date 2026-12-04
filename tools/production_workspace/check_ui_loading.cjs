@@ -18,7 +18,6 @@ class Element {
   focus() {}
   select() {}
 }
-const elements = new Map();
 const stored = new Map();
 if(mode==='parameters')stored.set('pw-options',JSON.stringify({
   workroot:'E:/Synthetic',merge:false,executors:{1:'ChatGPT',2:'malformed',3:'ChatGPT'}
@@ -27,7 +26,9 @@ if(mode==='inbox-resume')stored.set('pw-options',JSON.stringify({
   executors:{1:'ChatGPT',2:'ChatGPT'}
 }));
 let copied, starts=0;
-const document = {
+function makeDocument() {
+ const elements = new Map();
+ return {
   documentElement: new Element('html'),
   getElementById(id) {
     const view=elements.get('view');
@@ -42,7 +43,9 @@ const document = {
     return descendants(this.getElementById('view')).filter(el=>(!tag||el.tag===tag)&&Object.hasOwn(el.dataset,key));
   },
   createElement: tag => new Element(tag)
-};
+ };
+}
+const document=makeDocument();
 const descendants = el => [el, ...el.children.flatMap(descendants)];
 const cards = () => descendants(document.getElementById('view')).filter(el => el.tag === 'figure');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -98,6 +101,108 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+async function checkReceiptCompletion() {
+  // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
+  // responses are synthetic. Each ordering has a fresh DOM and no live writes.
+  for(const scenario of ['receipt-first','final-first','external','other-selection','draft','late-get']){
+    const doc=makeDocument(),get=id=>doc.getElementById(id);
+    const motif=id=>({puzzle_id:id,title:id,label:id,current_job:null,versions:[],notes:[],status:'Offen'});
+    const oldSnapshot={snapshot:'bound-old',mode:'remote',remote_confirmed:true,synced_at:'2026-12-04T11:00:00Z',
+      completion:{confirmed:true,completed_ids:[],main_commit:'a'.repeat(40)},jobs:[],motifs:['pz-a','pz-b'].map(motif),errors:[]};
+    const found={...oldSnapshot,snapshot:'found-new',motifs:[motif('pz-c')],
+      completion:{...oldSnapshot.completion,completed_ids:['pz-a'],main_commit:'b'.repeat(40)}};
+    const receipt={puzzle_id:'pz-a',request_id:'receipt-a',step:'done',phase:'background',
+      result:{head:'c'.repeat(40)},brief:'A',prompt:'Gebundener Auftrag'};
+    const state={folder:null,drafts:{},orders:[receipt]};
+    const close={job:'pz-a',step:'close-note',label:'Abschlussmitteilung offen',merge:'b'.repeat(40),resume:true,events:[['now','Eigenes Protokoll']]};
+    const finished={...close,step:'done',label:'Produktion abgeschlossen',resume:false};
+    const storage={getItem(){},setItem(){}};
+    const isolated=vm.createContext({...context,document:doc,localStorage:storage,sessionStorage:storage,
+      setTimeout:()=>({unref(){}}),clearTimeout(){},fetch:()=>new Promise(()=>{}),oldSnapshot,found,state,close,finished});
+    const read=code=>vm.runInContext(code,isolated);
+    for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+    read("adopt(oldSnapshot);showInbox(state,false);chooseMotif('pz-a')");
+    if(scenario!=='external')read('showFinal([close])');
+    if(scenario!=='external')await read('checkSources(found)');
+    const calls=[];let releaseGet,releaseAck;
+    const response=value=>({ok:true,json:async()=>value});
+    isolated.fetch=async(path,options)=>{
+      calls.push(path);
+      if(path==='/api/jobs'){
+        if(scenario==='late-get')return new Promise(resolve=>{releaseGet=()=>resolve(response(found));});
+        return response(found);
+      }
+      assert.equal(path,'/api/inbox/acknowledge','no extra mutation');
+      assert.equal(options.method,'POST');
+      assert.deepEqual(JSON.parse(options.body),{request_id:'receipt-a',puzzle_id:'pz-a'});
+      return new Promise(resolve=>{releaseAck=()=>resolve(response({...state,orders:[]}));});
+    };
+    const work=read('loadResult(currentOrder(),false)');
+    if(scenario==='late-get'){
+      await until(()=>Boolean(releaseGet));
+      read("newDraft();remember('brief','Ungesendeter Entwurf')");
+      const draftGeneration=read('generation'),draftView=get('view').children;
+      releaseGet();await work;
+      assert.deepEqual(calls,['/api/jobs']);
+      assert.equal(read('generation'),draftGeneration);
+      assert.equal(get('view').children,draftView);
+      assert.equal(read('intent.brief'),'Ungesendeter Entwurf');
+      assert.equal(read('listing.snapshot'),'bound-old');assert.equal(read('pending.snapshot'),'found-new');
+      continue;
+    }
+    await until(()=>Boolean(releaseAck));
+    let keptGeneration,keptView;
+    if(scenario==='final-first'){
+      read('showFinal([finished])');
+      assert.equal(read('selectedId()'),'pz-a','unacknowledged Inbox remains');
+      assert.equal(read("navigationRows().find(r=>r.id==='pz-a').remainder"),true);
+    }else if(scenario==='other-selection'){
+      read("chooseMotif('pz-b');intent.notes='Eigene Eingabe';viewEdited++");
+      keptGeneration=read('generation');keptView=get('view').children;
+    }else if(scenario==='draft'){
+      read("newDraft();remember('brief','Ungesendeter Entwurf')");
+      keptGeneration=read('generation');keptView=get('view').children;
+    }
+    releaseAck();await work;
+    assert.deepEqual(calls,['/api/jobs','/api/inbox/acknowledge']);
+    assert.equal(read('listing.snapshot'),'bound-old',scenario+' must not adopt a discovered snapshot');
+    assert.equal(read('pending.snapshot'),'found-new');
+    assert.equal(get('load').hidden,false);
+    assert.equal(read('orderById("pz-a")'),undefined);
+    if(scenario==='receipt-first'){
+      assert.equal(read('selectedId()'),'pz-a','open FINAL remainder stays selected');
+      assert.equal(read("navigationRows().find(r=>r.id==='pz-a').remainder"),true);
+      assert.equal(get('resumeFinal').hidden,false);
+      assert(!descendants(get('view')).some(e=>e.id==='receiptInfo'),'acknowledged receipt controls disappear');
+    }
+    if(scenario!=='external')read('showFinal([finished])');
+    if(scenario==='draft'){
+      assert.equal(read('intent.brief'),'Ungesendeter Entwurf');
+      assert.equal(read('selectedId()'),null);
+    }else{
+      assert.equal(read('selectedId()'),'pz-b',scenario+' selects from the still bound list');
+      assert.equal(get('jobs').value,'pz-b');
+      assert.equal(get('view').children[0].textContent,'pz-b');
+      assert.equal(get('finalOperations').hidden,true);
+      assert.equal(get('finalText').textContent,'');
+      assert.equal(get('resumeFinal').hidden,true);
+    }
+    assert.equal(read("navigationRows().some(r=>r.id==='pz-a')"),false);
+    assert.equal(read('listing.snapshot'),'bound-old');
+    assert.equal(read('pending.snapshot'),'found-new');
+    assert.equal(get('load').hidden,false);
+    if(scenario==='other-selection'||scenario==='draft'){
+      assert.equal(read('generation'),keptGeneration);
+      assert.equal(get('view').children,keptView);
+      if(scenario==='other-selection')assert.equal(read('intent.notes'),'Eigene Eingabe');
+    }else{
+      get('load').onclick();
+      assert.equal(read('listing.snapshot'),'found-new','explicit adoption remains available');
+      assert.equal(read('selectedId()'),'pz-c');
+    }
+    read('dispose()');
+  }
+}
 (async () => {
   run(readFileSync(__dirname + '/ui/workflow.js', 'utf8'));
   run(readFileSync(__dirname + '/ui/app.js', 'utf8'));
@@ -806,6 +911,8 @@ const run = code => vm.runInContext(code, context);
     assert.equal(run('listing.snapshot'),'ui-bound','last receipt removal never adopts pending source');
     assert.equal(run('drafts.length'),1);
     run('dispose()');
+    await checkReceiptCompletion();
+    console.log('PW-FINAL-UI-A-B01: both receipt/FINAL orderings, external completion, unrelated selection, draft and stale source response passed.');
     console.log('PW-FINAL-UI-A: source status, closed/active/remainder navigation, draft, pending snapshot and last receipt passed.');
     console.log('PW-DONE controller: bound inputs, passive refresh, explicit next/empty adoption, offline status, late detail and separate stored drafts passed.');
     return;

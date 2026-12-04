@@ -11,6 +11,8 @@ let localSelection=null, inboxEpoch=0, viewEdited=0, navSignature=null;
 let finalRows=[], finalEpoch=0;
 // Transient guard for stale snapshots after the bounded FINAL result history advances.
 const knownDone=new Set();
+// A confirmed Main registration is not yet a completed FINAL operation.
+const registeredReceipts=new Set();
 let lastSelection='';
 try{lastSelection=sessionStorage.getItem('pw-selection')||'';}catch{}
 function rememberSelection(id){
@@ -569,7 +571,7 @@ function sourceStatus(value){
 function sourceErrors(value){
  return [...new Set([value.update?.error,value.sync_error,...(value.errors||[])].filter(Boolean))].join('\n');
 }
-function sourceClosed(id){return knownDone.has(id)||finalRows.some(r=>r.job===id&&r.step==='done')||completedIn(listing,id);}
+function sourceClosed(id){return knownDone.has(id)||registeredReceipts.has(id)||finalRows.some(r=>r.job===id&&r.step==='done')||completedIn(listing,id);}
 function visibleMotif(id){return sourceClosed(id)?undefined:listing?.motifs.find(m=>m.puzzle_id===id);}
 function currentMotif(){return visibleMotif(selectedId());}
 function versionControls(motif,id){
@@ -669,7 +671,7 @@ function adopt(value,loadedJob=null){
  const keepId=selectedId()||lastSelection;
  listing=value;pending=null;
  // Once the adopted catalog itself excludes a job, its transient FINAL guard is redundant.
- if(value.completion?.confirmed)for(const id of value.completion.completed_ids)knownDone.delete(id);
+ if(value.completion?.confirmed)for(const id of value.completion.completed_ids){knownDone.delete(id);registeredReceipts.delete(id);}
  $('load').hidden=true;$('sourceStatus').textContent=sourceStatus(value);error(sourceErrors(value));
  const rows=renderNavigation();
  if(draft)return;
@@ -1140,7 +1142,10 @@ function showInbox(value,navigate=true){
  inboxState=value;
  const rows=renderNavigation(),order=currentOrder();
  if(!navigate){
-  if(selectedId()&&sourceClosed(selectedId()))reconcileSelection(rows);
+  if(selectedId()&&sourceClosed(selectedId())&&!reconcileSelection(rows)&&previous&&!order&&localSelection){
+   // Only the FINAL remainder remains: remove the acknowledged receipt controls.
+   chooseMotif(localSelection);
+  }
   return;
  }
  if(draft&&orderById(value.drafts?.[draft.id])&&!starting){chooseMotif(value.drafts[draft.id]);}
@@ -1184,6 +1189,17 @@ async function loadResult(order,explicit){
  try{
   if(explicit&&viewEdited&&!confirm('Den veröffentlichten Stand laden und die ungesendeten Eingaben dieser Ansicht verwerfen?'))return;
   const source=await(await request('/api/jobs')).json();if(!stillHere())return;
+  if(source.remote_confirmed&&source.update?.state!=='error'&&completedIn(source,order.puzzle_id)){
+   // Main registration permits the existing acknowledgement, not adoption of
+   // another Git snapshot. Retain FINAL/Inbox remainders independently.
+   if(listing&&source.snapshot&&source.snapshot!==listing.snapshot)await checkSources(source);
+   if(!stillHere())return;
+   if(order.step==='done'){
+    registeredReceipts.add(order.puzzle_id);
+    await inboxAction('acknowledge',receiptBinding(order),false);
+   }
+   return;
+  }
   const job=sourceClosed(order.puzzle_id)?null:resultJob(source,order);
   if(job){
    if(!detail||active?.id!==job.id||active?.commit!==job.commit){
@@ -1193,17 +1209,12 @@ async function loadResult(order,explicit){
     await adopt(source,{id:job.id,detail:loaded});
    }
    if(!detail||currentOrder()?.request_id!==order.request_id||active?.id!==job.id)return;
-  }else if(!completedIn(source,order.puzzle_id)){
+  }else{
    if(explicit)await $('refresh').onclick();
    if(stillHere())setText($('orderStatus'),'Der passende Remote-Stand ist noch nicht verfügbar. Arbeitsstand erneut laden.');
    return;
   }
-  if(order.step==='done'){
-   if(!job){
-    await inboxAction('acknowledge',receiptBinding(order),false);
-    if(generation===epoch&&selectedId()===order.puzzle_id&&sourceRequest===sourceEpoch)adopt(source);
-   }else await inboxAction('acknowledge',receiptBinding(order));
-  }
+  if(order.step==='done')await inboxAction('acknowledge',receiptBinding(order));
  }catch(exc){if(currentOrder()?.request_id===order.request_id&&$('orderStatus'))setText($('orderStatus'),exc.message);}
  finally{if(loadingResult===order.request_id)loadingResult=null;}
 }
