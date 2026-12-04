@@ -1,17 +1,17 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1020",
-  "package": "REFACTOR-1A",
+  "package": "REFACTOR-1B",
   "modules": [
     "tools.ci"
   ],
-  "purpose": "check_docs now validates fragments of local Markdown links against GitHub heading slugs (-N duplicates, HTML a id/name). The three broken anchors it found are fixed. The core docs job runs the new check on every PR; tools.ci runs the extended test_check_docs suite and the remaining CI regressions.",
-  "omitted": "No production, PW, game or player behavior changes. The fixed links live in PRODUCTION_WORKSPACE.md and two tool READMEs, none of which the PW rules pin (AGENTS.md, docs/production, PW_B_CONTRACT, PW_IMPORT). Route budgets come in REFACTOR-1B together with the new routing format.",
+  "purpose": "English consolidation of the development entry and process rules: AGENTS, WORKFLOW, WORKSPACE, HANDOFF prose, MODEL_SELECTION (+catalog), PROJECT_PROFILE, CI_WORKFLOW_V2 (+CI_CONTRACT lifecycle/artifacts/delivery), GIT_PUBLICATION, docs README, DEV_RULES_ADOPTION and the ChatGPT settings template. check_docs drops the old portability rule and enforces mandatory-reading budgets for the development entry. tools.ci runs the check_docs suite and the CI regressions.",
+  "omitted": "No production route, PW, game or player behavior changes. docs/production/** is untouched; links from there keep working through the CI_CONTRACT redirect and a compatibility anchor. handoff.schema.json, handoff.example.json and the sheet are unchanged. AGENTS.md changes, so open PW orders need re-binding; the merge is coordinated with the owner. The player build follows from the tools/ diff.",
   "test_changes": [
     {
       "path": "tools/test_check_docs.py",
       "disposition": "change-scoped",
-      "reason": "Anchor slugs, duplicate suffixes, HTML ids, same-file fragments, missing anchors and unchecked non-Markdown fragments."
+      "reason": "Rules package may now link project sources; route budget overflow and pass cases."
     }
   ],
   "core_change": null,
