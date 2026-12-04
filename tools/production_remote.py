@@ -435,9 +435,15 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 ws.check_product(data, job, product)
             with measured(times, 'publication'):
                 check_invocation()
+                publication = {**intent, 'recover_pushed': True} if replay else intent
+                if execution and product is not None and not replay:
+                    publication = {**publication, 'record_pair': execution.record_pair}
                 work = pw.push_job(data, job, expected, auth=auth, token=token,
-                                   remote_request={**intent, 'recover_pushed': True} if replay else intent)
+                                   remote_request=publication)
         elif work == expected:
+            if execution:
+                require(report['job_lease'] == 'free', 'Job claim is occupied; resolve it with the original private owner')
+            saved = checkpoint.previous() if checkpoint else None
             with measured(times, 'bootstrap'):
                 basis = execution.check() if execution else req['main']
                 paths = ws.prepare(area, job, result['tools'], basis, expected,
@@ -447,7 +453,17 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 pw.resume(data, job, expected, auth=auth, token=token)
             original = io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT)
             check_source()
-            saved = checkpoint.previous() if checkpoint else None
+            if execution:
+                from .production_recovery import check_assets
+                fresh = {}
+                observed = pw.observe(root, 'resume', job, expected, req['repository'], auth,
+                                      publication_snapshot=fresh)
+                require(fresh == snapshot and observed['work_head'] == expected
+                        and git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product
+                        and git.remote_head(root, 'refs/heads/' + pw.job_branch(job)) is None,
+                        'Work, product, release or job claim changed; verify the original transaction before continuing')
+                check_assets(pw.bound_record(pw.remote_record(expected, job), job), fresh, job)
+                check_source()
             if saved:
                 check_source()
                 product = checkpoint.restore(saved, data, paths, original)
@@ -483,6 +499,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                     state = ws.gitdir(data)
                     current._atomic(state, 'pw-remote-intent.json', current.encoded(intent))
                     publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
+                    if execution and op == 'step5':
+                        publication = {**publication, 'record_pair': execution.record_pair}
                     try:
                         work = pw.push_job(data, job, expected, auth=auth, token=token, remote_request=publication)
                         break
@@ -542,6 +560,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             require((execution is not None or git.remote_head(root, 'refs/heads/main') == parent) and
                     git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
                     owner(product, parent=parent) == req_id, 'Product publication not confirmed on bound basis')
+            if execution and replay_step5 and intent is None:
+                result.update(main=execution.basis, execution_binding=execution.record('publication-readback'))
             if execution and parent != execution.basis:
                 return {**result, 'status': 'recovery-required', 'head': product, 'product_parent': parent,
                         'next': 'Read back the committed pair and use recover-step5 with the original request commit.'}
@@ -703,6 +723,11 @@ class WorkerExecution:
         from .production_remote_reader import execution_binding
         inv = self.invocation
         return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis)
+
+    def record_pair(self, basis, work, product):
+        from .production_remote_reader import PAIR_MARKER
+        candidate = {'format': 'pw-step5-candidate/v1', 'binding': self.proof(basis), 'work': work, 'product': product}
+        print('::notice::' + PAIR_MARKER + json.dumps(candidate, sort_keys=True, separators=(',', ':')), flush=True)
 
 
 def verify_live_request(root, ref, source, main, value, *, execution=None):
@@ -867,7 +892,7 @@ def main():
                     return
                 require(req['operation'] not in (*delivery.READS, 'continue'), 'Reader request sent to the product writer')
                 checkpoint = None
-                if (args.action == 'worker' and not diagnose and pw.REPO == 'venomenon328/picross'
+                if (args.action == 'worker' and not diagnose
                         and req['operation'] in ('step3', 'step4', 'step5')):
                     from .production_remote_checkpoint import Checkpoint
                     checkpoint = Checkpoint(root, req, source, int(os.environ['GITHUB_RUN_ID']),

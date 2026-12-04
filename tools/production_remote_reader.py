@@ -15,6 +15,7 @@ WORKFLOW = 'ci-modular.yml'
 WORKFLOW_PATH = '.github/workflows/' + WORKFLOW
 PREFLIGHT_STEP = 'Read capabilities and trigger before image setup'
 PUBLISH_STEP = 'Execute and acknowledge bound operation'
+PAIR_MARKER = 'PW-Step5-Candidate: '
 SHA = re.compile('[0-9a-f]{40}')
 DIGEST = re.compile('[0-9a-f]{64}')
 JOB = re.compile(r'pz-[a-z0-9][a-z0-9-]{0,59}')
@@ -290,6 +291,43 @@ def verify_pair(req, record, work, product, proof, marker_id):
                 'Different published recovery work commit')
 
 
+def prepared_pair(origin, invocation, work, product, evidence):
+    """Bind the prepared pair to a trusted attempt without attributing the push to it."""
+    closed(evidence, {'trigger', 'attempt', 'job', 'annotation', 'input_record'}, 'Unexpected prepared pair proof')
+    repository, job = origin['repository'], origin['job']
+    repository_id = REPOSITORIES[repository]
+    branch = 'work-prod-control/remote/' + job + '/' + digest({'mode': 'execute', 'request': origin})
+    trigger, attempt, worker = (evidence[k] for k in ('trigger', 'attempt', 'job'))
+    require(run_source(trigger, repository, repository_id, event='push', branch=branch, head=invocation['sha'])
+            and trigger['path'] == '.github/workflows/work-growth.yml'
+            and matching_fields(trigger, {'status': 'completed', 'conclusion': 'success'}),
+            'Different original Step 5 request trigger')
+    tool = attempt['head_sha']
+    require(run_source(attempt, repository, repository_id, event='workflow_run', branch='main', head=tool)
+            and matching_fields(attempt, {'path': '.github/workflows/pw-remote.yml',
+                                          'display_title': 'PW remote ' + branch, 'status': 'completed'})
+            and matching_fields(worker, {'name': 'worker', 'run_id': attempt['id'], 'run_attempt': attempt['run_attempt'],
+                'head_sha': tool, 'status': 'completed',
+                'check_run_url': f'https://api.github.com/repos/{repository}/check-runs/{worker["id"]}'}),
+            'Different prepared Step 5 worker attempt')
+    note = evidence['annotation']
+    require(note['annotation_level'] == 'notice' and note['message'].startswith(PAIR_MARKER),
+            'Expected the original Step 5 candidate annotation')
+    identity = dict(repository_id=repository_id, execution=tool, trigger=trigger['id'],
+                    trigger_attempt=trigger['run_attempt'], worker=attempt['id'], worker_attempt=attempt['run_attempt'])
+    parent = product['parents'][0]['sha']
+    proof = execution_binding(origin, 'refs/heads/' + branch, invocation['sha'], identity, parent)
+    require(parse(note['message'].removeprefix(PAIR_MARKER)) == {
+        'format': 'pw-step5-candidate/v1', 'binding': proof, 'work': work['sha'], 'product': product['sha'],
+    }, 'Prepared Step 5 candidate differs from the published pair')
+    path = f'content/authoring/{job}/current/record.json'
+    original = record_bytes(evidence['input_record'], repository, origin['expected'], path)
+    before = parse(original)
+    require(sha256(original).hexdigest() == origin['record_sha256'] and before['puzzle_id'] == job,
+            'Different original Step 5 record')
+    return proof, before['work_release']
+
+
 def recovery_predecessor(req, prior, originals):
     recovery_input(req)
     repeated = product_origin(originals['product'], req['job'])[0] is not None
@@ -326,20 +364,26 @@ def recovery_predecessor(req, prior, originals):
             'Different published predecessor')
     original_request, marker_id = product_origin(product, req['job'])
     advanced = original_request is None and base != origin['main']
-    require(('execution_origin' in originals) == advanced, 'Missing or foreign recovery origin proof')
-    if advanced:
+    require(not advanced or 'execution_origin' in originals, 'Missing recovery origin proof')
+    if 'execution_origin' in originals:
         ext = originals['execution_origin']
-        closed(ext, {'format', 'worker'}, 'Incomplete recovery execution origin')
-        require(title == 'PW remote request v1' and ext['format'] == 'pw-recovery-origin/v1', 'Different recovery origin form')
-        evidence = ext['worker']
-        job_row, = [j for j in pages(evidence['jobs'], 'jobs') if j['id'] == evidence['job_id']]
-        row = worker_log_row(evidence['log'], job_row['steps'], PUBLISH_STEP, 'published_record_sha256')
-        proof = row['execution_binding']
-        require(proof['basis'] == base, 'Different original product parent')
-        result = dict(execution_binding=proof, request=digest(origin), work=work['sha'], head=product['sha'],
-                      request_ref='work-prod-control/remote/' + req['job'] + '/' + digest(envelope),
-                      published_record_sha256=req['record_sha256'])
-        connector_workflow(origin, result, invocation['sha'], evidence, REPOSITORIES[req['repository']], recovering=True)
+        require(advanced and title == 'PW remote request v1', 'Foreign recovery origin proof')
+        if ext['format'] == 'pw-recovery-origin/v2':
+            closed(ext, {'format', 'candidate'}, 'Incomplete prepared pair origin')
+            _, release = prepared_pair(origin, invocation, work, product, ext['candidate'])
+            require(release == prior['work_release'], 'Different prepared pair release generation')
+        else:
+            closed(ext, {'format', 'worker'}, 'Incomplete recovery execution origin')
+            require(ext['format'] == 'pw-recovery-origin/v1', 'Different recovery origin form')
+            evidence = ext['worker']
+            job_row, = [j for j in pages(evidence['jobs'], 'jobs') if j['id'] == evidence['job_id']]
+            row = worker_log_row(evidence['log'], job_row['steps'], PUBLISH_STEP, 'published_record_sha256')
+            proof = row['execution_binding']
+            require(proof['basis'] == base, 'Different original product parent')
+            result = dict(execution_binding=proof, request=digest(origin), work=work['sha'], head=product['sha'],
+                          request_ref='work-prod-control/remote/' + req['job'] + '/' + digest(envelope),
+                          published_record_sha256=req['record_sha256'])
+            connector_workflow(origin, result, invocation['sha'], evidence, REPOSITORIES[req['repository']], recovering=True)
     require(marker_id == digest(origin) and (
         original_request == options['origin_request'] and work['message'] == product['message']
         or original_request is None and parent == origin['expected']),
@@ -565,27 +609,41 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
             'Different Step 5 request trigger')
     run, attempt = evidence['run'], evidence['attempt']
     jobs = pages(evidence['jobs'], 'jobs')
-    failures = [job for job in jobs if job['conclusion'] not in ('success', 'skipped')]
-    # A failed downstream read job cannot undo the confirmed double push.
-    # Recovery needs the actual successful worker and only this read failure.
-    read_failure = (len(failures) == 1 and failures[0]['name'] == 'continuation'
-                    and failures[0]['status'] == 'completed'
-                    and failures[0]['conclusion'] in ('failure', 'cancelled', 'timed_out'))
     proof = result.get('execution_binding')
     tool = proof['execution'] if proof else main
-    for row in (run, attempt):
+
+    def check_attempt(row, number, rows):
+        failures = [job for job in rows if job['conclusion'] not in ('success', 'skipped')]
+        # A failed downstream read job cannot undo the confirmed double push.
+        read_failure = (len(failures) == 1 and failures[0]['name'] == 'continuation'
+                        and failures[0]['status'] == 'completed'
+                        and failures[0]['conclusion'] in ('failure', 'cancelled', 'timed_out'))
         require(run_source(row, repository, repository_id, event='workflow_run', branch='main', head=tool)
                 and row['path'] == '.github/workflows/pw-remote.yml'
                 and row['display_title'] == 'PW remote ' + request_ref
+                and matching_fields(row, {'id': run['id'], 'workflow_id': run['workflow_id'], 'run_attempt': number})
                 and (row['status'] == 'completed' and (row['conclusion'] == 'success'
                                                       or read_failure and row['conclusion'] in ('failure', 'cancelled', 'timed_out'))
                      or collection == (row['id'], row['run_attempt'])
                      and row['status'] == 'in_progress' and row['conclusion'] is None),
                 'Different Step 5 worker run or request')
-    require(matching_fields(attempt, {key: run[key] for key in ('id', 'workflow_id', 'run_attempt')}),
-            'Different Step 5 worker attempt')
-    require(all(matching_fields(job, {'run_id': run['id'], 'run_attempt': run['run_attempt'], 'head_sha': tool})
-                for job in jobs), 'Different Step 5 worker jobs')
+        require(all(matching_fields(job, {'run_id': run['id'], 'run_attempt': number, 'head_sha': tool})
+                    for job in rows), 'Different Step 5 worker jobs')
+
+    number = attempt['run_attempt']
+    later = evidence.get('later_attempts', [])
+    require(len(later) == run['run_attempt'] - number, 'Missing newer Step 5 attempts')
+    if later:
+        require(evidence['format'] == 'pw-step5-worker-originals/v2', 'Different worker originals format')
+    for newer, item in zip(range(run['run_attempt'], number, -1), later):
+        closed(item, {'attempt', 'jobs'}, 'Unexpected later Step 5 attempt originals')
+        rows = pages(item['jobs'], 'jobs')
+        require(any(row['name'] == 'continuation' for row in rows) and all(row['name'] != 'worker'
+                or matching_fields(row, {'status': 'completed', 'conclusion': 'skipped'}) for row in rows),
+                'Later Step 5 attempt does not show a downstream-only retry')
+        check_attempt(item['attempt'], newer, rows)
+    check_attempt(run, run['run_attempt'], pages(later[0]['jobs'], 'jobs') if later else jobs)
+    check_attempt(attempt, number, jobs)
     workers = [job for job in jobs if job['name'] == 'worker']
     require(len(workers) == 1 and matching_fields(workers[0], {'id': evidence['job_id'],
             'status': 'completed', 'conclusion': 'success'}), 'Different Step 5 worker log job')
@@ -596,7 +654,7 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
                'expected': req['expected'], 'record_sha256': req['record_sha256']}
     if proof:
         inv = dict(repository_id=repository_id, execution=run['head_sha'], trigger=trigger['id'],
-                   trigger_attempt=trigger['run_attempt'], worker=run['id'], worker_attempt=run['run_attempt'])
+                   trigger_attempt=trigger['run_attempt'], worker=run['id'], worker_attempt=number)
         for row in (checked, published):
             bound = execution_binding(req, 'refs/heads/' + request_ref, request_sha, inv, row['main'])
             require(row.get('execution_binding') == bound, 'Different original worker phase binding')
@@ -782,6 +840,9 @@ PAIR_FORMAT = 'pw-remote-continuation-v3'
 
 
 def continuation_format(data):
+    predecessor = data.get('recovery_predecessor', {}).get('execution_origin', {})
+    if 'later_attempts' in data.get('step5_worker', {}) or predecessor.get('format') == 'pw-recovery-origin/v2':
+        return 'pw-remote-continuation-v6'
     if 'execution_binding' in data:
         return 'pw-remote-continuation-v5'
     if 'asset_repository' in data:
@@ -863,7 +924,8 @@ def evaluate_originals(data, context):
     optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair', 'asset_repository', 'execution_binding'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
-    closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'},
+    extra = {'format', 'later_attempts'} if 'later_attempts' in evidence else set()
+    closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'} | extra,
            'Unexpected Step 5 worker originals')
     require(len(evidence['log'].splitlines()) == 2, 'Expected only the two original worker evidence lines')
     req, pr, _ = binding(data)
@@ -934,7 +996,8 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
     context = manifest['context']
     closed(context, {'repository_id', 'tools', 'job', 'request_sha', 'kind', 'run', 'attempt'},
            'Unexpected continuation context')
-    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT, 'pw-remote-continuation-v4', 'pw-remote-continuation-v5') and manifest['purpose'] == PURPOSE
+    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT, 'pw-remote-continuation-v4', 'pw-remote-continuation-v5',
+                                  'pw-remote-continuation-v6') and manifest['purpose'] == PURPOSE
             and context['tools'] == tools and SHA.fullmatch(tools)
             and SHA.fullmatch(context['request_sha']) and JOB.fullmatch(context['job'])
             and context['kind'] in ('publication', 'ci')

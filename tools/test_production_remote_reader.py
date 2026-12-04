@@ -583,6 +583,26 @@ class ContinuationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Incomplete paged jobs'):
             collect.paged(lambda endpoint: {'total_count': 2, 'jobs': [{'id': 1}]}, 'jobs', 'jobs')
 
+    def test_downstream_only_rerun_keeps_the_writer_bound_to_its_previous_attempt(self):
+        data = deepcopy(self.data)
+        worker = data['step5_worker']
+        latest = dict(worker['run'], run_attempt=3)
+        original_job, = worker['jobs'][0]['jobs']
+        continuation = dict(original_job, id=95, name='continuation', run_attempt=3)
+        later = {'total_count': 1, 'jobs': [continuation]}
+        rows = {'actions/runs/20': worker['trigger'], 'actions/runs/21': latest,
+                'actions/runs/21/attempts/3': latest, 'actions/runs/21/attempts/3/jobs?per_page=100&page=1': later,
+                'actions/runs/21/attempts/2': worker['attempt'],
+                'actions/runs/21/attempts/2/jobs?per_page=100&page=1': worker['jobs'][0]}
+        evidence = collect.worker_originals(rows.__getitem__, 20, 21, lambda job: worker['log'] if job == 42 else '')
+        self.assertEqual((evidence['run']['run_attempt'], evidence['attempt']['run_attempt'], evidence['job_id']), (3, 2, 42))
+        data['step5_worker'] = evidence
+        result = self.verify(*self.bundle(data))
+        self.assertEqual(result['expected_fresh']['worker'], '21:3:completed:success')
+        continuation['name'] = 'worker'
+        with self.assertRaisesRegex(ValueError, 'downstream-only retry'):
+            self.verify(*self.bundle(data))
+
     def test_worker_log_redirect_downloads_without_forwarding_github_token(self):
         location = 'https://logstore.blob.core.windows.net/log?sig=private'
         headers = Message()

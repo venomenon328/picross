@@ -29,8 +29,9 @@ class Checkpoint:
         return {**self.binding, 'attempt': attempt}
 
     def previous(self):
-        """An expired/missing required artifact must never fall back to computation."""
+        """Require positive evidence before computing again on a fresh runner."""
         from .production_remote_inspect import download_uploaded
+        from .production_remote_reader import PUBLISH_STEP
         run = self.binding['run']
         for attempt in range(self.attempt - 1, 0, -1):
             jobs = pw.api(f'actions/runs/{run}/attempts/{attempt}/jobs?per_page=100')
@@ -42,10 +43,17 @@ class Checkpoint:
             require(worker['run_id'] == run and worker['head_sha'] == (self.execution.invocation['execution'] if self.execution else self.req['main']), 'Foreign prior worker')
             if self.execution:
                 require(worker['run_attempt'] == attempt, 'Different checkpoint worker attempt')
+            require(worker['status'] == 'completed', 'Previous worker has no terminal state')
+            if worker['conclusion'] == 'skipped':
+                continue
             steps = {s['name']: s for s in worker['steps']}
             require(UPLOAD_STEP in steps and PAUSE_STEP in steps, 'Incomplete timeout steps of prior worker')
             upload = steps[UPLOAD_STEP]
             if upload['conclusion'] == steps[PAUSE_STEP]['conclusion'] == 'skipped':
+                step = steps.get(PUBLISH_STEP)
+                require(step and step['status'] == 'completed' and step['conclusion'] == 'skipped',
+                        'Prior worker mutation outcome unresolved. Preserve the request and its original private owner; '
+                        'verify work, product, release and claim before continuing.')
                 continue
             require(upload['conclusion'] == 'success',
                     'Timeout draft transfer unconfirmed. Preserve the request and inspect the original attempt.')

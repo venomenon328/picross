@@ -13,7 +13,12 @@
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Kompatibilitätsprüfung und Ausführungsbindung in den vorhandenen synthetischen Remote-Fixtures."
+      "reason": "Kompatibilität, Ausführungsbindung, Schritt-5-Recovery nach Antwortverlust und erneute Ausführung mit gebundenem Vorversuch in den vorhandenen synthetischen Remote-Fixtures."
+    },
+    {
+      "path": "tools/test_production_remote_reader.py",
+      "disposition": "change-scoped",
+      "reason": "Continuation-Originale binden einen früheren Writer an seinen tatsächlichen Attempt, wenn ausschließlich Folgejobs erneut gestartet wurden."
     }
   ],
   "core_change": null,

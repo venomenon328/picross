@@ -1056,6 +1056,9 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
             product = remote_request['product']
             require(draft['state'] == 'registered' and draft['integration']['commit'] == product,
                     'Product commit differs from current completion')
+            record_pair = remote_request.get('record_pair')
+            if record_pair:
+                record_pair(main, head, product)
             actual = transport.publish_completion(root, job, head, expected, product, main)
         else:
             actual = transport.publish(root, branch, head, expected)

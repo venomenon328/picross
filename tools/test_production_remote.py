@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from tools import production_remote as remote, production_remote_pr as prs, publish_git as git, work_publish as pw
 from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
+from tools import production_remote_reader as reader
 from tools import test_work_publish as publication
 from tools.production_workspace.sources import GitSource
 from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
@@ -295,15 +296,20 @@ class RemoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Incomplete commit comparison'):
             History(lambda path: {**get(path), 'total_commits': 0}).introduced(other, merged)
 
-    def test_step5_progress_reprojects_only_the_confirmed_delivery(self):
-        from tools import production_remote_steps as steps
+    def test_step5_recovers_confirmed_pair_after_lost_result_and_two_main_advances(self):
+        from base64 import b64encode
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from tools import production_recovery as recovery, production_remote_steps as steps
         from tools.puzzle_production import current_delivery
 
         from tests.puzzle_production.current_fixtures import make
         f = self.f
+        f.job['test_only'] = False
         f.input = make(f.work / 'current-method', method='picross-difficulty-0.4')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
         f.raster_ready()
+        f.job = current.upgrade(f.job)
         f.job['selected']['raster'] = 'raster-a'
         fixtures.decide(f.job, 'raster')
         f.job['state'] = 'background_review'
@@ -329,23 +335,95 @@ class RemoteTests(unittest.TestCase):
             self.advance_planning(planning, 'chapters.json')
             return completed
 
-        api = pw.api.side_effect
-        with patch.object(pw, 'api', side_effect=lambda path, *args: ({'full_name': pw.REPO,
-                'id': inv['repository_id'], 'default_branch': 'main'} if path == '' else api(path, *args))):
-            execution.history.get = pw.api
-            with patch.object(steps, 'step5', side_effect=calculate) as called:
-                result = self.execute(req, execution=execution, check_invocation=execution.check)
-                self.assertEqual(called.call_count, 1)
-        head, work = result['head'], result['work']
-        self.assertEqual(fixtures.git(self.repo, 'rev-parse', head+'^'), execution.basis)
-        self.assertNotEqual(execution.basis, self.main)
+        push = pw.push_job
+        def lose_result(*args, **kwargs):
+            push(*args, **kwargs)
+            raise ConnectionError('lost result after completed publication')
+
+        log = StringIO()
+        with (redirect_stdout(log), patch.object(steps, 'step5', side_effect=calculate) as called,
+              patch.object(pw, 'push_job', side_effect=lose_result), self.assertRaises(ConnectionError)):
+            self.execute(req, execution=execution, check_invocation=execution.check)
+        self.assertEqual(called.call_count, 1)
+        product_ref, work_ref = ('refs/heads/' + prs.product_branch(self.job), 'refs/heads/content/pw/' + self.job)
+        head, work = (git.remote_head(self.repo, ref) for ref in (product_ref, work_ref))
+        parent = fixtures.git(self.repo, 'rev-parse', head+'^')
+        self.assertEqual(parent, execution.basis)
+        self.assertNotEqual(parent, self.main)
         self.assertEqual(fixtures.git(self.repo, 'rev-parse', work+'^'), expected)
         self.assertEqual(initial_delivery, current_delivery.from_source(GitSource(self.repo), head, self.job))
         record = pw.bound_record(self.read_record(work, self.job), self.job)
         self.assertEqual(record['integration']['commit'], head)
         self.assertEqual(record['budgets'], f.job['budgets'])
-        self.assertEqual(self.post_count, 0)
-        self.assertEqual(result['status'], 'pr-ready')
+        basis = self.advance_planning(planning, 'puzzles.json')
+        fresh = f.work / 'retry-after-publication'
+        fresh.mkdir()
+        retry = remote.WorkerExecution(self.repo, req, {**inv, 'worker_attempt': 2})
+        repo = {'full_name': pw.REPO, 'id': inv['repository_id']}
+        marker = remote.digest(req)
+        self.pr = {'number': 2, 'state': 'open', 'body': reader.marker(self.job, marker), 'merged': False,
+                   'head': {'repo': repo, 'ref': prs.product_branch(self.job), 'sha': head},
+                   'base': {'repo': repo, 'ref': 'main', 'sha': basis}}
+        with (patch.object(steps, 'step5', side_effect=AssertionError('Repeated Step 5')),
+              patch.object(pw, 'push_job', side_effect=AssertionError('Repeated publication'))):
+            result = self.execute(req, fresh, execution=retry, check_invocation=retry.check)
+        self.assertEqual((result['status'], result['product_parent'], result['execution_binding']),
+                         ('recovery-required', parent, retry.proof(basis)))
+        self.assertIsNone(result['seconds']['computation'])
+        self.assertEqual(self.read_record(work, self.job), current.encoded(record))
+        note, = [line.removeprefix('::notice::') for line in log.getvalue().splitlines()
+                 if line.startswith('::notice::' + reader.PAIR_MARKER)]
+        request_branch = submission['ref']
+        common = dict(repository=repo, head_repository=repo, status='completed')
+        trigger = dict(common, id=2, run_attempt=1, workflow_id=7, event='push',
+                       path='.github/workflows/work-growth.yml', head_branch=request_branch,
+                       head_sha=submission['commit'], conclusion='success')
+        original_run = dict(common, id=3, run_attempt=1, workflow_id=9, event='workflow_run',
+                            path='.github/workflows/pw-remote.yml', head_branch='main', head_sha=self.main,
+                            display_title='PW remote ' + request_branch, conclusion='failure')
+        worker = dict(name='worker', id=41, run_id=3, run_attempt=1, head_sha=self.main,
+                      status='completed', conclusion='failure', check_run_url=f'https://api.github.com/repos/{pw.REPO}/check-runs/41')
+        def originals(path, *args):
+            if path.startswith('actions/workflows/pw-remote.yml/runs?'):
+                # The readback attempt and another run have no matching prepared pair.
+                return {'total_count': 2, 'workflow_runs': [{**original_run, 'id': 5}, {**original_run, 'run_attempt': 2}]}
+            if path.startswith(('actions/runs/5/attempts/1/jobs?', 'actions/runs/3/attempts/2/jobs?')):
+                return {'total_count': 0, 'jobs': []}
+            if path.startswith('actions/runs/3/attempts/1/jobs?'):
+                return {'total_count': 1, 'jobs': [worker]}
+            if path == 'actions/runs/3/attempts/1':
+                return original_run
+            if path == 'actions/runs/2/attempts/1':
+                return trigger
+            if path.startswith('check-runs/41/annotations?'):
+                return [{'annotation_level': 'notice', 'message': note}]
+            if path == f'contents/{current.path(self.job)}?ref={expected}':
+                raw = self.read_record(expected, self.job)
+                return dict(content=b64encode(raw).decode(), encoding='base64', path=current.path(self.job),
+                            type='file', size=len(raw), sha=reader.blob_id(raw),
+                            url=f'https://api.github.com/repos/{pw.REPO}/{path}')
+            if path in (reader.pr_query(pw.REPO, self.job), 'pulls/2'):
+                self.pr['head']['sha'] = git.remote_head(self.repo, product_ref)
+            return self.api(path, *args)
+
+        recover = self.req('recover-step5', work, {'origin_request': submission['commit'], 'product': head, 'pr': 2},
+                           format=reader.RECOVERY, issue=None)
+        recover.update(main=basis, tools=basis)
+        fixtures.git(self.toolbox, 'pull', '--ff-only')
+        with (patch.object(pw, 'api', side_effect=originals),
+              patch.object(steps, 'step5', side_effect=AssertionError('Repeated Step 5')),
+              patch.object(pw, 'push_job', side_effect=AssertionError('Repeated publication'))):
+            prior = recovery.predecessor_originals(pw.api, recover)
+            self.assertEqual(reader.recovery_predecessor(recover, record, prior), marker)
+            invalid = deepcopy(prior)
+            invalid['execution_origin']['candidate']['attempt']['run_attempt'] = 2
+            with self.assertRaisesRegex(ValueError, 'Different prepared Step 5 worker attempt'):
+                reader.recovery_predecessor(recover, record, invalid)
+            recovered = self.execute(recover, fresh)
+        self.assertEqual((recovered['status'], recovered['pr'], self.post_count), ('pr-bound', 2, 0))
+        updated = pw.bound_record(self.read_record(recovered['work'], self.job), self.job)
+        self.assertEqual(updated, {**record, 'integration': {**record['integration'], 'commit': recovered['head']}})
+        self.assertEqual(initial_delivery, current_delivery.from_source(GitSource(self.repo), recovered['head'], self.job))
 
     def advance_planning(self, root, name):
         path = root / 'tools' / 'plan_web' / name
@@ -456,6 +534,7 @@ class RemoteTests(unittest.TestCase):
                 return [{'message': 'PW-Execution: ' + json.dumps(dict(phase='publication', binding=initial.proof()))}]
             if path == 'actions/runs/74/attempts/1/jobs?per_page=100':
                 return {'total_count': 1, 'jobs': [{'name': 'worker', 'id': 76, 'run_id': 74, 'run_attempt': 1,
+                        'status': 'completed', 'conclusion': 'failure',
                         'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/76', 'head_sha': self.main,
                         'steps': [{'name': UPLOAD_STEP, 'conclusion': 'success',
                                    'started_at': (now - timedelta(seconds=1)).isoformat(),
@@ -509,6 +588,52 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(fixtures.git(self.repo, 'rev-parse', done['work'] + '^'), expected)
         _, successor, _ = inspect.result_publication(self.repo, req)
         self.assertEqual(successor['work'], done['work'])
+
+    def test_rerun_checks_prior_work_step_and_claim_before_computation(self):
+        from tools import production_remote_steps as steps
+        from tools.production_remote_checkpoint import Checkpoint, PAUSE_STEP, UPLOAD_STEP
+
+        self.f.job['test_only'] = False
+        _, source, _, _, _ = self.color_session()
+        work_ref = 'refs/heads/content/pw/' + self.job
+        expected = git.remote_head(self.repo, work_ref)
+        req = self.req('step3', expected, {'profile_check': {
+            'source': source('clasp'), 'profile': 'paired', 'rationale': 'Check retry admission'}},
+            format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
+        sent = remote.submit(self.toolbox, req, 'execute')
+        inv = dict(ref='refs/heads/' + sent['ref'], commit=sent['commit'], trigger=2, trigger_attempt=1,
+                   worker=3, worker_attempt=2, repository_id=delivery.REPOSITORIES[pw.REPO], execution=self.main)
+        execution = remote.WorkerExecution(self.repo, req, inv)
+        checkpoint = Checkpoint(self.area, req, sent['commit'], 3, 2, execution=execution)
+        step = {'name': reader.PUBLISH_STEP, 'status': 'completed', 'conclusion': 'cancelled'}
+        prior = {'id': 42, 'name': 'worker', 'run_id': 3, 'run_attempt': 1, 'head_sha': self.main,
+                 'status': 'completed', 'conclusion': 'cancelled', 'steps': [step] + [
+                     {'name': name, 'conclusion': 'skipped'} for name in (UPLOAD_STEP, PAUSE_STEP)]}
+
+        def originals(path, *args):
+            if path == 'actions/runs/3/attempts/1/jobs?per_page=100':
+                return {'total_count': 1, 'jobs': [prior]}
+            return self.api(path, *args)
+
+        assets = deepcopy(self.fixture.assets)
+        claim = 'refs/heads/' + pw.job_branch(self.job)
+        fixtures.git(self.repo, 'update-ref', claim, self.main, '0' * 40)
+        with (patch.object(pw, 'api', side_effect=originals),
+              patch.object(steps, 'step3', wraps=steps.step3) as compute,
+              patch.object(pw, 'push_job', wraps=pw.push_job) as publish):
+            with self.assertRaisesRegex(ValueError, 'claim is occupied'):
+                self.execute(req, execution=execution, checkpoint=checkpoint)
+            fixtures.git(self.repo, 'update-ref', '-d', claim, self.main)
+            with self.assertRaisesRegex(ValueError, 'mutation outcome unresolved'):
+                self.execute(req, execution=execution, checkpoint=checkpoint)
+            compute.assert_not_called()
+            publish.assert_not_called()
+            self.assertEqual(git.remote_head(self.repo, work_ref), expected)
+            self.assertEqual(self.fixture.assets, assets)
+            step['conclusion'] = 'skipped'
+            result = self.execute(req, execution=execution, checkpoint=checkpoint)
+            self.assertEqual(result['status'], 'published')
+            self.assertEqual((compute.call_count, publish.call_count), (1, 1))
 
     def test_v3_background_and_incomplete_asset_cleanup(self):
         f = self.f
