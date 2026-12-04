@@ -4,10 +4,13 @@
   "package": "REFACTOR-3C-1",
   "modules": [
     "tools",
-    "production.adapter"
+    "production.solver",
+    "production.images",
+    "production.adapter",
+    "production.catalog"
   ],
-  "purpose": "Conservative static cleanup with ruff, now enforced in the docs core job (pyflakes F + syntax E9, without F401) over tools, tests and server: 11 unused local assignments, one redefined import, one placeholder-free f-string and two dead test helpers that called an undefined name. Calls with side effects (validation, commits, fixture creation) stay; only the unused assignment goes, and the palette presence check in current_authoring stays as an expression. Unused imports stay allowed because modules re-export names (tests use production_remote_pr.WORKFLOW) and the PW app build derives writer exclusions from the import graph. The frozen rating-method files hashed in difficulty_method_0_3.json and sd2_method_0_4.json are excluded from ruff and unchanged. The tools diagnosis covers all changed tool modules; production.adapter covers the changed adapter tests.",
-  "omitted": "No behavior change is intended; game GDScript, the import graph, SOURCE_GROUPS and the bundled PW launcher are unchanged. production.solver, production.images and production.catalog are not selected: no module they test changes, and the frozen solver/rating files are untouched. sync.server is not selected: server/ is unchanged.",
+  "purpose": "Conservative static cleanup with ruff, now enforced in the docs core job (pyflakes F + syntax E9, without F401) over tools, tests and server: 11 unused local assignments, one redefined import, one placeholder-free f-string and two dead test helpers that called an undefined name. Calls with side effects (validation, commits, fixture creation) stay; only the unused assignment goes, and the palette presence check in current_authoring stays as an expression. Unused imports stay allowed because modules re-export names (tests use production_remote_pr.WORKFLOW) and the PW app build derives writer exclusions from the import graph. The frozen rating-method files hashed in difficulty_method_0_3.json and sd2_method_0_4.json are excluded from ruff and unchanged. The tools diagnosis covers the changed tool and editor modules; the four production groups run because the changed authoring and catalog sources reach all of them (SOURCE_GROUPS).",
+  "omitted": "No behavior change is intended; game GDScript, the import graph, SOURCE_GROUPS and the bundled PW launcher are unchanged, and the frozen solver/rating files are untouched. sync.server is not selected: server/ is unchanged.",
   "test_changes": [
     {
       "path": "tests/puzzle_production/test_accepted_raster_adapter.py",
