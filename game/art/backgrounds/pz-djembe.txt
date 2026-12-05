@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag für Picross
+changes: Unveränderte Originalbytes. Gesonderte Spiel-PNG per HP-W2 mit dem HG31-Profil aus der gesamten Leinwand abgeleitet.
+source: Native Bildgenerierung in Codex für den Kontext der Djembé, ohne externe Bildreferenz.
+usage_basis: Für diesen Auftrag erzeugte Ausgabe. Nutzungsgrundlage sind die anwendbaren OpenAI-Bedingungen zur Ausgabe.
