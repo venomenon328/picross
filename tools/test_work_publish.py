@@ -3,7 +3,7 @@ import base64
 from contextlib import contextmanager
 from copy import deepcopy
 from hashlib import sha1, sha256
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
 import os
 from pathlib import Path
@@ -18,6 +18,7 @@ from urllib.parse import parse_qs
 
 from tools import publish_git as guard, work_publish as pub
 from tools.puzzle_production import current_authoring as current, github_rest, work_assets, writer_wait
+from tools.puzzle_production.contract import InvalidInput
 from tools.production_workspace import presentation
 from tools.production_workspace.sources import GitSource
 from tests.puzzle_production import test_current_authoring as fixtures
@@ -2154,6 +2155,179 @@ class PublisherTransportTests(unittest.TestCase):
               self.assertRaisesRegex(ValueError, 'matching pushInsteadOf')):
             guard.remote_head('.', 'refs/heads/main')
         network.assert_not_called()
+
+    def test_publication_diagnostic_preserves_exception_classes_and_redacts(self):
+        ref = 'refs/heads/content/pw/pz-diagnostic'
+        target = 'a' * 40
+        args = ('push', '--force-with-lease=' + ref + ':', '--', guard.REMOTE, target + ':' + ref)
+        cases = [
+            (b' ! [rejected] a -> b (stale info)', guard.RefConflict, 'generation_conflict'),
+            (b"fatal: Authentication failed for 'https://private.example'", guard.RefAccessDenied, 'authentication'),
+            (b"fatal: unable to access 'https://private.example': The requested URL returned error: 403",
+             guard.RefAccessDenied, 'access_denied'),
+            (b' ! [rejected] a -> b (non-fast-forward)', ValueError, 'non_fast_forward'),
+            (b' ! [rejected] a -> b (fetch first)', ValueError, 'other_rejection'),
+            (b' ! [remote rejected] a -> b (protected branch hook declined)', ValueError, 'policy_rejected'),
+            (b' ! [remote rejected] a -> b (other reason)', ValueError, 'other_rejection'),
+            (b'rejected\nAuthorization: Basic synthetic-private\n\xff', ValueError, 'unknown'),
+            (b'send-pack: unexpected disconnect while reading sideband packet', guard.PushUnconfirmed,
+             'transport_unconfirmed'),
+        ]
+        for message, error, code in cases:
+            with self.subTest(code=code), guard.use_remote_token('synthetic-credential'), patch.object(
+                    guard, 'check_push_url'), patch.object(guard.processes, 'check_output', side_effect=[
+                    (guard.REMOTE + '\n').encode(), subprocess.CalledProcessError(1, ['git'], stderr=message)]) as run:
+                with self.assertRaises(error) as caught:
+                    guard.git('.', *args)
+                self.assertIs(type(caught.exception), error)
+                result = guard.diagnostics.failure(caught.exception)
+                self.assertEqual((result['operation'], result['failure']), ('work_publish', code))
+                self.assertEqual((result['dispatch'], result['response']), ('begun', 'failure'))
+                self.assertEqual(result['refs'], [{'ref': ref, 'expected': None, 'target': target,
+                    'before': {'state': 'not_read', 'sha': None}, 'after': {'state': 'not_read', 'sha': None}}])
+                public = guard.diagnostics.encoded(result)
+                for secret in ('synthetic-private', 'synthetic-credential', 'private.example', 'Authorization'):
+                    self.assertNotIn(secret, public)
+                self.assertEqual(run.call_count, 2)
+        with guard.use_remote_token('synthetic-credential'), patch.object(guard, 'check_push_url'), patch.object(
+                guard.processes, 'check_output', side_effect=[
+                (guard.REMOTE + '\n').encode(), subprocess.TimeoutExpired(['git'], 1)]) as run:
+            with self.assertRaises(guard.PushUnconfirmed) as caught:
+                guard.git('.', *args)
+            result = guard.diagnostics.failure(caught.exception)
+            self.assertEqual((result['dispatch'], result['response'], result['failure']),
+                             ('begun', 'none', 'transport_unconfirmed'))
+            self.assertEqual(run.call_count, 2)
+        self.assertEqual(guard.diagnostics.classify(
+            b' ! [rejected] a -> b (stale info)\n ! [remote rejected] c -> d (other reason)'), 'unknown')
+
+    def test_publication_diagnostic_pair_and_existing_readbacks(self):
+        work = 'refs/heads/content/pw/pz-diagnostic'
+        product = 'refs/heads/content/integrate-pz-diagnostic'
+        expected, target, delivered, foreign = ('a' * 40, 'b' * 40, 'c' * 40, 'd' * 40)
+        rows = [(work, expected, target), (product, None, delivered)]
+        error = subprocess.CalledProcessError(1, ['git'], stderr=(
+            b' ! [rejected] a -> b (stale info)\n ! [rejected] c -> d (atomic push failed)'))
+        with guard.use_remote_token('synthetic-credential'), patch.object(guard, 'check_push_url'), patch.object(
+                guard.processes, 'check_output', side_effect=[(guard.REMOTE + '\n').encode(), error]) as run, patch.object(
+                guard, 'remote_refs', side_effect=[(expected + '\t' + work + '\n').encode(), b'',
+                (foreign + '\t' + work + '\n').encode(), OSError('private-path')]):
+            with self.assertRaises(guard.RefConflict) as caught:
+                with guard.publication_scope(rows):
+                    self.assertEqual(guard.remote_head('.', work), expected)
+                    self.assertIsNone(guard.remote_head('.', product))
+                    try:
+                        guard.git('.', 'push', '--atomic', '--force-with-lease=' + work + ':' + expected,
+                                  '--force-with-lease=' + product + ':', '--', guard.REMOTE,
+                                  target + ':' + work, delivered + ':' + product)
+                    except guard.RefConflict:
+                        self.assertEqual(guard.remote_head('.', work), foreign)
+                        with self.assertRaises(OSError):
+                            guard.remote_head('.', product)
+                        raise
+            result = guard.diagnostics.failure(caught.exception)
+            self.assertEqual((result['operation'], result['failure']), ('pair_publish', 'generation_conflict'))
+            self.assertEqual([r['before']['state'] for r in result['refs']], ['present', 'absent'])
+            self.assertEqual([r['after'] for r in result['refs']],
+                             [{'state': 'present', 'sha': foreign}, {'state': 'unreadable', 'sha': None}])
+            self.assertNotIn('private-path', guard.diagnostics.encoded(result))
+            self.assertEqual(run.call_count, 2)
+
+    def test_publication_diagnostic_planned_and_unconfirmed_readback(self):
+        ref = 'refs/heads/content/pw/pz-diagnostic'
+        expected, target = 'a' * 40, 'b' * 40
+        with patch.object(guard, 'remote_refs', return_value=(expected + '\t' + ref + '\n').encode()):
+            with self.assertRaises(guard.RefConflict) as caught:
+                with guard.publication_scope([(ref, None, target)]):
+                    guard.remote_head('.', ref)
+                    raise guard.RefConflict('Remote changed')
+        result = guard.diagnostics.failure(caught.exception)
+        self.assertEqual((result['dispatch'], result['response'], result['failure']),
+                         ('planned', 'none', 'generation_conflict'))
+        with guard.use_remote_token('synthetic-credential'), patch.object(guard, 'check_push_url'), patch.object(
+                guard.processes, 'check_output', side_effect=[(guard.REMOTE + '\n').encode(), b'']), patch.object(
+                guard, 'remote_refs', return_value=b''):
+            with self.assertRaises(guard.PushUnconfirmed) as caught:
+                with guard.publication_scope([(ref, expected, target)]):
+                    guard.git('.', 'push', '--force-with-lease=' + ref + ':' + expected, '--', guard.REMOTE,
+                              target + ':' + ref)
+                    self.assertIsNone(guard.remote_head('.', ref))
+                    raise guard.PushUnconfirmed('Readback missing')
+        result = guard.diagnostics.failure(caught.exception)
+        self.assertEqual((result['response'], result['failure']), ('success', 'readback_unconfirmed'))
+        self.assertEqual(result['refs'][0]['after'], {'state': 'absent', 'sha': None})
+        result['refs'][0]['after'] = {'state': 'present', 'sha': target}
+        self.assertFalse(guard.diagnostics.valid(result))
+        result['failure'] = 'transport_unconfirmed'
+        self.assertFalse(guard.diagnostics.valid(result))
+
+    def test_claim_readback_preserves_failure_and_later_evidence(self):
+        main, nonce, foreign = 'a' * 40, 'b' * 40, 'c' * 40
+        branch = pub.release_catalog.LOCK_BRANCH
+        ref = 'refs/heads/' + branch
+        main_ref = 'refs/heads/main'
+        diag = guard.diagnostics
+
+        def run_git(args, **_):
+            if 'commit-tree' in args:
+                return nonce.encode()
+            if 'rev-parse' in args:
+                return main.encode()
+            return b''
+
+        for first, later, kept in ((None, nonce, True), (None, foreign, False), (None, None, True),
+                                   (nonce, None, True), (nonce, foreign, True)):
+            with self.subTest(first=first, later=later), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                denied = guard.RefAccessDenied('synthetic-private initial read')
+                later_denied = guard.RefAccessDenied('synthetic-private later read')
+                claim_reads = iter((None, None, first or denied, later or later_denied))
+
+                def read_ref(_root, name, **_):
+                    value = main if name == main_ref else next(claim_reads)
+                    if isinstance(value, Exception):
+                        raise value
+                    return (value + '\t' + name + '\n').encode() if value else b''
+
+                with (patch.object(pub.workspace, 'gitdir', return_value=root),
+                      patch.object(guard, 'remote_refs', side_effect=read_ref) as reads,
+                      patch.object(guard, 'check_range', return_value={}),
+                      patch.object(guard.processes, 'check_output', side_effect=run_git) as calls,
+                      patch('sys.stdout', StringIO()), self.assertRaises(ValueError) as caught):
+                    with pub.catalog_writer(root, main):
+                        self.fail('Unconfirmed acquisition was admitted')
+                if later is None:
+                    self.assertIs(caught.exception, later_denied)
+                elif first is None:
+                    self.assertIs(caught.exception, denied)
+                else:
+                    self.assertIs(type(caught.exception), InvalidInput)
+                    self.assertEqual(str(caught.exception), 'Catalog lease acquisition not confirmed')
+                self.assertEqual((root / pub.CATALOG_OWNER).exists(), kept)
+                self.assertEqual([call.args[1] for call in reads.call_args_list],
+                                 [ref, main_ref, main_ref, ref, ref, ref])
+                self.assertEqual(sum('push' in call.args[0] for call in calls.call_args_list), 1)
+                result = diag.failure(caught.exception)
+                self.assertEqual((result['operation'], result['response'], result['failure']),
+                                 ('catalog_claim_acquire', 'success', 'readback_unconfirmed'))
+                row, = result['refs']
+                self.assertEqual(row['after'], diag.observation('unreadable') if first is None
+                                 else diag.observation('present', nonce))
+                self.assertEqual(row['follow_up'], [diag.observation('unreadable') if later is None
+                                                   else diag.observation('present', later)])
+                self.assertNotIn('synthetic-private', diag.encoded(result))
+
+                if first is None and later == nonce:
+                    with (patch('sys.argv', ['work_publish', 'publish', 'pz-diagnostic', '--expected', main]),
+                          patch.dict(os.environ), patch.object(pub, 'select_token', return_value='synthetic'),
+                          patch.object(pub, 'push_job', side_effect=caught.exception),
+                          patch('sys.stdout', StringIO()) as out, patch('sys.stderr', StringIO()) as err,
+                          self.assertRaises(SystemExit) as exited):
+                        pub.main()
+                    self.assertEqual(exited.exception.code, 1)
+                    self.assertEqual(json.loads(out.getvalue()), result)
+                    self.assertNotIn('synthetic-private', err.getvalue())
+            self.assertFalse(root.exists())
 
     def test_http_errors_and_originals_use_the_selected_token(self):
         token = 'synthetic-rest-credential'

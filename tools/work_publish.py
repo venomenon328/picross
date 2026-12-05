@@ -431,6 +431,11 @@ def owned_release(row, job):
 
 
 def delete_ref(root, ref, expected):
+    with transport.publication_scope([(ref, expected, None)]):
+        return _delete_ref(root, ref, expected)
+
+
+def _delete_ref(root, ref, expected):
     if transport.remote_head(root, ref) == expected:
         transport.git(root, 'push', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
                       '--force-with-lease=' + ref + ':' + expected, '--', transport.REMOTE, ':' + ref)
@@ -633,30 +638,31 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                 nonce = claim['nonce']
                 io_timeout()
                 admit_mutation()
-                try:
-                    transport.publish(root, branch, nonce, None)
-                except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
-                    # A failed readback may follow a successful push. Keep the claim
-                    # unless we can independently exclude our nonce at the remote.
-                    if transport.remote_head(root, ref) != nonce and read_claim() == claim:
-                        pending.unlink()
-                    raise
-                except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
-                    require(read_claim() == claim, 'Local catalog claim changed during acquisition')
-                    actual = transport.remote_head(root, ref)
-                    if actual == nonce:
-                        break
-                    if actual is None and not isinstance(exc, transport.RefConflict):
+                with transport.publication_scope([(ref, None, nonce)]):
+                    try:
+                        transport.publish(root, branch, nonce, None)
+                    except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
+                        # A failed readback may follow a successful push. Keep the claim
+                        # unless we can independently exclude our nonce at the remote.
+                        if transport.remote_head(root, ref) != nonce and read_claim() == claim:
+                            pending.unlink()
                         raise
-                    # A foreign ref plus an explicit CAS rejection proves we lost.
-                    # After an interrupted response require two matching foreign observations.
-                    if not isinstance(exc, transport.RefConflict):
-                        require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
-                    pending.unlink()
-                    claim = None
-                    busy()
-                    continue
-                require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
+                    except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
+                        require(read_claim() == claim, 'Local catalog claim changed during acquisition')
+                        actual = transport.remote_head(root, ref)
+                        if actual == nonce:
+                            break
+                        if actual is None and not isinstance(exc, transport.RefConflict):
+                            raise
+                        # A foreign ref plus an explicit CAS rejection proves we lost.
+                        # After an interrupted response require two matching foreign observations.
+                        if not isinstance(exc, transport.RefConflict):
+                            require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
+                        pending.unlink()
+                        claim = None
+                        busy()
+                        continue
+                    require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
                 break
             require(read_claim() == claim, 'Local catalog claim changed')
             held = save(claim['nonce'], 'acquired')
@@ -1227,6 +1233,11 @@ def _finish(root, job, expected, confirmed, repository, auth, binding):
 def delete_asset_tag(root, tagref, anchor, origin):
     if origin is None:
         return delete_ref(root, tagref, anchor)
+    with transport.publication_scope([(tagref, anchor, None)], asset_origin=origin):
+        return _delete_asset_tag(root, tagref, anchor, origin)
+
+
+def _delete_asset_tag(root, tagref, anchor, origin):
     require(tagref.startswith('refs/tags/work-prod-') and anchor == origin.anchor,
             'Invalid asset tag retirement')
     if asset_head(root, tagref, origin) == anchor:
@@ -1417,7 +1428,11 @@ def main():
             execute = {'publish': push_job, 'resume': resume, 'retire': finish}[operation]
             print(execute(root, args.job, expected, **options))
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
-        detail = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        diagnostic = transport.diagnostics.failure(exc)
+        if diagnostic is not None:
+            print(transport.diagnostics.encoded(diagnostic), flush=True)
+        detail = ('Git publication failed; check the bound diagnostic' if diagnostic is not None
+                  else str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
         binding = f'Expected work commit {args.expected}.'
         state = ('Only read operations attempted.' if diagnose else
                  'If a write was attempted, check the work ref, tag and release before retrying in the same context.')
