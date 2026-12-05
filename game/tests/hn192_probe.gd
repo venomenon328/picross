@@ -27,11 +27,12 @@ func motion(p: Vector2, mask: int = 0) -> void:
 	e.button_mask = mask
 	root.push_input(e, true)
 
-func mouse(p: Vector2, down: bool, button: MouseButton = MOUSE_BUTTON_LEFT, mask: int = -1) -> void:
+func mouse(p: Vector2, down: bool, button: MouseButton = MOUSE_BUTTON_LEFT, mask: int = -1, shift: bool = false) -> void:
 	var e := InputEventMouseButton.new()
 	e.position = p
 	e.button_index = button
 	e.pressed = down
+	e.shift_pressed = shift
 	e.button_mask = (MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if down else 0
 	if mask >= 0: e.button_mask = mask
 	root.push_input(e, true)
@@ -243,6 +244,38 @@ func pixels(label: String, context: Vector2i, baseline: Image) -> void:
 	records.append({"kind":"pixels","file":label+".png","context":[context.x,context.y],"marked":marked,"unmarked":unmarked,"overlay":[box.position.x,box.position.y,box.size.x,box.size.y],"client":[root.size.x,root.size.y],"ui":b.ui_scale,"cell":b.view.cell_size,"board":[b.global_position.x,b.global_position.y,b.size.x,b.size.y],
 		"evidence":"picross-hn-samples-v1","grid_origin":[b.view.origin.x,b.view.origin.y],"source_rgba_sha256":sources})
 
+func ruler_overlay_clicks() -> void:
+	var b: Control = app.board
+	var before: Dictionary = Store.snapshot(app.session, b.capture_view())
+	var revealed: Array[int] = []
+	var observe_reveal := func(index: int) -> void: revealed.append(index)
+	b.reveal_chosen.connect(observe_reveal)
+	for button: MouseButton in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_LEFT]:
+		var shift: bool = button == MOUSE_BUTTON_LEFT
+		var mask: int = MOUSE_BUTTON_MASK_LEFT if shift else MOUSE_BUTTON_MASK_MIDDLE
+		b.selecting_reveal = shift
+		motion(source("column", 2))
+		await settle()
+		var overlap: Rect2 = b.clue_tooltip_rect.intersection(b.view.visible_bounds())
+		check(b.clue_hover_axis == "column" and overlap.has_area(), "LI-A-B01 visible full clue covers the raster")
+		if not overlap.has_area():
+			continue
+		var hit: Vector2 = b.get_global_transform_with_canvas() * overlap.get_center()
+		# A direct click, with no preceding motion at the covered point.
+		mouse(hit, true, button, mask, shift)
+		check(b.clue_tooltip_rect == Rect2() and b.ruler_button == MOUSE_BUTTON_NONE and not b.ruler_bracket.visible
+			and not b.gesture_counter.visible and not app.session.gesture.active, "LI-A-B01 full clue consumes measurement Down")
+		mouse(hit, false, button)
+		check(Store.snapshot(app.session, b.capture_view()) == before and revealed.is_empty()
+			and b.selecting_reveal == shift and b.ruler_button == MOUSE_BUTTON_NONE, "LI-A-B01 consumed Down/Up preserves board and help")
+		mouse(hit, true, button, mask, shift)
+		check(b.ruler_button == button and b.counter_length() == 1, "LI-A-B01 fresh Down on uncovered grid measures")
+		mouse(hit, false, button)
+		check(b.ruler_button == MOUSE_BUTTON_NONE and not b.gesture_counter.visible and revealed.is_empty(),
+			"LI-A-B01 fresh measurement Up releases overlay without spending help")
+	b.selecting_reveal = false
+	b.reveal_chosen.disconnect(observe_reveal)
+
 func captures() -> void:
 	for config: Vector3 in [Vector3(1280,720,1.25)]:
 		root.size = Vector2i(config.x,config.y)
@@ -294,6 +327,7 @@ func captures() -> void:
 		mouse(overlay_center,true)
 		mouse(overlay_center,false)
 		check(app.session.player.cells == cells_before and not app.session.gesture.active and b.clue_tooltip_rect == Rect2(), "A05 visible box click consumed; hit box removed")
+		await ruler_overlay_clicks()
 		motion(b.global_position+b.view.cell_rect(Vector2i(2,2)).get_center())
 		await settle()
 		pixels(prefix+"-grid",Vector2i(2,2),baseline)

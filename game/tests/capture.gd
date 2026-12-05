@@ -455,6 +455,117 @@ func capture_axis(app: Main) -> void:
 	app.board.restore_view(app.board.capture_view().merged({"zoom":72,"overview":false},true))
 	await snapshot(app, "t06-overview")
 	await capture_zr_counter(app)
+	await check_ruler_render(app)
+
+func check_ruler_render(app: Main) -> void:
+	var typography = preload("res://ui/clue_typography.gd")
+	var saved_face: int = typography.active_face
+	surface.size = Vector2i(1280, 720)
+	app.set_ui_scale(1.25)
+	app.select_puzzle(1)
+	var b: Board = app.board
+	var values: Array[int] = app.session.player.cells.duplicate()
+	values.fill(-1)
+	var start := Vector2i(5, 5)
+	for offset: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN]:
+		var cell: Vector2i = start + offset
+		values[cell.y * app.session.player.width + cell.x] = 3 if offset == Vector2i.ZERO else 1
+	replace_render_cells(app, values)
+	set_pitch(app, 12.0)
+	b.clear_pointer_hover()
+	for face: int in range(typography.LABELS.size()):
+		typography.active_face = face
+		app.board.refresh_clue_appearance()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var before: Image = surface.get_texture().get_image()
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_MIDDLE
+		down.pressed = true
+		down.position = b.view.cell_rect(start).get_center()
+		b.start_ruler(down)
+		var direction := Vector2i.RIGHT if face != 1 else Vector2i.DOWN
+		var count: int = 1 if face == 2 else 4
+		var finish := start + direction * (count - 1)
+		b.move_ruler(b.view.cell_rect(finish).get_center())
+		b.gesture_counter.cursor = Vector2(surface.size.x + 10, -10)
+		b.gesture_counter.refresh()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var during: Image = surface.get_texture().get_image()
+		var placement: Dictionary = b.gesture_counter.placement()
+		var cursor_area := Rect2i(placement.rect.grow(1.0))
+		var cell_box: Rect2 = b.view.cell_rect(start).merge(b.view.cell_rect(finish))
+		var bracket_area := Rect2i(Rect2(b.global_position + cell_box.position, cell_box.size).grow(2))
+		var client := Rect2i(Vector2i.ZERO, surface.size)
+		if placement.font != typography.selected() or placement.caption != str(count) or not client.encloses(cursor_area) or b.ruler_bracket.segments.size() != 3:
+			fail_capture("LI ruler placement or bracket endpoints, face %d" % face)
+			break
+		var line: PackedVector2Array = b.ruler_bracket.segments[0]
+		var along: int = 0 if direction == Vector2i.RIGHT else 1
+		if not is_equal_approx(line[0][along], cell_box.position[along]) or not is_equal_approx(line[-1][along], cell_box.end[along]):
+			fail_capture("LI bracket span does not match the grid edges, face %d" % face)
+			break
+		if region_difference(before, during, bracket_area) < 8 or region_difference(before, during, cursor_area) < 8:
+			fail_capture("LI ruler pixels missing, face %d" % face)
+			break
+		b.end_ruler(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var after: Image = surface.get_texture().get_image()
+		if region_difference(before, after, bracket_area) != 0 or region_difference(before, after, cursor_area) != 0:
+			fail_capture("LI ruler pixels remained after release, face %d" % face)
+			break
+	# The stage report counts the existing capture assertions. Failures
+	# above fail the same stage without adding a report frame or pixel count.
+	typography.active_face = saved_face
+	if not failed:
+		app.board.refresh_clue_appearance()
+		await check_ruler_vertical_edge(b)
+
+func check_ruler_vertical_edge(b: Board) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var before: Image = surface.get_texture().get_image()
+	for outward: int in [-1, 1]:
+		var start := Vector2i(5, 0 if outward < 0 else b.view.dimensions.y - 1)
+		var box: Rect2 = b.view.cell_rect(start)
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_MIDDLE
+		down.pressed = true
+		down.position = box.get_center()
+		b.start_ruler(down)
+		b.move_ruler(b.view.cell_rect(start + Vector2i(0, outward)).get_center())
+		var segments: Array[PackedVector2Array] = b.ruler_bracket.segments
+		if b.ruler_axis != Board.RulerAxis.VERTICAL or b.ruler_end != start or b.counter_length() != 1 or segments.size() != 3:
+			fail_capture("LI-A-B02 vertical one-cell measurement at raster edge")
+			return
+		var head: Vector2 = segments[0][0]
+		var tail: Vector2 = segments[0][-1]
+		if head.x < box.position.x or head.x >= box.get_center().x or not is_equal_approx(head.x, tail.x) \
+				or not is_equal_approx(head.y, box.position.y) or not is_equal_approx(tail.y, box.end.y) \
+				or segments[1][0] != head or segments[2][0] != tail \
+				or segments[1][1].y != head.y or segments[2][1].y != tail.y \
+				or segments[1][1].x <= head.x or segments[2][1].x <= tail.x:
+			fail_capture("LI-A-B02 bracket follows left edge with two inward ticks")
+			return
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var left_edge := Rect2i(Rect2(b.global_position + box.position, Vector2(box.size.x * 0.45, box.size.y)).grow(2))
+		if region_difference(before, surface.get_texture().get_image(), left_edge) < 8:
+			fail_capture("LI-A-B02 left bracket pixels absent")
+			return
+		b.move_ruler(down.position)
+		b.move_ruler(b.view.cell_rect(start + Vector2i(4, -2 * outward)).get_center())
+		if b.ruler_axis != Board.RulerAxis.VERTICAL or b.ruler_end != start + Vector2i(0, -2 * outward) or b.counter_length() != 3:
+			fail_capture("LI-A-B02 retract and extend on the retained vertical axis")
+			return
+		b.end_ruler(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if b.ruler_bracket.visible or b.gesture_counter.visible or region_difference(before, surface.get_texture().get_image(), left_edge) != 0:
+			fail_capture("LI-A-B02 overlay or pixels remain after release")
+			return
 
 func capture_zr_counter(app: Main) -> void:
 	# Targeted native glyph pixels; these SubViewport cases do not prove OS input.

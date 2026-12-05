@@ -96,7 +96,9 @@ Historische Font-/Timingvergleiche sind keine heute erneut zu treffenden Wahlen.
 
 Der aktuelle Maus-/Hinweis-/Speichervertrag steht in [P1](../game/PROTOTYPE_P1.md),
 [CELL_DRAG](../game/CELL_DRAG.md) und [CLUE_INTERACTION](../game/CLUE_INTERACTION.md).
-Alternative Eingaben, Lesezeichen und ein Linealmodus sind nur dort verbindlich,
+Das temporäre Lineal ist gemäß [LI](../game/CELL_DRAG.md#li--temporäres-lineal-im-rätselraster)
+freigegeben; tatsächliche Lieferung und Abnahme werden in [#929 / LI-A](https://github.com/venomenon328/picross/issues/929#li-a) nachgewiesen.
+Weitere alternative Eingaben und Lesezeichen sind nur dort verbindlich,
 wo ein eigener aktueller Auftrag sie konkret beschlossen hat. Farbunabhängige
 Erkennbarkeit bleibt als Produktfrage zulässig; aus entfernten historischen
 A–D-Kennungen folgt keine pauschale Ablehnung aller künftigen Lösungen.

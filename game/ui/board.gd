@@ -5,6 +5,14 @@ const ClueLayout = preload("res://ui/clue_layout.gd")
 const ClueCompletion = preload("res://model/clue_completion.gd")
 const GestureCounter = preload("res://ui/gesture_counter.gd")
 var gesture_counter: GestureCounter
+const RulerBracket = preload("res://ui/ruler_bracket.gd")
+var ruler_bracket: RulerBracket
+enum RulerAxis { UNDECIDED, HORIZONTAL, VERTICAL }
+var ruler_axis := RulerAxis.UNDECIDED
+var ruler_start: Vector2i
+var ruler_end: Vector2i
+var ruler_button: MouseButton = MOUSE_BUTTON_NONE
+var ruler_release_barrier: bool = false
 const ClueOverlay = preload("res://ui/clue_overlay.gd")
 const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
 signal edited
@@ -37,6 +45,7 @@ var ui_scale: float = 1.0
 var overview: bool = false
 var held_button: MouseButton = MOUSE_BUTTON_NONE
 const CELL_BUTTONS: int = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
+const POINTER_BUTTONS: int = CELL_BUTTONS | MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_MB_XBUTTON1 | MOUSE_BUTTON_MASK_MB_XBUTTON2
 var cell_buttons_blocked: bool = false
 var pan_button: MouseButton = MOUSE_BUTTON_NONE
 var clue_press_owned: bool = false
@@ -70,6 +79,9 @@ const WORK_STEPS: Array[float] = [12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0
 func _ready() -> void:
 	error_layer.z_index = 5
 	add_child(error_layer)
+	ruler_bracket = RulerBracket.new()
+	ruler_bracket.z_index = 6
+	add_child(ruler_bracket)
 	error_layer.draw.connect(_draw_errors)
 	draw.connect(error_layer.queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -111,6 +123,7 @@ func _draw_errors() -> void:
 		error_layer.draw_arc(center,radius,0,TAU,24,Color("8c3233"),maxf(1,box.size.x*0.08),true)
 
 func cancel_gesture() -> void:
+	end_ruler(true)
 	selecting_reveal = false
 	reveal_press = Vector2i(-1,-1)
 	var was_clue: bool = clue_press_owned or pan_button != MOUSE_BUTTON_NONE
@@ -205,7 +218,7 @@ func _zoom_to_with_layout(step: float, anchor: Vector2) -> void:
 	view.reframe()
 
 func zoom(direction: int, anchor: Vector2) -> void:
-	if session.gesture.active:
+	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE:
 		return
 	var step: float = next_zoom_step(view.cell_size, direction)
 	if is_equal_approx(step, view.cell_size):
@@ -218,7 +231,7 @@ func zoom(direction: int, anchor: Vector2) -> void:
 	queue_redraw()
 
 func working_size() -> void:
-	if session.gesture.active:
+	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE:
 		return
 	overview = false
 	_zoom_to_with_layout(24.0, view.viewport.get_center())
@@ -228,7 +241,7 @@ func working_size() -> void:
 	queue_redraw()
 
 func fit_all() -> void:
-	if session.gesture.active:
+	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE:
 		return
 	overview = true
 	viewport_layout_requested.emit()
@@ -273,6 +286,8 @@ func _notification(what: int) -> void:
 		cell_buttons_blocked = false
 
 func _input(event: InputEvent) -> void:
+	if route_ruler_input(event):
+		return
 	# This release barrier belongs to input, not to gesture state. Escape,
 	# relayout and page changes must not turn a held chord into a new gesture.
 	if cell_buttons_blocked and event is InputEventMouse:
@@ -365,22 +380,30 @@ func _input(event: InputEvent) -> void:
 		# otherwise later motion reaches the Board instead of button tooltips.
 
 func _gui_input(event: InputEvent) -> void:
-	if session.completed or help_locked:
+	if session == null or session.completed or help_locked:
+		return
+	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
+		# The visible clue box owns the click, including measurement shortcuts.
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			reveal_press = Vector2i(-1, -1)
+		clear_pointer_hover()
+		accept_event()
+		return
+	if event is InputEventMouseButton and start_ruler(event):
+		accept_event()
 		return
 	if selecting_reveal:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			var cell := view.hit(event.position)
 			if event.pressed:
 				reveal_press = cell if not cell_buttons_blocked else Vector2i(-1,-1)
-			elif cell == reveal_press and cell.x >= 0 and cell.y >= 0 and (int(event.button_mask) & CELL_BUTTONS) == 0:
-				if session.player.cells[cell.y * session.player.width + cell.x] == -1:
+			else:
+				var chosen: bool = cell == reveal_press and cell.x >= 0 and cell.y >= 0 and (int(event.button_mask) & CELL_BUTTONS) == 0
+				reveal_press = Vector2i(-1, -1)
+				if chosen and session.player.cells[cell.y * session.player.width + cell.x] == -1:
 					cancel_gesture()
 					reveal_chosen.emit(cell.y * session.player.width + cell.x)
 			accept_event()
-		return
-	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
-		clear_pointer_hover()
-		accept_event()
 		return
 	if event is InputEventMouseMotion and not session.gesture.active and pan_button == MOUSE_BUTTON_NONE:
 		update_pointer_hover(event.position)
@@ -415,6 +438,93 @@ func _gui_input(event: InputEvent) -> void:
 			if not cell_buttons_blocked:
 				pointer_press(event.position, event.button_index)
 		accept_event()
+
+func start_ruler(event: InputEventMouseButton) -> bool:
+	if not event.pressed or (event.button_index != MOUSE_BUTTON_MIDDLE and not (event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed)):
+		return false
+	var cell: Vector2i = view.hit(event.position)
+	if cell.x < 0:
+		return false
+	# The physical mask includes presses begun outside the Board or on an
+	# invalid reveal cell. Reveal coordinates alone do not describe ownership.
+	var other_buttons: int = int(event.button_mask) & POINTER_BUTTONS & ~(1 << (event.button_index - 1))
+	if other_buttons != 0 or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or session.gesture.active or clue_press_owned or pan_button != MOUSE_BUTTON_NONE:
+		return true
+	ruler_button = event.button_index
+	ruler_axis = RulerAxis.UNDECIDED
+	ruler_start = cell
+	ruler_end = cell
+	ruler_bracket.update_span(view, cell, cell, true)
+	sync_gesture_counter(event.position)
+	return true
+
+func move_ruler(point: Vector2) -> void:
+	var cell: Vector2i = view.unbounded_cell(point)
+	var delta: Vector2i = (cell - ruler_start).abs()
+	var previous_axis := ruler_axis
+	if ruler_axis == RulerAxis.UNDECIDED and delta.x != delta.y:
+		ruler_axis = RulerAxis.HORIZONTAL if delta.x > delta.y else RulerAxis.VERTICAL
+	var endpoint: Vector2i = ruler_start
+	if ruler_axis == RulerAxis.HORIZONTAL:
+		endpoint.x = clampi(cell.x, 0, view.dimensions.x - 1)
+	elif ruler_axis == RulerAxis.VERTICAL:
+		endpoint.y = clampi(cell.y, 0, view.dimensions.y - 1)
+	if endpoint != ruler_end or ruler_axis != previous_axis:
+		ruler_end = endpoint
+		ruler_bracket.update_span(view, ruler_start, ruler_end, ruler_axis != RulerAxis.VERTICAL)
+	sync_gesture_counter(point)
+
+func end_ruler(wait_for_release: bool) -> void:
+	if ruler_button == MOUSE_BUTTON_NONE:
+		return
+	ruler_release_barrier = wait_for_release
+	ruler_button = MOUSE_BUTTON_NONE
+	ruler_bracket.hide()
+	sync_gesture_counter()
+
+func route_ruler_input(event: InputEvent) -> bool:
+	if ruler_button != MOUSE_BUTTON_NONE and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		end_ruler(true)
+		get_viewport().set_input_as_handled()
+		return true
+	if not event is InputEventMouse:
+		return false
+	var mask: int = int(event.button_mask) & POINTER_BUTTONS
+	var button_mask: int = 0
+	if event is InputEventMouseButton:
+		button_mask = (1 << (event.button_index - 1)) & POINTER_BUTTONS
+	if ruler_release_barrier:
+		# A fresh Down can be the first event after releases outside the window.
+		ruler_release_barrier = (mask & ~button_mask) != 0
+		if ruler_release_barrier:
+			if event is InputEventMouseMotion or event.is_pressed():
+				get_viewport().set_input_as_handled()
+			return true
+	if ruler_button == MOUSE_BUTTON_NONE:
+		return false
+	var owner_mask: int = 1 << (ruler_button - 1)
+	if event is InputEventMouseMotion:
+		if mask == owner_mask:
+			var local := make_input_local(event) as InputEventMouseMotion
+			move_ruler(local.position)
+		else:
+			end_ruler(mask != 0)
+	elif not event.is_pressed():
+		if button_mask != 0:
+			end_ruler(mask != 0)
+		# Up must reach the GUI to release the Board's native mouse focus.
+		return true
+	elif button_mask != 0:
+		end_ruler(true)
+	get_viewport().set_input_as_handled()
+	return true
+
+func counter_length() -> int:
+	if ruler_button != MOUSE_BUTTON_NONE:
+		var delta: Vector2i = (ruler_end - ruler_start).abs()
+		return delta.x + delta.y + 1
+	var length: int = gesture_length()
+	return length if length >= 2 else 0
 
 func clear_clue_hover() -> void:
 	clue_hover_axis = ""

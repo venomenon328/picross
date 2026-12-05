@@ -404,7 +404,11 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 - Mausrad und −/+ zoomen monoton bis zur vollständigen Raster-Fitgrenze samt Rahmen.
   Die gewünschte gültige Arbeitsstufe bleibt separat vom berechneten Fitwert erhalten.
   Minus/Plus und Mausrad ändern die benannte Rätselansicht nicht.
-- Raster-MMB und frühere Handrouten verschieben oder bearbeiten nichts.
+- **Lineal:** Halte auf einem Rasterfeld die mittlere Maustaste (Mausrad drücken)
+  oder Umschalt und die linke Maustaste gedrückt und ziehe. Die erste eindeutige
+  Bewegung wählt eine Zeile oder Spalte. Die Klammer und der Cursorwert zählen
+  das Start- und Endfeld mit, ab einem Feld. Loslassen oder Escape beendet die
+  Messung. Zellmarkierungen und eine wartende Feldaufdeckauswahl bleiben erhalten.
 - Die eigene Miniatur bleibt passiv: nur eigene Füllungen in Originalfarben,
   einschließlich Fehlern und statischer Strichvorschau. X und unbekannt erscheinen
   gleich neutral, auch in vorhandenen ungelösten Albumminiaturen.

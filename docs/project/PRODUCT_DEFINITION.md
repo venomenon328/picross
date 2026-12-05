@@ -132,7 +132,7 @@ Regionenbedingungen würden zusätzliche Bedingungen für markierte Bereiche erg
 | Konkrete Regel | Einzige Fachautorität |
 | --- | --- |
 | Achsenbindung, Zellgesten, Umwandlung, History, Speicherung | [P1](../game/PROTOTYPE_P1.md) |
-| Strichzähler, Raster-/Fensterränder | [CELL_DRAG](../game/CELL_DRAG.md) |
+| Strichzähler, Raster-/Fensterränder, freigegebenes temporäres Lineal (LI-A) | [CELL_DRAG](../game/CELL_DRAG.md) |
 | Hinweiszugriff und Cursororientierung | [CLUE_INTERACTION](../game/CLUE_INTERACTION.md) |
 | Lösungsunabhängige Erfüllungsmarkierung | [CLUE_STATUS](../game/CLUE_STATUS.md) und dort bezeichnete P1-Logik |
 | Vorschau, Markierungen, Zellanimation | [UI_DRAWING_STYLE](../game/UI_DRAWING_STYLE.md) |
@@ -276,7 +276,7 @@ Die folgende Sammlung bewahrt sinnvolle Ansätze aus dem Gespräch, ohne sie zu 
 | Bereich | Vorschlag beziehungsweise Untersuchung |
 | --- | --- |
 | Großraster | Fixierte Hinweise, Hervorhebung der aktiven Zeile/Spalte, vollständiger In-Context-Zugriff bei Überlauf, Lesezeichen und aussagekräftige Ausschnittnavigation. |
-| Eingaben | Eindeutige Aktion pro Ziehvorgang statt unerwartetem Umschalten überfahrener Felder; Längenzähler, Linealmodus und Abbruchmöglichkeit. |
+| Eingaben | Eindeutige Aktion pro Ziehvorgang statt unerwartetem Umschalten überfahrener Felder; Längenzähler und Abbruchmöglichkeit. Das temporäre Lineal ist in §5.1 geregelt. |
 | Hypothesen | „Unsicher gesetzt“ beziehungsweise „unsicher leer“, bei Farben mit Farbzuordnung; separate Notizebene als Vorschlag. Aufnahme, Darstellung und Übernahme-/Verwerfverhalten bleiben offen. Daraus folgt keine zusätzliche Sternstrafe. |
 | Arbeitszustand | Neben dem Raster auch Zoom, Ausschnitt, aktive Farbe und gegebenenfalls Notizen speichern; optionale Hervorhebung der letzten Änderungen beim Wiedereinstieg. |
 | Farbdarstellung | Symbole oder Muster zusätzlich zu Farben, geeignete Paletten und schnelle Farbwahl über Hinweise. |

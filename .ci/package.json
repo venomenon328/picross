@@ -1,17 +1,33 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1037",
-  "package": "REMOTE-ENVELOPE",
+  "issue": "https://github.com/venomenon328/picross/issues/929",
+  "package": "LI-A",
   "modules": [
-    "tools.pw.remote"
+    "native.core",
+    "native.graphics"
   ],
-  "purpose": "ChatGPT raster orders stopped because PW_REMOTE (since #1012) requires the request envelope from `python -m tools.production_remote prepare-request`, which the ChatGPT Python sandbox cannot run (no checkout, no Git network). PW_REMOTE now documents a standard-library envelope for the connector path without a checkout; it is byte-identical to prepare_request (ref and commit message). The content check stays at the worker's request gate before any write. A regression extracts the documented snippet and compares it with prepare_request for both modes.",
-  "omitted": "No code change; only docs/tools/PW_REMOTE.md (not a PW-pinned rule file, so open orders stay valid) and one new test in test_production_remote (tools.pw.remote).",
+  "purpose": "Lineal mit Eingabebesitz, Zellkanten-Klammer, Cursorwert und Spielhilfe. Native Core prüft Achsen, Abbrüche und Neutralität auf v3/Journal v5. Native Graphics prüft Klammer, aktive Zahlenressourcen und Randplatzierung. Regulärer Windows-Spieler für den einmaligen Bediennachweis.",
+  "omitted": "Keine zusätzlichen History-, Katalog-, Abschluss-, Adapter-, Export-, Produktions-, Server-, Preflight-, Tools- oder Browsermodule. Die Speicherprobe deckt den lokalen Neutralitätsbedarf ab. Browserspezifische Eingabe und seltene UI-Kombinationen bleiben außerhalb der gewählten Prüfung.",
   "test_changes": [
     {
-      "path": "tools/test_production_remote.py",
-      "disposition": "core",
-      "reason": "New regression: the stdlib envelope documented in PW_REMOTE must equal prepare_request byte for byte."
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Linealprobe im vorhandenen native.core-Prozess aufrufen."
+    },
+    {
+      "path": "game/tests/ruler_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Viewport-Eingabesequenzen und v3-/Journal-v5-Neutralität in native.core."
+    },
+    {
+      "path": "game/tests/capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Klammer- und Cursorpixelprüfung mit vertikaler Einfeldklammer an beiden Außenkanten (LI-A-B02) in der bestehenden nativen Renderstufe."
+    },
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Beide Messkürzel gegen die sichtbare Vollhinweisbox sowie anschließenden frischen Messbeginn im bestehenden nativen HN-Pfad prüfen (LI-A-B01)."
     }
   ],
   "core_change": null,

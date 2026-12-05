@@ -64,7 +64,7 @@ Abnahme werden separat am konkreten Head im zuständigen Issue/PR nachgewiesen.
 | Vollsichtstrategie / Hinweisgeometrie | [VS1_DECISION](VS1_DECISION.md), [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md) |
 | Hinweisdrag, Overlay und Cursorlinien | [CLUE_INTERACTION](CLUE_INTERACTION.md) |
 | Sichtbare Hinweiszustände | [CLUE_STATUS](CLUE_STATUS.md) |
-| Zellrandverhalten und Längenzähler | [CELL_DRAG](CELL_DRAG.md) |
+| Zellrandverhalten, Längenzähler und temporäres Lineal | [CELL_DRAG](CELL_DRAG.md) |
 | Raster-/Zellzeichnung, Miniatur und Effekte | [UI_DRAWING_STYLE](UI_DRAWING_STYLE.md), [CELL_RENDERING](CELL_RENDERING.md) |
 | UI-Schrift und Controls / Sidebar | [HAND_DRAWN_UI](HAND_DRAWN_UI.md), [SL65_IMPLEMENTATION](SIDEBAR.md) |
 | Buchnavigation und Informationsbesuche | [BOOK_INTEGRATION](BOOK_INTEGRATION.md) |
@@ -194,6 +194,11 @@ Außen-Up und Abbruch folgen [CELL_DRAG](CELL_DRAG.md). Ein regulärer Wechsel
 verwirft die Vorschau vor späterem Speichern. Während einer Zellgeste gibt es
 kein Zoom, Pan, Scrollen oder Hinweisdrag; Werkzeug-/Farbwechsel gelten frühestens
 für die nächste Geste.
+
+Das freigegebene temporäre Lineal ist eine von Zellstrichen getrennte,
+rein geometrische Messgeste gemäß [LI](CELL_DRAG.md#li--temporäres-lineal-im-rätselraster)
+mit eigenem Eingabebesitz. Kein Commit, Undo, Save oder Werkzeugwechsel.
+Liefer-/Abnahmestand: [#929 / LI-A](https://github.com/venomenon328/picross/issues/929#li-a).
 
 Während einer linken/rechten Zellgeste bricht das Down der jeweils anderen Taste
 die gesamte Vorschau samt Zähler ab, auch außerhalb des Boards innerhalb des

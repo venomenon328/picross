@@ -232,7 +232,7 @@ func navigate_to(_normalized: Vector2) -> void:
 	pass
 
 func zoom(direction: int, anchor: Vector2) -> void:
-	if session.gesture.active or not layout_valid:
+	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE or not layout_valid:
 		return
 	var step: float = next_zoom_step(view.cell_size, direction)
 	if direction < 0 and step >= view.cell_size:
