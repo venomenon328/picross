@@ -295,7 +295,12 @@ keine zusätzliche Rätselfarbe vortäuschen; keine beliebigen Nutzerpaletten.
 
 ### 5.3 Alternative Eingaben außerhalb P1
 
-D-06 bindet die reguläre Zellbearbeitung an Maus. Tastatur-/Controllerbedienung
+D-06 bindet die reguläre Zellbearbeitung an die Maus. [SK-A](https://github.com/venomenon328/picross/issues/487#sk-a)
+ergänzt auf der ungelösten Arbeitsseite die Farbwahl (vorhandene IDs 1–8), Füllen (F),
+Radieren (R), Undo (Strg+Z) und Redo (Strg+Y oder Strg+Umschalt+Z). Jeder frische
+Tastendruck wirkt einmal. Laufende Gesten, Hilfentransaktionen, Dialoge, Texteingaben,
+Menüs und Buchübergänge behalten den Eingabebesitz. Strg+Linksklick übernimmt die
+Farbe einer sichtbaren Hinweiszahl oder bestätigten eigenen Füllung und aktiviert Füllen. Tastatur-/Controllerbedienung
 und das historische M-05 sind kein P1-Gate; spätere alternative Produkteingaben
 bleiben davon unberührt. Escape bleibt der vereinbarte Abbruch einer Mausgeste.
 

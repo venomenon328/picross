@@ -42,7 +42,13 @@ static func session(account: String, value: Variant = null) -> Dictionary:
 static func press(r: SceneTree, control: Control) -> void:
 	r.app.info_scroll.ensure_control_visible(control)
 	await r.frames()
-	r.click(control)
+	# A focused field can scroll into view during layout. Click the part of
+	# the requested action that is still inside the visible settings page.
+	var visible := control.get_global_rect().intersection(r.app.info_scroll.get_global_rect())
+	if not control.is_visible_in_tree() or not visible.has_area():
+		r.check(false, "SYNC-UX requested action is visible: " + control.name)
+		return
+	r.click_at(visible.get_center())
 	await r.frames()
 
 static func cell_transport(r: SceneTree, fixture: Replies) -> void:

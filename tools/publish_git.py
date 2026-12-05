@@ -77,7 +77,12 @@ def diagnostic_repository(asset_origin=None):
 
 
 def publication_scope(specs, *, asset_origin=None):
-    return diagnostics.scope(diagnostics.new(diagnostic_repository(asset_origin), specs))
+    value = diagnostics.new(diagnostic_repository(asset_origin), specs)
+    active = diagnostics.active()
+    if (value is not None and active is not None and value['repository'] == active['repository']
+            and diagnostics.specs(value) == diagnostics.specs(active)):
+        value = active
+    return diagnostics.scope(value)
 
 
 def push_context(args, asset_origin):

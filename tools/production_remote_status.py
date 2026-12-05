@@ -146,7 +146,9 @@ def job_evidence(get, worker):
         for note in pages(get, f'check-runs/{cid}/annotations'):
             msg = note['message']
             if msg.startswith(diagnostics.MARKER) and len(markers) < 2:
-                markers.append((job['name'], diagnostics.decode(msg.removeprefix(diagnostics.MARKER))))
+                # Remember the phase position at emission to detect later evidence in this job.
+                phases = results[job['name']].get('executions', [])
+                markers.append((job['name'], len(phases), diagnostics.decode(msg.removeprefix(diagnostics.MARKER))))
             if msg.startswith('PW-Execution: '):
                 item = exact_keys(json.loads(msg.removeprefix('PW-Execution: ')), {'phase', 'binding'})
                 require(item['phase'] in ('request', 'preflight', 'publication', 'publication-readback', 'inspect-stage', 'inspect-verify',
@@ -468,7 +470,7 @@ def confirm_delivery_sources(get, req, report, worker):
                 ('id', 'attempt', 'status', 'conclusion', 'head', 'url')}, 'Current run changed')
 
 
-def bound_failure(req, worker, markers):
+def bound_failure(req, worker, markers, *, mode):
     """Only use closed evidence from the unique current failed job and attempt."""
     if not markers:
         return {'state': 'not_reported'}
@@ -477,7 +479,7 @@ def bound_failure(req, worker, markers):
             or (worker['current_trigger']['status'], worker['current_trigger']['conclusion']) != ('completed', 'success')):
         return unknown
     try:
-        name, marker = markers[0]
+        name, preceding_phases, marker = markers[0]
         if (type(marker) is not dict or set(marker) != {'format', 'action', 'phase', 'binding', 'diagnostic'}
                 or marker['format'] != 'pw-remote-publication-failure/v1'):
             return unknown
@@ -493,10 +495,11 @@ def bound_failure(req, worker, markers):
         inv = worker['invocation']
         expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'])
         phase = {'phase': marker['phase'], 'binding': binding}
+        phases = evidence.get('executions', [])
         if (diagnostics.encoded(binding) != diagnostics.encoded(expected)
-                or phase not in evidence.get('executions', [])
-                or not diagnostics.for_request(marker['diagnostic'], req, binding)
-                or marker['action'] == 'inspect-ack' and marker['diagnostic']['operation'] != 'request_remove'):
+                or not phases or preceding_phases != len(phases) or phases[-1] != phase or phases.count(phase) != 1
+                or not diagnostics.for_request(marker['diagnostic'], req, binding, action=marker['action'],
+                                               mode=mode, phase=marker['phase'])):
             return unknown
         return {'state': 'reported', 'job': job, 'step': step, **marker}
     except (ValueError, KeyError, TypeError, RecursionError):
@@ -528,7 +531,7 @@ def progress(found, report, get, req, commit, mode, *, diagnostic_markers=None):
         return 'blocked_before_computation' if failed == 'blocked_before_computation' else 'invalid_input'
     worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'))
     if report['request_ref']['state'] != 'different' and diagnostic_markers is not None:
-        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []))
+        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []), mode=mode)
     try:
         report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
     except (ValueError, KeyError, TypeError, OSError) as exc:

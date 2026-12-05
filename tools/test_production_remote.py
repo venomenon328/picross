@@ -1829,7 +1829,7 @@ class RequestStatusTests(unittest.TestCase):
         stream = StringIO()
         with patch('sys.stdout', stream):
             execution.record('inspect-ack', self.main)
-            execution.record_failure('inspect-ack', caught.exception)
+            execution.record_failure('inspect-ack', 'execute', caught.exception)
         phase, note = [line.removeprefix('::notice::') for line in stream.getvalue().splitlines()]
         self.assertTrue(note.startswith(git.diagnostics.MARKER))
         marker = json.loads(note.removeprefix(git.diagnostics.MARKER))
@@ -1868,16 +1868,113 @@ class RequestStatusTests(unittest.TestCase):
             self.extra_annotations = [note]
             self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
 
-    def test_publication_diagnostic_recovery_pair_binds_both_expected_generations(self):
-        req = dict(self.req, operation='recover-step5', input={'product': '7' * 40})
-        job = req['job']
-        specs = [('refs/heads/content/pw/' + job, req['expected'], '8' * 40),
-                 ('refs/heads/content/integrate-' + job, req['input']['product'], '9' * 40)]
-        value = git.diagnostics.new(pw.REPO, specs)
-        self.assertTrue(git.diagnostics.for_request(value, req, self.invocation))
-        value['refs'][1]['expected'] = '6' * 40
-        self.assertTrue(git.diagnostics.valid(value))
-        self.assertFalse(git.diagnostics.for_request(value, req, self.invocation))
+    def test_worker_diagnostic_requires_allowed_mutation_and_final_phase(self):
+        from io import StringIO
+        from tools.production_remote_basis import History
+
+        design = {'format': 'picross-image-design-v1', 'source_id': 'motif', 'origin': 'fixture',
+                  'rights': 'fixture', 'briefing': 'Synthetic', 'working_mode': 'faithful',
+                  'width': 10, 'height': 10, 'crop': [0, 0, 10, 10], 'fit': 'exact',
+                  'background': '#ffffff', 'alpha_below': 1, 'mode': 'mono',
+                  'palette': [{'id': 'ink', 'rgb': '#000000'}],
+                  'variants': [{'id': 'raster-a', 'method': 'area', 'threshold': 128}]}
+        self.req.update(operation='step3', input={'motif_sha256': 'd' * 64, 'design': design,
+                                                 'profile': 'line', 'label': 'Synthetic'})
+        self.job_name = 'worker'
+        self.job_steps = [{'name': 'Execute and acknowledge bound operation', 'conclusion': 'failure'}]
+        self.block = None
+        self.worker['conclusion'] = 'failure'
+        diag = git.diagnostics
+        branch = 'refs/heads/content/pw/' + self.req['job']
+        expected, target = self.req['expected'], '8' * 40
+
+        def bind(mode):
+            self.prepared = remote.prepare_request(self.req, mode)
+            self.ref = self.prepared['ref']
+            self.trigger['head_branch'] = remote.request_name(self.ref)
+            self.trigger_now['head_branch'] = self.trigger['head_branch']
+            self.worker['display_title'] = 'PW remote ' + self.trigger['head_branch']
+            self.invocation['ref'] = self.ref
+            return remote.WorkerExecution('.', self.req, self.invocation)
+
+        def diagnostic(ref, old, new):
+            value = diag.new(pw.REPO, [(ref, old, new)])
+            return dict(value, dispatch='begun', response='failure', failure='other_rejection')
+
+        publish = diagnostic(branch, expected, target)
+        remove = diagnostic(branch, expected, None)
+        with patch.object(History, 'request_paths', return_value=set()), patch.object(
+                History, 'compatible', return_value=[]), patch.object(History, 'introduced', return_value=[]):
+            for mode in ('execute', 'preflight'):
+                execution = bind(mode)
+                stream = StringIO()
+                with patch('sys.stdout', stream):
+                    execution.record('publication', self.main)
+                    for value in (remove, publish):
+                        exc = ValueError('private-provider-text')
+                        exc.publication_diagnostic = value
+                        execution.record_failure('worker', mode, exc)
+                phase, *notes = [line.removeprefix('::notice::') for line in stream.getvalue().splitlines()]
+                self.assertEqual(len(notes), int(mode == 'execute'))
+                binding = execution.last_phase['binding']
+                marker = {'format': 'pw-remote-publication-failure/v1', 'action': 'worker',
+                          'phase': 'publication', 'binding': binding, 'diagnostic': publish}
+                note = diag.MARKER + diag.encoded(marker)
+                self.extra_annotations = [phase, note]
+                status = self.read()['publication_diagnostic']
+                if mode == 'preflight':
+                    self.assertEqual(status, {'state': 'unverified'})
+                    continue
+                self.assertEqual(notes, [note])
+                self.assertEqual(status['state'], 'reported')
+                self.extra_annotations = [phase, diag.MARKER + diag.encoded(dict(marker, diagnostic=remove))]
+                self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
+                stream = StringIO()
+                with patch('sys.stdout', stream):
+                    execution.record('acknowledgment', self.main)
+                    ack = ValueError('private-provider-text')
+                    ack.publication_diagnostic = diagnostic(self.ref, self.source, None)
+                    execution.record_failure('worker', mode, ack)
+                later, ack_note = [line.removeprefix('::notice::') for line in stream.getvalue().splitlines()]
+                for annotations in ([phase, later, note], [phase, note, later], [phase, phase, note], [note, phase]):
+                    with self.subTest(annotations=annotations):
+                        self.extra_annotations = annotations
+                        self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
+                self.extra_annotations = [phase, later, ack_note]
+                self.assertEqual(self.read()['publication_diagnostic']['phase'], 'acknowledgment')
+
+                claim = diag.new(pw.REPO, [('refs/heads/' + pw.job_branch(self.req['job']), None, target)])
+                claim.update(dispatch='begun', response='success', failure='readback_unconfirmed')
+                claim['refs'][0].update(after=diag.observation('unreadable'),
+                                        follow_up=[diag.observation('present', target)])
+                claim_error = git.RefAccessDenied('private-provider-text')
+                claim_error.publication_diagnostic = claim
+                stream = StringIO()
+                with patch('sys.stdout', stream):
+                    execution.record('publication', self.main)
+                    execution.record_failure('worker', mode, claim_error)
+                self.extra_annotations = [line.removeprefix('::notice::') for line in stream.getvalue().splitlines()]
+                status = self.read()['publication_diagnostic']
+                self.assertEqual(status['state'], 'reported')
+                self.assertEqual(status['diagnostic'], claim)
+                self.assertNotIn('private-provider-text', json.dumps(status))
+
+    def test_publication_diagnostic_requires_bound_pair_for_final_operations(self):
+        job = self.req['job']
+        diag = git.diagnostics
+        stage = dict(action='worker', mode='execute', phase='publication')
+        work = ('refs/heads/content/pw/' + job, self.req['expected'], '8' * 40)
+        product = ('refs/heads/content/integrate-' + job, None, '9' * 40)
+        for op, previous in (('step5', None), ('recover-step5', '7' * 40)):
+            req = dict(self.req, operation=op, input={'product': previous})
+            pair = diag.new(pw.REPO, [work, (product[0], previous, product[2])])
+            self.assertTrue(diag.for_request(pair, req, self.invocation, **stage))
+            for specs in ([work], [product], [work, (product[0], '6' * 40, product[2])]):
+                value = diag.new(pw.REPO, specs)
+                self.assertTrue(diag.valid(value))
+                self.assertFalse(diag.for_request(value, req, self.invocation, **stage))
+            self.assertFalse(diag.for_request(pair, req, self.invocation, **dict(stage, mode='preflight')))
+            self.assertFalse(diag.for_request(pair, req, self.invocation, **dict(stage, phase='acknowledgment')))
 
     def test_artifact_discovery_is_not_reader_readiness(self):
         req = dict(self.req, operation='step4', input={'prepare': ['background-a']},

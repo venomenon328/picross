@@ -443,9 +443,31 @@ func draw_hint_units(axis: String, index: int, cross: float, font: Font, fs: int
 	for unit: Dictionary in visual_hint_units(axis, index).units:
 		var text: String = "…" if unit.kind != "token" else str(layout.entries[int(unit.index)].text)
 		var color: Color = ACCENT if unit.kind != "token" else Color(layout.entries[int(unit.index)].color)
-		var width: float = clue_text_font(font, text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var baseline: Vector2 = Vector2(float(unit.center) - width/2.0, cross + clue_baseline_offset(fs)) if axis == "row" else Vector2(cross - width/2.0, float(unit.center) + clue_baseline_offset(fs))
+		var baseline := hint_baseline(axis, cross, unit.center, text, fs)
 		draw_clue_number(font, baseline, text, fs, color, clue_status(axis, index, int(unit.index)), clue_identity(axis, index, int(unit.index)))
+
+func hint_baseline(axis: String, cross: float, center: float, text: String, fs: int) -> Vector2:
+	var width := clue_text_font(clue_font(), text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var point := Vector2(center, cross) if axis == "row" else Vector2(cross, center)
+	return point + Vector2(-width / 2.0, clue_baseline_offset(fs))
+
+func pick_color_at(point: Vector2) -> int:
+	var axis := clue_source(point)
+	if axis.is_empty(): return super.pick_color_at(point)
+	var line := navigation_line(point, axis)
+	var clues: Array = session.definition.rows[line] if axis == "row" else session.definition.columns[line]
+	var cell_center := view.cell_rect(Vector2i(line, line)).get_center()
+	var cross := cell_center.y if axis == "row" else cell_center.x
+	if cross < (view.viewport.position.y if axis == "row" else view.viewport.position.x) or cross > (view.viewport.end.y if axis == "row" else view.viewport.end.x):
+		return -1
+	var fs := clue_font_size()
+	for unit: Dictionary in visual_hint_units(axis, line).units:
+		if unit.kind != "token" or int(unit.index) >= clues.size(): continue
+		var clue: Dictionary = clues[unit.index]
+		var text := clue_token(clue)
+		if glyph_box(text, hint_baseline(axis, cross, unit.center, text, fs), fs).has_point(point):
+			return int(clue.color)
+	return -1
 
 func glyph_box(text: String, baseline: Vector2, fs: int) -> Rect2:
 	var result: Rect2 = Typography.envelope(text, fs, ui_scale, uses_colored_clues())

@@ -160,3 +160,11 @@ Der [historische Dokumentstand](https://github.com/venomenon328/picross/blob/6fe
 erhält frühere Lieferchronologie und ersetzte Regeln. Er ist keine zusätzliche
 Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 [Paketvertrag](../ci/CI_WORKFLOW_V2.md) und dem jeweils betroffenen Modul.
+
+## Farbaufnahme auf der Arbeitsseite (SK-A)
+
+Strg+Linksklick übernimmt beim Druckbeginn die ursprüngliche Paletten-ID einer sichtbaren
+Hinweiszahl (auch blass oder ausgekreuzt) oder die tatsächlich gesetzte Farbe einer
+Spielerzelle. Marker, Leerlinien, Lücken, X und unbekannte Zellen liefern keine Farbe.
+Die Vollhinweisbox konsumiert ihren Klick. Die Aufnahmeroute besitzt Bewegung und
+Freigabe auch nach frühem Strg-Up. Eine wartende Feldaufdeckauswahl bleibt erhalten.

@@ -31,6 +31,9 @@ FAILURES = {'generation_conflict', 'authentication', 'access_denied', 'non_fast_
             'policy_rejected', 'other_rejection', 'transport_unconfirmed', 'readback_unconfirmed', 'unknown'}
 _ACTIVE = ContextVar('publication_diagnostic', default=None)
 _ERRORS = (ValueError, OSError, subprocess.SubprocessError)
+_WRITES = {'step3', 'step4', 'step5', 'recover-step5', 'retire'}
+_READS = {'inspect', 'inspect-product'}
+_FOLLOW_UP_LIMIT = 2
 
 
 def kind(ref):
@@ -71,6 +74,17 @@ def encoded(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False)
 
 
+def valid_observation(seen):
+    return (type(seen) is dict and set(seen) == {'state', 'sha'}
+            and seen['state'] in ('not_read', 'unreadable', 'absent', 'present')
+            and sha(seen['sha']) and (seen['state'] == 'present') == (seen['sha'] is not None))
+
+
+def unconfirmed_readback(row):
+    return any(seen['state'] not in ('present', 'absent') or seen['sha'] != row['target']
+               for seen in [row['after'], *row.get('follow_up', [])])
+
+
 def valid(value):
     try:
         if type(value) is not dict or set(value) != {
@@ -89,18 +103,19 @@ def valid(value):
         if type(rows) is not list or not 1 <= len(rows) <= 2:
             return False
         for row in rows:
-            if (type(row) is not dict or set(row) != {'ref', 'expected', 'target', 'before', 'after'}
+            if (type(row) is not dict or set(row) - {'follow_up'} != {'ref', 'expected', 'target', 'before', 'after'}
                     or kind(row['ref']) is None or not sha(row['expected']) or not sha(row['target'])
-                    or repo != work_refs.REPOSITORY and kind(row['ref']) != 'asset_tag'):
+                    or repo != work_refs.REPOSITORY and kind(row['ref']) != 'asset_tag'
+                    or not valid_observation(row['before']) or not valid_observation(row['after'])):
                 return False
-            for key in ('before', 'after'):
-                seen = row[key]
-                if (type(seen) is not dict or set(seen) != {'state', 'sha'}
-                        or seen['state'] not in ('not_read', 'unreadable', 'absent', 'present')
-                        or not sha(seen['sha']) or (seen['state'] == 'present') != (seen['sha'] is not None)):
-                    return False
             if value['dispatch'] == 'planned' and row['after']['state'] != 'not_read':
                 return False
+            if 'follow_up' in row:
+                later = row['follow_up']
+                if (row['after']['state'] == 'not_read' or type(later) is not list
+                        or not 1 <= len(later) <= _FOLLOW_UP_LIMIT
+                        or any(not valid_observation(seen) or seen['state'] == 'not_read' for seen in later)):
+                    return False
         if len({row['ref'] for row in rows}) != len(rows) or operation(rows) is None:
             return False
         if value['failure'] == 'generation_conflict':
@@ -117,9 +132,7 @@ def valid(value):
                 value['dispatch'] != 'begun' or value['response'] == 'success'):
             return False
         if value['failure'] == 'readback_unconfirmed' and (
-                value['response'] != 'success' or all(
-                    row['after']['state'] in ('present', 'absent') and row['after']['sha'] == row['target']
-                    for row in rows)):
+                value['response'] != 'success' or not any(unconfirmed_readback(row) for row in rows)):
             return False
         return value['operation'] == operation(rows) and len(encoded(value)) <= LIMIT
     except (TypeError, KeyError, ValueError, RecursionError):
@@ -209,9 +222,7 @@ def scope(value):
                     row['before']['state'] in ('present', 'absent') and
                     row['before']['sha'] != row['expected'] for row in value['refs']):
                 value['failure'] = 'generation_conflict'
-            elif value['response'] == 'success' and any(
-                    row['after']['state'] not in ('present', 'absent') or
-                    row['after']['sha'] != row['target'] for row in value['refs']):
+            elif value['response'] == 'success' and any(unconfirmed_readback(row) for row in value['refs']):
                 value['failure'] = 'readback_unconfirmed'
             if valid(value) and (not failure(exc) or getattr(exc, 'publication_diagnostic') is value):
                 exc.publication_diagnostic = value
@@ -237,6 +248,15 @@ def dispatch(value, call, *args, **kwargs):
     return result
 
 
+def observe(row, key, seen):
+    if key == 'before' or row['after']['state'] == 'not_read':
+        row[key] = seen
+    else:
+        later = row.setdefault('follow_up', [])
+        if len(later) < _FOLLOW_UP_LIMIT:
+            later.append(seen)
+
+
 def readback(repository, ref, call):
     value = active()
     if value is None:
@@ -250,43 +270,59 @@ def readback(repository, ref, call):
     try:
         result = call()
     except _ERRORS as exc:
-        rows[0][key] = observation('unreadable')
+        observe(rows[0], key, observation('unreadable'))
         if valid(value):
             exc.publication_diagnostic = value
         raise
-    rows[0][key] = observation('absent' if result is None else 'present', result)
+    observe(rows[0], key, observation('absent' if result is None else 'present', result))
     return result
 
 
-def for_request(value, req, binding):
-    """Limit a worker report to refs of the exact bound domain operation."""
-    if not valid(value):
+def for_request(value, req, binding, *, action, mode, phase):
+    """Limit a worker report to the mutations of its actual request stage."""
+    if mode not in ('execute', 'preflight') or not valid(value):
         return False
     try:
+        op = req['operation']
+        mutation = value['operation']
+        rows = {kind(row['ref']): row for row in value['refs']}
+        if mutation == 'request_remove':
+            if action == 'inspect-ack':
+                allowed = phase == 'inspect-ack' and (op in _READS or
+                           mode == 'execute' and op in ('step3', 'step4') and 'delivery' in req)
+            else:
+                allowed = action == 'worker' and phase == 'acknowledgment' and op in _WRITES | {'status'}
+            row = rows['request']
+            return allowed and row['ref'] == binding['ref'] and row['expected'] == binding['commit']
+        if action != 'worker' or mode != 'execute' or phase != 'publication' or op not in _WRITES:
+            return False
+
+        if op == 'step3' and 'diagnosis' in req['input']:
+            return False
         job = req['job']
-        allowed = {'refs/heads/content/pw/' + job, 'refs/heads/content/integrate-' + job,
-                   'refs/heads/work-prod-control/job/' + str(binding['repository_id']) + '/' + job,
-                   'refs/heads/work-prod-control/catalog', binding['ref'], 'refs/tags/work-prod-' + job}
-        for row in value['refs']:
-            ref = row['ref']
-            if ref not in allowed:
-                return False
-            name = kind(ref)
-            if name == 'request' and (row['expected'] != binding['commit'] or row['target'] is not None):
-                return False
-            if name == 'work' and row['expected'] != req['expected']:
-                return False
-            if name == 'product':
-                if req['operation'] not in ('step5', 'recover-step5', 'retire'):
-                    return False
-                if req['operation'] == 'step5' and row['expected'] is not None:
-                    return False
-                if req['operation'] == 'recover-step5' and row['expected'] != req['input']['product']:
-                    return False
-                if req['operation'] == 'retire' and row['expected'] != req['product']:
-                    return False
-            if name != 'request' and req['operation'] in ('inspect', 'inspect-product', 'continue', 'status'):
-                return False
-        return True
+        refs = {'work': 'refs/heads/content/pw/' + job, 'product': 'refs/heads/content/integrate-' + job,
+                'job_claim': 'refs/heads/work-prod-control/job/' + str(binding['repository_id']) + '/' + job,
+                'catalog_claim': 'refs/heads/work-prod-control/catalog', 'asset_tag': 'refs/tags/work-prod-' + job}
+        if any(row['ref'] != refs.get(name) for name, row in rows.items()):
+            return False
+        if mutation in ('job_claim_acquire', 'catalog_claim_acquire'):
+            return value['refs'][0]['expected'] is None
+        if mutation in ('job_claim_release', 'catalog_claim_release'):
+            return True
+        if op == 'retire':
+            if mutation == 'asset_tag_remove':
+                assets = work_refs.EXTERNAL_ASSETS
+                return (value['repository'] == work_refs.REPOSITORY or
+                        assets is not None and rows['asset_tag']['expected'] == assets.anchor)
+            return mutation == 'work_remove' and rows['work']['expected'] == req['expected']
+        if mutation == 'work_publish' and op in ('step3', 'step4'):
+            row = rows['work']
+            return row['expected'] == req['expected'] and row['target'] != row['expected']
+        if mutation != 'pair_publish' or op not in ('step5', 'recover-step5'):
+            return False
+        work, product = rows['work'], rows['product']
+        previous = req['input']['product'] if op == 'recover-step5' else None
+        return (work['expected'] == req['expected'] and work['target'] != work['expected']
+                and product['expected'] == previous and product['target'] != previous)
     except (TypeError, KeyError, ValueError):
         return False

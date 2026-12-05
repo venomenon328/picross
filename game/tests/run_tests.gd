@@ -66,6 +66,7 @@ func run() -> void:
 	print("PHASE zr")
 	await preload("res://tests/zr_cases.gd").run(self)
 	print("PHASE lineal")
+	await preload("res://tests/shortcut_cases.gd").run(self)
 	await preload("res://tests/ruler_cases.gd").run(self)
 	print("PHASE p12")
 	await preload("res://tests/p12_cases.gd").run(self)

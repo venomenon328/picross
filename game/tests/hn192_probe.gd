@@ -87,6 +87,93 @@ func invariant(before: Dictionary, label: String) -> void:
 	check(now == before, label)
 	check(not app.session.gesture.active and app.board.preview.is_empty() and app.board.gesture_length() == 0, label+" no cell preview/counter")
 
+func colour_targets() -> void:
+	var b: Control = app.board
+	var input = preload("res://tests/shortcut_cases.gd")
+	app._update_palette()
+	for axis: String in ["row", "column"]:
+		var clues: Array = app.session.definition.rows[2] if axis == "row" else app.session.definition.columns[2]
+		b.set_clue_step(axis, 2, int(b.clue_layout(axis, 2).max_offset) / 2)
+		await settle()
+		var units: Array = b.visual_hint_units(axis, 2).units
+		var cell_center: Vector2 = b.view.cell_rect(Vector2i(2, 2)).get_center()
+		var token_sampled := false
+		for unit: Dictionary in units:
+			if unit.kind == "token":
+				if token_sampled: continue
+				token_sampled = true
+			var center := Vector2(unit.center, cell_center.y) if axis == "row" else Vector2(cell_center.x, unit.center)
+			var point: Vector2 = b.get_global_transform_with_canvas() * center
+			app.set_tool("erase")
+			input.pick(root, point, true)
+			input.pick(root, point, false)
+			if unit.kind == "token":
+				check(not b.eraser and b.active_color == clues[unit.index].color, "SK-A visible original token ID " + axis)
+			else:
+				check(b.eraser, "SK-A overflow marker ignored " + axis)
+		check(token_sampled, "SK-A current read window exposes a token on " + axis)
+		b.set_clue_step(axis, 2, 0)
+	await status_targets()
+	var empty_line: Vector2 = source("row", 48)
+	app.set_tool("erase")
+	input.pick(root, empty_line, true)
+	input.pick(root, empty_line, false)
+	check(b.eraser, "SK-A empty line has no colour")
+	var cell: Vector2 = b.global_position + b.view.cell_rect(Vector2i(0, 0)).get_center()
+	# At (0,0) the synthetic solution has ID 1. The committed player cell has ID 2.
+	app.session.player.commit([{"index": 0, "before": -1, "after": 2}])
+	input.pick(root, cell, true)
+	check(b.active_color == 2 and not b.eraser, "SK-A wrong player fill supplies its own ID")
+	motion(source("row", 0), MOUSE_BUTTON_MASK_LEFT)
+	input.pick(root, source("row", 0), false)
+	check(app.session.player.history.size() == 1 and not b.pick_owned, "SK-A pick release cannot edit")
+	mouse(cell, true)
+	mouse(cell, false)
+	check(app.session.player.cells[0] == -1 and app.session.player.history.size() == 2, "SK-A fresh ordinary stroke after pick")
+
+func status_targets() -> void:
+	var b: Control = app.board
+	var s: Session = app.session
+	var input = preload("res://tests/shortcut_cases.gd")
+	# Alternating singletons fill the entire row, so each token has one possible cell.
+	var line := 2
+	var tokens: Array = b.visual_hint_units("row", line).units.filter(func(u: Dictionary) -> bool: return u.kind == "token")
+	check(tokens.size() >= 2, "SK-A status fixture exposes adjacent tokens")
+	if tokens.size() < 2: return
+	var target: Dictionary = tokens[0]
+	var x: int = target.index
+	var colour: int = s.definition.rows[line][x].color
+	var y: float = b.view.cell_rect(Vector2i(x, line)).get_center().y
+	var pos: Vector2 = b.global_position + Vector2(target.center, y)
+	var gap: Vector2 = b.global_position + Vector2((target.center + tokens[1].center) / 2.0, y)
+	var cursor: int = s.player.cursor
+	for status: int in [b.ClueCompletion.Status.OPEN, b.ClueCompletion.Status.FILLED, b.ClueCompletion.Status.CLOSED]:
+		if status == b.ClueCompletion.Status.FILLED:
+			s.player.commit([{"index": line * 50 + x, "before": -1, "after": colour}])
+		if status == b.ClueCompletion.Status.CLOSED:
+			for adjacent: int in [x - 1, x + 1]:
+				if adjacent >= 0 and adjacent < 50:
+					s.player.commit([{"index": line * 50 + adjacent, "before": -1, "after": s.definition.rows[line][adjacent].color}])
+		b.queue_redraw()
+		await settle()
+		check(b.clue_status("row", line, x) == status, "SK-A fixture renders requested clue status")
+		app.set_tool("erase")
+		input.pick(root, pos, true)
+		input.pick(root, pos, false)
+		check(b.active_color == colour and not b.eraser, "SK-A same semantic colour for all three rendered states")
+	while s.player.cursor > cursor: s.undo()
+	app.set_tool("erase")
+	input.pick(root, gap, true)
+	input.pick(root, gap, false)
+	check(b.eraser, "SK-A gap between visible glyphs ignored")
+	s.player.commit([{"index": 1, "before": -1, "after": 0}])
+	var cross: Vector2 = b.global_position + b.view.cell_rect(Vector2i(1, 0)).get_center()
+	input.pick(root, cross, true)
+	input.pick(root, cross, false)
+	check(b.eraser and s.player.cells[1] == 0, "SK-A X ignored")
+	s.undo()
+	b.queue_redraw()
+
 func routes() -> void:
 	var b: Control = app.board
 	# Explicit component boundary for both mono and colour; actual shared layout.
@@ -111,6 +198,9 @@ func routes() -> void:
 			var pitch: float = b.clue_layout(axis,2).slot_extent
 			var delta: Vector2 = Vector2(pitch*1.51*sign_value,b.view.cell_size*3) if axis == "row" else Vector2(b.view.cell_size*3,pitch*1.51*sign_value)
 			motion(p+delta,MOUSE_BUTTON_MASK_LEFT)
+			var erasing: bool = b.eraser
+			preload("res://tests/shortcut_cases.gd").key(root, KEY_F if erasing else KEY_R)
+			check(b.eraser == erasing, "SK-A hint drag protects tool on " + axis)
 			check(b.pan_target == axis and b.pan_line_index == 2 and b.capture_view() == anchor, "A01 frozen continuous unsaved "+axis)
 			check(b.cursor_context() == (Vector2i(-1,2) if axis == "row" else Vector2i(2,-1)), "A05 frozen source band")
 			mouse(p+delta,false,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MASK_LEFT)
@@ -327,6 +417,16 @@ func captures() -> void:
 		mouse(overlay_center,true)
 		mouse(overlay_center,false)
 		check(app.session.player.cells == cells_before and not app.session.gesture.active and b.clue_tooltip_rect == Rect2(), "A05 visible box click consumed; hit box removed")
+		var inputs = preload("res://tests/shortcut_cases.gd")
+		motion(source("column", 2))
+		await settle()
+		var covered_cell: Vector2 = b.global_position + b.clue_tooltip_rect.get_center()
+		app.set_tool("erase")
+		inputs.pick(root, covered_cell, true)
+		check(not b.pick_owned and not app.session.gesture.active, "SK-A overlay has priority over pickup at Down")
+		inputs.pick(root, covered_cell, false)
+		check(b.eraser and not b.pick_owned and b.clue_tooltip_rect == Rect2(), "SK-A overlay consumes Ctrl click")
+		app.set_tool("fill")
 		await ruler_overlay_clicks()
 		motion(b.global_position+b.view.cell_rect(Vector2i(2,2)).get_center())
 		await settle()
@@ -409,6 +509,9 @@ func run() -> void:
 	root.size = Vector2i(1920,1080)
 	app = preload("res://tests/book_fixture.gd").attach(root)
 	await settle()
+	install()
+	await settle()
+	await colour_targets()
 	install()
 	await settle()
 	await contour_switch()

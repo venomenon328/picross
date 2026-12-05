@@ -42,6 +42,7 @@ func finish_stroke(last: Vector2i) -> void:
 	check(app.session.completed and app.reveal_view.active and app.session.player.history.size() == history+1, "EA committed stroke completes immediately; one history action")
 	check(app.reveal_view.source == origin and app.reveal_view.ink.position == origin.position and app.reveal_view.ink.scale == Vector2.ONE, "EA exact source geometry without fit/zoom jump")
 	check(app.reveal_view.ink.commands.size() == app.session.player.cells.filter(func(v: int) -> bool: return v > 0).size(), "EA every confirmed fill including last stroke captured")
+	check_completion_shortcuts()
 	app._undo()
 	check(app.session.completed and app.session.player.history.size() == history+1 and app.undo_button.disabled, "EA completed board cannot be undone during fade")
 	check(app.completion_title.modulate.a == 0 and app.completion_reset.disabled and not app.completion_reset.visible, "EA name/reset absent until image and no release clickthrough")
@@ -49,6 +50,19 @@ func finish_stroke(last: Vector2i) -> void:
 	var restored := Session.new(app.session.definition)
 	if saved.status == "loaded": Store.apply(saved.data,restored)
 	check(saved.status == "loaded" and restored.completed and restored.player.cells == app.session.player.cells, "EA completion durable before presentation ends")
+
+func check_completion_shortcuts() -> void:
+	var bytes := save_bytes()
+	var cells: Array = app.session.player.cells.duplicate()
+	var cursor: int = app.session.player.cursor
+	var tool := [app.board.active_color, app.board.eraser]
+	var inputs = preload("res://tests/shortcut_cases.gd")
+	inputs.key(surface, KEY_R if not app.board.eraser else KEY_F)
+	inputs.key(surface, KEY_Z, KEY_MASK_CTRL)
+	var point := cell(Vector2i.ZERO)
+	inputs.pick(surface, point, true)
+	inputs.pick(surface, point, false)
+	check(tool == [app.board.active_color, app.board.eraser] and app.session.player.cells == cells and app.session.player.cursor == cursor and save_bytes() == bytes, "SK-A completion rejects tools, history and pickup")
 
 func final_checks() -> void:
 	check(app.ending.visible and not app.work.visible and not app.reveal_view.active and not app.reveal_view.is_processing(), "EA final stable with stopped loop")

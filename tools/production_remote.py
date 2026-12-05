@@ -356,9 +356,10 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             result['execution_binding'] = execution.proof()
         if op == 'recover-step5':
             from .production_recovery import execute
+            proof = execution.record('publication', report['main']) if execution else None
             recovered = execute(root, req, report, auth, check_source)
             if execution and recovered.get('published_record_sha256'):
-                result['execution_binding'] = execution.record('publication', report['main'])
+                result['execution_binding'] = proof
             return {**result, **recovered}
         if op == 'status':
             pr = pw.api('pulls/' + str(req['pr']))
@@ -394,6 +395,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         if op == 'retire':
             with measured(times, 'publication'):
                 check_invocation()
+                if execution:
+                    execution.record('publication', req['main'])
                 status = retire(area, req, auth, token)
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
@@ -435,6 +438,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 ws.check_product(data, job, product)
             with measured(times, 'publication'):
                 check_invocation()
+                if execution:
+                    execution.record('publication', intent['main'])
                 publication = {**intent, 'recover_pushed': True} if replay else intent
                 if execution and product is not None and not replay:
                     publication = {**publication, 'record_pair': execution.record_pair}
@@ -721,11 +726,10 @@ class WorkerExecution:
                                                       sort_keys=True, separators=(',', ':')))
         return value
 
-    def record_failure(self, action, exc):
+    def record_failure(self, action, mode, exc):
         value = git.diagnostics.failure(exc)
-        if (self.last_phase is None or action not in ('worker', 'inspect-ack')
-                or not git.diagnostics.for_request(value, self.req, self.last_phase['binding'])
-                or action == 'inspect-ack' and value['operation'] != 'request_remove'):
+        if self.last_phase is None or not git.diagnostics.for_request(
+                value, self.req, self.last_phase['binding'], action=action, mode=mode, phase=self.last_phase['phase']):
             return
         marker = {'format': 'pw-remote-publication-failure/v1', 'action': action,
                   **self.last_phase, 'diagnostic': value}
@@ -960,7 +964,7 @@ def main():
             if execution is None:
                 print(git.diagnostics.encoded(diagnostic), flush=True)
             else:
-                execution.record_failure(args.action, exc)
+                execution.record_failure(args.action, mode, exc)
         message = ('Git publication failed; check the bound diagnostic' if diagnostic is not None
                    else str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
         if isinstance(exc, RequestBlocked):

@@ -638,30 +638,31 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                 nonce = claim['nonce']
                 io_timeout()
                 admit_mutation()
-                try:
-                    transport.publish(root, branch, nonce, None)
-                except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
-                    # A failed readback may follow a successful push. Keep the claim
-                    # unless we can independently exclude our nonce at the remote.
-                    if transport.remote_head(root, ref) != nonce and read_claim() == claim:
-                        pending.unlink()
-                    raise
-                except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
-                    require(read_claim() == claim, 'Local catalog claim changed during acquisition')
-                    actual = transport.remote_head(root, ref)
-                    if actual == nonce:
-                        break
-                    if actual is None and not isinstance(exc, transport.RefConflict):
+                with transport.publication_scope([(ref, None, nonce)]):
+                    try:
+                        transport.publish(root, branch, nonce, None)
+                    except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
+                        # A failed readback may follow a successful push. Keep the claim
+                        # unless we can independently exclude our nonce at the remote.
+                        if transport.remote_head(root, ref) != nonce and read_claim() == claim:
+                            pending.unlink()
                         raise
-                    # A foreign ref plus an explicit CAS rejection proves we lost.
-                    # After an interrupted response require two matching foreign observations.
-                    if not isinstance(exc, transport.RefConflict):
-                        require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
-                    pending.unlink()
-                    claim = None
-                    busy()
-                    continue
-                require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
+                    except (transport.RefConflict, transport.PushUnconfirmed, ConnectionError, TimeoutError) as exc:
+                        require(read_claim() == claim, 'Local catalog claim changed during acquisition')
+                        actual = transport.remote_head(root, ref)
+                        if actual == nonce:
+                            break
+                        if actual is None and not isinstance(exc, transport.RefConflict):
+                            raise
+                        # A foreign ref plus an explicit CAS rejection proves we lost.
+                        # After an interrupted response require two matching foreign observations.
+                        if not isinstance(exc, transport.RefConflict):
+                            require(transport.remote_head(root, ref) == actual, 'Unclear catalog acquisition; inspect own journal')
+                        pending.unlink()
+                        claim = None
+                        busy()
+                        continue
+                    require(transport.remote_head(root, ref) == nonce, 'Catalog lease acquisition not confirmed')
                 break
             require(read_claim() == claim, 'Local catalog claim changed')
             held = save(claim['nonce'], 'acquired')

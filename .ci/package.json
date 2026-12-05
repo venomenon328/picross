@@ -12,12 +12,12 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Synthetic transport classification, exception identity, lease/pair binding and existing readback states; no additional mutations."
+      "reason": "Synthetic transport classification, exception identity, lease/pair binding and initial versus follow-up observations in the existing claim path."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Bound annotation round trip and invalid, foreign, ambiguous and obsolete attempt rejection in the existing status suite."
+      "reason": "Bound annotation round trip and rejection of invalid, foreign, ambiguous or obsolete attempt, phase and mutation evidence in the existing status suite."
     }
   ],
   "core_change": null,
