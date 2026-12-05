@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-borschtsch","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-borschtsch","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": 1051,
+  "package": "PW-PUBLISH-SPEC",
+  "purpose": "Record the approved publication diagnosis, recovery and request-closure target and prepare PW-PUBLISH-A; documentation only.",
+  "modules": [],
+  "omitted": "No behavior is implemented. No tool, production, native or browser modules are requested for this docs-only diff. PW-PUBLISH-A's pending implementation selects tools.pw.publication and tools.pw.remote in issue #1051 and must replace this plan.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
