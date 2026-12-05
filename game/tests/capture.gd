@@ -516,7 +516,8 @@ func check_ruler_render(app: Main) -> void:
 		if region_difference(before, after, bracket_area) != 0 or region_difference(before, after, cursor_area) != 0:
 			fail_capture("LI ruler pixels remained after release, face %d" % face)
 			break
-		pixel_checks += 4
+	# The stage report counts the existing capture assertions. Failures
+	# above fail the same stage without adding a report frame or pixel count.
 	typography.active_face = saved_face
 
 func capture_zr_counter(app: Main) -> void:
