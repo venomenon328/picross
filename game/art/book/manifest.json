@@ -4,7 +4,7 @@
   "kb_icon_source": "tools/book_icons_kb.json; KB-168-NOTICE.txt",
   "hz_icon_source": {
     "file": "tools/book_icons_hz.json",
-    "sha256": "04d09bc3e9a541236de4b6ed1451be3306c10540c73fc53f80b0dc13ce3d27a0",
+    "sha256": "3148ca9bcc739bf0ce2657113b47a3ba8f91b6721531ef5139b8bac9dff7ebfa",
     "generator": "tools/z2_resources.py",
     "notice": "HZ-B-284-NOTICE.txt"
   },
@@ -119,7 +119,7 @@
     },
     {
       "file": "icons.json",
-      "sha256": "159003b965a75f4cf9ccdc9ed44433b869813694f98ff2e9abb708bfcaae8bac"
+      "sha256": "3e604ee2cbd045cd54e40dc89e4b00c78cc56c8f4ec0058cce125a3f87cb94d0"
     },
     {
       "file": "menu.svg",

@@ -12,6 +12,7 @@ const Completion = preload("res://ui/completion.gd")
 const SaveStore = preload("res://model/save_store.gd")
 const WebStorage = preload("res://model/web_storage.gd")
 const RecentPuzzle = preload("res://model/recent_puzzle.gd")
+var application_focused := true
 var recent: RecentPuzzle
 var pending_edits: Dictionary = {}
 var web_lifecycle_callback: JavaScriptObject
@@ -416,6 +417,48 @@ func set_tool(tool: String) -> void:
 	if save_timer != null:
 		_save_current()
 
+func select_color(id: int) -> void:
+	if actions.has("color-%d" % id):
+		board.active_color = id
+		set_tool("fill")
+
+func work_input_available() -> bool:
+	if not application_focused or session == null or session.completed or board == null:
+		return false
+	if not work.is_visible_in_tree() or not board.is_visible_in_tree() or board.session != session or help_pending():
+		return false
+	var focus := get_viewport().gui_get_focus_owner()
+	var modal := get_viewport().get_last_exclusive_window()
+	if focus is LineEdit or focus is TextEdit or (modal != null and modal != get_window()):
+		return false
+	for choice: OptionButton in get_tree().get_nodes_in_group("book-choices"):
+		if choice.get_popup().visible:
+			return false
+	return true
+
+func _shortcut_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if not work_input_available() or board.input_route_owned():
+		return
+	var modifiers: int = event.get_modifiers_mask()
+	var action := ""
+	match modifiers:
+		0:
+			if event.keycode >= KEY_1 and event.keycode <= KEY_8:
+				action = "color-%d" % (event.keycode - KEY_1 + 1)
+			elif event.keycode == KEY_F: action = "fill"
+			elif event.keycode == KEY_R: action = "erase"
+		KEY_MASK_CTRL:
+			if event.keycode == KEY_Z: action = "undo"
+			elif event.keycode == KEY_Y: action = "redo"
+		KEY_MASK_CTRL | KEY_MASK_SHIFT:
+			if event.keycode == KEY_Z: action = "redo"
+	var button: Button = actions.get(action)
+	if button != null and not button.disabled:
+		button.pressed.emit()
+		get_viewport().set_input_as_handled()
+
 func _update_palette() -> void:
 	for key: String in actions.keys():
 		if key.begins_with("color-"):
@@ -424,9 +467,9 @@ func _update_palette() -> void:
 		palette_row.remove_child(child)
 		child.queue_free()
 	for entry: Dictionary in session.definition.palette if session != null else []:
-		var item: BookButton = _icon_button("color-%d" % int(entry.id), func() -> void: board.active_color = int(entry.id); set_tool("fill"), palette_row)
+		var item: BookButton = _icon_button("color-%d" % int(entry.id), select_color.bind(int(entry.id)), palette_row)
 		item.swatch = Color(entry.color)
-		item.tooltip_text = "Farbe %d wählen · aktiviert Füllen" % int(entry.id)
+		item.tooltip_text = "Farbe %d wählen (Taste %d) · aktiviert Füllen" % [entry.id, entry.id]
 		item.accessibility_name = item.tooltip_text
 	_update_actions()
 	_layout_book()
@@ -608,6 +651,8 @@ func _completion_finished() -> void:
 	board.marks.hide_fills = false
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: application_focused = false
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN: application_focused = true
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
 		_cancel_interaction()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
@@ -975,6 +1020,8 @@ func _build_work() -> void:
 	board.session = session
 	board.edited.connect(refresh)
 	board.committed.connect(_on_commit)
+	board.pick_allowed = work_input_available
+	board.color_picked.connect(select_color)
 	board.reveal_chosen.connect(_request_help.bind("reveal"))
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
@@ -1161,6 +1208,10 @@ func _settings_field(caption: String, choice: OptionButton, explanation: String 
 	field.configure(self,caption,choice,explanation)
 	settings_fields.append(field)
 	return field
+
+func _layout_information_scroll(bounds: Rect2) -> void:
+	_place(info_scroll, bounds)
+	_layout_settings(info_scroll.size.x)
 
 func _layout_settings(width: float) -> void:
 	# Centre only in the left paper's safe scroll area; rows remain left aligned.
@@ -1415,8 +1466,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(actions["nav-work"],Rect2(o+Vector2(100,110),Vector2.ONE*hit))
 	_place(information.get_node("settings-access"),Rect2(o+Vector2(180,110),Vector2(210*u,hit)))
 	_place(information.get_node("help-access"),Rect2(o+Vector2(410*u,110),Vector2(140*u,hit)))
-	_place(info_scroll,Rect2(o+Vector2(180,190),Vector2(w-360,h-300)))
-	_layout_settings(info_scroll.size.x)
+	_layout_information_scroll(Rect2(o+Vector2(180,190),Vector2(w-360,h-300)))
 	for item: Control in [ui_scale_choice,clue_completion_toggle]:
 		item.custom_minimum_size.y = hit
 	for item: Node in information.find_children("*","Button",true,false):

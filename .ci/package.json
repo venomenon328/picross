@@ -1,1 +1,76 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-djembe","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-djembe","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/487",
+  "package": "SK-A",
+  "modules": [
+    "native.core",
+    "native.history",
+    "native.graphics",
+    "native.catalog",
+    "native.completion"
+  ],
+  "purpose": "Tastatur- und Pointerereignisse, Gestenschutz, echte Hinweisgeometrie, Kontrollen und Abschluss prüfen. Die bestehende History-/Speicherfolge bleibt gebunden. Regulärer Windows-x64-Bau. Die vorhandene NAV-A-Prüfung sichert auch die unabhängige Leseposition beim Wechsel zwischen Bedienhilfe und Einstellungen.",
+  "omitted": "Keine Browser-, Hardware- oder Auflösungsvollmatrix. Keine Adapter-, Export-, Produktions-, Server-, Preflight- oder Delivery-Änderung. Die geänderte HZ-Iconquelle wird von z2_resources.verify in jedem nativen Modul geprüft. Einmaliger Windows-Eingabenachweis separat vom Pflichtbau.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Kleine Eingaberegression im bestehenden Core-Prozess aufrufen."
+    },
+    {
+      "path": "game/tests/shortcut_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Viewport-Ereignisse für Aktionsgleichheit, Eingabebesitz, Kontext und Hilfe."
+    },
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Sichtbare Originalhinweise, Marker, Overlay und falsche Spielerfarbe im HN-Renderer."
+    },
+    {
+      "path": "game/tests/navigation_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exakte Tooltips und zugängliche Namen der tatsächlich gebauten Controls."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Abschlussübergang auf Unveränderlichkeit von Werkzeug, Zellen, History und Slot prüfen."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Dieselbe Ereignisprobe auf stabiler Bild- und Rasteransicht ausführen."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Vorhandener Katalog-Informationsfall klickt nach Fokus/Reflow in den sichtbaren Teil des Controls. Gleiche fachliche Prüfungen und echter GUI-Pfad."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "review",
+    "purpose": "Originale der fünf nativen Modulberichte für die unabhängige Prüfung SK-A-R01 in PR #1049.",
+    "expires": "2026-12-11",
+    "files": {
+      "native.core": [
+        "native/technical/core/product-report.json"
+      ],
+      "native.history": [
+        "native/technical/history/product-report.json"
+      ],
+      "native.graphics": [
+        "native/technical/graphics/product-report.json",
+        "native/technical/graphics-process.log"
+      ],
+      "native.catalog": [
+        "native/technical/catalog/product-report.json",
+        "native/technical/catalog-process.log"
+      ],
+      "native.completion": [
+        "native/technical/completion/product-report.json"
+      ]
+    }
+  }
+}

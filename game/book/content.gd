@@ -213,6 +213,12 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 		if information.visible: book.information_routes.profile_changed()
 	_layout_book()
 
+func _layout_information_scroll(bounds: Rect2) -> void:
+	# Once the book pages exist, info.layout() owns the clip. Applying the
+	# larger fallback rect first would clamp the hidden settings offset to zero.
+	if info == null:
+		super._layout_information_scroll(bounds)
+
 func _layout_book(prepare_board: bool = false) -> void:
 	super._layout_book(prepare_board)
 	if album == null or surface == null or laying_out: return
@@ -450,6 +456,9 @@ func quit_after_flush() -> void:
 func _web_lifecycle(arguments: Array) -> void:
 	book.interrupt("leave")
 	super._web_lifecycle(arguments)
+
+func work_input_available() -> bool:
+	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()
 
 func _notification(what: int) -> void:
 	# The root owns the one close request, including asynchronous preparation.
