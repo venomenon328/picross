@@ -6,10 +6,10 @@ Two routes. Pick the one that matches the actual order. When a route says to rea
 
 Applies to new puzzles, image and raster corrections, and resuming a production.
 
-1. Read this section, [Authoring §1](docs/production/authoring/PUZZLE_AUTHORING.md#1-einstieg-und-befugnisse), the [image norm reading rules](docs/production/images/README.md), and exactly the phase file routed in Authoring §1.1 together with its image types.
-2. Additional sections named there are mandatory before the operation they belong to.
+1. Read this section and the [operator card](docs/production/cards/GEMEINSAM.md) of the phase: [step 1](docs/production/cards/SCHRITT_1.md), [2](docs/production/cards/SCHRITT_2.md), [3](docs/production/cards/SCHRITT_3.md), [4](docs/production/cards/SCHRITT_4.md) or [5](docs/production/cards/SCHRITT_5.md), plus the image norm the card names.
+2. Read a long rule document only when the card names its trigger, and then only the named section.
 
-Do not also read the development sections below, WORKFLOW, PROJECT_PROFILE, the full PW contract or technical manuals. Authority, source binding, quality gates, backup and completion stay binding as defined in the authoring contract. Give no model, reasoning or self-implementation recommendation and do no research for one. The production completion format replaces the development handoff JSON.
+Do not also read the development sections below, WORKFLOW, PROJECT_PROFILE, the full PW contract or technical manuals. Authority, source binding, quality gates, backup and completion stay binding as defined in the [authoring contract](docs/production/authoring/PUZZLE_AUTHORING.md). Give no model, reasoning or self-implementation recommendation and do no research for one. The production completion format replaces the development handoff JSON.
 
 Separately ordered tool, rule, game or CI development is development work and follows the next section.
 

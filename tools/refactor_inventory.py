@@ -313,8 +313,8 @@ def doc_inventory(files: list[str], texts: dict[str, str], edges) -> list[dict]:
 
 # Since #1020 the CI doc is read only for implementation and review.
 DEV_ENTRY = ('AGENTS.md', 'docs/dev-rules/WORKFLOW.md', 'docs/PROJECT_PROFILE.md')
-PROD_ENTRY = ('AGENTS.md', 'docs/production/authoring/PUZZLE_AUTHORING.md',
-              'docs/production/images/README.md')
+# Since #1054 production reads the shared card plus the phase card and image norm.
+PROD_ENTRY = ('AGENTS.md', 'docs/production/cards/GEMEINSAM.md')
 TABLE_RULE = re.compile(r'^\|\s*-')
 
 
@@ -362,8 +362,9 @@ def route_costs(texts: dict[str, str]) -> list[dict]:
     routes.append(route('prod:entry', PROD_ENTRY, []))
     for row in section_rows(texts.get(auth, ''), '1.1'):
         cells = [c.strip() for c in row.strip('|').split('|')]
+        # Card and image norm columns; the reference column is read only on triggers.
         routes.append(route('prod:' + cells[0][:70], PROD_ENTRY,
-                            links(' '.join(cells[1:]), auth)))
+                            links(' '.join(cells[1:3]), auth)))
     return routes
 
 

@@ -23,7 +23,9 @@ GIT_PATH_OVERRIDES = frozenset({
     'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE', 'GIT_SHALLOW_FILE',
 })
-NORMS = ('AGENTS.md', *authoring_rulebook.PATHS, 'docs/tools/PW_B_CONTRACT.md',
+CARDS = tuple(f'docs/production/cards/{name}.md' for name in
+              ('GEMEINSAM', 'SCHRITT_1', 'SCHRITT_2', 'SCHRITT_3', 'SCHRITT_4', 'SCHRITT_5'))  # #1054
+NORMS = ('AGENTS.md', *CARDS, *authoring_rulebook.PATHS, 'docs/tools/PW_B_CONTRACT.md',
          'docs/tools/PRODUCTION_GIT_WORKSPACE.md', 'docs/production/ZA1_ADAPTER.md',
          'docs/production/PUZZLE_INTEGRATION.md', 'docs/production/PUZZLE_PRODUCTION.md',
          'docs/production/PAIRED_LINES.md', 'docs/production/FIXED_RASTER.md',

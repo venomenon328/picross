@@ -1,9 +1,9 @@
 # Schritt 1: Abschlussbilder
 
-**Version 0.8.0 · Dokumentrevision 12 · 26.11.2026 · PW-IMPORT-A**
+**Version 0.8.0 · Dokumentrevision 13 · 05.12.2026 · PROD-SPEED-C**
 
-Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
-danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
+Einstieg: [Arbeitskarte 1](../cards/SCHRITT_1.md). Dieses Dokument ist die
+normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zusätzlich:
 [Qualität](../PUZZLE_QUALITY.md) §2/§3.1.
 Sicherung, Wiederaufnahme, gemeinsame Bildkorrektur und Abschlussausgabe: Kern §§6–7.
 

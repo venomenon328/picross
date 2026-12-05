@@ -1,9 +1,9 @@
 # Schritt 5: Abschluss und Integration
 
-**Version 0.8.0 · Dokumentrevision 13 · 26.11.2026 · PW-REMOTE-G**
+**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
 
-Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
-danach diese Phase. Vorhandene passende Bild-/Rasterbelege verwenden; ihre
+Einstieg: [Arbeitskarte 5](../cards/SCHRITT_5.md). Dieses Dokument ist die
+normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Vorhandene passende Bild-/Rasterbelege verwenden; ihre
 Produktion nicht wiederholen. Sicherung, Wiederaufnahme, Bildkorrektur und
 Abschlussausgabe folgen Kern §§6–7.
 

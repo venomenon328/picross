@@ -1,9 +1,9 @@
 # Schritt 3: Rasterangebote
 
-**Version 0.8.0 · Dokumentrevision 13 · 26.11.2026 · PW-REMOTE-G**
+**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
 
-Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
-danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
+Einstieg: [Arbeitskarte 3](../cards/SCHRITT_3.md). Dieses Dokument ist die
+normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zuständig:
 [Qualität](../PUZZLE_QUALITY.md) §2, §3.3–3.4 und §4; §5 bei diagnostischer
 Sichtung, §6 bei konkreter Ausnahme. Farbe: operative §§8.4–8.5;
 §§8.1–8.3.1 nur bei einer konkreten historischen Referenzfrage.
@@ -29,19 +29,25 @@ die eigene Hintergrundbereitschaft voraus. Keine vorgezogenen Hintergrundblocker
 2. Striktes bestehendes Designformat und aktuelle Format-/Ressourcengrenzen der
    aktuellen Bildhelfers nach PW-B verwenden. Redaktionelle Angaben stehen im aktuellen Record.
    Crop und Seitenverhältnis beachten, nicht stillschweigend strecken.
-3. Mit dem aussichtsreichsten begründeten Rasterkandidaten beginnen. Einen zweiten
-   und weitere jeweils nacheinander nur für ein konkret benanntes unerfülltes
-   Kriterium und eine neue motivisch zulässige Hypothese erzeugen. Keine anfängliche
-   Viererquote, keine neue Zweierquote und keine blinde Kreuzprodukt-Suche.
-   Ein vollständig geeigneter qualifizierter Kandidat genügt. Die bestehende
-   Obergrenze bleibt höchstens sechs Rasterkandidaten pro Runde; alle bisherigen
-   Versuche zählen kumulativ. Neue Namen, Ordner oder Wiederaufnahme setzen weder
-   Gesamt-/Such-/Reparaturbudgets noch den freigegebenen Korridor zurück.
+3. Mit einem v2-Korridor ist der [Raster-Sweep](../../../tools/puzzle_production/README.md#raster-sweep-1054)
+   der Standardweg ([#1054](https://github.com/venomenon328/picross/issues/1054)).
+   Er bewertet alle zulässigen Importe deterministisch und nimmt nur die besten
+   unterschiedlichen Größen auf (Standard 3). Gesichtete, aber nicht aufgenommene
+   Importe zählen nicht als Kandidaten. Einen weiteren Sweep oder Einzelimport nur
+   für ein konkret benanntes unerfülltes Kriterium und eine neue motivisch
+   zulässige Hypothese ausführen, etwa eine andere Palette; ein anderer
+   Größenbereich braucht eine neue Korridorfreigabe. Mit einem v1-Korridor mit
+   dem aussichtsreichsten begründeten Einzelimport beginnen und weitere nur nach
+   derselben Regel erzeugen. Ein vollständig geeigneter qualifizierter Kandidat
+   genügt. Die bestehende Obergrenze bleibt höchstens sechs aufgenommene
+   Rasterkandidaten pro Runde; alle bisherigen zählen kumulativ. Neue Namen,
+   Ordner oder Wiederaufnahme setzen weder Gesamt-/Such-/Reparaturbudgets noch
+   den freigegebenen Korridor zurück.
 4. Vor teurer Qualifikation preisgünstige Ausschlüsse und Duplikate erkennen:
    Maße/Werte/Palette, feste Wünsche, offensichtliche Formmängel und exakten
    Vergleich von Maßen, Palette und Zellwerten. Parametergebundene Kandidatenhashes
    sind kein reiner Matrixvergleich. Bei einem sonst brauchbaren Kandidaten
-   einen negativen Randbefund oder einen motivtreuen leeren Außenbeschnitt unter
+   einen negativen Randbefund oder (nur v1) einen motivtreuen leeren Außenbeschnitt unter
    den ungefähren Korridor für die Sichtung nach §4.5 festhalten. Die
    Vorprüfung ersetzt keine vollständige Qualifikation. Nur aktuelle Angebote,
    Sichtungsentwürfe, Prüfergebnisse und offene Defizite erhalten.
@@ -50,6 +56,7 @@ die eigene Hintergrundbereitschaft voraus. Keine vorgezogenen Hintergrundblocker
    sind dort kein neuer Ansatz. Mono-Schwellen anhand des Bilds wählen. Verfahren
    mit zwangsläufig leeren Außenkanten, insbesondere der entsprechende contour-Pfad,
    nicht unverändert als reguläres Ergebnis übernehmen; derzeit area bevorzugen.
+   Mit v2 entfernt der automatische Randbeschnitt solche Kanten auf nicht festen Achsen.
 6. Passend gebundene unveränderte Nachweise wiederverwenden. Geänderte Logikeingänge
    erhalten die Neuprüfungen aus §4.4. Echte Raster klein, ohne Glättung vergrößert
    und mit Gitter beurteilen. Logischer Erfolg allein ist keine Auswahl.
@@ -77,7 +84,11 @@ Jeder angebotene freigabefähige Kandidat erfüllt vollständig:
   UND mindestens eine an oberer ODER unterer Außenkante. Jede Vordergrundfarbe
   zählt, nicht alle vier Kanten sind nötig; gilt auch für Breite/Höhe 1.
   Ein vollständig leeres Raster scheitert. Keine motivfremden Randpixel/Rahmen
-  allein zum Bestehen der Regel hinzufügen.
+  allein zum Bestehen der Regel hinzufügen. Mit v2 ist sie auf nicht festen
+  Achsen durch den automatischen Randbeschnitt stets erfüllt.
+- Maße mit v2: feste Achsen exakt; nicht feste Achsen höchstens bis zur
+  Obergrenze. Die Untergrenze bindet nur den Import, das beschnittene Endraster
+  darf darunter liegen.
 
 Einen negativen Randbefund am tatsächlichen Raster als H-01-Befund mit den
 betroffenen Kanten sichtbar machen. Nur die ausdrücklich erteilte technische
@@ -177,6 +188,7 @@ harmlos. Runden/Kandidaten/Änderungen zählen kumulativ unter allen Namen/Ordne
 Erst frisch geprüfter aktueller Record erlaubt raster_ready, ohne damit
 Rasterwahl, Hintergrund oder Endfreigabe zu erklären.
 
+Nur für v1-Korridore (mit v2 entfällt dieser Weg, weil der Import selbst beschneidet):
 Ergibt ausschließlich Beschnitt an erlaubten Außenseiten ein motivtreues Raster,
 dessen ungefähre Achse unter die genehmigte Untergrenze fällt, den tatsächlichen
 Zuschnitt nach §4.5 vorlegen. Nur ursprünglich leere, ungeschützte Außenlinien
