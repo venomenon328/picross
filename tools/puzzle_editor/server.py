@@ -263,10 +263,8 @@ class Service:
             require(all(body[k] is None for k in ("text", "profile", "reveal", "background")), "Kategorien separat speichern.")
             require(isinstance(body["metadata"], list) and len(body["metadata"]) == 1 and
                     body["metadata"][0].get("op") in ("category_create", "category_rename", "category_delete"), "Eine Kategorienaktion erwartet.")
-            bound = None
         else:
             require(isinstance(identifier, str) and identifier in self.details and self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
-            bound = body["snapshot"]
         request = dict(body); request.pop("snapshot")
         uploads = {}
         selected = []
@@ -277,7 +275,6 @@ class Service:
             key = part["upload"]
             if key is None:
                 require(kind == "background" and part["status"] in ("none", "standard", "selected"), "Bilddatei fehlt.")
-                ref = None
             else:
                 require(key in self.uploads and self.uploads[key]["kind"] == kind, "Import fehlt/abgelaufen oder falscher Bildtyp.")
                 row = self.uploads[key]

@@ -13,13 +13,13 @@ bei knapper Breite oder größerer UI-Skala die volle. Text und Vorschau bleiben
 vollständig; Fenster-/UI-Wechsel passen die Breite unmittelbar an.
 Ohne passenden Stand oder nach Abschluss/Reset ist das Panel verborgen. Öffnen oder
 Ändern der Ansicht allein setzt keinen Merker; echtes Undo/Redo schon. Ein neuer Start
-zeigt weiterhin den Katalog. Der separate `user://p1/recent-puzzle.json` ändert keine
+zeigt weiterhin den Katalog. Der separate Merker `recent-puzzle.json` im aktiven Fortschrittsraum ändert keine
 Slotdatei. Fehler des Merkers haben im Katalog einen eigenen Retry; Save-/Backupfehler
 und deren bewusste Reparatur bleiben davon getrennt. Unter Windows startet das Spiel
 einmal einen PowerShell-Helfer für die Rückleseprüfung und den atomaren Austausch von Kontojournal und
 Metadaten. Jede bestätigte Aktion wartet auf ihre lokale Sicherung. Falls der
-Helfer ausfällt, kann ein Gast über den validierten Godot-Speicherweg weiterspielen.
-Kann das Kontojournal nicht bestätigt werden, erscheint ein Speicherfehler.
+Helfer ausfällt, steht der Godot-Ersatzweg für Schema-1-Altsaves zur Verfügung.
+Kann das Profiljournal nicht bestätigt werden, erscheint ein Speicherfehler.
 Betrifft der Fehler allein den Fortsetzen-Merker, lässt sich dieser im Katalog
 erneut speichern.
 
@@ -57,13 +57,18 @@ größere Textrolle. Beim Wechsel von Werten bleibt die Grundlinie ruhig;
 Abstände und Textbudgets gemeinsam. [HZ-C-Prüfstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/HZ_C_VERIFICATION.md).
 
 **Schrift und Lesbarkeit (PANG-A):** Normale Texte, Auswahlen, Hilfen und Tooltips
-verwenden Pangolin Regular. Bestehende Überschriften und Delight-Coffee-Hinweiszahlen
-bleiben unverändert. UI 100/125 % ändert Schrift und Textabstände gemeinsam;
+verwenden Pangolin Regular. Überschriften und Hinweiszahlen haben eigene Schriftrollen. UI 100/125 % ändert Schrift und Textabstände gemeinsam;
 bei schmalen Fenstern darf „Sortieren nach“ innerhalb der Kopfzeile umbrechen.
 Lange Kategorien bleiben über vollständig umgebrochene Tooltips lesbar; die
 native Auswahlliste scrollt vertikal. Pangolin und die lokale Plex-Ergänzung
 stehen offline bereit; die Original-OFL und Herkunft liegen unter
 `licenses/pangolin/` im Spielerpaket. [HZ](../docs/game/HAND_DRAWN_UI.md) bindet die Schriftrollen und Nachweise.
+
+**Hinweiszahlen:** Unter Einstellungen → Rätselansicht kannst du Schrift und
+Kontur unabhängig wählen. Bei farbigen Rätseln stehen „Klassische Kontur“ (Standard),
+„Rundum (fein)“ und „Rundum (kräftig)“ zur Auswahl. Die Vorschau zeigt beide
+Wahlen sofort in zwei Größen. Das Spiel merkt sich die Wahlen lokal für den
+nächsten Start beziehungsweise für denselben Browser und dieselbe Adresse.
 
 **Rahmen, Menüs und Symbole (HZ-B):** Karten und kleine Papierbuttons haben
 ruhende handgezeichnete Konturen. Dropdowns öffnen auf opakem Papier; ein Haken
@@ -173,7 +178,7 @@ behält sie. Ein tatsächlicher Filter- oder Sortierwechsel beginnt auf Seite 1.
 „Erneut versuchen“ wiederholt die Speicherung, ohne Spielstände zurückzusetzen.
 Im Browser muss der Schreibvorgang bestätigt sein, bevor der Tab geschlossen wird.
 
-Karten zeigen „Neu“, „Begonnen“ (auch mit ausschließlich Redohistorie) oder „Gelöst“. Begonnene Vorschauen zeigen nur eigene Füllungen, ohne Korrekturen; Name und Motivbild erscheinen erst nach gültigem Abschluss. Ein leerer automatisch angelegter Save bleibt „Neu“. Reset und Backupaktionen gehören zur jeweiligen Karte und verlangen weiterhin Bestätigung. Ein gültiger leerer Bestand und ein Katalogladefehler haben unterschiedliche Anzeigen. Kategorienänderungen verändern keine Rätseldefinition, Revision oder Spielstände.
+Karten zeigen „Neu“, „Begonnen“ (auch mit ausschließlich Redohistorie) oder „Gelöst“. Vor dem ersten Abschluss zeigen Vorschauen die eigenen Füllungen einschließlich möglicher Fehler. Ein neuer Versuch behält den verdienten Motivnamen, das Bild und die Bestleistung. Ein leerer automatisch angelegter Save bleibt „Neu“. Reset und Backupaktionen gehören zur jeweiligen Karte und verlangen weiterhin Bestätigung. Ein gültiger leerer Bestand und ein Katalogladefehler haben unterschiedliche Anzeigen. Kategorienänderungen verändern keine Rätseldefinition, Revision oder Spielstände.
 
 Das Spiel liest den regulären Bestand aus der erzeugten v9-Projektion
 `game/data/registry.json`. Für jedes registrierte Rätsel ist
@@ -185,8 +190,8 @@ Das reguläre Projekt liegt unter `game/`. Sidebar, Vollsicht, Stift-/Atlasdarst
 und Save/Recovery sind integriert. Dies ist eine unsignierte Entwicklungsfassung,
 kein Release.
 
-Sammlungsstart, passive eigene Füllminiatur, unabhängige lange Hinweise und sechs
-Sidebaraktionen in 2×3 bleiben aktiv. Das Raster samt Rahmen bleibt innerhalb
+Sammlungsstart, passive eigene Füllminiatur, unabhängige lange Hinweise und acht
+Sidebaraktionen stehen im Spieler in vier Reihen zu zwei Werkzeugen. Das Raster samt Rahmen bleibt innerhalb
 der angebotenen Fitgrenze sichtbar. „Rätselansicht“ bietet Rasteransicht und
 Gesamtansicht mit allen Hinweisen; ein Sitzungswechsel ändert keine Spielstände.
 Fonts, Bilder und Spieldaten liegen offline in `picross-p1.pck`; Lizenzen/Nutzungshinweise liegen im ZIP.
@@ -233,17 +238,18 @@ README.txt. Ausschließlich das **Product-CI-Artefakt** enthält zusätzlich
 Engine-/Archivhashes, EXE-Hashes und Prüfphasen (Artefaktlink im PR). Der manuelle
 main-Player hat bewusst keinen solchen Prüfbericht; sein Link steht im Actions-Lauf.
 
-Godot löst `user://p1/saves/` im projektbezogenen User-Data-Verzeichnis auf.
-Unter Windows liegt dieses standardmäßig unter
-`%APPDATA%\Godot\app_userdata\picross · P1\p1\saves\` (bei benutzerdefiniertem
-Godot-Datenpfad entsprechend dort). Dateinamen folgen dem jeweiligen Registry-Slot:
+Godot speichert im User-Data-Verzeichnis der App `picross · P1`.
+Der Gast verwendet `user://p1/guest-spaces/v3/precampaign-v1/saves/`,
+das Konto `user://p1/accounts/<Serverhash>/<Konto>/spaces/v3/precampaign-v1/saves/`.
+Das Journal v5 und der Fortsetzen-Merker liegen jeweils neben dem Ordner `saves/`.
+`user://p1/saves/` gehört zum früheren Gastprofil mit Schema 1. Slotdateien heißen
 `<slot>.json`, `<slot>.bak` und `<slot>.tmp`. Vorhandene alte `f01`…`f09`-Dateien
 bleiben unbenutzt auf Datenträger; sie werden weder migriert noch gelöscht.
 Tests verwenden nur eigene temporäre Profile; das ZIP enthält keine
 Spielstände.
 
 Nach einer geprüften Rasterüberarbeitung startet nur ein eindeutig identifizierter
-älterer Schema-1-Spielstand derselben Rätsel-ID automatisch leer. Aktuelle Primary-
+älterer Spielstand derselben Rätsel-ID automatisch leer. Aktuelle Primary-
 oder Backupstände haben Vorrang; ein altes Backup blockiert einen aktuellen
 Primary nicht. Ein kurzer Dialog „Rätsel überarbeitet“ erscheint nach dem
 abgeschlossenen Neustart. Der eigene `<slot>.revision-reset.json`-Marker macht
@@ -256,9 +262,9 @@ normales Speichern bleibt bis zur bewussten Übernahme gesperrt.
 „Backup zum Speichern übernehmen“ fragt vor dem Ersetzen des Primary nach.
 Bei gültigem Primary und defektem Backup bleibt der Primärstand lesbar;
 „Backup erneuern“ fragt vor dem Ersatz des beschädigten Backups nach.
-Ohne gültige Fassung erscheint ein Fehler. „Arbeitsstand zurücksetzen“ fragt
-ebenfalls nach und entfernt ausschließlich Primary, Backup und Temp des
-ausgewählten Blatts. Die anderen Blätter bleiben erhalten.
+Ohne gültige Fassung zeigt die Karte den Fehler. Bei einem zulässigen beschädigten
+Slot sichert der bestätigte „Neue Versuch“ die betroffenen Bytes und öffnet ein
+leeres Raster. Die bekannte Bestleistung und andere Blätter bleiben erhalten.
 Scheitert ein verpflichtender Save, bleibt die aktuelle Ansicht offen und zeigt
 den Fehler. Album, Blattwechsel und reguläres Beenden gelingen nach einem
 erfolgreichen Retry.
@@ -398,7 +404,11 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 - Mausrad und −/+ zoomen monoton bis zur vollständigen Raster-Fitgrenze samt Rahmen.
   Die gewünschte gültige Arbeitsstufe bleibt separat vom berechneten Fitwert erhalten.
   Minus/Plus und Mausrad ändern die benannte Rätselansicht nicht.
-- Raster-MMB und frühere Handrouten verschieben oder bearbeiten nichts.
+- **Lineal:** Halte auf einem Rasterfeld die mittlere Maustaste (Mausrad drücken)
+  oder Umschalt und die linke Maustaste gedrückt und ziehe. Die erste eindeutige
+  Bewegung wählt eine Zeile oder Spalte. Die Klammer und der Cursorwert zählen
+  das Start- und Endfeld mit, ab einem Feld. Loslassen oder Escape beendet die
+  Messung. Zellmarkierungen und eine wartende Feldaufdeckauswahl bleiben erhalten.
 - Die eigene Miniatur bleibt passiv: nur eigene Füllungen in Originalfarben,
   einschließlich Fehlern und statischer Strichvorschau. X und unbekannt erscheinen
   gleich neutral, auch in vorhandenen ungelösten Albumminiaturen.
@@ -551,3 +561,13 @@ Die Einstellungen zeigen das aktive Profil, die lokale Speicherung und den
 Übertragungsstatus. Ungelöste Konflikte sind dort sichtbar. Eine manuelle
 Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 über der Trefferzahl. Details im [SYNC-Vertrag](../docs/game/SAVE_SYNC.md).
+
+## Fehler prüfen und Feld aufdecken
+
+Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
+zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
+eingetragenen Zellen. Für eine Feldaufdeckung zuerst das Werkzeug und dann
+ein unbekanntes Feld anklicken. Escape und Rechtsklick brechen die Auswahl ab.
+Undo nimmt die Zelländerung zurück und erhält den Verbrauch. Ohne Hilfen gibt
+es drei Sterne, mit einer Hilfe zwei, mit weiteren Hilfen einen. Ein neuer
+Versuch beginnt mit beiden Vorräten bei drei und bewahrt die Bestleistung.

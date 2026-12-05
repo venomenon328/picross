@@ -7,6 +7,7 @@ var paper: Color = Color("fffaf0")
 var ink: Color = Color("78674f")
 var stroke_width: float = 1.15
 var selected: bool = false
+var selection_underline: bool = true
 var focus: bool = false
 var opaque_bounds: bool = false
 
@@ -67,7 +68,7 @@ func _draw(canvas: RID, rect: Rect2) -> void:
 			for j: int in range(3,10):
 				trace.append(lines[i][j] + Vector2(0.65,0.8)*ui_scale)
 			RenderingServer.canvas_item_add_polyline(canvas,trace,PackedColorArray([color]),0.65*ui_scale,true)
-	if selected:
+	if selected and selection_underline:
 		var line: PackedVector2Array = lines[2]
 		RenderingServer.canvas_item_add_polyline(canvas,PackedVector2Array([line[5]-Vector2(0,3)*ui_scale,line[19]-Vector2(0,3)*ui_scale]),PackedColorArray([color]),1.3*ui_scale,true)
 

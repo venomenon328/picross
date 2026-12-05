@@ -27,23 +27,34 @@ from tools.production_workspace.desktop import Startup
 
 
 class MemoryTransport:
-    def __init__(self, raw, signature, files):
+    def __init__(self, raw, signature, files, *, app=PW):
         manifest = strict_json(raw)
+        self.app = app
+        self.base = client.repository_url(app)
+        self.identity = {'full_name': client.repository_name(app), 'id': app.distribution.repository_id, 'private': False}
+        self.anchor = app.distribution.anchor
         self.files = {**files, 'manifest.json': raw, 'manifest.sig.json': signature}
         self.calls = []
         self.row = {'id': 9, 'tag_name': manifest['tag'], 'draft': False, 'prerelease': False,
-            'published_at': '2026-11-13T12:00:00Z', 'url': client.API + '/9',
-            'html_url': 'https://github.com/venomenon328/picross/releases/tag/' + manifest['tag'],
+            'published_at': '2026-11-13T12:00:00Z', 'url': self.base + '/releases/9', 'target_commitish': self.anchor,
+            'html_url': 'https://github.com/' + client.repository_name(app) + '/releases/tag/' + manifest['tag'],
             'assets': [{'id': i, 'name': name, 'size': len(raw), 'state': 'uploaded',
-                        'url': 'https://api.github.com/repos/venomenon328/picross/releases/assets/' + str(i),
-                        'browser_download_url': client.DOWNLOAD + manifest['tag'] + '/' + name}
+                        'url': self.base + '/releases/assets/' + str(i),
+                        'browser_download_url': client.download_prefix(app) + manifest['tag'] + '/' + name}
                        for i, (name, raw) in enumerate(self.files.items(), 1)]}
         self.rows = [self.row]
 
     def read(self, url, limit, cancel, deadline):
         self.calls.append(url)
         client.checkpoint(cancel, deadline)
-        return canonical(self.rows) if url.startswith(client.API + '?') else self.files[url.rsplit('/', 1)[1]]
+        if url == self.base:
+            return canonical(self.identity)
+        if url.startswith(self.base + '/releases?'):
+            return canonical(self.rows)
+        if url.startswith(self.base + '/git/ref/tags/'):
+            return canonical({'ref': 'refs/tags/' + url.rsplit('/', 1)[1],
+                              'object': {'sha': self.anchor, 'type': 'commit'}})
+        return self.files[url.rsplit('/', 1)[1]]
 
     def transfer(self, url, output, limit, cancel, deadline, *, expected=None, received=None):
         raw = self.read(url, limit, cancel, deadline)
@@ -64,7 +75,7 @@ class ChannelTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.api = fixtures.MemoryGitHub()
         self.trust, self.secret = update_diagnostic.test_identity()
-        self.planned, self.provenance = fixtures.AppReleaseTests.candidate(self)
+        self.planned, self.provenance = fixtures.AppReleaseTests.candidate(self, separated=True)
         self.files = {name: (self.root / name).read_bytes() for name in self.provenance['assets']}
         self.raw, self.signature = verifier._sign(self.provenance, self.files, self.secret, self.trust)
         self.transport = MemoryTransport(self.raw, self.signature, self.files)
@@ -77,7 +88,7 @@ class ChannelTests(unittest.TestCase):
     def test_metadata_first_then_full_bound_download(self):
         metadata, assets = self.discover()
         self.assertIs(type(metadata), verifier.VerifiedMetadata)
-        self.assertEqual(len(self.transport.calls), 3)
+        self.assertEqual(len(self.transport.calls), 5)
         self.assertFalse(any(url.endswith('.msi') for url in self.transport.calls))
         stage = Stage(self.root / '.launcher')
         try:
@@ -137,7 +148,7 @@ class ChannelTests(unittest.TestCase):
         self.transport.rows.append(broken)
         with self.assertRaises(ValueError):
             self.discover()
-        self.assertEqual(len(self.transport.calls), 1)
+        self.assertEqual(len(self.transport.calls), 2)
 
     def test_foreign_product_release_ignored_but_catalog_exhaustion_fails(self):
         self.transport.rows.insert(0, {'tag_name': 'game-v9', 'draft': False, 'prerelease': False})
@@ -153,7 +164,7 @@ class ChannelTests(unittest.TestCase):
         self.assertFalse(any(url.endswith('.msi') for url in self.transport.calls))
 
     def same_release(self):
-        self.planned, self.provenance = fixtures.AppReleaseTests.candidate(self, version='0.1.3')
+        self.planned, self.provenance = fixtures.AppReleaseTests.candidate(self, version='0.1.3', separated=True)
         self.files = {name: (self.root / name).read_bytes() for name in self.provenance['assets']}
         self.raw, self.signature = verifier._sign(self.provenance, self.files, self.secret, self.trust)
         self.transport = MemoryTransport(self.raw, self.signature, self.files)
@@ -171,7 +182,7 @@ class ChannelTests(unittest.TestCase):
             stage.assert_not_called(); prepare.assert_not_called()
         self.assertEqual(flow.updates.status, 'Keine neuere Appversion veröffentlicht.')
         self.assertIsNone(flow.updates.stage); self.assertIsNone(flow.updates.take())
-        self.assertEqual(len(self.transport.calls), 3, 'only catalog, manifest and signature')
+        self.assertEqual(len(self.transport.calls), 5, 'only repository, catalog, tag, manifest and signature')
         flow.runtime.open.assert_called_once(); flow.runtime.refresh.assert_called_once()
         self.assertEqual(flow.updates.preferences.path.read_bytes(), preference)
         metadata = verifier._verify_metadata(self.raw, self.signature, self.trust)
@@ -253,6 +264,19 @@ class ChannelTests(unittest.TestCase):
                     flow.runtime.open.assert_called_once(); flow.runtime.refresh.assert_called_once()
                 self.assertNotEqual(flow.updates.status, 'Keine neuere Appversion veröffentlicht.')
                 self.assertIs(flow.updates.preferences.read(), action != 'optout')
+
+    def test_distribution_repository_and_anchor_must_match_before_download(self):
+        for field in ('id', 'full_name', 'private'):
+            with self.subTest(field=field):
+                original = self.transport.identity.copy()
+                self.transport.identity[field] = 'foreign'
+                with self.assertRaisesRegex(ValueError, 'repository'):
+                    self.discover()
+                self.transport.identity = original
+        self.transport.anchor = PE.distribution.anchor
+        with self.assertRaisesRegex(ValueError, 'tag'):
+            self.discover()
+        self.assertFalse(any(url.startswith(client.DOWNLOAD) for url in self.transport.calls))
 
     def test_release_identity_paths_asset_sizes_and_duplicates(self):
         original = copy.deepcopy(self.transport.row)
@@ -523,6 +547,54 @@ class ChannelTests(unittest.TestCase):
             if stage.path.exists(): stage.cleanup()
 
 
+class LauncherVersionTests(unittest.TestCase):
+    def test_frozen_launcher_headings_use_packaged_versions(self):
+        from tools.production_workspace import desktop as pw
+        from tools.puzzle_editor import desktop as pe
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            (package / 'build.json').write_bytes(canonical({
+                'format': 'picross-windows-app-v1', 'version': '0.1.123'}))
+            with patch.object(sys, 'frozen', True, create=True), \
+                    patch.object(pw, '__file__', str(package / 'desktop.py')), \
+                    patch.object(pe, 'VERSION', '0.2.123'):
+                for title in ('Picross einmal einrichten', 'Picross Produktionsassistent'):
+                    with self.subTest(title=title):
+                        widgets = Mock()
+                        pw.launcher_heading(Mock(), widgets, title)
+                        self.assertEqual([call.kwargs['text'] for call in widgets.Label.call_args_list],
+                                         [title, 'Version 0.1.123'])
+                        widgets.Label.return_value.pack.assert_called_with(side='right', padx=(12, 0))
+                widgets = Mock()
+                pe.launcher_heading(Mock(), widgets)
+                self.assertEqual([call.kwargs['text'] for call in widgets.Label.call_args_list],
+                                 ['Picross · Bestandseditor', 'Version 0.2.123'])
+                widgets.Label.return_value.pack.assert_called_with(side='right', padx=(12, 0))
+
+    def test_launcher_versions_distinguish_development_and_invalid_builds(self):
+        from tools.production_workspace import desktop as pw
+        from tools.puzzle_editor import desktop as pe
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory)
+            manifest = package / 'build.json'
+            with patch.object(pw, '__file__', str(package / 'desktop.py')), \
+                    patch.object(pe, 'VERSION', '0.2.123'):
+                with patch.object(sys, 'frozen', False, create=True):
+                    manifest.write_bytes(canonical({'format': 'picross-windows-app-v1', 'version': '0.1.123'}))
+                    self.assertEqual(pw.launcher_version_text(), 'Entwicklerversion')
+                    self.assertEqual(pe.launcher_version_text(), 'Entwicklerversion')
+                with patch.object(sys, 'frozen', True, create=True):
+                    manifest.unlink()
+                    self.assertEqual(pw.launcher_version_text(), 'Version nicht verfügbar')
+                    for raw in (b'{invalid', canonical({'format': 'foreign', 'version': '0.1.123'}),
+                                canonical({'format': 'picross-windows-app-v1', 'version': '0.2.123'}),
+                                canonical({'format': 'picross-windows-app-v1', 'version': 'invalid'})):
+                        manifest.write_bytes(raw)
+                        self.assertEqual(pw.launcher_version_text(), 'Version nicht verfügbar')
+                    with patch.object(pe, 'VERSION', '0.1.123'):
+                        self.assertEqual(pe.launcher_version_text(), 'Version nicht verfügbar')
+
+
 class InstallationTests(unittest.TestCase):
     def test_identity_reads_packaged_build_and_registered_msi(self):
         with tempfile.TemporaryDirectory(prefix='app-b2-n-identity-') as folder:
@@ -586,12 +658,12 @@ from tools.app_products import PG
 from tools.game_app.desktop_entry import main
 from tools.production_workspace import app_updates, update_client
 
-url = update_client.API + '?page=1'
+url = update_client.repository_url(PG) + '/releases?page=1'
 response = BytesIO(b'[]')
 response.status = 200
 response.headers = {'Content-Length': '2'}
 response.geturl = lambda: url
-transport = update_client.Transport()
+transport = update_client.Transport(app=PG)
 transport.opener = Mock()
 transport.opener.open.return_value = response
 assert transport.read(url, 20, threading.Event(), time.monotonic() + 5) == b'[]'
@@ -642,10 +714,10 @@ class TransportTests(unittest.TestCase):
                 self.transfer(self.Response(raw, headers), expected=expected)
 
     def test_app_catalog_selection_and_download_credentials(self):
-        api = client.API + '?page=1'
-        download = client.DOWNLOAD + 'pg-v0.1.1/manifest.json'
         cancel = threading.Event()
         for app in (PW, PE, PG):
+            api = client.repository_url(app) + '/releases?page=1'
+            download = client.download_prefix(app) + app.prefix + '0.1.1/manifest.json'
             with self.subTest(app=app.key), patch.object(client, '_discover') as discover:
                 client.discover('0.1.1', cancel, app=app)
                 transport = discover.call_args.args[2]
@@ -668,7 +740,7 @@ class TransportTests(unittest.TestCase):
                     self.assertEqual(anonymous.open.call_count, 2)
 
     def test_redirects_are_exact_https_release_assets_only(self):
-        handler = client.Redirects()
+        handler = client.Redirects(PW)
         request = urllib.request.Request(client.DOWNLOAD + 'pw-v0.1.1/manifest.json')
         good = 'https://release-assets.githubusercontent.com/github-production-release-asset/123/abc-def?signature=transport'
         self.assertEqual(handler.redirect_request(request, None, 302, '', {}, good).full_url, good)
@@ -824,10 +896,10 @@ class EditorUpdateTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.api = fixtures.MemoryGitHub(app=PE)
         self.trust, self.secret = update_diagnostic.test_identity(app=PE)
-        self.plan, manifest = fixtures.AppReleaseTests.candidate(self, app=PE)
+        self.plan, manifest = fixtures.AppReleaseTests.candidate(self, app=PE, separated=True)
         self.files = {n: (self.root/n).read_bytes() for n in manifest["assets"]}
         self.raw, self.signature = verifier._sign(manifest, self.files, self.secret, self.trust, app=PE)
-        self.transport = MemoryTransport(self.raw, self.signature, self.files)
+        self.transport = MemoryTransport(self.raw, self.signature, self.files, app=PE)
         self.cancel = threading.Event()
 
     def discover(self, version="0.2.0", **kwargs):
@@ -841,7 +913,7 @@ class EditorUpdateTests(unittest.TestCase):
 
     def test_editor_channel_full_bytes_and_cross_app(self):
         metadata, assets = self.discover()
-        self.assertEqual(len(self.transport.calls), 3)
+        self.assertEqual(len(self.transport.calls), 5)
         stage = Stage(self.root/"state"/".updates")
         try:
             result = client._download(metadata, assets, stage, self.cancel, self.transport,
@@ -857,7 +929,7 @@ class EditorUpdateTests(unittest.TestCase):
         local = self.identity()
         result, _ = self.discover(local.version, installation=local)
         self.assertEqual(result.version, local.version)
-        self.assertEqual(len(self.transport.calls), 3)
+        self.assertEqual(len(self.transport.calls), 5)
         self.transport.calls.clear()
         for field in ("commit", "payload_fingerprint", "product_code", "upgrade_code"):
             with self.subTest(field=field):

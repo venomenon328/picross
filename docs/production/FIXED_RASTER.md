@@ -1,119 +1,53 @@
-# Reguläre feste Rasterableitung · #596/C
+# Regular fixed raster derivation · #596/C
 
-Dokument-ID: `fixed-raster`
+Document ID: `fixed-raster`
 Status: `active`
-Zuständigkeit: Parameter, Plan, reproduzierbares Bundle und Replay der festen
-Rasterableitung. Aktuelle Handoff-/Recordgenerationen und Quellenauswahl stehen
-in [Authoring](authoring/PUZZLE_AUTHORING.md) und [PW-B](../tools/PW_B_CONTRACT.md).
-Die Einführung ist in [#596/C](https://github.com/venomenon328/picross/issues/596#issuecomment-6823856141)
-gebunden; historische manuelle Autorisierungen bleiben eigene Verträge.
+Scope: parameters, plan, reproducible bundle and replay of the fixed raster derivation. Current handoff and record generations and source selection are in [Authoring](authoring/PUZZLE_AUTHORING.md) and [PW-B](../tools/PW_B_CONTRACT.md). The introduction is bound in [#596/C](https://github.com/venomenon328/picross/issues/596#issuecomment-6823856141); historical manual authorizations stay their own contracts.
 
-## Parameter und Befugnis
+## Parameters and authority
 
-`picross-raster-parameters-v1` hat exakt `format,constraints,imports,derivation`.
-`constraints` enthält exakt `width,height,foreground_colors`, jeweils exakt
-`kind,target,minimum,maximum`. Kind ist `exact`, `approximate` oder `open`.
-Open verlangt target null, sonst positive Ganzzahl. Grenzen sind null oder
-positive Ganzzahlen, geordnet und mit target vereinbar. Nur ausdrücklich
-freigegebene Grenzen eintragen; approximate erfindet keine Prozenttoleranz.
-Exact verlangt Gleichheit. Start und Ende liegen in 1..50 je Achse; tatsächlich
-genutzt werden mono genau eine, color zwei bis acht Vordergrundfarben.
+`picross-raster-parameters-v1` has exactly `format,constraints,imports,derivation`.
 
-`imports` enthält 1..8 kanonisch unterschiedliche Einträge mit exakt
-`width,height,mode,foreground_colors,method,fit,actual_crop`. Methode area/contour,
-Fit exact/contain, actual_crop sind vier orientierte Bildpixelkoordinaten wie RP-3,
-kein Zellbeschnitt. Alle Einträge haben denselben Modus. Der ausgewählte Import
-entspricht vollständig einem Eintrag. Das redaktionelle Kandidatenbudget folgt [Authoring Schritt 3](authoring/PUZZLE_AUTHORING_STEP_3.md);
-acht ist ausschließlich die technische Grenze dieser Parameterform.
+**`constraints`** holds exactly `width,height,foreground_colors`, each with exactly `kind,target,minimum,maximum`.
+- `kind` is `exact`, `approximate` or `open`. Open requires target null, otherwise a positive integer.
+- Limits are null or positive integers, ordered and consistent with the target. Enter only explicitly approved limits; approximate invents no percentage tolerance. Exact requires equality.
+- Start and end lie in 1..50 per axis. Actually used: mono exactly one, color two to eight foreground colours.
 
-`derivation` enthält exakt `cell_edits` (bool), `empty_edge_crop` (eindeutige
-Liste aus left/top/right/bottom), `protected_features` (höchstens 64 nichtleere
-Merkmaltexte, je höchstens 4096 Zeichen). Exact width verbietet left/right,
-exact height top/bottom bereits im Korridor. Vor Ausführung werden alle Merkmale
-in einer vollständigen booleschen Zellmaske abgebildet, auch geschützte Leerzellen.
-Die fachliche Richtigkeit dieser Zuordnung bleibt redaktionell zu beurteilen.
-`approved_parameters` enthält genau diesen einen Korridor; die echte
-Motivfreigabe trägt kanonisch denselben in `parameters`. Vorschläge dürfen
-dieselbe Form verwenden, erteilen aber keine Befugnis. Alte einfache Formen
-behalten ihren Vertrag. Die Ansicht zeigt den vollständigen Korridor, ohne
-offene oder ungefähre Vorgaben als exakte Formulareingaben auszugeben.
+**`imports`** holds 1..8 canonically different entries with exactly `width,height,mode,foreground_colors,method,fit,actual_crop`. Method area/contour, fit exact/contain; `actual_crop` is four oriented image pixel coordinates as in RP-3, not a cell crop. All entries have the same mode. The selected import matches one entry completely. The editorial candidate budget follows [Authoring step 3](authoring/PUZZLE_AUTHORING_STEP_3.md); eight is only the technical limit of this parameter form.
 
-Liegt ein motivtreuer Zuschnitt aus ausschließlich erlaubten, ursprünglich
-leeren und ungeschützten Außenlinien unter dem freigegebenen Minimum einer
-ungefähren Achse, die tatsächlichen Maße und Ansichten vor und nach dem
-Beschnitt mit der verletzten Grenze nach
-[Schritt 3 §4.5](authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl)
-als `Sichtungsentwurf – nicht integrationsbereit` zeigen. Konkret angeben,
-welche Unter- oder Obergrenze geändert werden soll und welche Werte gelten
-bleiben. Den Vorschlag ausdrücklich freigeben lassen und den aktualisierten
-Korridor identisch an Parameter und Motivfreigabe binden, bevor eine gültige
-feste Ableitung darauf gestützt wird. Eine Befundannahme ändert diese Bindung
-nicht. Die regulären Grenzen und der Motivschutz gelten für jeden Vorschlag.
+**`derivation`** holds exactly `cell_edits` (bool), `empty_edge_crop` (unique list of left/top/right/bottom) and `protected_features` (at most 64 non-empty feature texts, each at most 4096 characters).
+- An exact width already forbids left/right in the corridor, an exact height top/bottom.
+- Before execution, all features are mapped into a full boolean cell mask, including protected empty cells. Whether this mapping is right stays an editorial judgment.
 
-## Geschlossener Plan
+**Authority.** `approved_parameters` holds exactly this one corridor; the real motif approval carries the same corridor canonically in `parameters`. Proposals may use the same form but grant no authority. Old simple forms keep their contract. The view shows the full corridor without presenting open or approximate values as exact form inputs.
 
-`picross-fixed-raster-plan-v1` hat exakt `format,puzzle_id,revision,reference,
-motif,parameters,import_hash,protected_mask,edits,crop,budgets,certification,rationale`.
-ID/Revision folgen Authoring. Reference ist exakt
-`{bundle,variant,manifest_sha256,matrix_hash,logic_hash}`; bundle ist ein sicherer
-relativer Pfad ab Quellenwurzel. Nur direkte RP-3-Manifeste v1/v2 sind erlaubt,
-keine RP-5- oder Ableitungsketten. Motif ist exakt `{file,sha256,approval}`,
-approval exakt `{file,sha256}`, beide Pfade ab Quellenwurzel. Der Import muss
-dieses unveränderte Original benutzen. `import_hash` ist der kanonische SHA-256
-des vollständigen ausgewählten Importobjekts, niemals ein Listenindex.
+**Crop below an approximate minimum.** If a motif-faithful crop of only allowed, originally empty and unprotected outer lines falls below the approved minimum of an approximate axis:
+1. Show the actual sizes and views before and after the crop with the violated limit, per [step 3 §4.5](authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl), as `Sichtungsentwurf – nicht integrationsbereit`.
+2. State concretely which lower or upper limit should change and which values stay.
+3. Have the proposal approved explicitly and bind the updated corridor identically to parameters and motif approval before a valid fixed derivation relies on it.
 
-Maske ist exakt Höhe × Breite bool. Edits sind höchstens 2500 eindeutige Objekte
-`{x,y,before,after}`, nullbasierte Originalkoordinaten, echte Vorwerte und
-unterschiedliche Nachwerte aus unveränderten Palette-IDs oder empty. Geschützte
-Zellen sind unveränderbar. Crop ist `[left,top,right,bottom]`, halb offen im
-Originalzellraster; voller Ausschnitt bedeutet keinen Beschnitt. Alle Edits liegen
-im erhaltenen Rechteck. Jede entfernte Zelle muss schon im unberührten Original
-leer und ungeschützt sein. Nur freigegebene Außenseiten dürfen entfallen.
-Kein inneres Löschen, Skalieren, Spiegeln, Umfärben oder verstecktes Edit.
+A finding acceptance does not change this binding. The regular limits and the motif protection apply to every proposal.
 
-Budgets hat exakt `max_changes,solve_seconds,solve_lines,verify_seconds,verify_lines`:
-0..2500 Änderungen, Zeit jeweils endlich >0 bis 120 Sekunden, Linien 1..1000000.
-Solve gilt für das vollständige Endzertifikat; Verify begrenzt jeweils die
-Quellrekonstruktion und die separate unabhängige Endprüfung, nicht jede Zelle.
-Ein engerer umgebender Prüfer begrenzt beide zusätzlich kumulativ. Wiederholungen
-oder neue Namen setzen den fachlichen Aufwand nicht zurück. Certification ist
-null für Linien oder die bestehende exakte Paarprofilkonfiguration. Ein
-Paarimport verlangt dieselbe Konfiguration; kein Downgrade. Rationale ist ein
-nichtleerer Text bis 4096 Zeichen, benennt den konkreten Motivfehler/Leerraum.
-Auch solved-Eingänge dürfen so verbessert werden; gute Kandidaten unverändert
-lassen. Ein vollständig unveränderter Plan wird als No-op ohne neues Bundle
-abgewiesen. Materielle Änderungen außerhalb der Freigabe benötigen Entscheidung.
+## Closed plan
 
-## Ergebnis und aktuelle Übergabe
+`picross-fixed-raster-plan-v1` has exactly `format,puzzle_id,revision,reference,motif,parameters,import_hash,protected_mask,edits,crop,budgets,certification,rationale`.
 
-Feste Änderungen und Schutzmaske werden vor der konkreten Operation geprüft.
-Die Endprüfung verlangt für tatsächliche Endmaße und verwendete Farbzahl
-die Einhaltung des gebundenen genehmigten `picross-raster-parameters-v1`-Korridors.
-Ein diagnostischer Zuschnitt außerhalb dieses Korridors besteht die Endprüfung
-nicht. Jede Zell- oder Maßänderung, auch reiner leerer Außenbeschnitt,
-erfordert eine neue Rasterrevision, neu erzeugte Hinweise, einen vollständigen
-frischen Deduktionsproof mit unabhängiger Prüfung und Endmatrixvergleich sowie
-eine neu gebundene Difficulty aus der frischen Bewertung des Endrasters.
-Der bestehende Ableitungshelfer darf seine gebundenen Pläne/Quellen während der
-laufenden Operation temporär benötigen. Sie sind keine dauerhafte Voraussetzung
-für das aktuelle Ergebnis. Keine erfolglosen Raster/Proofs, Reparaturpläne oder
-Normalisierungs-/Generator-/Toolhashketten veröffentlichen oder rekonstruieren.
+- **Identity and sources.** ID and revision follow Authoring. `reference` is exactly `{bundle,variant,manifest_sha256,matrix_hash,logic_hash}`; bundle is a safe relative path from the source root. Only direct RP-3 manifests v1/v2 are allowed, no RP-5 or derivation chains. `motif` is exactly `{file,sha256,approval}`, approval exactly `{file,sha256}`, both paths from the source root. The import must use this unchanged original. `import_hash` is the canonical SHA-256 of the full selected import object, never a list index.
+- **Mask, edits, crop.** The mask is exactly height × width bool. Edits are at most 2500 unique objects `{x,y,before,after}` with zero-based original coordinates, real previous values and different new values from unchanged palette IDs or empty. Protected cells cannot change. Crop is `[left,top,right,bottom]`, half-open in the original cell grid; the full area means no crop. All edits lie in the kept rectangle. Every removed cell must already be empty and unprotected in the untouched original, and only approved outer sides may go. No inner deletion, scaling, mirroring, recolouring or hidden edit.
+- **Budgets.** Exactly `max_changes,solve_seconds,solve_lines,verify_seconds,verify_lines`: 0..2500 changes, times finite >0 up to 120 seconds, lines 1..1000000. Solve applies to the full final certificate; verify limits the source rebuild and the separate independent final check each, not every cell. A tighter surrounding checker also limits both cumulatively. Repeats or new names do not reset the domain effort.
+- **Certification** is null for lines, or the existing exact paired profile configuration. A paired import requires the same configuration; no downgrade.
+- **Rationale** is non-empty text up to 4096 characters naming the concrete motif error or empty space.
 
-Die aktuelle Übergabe nach [PW-B](../tools/PW_B_CONTRACT.md) besteht aus endgültiger
-Definition/Matrix/Hinweisen/Palette, aktuellem Proof mit unabhängiger Prüfung und
-Endmatrixvergleich, passender aktueller Difficulty, Rasterpreview und gebundenen
-aktuellen Sichturteilen. Motiv-/Parameterkonformität und echte Freigaben bleiben
-Pflicht. Geänderte Logik verlangt neue aktuelle Nachweise; unveränderte Bilder
-verlangen keine neue kreative Entscheidung.
+Solved inputs may be improved this way too; leave good candidates unchanged. A completely unchanged plan is rejected as a no-op without a new bundle. Material changes outside the approval need a decision.
 
-`python -m tools.puzzle_production.current_tools raster --input DEFINITION
---mode mono|color --output-dir NEU` benutzt die vorhandenen Solver-/Verifier-/
-Analysealgorithmen, prüft den geschriebenen Proof zusätzlich in einem frischen
-Prozess und erhält nur aktuelle Nutzdateien. Paarprofil wird ausdrücklich mit
-`--profile paired` gewählt. Bei stalled bleibt Difficulty null und das Ergebnis
-ein Sichtungsentwurf. Die Integration konsumiert ausschließlich den aktuellen
-RI-ONE-Eingang, kein Import-/Reparaturreplay oder altes Paket.
+## Result and current handover
 
-Die früheren geschlossenen Plan-/Record-/Manifest-/Replayformen bleiben am
-[Mainanker vor PROD-SLIM](https://github.com/venomenon328/picross/blob/d389fbad01dd01860ed949a4e1e8e0b52c21362a/docs/production/FIXED_RASTER.md)
-dokumentiert; ihr damaliger Fortbestand ist keine neue Ergebniszulassung.
+Fixed changes and the protection mask are checked before the concrete operation. The final check requires the actual final size and colour count to stay within the bound approved `picross-raster-parameters-v1` corridor; a diagnostic crop outside it fails the final check. Every cell or size change, even a pure empty edge crop, requires a new raster revision, newly created clues, a full fresh deduction proof with independent check and final matrix comparison, and a newly bound difficulty from a fresh rating of the final raster.
+
+The existing derivation helper may need its bound plans and sources temporarily during the running operation; they are no permanent prerequisite of the current result. Never publish or rebuild unsuccessful rasters or proofs, repair plans or normalization/generator/tool hash chains.
+
+The current handover per [PW-B](../tools/PW_B_CONTRACT.md) consists of the final definition, matrix, clues and palette, the current proof with independent check and final matrix comparison, a matching current difficulty, the raster preview and bound current review verdicts. Motif and parameter conformity and real approvals stay mandatory. Changed logic needs new current evidence; unchanged images need no new creative decision.
+
+`python -m tools.puzzle_production.current_tools raster --input DEFINITION --mode mono|color --output-dir NEW` uses the existing solver, verifier and analysis algorithms, checks the written proof again in a fresh process and keeps only current payload files. The paired profile is chosen explicitly with `--profile paired`. With stalled, difficulty stays null and the result is a review draft. Integration consumes only the current RI-ONE input, never an import or repair replay or an old package.
+
+The earlier closed plan, record, manifest and replay forms stay documented at the [main anchor before PROD-SLIM](https://github.com/venomenon328/picross/blob/d389fbad01dd01860ed949a4e1e8e0b52c21362a/docs/production/FIXED_RASTER.md); their continued existence then is no new admission of results.

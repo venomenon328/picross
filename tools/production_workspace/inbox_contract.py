@@ -54,6 +54,8 @@ def producer_prompt(root_id, binding, reference):
     if source['work_head'] is not None:
         lines.append(f"Produktionsdatensatz: https://github.com/{REPOSITORY}/blob/{source['work_head']}/"
                      f'content/authoring/{job}/current/record.json')
+    if source['work_head'] is None:
+        lines.append('Binde den leeren Erstdraft über current_authoring.new_draft() am angegebenen Programmstand, bevor du Bildangebote ergänzt.')
     lines.append(goal)
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
     lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; PW prüft und veröffentlicht.')
@@ -63,7 +65,7 @@ def producer_prompt(root_id, binding, reference):
         lines.append('Native Referenzanlage: ' + json.dumps(reference, ensure_ascii=False))
     if role == 'background':
         lines.append('Nach bestätigtem Import am veröffentlichten Nachfolger über '
-                     f'{rules}/docs/tools/PW_REMOTE.md#originale-in-chatgpt-sichten fortsetzen: aufbereiten, '
+                     f'{rules}/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt fortsetzen: aufbereiten, '
                      'Original und fertige Ausgabe tatsächlich sichten, Bewertung sichern und das '
                      'qualifizierte Hintergrundangebot zur Wahl vorlegen.')
     return '\n\n'.join(lines)
@@ -92,9 +94,9 @@ def envelope(raw, filename, order):
     require(request['format'] == current.REQUEST and request['expected'] == order['source']['record_sha256'],
             'Builderrequest ist nicht an den erwarteten Record gebunden.')
     record = request['record']
-    require(isinstance(record, dict) and record.get('format') == current.findings.LOCAL and
+    require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4) and
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
-            record.get('integration') is None and 'qualification' not in record, 'Aktueller v3-Draft ohne fremde Prüfergebnisse erforderlich.')
+            record.get('integration') is None and 'qualification' not in record, 'Aktueller strukturierter Draft ohne fremde Prüfergebnisse erforderlich.')
     current.validate(record)
     require(isinstance(request['files'], list) and len(request['files']) <= 100, 'Dateiinventar ungültig.')
     by_path = {a['file']['file']: a for a in record['assets'] if a['role'] == order['phase']}
@@ -186,6 +188,8 @@ def delta(order, request, previous):
         'decisions': [], 'parameters': {'proposed': [], 'approved': []},
         'instructions': {}, 'findings': [], 'blockers': [], 'test_only': order['test_only'], 'integration': None,
         'budgets': {'limits': order['limits'], 'used': dict.fromkeys(order['limits'], 0)}}
+    if previous is None:
+        prior = current.new_draft({**prior, 'state': 'brief_ready'})
     prior.pop('qualification', None)
     if previous and order.get('inputs') and order['brief']:
         prior['brief'] += '\n\n' + order['brief']

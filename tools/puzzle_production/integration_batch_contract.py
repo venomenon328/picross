@@ -1,17 +1,21 @@
 """Closed BA-B transport forms. Native readers retain all content authority."""
 from __future__ import annotations
 
+import math
 import re
 
-from . import authoring_package as ap, batch_contract as local, batch_io as bio
+from . import authoring_package as ap, batch_io as bio
 from .contract import canonical_bytes, exact_keys, integer
 
 PLAN_LIMIT = 2 * 1024 * 1024
 MAX_ATTEMPTS = 4096
 MAX_FILES = 512
 PREFIX = "picross-integration-batch-"
-STATES = local.STATES | {"recovery_required"}
-OVERALL = local.OVERALL
+NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
+COMMIT = re.compile(r"[0-9a-f]{40}\Z")
+STATES = {"pending", "running", "completed", "waiting_input", "waiting_human", "blocked", "failed",
+          "aborted", "interrupted", "stale", "recovery_required"}
+OVERALL = {"completed", "incomplete", "aborted", "invalid_input", "technical_error"}
 EXIT_CODES = {"completed": 0, "invalid_input": 2, "incomplete": 3,
               "aborted": 4, "technical_error": 5}
 PHASES = {"register": ("export", "plan", "apply", "reconcile"),
@@ -23,9 +27,53 @@ BUDGETS = {"register": {"export_seconds", "plan_seconds", "publication_seconds",
 RESERVATION = set("format number plan_sha256 job_id puzzle_id operation phase ordinal inputs_sha256 tool_sha256 budgets output_dir".split())
 VIEW = set("job_id puzzle_id operation status historical_completed current_verified attempt reached reason next_step".split())
 require = bio.require
-name = local.name
-text = local.text
-number = local.number
+
+
+def name(value):
+    require(isinstance(value, str) and NAME.fullmatch(value), "Invalid batch identifier")
+    return value
+
+
+def text(value, *, nullable=False, maximum=4096):
+    require((nullable and value is None) or
+            isinstance(value, str) and len(value) <= maximum, "Invalid batch text")
+    return value
+
+
+def number(value, *, nullable=False):
+    require((nullable and value is None) or type(value) in (int, float) and
+            math.isfinite(value) and value >= 0, "Invalid batch elapsed time")
+
+
+def _file_ref(ref, *, source=False):
+    exact_keys(ref, {"file", "sha256", "bytes"} | ({"kind"} if source else set()))
+    if source:
+        require(ref["kind"] == "source", "Expected a SourceRef")
+    ap.relative(ref["file"])
+    ap.sha(ref["sha256"])
+    integer(ref["bytes"], 0, bio.MAX_FILE, "batch file bytes")
+    return ref
+
+
+def _plan_ref(value):
+    exact_keys(value, {"revision", "file", "sha256", "bytes"})
+    integer(value["revision"], 1, 1_000_000, "plan ref revision")
+    _file_ref({key: value[key] for key in ("file", "sha256", "bytes")})
+    require(value["bytes"] <= PLAN_LIMIT, "Plan ref exceeds byte limit")
+
+
+def _inventory(value):
+    require(isinstance(value, list) and len(value) <= bio.MAX_FILES, "Invalid batch inventory")
+    total, names = 0, []
+    for item in value:
+        _file_ref(item)
+        total += item["bytes"]
+        names.append(item["file"])
+    require(total <= bio.MAX_TOTAL and names == sorted(names) and len(set(n.casefold() for n in names)) == len(names),
+            "Batch inventory duplicates/order/bytes")
+    # Include directory spellings, not just complete leaf paths.
+    from .authoring_build_contract import names as namespace
+    namespace(names)
 
 
 def nonempty(value, maximum=4096):
@@ -38,11 +86,11 @@ def puzzle(value):
 
 
 def file_ref(value):
-    return local.file_ref(value)
+    return _file_ref(value)
 
 
 def inventory(value):
-    local.inventory(value)
+    _inventory(value)
     require(len(value) <= MAX_FILES, "Integration inventory exceeds 512 files")
 
 
@@ -82,7 +130,7 @@ def validate_plan(value):
         require(value["previous_plan_sha256"] is None, "Initial plan has a predecessor")
     else:
         ap.sha(value["previous_plan_sha256"])
-    require(isinstance(value["source_commit"], str) and local.COMMIT.fullmatch(value["source_commit"]), "Invalid tool source commit")
+    require(isinstance(value["source_commit"], str) and COMMIT.fullmatch(value["source_commit"]), "Invalid tool source commit")
     require(isinstance(value["jobs"], list) and 1 <= len(value["jobs"]) <= 32, "Select 1..32 integration jobs")
     identifiers, jobs = set(), set()
     for job in value["jobs"]:
@@ -154,7 +202,7 @@ def owner(value):
 
 
 def plan_ref(value):
-    local.plan_ref(value)
+    _plan_ref(value)
     require(value["file"] == f"plans/{value['revision']:06d}-{value['sha256']}.json", "Unowned plan path")
 
 
@@ -258,7 +306,7 @@ def report(value):
     exact_keys(value, set("format batch_id plan source_commit tool_binding status exit_code jobs attempts journal elapsed_seconds execution_seconds reconciliation_seconds waiting_seconds human_seconds fresh next_step".split()))
     require(value["format"] == PREFIX + "report-v1", "Invalid integration report")
     name(value["batch_id"]); plan_ref(value["plan"]); tool_binding(value["tool_binding"])
-    require(isinstance(value["source_commit"], str) and local.COMMIT.fullmatch(value["source_commit"]), "Invalid report commit")
+    require(isinstance(value["source_commit"], str) and COMMIT.fullmatch(value["source_commit"]), "Invalid report commit")
     require(isinstance(value["status"], str) and value["status"] in OVERALL and type(value["exit_code"]) is int and value["exit_code"] == EXIT_CODES[value["status"]], "Report status/exit differ")
     jobs(value["jobs"]); attempts(value["attempts"])
     require(value["status"] != "completed" or value["fresh"] is True and all(j["status"] == "completed" and j["current_verified"] for j in value["jobs"]),

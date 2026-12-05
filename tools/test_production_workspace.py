@@ -19,7 +19,7 @@ from tests.puzzle_production.current_fixtures import checkout
 from tools.production_workspace import presentation as p
 from tools.production_workspace.projector import project
 from tools.production_workspace.repository import configure, Repository
-from tools.production_workspace.server import Service, Server
+from tools.production_workspace.server import Handler, Service, Server
 from tools.production_workspace.sources import Archive, GitSource, LocalSource, INDEX, git
 from tools.puzzle_production import authoring_builder as builder, catalog_io as io
 from tools.puzzle_production.contract import InvalidInput
@@ -415,7 +415,7 @@ class MotifTests(unittest.TestCase):
         # A deliberately earlier handoff, with a nonnumeric revision, still leads.
         raw = GitSource(writer).read(remote_new, cv.path('pz-workspace-test'))
         cv.handoff(writer, 'pz-workspace-test', 'r-z')
-        correction = commit(writer)
+        commit(writer)
         git(writer, 'push', str(remote), 'content/pw/pz-workspace-test')
         value = service.listing(refresh=True)
         self.assertEqual(service.job(value['motifs'][0]['current_job'])['revision'], 'r-z')
@@ -1138,22 +1138,53 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
     def test_real_transport_aborts_preserve_metadata_and_images_recover_automatically(self):
         service = self.ui_service()
         picture = service.picture
-        counts = {'active': 0, 'peak': 0, 'completed': 0}
+        counts = {'active': 0, 'peak': 0, 'completed': 0, 'held_at_release': 0}
         condition = threading.Condition()
-        def slow(jid, aid):
+        released = threading.Event()
+        active = set()
+        initial = set()
+
+        def held_picture(jid, aid):
+            key = object()
             with condition:
+                active.add(key)
                 counts['active'] += 1
                 counts['peak'] = max(counts['peak'], counts['active'])
+                condition.notify_all()
             try:
-                time.sleep(5)
+                if not released.wait(timeout=35):
+                    raise AssertionError('test did not release the original readers')
                 return picture(jid, aid)
             finally:
                 with condition:
+                    active.remove(key)
                     counts['active'] -= 1
                     counts['completed'] += 1
                     condition.notify_all()
-        service.picture = slow
-        server = Server(service); thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+
+        class FixtureHandler(Handler):
+            def do_POST(self):
+                if self.path not in ('/_fixture/image-readers/hold', '/_fixture/image-readers/release'):
+                    return super().do_POST()
+                if self.headers.get('X-Workspace-Session') != service.secret:
+                    return self.reply(403, b'', 'text/plain')
+                with condition:
+                    if self.path.endswith('/hold'):
+                        ready = condition.wait_for(lambda: counts['active'] == 2, timeout=10)
+                        if ready:
+                            initial.update(active)
+                    else:
+                        ready = counts['active'] == 2 and active == initial
+                        if ready:
+                            counts['held_at_release'] = counts['active']
+                            released.set()
+                return self.reply(204 if ready else 409, b'', 'text/plain')
+
+        service.picture = held_picture
+        server = Server(service)
+        server.RequestHandlerClass = FixtureHandler
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
         try:
             node = shutil.which('node')
             self.assertIsNotNone(node, 'Node.js is required for the real transport abort regression (no browser).')
@@ -1163,12 +1194,14 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             print(result.stdout.strip())
         finally:
-            # Aborted transports leave real readers alive: wait before deleting fixtures.
+            # Release on failure too, then wait for the real readers before fixture cleanup.
+            released.set()
             with condition:
                 finished = condition.wait_for(lambda: counts['active'] == 0, timeout=10)
             server.shutdown(); server.server_close(); thread.join()
             self.assertTrue(finished, 'real image readers must finish before fixture cleanup')
         self.assertEqual(counts['peak'], 2)
+        self.assertEqual(counts['held_at_release'], 2)
         self.assertGreaterEqual(counts['completed'], 8)  # Two aborted originals plus six final cards.
         print('server_image_work: ' + p.data(counts).decode().strip())
 

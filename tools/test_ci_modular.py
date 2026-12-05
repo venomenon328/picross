@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -48,10 +49,10 @@ class PackageContract(unittest.TestCase):
             ci.validate_sync_result(plan, {'binding': dict(binding, tested_checkout='d'*40), 'results': expected})
 
     def test_execution_parts_cover_exact_selection_and_reuse_export_player(self):
-        plan = {'modules': ['production.catalog', 'tools', 'native.core'],
+        plan = {'modules': ['production.catalog', 'tools', 'native.core', ci.PLAN_WEB_DATA],
                 'player': {'required': True, 'reason': 'Code change'}}
         parts = ci.execution_parts(plan)
-        self.assertEqual(parts, ['player', 'tools', 'native.core', 'production.catalog'])
+        self.assertEqual(parts, ['player', 'tools', ci.PLAN_WEB_DATA, 'native.core', 'production.catalog'])
         original = copy.deepcopy(plan)
         for part in parts:
             selected = ci.execution_plan(plan, part)
@@ -69,6 +70,46 @@ class PackageContract(unittest.TestCase):
 
     def validate(self, value, paths=()):
         return ci.validate_package(value, paths, repository='venomenon328/picross', today=date(2026, 11, 5))
+
+    def test_planning_data_part_requests_no_player_or_dependency_install(self):
+        plan = {'modules': [ci.PLAN_WEB_DATA], 'player': {'required': True}}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'outputs'
+            with patch.object(ci, 'original_plan', return_value=plan), patch.object(ci, 'summary'), \
+                 patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), \
+                 patch.object(sys, 'argv', ['ci_modular.py', 'plan', '--part', ci.PLAN_WEB_DATA]):
+                self.assertEqual(ci.main(), 0)
+            values = dict(line.split('=', 1) for line in output.read_text().splitlines())
+        self.assertEqual(json.loads(values['parts']), ['player', ci.PLAN_WEB_DATA])
+        self.assertEqual(values['modules'], ci.PLAN_WEB_DATA)
+        for flag in ('player', 'toolchain', 'images', 'cryptography', 'delivery'):
+            self.assertEqual(values[flag], 'false', flag)
+
+    def test_tool_groups_route_exact_parts_and_setup(self):
+        modules = ['tools.plan_web.generator', 'tools.plan_web.writes', 'tools.pw.remote',
+                   'tools.pw.workspace', 'tools.pw.publication', 'tools.editor',
+                   'tools.updates', 'tools.production', 'tools.ci']
+        plan = {'modules': [ci.PLAN_WEB_DATA, *modules], 'player': {'required': True}}
+        self.assertEqual(ci.execution_parts(plan), ['player', ci.PLAN_WEB_DATA, *modules])
+        for part in [ci.PLAN_WEB_DATA, *modules]:
+            with self.subTest(part=part):
+                selected = ci.execution_plan(plan, part)
+                self.assertEqual(selected['modules'], [part])
+                self.assertEqual(ci.setup_flags(selected), {
+                    'player': False, 'toolchain': False, 'delivery': False,
+                    'images': part in modules[2:], 'cryptography': part == 'tools.updates',
+                })
+                self.assertFalse(ci.player_requirement([ci.PLAN_PATH], [part], event='pull_request')['required'])
+        for part in modules:
+            with self.subTest(overlap=part), self.assertRaisesRegex(ValueError, 'tools already includes'):
+                ci.selected_modules(['tools', part])
+        self.assertEqual(ci.selected_modules(['tools', ci.PLAN_WEB_DATA]), ['tools', ci.PLAN_WEB_DATA])
+        self.assertEqual(ci.setup_flags(ci.execution_plan(plan, 'player')), {
+            'player': True, 'toolchain': True, 'delivery': False, 'images': True, 'cryptography': False,
+        })
+        self.assertEqual(ci.setup_flags({'modules': ['tools'], 'player': {'required': False}}), {
+            'player': False, 'toolchain': False, 'delivery': False, 'images': True, 'cryptography': True,
+        })
 
     def test_part_executes_only_its_work_but_reports_the_original_full_binding(self):
         plan = {'source_head': 'a'*40, 'base_commit': 'b'*40, 'tested_checkout': 'c'*40,
@@ -190,6 +231,29 @@ class PackageContract(unittest.TestCase):
         self.assertTrue(ci.player_requirement(['README.md'], [], event='push', nonregular=['README.md'])['required'])
         self.assertTrue(ci.player_requirement(BACKGROUND_PATHS, [], event='workflow_dispatch')['required'])
 
+    def test_planning_data_build_exception_does_not_expand_other_classes(self):
+        request = 'tools/plan_web/idea-resolution-requests/12345678-9abc-4def-8abc-123456789abc.json'
+        for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json',
+                     request):
+            for event in ('pull_request', 'push'):
+                for extra, required in (
+                    ('docs/production/MOTIF_IDEAS.md', False), ('content/categories.json', False),
+                    ('server/plan_web/api.py', True), ('tools/plan_web/other.json', True),
+                    ('tools/plan_web/model.py', True), ('.github/workflows/ci-modular.yml', True),
+                ):
+                    with self.subTest(path=path, extra=extra, event=event):
+                        self.assertEqual(ci.player_requirement([path, extra, ci.PLAN_PATH], [],
+                                                               event=event)['required'], required)
+            for modules in (['native.core'], ['delivery'], ['preflight']):
+                self.assertTrue(ci.player_requirement([path], modules, event='pull_request')['required'])
+            self.assertTrue(ci.player_requirement([path], [ci.PLAN_WEB_DATA], event='workflow_dispatch')['required'])
+        for bad in (request.replace('4def', '3def'), request.upper(), request + '.md',
+                    request.replace('requests/', 'requests/nested/')):
+            self.assertTrue(ci.player_requirement([bad], [], event='pull_request')['required'])
+        self.assertTrue(ci.player_requirement([request], [], event='push', nonregular=[request])['required'])
+        with self.assertRaisesRegex(ValueError, 'require tools.plan_web.data'):
+            ci.validate_package(package(), {request}, repository='venomenon328/picross')
+
     def test_build_free_content_runs_selected_production_without_player_or_upload(self):
         from types import SimpleNamespace
         for modules in ([], ['production.solver']):
@@ -223,7 +287,8 @@ class PackageContract(unittest.TestCase):
                     validate.assert_not_called()
 
     def test_unknown_duplicate_and_nonlist_modules_are_rejected(self):
-        for modules in [['native.typo'], ['tools', 'tools'], 'tools', [True]]:
+        for modules in [['native.typo'], ['tools', 'tools'], [ci.PLAN_WEB_DATA, ci.PLAN_WEB_DATA],
+                        ['tools.plan_web.typo'], 'tools', [True]]:
             p = package(); p['modules'] = modules
             with self.subTest(modules=modules), self.assertRaises(ValueError):
                 self.validate(p)
@@ -265,6 +330,32 @@ class PackageContract(unittest.TestCase):
         self.assertTrue(ci.retain_evidence(evidence, False, today=date(2026, 11, 5)))
         self.assertFalse(ci.retain_evidence(evidence, False, today=date(2026, 11, 12)))
         self.assertFalse(ci.retain_evidence(package()['evidence'], False))
+
+    def test_web_review_download_contains_only_the_validated_site_and_serving_files(self):
+        head = 'a' * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / 'web-source'
+            server = checkout / 'tools/web_tests/serve.py'
+            server.parent.mkdir(parents=True)
+            server.write_text('# loopback fixture', encoding='utf-8')
+
+            def export(args, name, work, rows, *, cwd):
+                self.assertEqual(cwd, checkout)
+                site = Path(args[args.index('--output-dir') + 1])
+                site.mkdir(parents=True)
+                (site / 'index.html').write_bytes(b'page')
+                (site / 'build-manifest.json').write_text(
+                    json.dumps({'source_commit': head, 'kind': 'player'}), encoding='utf-8')
+                logs = site.with_name(site.name + '-logs')
+                logs.mkdir()
+                (logs / 'export.log').write_bytes(b'internal log')
+
+            with patch.object(ci, 'git', return_value=head), patch.object(ci, 'command', side_effect=export):
+                ci.build_review_web(head, root, root / 'cache', [])
+            with zipfile.ZipFile(root / 'web-review.zip') as archive:
+                members = {file.filename for file in archive.infolist() if not file.is_dir()}
+                self.assertEqual(members, {'README.txt', 'serve.py', 'site/build-manifest.json', 'site/index.html'})
 
     def test_player_extraction_rejects_traversal_and_incomplete_exports(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -588,6 +679,68 @@ class GitBinding(unittest.TestCase):
             self.assertEqual(ci.load_plan(base, head, 'push', root=root)['modules'], [])
             self.assertEqual(ci.load_plan(base, head, 'workflow_dispatch', modules='tools', root=root)['modules'], ['tools'])
             with self.assertRaises(ValueError): ci.load_plan(base, head, 'push', modules='tools', root=root)
+
+    def test_planning_data_real_diff_keeps_both_paths_and_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return ci.git(*args, root=root)
+
+            def commit(label, *, mode=None):
+                p['package'] = label
+                (root / ci.PLAN_PATH).write_text(json.dumps(p), encoding='utf-8')
+                git('add', '-A')
+                if mode:
+                    git('update-index', '--cacheinfo', f'{mode},{git("hash-object", str(puzzles))},{puzzles.relative_to(root).as_posix()}')
+                git('commit', '-qm', label)
+                return git('rev-parse', 'HEAD')
+
+            git('init', '-q')
+            git('config', 'user.name', 'test')
+            git('config', 'user.email', 'test@example.invalid')
+            (root / '.ci').mkdir()
+            p = package() | {'modules': [ci.PLAN_WEB_DATA]}
+            git('config', 'core.autocrlf', 'false')
+            prefix = root / 'tools/plan_web'
+            prefix.mkdir(parents=True)
+            chapters, candidates, puzzles, foreign = (prefix / name for name in
+                ('chapters.json', 'candidates.json', 'puzzles.json', 'foreign.json'))
+            for path in (chapters, candidates):
+                path.write_bytes(b'{}\n')
+            base = commit('base')
+
+            def check(head, *, required):
+                for event, modules in (('pull_request', [ci.PLAN_WEB_DATA]), ('push', [])):
+                    with self.subTest(head=head, event=event):
+                        current = ci.load_plan(base, head, event, root=root)
+                        self.assertEqual(current['player']['required'], required)
+                        self.assertEqual(current['modules'], modules)
+
+            candidates.unlink()
+            head = commit('delete allowed')
+            check(head, required=False)
+            self.assertEqual(ci.changed_metadata(base, head, root=root)['tools/plan_web/candidates.json'],
+                             ('100644', '000000', 'D'))
+            base = head
+            chapters.rename(puzzles)
+            head = commit('rename between allowed')
+            check(head, required=False)
+            base = head
+            puzzles.rename(foreign)
+            head = commit('rename to unknown')
+            check(head, required=True)
+            base = head
+            foreign.rename(puzzles)
+            head = commit('rename from unknown')
+            check(head, required=True)
+            base = head
+            for mode in ('100755', '120000'):
+                head = commit('change to ' + mode, mode=mode)
+                check(head, required=True)
+                base = head
+            puzzles.unlink()
+            check(commit('delete nonregular'), required=True)
 
 
 if __name__ == '__main__':

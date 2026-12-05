@@ -291,3 +291,11 @@ dialog::backdrop { background: #07120fc4; }
 .finding textarea { width: 100%; min-height: 3rem; }
 .card button:focus-visible,.finding :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 540px) { .finding dl { grid-template-columns: 1fr; } .finding dd { margin-bottom: .3rem; } }
+
+.jobArea { min-width: 0; width: 100%; }
+#finalOperations { margin-top: 1.5rem; }
+#finalText, #finalDiagnosis { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
+#view[data-final="bound"] > .badge, #view[data-final="bound"] .openPoints,
+#view[data-final="bound"] .nextAction, #view[data-final="bound"] [data-candidate],
+#view[data-final="bound"] [data-choice],
+#view[data-final="bound"] .steps { display: none; }

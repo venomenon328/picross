@@ -4,8 +4,7 @@
 
 Dieser Vertrag besitzt Randfortsetzung einer begonnenen Zellgeste, finale
 Releaseposition, den cursorgebundenen Längenzähler und das transiente Lineal.
-Die Regeln im aktuellen
-Git-Stand sind der Fachvertrag. Technische Lieferung, echte Windowszustellung
+Die Regeln im aktuellen Git-Stand sind der Fachvertrag. Technische Lieferung, echte Windowszustellung
 und persönliche Sichtabnahme werden getrennt am konkreten Head nachgewiesen.
 
 | Detail | Maßgebliche Quelle |
@@ -138,7 +137,7 @@ geforderte fokussierte Außenloslassen. Beides muss getrennt berichtet werden.
 
 ## LI · Temporäres Lineal im Rätselraster
 
-**Freigegebenes Soll, noch nicht als geliefert nachgewiesen:** [#929 / LI-A](https://github.com/venomenon328/picross/issues/929#li-a).
+**Fachvertrag LI-A.** Implementierungsstand und tatsächliche Abnahmen stehen in [PR #930](https://github.com/venomenon328/picross/pull/930).
 Das Lineal misst ausschließlich Geometrie, unabhängig von Lösung, Farben und
 Zellzuständen. Kein dauerhaft gewähltes Werkzeug und kein zusätzlicher Button.
 
@@ -168,6 +167,13 @@ während der Messung; frische gültige Eingabe erst nach Freigabe der gehaltenen
 Tasten. Die vorhandene Buch-Releasebarriere und Zellgestenregeln bleiben
 unverändert. Kein Eingriff in Farbwahl und keine neue Farbaufnahme.
 
+Bei aktivierter Feldaufdeckauswahl dürfen beide Messkürzel messen, solange
+kein Aufdeckdruck gehalten wird. Messende und Escape während der Messung
+erhalten die Auswahl. Eine Aufdeckung erfordert danach einen eigenen normalen
+Klick. Laufende Hilfentransaktionen, ein gehaltener Aufdeckdruck einschließlich
+ungültiger Starts und Releasebarrieren sperren den Messbeginn. Allgemeine
+Lebenszyklusabbrüche behalten ihre bestehenden Wirkungen auf die Auswahl.
+
 ### LI-D02: Darstellung
 
 Flüchtige schmale handgezeichnet wirkende Maßklammer an der oberen Zellkante
@@ -175,8 +181,8 @@ Flüchtige schmale handgezeichnet wirkende Maßklammer an der oberen Zellkante
 äußeren Grenzen der Strecke. Geometrisch an die tatsächlichen Zellkanten
 gebunden; auch auf hellen/dunklen belegten Feldern und kleinen Zellen erkennbar,
 ohne Zellmarkierungen oder Raster zu verdecken. Eine einzige Zahl am Cursor
-nutzt Zahlenressource, UI-Skalierung, Kontrast und Randplatzierung aus
-ZR-D01/D02. Sie bleibt auch bei Länge 1 sichtbar. Keine zweite Zahl im Raster,
+nutzt die aktive Hinweisschrift (Delight Coffee, Balsamiq Sans oder Patrick Hand)
+sowie Größe, Kontrast und Randplatzierung aus ZR-D01/D02. Sie bleibt auch bei Länge 1 sichtbar. Keine zweite Zahl im Raster,
 kein permanentes Overlay, keine neue Einstellung.
 
 ### LI-D03: Zustandsneutralität und Abnahme
@@ -184,7 +190,9 @@ kein permanentes Overlay, keine neue Einstellung.
 Messung ist rein transient und darf keine Zell-/Lösungsdaten, Zellgesten,
 History/Redo, undo_used, Save-/AutoSave-/Recovery-/Sync- oder Abschlusszustände,
 Werkzeug/Farbe, Hinweiszustände/-anker, Miniatur, Reveal, Wertung oder
-Zellanimationen verändern. Keine H1-Neuanalyse oder Neuberechnung der
+Zellanimationen verändern. Im Raum `precampaign-v1` bleiben Versuch, Verbrauch
+beider Hilfetypen, Abschlusshilfen, Beststerne und Fehlermarkierungen erhalten.
+Die Messung schreibt weder in v3-Slots noch in Journal v5. Keine H1-Neuanalyse oder Neuberechnung der
 Zell-/Vorschau-/Hinweisgeometrie pro Messbewegung. Ende und Abbruch entfernen
 Klammer und Zahl restlos. Normale Zellgesten behalten ihre separate
 ZR-Zählung ab zwei Zellen und ihre G1-Achsenneuwahl.

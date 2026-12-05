@@ -30,6 +30,14 @@ behalten ihre damalige Bindung, einschließlich des gelieferten 0.1.0-Installers
 Launcherbau und regulärer Windows-Spieler der Package-CI bleiben getrennt.
 Das Nonogramm-Icon ist unter [assets](assets/README.md) gebunden.
 
+Der lokale Schlusscontroller verwendet im eingefrorenen PW-Paket den gebundenen
+PR- und Attempt-Reader. PyInstaller schließt das nur vom CLI-Einstieg verwendete
+Modul `tools.production_remote_status` aus. Die Modulprüfung vergleicht auch
+diesen Ausschluss mit dem tatsächlich erzeugten PYZ.
+
+PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
+Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.
+
 ## Gebundener Bau und Version
 
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den
@@ -80,9 +88,9 @@ Hashbindung. Diese Readerressourcen verwenden repo-relative Keys mit Wurzel
 zu `_internal/tools/production_workspace/`. Importierbarkeit oder Bytecode
 allein bestätigen diese Vollständigkeit nicht. Die eingefrorenen Quellen und
 Methodenidentitäten bleiben unverändert. Synthetische Fixtureproduzenten und
-Diagnoseadapter gehören nicht in den App-Payload. PW bindet den Git-Worktree- und Publishwriter für den Originaleingang in
-Fingerprint, PyInstaller-Analyse und PYZ-Prüfung ein. Der Remote-Controller
-bleibt außerhalb des PW-Payloads. PE schließt die Produktionswriter aus. Die gemeinsamen Reader verwenden weiterhin `tools/work_refs.py`;
+Diagnoseadapter gehören nicht in den App-Payload. PW bindet Git-Worktree, Publisher, lokale Schlusssteuerung und die gemeinsam genutzten
+Schritt-5-, PR-, CI- und Recoverymodule in Fingerprint, PyInstaller-Analyse und PYZ-Prüfung ein.
+Raster-Worker, Inspektionsausgabe und Checkpointadapter sind vom PW-Payload ausgeschlossen. PE schließt die Produktionswriter aus. Die gemeinsamen Reader verwenden weiterhin `tools/work_refs.py`;
 diese Quelle ist für beide Produkte im committeten Fingerprint gebunden.
 `components.json` bindet Commit,
 Fingerprint, Architektur, Komponenten und Ressourcenhashes, `inventory.json`
@@ -96,6 +104,11 @@ Restart Manager wird ausschließlich lesend genutzt, automatischer MSI-Restart/
 Shutdown ist deaktiviert. MajorUpgrade nach InstallInitialize erlaubt
 transaktionalen Rollback. Installer schreiben weder in Datencheckout noch Zustand,
 Browserprofil oder portable Altordner.
+
+Die Git- und gh-Kinder des lokalen Schlusswriters einschließlich der
+Privatindexschritte laufen über `processes.py`. Der Adapter bereinigt
+auch explizite Kindumgebungen vom Bundlepfad, stellt das DLL-Verzeichnis
+nach dem Start wieder her und verwendet unter Windows CREATE_NO_WINDOW.
 
 ## Separater Workflow, Diagnose und Aktivierung
 

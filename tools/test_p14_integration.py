@@ -44,9 +44,12 @@ def evidence_fixture(directory):
         image = dict(format='picross-local-sync/v3',payload=payload,sha256=hashlib.sha256(payload.encode()).hexdigest())
         (directory/(stage+'-journal.json')).write_text(json.dumps(image))
     checkpoints = {11:(2,1),14:(3,0),15:(3,0),16:(4,1)}
+    scoped = dict(request, path="/v3/spaces/precampaign-v1/puzzles/T-06/mutations",
+                  body=json.dumps(dict(format="picross-sync/v3", progress_space="precampaign-v1", save=dict(
+                      format="picross-progress/v3", progress_space="precampaign-v1", attempt=dict(id=DEVICE, help_count=1, uses={DEVICE:"reveal"}, completion_uses=None)))))
     for row in rows:
         values = checkpoints.get(row['action']['number'])
-        row['account'] = dict(local=values[0], cursor=values[1], seq=1,
+        row['account'] = dict(local=values[0], cursor=values[1], seq=1, campaign=dict(attempt=DEVICE, helps=1, cursor=values[1], request=scoped),
                               body_sha256=hashlib.sha256(body.encode()).hexdigest()) if values else {}
     (directory/'plan.json').write_text(json.dumps(plan), encoding='utf-8')
     (directory/'trace.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows), encoding='utf-8')
@@ -125,6 +128,17 @@ class IntegrationContractTests(unittest.TestCase):
                 path.write_text(json.dumps(image))
                 with self.subTest(field=field), self.assertRaises(AssertionError):
                     verify_evidence(directory)
+
+    def test_scoped_help_refund_fails_independent_reader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            evidence_fixture(directory)
+            path = directory / "trace.jsonl"
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            rows[14]["account"]["campaign"]["helps"] = 0
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with self.assertRaises(AssertionError):
+                verify_evidence(directory)
 
     def test_queue_and_matching_wire_require_exact_progress(self):
         with tempfile.TemporaryDirectory() as tmp:

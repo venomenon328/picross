@@ -1,209 +1,89 @@
-# Remote-Ausführung für Rasterangebote und Erstintegration
+# Remote execution for raster offers and first integration
 
-PW-REMOTE-A verwendet den [portablen Arbeitsplatz](PRODUCTION_GIT_WORKSPACE.md),
-den [Publisher](PW_B_CONTRACT.md) und genau einen auf Main gebundenen
-[Actions-Worker](../../.github/workflows/pw-remote.yml). Der Produktionsakteur
-übersetzt den kurzen Auftrag und die tatsächlichen Wahlen in den geschlossenen
-Aufruf. Das Ergebnis nennt den gesicherten Arbeitsstand und den nächsten Schritt.
+For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
-Der Worker hält den qualifizierten Eingang und die Katalogprofile für Plan und Registrierung in einem Aufruf. Bei getrennter lokaler Ausführung bindet der Adapter dieselbe Auswahl über den [Jobworktree](PRODUCTION_GIT_WORKSPACE.md#einstieg-und-wiederaufnahme).
+PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [publisher](PW_B_CONTRACT.md) and exactly one [Actions worker](../../.github/workflows/pw-remote.yml) bound to main. The production actor translates the short order and the actual choices into the closed call. The result names the saved work state and the next step.
 
-[PW-IMPORT](PW_IMPORT.md) beschreibt den gebundenen
-Weg für neue native Originale im automatisch gebundenen Rätselordner. Nach einem
-Hintergrundimport verwendet die Wiederaufnahme den veröffentlichten Record für
-prepare, Originalzustellung und assessment. Die hier
-beschriebenen Remoteoperationen verwenden weiterhin tatsächlich veröffentlichte
-Job-/Dateibindungen. Nach bestätigtem Import können insbesondere Schritt 3 sowie
-Schritt-4-Aufbereitung und Originalsichtung auf demselben Fachkern fortsetzen;
-eine Uploadbestätigung allein genügt dafür nicht.
+The worker holds the qualified input and the catalog profiles for plan and registration in one call. For separate local execution, the adapter binds the same selection through the [job worktree](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume).
 
-## Originale in ChatGPT sichten
+The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
 
-Fehlen dem aufrufenden Chat die geprüften Bildbytes, stellt er selbst einen
-gebundenen `inspect`-Request, bevor er weitere Binärdownloads versucht. Das
-gilt auch für einen frischen Chat. Der kurze Produktionsauftrag genügt.
-`input.items` enthält je benötigter Rolle genau einen Eintrag, etwa
-`{"role":"motif","candidate":"motif-a"}`. Kandidaten, Profil und Referenzen
-aus dem frisch gelesenen Record nehmen. Vor der Wahl für jedes Hintergrundangebot
-die Rollen `background` und `prepared` mit derselben ID anfordern. Bei
-`prepared:null` rendert der lesende Worker genau diese Zeichnung mit HP-W2.
-Für die reguläre Vorlage zuerst mit `step4` vorbereiten und die gespeicherten Ausgabebytes direkt in der Ergebniszustellung öffnen. Für `none` und
-`standard` entfällt dieser Abruf.
+[PW-IMPORT](PW_IMPORT.md) describes the bound path for new native originals in the automatically bound puzzle folder. After a background import, the resume uses the published record for prepare, original delivery and assessment. The remote operations here keep using actually published job and file bindings. After a confirmed import, step 3 in particular, and step 4 preparation and original review, can continue on the same domain core; an upload confirmation alone is not enough.
 
-Für Schritt 3 das benötigte `reveal` und `motif` öffnen. Nach dem Schritt-3-
-Publish den neuen Arbeitscommit und Record lesen. Für das konkrete Angebot
-`definition`, `preview`, `cells-clues`, `proof` und eine vorhandene
-`difficulty` anfordern. Bei einem Crop-Nachweis stehen auch `crop-before`,
-`crop-preview` und `crop-protection` zur Verfügung. Die Zell-/Hinweisansicht
-zeigt die vollständige Lösung und beide Hinweisachsen auf Spielpapier. Oben
-stehen die 24-Pixel-Zellen, unten 14 Pixel. Von links nach rechts werden
-normale, abgeschwächte und ausgekreuzte Hinweise mit der aktuellen
-Spielschrift und Kontur gezeichnet. Nur diese Rolle lädt den gebundenen
-Godot-Editor und die benötigten Zeichenressourcen. Zur Produktprüfung den
-vollständigen gebundenen PR-Diff lesen und benötigte Lieferoriginale mit
-`inspect-product`, `product`, `pr` und den Rollen `product-definition`,
-`product-reveal` oder `product-background` am bestätigten Integrationscommit abrufen.
+## Reviewing originals in ChatGPT
 
-Der normale Requestref-Ablauf unten startet den Main-Worker. Sein Lesejob
-braucht keine Kataloglease. Er prüft den aktuellen Record, die konkrete
-Releasegeneration und die ausgewählten Originale und lädt ein Actions-Artefakt
-mit einem Tag Retention hoch. Erst nach dem erneuten Download, vollständiger
-Archivprüfung und erneuter Quellenprüfung quittiert ein eigener Job den Ref
-mit erwarteter SHA. Die Actions-Schrittlaufzeiten und die gemeldeten
-Originalzahlen, Bytezahlen und Aufbereitungszeiten sind getrennte Messungen.
+If the calling chat lacks the checked image bytes, it submits a bound `inspect` request itself before trying further binary downloads. This also applies to a fresh chat; the short production order is enough.
 
-Der Akteur führt diese Schritte im selben Chat aus:
+**What to request.** `input.items` holds exactly one entry per needed role, for example `{"role":"motif","candidate":"motif-a"}`. Take candidates, profile and references from the freshly read record.
+- **Backgrounds:** before the choice, request the roles `background` and `prepared` with the same ID for each background offer. With `prepared:null`, the read worker renders exactly that drawing with HP-W2. For the regular template, first prepare with `step4` and open the saved output bytes directly in the result delivery. `none` and `standard` need no such request.
+- **Step 3:** open the needed `reveal` and `motif`. After the step 3 publish, read the new work commit and record, then request `definition`, `preview`, `cells-clues`, `proof` and an existing `difficulty` for the concrete offer. With crop evidence, `crop-before`, `crop-preview` and `crop-protection` are also available.
+- **Cells/clues view:** shows the full solution and both clue axes on game paper: 24-pixel cells at the top, 14 pixels at the bottom. From left to right, normal, dimmed and crossed-out clues are drawn with the current game font and outline. Only this role loads the bound Godot editor and the drawing resources it needs.
+- **Product check:** read the full bound PR diff and fetch the needed delivery originals with `inspect-product`, `product`, `pr` and the roles `product-definition`, `product-reveal` or `product-background` at the confirmed integration commit.
 
-1. Den erfolgreichen Push-Trigger für den vollständigen Requestref und dessen
-   Commit sowie den erfolgreichen Worker auf dem aktuellen Main lesen. Die
-   konkreten Run- und Attempt-IDs prüfen. Die Artefaktliste des Workerlaufs
-   lesen, das Artefakt mit Namen `pw-<operation>-<Requestdigest>-<Run>-<Attempt>`
-   eindeutig zuordnen. Die REST-Metadaten über die ID erneut lesen. Ist der
-   Einzelendpunkt im Connector gesperrt, dieselbe ID in der frisch gelesenen
-   Artefaktliste dieses Workerlaufs mitsamt `workflow_run` prüfen.
-2. Das ZIP einmal per Connector in die Python-Umgebung laden. Es enthält die
-   Rollenbytes, exakte Git-Recordbytes in den Contents-Originalen, den kanonischen
-   Requestcommit, die erforderlichen Commits, Run-/Attempt- und Releasebindungen
-   sowie beide Readerdateien. Die Gitblobs von `production_remote_delivery.py`
-   und `production_remote_reader.py` unabhängig unter `tools/` am bestätigten
-   Werkzeugcommit lesen. Den [gemeinsamen Bootstrap](#originale-und-reader-öffnen)
-   mit Modus `originals` verwenden. `--artifact` und `--collection` stammen aus
-   unabhängigen Readbacks nach Abschluss. `read-live` öffnet keine Dateien.
-   Die genannten `--fresh NAME WERT` aus aktuellen Connectorantworten übernehmen,
-   dann mit `--output NEUES_VERZEICHNIS` ausführen. Bei vollständigen aktuellen
-   Readbacks ist auch ein einziger Readeraufruf möglich.
+The normal request ref flow below starts the main worker. Its read job needs no catalog lease. It checks the current record, the concrete release generation and the selected originals and uploads an Actions artifact with one day of retention. Only after downloading it again, checking the full archive and checking the sources again does a separate job acknowledge the ref with the expected SHA. The Actions step durations and the reported original counts, byte counts and preparation times are separate measurements.
 
-   `main`, `work`, `tag` und ggf. `product` sind die aktuellen Ref-SHAs,
-   `record` ist der Blob am Arbeitscommit. `request` ist der Trigger-Head,
-   `trigger` ist `id:run_attempt:head_sha:status:conclusion`, `repository` die
-   numerische Repo-ID und `ack=absent` das bestätigte Fehlen des Requestrefs.
-   Für `release` die Felder id, target_commitish, tag_name, body, draft, prerelease,
-   immutable verwenden. Für jedes angeforderte `asset-ID` die Felder id, name,
-   size, digest, label, state des Releaseassets lesen. Bei `inspect-product` den
-   zugehörigen PR mit number, state, body sowie je head/base ref, sha und
-   repo.{full_name,id} lesen. Diese drei Objektarten als kanonisches JSON
-   (sortierte Schlüssel, UTF-8, kompakte Trennzeichen) übergeben.
-3. PNGs dort mit dem Bilddecoder öffnen, Original und Ableitung nach ihren
-   Bildnormen sichten. Die Hashes und tatsächlichen Urteile an die betrachteten
-   Dateien binden. Neue Befunde mit dem PW-FIND-Verfahren behandeln. Vor der
-   Folgeoperation Main, Arbeitsref, Record, Release/Assetbestand und ggf.
-   Produktref/PR erneut prüfen. Der Folgeauftrag bindet diesen Stand.
-4. Bei Antwortverlust zuerst die vorhandenen Runs/Attempts und das benannte
-   Artefakt nachlesen. Bei abgelaufenem oder fehlerhaftem Ergebnis auf frischer
-   Bindung einmal gezielt neu zustellen. Bei noch vorhandenem identischem Ref
-   nur eine ausgefallene lesende Zustellung nach erneuter Quellenprüfung wiederholen. Für ein publiziertes Ergebnis den belegten Nachfolger mit einem lesenden Inspect abrufen. Kein erneuter Writerlauf oder Budgetverbrauch. Bleibt
-   der Fehler bestehen, konkreten Run, Status und nächsten Akteur melden.
-   Bei endgültigem Zugriffsmangel oder unverändert wiederholtem Fehler stoppen und den gesicherten Stand nennen. Keine weiteren Endpunktversuche ohne konkreten neuen Anhaltspunkt. Ein offener Publish-/Retirement-Vorgang verbleibt beim belegten Besitzer.
-   Download, Sichtung, Entscheidung, Publikation, PR/CI, Merge und Rückbau
-   mit ihrem tatsächlichen Stand ausweisen.
+The actor runs these steps in the same chat:
 
-Der Main-Worker bestimmt registrierte IDs über Runtime v9, Kategorien und Recordnamen am selben Git-Commit. Zur Erstintegration nimmt der Produktbranch genau den neuen Rätselrecord, die gewählten Ressourcen und die erweiterte Runtime auf. Das bestätigte Main-Ergebnis bindet den Record vor dem Retirement.
+1. Read the successful push trigger for the full request ref and its commit, and the successful worker on the current main. Check the concrete run and attempt IDs. Read the artifact list of the worker run and assign the artifact named `pw-<operation>-<request digest>-<run>-<attempt>` uniquely. Read the REST metadata again by ID. If the single endpoint is blocked in the connector, check the same ID, including `workflow_run`, in the freshly read artifact list of this worker run.
+2. Load the ZIP once through the connector into the Python environment. It contains the role bytes, exact Git record bytes in the contents originals, the canonical request commit, the required commits, run/attempt and release bindings and both reader files. Read the Git blobs of `production_remote_delivery.py` and `production_remote_reader.py` independently under `tools/` at the confirmed tool commit. Use the [shared bootstrap](#opening-originals-and-the-reader) with mode `originals`. `--artifact` and `--collection` come from independent read-backs after completion. `read-live` opens no files. Take the named `--fresh NAME VALUE` from current connector responses, then run with `--output NEW_DIRECTORY`. With complete current read-backs, a single reader call is also possible.
 
-## Aufruf und Bindungen
+   `main`, `work`, `tag` and, if present, `product` are the current ref SHAs; `record` is the blob at the work commit. `request` is the trigger head, `trigger` is `id:run_attempt:head_sha:status:conclusion`, `repository` the numeric repo ID and `ack=absent` the confirmed absence of the request ref. For `release`, use the fields id, target_commitish, tag_name, body, draft, prerelease, immutable. For each requested `asset-ID`, read the fields id, name, size, digest, label, state of the release asset. For `inspect-product`, read the matching PR with number, state, body and, for head and base, ref, sha and repo.{full_name,id}. Pass these three object kinds as canonical JSON (sorted keys, UTF-8, compact separators).
+3. Open the PNGs there with the image decoder and review original and derivation against their image norms. Bind the hashes and actual verdicts to the files viewed. Handle new findings with the PW-FIND procedure. Before the follow-up operation, recheck main, work ref, record, release and asset stock and, if present, product ref and PR. The follow-up order binds this state.
+4. On a lost response, first reread the existing runs and attempts and the named artifact. For an expired or faulty result, redeliver once, targeted, on a fresh binding. If the identical ref still exists, only repeat a failed read delivery after rechecking the sources. For a published result, fetch the proven successor with a read-only inspect. No new writer run and no budget use. If the error persists, report the concrete run, status and next actor. On a final lack of access or an unchanged repeated error, stop and name the saved state; no further endpoint attempts without a concrete new lead. An open publish or retirement stays with its proven owner. Report download, review, decision, publication, PR/CI, merge and teardown with their actual state.
 
-Der Akteur liest den veröffentlichten Record an der erwarteten Arbeits-SHA.
-Er prüft dessen Originalreferenzen, Wahlen, verbrauchte Budgets und den Auftrag.
-Der gesamte Record einschließlich Releasegeneration, Asset-IDs, Entscheidungen,
-Bytezahlen und Originalhashes ist durch `record_sha256` an die unveränderten
-Git-Blob-Nutzbytes gebunden. Der Worker liest diese Bytes vor dem Bootstrap erneut.
+The main worker determines registered IDs from runtime v9, categories and record names at the same Git commit. For a first integration, the product branch takes exactly the new puzzle record, the chosen resources and the extended runtime. The confirmed main result binds the record before retirement.
 
-Der Akteur übergibt UTF-8-JSON auf stdin an die [CLI](../../tools/production_remote.py).
-Mit `submit --auth gh` erstellt sie einen Requestref. Der Connector kann dieselbe
-Operation mit Git Data ausführen. Dazu `mode=preflight|execute` und den
-vollständigen Request in das Objekt `{"mode": mode, "request": request}` setzen.
-`tools.production_remote.envelope` liefert den genauen Branchnamen und die
-kanonische Commitnachricht. Vor jedem Upload die Daten auf Scope, Geheimnisse
-und Größe prüfen. Über `create_commit` genau einen Commit mit dem frisch
-gelesenen Main als einzigem Parent und **identischem Baum** erzeugen. Den
-Commit unabhängig lesen, vollständige Nachricht, Parent und Baum vergleichen.
-Den freien Ref `work-prod-control/remote/<job>/<Digest des Objekts>` auf genau
-diese SHA mit `create_branch` bedingt anlegen und zurücklesen. Eine identische
-Wiederholung prüft einen vorhandenen Auftrag. Es wird keine Workflowdatei aus
-einem Rätselbranch verwendet.
+## Call and bindings
 
-Der Push löst den vorhandenen Working ref publication check aus. Dessen
-erfolgreiches Ereignis startet den Worker auf Main. Dieser prüft Repository,
-Triggerpfad, unveränderten Baum, Parent, Nachricht, Digest und tatsächliche
-Refs. Der Aufrufer liest beide Run-IDs und den Ergebnistext. Der Worker
-entfernt ausschließlich den eigenen bestätigten Requestref mit erwarteter SHA.
-Ein fehlgeschlagener Lauf lässt ihn für den erneuten Aufruf erreichbar.
-Ein eigener autorisierter Rechner kann denselben Kern aus sauberem Main mit
-`python -B -m tools.production_remote execute --auth gh --root PRIVAT` ausführen.
-Die Wurzel ist ein vorhandenes privates Verzeichnis für diesen Akteur.
+**Commit roles.** The request keeps its canonical envelope. `origin` is its only parent and the original value of `main` and `tools`. `execution` is the worker's actual clean main checkout. `basis` is the main commit checked for a phase. The product parent comes from the product commit read back. The current main ref may advance afterwards.
 
-Ein v1-Request hat genau die Felder `format=pw-remote-v1`,
-`repository=venomenon328/picross`, `operation`, `job`, `expected` (volle
-Arbeitscommit-SHA), `record_sha256`, `tools`, `main` und `input` sowie die
-unten angegebenen Zusatzfelder. `tools` und `main` bezeichnen den beim Start
-frisch zurückgelesenen Maincommit. Jede Folgeoperation bindet ihre tatsächlichen
-Eingänge erneut.
+**Status mapping.** `request-status` maps the public `PW-Execution` evidence to the jobs of the concrete worker attempt. The checker reads commit parents and full Git trees, including side histories and changes reverted in between. It accepts the closed editorial planning paths and disjoint, valid foreign deliveries with a consistent runtime projection. A changed tool, rule, method or own source path requires clarification against the named commit, also for requests made before a tool change. On an unclear mutation, journal and claim stay with the owner.
 
-| Operation | Zusatzfelder | Inhalt von `input` und Ergebnis |
+**New original delivery.** Read the reader blob independently at the worker head `execution`. On the second reader call, pass the current main as `--fresh main SHA` and the value `fresh` from the checked phase `inspect-stage` as `--fresh compatibility VALUE`; it belongs to the same request, run and attempt. The other ref, release and asset read-backs are still required. For `inspect-product`, also pass `product-parent` from the first and only parent of the product commit. For a continuation, use the value of the original writer's publication phase. The PR/CI continuation still binds the current product parent and the current test merge base.
+
+**Step 5 candidate.** Before the step 5 double push, the trusted worker logs the two prepared commit SHAs with request, base and attempt binding as `PW-Step5-Candidate`. After a lost response, the actual refs, commit parents, record and release originals confirm the published pair; the annotation proves the preparation. The rereading worker reports its own execution binding and, if main advanced, the original `product_parent` separately. `recover-step5` can also check the confirmed pair from the candidate annotation when the result line is missing. Continuation v6 carries this recovery evidence or the Actions originals of a newer attempt that only reran follow-up jobs; in that case, the writer actually run stays bound to its earlier attempt, while delivery and CI gate still check the current attempt.
+
+**Record binding.** The actor reads the published record at the expected work SHA and checks its original references, choices, spent budgets and the order. The whole record, including release generation, asset IDs, decisions, byte counts and original hashes, is bound by `record_sha256` to the unchanged Git blob payload bytes. The worker rereads these bytes before the bootstrap.
+
+**Submitting.** The actor passes UTF-8 JSON on stdin to the [CLI](../../tools/production_remote.py). With `submit --auth gh` it creates a request ref. The connector can do the same operation with Git Data:
+1. Create the [validated envelope](#request-status-and-diagnosis-before-ref-publication) from the trusted bound tools. Before every upload, check the data for scope, secrets and size.
+2. With `create_commit`, create exactly one commit with the freshly read main as its only parent and an **identical tree**. Read the commit independently and compare the full message, parent and tree.
+3. Conditionally create the free ref `work-prod-control/remote/<job>/<object digest>` on exactly this SHA with `create_branch` and read it back. An identical repetition checks an existing order. No workflow file from a puzzle branch is used.
+
+The push triggers the existing working ref publication check, whose successful event starts the worker on main. The worker checks repository, trigger path, unchanged tree, parent, message, digest and actual refs. The caller reads both run IDs and the result text. The worker removes only its own confirmed request ref with the expected SHA; a failed run leaves it reachable for the next call. An own authorized machine can run the same core from clean main with `python -B -m tools.production_remote execute --auth gh --root PRIVATE`, where the root is an existing private directory for this actor.
+
+A v1 request has exactly the fields `format=pw-remote-v1`, `repository=venomenon328/picross`, `operation`, `job`, `expected` (full work commit SHA), `record_sha256`, `tools`, `main` and `input`, plus the extra fields below. `tools` and `main` name the main commit freshly read back at start. Each follow-up operation binds its actual inputs again.
+
+| Operation | Extra fields | Content of `input` and result |
 | --- | --- | --- |
-| `inspect`, `inspect-product` | bei Produktprüfung `product`, `pr` | Explizite `items` aus dem aktuellen Record gemäß Originalabruf oben. Liefert die Originale mit Herkunft und Ablauf. |
-| `step3` | – | `motif_sha256`, vollständiges bestehendes Bilddesign unter `design` mit einem benannten Kandidaten, dazu `profile=line\|paired` und `label`. Die gewählte Motivdatei durchläuft Bild-/Rasterhelfer, Proof und unabhängigen Verifier. Der Builder ergänzt Kandidat und Zähler, der Publisher sichert die Ergebnisse zur Sichtung. |
-| `step5` | `issue` (in v2 JSON-null oder tatsächlich zugeordnete positive Issue-ID, in v1 bestehende ID) | `background` enthält die tatsächlich gewählte ID, `none`, `standard` oder JSON-null zur Wiederverwendung. `decisions` enthält nur tatsächlich erklärte, noch benötigte PW-B-Entscheidungen für background/final/integration mit Scope, Inhaltsbindung, Akteur, UTC-Zeit und Erklärung. Bereits abgenommener Record: `{"background":null,"decisions":[]}`. |
-| `step4` | – | `prepare` listet die IDs aller vorgesehenen Hintergrundangebote. Der Worker sichert jede kanonische PNG-Ausgabe. Nach dem Originalabruf schreibt `assessment` die tatsächliche Sichtung je Kandidat fort. |
-| `continue` (v2) | – | Bindet `expected` und `record_sha256` an die Completion. `kind=publication\|ci`, `trigger` und `worker` (beide IDs oder beide null) liefern ein neues lesendes ZIP für dieselbe Generation. |
-| `status` | `product` (Commit), `pr` (Nummer) | Leeres Objekt. Aktueller Produkt-PR und tatsächlicher PR-Lauf mit Head, Basis, Testmerge, Run, Attempt und Checkzuständen. Fehlende, ausstehende oder genehmigungspflichtige Läufe verlangen einen späteren Statusabruf. |
-| `retire` | `product`, `pr` | Leeres Objekt. Separater Prozess mit der nach Completion veröffentlichten Arbeits-SHA und dem aktuellen Main. Er prüft den gemergten zugeordneten PR, die Integration seines Mergecommits und die gelieferte Generation vor dem Retirement. |
+| `inspect`, `inspect-product` | for product check `product`, `pr` | Explicit `items` from the current record as in the original download above. Delivers the originals with origin and expiry. |
+| `step3` | – | `motif_sha256`, the full existing image design under `design` with one named candidate, plus `profile=line\|paired` and `label`. The chosen motif file goes through the image and raster helpers, proof and independent verifier. The builder adds candidate and counter; the publisher saves the results for review. |
+| `step5` | `issue` (in v2 JSON null or an actually assigned positive issue ID, in v1 an existing ID) | `background` holds the actually chosen ID, `none`, `standard`, or JSON null for reuse. `decisions` holds only actually declared, still needed PW-B decisions for background/final/integration with scope, content binding, actor, UTC time and statement. Record already accepted: `{"background":null,"decisions":[]}`. |
+| `step4` | – | `prepare` lists the IDs of all intended background offers; the worker saves each canonical PNG output. After the original download, `assessment` records the actual review per candidate. |
+| `continue` (v2) | – | Binds `expected` and `record_sha256` to the completion. `kind=publication\|ci`, `trigger` and `worker` (both IDs or both null) deliver a new read ZIP for the same generation. |
+| `status` | `product` (commit), `pr` (number) | Empty object. Current product PR and actual PR run with head, base, test merge, run, attempt and check states. Missing, pending or approval-requiring runs need a later status call. |
+| `retire` | `product`, `pr` | Empty object. Separate process with the work SHA published after completion and the current main. It checks the merged assigned PR, the integration of its merge commit and the delivered generation before retirement. |
 
-Eine bereits erklärte, noch ungesicherte Motiv-/Parameterwahl kann `step3`
-vor dem Design mit `input.choice` fortschreiben. Es enthält `candidate`,
-`motif_sha256`, `approved` und die tatsächliche `declaration` (Akteur,
-UTC-Zeit, Erklärung, ggf. `crop_protection`). Zur Sichtungsfortsetzung
-nimmt `input.assessment` genau `candidate`, `definition_sha256`,
-`preview_sha256`, `review`, `observations` und `ready`. Der Builder prüft die
-Angebotsreife. Eine Sichtung verbraucht keinen weiteren Rasterversuch.
-Der Finalizer kann die Inhaltsbindung einer tatsächlich übermittelten
-Entscheidung aus den gebundenen Bytes, aktuellen Sichturteilen und akzeptierten
-Befunden selbst berechnen. Mitgelieferte Bindungen müssen übereinstimmen.
-`step4` mit `input.assessment.observations` nimmt aktuelle konkrete PW-FIND-Beobachtungen
-an der Ableitung auf. Unveränderte kombinierte Erklärungen bleiben maßgeblich.
+**Further step 3 and step 4 inputs.**
+- An already declared but not yet saved motif or parameter choice can be recorded by `step3` before the design with `input.choice`. It holds `candidate`, `motif_sha256`, `approved` and the actual `declaration` (actor, UTC time, statement, and `crop_protection` if any).
+- To continue a review, `input.assessment` takes exactly `candidate`, `definition_sha256`, `preview_sha256`, `review`, `observations` and `ready`. The builder checks offer readiness. A review uses no further raster attempt.
+- The finalizer can compute the content binding of an actually submitted decision itself from the bound bytes, current review verdicts and accepted findings. Bindings supplied with it must match.
+- `step4` with `input.assessment.observations` records current concrete PW-FIND observations on the derivation. Unchanged combined statements stay authoritative.
 
-Für Schritt 5 laufen Finalizer, Vorbereitung/Export, lesender Plan, frische
-Registrierung und Prüfung des vollständigen gestagten Produktdiffs in dieser
-Reihenfolge. Der Produktcommit enthält die ausgewählte Lieferung und ihren
-buildfreien Paketplan. Completion vergleicht genau diesen Commit und denselben
-Eingang. Der Publisher überträgt den abgeschlossenen Arbeitsrecord und
-`content/integrate-<job>` in einem atomaren Push mit zwei erwarteten Refwerten.
-Der v2-Worker bestätigt die publizierte Generation. Der Akteur übernimmt
-den Draft-PR und dessen PR-CI nach dem folgenden Ablauf.
+**Step 5 order.** Finalizer, preparation/export, read-only plan, fresh registration and the check of the full staged product diff run in this order. The product commit contains the selected delivery and its build-free package plan. Completion compares exactly this commit and the same input. The publisher pushes the completed work record and `content/integrate-<job>` in one atomic push with two expected ref values. The v2 worker confirms the published generation. The actor takes over the draft PR and its PR CI as follows.
 
-### Draft-PR und Package CI über den Connector
+### Draft PR and Package CI through the connector
 
-Der Normalweg für v2 verwendet das gebundene Actions-ZIP und den Offline-Reader
-im selben Chat. Vor Step 5 Repositoryname und numerische ID sowie die
-Fähigkeiten für Git Data, PR, Actions-Originaldownload und Python 3.11+
-prüfen. Der Download muss die ZIP-Bytes in derselben Python-Umgebung zugänglich
-machen. Fehlende Fähigkeiten und den letzten gesicherten Stand konkret
-melden. Reguläre Erstintegration verwendet `format=pw-remote-v2`, `operation=step5`
-und `issue:null`. Eine tatsächlich zugeordnete Issue-ID kann mitgegeben werden.
-Die Produkt-PR-Anlage und der genehmigte Merge liegen beim aufrufenden Akteur.
+The normal v2 path uses the bound Actions ZIP and the offline reader in the same chat. Before step 5, check repository name and numeric ID and the capabilities for Git Data, PR, Actions original download and Python 3.11+. The download must make the ZIP bytes available in the same Python environment. Report missing capabilities and the last saved state concretely. A regular first integration uses `format=pw-remote-v2`, `operation=step5` and `issue:null`; an actually assigned issue ID may be passed. Creating the product PR and the approved merge are up to the calling actor.
 
-#### Originale und Reader öffnen
+#### Opening originals and the reader
 
-1. Erfolgreichen Push und Main-Worker für den ursprünglichen Step5-Request
-   nachlesen. Nach bestätigtem Doppelpush liefert der lesende Job `continuation`
-   das Artefakt `pw-continue-JOB-REQUEST_SHA-RUN-ATTEMPT`. Im aktuellen
-   erfolgreichen Lauf muss genau dieser Name vorkommen. Artefakt-ID, Name,
-   Länge, Digest, Zeitpunkte und `workflow_run` getrennt über den Einzelabruf
-   oder die frisch gelesene Artefaktliste des Laufs bestätigen. Den tatsächlichen
-   Run erneut nach seinem Abschluss lesen. `REQUEST_SHA` ist die ursprüngliche
-   Step5-Requestcommit-SHA, auch bei neu zugestellter Fortsetzung.
-2. ZIP über den GitHub-Artifact-Download des Connectors direkt als Datei in
-   der Python-Umgebung öffnen. Per unabhängigem `github_fetch_file` den Gitblob
-   von `tools/production_remote_reader.py` an der aktuellen Werkzeug-SHA aus dem
-   geprüften Main lesen. Die zu prüfende ZIP-Mitgliedsdatei liefert der Lauf.
-   Python muss vor der Ausführung genau deren Gitblob-ID prüfen.
-3. Die folgende kurze Standardbibliothekssequenz im Python-Arbeitsbereich
-   verwenden. `archive`, `digest` und `blob` kommen aus den getrennten Reads.
-   Für Step 5 `mode=continuation` und leeres `delivery_blob` verwenden. Für Originalzustellungen gilt `mode=originals`. Die unabhängige Artefaktlänge ist `bytes`. Den CLI-Aufruf mit den übrigen Argumenten im selben Arbeitsbereich ausführen.
-   Der Bootstrap entpackt keine Dateipfade und führt ausschließlich den
-   Git-geprüften Reader aus.
+1. Reread the successful push and main worker for the original step 5 request. After a confirmed double push, the read job `continuation` delivers the artifact `pw-continue-JOB-REQUEST_SHA-RUN-ATTEMPT`; exactly this name must appear in the current successful run. Confirm artifact ID, name, length, digest, timestamps and `workflow_run` separately through the single request or the freshly read artifact list of the run. Read the actual run again after it finished. `REQUEST_SHA` is the original step 5 request commit SHA, also for a redelivered continuation.
+2. Open the ZIP directly as a file in the Python environment through the connector's GitHub artifact download. With an independent `github_fetch_file`, read the Git blob of `tools/production_remote_reader.py` at the current tool SHA from the checked main. The run supplies the ZIP member file to check; Python must check exactly its Git blob ID before running it.
+3. Use the following short standard-library sequence in the Python workspace. `archive`, `digest` and `blob` come from the separate reads. For step 5, use `mode=continuation` and an empty `delivery_blob`; for original deliveries, `mode=originals`. The independent artifact length is `bytes`. Run the CLI call with the other arguments in the same workspace. The bootstrap unpacks no file paths and runs only the Git-checked reader.
 
 ```sh
-python -I - "$archive" "$bytes" "$digest" "$common_blob" "$mode" "$delivery_blob" --tools "$main" \
+python -I - "$archive" "$bytes" "$digest" "$common_blob" "$mode" "$delivery_blob" --tools "$execution" \
   --artifact ID NAME BYTES DIGEST CREATED EXPIRES RUN HEAD REPO_ID HEAD_REPO_ID BRANCH EXPIRED \
   --collection RUN ATTEMPT HEAD BRANCH PATH REPO_ID STATUS CONCLUSION <<'PY'
 from hashlib import file_digest, sha1
@@ -246,341 +126,198 @@ else:
 PY
 ```
 
-`--artifact` entspricht der originalen Artifact-ID, `name`, `size_in_bytes`,
-`digest`, `created_at`, `expires_at`, den Run-Feldern `id`, `head_sha`,
-`repository_id`, `head_repository_id`, `head_branch` und `expired`. Für
-`--collection` die unabhängig frisch gelesenen Run-Felder verwenden:
-`id`, `run_attempt`, `head_sha`, `head_branch`, `path`, `repository.id`,
-`status`, `conclusion`. `EXPIRED` ist `true` oder `false`.
-Die erste Ausführung gibt `read-live` mit den benötigten Quellen und IDs aus.
-Dann folgende Werte direkt über den Connector ermitteln und je einen
-`--fresh NAME WERT`-Parameter ergänzen. `null`, `true` und `false` kleinschreiben,
-Zahlen dezimal angeben. Gleichheit muss der Reader feststellen.
+`--artifact` takes the original artifact ID, `name`, `size_in_bytes`, `digest`, `created_at`, `expires_at` and the run fields `id`, `head_sha`, `repository_id`, `head_repository_id`, `head_branch` and `expired`. For `--collection`, use the independently freshly read run fields `id`, `run_attempt`, `head_sha`, `head_branch`, `path`, `repository.id`, `status`, `conclusion`. `EXPIRED` is `true` or `false`.
 
-| Name | Frisch gelesener Wert |
+The first run prints `read-live` with the sources and IDs needed. Then read the following values directly through the connector and add one `--fresh NAME VALUE` parameter each. Write `null`, `true` and `false` in lowercase and numbers in decimal. The reader must establish equality.
+
+| Name | Freshly read value |
 | --- | --- |
-| `repository` | Numerische ID aus dem Repositoryobjekt. |
-| `main`, `work`, `head` | SHAs der Refs `main`, `content/pw/JOB` und `content/integrate-JOB`. |
-| `request-commit`, `trigger`, `worker` | `head_sha` des ursprünglichen Pushs sowie je Run `id:run_attempt:status:conclusion` aus `actions/runs/ID`. |
-| `tag`, `release` | Commit des Tags `work-prod-JOB` sowie `id:target_commitish:draft:prerelease:immutable:tag_name:body` aus `releases/ID`. |
-| `assets` | Alle Seiten von `releases/ID/assets`. Je Asset `id:name:size:label:state`, die vollständigen Zeichenketten lexikografisch sortieren und mit Komma verbinden. Ohne Assets `empty`. |
-| `workflow-file` | Blob-SHA der `.github/workflows/ci-modular.yml` am aktuellen Main. Der Sammler bindet den aktiven Workflow an das ursprüngliche Worker-Preflight. |
-| `slot`, `pr` | Über `pulls?head=OWNER%3Acontent%2Fintegrate-JOB&state=all&per_page=2` den leeren Slot als `empty` oder die eindeutige PR-Nummer lesen. Für einen gebundenen PR außerdem `number:state:draft:mergeable:mergeable_state:merge_commit_sha:base.sha:head.sha:REQUESTDIGEST` direkt aus dem einzelnen PR, einschließlich seines vollständigen Besitzmarkers und der erwarteten Head-/Basis-Repositories und Refs. |
-| `ci` | Nur für CI. Alle Seiten aus `actions/runs?event=pull_request&branch=content%2Fintegrate-JOB&head_sha=HEAD&per_page=100&page=N`. Nach `.github/workflows/ci-modular.yml` und gebundener Workflow-ID suchen. Den neuesten passenden `run_number` mit aktuell gelesenem Versuch als `workflow_id:id:run_attempt:status:conclusion` übergeben, ohne Treffer `missing`. |
+| `repository` | Numeric ID from the repository object. |
+| `main`, `work`, `head` | SHAs of the refs `main`, `content/pw/JOB` and `content/integrate-JOB`. |
+| `request-commit`, `trigger`, `worker` | `head_sha` of the original push and, per run, `id:run_attempt:status:conclusion` from `actions/runs/ID`. |
+| `tag`, `release` | Commit of the tag `work-prod-JOB` and `id:target_commitish:draft:prerelease:immutable:tag_name:body` from `releases/ID`. |
+| `assets` | All pages of `releases/ID/assets`. Per asset `id:name:size:label:state`; sort the full strings lexicographically and join them with commas. Without assets `empty`. |
+| `workflow-file` | Blob SHA of `.github/workflows/ci-modular.yml` at the current main. The collector binds the active workflow to the original worker preflight. |
+| `slot`, `pr` | Through `pulls?head=OWNER%3Acontent%2Fintegrate-JOB&state=all&per_page=2`, read the empty slot as `empty` or the unique PR number. For a bound PR, also `number:state:draft:mergeable:mergeable_state:merge_commit_sha:base.sha:head.sha:REQUESTDIGEST` directly from the single PR, including its full ownership marker and the expected head/base repositories and refs. |
+| `ci` | Only for CI. All pages of `actions/runs?event=pull_request&branch=content%2Fintegrate-JOB&head_sha=HEAD&per_page=100&page=N`. Look for `.github/workflows/ci-modular.yml` and the bound workflow ID. Pass the newest matching `run_number` with its currently read attempt as `workflow_id:id:run_attempt:status:conclusion`, or `missing` without a match. |
 
-Das Archiv enthält ausschließlich `manifest.json`, `originals.json` und den
-Git-geprüften Reader. Der Sammler übernimmt vollständige erforderliche
-REST-Originale, alle gebundenen Job- und Assetseiten, die unveränderten
-Git-Recordbytes und genau zwei Originalzeilen aus dem gebundenen Workerjob.
-Der Sammler fordert den zeitgebundenen Logdownload mit dem lesenden Actions-Token
-an und lädt die Bytes separat ohne Token vom GitHub-Logspeicher. Derselbe
-Abruf gilt für die Erstzustellung und für ältere gebundene Step-5-Läufe.
-Bei einem Transportfehler meldet der Sammler Job-ID, Abrufstufe und Fehlerklasse.
-Der Reader vergleicht die vollständigen Lieferpfade mit Completion. Er prüft
-ZIP-Länge, SHA-256, Mitgliedsnamen, Manifest, Ausführungsrevision, Attempt und
-Ablauf. Actions bewahrt das ZIP einen Tag auf. Die Manifestfrist endet mit
-einer Minute Reserve zur sekundengenauen Actions-Frist. Die Nutzdaten müssen
-keine Chatnachricht und keine händisch erstellte JSON-Hülle durchlaufen.
+The strict attempt reader reports missing jobs, or completely missing docs steps, of a successfully finished bound attempt separately. If the PR explicitly reports mergeability as still unknown, the local final controller also waits for the test merge SHA or the still missing original (404 when reading that commit). A checkout step alone does not confirm the test merge. An existing differing checkout, a foreign job binding or duplicate jobs block continuation. The local final controller uses the limited recheck budget from [PW2-B](PRODUCTION_WORKSPACE.md#pw2-b-final-overview-and-bound-order).
 
-#### Draft, CI und Wiederaufnahme
+The archive contains only `manifest.json`, `originals.json` and the Git-checked reader. The collector takes over complete required REST originals, all bound job and asset pages, the unchanged Git record bytes and exactly two original lines from the bound worker job. It requests the time-limited log download with the read-only Actions token and loads the bytes separately, without a token, from GitHub's log storage. The same download applies to the first delivery and to older bound step 5 runs. On a transport error, the collector reports job ID, download stage and error class. The reader compares the full delivery paths with completion and checks ZIP length, SHA-256, member names, manifest, execution revision, attempt and expiry. Actions keeps the ZIP for one day; the manifest deadline ends one minute before the second-precise Actions deadline. The payload never has to pass through a chat message or a hand-made JSON wrapper.
 
-Bei `pr-ready` die `draft_pr`-Daten unverändert für den Draft
-`content/integrate-JOB → main` verwenden. `issue` als API-Parameter entfällt.
-Danach PR-Slot, PR-Head, Basis, Besitzer und Draftstatus separat frisch
-zurücklesen. Bei Antwortverlust zuerst denselben Slot zurücklesen. Ein
-offener zugehöriger PR ergibt `pr-bound`, mehrere, geschlossene oder fremde
-Treffer blockieren. Ein bestätigter Slot und ein gültiger aktueller Reader benötigen keinen weiteren Produkt-PR oder Statusworker. Der vollständige Produktdiff, erforderliche
-Originalsichtungen und die gebundene Endabnahme bleiben Voraussetzungen.
+#### Draft, CI and resume
 
-Sobald GitHub die PR-CI ausgeführt hat, die noch benötigten Originale einmal gezielt über
-`operation=continue` mit `input.kind=ci` zustellen. Die Aufrufform entspricht
-dem normalen Requestcommit mit unverändertem Main-Baum und dem erwarteten
-neuen Requestref. Vor dem Sammeln den zu prüfenden Draft-/Ready-Stand herstellen,
-sobald dessen zugehörige Freigaben vorliegen.
-Die Lesestrecke startet über den vorhandenen Push-Trigger, arbeitet ohne
-Kataloglease und quittiert ausschließlich ihren eigenen Requestref nach
-Rückdownload und Archivprüfung. Sie publiziert keine Arbeit/Produkte.
-`expected` und `record_sha256` binden hier die **Completion**. `main` und
-`tools` binden den frisch gelesenen Main. `input` enthält genau `kind`,
-`trigger` und `worker`. Für `trigger` und `worker` die ursprünglichen
-Step5-Run-IDs angeben, falls bekannt, sonst beide `null`. Die automatische
-Suche verwendet den gemeinsamen Besitzdigest aus den publizierten Commits.
-Bei mehrdeutigem Suchergebnis die unabhängig belegten IDs verwenden.
-Für eine verlorene oder abgelaufene Erstzustellung `kind=publication`
-verwenden. Auch ein passender publizierter E-Stand kann so fortgesetzt werden,
-wenn der ursprünglich gebundene Step5-Main weiterhin passt. Wenn Main
-weitergerückt ist und der Produktparent nicht mehr passt, den gebundenen
-Recoveryweg prüfen und die nötige Nacharbeit melden.
+**Draft PR.** On `pr-ready`, use the `draft_pr` data unchanged for the draft `content/integrate-JOB → main`; `issue` as an API parameter is dropped. Then read back PR slot, PR head, base, owner and draft status separately and freshly. On a lost response, first reread the same slot: an open matching PR yields `pr-bound`; several, closed or foreign matches block. A confirmed slot and a valid current reader need no further product PR or status worker. The full product diff, the required original reviews and the bound final acceptance stay prerequisites.
 
-`checks-passed` setzt erfolgreiche `docs`, `verify (source)` und
-`ci-required`, einen übersprungenen `review-attachment`, die exakte
-erfolgreiche `PR N / HEAD / BASE / TESTMERGE`-Zeile und die tatsächlichen
-Testmerge-Eltern voraus. Fehlende, ausstehende, genehmigungspflichtige und
-rote Läufe behalten ihren Status. Vor einem autorisierten Merge Main,
-PR, Head, Basis, Testmerge, neuen Run oder Attempt, Konfliktfreiheit und
-Branchschutz direkt per Connector erneut bestätigen. Schutz am
-`branches/main`-Objekt und die für den Akteur erreichbaren Regeln nach [Schritt 5 §8](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren) prüfen.
-`status` bleibt Diagnose für ältere gebundene Aufträge und liefert keine
-strengere CI-Freigabe. Historische v1-Aufträge behalten den direkten
-Original-CLI-Eingang `python production_remote_reader.py originals.json`.
-Vor einem Aufruf ohne bestätigte Completion gilt der bestehende
-[Recoveryweg](#antwortverlust-und-wiederaufnahme).
+**CI delivery.** Once GitHub has run the PR CI, deliver the still needed originals once, targeted, through `operation=continue` with `input.kind=ci`.
+- The call form is the normal request commit with an unchanged main tree and the expected new request ref. Before collecting, establish the draft/ready state to check as soon as its approvals exist.
+- The read path starts through the existing push trigger, runs without a catalog lease and acknowledges only its own request ref after the download back and the archive check. It publishes no work or products.
+- `expected` and `record_sha256` bind the **completion** here; `main` and `tools` bind the freshly read main. `input` holds exactly `kind`, `trigger` and `worker`. For `trigger` and `worker`, give the original step 5 run IDs if known, otherwise both `null`. The automatic search uses the shared ownership digest from the published commits; on an ambiguous result, use the independently proven IDs.
+- For a lost or expired first delivery, use `kind=publication`. A matching published E state can also continue this way if the originally bound step 5 main still fits. If main advanced and the product parent no longer fits, check the bound recovery path and report the needed rework.
 
-Im Produkt-PR Auswahl, Endabnahme, Originale, vollständigen Diff, eigenes
-Selbstreview und den tatsächlichen CI-Lauf belegen. Nach bestätigtem Main
-die passende Generation mit `retire` abschließen und das Ergebnis im
-Produkt-PR dokumentieren.
+**Merge gate.** `checks-passed` requires successful `docs`, `verify (source)` and `ci-required`, a skipped `review-attachment`, the exact successful `PR N / HEAD / BASE / TESTMERGE` line and the actual test merge parents. Missing, pending, approval-requiring and red runs keep their status. Before an authorized merge, reconfirm main, PR, head, base, test merge, new run or attempt, freedom from conflicts and branch protection directly through the connector. Check protection on the `branches/main` object and the rules reachable for the actor per [step 5 §8](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#8-abgenommenes-ergebnis-ins-spiel-integrieren). `status` stays a diagnosis for older bound orders and gives no stricter CI approval. Historical v1 orders keep the direct original CLI input `python production_remote_reader.py originals.json`. Before a call without confirmed completion, the existing [recovery path](#lost-responses-and-resume) applies.
 
-## Aufrufzugang und Betrieb
+**Product PR evidence.** In the product PR, document the selection, final acceptance, originals, full diff, own self-review and the actual CI run. After confirmed main, close the matching generation with `retire` and document the result in the product PR.
 
-Für die bedingte Neuanlage benötigt der Aufrufer Contents-Schreibzugriff auf das konkrete Repository. Der Worker verwendet Contents und Pull requests zum
-Schreiben, Actions und Issues zum Lesen. Git, REST und Originalreader erhalten
-dieselbe ausgewählte Laufidentität. Die lesende Diagnose unterscheidet von einer
-tatsächlich bestätigten Mutation. Zugangsdaten gehören ausschließlich in den
-Laufkontext. Ein konfigurierter App-Zugang verwendet die Repositoryinstallation
-über `PW_REMOTE_APP_ID` und `PW_REMOTE_APP_PRIVATE_KEY`. Der Worker beschränkt
-das kurzlebige Installationstoken auf das aktuelle Repository und die benannten
-Operationen. Die Bereitstellung gehört zum Betreiberauftrag.
+## Call access and operation
 
-Für bestehende v1-Aufträge bleibt Worker-PR-Anlage samt
-`pr-access-required` nach bestätigtem Doppelpush verfügbar. Ohne App nutzt
-Actions sein Repositorytoken. Ein v1-PR-Ereignis kann eine Genehmigung
-erfordern. Der Akteur kann aus der gebundenen Completion mit der
-Connector-Route fortsetzen und den tatsächlichen PR-Lauf lesen.
-[GitHub-Tokenverhalten](https://docs.github.com/en/actions/concepts/security/github_token)
-und [Triggerregeln](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+For the conditional creation, the caller needs contents write access to the concrete repository. The worker uses Contents and Pull requests for writing, Actions and Issues for reading. Git, REST and the original reader get the same chosen run identity. The read-only diagnosis distinguishes from an actually confirmed mutation. Credentials belong only in the run context. A configured app access uses the repository installation through `PW_REMOTE_APP_ID` and `PW_REMOTE_APP_PRIVATE_KEY`; the worker limits the short-lived installation token to the current repository and the named operations. Provisioning is part of the operator's order.
 
-Der isolierte Testmodus `PICROSS_PW_REMOTE_TEST=1` bindet ausschließlich
-`venomenon328/picross-remote-test`, dessen numerische Repository-ID, ursprünglichen
-Git-Anker und synthetischen Job `pz-remote-t02`. Der Publisher prüft `test_only`;
-die Registrierung verlangt den committed synthetischen Katalogmarker. Die
-[Paketentscheidung](https://github.com/venomenon328/picross/issues/859#issuecomment-7131900027)
-trennt den isolierten Nachweis von der produktiven Betriebsfreigabe.
+For existing v1 orders, worker PR creation including `pr-access-required` stays available after a confirmed double push. Without an app, Actions uses its repository token. A v1 PR event may need an approval; the actor can continue from the bound completion with the connector route and read the actual PR run. See [GitHub token behavior](https://docs.github.com/en/actions/concepts/security/github_token) and [trigger rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
 
-### Schritt 3 am veröffentlichten Kandidaten
+The isolated test mode `PICROSS_PW_REMOTE_TEST=1` binds only `venomenon328/picross-remote-test`, its numeric repository ID, the original Git anchor and the synthetic job `pz-remote-t02`. The publisher checks `test_only`; registration requires the committed synthetic catalog marker. The [package decision](https://github.com/venomenon328/picross/issues/859#issuecomment-7131900027) separates the isolated evidence from the productive operating approval.
 
-| Vorgang | Vor C | Aufruf in `step3.input` | Verbrauch (Rasterversuche, Reparaturrunden) und neu fällige Prüfung |
+### Step 3 on the published candidate
+
+| Action | Before C | Call in `step3.input` | Use (raster attempts, repair rounds) and newly due check |
 | --- | --- | --- | --- |
-| Motivwahl, Import, Originalabruf, Sichtung | A/B | `choice`, `design`, separate `inspect`-Operation, `assessment` | Import 1/0. Eigene Definition, Proof, Difficulty und Ansichten prüfen. Sichtung 0/0. |
-| Offene Domains, Kreuzlinien, bei Bedarf Lösungszeugen | Proof abrufbar | `diagnosis` | 0/0. Gelesene Definition und Proof binden. Suche nur bei ausdrücklicher Anforderung für einen offenen Fall. |
-| Profilprüfung | lokaler Rasterhelfer | `profile_check` | 0/0. Definition, Revision und gestalterische Urteile bleiben gebunden. Geänderten Proof, Difficulty und Q-H03 prüfen. |
-| Feste Korrektur, leerer Randbeschnitt | lokale feste Ableitung, Crop-Reader | `fixed` | 1/0 je tatsächlichem Ableitungsversuch. Voller unveränderter Ausschnitt ohne Edit 0/0. Nach Zell- oder Maßänderung neue Revision und Rasterprüfung. |
-| RP-5 | Suchkern mit Importbundle | `repair` | 1/1 für die tatsächlich ausgeführte Suche einschließlich Nichtfund oder Abbruch. Nur einen neuen Nutzstand bei Fund aufnehmen. |
-| Korridor, Motivschutz oder Budget anpassen | Builder | `parameters`, `budget` | 0/0. Tatsächliche Erklärung binden. Nur betroffene technische Fakten aktualisieren. |
-| Technische Ausnahme, Befundannahme, Wahl | PW-B und PW-FIND | `exception`, `findings`, `select` | 0/0. Konkrete Belege bzw. angenommene Befunde an den Kandidaten binden. Die erklärte Wahl führt direkt zu `background_review`. |
+| Motif choice, import, original download, review | A/B | `choice`, `design`, separate `inspect` operation, `assessment` | Import 1/0. Check own definition, proof, difficulty and views. Review 0/0. |
+| Open domains, cross lines, solution witnesses if needed | proof available | `diagnosis` | 0/0. Bind the definition and proof read. Search only on explicit request for an open case. |
+| Profile check | local raster helper | `profile_check` | 0/0. Definition, revision and design verdicts stay bound. Check changed proof, difficulty and Q-H03. |
+| Fixed correction, empty edge crop | local fixed derivation, crop reader | `fixed` | 1/0 per actual derivation attempt. Full unchanged crop without edit 0/0. After a cell or size change, new revision and raster check. |
+| RP-5 | search core with import bundle | `repair` | 1/1 for the search actually run, including no find or abort. Record a new usable state only on a find. |
+| Adjust corridor, motif protection or budget | builder | `parameters`, `budget` | 0/0. Bind the actual statement. Update only the affected technical facts. |
+| Technical exception, finding acceptance, choice | PW-B and PW-FIND | `exception`, `findings`, `select` | 0/0. Bind the concrete evidence or accepted findings to the candidate. The declared choice leads directly to `background_review`. |
 
-Keine dieser Operationen verbraucht eine Bildkorrektur. Ungültige Eingänge
-scheitern vor der Fortschreibung. Die bestätigte Arbeits-SHA und der
-Requestdigest identifizieren die Wiederaufnahme nach Antwortverlust.
+None of these operations uses an image correction. Invalid inputs fail before anything is recorded. The confirmed work SHA and the request digest identify the resume after a lost response.
 
-`pw-remote-v1` deckt die Einzeloperationen ab. Die nachfolgenden
-[D-Erweiterungen](#pw-remote-d) verwenden `pw-remote-v2`.
-`input` enthält genau einen Operationsnamen mit einem Objekt. Dessen
-`source` enthält `candidate,revision,definition_sha256,matrix_sha256,proof_sha256,motif_sha256,parameters_sha256`.
-Dateihashes beziehen sich auf die unveränderten Bytes. Der Matrixhash bindet
-das kanonische JSON der numerischen `solution`, der Parameterhash die vollständige
-Liste `parameters.approved` (SHA-256 ohne Abschluss-LF, wie `contract.digest`).
-Ein fehlender Proof hat den Wert null. Der äußere Recordhash bindet zusätzlich
-Releasegeneration, Asset-IDs, Befunde und Entscheidungen.
+`pw-remote-v1` covers the single operations; the [D extensions](#pw-remote-d) below use `pw-remote-v2`. `input` holds exactly one operation name with one object. Its `source` holds `candidate,revision,definition_sha256,matrix_sha256,proof_sha256,motif_sha256,parameters_sha256`. File hashes refer to the unchanged bytes. The matrix hash binds the canonical JSON of the numeric `solution`, the parameter hash the full list `parameters.approved` (SHA-256 without the final LF, like `contract.digest`). A missing proof has the value null. The outer record hash additionally binds release generation, asset IDs, findings and decisions.
 
-| Objekt | Weitere Pflichtfelder neben `source` |
+| Object | Mandatory fields besides `source` |
 | --- | --- |
-| `diagnosis` | `uniqueness` (bool), `max_nodes` (0–100000). Antwort enthält offene Domains mit Originalkoordinaten, Zeilen/Spalten, Profil und Endgrund. Bei angeforderter Suche kommen Ressourcen, geprüfte Zeugen und bei zwei Lösungen deren Differenzpositionen hinzu. |
-| `profile_check` | `profile` (line oder paired), `rationale`. Eine vollständige Zertifizierung wird wiederverwendet. Das aktuelle Runtimeformat verwendet auch für eine Vordergrundfarbe v2-Hinweise. Der konkrete Paarproof nennt sein passendes Wireprofil. |
-| `fixed` | `output,label,profile,rationale,cells,mask_sha256,edits,crop,max_changes`. Die Maske ist eine vollständige boolesche Matrix. Ihr Hash gilt für die kanonischen Dateibytes einschließlich LF von `{before_sha256,motif_sha256,cells}`. `edits` verwendet numerische IDs und 0 für leer, `crop` ist das halboffene Originalrechteck. Beispiel für einen einzelnen Edit ist `{"x":4,"y":0,"before":0,"after":1}`. |
-| `repair` | Dieselben Felder bis einschließlich `mask_sha256`, dazu `config,extra_changes_reason`. Das Config-Objekt enthält die [RP-5-Suchparameter](../../examples/rp5/README.md). Nur zulässige Regionen der Hypothese freilassen. Ein höheres Zellbudget in einer späteren Runde braucht eine konkrete Vorabbegründung, sonst ist `extra_changes_reason` null. |
-| `exception` | `criterion,evidence,declaration`. Für einen diagnostizierten Randbefund `frame` verwenden, für ein konkretes negatives Farbpaar z. B. `palette:1:2`. Der Worker speichert die erklärten Belegbytes und bindet die Definition. |
-| `findings`, `select` | `finding_decisions` enthält pro behandeltem Befund `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` ist dessen aktueller PW-FIND-Bindungshash. Die Wahl enthält zusätzlich `declaration`. Für eine bereits wirksame Annahme genügt die leere Liste. |
+| `diagnosis` | `uniqueness` (bool), `max_nodes` (0–100000). The response holds open domains with original coordinates, rows/columns, profile and end reason. With a requested search, resources, checked witnesses and, for two solutions, their difference positions are added. |
+| `profile_check` | `profile` (line or paired), `rationale`. A complete certification is reused. The current runtime format uses v2 clues also for one foreground colour. The concrete paired proof names its matching wire profile. |
+| `fixed` | `output,label,profile,rationale,cells,mask_sha256,edits,crop,max_changes`. The mask is a full boolean matrix; its hash covers the canonical file bytes including LF of `{before_sha256,motif_sha256,cells}`. `edits` uses numeric IDs and 0 for empty; `crop` is the half-open original rectangle. Example of one edit: `{"x":4,"y":0,"before":0,"after":1}`. |
+| `repair` | The same fields up to and including `mask_sha256`, plus `config,extra_changes_reason`. The config object holds the [RP-5 search parameters](../../examples/rp5/README.md). Leave free only regions allowed by the hypothesis. A higher cell budget in a later round needs a concrete prior reason, otherwise `extra_changes_reason` is null. |
+| `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
+| `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
 
-`parameters` verwendet anstelle von `source` die Felder
-`previous,motif_sha256,approved,declaration`. `previous` bindet die alte
-Parameterliste. Die neue Erklärung bindet den tatsächlich genehmigten vollständigen
-Korridor und gegebenenfalls `crop_protection` (Definitionshash → Maskendateihash).
-Der Worker prüft frühere Beschnitte am neuen Korridor und Motivschutz. Kompatible
-Beschnitte behalten ihre Originalbelege. Inkompatible entfernt der Builder aus
-der aktuellen Auswahl, die Antwort nennt ihre IDs in `retired_crops`.
-Bereits verbrauchte Versuche zählen weiter.
-Für geänderte Grenzen bei `budget` gelten `previous,limits,declaration` mit
-dem Digest der alten Limits. Jede Erklärung enthält `actor,timestamp_utc,statement`.
-Für ein gespeichertes Raster ohne frühere Maskendatei können RP-5 und feste
-Zelledits die vorhandene Merkmalsfreigabe direkt nutzen. Dazu in
-`feature_cells` jeden genehmigten Merkmaltext als `feature` mit zugehörigen
-geschützten Originalkoordinaten `cells:[[x,y],…]` angeben und die tatsächlich
-richtige Maske anhand des Motivs prüfen. Eine bereits gebundene Maske muss
-bytegenau passen. Für einen Beschnitt an geschützten Motiven gilt zusätzlich
-die PW-B-Bindung der Schutzdatei in der tatsächlichen Motiventscheidung.
-Bei RP-5 ist die Suchregion durch die ungeschützten Zellen festgelegt.
-Mit `region:[[x,y],…]` lässt sie sich vor der Suche auf einzelne
-ungeschützte Originalkoordinaten einschränken, etwa auf eine offene Lasche.
-Eine tatsächliche Korridoränderung und eine Rasterableitung erfordern zwei
-gebundene Requests. Bei unverändertem Korridor kann die neue Schutzbindung
-mit der festen Ableitung über v2 erfolgen. Vor der Wahl die neue
-Qualifikation und aktuelle Source am bestätigten Arbeitsref zurücklesen.
+**Parameters and budget.**
+- `parameters` uses the fields `previous,motif_sha256,approved,declaration` instead of `source`. `previous` binds the old parameter list. The new statement binds the actually approved full corridor and, if any, `crop_protection` (definition hash → mask file hash).
+- The worker checks earlier crops against the new corridor and motif protection. Compatible crops keep their original evidence. The builder removes incompatible ones from the current selection, and the response names their IDs in `retired_crops`. Attempts already used still count.
+- For changed limits, `budget` uses `previous,limits,declaration` with the digest of the old limits. Every statement holds `actor,timestamp_utc,statement`.
 
-Die Workerantwort nennt Requestdigest, Vorgänger, Arbeitscommit, Recordhash und
-gemessene Sekunden. Bei Festkorrektur, Profilprüfung oder RP-5 kommen Kandidat,
-Proofstatus und Zertifizierung bzw. bei Nichtfund Suchendgrund und Verbrauch
-hinzu. Die Zahl tatsächlich vorhandener Alternativen kann unter dem kumulativen
-Versuchszähler liegen. Nach Publikation die Ansichten über `inspect` öffnen.
-Bei RP-5 teilen sich die Solverläufe und die unabhängige Verifikation der
-Endproofs das reservierte Abschlussbudget. Auch die erneuten R4-Prüfungen
-für die aktuelle SD2-Bewertung verwenden dieselben verbleibenden Linien,
-dieselbe Paararbeit und dieselbe monotone Frist. Die eigenständige SD2-Analyse
-und deren Spurprüfung behalten ihre eigenen Budgets. Ein kontrollierter Abbruch
-speichert den konkreten Endgrund und den Verbrauch am bisherigen Entwurf.
-Der Worker verwendet
-bei fester Korrektur und Profilprüfung standardmäßig 120 Sekunden und 100000
-Linienauswertungen für den Solver sowie dieselben Grenzen für den Prüfer.
+**Protection masks.**
+- For a saved raster without an earlier mask file, RP-5 and fixed cell edits can use the existing feature approval directly: in `feature_cells`, give each approved feature text as `feature` with its protected original coordinates `cells:[[x,y],…]`, and check the actually correct mask against the motif. An already bound mask must match byte for byte.
+- For a crop on protected motifs, the PW-B binding of the protection file in the actual motif decision also applies.
+- For RP-5, the search region is set by the unprotected cells. `region:[[x,y],…]` can narrow it before the search to single unprotected original coordinates, for example an open flap.
+- An actual corridor change and a raster derivation need two bound requests. With an unchanged corridor, the new protection binding can go with the fixed derivation through v2. Before the choice, read back the new qualification and current source at the confirmed work ref.
 
-### Hintergrundwahl und Befundannahmen in Schritt 5
+**Worker response and budgets.** The response names request digest, predecessor, work commit, record hash and measured seconds. For fixed correction, profile check or RP-5, it adds candidate, proof status and certification, or for no find the search end reason and use. The number of alternatives actually present may be below the cumulative attempt counter. After publication, open the views through `inspect`. For RP-5, the solver runs and the independent verification of the final proofs share the reserved final budget; the R4 rechecks for the current SD2 rating also use the same remaining lines, paired work and monotonic deadline. The standalone SD2 analysis and its trace check keep their own budgets. A controlled abort saves the concrete end reason and the use on the previous draft. For fixed correction and profile check, the worker uses by default 120 seconds and 100000 line evaluations for the solver, and the same limits for the checker.
 
-Vor der Auswahl fordert der Akteur in Schritt 4 die Vorbereitung aller
-angebotenen IDs an. Danach öffnet er die gespeicherten Originale und Ausgaben
-in der Ergebniszustellung. Ein lesendes `inspect` ist bei fehlender gültiger Zustellung erforderlich. Je Kandidat enthält `input.assessment` die Felder `candidate`,
-`original_sha256`, `profile`, `sha256` der Ausgabe, die vollständigen Urteile
-in `review` und die konkreten `observations`. Nach der Veröffentlichung genügt
-in Schritt 5 die gebundene Wahl mit den tatsächlichen Schlusserklärungen.
-Für `none` und `standard` entfällt der Ableitungsnachweis.
+### Background choice and finding acceptances in step 5
 
-Mit `input.finding_decisions` kann derselbe Auftrag offene Befunde der Auswahl
-oder ihrer Kombination annehmen. Jeder Eintrag nennt `target`, Befund-`id`,
-den erwarteten PW-FIND-Bindungshash `expected`, `action=accept`, `treatment`,
-`actor`, `timestamp_utc` und `statement`. End- und Integrationsentscheidung
-binden den Stand einschließlich Befundannahmen, Sichturteilen und Ausgabehash.
+Before the choice, the actor requests preparation of all offered IDs in step 4, then opens the saved originals and outputs in the result delivery. A read-only `inspect` is required when no valid delivery exists. Per candidate, `input.assessment` holds `candidate`, `original_sha256`, `profile`, `sha256` of the output, the full verdicts in `review` and the concrete `observations`. After publication, step 5 needs only the bound choice with the actual final statements. `none` and `standard` need no derivation evidence.
+
+With `input.finding_decisions`, the same order can accept open findings of the selection or its combination. Each entry names `target`, finding `id`, the expected PW-FIND binding hash `expected`, `action=accept`, `treatment`, `actor`, `timestamp_utc` and `statement`. Final and integration decisions bind the state including finding acceptances, review verdicts and output hash.
 
 ## PW-REMOTE-D
 
-Die bisherige Einzelzustellung mit `pw-remote-v1` und `inspect-product`
-bleibt verfügbar. `pw-remote-v2` gilt für `inspect`, `step3`, `step4` und `step5`.
-Der Requestumschlag, der kanonische Digest und der erwartete Requestref
-bleiben dieselben. Alle Felder und Rollen sind geschlossen.
+The existing single delivery with `pw-remote-v1` and `inspect-product` stays available. `pw-remote-v2` applies to `inspect`, `step3`, `step4` and `step5`. Request envelope, canonical digest and expected request ref stay the same. All fields and roles are closed.
 
-- Ein `step3.input.fixed` darf zusätzlich `protection` mit den Feldern
-  `actor`, `timestamp_utc` und `statement` enthalten. Die tatsächliche
-  Erklärung gilt für die im selben Fixed-Plan gebundenen Zellen und den
-  dortigen `mask_sha256`. `feature_cells` ordnet alle genehmigten
-  Schutzmerkmale den geschützten Koordinaten zu. Der veröffentlichte
-  Parameterkorridor und die Budgetgrenzen gelten unverändert. Die Ergänzung
-  setzt eine neue Maskenbindung für genau diese Quelle voraus und
-  bewahrt bestehende Crop-Freigaben. Der Builder speichert die Bindung und
-  die abgeleitete Variante gemeinsam. Ein unveränderter Ausschnitt ohne
-  Zelledit bleibt ein No-op. Eine dann noch benötigte Maskenbindung erfordert
-  eine eigene Parameterentscheidung.
-- `inspect.input.items` in v2 nennt explizit jedes Paar aus `candidate`
-  und `role`. Zum Beispiel können drei angebotene Hintergründe mit
-  jeweils `background` und `prepared` in einem ZIP angefordert werden.
-  Jede Rolle wird aus demselben gepinnten Record und aus ihrer eigenen
-  Kandidatenrevision aufgelöst. Dateinamen haben die Form
-  `<candidate>--<role>.<suffix>`. Der Consumer prüft auch bei gleichnamigen
-  Rollen Pfad, Originalreferenz, Medienart, Länge und Digest je Paar.
-- Ein v2-Schreibrequest kann das Feld `delivery` mit derselben Liste von
-  Rollenpaaren enthalten. Für Fixed, Import und RP-5 muss mindestens
-  eine Rasterrolle die deklarierte Ergebnis-ID nennen. Bei Profilprüfung
-  ist die Ergebnis-ID der überprüfte Kandidat. Bei `step4.input.prepare`
-  stehen ausschließlich die benannten Hintergrund-IDs und die Rollen
-  `background` und `prepared` zur Verfügung. Der Zustelljob liest die
-  tatsächlich veröffentlichte unmittelbare Folgegeneration im selben Run.
-  Der v2-Manifestteil `missing` nennt angeforderte Proof-, Difficulty- oder
-  Crop-Rollen, für die der Record keinen Beleg enthält. Bricht die
-  Beschaffung eines gebundenen Originals ab, bleibt die Zustellung offen.
-  Duplikate, reine Nichtfunde und No-ops liefern keine erfundene Variante.
-  Bei Bedarf den existierenden Kandidaten anschließend gezielt sichten.
+- A `step3.input.fixed` may also contain `protection` with the fields `actor`, `timestamp_utc` and `statement`. The actual statement applies to the cells bound in the same fixed plan and its `mask_sha256`. `feature_cells` maps all approved protected features to the protected coordinates. The published parameter corridor and budget limits apply unchanged. The addition requires a new mask binding for exactly this source and keeps existing crop approvals. The builder saves the binding and the derived variant together. An unchanged crop without a cell edit stays a no-op; a mask binding still needed then requires its own parameter decision.
+- In v2, `inspect.input.items` names every pair of `candidate` and `role` explicitly. For example, three offered backgrounds can be requested in one ZIP with `background` and `prepared` each. Each role is resolved from the same pinned record and its own candidate revision. File names have the form `<candidate>--<role>.<suffix>`. The consumer checks path, original reference, media type, length and digest per pair, also for roles of the same name.
+- A v2 write request may contain the field `delivery` with the same list of role pairs. For fixed, import and RP-5, at least one raster role must name the declared result ID; for a profile check, the result ID is the checked candidate. For `step4.input.prepare`, only the named background IDs and the roles `background` and `prepared` are available. The delivery job reads the actually published immediate next generation in the same run. The v2 manifest part `missing` names requested proof, difficulty or crop roles for which the record has no evidence. If fetching a bound original aborts, the delivery stays open. Duplicates, plain no-finds and no-ops deliver no invented variant; if needed, review the existing candidate afterwards.
 
-Das v2-Ergebnis-ZIP liefert beide Git-Commitobjekte und die exakten
-Recordbytes an Eingang und Nachfolger maschinell im selben Archiv.
-Für den [Originalabruf](#originale-in-chatgpt-sichten) den Nachfolger
-und Recordblob unabhängig am aktuellen Jobref bestätigen. Der Consumer prüft den einzigen Parent, den
-`PW-Remote`-Requestdigest, beide Recordhashes, Job- und Releasegeneration
-sowie die ursprünglichen Trigger-, Worker-, Attempt- und Artefaktdaten.
-Für lokal fehlgeschlagene oder abgelaufene Abrufe zuerst den tatsächlichen
-Jobref, die Publikation und den erwarteten Requestref zurücklesen.
-Bei bestätigter Publikation den einzelnen Parent und den PW-Remote-Besitzdigest
-am Nachfolger mit dem ursprünglichen Request vergleichen. Zuerst das gültige
-Artefakt des bestehenden Attempts verwenden. Nur bei notwendiger Neuzustellung
-ein lesendes Inspect für dieselben Rollen am bestätigten Nachfolger einreichen.
-Bei einem noch offenen identischen Request bleibt dessen gebundene Recovery
-dem Besitzer vorbehalten. Kein automatischer Writer-Neustart.
-Der ursprüngliche Requestref wird erst nach erfolgreichem Rückdownload
-und erneuter Bindungsprüfung der zuständigen Ack-Operation entfernt.
-Bei einem gezielten Inspect zuerst dessen eigenes Zustellergebnis prüfen.
+The v2 result ZIP delivers both Git commit objects and the exact record bytes at input and successor, machine-readably in the same archive.
+- For the [original download](#reviewing-originals-in-chatgpt), confirm the successor and record blob independently at the current job ref. The consumer checks the only parent, the `PW-Remote` request digest, both record hashes, job and release generation and the original trigger, worker, attempt and artifact data.
+- For locally failed or expired downloads, first read back the actual job ref, the publication and the expected request ref. With a confirmed publication, compare the single parent and the PW-Remote ownership digest at the successor with the original request. Use the valid artifact of the existing attempt first; only when redelivery is needed, submit a read-only inspect for the same roles at the confirmed successor.
+- With a still open identical request, its bound recovery stays reserved for the owner. No automatic writer restart. The original request ref is removed only after a successful download back and a renewed binding check by the responsible ack operation. For a targeted inspect, check its own delivery result first.
 
-Zell-/Hinweisansichten verwenden den offiziellen Editorarchivpin aus
-`p1_preflight`. Der Actions-Schlüssel bindet Cacheformat, Repository-ID,
-System, Architektur, Release und Archiv-SHA-256. Jeder Lauf prüft die
-reguläre Datei und den Digest vor dem Entpacken. Bei beschädigtem
-Cacheinhalt wird der lokale Eintrag isoliert und der offizielle Download
-wiederholt. Editor und Import des isolierten Projekts bleiben pro Lauf
-gemeinsam für mehrere Ansichten. Definitionen und Ansichten liegen
-außerhalb des Importscans. Der Renderer erhält keine Schreibidentität.
-Cachezustand, Archivbytes und Zeiten für Prüfung, Download, Entpacken,
-Import und Ansichten erscheinen im Staging-Ergebnis.
+Cells/clues views use the official editor archive pin from `p1_preflight`. The Actions key binds cache format, repository ID, system, architecture, release and archive SHA-256. Each run checks the regular file and the digest before unpacking. On damaged cache content, the local entry is isolated and the official download repeated. Editor and import of the isolated project are shared per run across several views. Definitions and views live outside the import scan. The renderer gets no write identity. Cache state, archive bytes and times for check, download, unpacking, import and views appear in the staging result.
 
-## Antwortverlust und Wiederaufnahme
+## Lost responses and resume
 
-Bei regulärem Wechsel zum lokalen Writer bindet der Folgeauftrag die aktuell
-bestätigte Arbeits-SHA. [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) prüft und
-materialisiert ihren gesicherten Nachfolger im eigenen Jobarbeitsbaum. Die
-fachliche Operation und laufende Remote-Requests behalten ihre jeweils
-ursprüngliche Revisions- und Originalbindung.
+On a regular switch to the local writer, the follow-up order binds the currently confirmed work SHA. [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) checks and materializes its saved successor in the own job worktree. The domain operation and running remote requests keep their original revision and original binding.
 
-Vor einer Erfolgsmeldung und der Produkt-PR-Anlage prüft der Remote-Einstieg
-den tatsächlichen Assetbestand der gebundenen Releasegeneration. Meldet er
-offene Rest-IDs aus dem Vorgänger, führt der Besitzer denselben Auftrag im
-ursprünglichen privaten Operationsordner fort. Ungebundene IDs sind separat
-zu klären. Der frische Aufruf führt dafür keine Löschung aus.
+Before a success message and the product PR creation, the remote entry checks the actual asset stock of the bound release generation. If it reports open remnant IDs from the predecessor, the owner continues the same order in the original private operation folder. Unbound IDs need separate clarification; the fresh call deletes nothing for that.
 
-Bei gleichem Auftrag bleibt die Request-ID stabil. Nach verlorener Ref-/PR-Antwort
-prüft der Akteur zuerst den gebundenen Nachfolgecommit, dessen Eltern, den
-Produktref und die PR-Zuordnung. Die getrennten Zeitfelder sind Sekunden für
-tatsächlich gemessene Abschnitte. Unbeobachtete Queue-, CI- und Wartezeiten
-sind offen; die Dauer eines API-Abrufs misst nur diesen Abruf.
+For the same order, the request ID stays stable. After a lost ref or PR response, the actor first checks the bound successor commit, its parents, the product ref and the PR mapping. The separate time fields are seconds for actually measured sections. Unobserved queue, CI and waiting times stay open; the duration of an API call measures only that call.
 
-**Kontrollierter Timeout nach der Fachrechnung im Main-Worker.** Wenn die
-Publikationsfrist vor Beginn der Mutation endet, behält der Worker den
-Requestref und sichert den geprüften Draft für einen Tag als Actions-Artefakt
-in `venomenon328/picross`. Personen mit Lesezugriff auf die Actions-Artefakte können
-diese Daten lesen. Die Sicherung enthält den lokalen Record, neue oder
-veränderte referenzierte Originalbytes und bei Schritt 5 die geprüften
-Dateien des vorbereiteten Produktcommits. Bereits veröffentlichte Originale
-bezieht der nächste Worker aus der gebundenen Releasegeneration. Private
-Journale, Besitzbelege, Git-Konfiguration und Zugangsdaten bleiben im Worker.
+**Controlled timeout after the domain computation in the main worker.** If the publication deadline ends before the mutation starts, the worker keeps the request ref and saves the checked draft for one day as an Actions artifact in `venomenon328/picross`. People with read access to the Actions artifacts can read this data. The backup contains the local record, new or changed referenced original bytes and, for step 5, the checked files of the prepared product commit. The next worker gets already published originals from the bound release generation. Private journals, ownership proofs, Git configuration and credentials stay in the worker.
 
-Nach Freigabe der Lease innerhalb der Aufbewahrungsfrist **die fehlgeschlagenen
-Jobs desselben PW-remote-Laufs erneut ausführen**. Der neue Worker prüft
-Requestcommit und Digest, Main, Vorgänger, betroffene Releasegeneration,
-Ursprung und SHA-256 des Artefakts sowie die einzelnen Nutzdaten. Aus
-diesen Daten erzeugt er seinen eigenen lokalen Publikationsstand. Der
-ursprüngliche Schritt und seine Entscheidungen werden damit weiterverwendet.
-Fehlt die erforderliche Sicherung, ist sie abgelaufen oder weichen Bindungen
-ab, endet die Wiederaufnahme mit Klärungsbedarf. Ein unklarer Mutationsausgang
-oder harter Runnerverlust begründet keine übertragbare Lease oder Zusage zur
-Wiederherstellung unveröffentlichter Bytes.
+After the lease is released and within the retention period, **rerun the failed jobs of the same PW remote run**. The new worker checks request commit and digest, the earlier execution binding and product parent, predecessor, affected release generation, origin and SHA-256 of the artifact and the single payload items. From these it builds its own local publication state, so the original step and its decisions are reused. If the backup is missing, expired or its bindings differ, the resume ends with a need for clarification. An unclear mutation outcome or a hard runner loss justifies no transferable lease and no promise to restore unpublished bytes.
 
-Der eigene private Operationsordner enthält die Publish-Absicht und gegebenenfalls
-das PW-LOCAL-Journal sowie den Besitzbeleg für die Kataloglease. Dieselbe Operation
-mit derselben privaten Wurzel fortsetzen. Für einen bereits gepushten
-v2-Nachfolger mit ausstehendem Publisherabschluss den unveränderten Request
-auf stdin an `python -B -m tools.production_remote recover --auth gh --root PRIVAT`
-übergeben. Dafür die ursprünglich gebundene saubere Werkzeugrevision und die
-ursprüngliche private Wurzel verwenden. Für Step5-v2 stattdessen denselben
-unveränderten Request mit `execute` im eigenen privaten Ordner fortsetzen.
-Der jeweilige Einstieg verlangt das passende
-Journal. Eigene Lease-Recovery erfordert einen zum Auftrag und zum Remote-Ref passenden Besitzbeleg.
-Die Wiederaufnahme bestätigt den vorhandenen Arbeitscommit, bereinigt seine
-gebundenen Vorgängerreste und führt das Journal nach. Fachrechnung, Zähler und
-Arbeitscommit bleiben dabei erhalten. Für eine noch fehlende Zustellung den bestätigten Nachfolger nach dem
-[Originalabruf](#originale-in-chatgpt-sichten) lesen.
+If the timeout transfer was skipped, a new worker may only compute again when the earlier execution step was demonstrably skipped and work ref, product ref, release and claim allow a new start. An abort in the execution step without a valid checkpoint keeps the request open for clarification by the original owner. With an already confirmed publication, the read-only path above applies.
 
-Nach Verlust eines Runners kann ein
-neuer Prozess bestätigte Ergebnisse aus Git und gebundenen Originalen wiederfinden.
-Ein fremder Writer darf während Preflight, Fachrechnung und lesender Zustellung
-publizieren. Der eigene Publisher wartet bei Konkurrenz innerhalb der gemeinsamen
-Erwerbsfrist. Der Ergebnisleser prüft den Assetbestand der gebundenen Release-ID,
-den unmittelbaren Nachfolger und die Originalbytes erneut. Trägt die aktuell belegte
-Lease dieselbe Job-/Vorgängerbindung im öffentlichen Committext, ist der eigene
-Publisher noch offen. Ein zwischenzeitlicher Besitzerwechsel bei einem anderen Job
-berührt die Zustellung nicht. Offene Vorgängerreste
-oder ungebundene IDs sperren die Zustellung. Eine eigene unvollständige Transaktion
-erfordert weiterhin die ursprüngliche private Arbeitswurzel oder eine getrennte Klärung. Eine abgelaufene Uhr überträgt
-keine Lease. Nach bestätigtem Abschluss die entbehrlichen eigenen Arbeitsdaten
-entsprechend dem Auftrag entfernen. Es entsteht kein Recovery-Download.
+**Own private operation folder.** It holds the publish intent and, if any, the PW-LOCAL journal and the ownership proof for the job claim, for legacy also for the extra catalog lease. Continue the same operation with the same private root.
+- For a v2 successor that is already pushed but whose publisher completion is pending, pass the unchanged request on stdin to `python -B -m tools.production_remote recover --auth gh --root PRIVATE`, using the originally bound clean tool revision and the original private root.
+- For step 5 v2, continue the same unchanged request with `execute` in the own private folder instead.
+- Each entry requires the matching journal. Own lease recovery requires an ownership proof that matches the order and the remote ref.
+- The resume confirms the existing work commit, cleans up its bound predecessor remnants and updates the journal. Domain computation, counters and work commit stay. For a still missing delivery, read the confirmed successor per the [original download](#reviewing-originals-in-chatgpt).
+
+After a runner loss, a new process can find confirmed results again from Git and bound originals. A foreign writer may publish during preflight, domain computation and read delivery. The own publisher waits under competition within the shared acquisition deadline. The result reader rechecks the asset stock of the bound release ID, the immediate successor and the original bytes. If the currently held lease carries the same job/predecessor binding in the public commit text, the own publisher is still open. An owner change in between at another job does not affect delivery. Open predecessor remnants or unbound IDs block delivery. An own incomplete transaction still needs the original private work root or separate clarification. An expired clock transfers no lease. After confirmed completion, remove the own work data no longer needed as the order says. No recovery download is created.
+
+### Request status and diagnosis before ref publication
+
+The input check runs from the trusted bound tools for both the CLI and the connector path. It needs no image packages or credentials:
+
+`python -S -B -m tools.production_remote prepare-request < request.json`
+
+Add `--diagnose-only` for preflight mode. The result contains the canonical envelope, full ref, commit message, envelope digest, domain request digest, only parent, and tool, work and record binding. Read the tree belonging to parent and main independently. Preparation checks all approved parameter alternatives with the same domain validator as a parameter change. On an input error, first correct the named input and use only actual approvals. The worker validates the same content again.
+
+For a published or acknowledged request:
+
+`python -B -m tools.production_remote request-status --auth gh --ref refs/heads/work-prod-control/remote/JOB/DIGEST --commit SHA`
+
+**Reading the status.**
+- The diagnosis separates a proven failure at the request gate from failures in read/render preparation, upload or verification, using the steps of the bound Actions attempt. Without enough step evidence, the phase stays unknown.
+- An artifact find (`found`) is not a read approval. `available` requires a successful current attempt, proven verification and acknowledgement, the removed request ref, confirmed current sources and, for a result delivery, a settled publisher. The original reader still checks the archive and all fresh bindings on its own.
+- With a running attempt, wait. For a failed delivery of a confirmed successor, a purely read-only inspect is an option after a source check. Unclear artifact metadata or source bindings and unproven acknowledgements allow no recommendation for a new request. Verification and acknowledgement steps are reported separately as confirmed, pending, failed or unproven; a request ref that still exists stays open. The diagnosis path opens no ZIP and writes no refs.
+
+Optional `--trigger ID` and `--worker ID` help the search. In Python, the matching entries are `production_remote.prepare_request(req, mode)`, `production_remote_status.request_status(ref, commit)` and `production_remote_status.diagnose_request(req, mode, commit=..., observation=...)`. Remote reads run in the selected `work_publish.publisher_auth` context and need read rights for Contents, Actions and check run annotations and, for external results, the bound asset access. The diagnosis query delivers its result once.
+
+The status reads the historical origin from the original parent and its identical tree, also when main moved on. It checks the current input form, exact ref, trigger (ref and commit) and worker (main workflow). The worker title finds candidates; the worker proves the mapping to the concrete trigger and its attempt under `PW-Invocation:` in the job log and in the check run annotation. The closed message contains only repository ID, request ref and commit, trigger and worker run/attempt and the actual execution SHA, and is printed before the execution check. An old run without this binding stays visible as an unconfirmed candidate. A rerun makes old attempts unusable as current proof of success.
+
+Ref, run, publication, publisher remnant and original delivery are separate findings. With a matching immediate successor, first read the proven successor or the current artifact with the original reader. With proven predecessor remnants or an open own claim, the original owner continues the bound transaction from their private work root. With unknown access, a differing generation or incomplete Actions data, clarify the actual state before any new operation. The status reads no original archive. A missing match can mean delayed visibility. When main advanced, the checked phases and the current compatibility finding are in the worker status; a proven conflict stops the affected phase.
+
+**Before a confirmed commit or ref response.** Record the sections confirmed at the caller one by one: `preparation`, `ref_check`, `commit_create`, `commit_readback`, `ref_create`, `ref_readback`. On an abort after prepared data was output, only the actually confirmed phase is saved. The Git object and ref checks from the flow above also apply here.
+
+`python -B -m tools.production_remote request-diagnose --auth gh < request.json`
+
+Use the original validated request and the same mode option. `--commit SHA` is optional and requires an actually confirmed commit SHA. The diagnosis determines the exact ref, reads main and work ref and checks attributable Actions evidence. It compares an existing ref with the expected envelope and the actual commit content. A missing ref leaves unreferenced objects and earlier run results open.
+
+With `--observation FILE`, pass a redacted actual caller observation as UTF-8 JSON. The closed fields are:
+
+| Field | Content |
+| --- | --- |
+| `class` | `platform_blocked` only for an explicitly reported external block, otherwise `input_schema`, `provider`, `transport` or `unknown` |
+| `last_confirmed_phase`, `operation` | Last proven section and affected operation or possible section |
+| `message`, `observed_at` | Actual message without secrets and known time |
+| `http_status`, `error_code`, `request_id` | Existing error and request identifiers |
+| `unpublished_approvals` | Only actually declared, not yet saved approval scope names, e.g. `["motif","parameters"]` |
+
+Unknown values are `null`. Never pass a raw dump, credentials or private journals. The observation comes from the caller, for example from the connector response; the Python CLI has no access to internal platform telemetry. On an explicit external block, stop the affected operation and clarify access normally with the provider. No new write attempt to get around it, no other write channel and no change to the checks. Once access is clarified, reread the actual record, sources, approvals, refs and existing runs and use the bound production path. Technical diagnosis and preparation use no budget. With an unclear outcome, the counters proven in the record read back and the saved phase state apply.
+
+## Continuing a published step 5 delivery on current main
+
+For a qualified, published `registered` job, the operation `recover-step5` applies. The actor reads both refs, the SHA-256 of the exact record bytes and the PR slot. The commit of the original step 5 request is the `head_sha` of the push trigger. An older red worker conclusion after the double push is allowed. Finish an open publisher from its original private journal first.
+
+```json
+{
+  "format": "pw-step5-recovery-v1",
+  "operation": "recover-step5",
+  "repository": "venomenon328/picross",
+  "job": "pz-beispiel",
+  "expected": "<current work head>",
+  "record_sha256": "<SHA-256 of its record bytes>",
+  "main": "<freshly read integration base>",
+  "tools": "<cleanly checked-out current main SHA>",
+  "issue": null,
+  "input": {
+    "origin_request": "<original step 5 request commit>",
+    "product": "<previous product head>",
+    "pr": null
+  }
+}
+```
+
+- `issue` matches the original order. With an occupied slot, `input.pr` holds the actual number. Before publication, the writer binds the open PR by its branches, repository IDs, the expected product head and the ownership marker. Until the PR head synchronizes, GitHub may report its earlier base SHA; the separately read main ref and the new product parent decide the new integration. For CI, the reader still checks the current PR base and the test merge.
+- Locally, pass the request on stdin to `python -B -m tools.production_remote execute --auth gh --root PRIVATE`. In Actions, submit the same request through the existing request ref or `submit`. The tools come from the currently bound main.
+- The resume's product commit carries the original PR ownership marker and, in format `pair-v2`, the full recovery request with its digest. Its work commit is unique for this product commit. Writer and reader compute the new tree from the bound predecessor tree and the approved record bytes; only the completion SHA changes. Parent, message, fixed Git identity and UTC commit time of the product decide the work SHA. In continuation original v3, the reader gets the entries of the directories on the record path and need not load other content for that.
+- For an older recovery pair without `pair-v2`, the original of the worker at that time binds the actually published SHAs. The writer checks that request commit, the decision and budget data and the same closed tree change. If this older format lacks the independent pair evidence, the state is kept for clarification. The first recovery of an original step 5 publication still uses its request and parents. New pairs stay checkable after the worker logs expire and after a lost push response.
+- On `pr-ready`, occupy the free slot as a draft through the existing actor; on a lost response, reread the slot first. On `pr-bound`, keep the same number. The read-only `continue` request with `kind=ci` confirms the current PR head, main, test merge and attempt. If the base changes again, run the same steps with current refs and the same `origin_request`. `integrated` holds the integration state read back and, for a confirmed PR merge, its SHA. Retirement requires the bound merge and its existing authority.
+
+## Local step 5 execution
+
+The workshop uses finalizer, registration and pair publication in its own PW-LOCAL store. The unchanged main tree and its only parent bind the local origin order in the Git commit titled `PW local final v1`. Its body holds canonical JSON with `request` and `execution` (scope, actor, timestamp_utc). Recovery checks this form in addition to the existing remote invocation. The local controller binds the actual refs, completion, PR and CI at every transition. After confirmed integration, only retirement can still be open.

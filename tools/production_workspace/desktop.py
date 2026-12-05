@@ -1,5 +1,6 @@
 """Native setup/status controller; production remains in the standard browser."""
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -8,6 +9,28 @@ import threading
 from .instance import StateLock, existing
 from .install_interlock import InstallInterlock
 from .runtime import Runtime, PortConflict, build_id, preflight
+
+
+def launcher_version_text():
+    if not getattr(sys, 'frozen', False):
+        return 'Entwicklerversion'
+    try:
+        from tools.app_products import PW
+        from .release import version_tuple
+        built = json.loads(Path(__file__).with_name('build.json').read_text(encoding='utf-8'))
+        version = built['version']
+        if built['format'] == 'picross-windows-app-v1' and version_tuple(version)[:2] == PW.line:
+            return 'Version ' + version
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return 'Version nicht verfügbar'
+
+
+def launcher_heading(panel, ttk, title):
+    heading = ttk.Frame(panel)
+    heading.pack(fill='x')
+    ttk.Label(heading, text=title, font=('Segoe UI', 15)).pack(side='left')
+    ttk.Label(heading, text=launcher_version_text()).pack(side='right', padx=(12, 0))
 
 
 def arguments(argv):
@@ -64,7 +87,7 @@ def setup(root, args, state):
     from .repository import configure
     accepted = []
     panel = ttk.Frame(root, padding=20); panel.pack(fill='both', expand=True)
-    ttk.Label(panel, text='Picross einmal einrichten', font=('Segoe UI', 15)).pack(anchor='w')
+    launcher_heading(panel, ttk, 'Picross einmal einrichten')
     ttk.Label(panel, text='Vorhandenen Projektcheckout wählen. Seine Dateien bleiben erhalten.').pack(anchor='w', pady=(8, 16))
     repository = tk.StringVar(value=str(args.repository or ''))
     ttk.Label(panel, text='Projektcheckout').pack(anchor='w')
@@ -209,7 +232,7 @@ def run_gui(args, lock, build):
         elif args.repository or args.remote or args.refs:
             raise ValueError('Einrichtung existiert bereits. Vorhandenen Zustand unverändert starten.')
         panel = ttk.Frame(root, padding=20); panel.pack(fill='both', expand=True)
-        ttk.Label(panel, text='Picross Produktionsassistent', font=('Segoe UI', 15)).pack(anchor='w')
+        launcher_heading(panel, ttk, 'Picross Produktionsassistent')
         status = tk.StringVar(value='Programm und Einrichtung werden geprüft …')
         ttk.Label(panel, textvariable=status, wraplength=540).pack(anchor='w', pady=16)
         ttk.Label(panel, text='Minimieren lässt den Assistenten laufen. Schließen beendet ihn geordnet.').pack(anchor='w')

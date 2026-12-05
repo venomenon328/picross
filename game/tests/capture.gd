@@ -455,6 +455,69 @@ func capture_axis(app: Main) -> void:
 	app.board.restore_view(app.board.capture_view().merged({"zoom":72,"overview":false},true))
 	await snapshot(app, "t06-overview")
 	await capture_zr_counter(app)
+	await check_ruler_render(app)
+
+func check_ruler_render(app: Main) -> void:
+	var typography = preload("res://ui/clue_typography.gd")
+	var saved_face: int = typography.active_face
+	surface.size = Vector2i(1280, 720)
+	app.set_ui_scale(1.25)
+	app.select_puzzle(1)
+	var b: Board = app.board
+	var values: Array[int] = app.session.player.cells.duplicate()
+	values.fill(-1)
+	var start := Vector2i(5, 5)
+	for offset: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN]:
+		var cell: Vector2i = start + offset
+		values[cell.y * app.session.player.width + cell.x] = 3 if offset == Vector2i.ZERO else 1
+	replace_render_cells(app, values)
+	set_pitch(app, 12.0)
+	b.clear_pointer_hover()
+	for face: int in range(typography.LABELS.size()):
+		typography.active_face = face
+		app.board.refresh_clue_appearance()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var before: Image = surface.get_texture().get_image()
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_MIDDLE
+		down.pressed = true
+		down.position = b.view.cell_rect(start).get_center()
+		b.start_ruler(down)
+		var direction := Vector2i.RIGHT if face != 1 else Vector2i.DOWN
+		var count: int = 1 if face == 2 else 4
+		var finish := start + direction * (count - 1)
+		b.move_ruler(b.view.cell_rect(finish).get_center())
+		b.gesture_counter.cursor = Vector2(surface.size.x + 10, -10)
+		b.gesture_counter.refresh()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var during: Image = surface.get_texture().get_image()
+		var placement: Dictionary = b.gesture_counter.placement()
+		var cursor_area := Rect2i(placement.rect.grow(1.0))
+		var cell_box: Rect2 = b.view.cell_rect(start).merge(b.view.cell_rect(finish))
+		var bracket_area := Rect2i(Rect2(b.global_position + cell_box.position, cell_box.size).grow(2))
+		var client := Rect2i(Vector2i.ZERO, surface.size)
+		if placement.font != typography.selected() or placement.caption != str(count) or not client.encloses(cursor_area) or b.ruler_bracket.segments.size() != 3:
+			fail_capture("LI ruler placement or bracket endpoints, face %d" % face)
+			break
+		var line: PackedVector2Array = b.ruler_bracket.segments[0]
+		var along: int = 0 if direction == Vector2i.RIGHT else 1
+		if not is_equal_approx(line[0][along], cell_box.position[along]) or not is_equal_approx(line[-1][along], cell_box.end[along]):
+			fail_capture("LI bracket span does not match the grid edges, face %d" % face)
+			break
+		if region_difference(before, during, bracket_area) < 8 or region_difference(before, during, cursor_area) < 8:
+			fail_capture("LI ruler pixels missing, face %d" % face)
+			break
+		b.end_ruler(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var after: Image = surface.get_texture().get_image()
+		if region_difference(before, after, bracket_area) != 0 or region_difference(before, after, cursor_area) != 0:
+			fail_capture("LI ruler pixels remained after release, face %d" % face)
+			break
+		pixel_checks += 4
+	typography.active_face = saved_face
 
 func capture_zr_counter(app: Main) -> void:
 	# Targeted native glyph pixels; these SubViewport cases do not prove OS input.

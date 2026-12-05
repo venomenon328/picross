@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Unveränderte generierte PNG-Originalbytes.
+source: Native Bildgenerierung in Codex aus der Moai-Motivbeschreibung. Keine Bildanlage verwendet.
+usage_basis: Für diesen Produktionsauftrag aus der Textvorgabe erzeugter Output. Zuordnung des Outputs nach den geltenden OpenAI-Bedingungen (https://openai.com/policies/eu-terms-of-use/ bzw. https://openai.com/policies/services-agreement/).

@@ -15,14 +15,45 @@ WORKFLOW = 'ci-modular.yml'
 WORKFLOW_PATH = '.github/workflows/' + WORKFLOW
 PREFLIGHT_STEP = 'Read capabilities and trigger before image setup'
 PUBLISH_STEP = 'Execute and acknowledge bound operation'
+PAIR_MARKER = 'PW-Step5-Candidate: '
 SHA = re.compile('[0-9a-f]{40}')
 DIGEST = re.compile('[0-9a-f]{64}')
 JOB = re.compile(r'pz-[a-z0-9][a-z0-9-]{0,59}')
+RECOVERY = 'pw-step5-recovery-v1'
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+# Deliberately independent: this reader also ships alone in offline deliveries.
+EXTERNAL_ASSET_ORIGIN = ('venomenon328/picross-production-assets', 1480862642,
+                         'dfc702e374ee07961dea8a3a8fb0fa1571154736')
+
+
+def asset_repository(record, work_repo, originals, tag_row, release, anchor):
+    binding = record['work_release']
+    expected = {'id': release['id'], 'anchor': anchor}
+    if record.get('format') == 'picross-authoring-current-v4':
+        require(work_repo == 'venomenon328/picross' and EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
+        repository, repository_id, trusted_anchor = EXTERNAL_ASSET_ORIGIN
+        expected.update(repository=repository, repository_id=repository_id)
+        info = originals.get('asset_repository')
+        require(isinstance(info, dict) and type(info.get('id')) is int
+                and type(release['id']) is int and release['id'] > 0
+                and type(binding.get('repository_id')) is int and type(binding.get('id')) is int
+                and anchor == trusted_anchor and info == {'full_name': repository, 'id': repository_id},
+                'Different asset repository identity')
+        prefix = 'https://api.github.com/repos/' + repository
+        require(tag_row.get('url') == prefix + '/git/refs/tags/work-prod-' + record['puzzle_id']
+                and release.get('url') == prefix + '/releases/' + str(binding['id']),
+                'Different asset original source')
+    else:
+        require('asset_repository' not in originals, 'Unexpected external asset original')
+        repository = work_repo
+    require(binding == expected, 'Different work release generation')
+    return repository
 
 
 def canonical(value):
@@ -31,6 +62,28 @@ def canonical(value):
 
 def digest(value):
     return sha256(canonical(value).encode()).hexdigest()
+
+
+def execution_binding(req, ref, commit, invocation, basis):
+    """Derive a closed phase proof from an independently checked request and invocation."""
+    origin = req['main']
+    require(req['tools'] == origin and all(isinstance(s, str) and SHA.fullmatch(s)
+            for s in (origin, invocation['execution'], basis, commit)), 'Invalid execution revision')
+    prefix = 'refs/heads/work-prod-control/remote/' + req['job'] + '/'
+    require(JOB.fullmatch(req['job']) and ref in {prefix + digest({'request': req, 'mode': mode})
+            for mode in ('preflight', 'execute')} and invocation.get('ref', ref) == ref
+            and invocation.get('commit', commit) == commit, 'Invalid execution ref or commit')
+    keys = ('repository_id', 'trigger', 'trigger_attempt', 'worker', 'worker_attempt')
+    require(all(type(invocation[k]) is int and 0 < invocation[k] < 2**53 for k in keys)
+            and invocation['repository_id'] == REPOSITORIES[req['repository']], 'Different execution identity')
+    return {'format': 'pw-remote-execution/v1', **{k: invocation[k] for k in keys}, 'ref': ref,
+            'commit': commit, 'request_digest': digest(req), 'origin': origin,
+            'execution': invocation['execution'], 'basis': basis}
+
+
+def fresh_execution(proof, main):
+    require(isinstance(main, str) and SHA.fullmatch(main), 'Missing current Main observation')
+    return digest({'binding': proof, 'current_main': main})
 
 
 def product_branch(job):
@@ -61,7 +114,7 @@ def pr_slot(rows):
     return rows[0] if rows else None
 
 
-def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None):
+def product_pr_identity(req, pr, head, owner, repository_id):
     repository = req['repository']
     marks = [line for line in (pr.get('body') or '').splitlines()
              if line.strip().startswith('<!-- picross-production')]
@@ -72,11 +125,33 @@ def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id
             pr['head']['ref'] == product_branch(req['job']) and pr['head']['sha'] == head and
             pr['base']['ref'] == 'main' and marks == [marker(req['job'], owner)],
             'Foreign product PR or changed head')
+
+
+def recovery_pr_slot(req, pr, head, owner, repository_id):
+    # Main is read separately before publishing. Until the PR head is synchronized,
+    # GitHub can still report its previous base SHA for the same open slot.
+    product_pr_identity(req, pr, head, owner, repository_id)
+    require(pr['state'] == 'open', 'Expected the original product PR to remain open')
+
+
+class BaseChanged(ValueError):
+    """The otherwise bound, open PR or protection read names a different main commit."""
+
+
+def same_base(observed, expected):
+    require(SHA.fullmatch(observed or ''), 'Invalid main commit')
+    if observed != expected:
+        raise BaseChanged('Product PR basis changed')
+
+
+def associated(req, pr, head, owner, *, merged=False, draft=False, repository_id=None, basis=None):
+    product_pr_identity(req, pr, head, owner, repository_id)
     if merged:
         require(pr['state'] == 'closed' and pr['merged'] is True and pr['merged_at']
                 and SHA.fullmatch(pr.get('merge_commit_sha') or ''), 'Verified merged product PR required')
     else:
-        require(pr['state'] == 'open' and pr['base']['sha'] == req['main'], 'Product PR closed or basis changed')
+        require(pr['state'] == 'open', 'Product PR closed or basis changed')
+        same_base(pr['base']['sha'], basis or req['main'])
         require(not draft or pr.get('draft') is True, 'Expected the associated draft PR')
     return pr
 
@@ -91,6 +166,231 @@ def owner(row, sha, parent):
     match = re.fullmatch(r'.+\n\nPW-Remote: ([a-f0-9]{64})\n?', row['message'])
     require(match, 'Commit is not bound to this remote operation')
     return match[1]
+
+
+def product_origin(row, job):
+    """Keep the original PR marker across independently owned recovery operations."""
+    title = row['message'].split('\n', 1)[0]
+    if title.startswith('Recover '):
+        fields = title.split(' ', 4)
+        require(len(fields) in (4, 5) and fields[1] == job and SHA.fullmatch(fields[2])
+                and DIGEST.fullmatch(fields[3]), 'Invalid recovery product')
+        if len(fields) == 5:
+            previous = embedded_request(row)
+            require(previous['job'] == job and previous['input']['origin_request'] == fields[2]
+                    and row['message'].rstrip('\n') == pair_message(previous, fields[3]),
+                    'Different embedded recovery request')
+        return fields[2], fields[3]
+    require(title == 'Integrate ' + job, 'Unknown product generation')
+    return None, owner(row, row['sha'], row['parents'][0]['sha'])
+
+
+def recovery_input(req):
+    closed(req, {'format', 'operation', 'repository', 'job', 'expected', 'record_sha256',
+                 'main', 'tools', 'issue', 'input'}, 'Unexpected recovery request')
+    options = req['input']
+    closed(options, {'origin_request', 'product', 'pr'}, 'Unexpected recovery input')
+    require(req['format'] == RECOVERY and req['operation'] == 'recover-step5'
+            and req['repository'] in REPOSITORIES and JOB.fullmatch(req['job'])
+            and req['main'] == req['tools'] and DIGEST.fullmatch(req['record_sha256'])
+            and all(SHA.fullmatch(oid) for oid in (req['expected'], req['main'], options['product'],
+                                                   options['origin_request']))
+            and all(n is None or type(n) is int and 0 < n < 2**53 for n in (req['issue'], options['pr'])),
+            'Invalid recovery binding')
+    return req
+
+
+def pair_message(req, marker_id):
+    return (f"Recover {req['job']} {req['input']['origin_request']} {marker_id} pair-v2 {canonical(req)}"
+            f"\n\nPW-Remote: {digest(req)}")
+
+
+def embedded_request(product):
+    title = product['message'].split('\n', 1)[0].split(' ', 4)
+    if len(title) == 5:
+        require(title[4].startswith('pair-v2 '), 'Unknown recovery pair')
+        return recovery_input(parse(title[4][8:]))
+    return None
+
+
+def pair_commit(tree, expected, message, timestamp):
+    # The product supplies the time. A given product and approved work delta
+    # therefore have exactly one possible work commit, including its metadata.
+    identity = f'Picross Recovery <recovery@picross.invalid> {timestamp} +0000'
+    return (f'tree {tree}\nparent {expected}\nauthor {identity}\ncommitter {identity}\n\n'
+            f'{message}\n').encode()
+
+
+def object_id(kind, raw):
+    return sha1(f'{kind} {len(raw)}\0'.encode() + raw).hexdigest()
+
+
+def tree_id(entries):
+    # Git sorts directory names as though they end in a slash.
+    ordered = sorted(entries, key=lambda k: (k + ('/' if entries[k][0] == '040000' else '')).encode())
+    chunks = []
+    for name in ordered:
+        mode, oid = entries[name]
+        chunks.append(mode.lstrip('0').encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(oid))
+    return object_id('tree', b''.join(chunks))
+
+
+def replacement_tree(trees, path, old_blob, new_blob, root):
+    """Rebuild only the ancestors of one regular blob, preserving every sibling and mode."""
+    parts = path.split('/')
+    require(len(trees) == len(parts), 'Incomplete record tree proof')
+    before, after = old_blob, new_blob
+    for level in reversed(range(len(parts))):
+        entries = trees[level]
+        name = parts[level]
+        mode = '100644' if level == len(parts) - 1 else '040000'
+        require(entries.get(name) == [mode, before], 'Different predecessor record path, mode or bytes')
+        before = tree_id(entries)
+        after = tree_id({**entries, name: [mode, after]})
+    require(before == root, 'Different predecessor work tree')
+    return after
+
+
+def verify_pair(req, record, work, product, proof, marker_id):
+    previous = embedded_request(product)
+    legacy = previous is None
+    fields = {'parent', 'trees'} | ({'invocation', 'basis', 'worker'} if legacy else set())
+    closed(proof, fields, 'Incomplete recovery publication proof')
+    if legacy:
+        invocation = proof['invocation']
+        envelope = parse(invocation['message'].partition('\n\n')[2])
+        previous = recovery_input(envelope['request'])
+        require(invocation['message'].rstrip('\n') == 'PW remote request v1\n\n' + canonical(
+            {'mode': 'execute', 'request': previous}) and proof['basis']['sha'] == previous['main']
+            and invocation['tree']['sha'] == proof['basis']['tree']['sha'], 'Different previous recovery invocation')
+        commit_parents(invocation, proof['worker']['trigger']['head_sha'], [previous['main']])
+    expected, head = previous['expected'], product['sha']
+    generation = digest(previous)
+    require(matching_fields(previous, {k: req[k] for k in ('repository', 'job', 'issue')})
+            and previous['input']['origin_request'] == req['input']['origin_request']
+            and owner(product, head, previous['main']) == owner(work, work['sha'], expected) == generation
+            and work['message'] == product['message'] and proof['parent']['sha'] == expected,
+            'Different previous recovery request or parents')
+    encoded = (canonical(record) + '\n').encode()
+    prior = {**record, 'integration': {**record['integration'], 'commit': previous['input']['product']}}
+    old = (canonical(prior) + '\n').encode()
+    require(record['integration']['commit'] == head and sha256(old).hexdigest() == previous['record_sha256'],
+            'Recovery changed the approved record')
+    path = f"content/authoring/{req['job']}/current/record.json"
+    tree = replacement_tree(proof['trees'], path, blob_id(old), blob_id(encoded), proof['parent']['tree']['sha'])
+    require(work['tree']['sha'] == tree, 'Different recovery work delta')
+    if legacy:
+        result = dict(request=generation, request_ref=f"work-prod-control/remote/{req['job']}/{digest(envelope)}",
+                      work=work['sha'], head=head, published_record_sha256=sha256(encoded).hexdigest())
+        connector_workflow(previous, result, invocation['sha'], proof['worker'], REPOSITORIES[req['repository']])
+    else:
+        message = pair_message(previous, marker_id)
+        timestamp = int(expiry(product['committer']['date']).timestamp())
+        require(product['message'].rstrip('\n') == message
+                and object_id('commit', pair_commit(tree, expected, message, timestamp)) == work['sha'],
+                'Different published recovery work commit')
+
+
+def prepared_pair(origin, invocation, work, product, evidence):
+    """Bind the prepared pair to a trusted attempt without attributing the push to it."""
+    closed(evidence, {'trigger', 'attempt', 'job', 'annotation', 'input_record'}, 'Unexpected prepared pair proof')
+    repository, job = origin['repository'], origin['job']
+    repository_id = REPOSITORIES[repository]
+    branch = 'work-prod-control/remote/' + job + '/' + digest({'mode': 'execute', 'request': origin})
+    trigger, attempt, worker = (evidence[k] for k in ('trigger', 'attempt', 'job'))
+    require(run_source(trigger, repository, repository_id, event='push', branch=branch, head=invocation['sha'])
+            and trigger['path'] == '.github/workflows/work-growth.yml'
+            and matching_fields(trigger, {'status': 'completed', 'conclusion': 'success'}),
+            'Different original Step 5 request trigger')
+    tool = attempt['head_sha']
+    require(run_source(attempt, repository, repository_id, event='workflow_run', branch='main', head=tool)
+            and matching_fields(attempt, {'path': '.github/workflows/pw-remote.yml',
+                                          'display_title': 'PW remote ' + branch, 'status': 'completed'})
+            and matching_fields(worker, {'name': 'worker', 'run_id': attempt['id'], 'run_attempt': attempt['run_attempt'],
+                'head_sha': tool, 'status': 'completed',
+                'check_run_url': f'https://api.github.com/repos/{repository}/check-runs/{worker["id"]}'}),
+            'Different prepared Step 5 worker attempt')
+    note = evidence['annotation']
+    require(note['annotation_level'] == 'notice' and note['message'].startswith(PAIR_MARKER),
+            'Expected the original Step 5 candidate annotation')
+    identity = dict(repository_id=repository_id, execution=tool, trigger=trigger['id'],
+                    trigger_attempt=trigger['run_attempt'], worker=attempt['id'], worker_attempt=attempt['run_attempt'])
+    parent = product['parents'][0]['sha']
+    proof = execution_binding(origin, 'refs/heads/' + branch, invocation['sha'], identity, parent)
+    require(parse(note['message'].removeprefix(PAIR_MARKER)) == {
+        'format': 'pw-step5-candidate/v1', 'binding': proof, 'work': work['sha'], 'product': product['sha'],
+    }, 'Prepared Step 5 candidate differs from the published pair')
+    path = f'content/authoring/{job}/current/record.json'
+    original = record_bytes(evidence['input_record'], repository, origin['expected'], path)
+    before = parse(original)
+    require(sha256(original).hexdigest() == origin['record_sha256'] and before['puzzle_id'] == job,
+            'Different original Step 5 record')
+    return proof, before['work_release']
+
+
+def recovery_predecessor(req, prior, originals):
+    recovery_input(req)
+    repeated = product_origin(originals['product'], req['job'])[0] is not None
+    closed(originals, {'origin', 'origin_main', 'work', 'product'} | ({'pair'} if repeated else set())
+           | ({'execution_origin'} & originals.keys()),
+           'Unexpected recovery originals')
+    options = req['input']
+    invocation = originals['origin']
+    title, _, body = invocation['message'].rstrip('\n').partition('\n\n')
+    envelope = parse(body)
+    origin = envelope['request']
+    if title == 'PW local final v1':
+        closed(envelope, {'execution', 'request'}, 'Unexpected local final invocation')
+        execution = envelope['execution']
+        closed(execution, {'scope', 'actor', 'timestamp_utc'}, 'Unexpected local execution declaration')
+        require(execution['scope'] in ('draft', 'integrate') and execution['actor'] == 'PW-Nutzer'
+                and expiry(execution['timestamp_utc']), 'Different local execution declaration')
+    else:
+        require(title == 'PW remote request v1' and envelope == {'mode': 'execute', 'request': origin},
+                'Different original Step 5 decision source')
+    require(canonical(envelope) == body and origin['operation'] == 'step5'
+            and origin['format'] in ('pw-remote-v1', 'pw-remote-v2')
+            and origin['main'] == origin['tools'] == originals['origin_main']['sha']
+            and invocation['tree']['sha'] == originals['origin_main']['tree']['sha']
+            and matching_fields(origin, {k: req[k] for k in ('repository', 'job', 'issue')}),
+            'Different original Step 5 decision source')
+    commit_parents(invocation, options['origin_request'], [origin['main']])
+    product, work = originals['product'], originals['work']
+    base = product['parents'][0]['sha']
+    parent = work['parents'][0]['sha']
+    generation = owner(product, options['product'], base)
+    require(owner(work, req['expected'], parent) == generation and prior['state'] == 'registered'
+            and prior['puzzle_id'] == req['job'] and prior['integration']['commit'] == options['product'],
+            'Different published predecessor')
+    original_request, marker_id = product_origin(product, req['job'])
+    advanced = original_request is None and base != origin['main']
+    require(not advanced or 'execution_origin' in originals, 'Missing recovery origin proof')
+    if 'execution_origin' in originals:
+        ext = originals['execution_origin']
+        require(advanced and title == 'PW remote request v1', 'Foreign recovery origin proof')
+        if ext['format'] == 'pw-recovery-origin/v2':
+            closed(ext, {'format', 'candidate'}, 'Incomplete prepared pair origin')
+            _, release = prepared_pair(origin, invocation, work, product, ext['candidate'])
+            require(release == prior['work_release'], 'Different prepared pair release generation')
+        else:
+            closed(ext, {'format', 'worker'}, 'Incomplete recovery execution origin')
+            require(ext['format'] == 'pw-recovery-origin/v1', 'Different recovery origin form')
+            evidence = ext['worker']
+            job_row, = [j for j in pages(evidence['jobs'], 'jobs') if j['id'] == evidence['job_id']]
+            row = worker_log_row(evidence['log'], job_row['steps'], PUBLISH_STEP, 'published_record_sha256')
+            proof = row['execution_binding']
+            require(proof['basis'] == base, 'Different original product parent')
+            result = dict(execution_binding=proof, request=digest(origin), work=work['sha'], head=product['sha'],
+                          request_ref='work-prod-control/remote/' + req['job'] + '/' + digest(envelope),
+                          published_record_sha256=req['record_sha256'])
+            connector_workflow(origin, result, invocation['sha'], evidence, REPOSITORIES[req['repository']], recovering=True)
+    require(marker_id == digest(origin) and (
+        original_request == options['origin_request'] and work['message'] == product['message']
+        or original_request is None and parent == origin['expected']),
+        'Different previous recovery or original publication')
+    if repeated:
+        verify_pair(req, prior, work, product, originals['pair'], marker_id)
+    return marker_id
 
 
 def ref(row, name):
@@ -147,11 +447,17 @@ def binding(data):
     request_id = digest(req)
     require(prefix == 'PW remote request v1' and sep and set(envelope) == {'mode', 'request'}
             and envelope['mode'] == 'execute' and canonical(envelope) == body
-            and req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2')
-            and req['main'] == req['tools'] == main and req['repository'] == repository
+            and ((req['operation'] == 'step5' and req['format'] in ('pw-remote-v1', 'pw-remote-v2'))
+                 or (req['operation'] == 'recover-step5' and req['format'] == RECOVERY))
+            and req['main'] == req['tools'] and req['repository'] == repository
             and JOB.fullmatch(job), 'Different Step 5 request or main')
-    commit_parents(invocation, data['request_sha'], [main])
-    require(data['main_commit']['sha'] == main and invocation['tree']['sha'] == data['main_commit']['tree']['sha'],
+    execution = data.get('execution_binding')
+    if execution:
+        require(execution['basis'] == main and 'step5_worker' in data, 'Different integration basis')
+    else:
+        require(main == req['main'], 'Different Step 5 request or main')
+    commit_parents(invocation, data['request_sha'], [req['main']])
+    require(data['main_commit']['sha'] == req['main'] and invocation['tree']['sha'] == data['main_commit']['tree']['sha'],
             'Different request tree')
     path = f'content/authoring/{job}/current/record.json'
     work = ref(data['work_ref'], 'heads/content/pw/' + job)
@@ -166,11 +472,26 @@ def binding(data):
             and prior['puzzle_id'] == record['puzzle_id'] == job
             and record['state'] == 'registered' and record['integration']['commit'] == head
             and prior['work_release'] == record['work_release'], 'Different Completion or Step 5 owner')
+    marker_id = request_id
+    recovered = req['format'] == RECOVERY
+    require(('recovery_predecessor' in data) == recovered, 'Missing or unexpected recovery originals')
+    if recovered:
+        marker_id = recovery_predecessor(req, prior, data['recovery_predecessor'])
+        if embedded_request(data['product_commit']) is not None:
+            require(embedded_request(data['product_commit']) == req and 'recovery_pair' in data,
+                    'Expected the current recovery pair')
+            verify_pair(req, record, data['work_commit'], data['product_commit'], data['recovery_pair'], marker_id)
+        require(record == {**prior, 'integration': {**prior['integration'], 'commit': head}}
+                and data['work_commit']['message'] == data['product_commit']['message']
+                and product_origin(data['product_commit'], job) == (req['input']['origin_request'], marker_id),
+                'Recovery modified approved production data')
+    require(('recovery_pair' in data) == (recovered and embedded_request(data['product_commit']) is not None),
+            'Unexpected recovery pair proof')
     release = data['release']
     tag = 'work-prod-' + job
     anchor = ref(data['work_tag'], 'tags/' + tag)
-    require(record['work_release'] == {'id': release['id'], 'anchor': anchor}
-            and release['target_commitish'] == anchor and release['tag_name'] == tag
+    asset_repo = asset_repository(record, repository, data, data['work_tag'], release, anchor)
+    require(release['target_commitish'] == anchor and release['tag_name'] == tag
             and release['body'] == 'Picross production job ' + job
             and release['prerelease'] is True and release['draft'] is False and release['immutable'] is False,
             'Different work release generation')
@@ -182,7 +503,7 @@ def binding(data):
         elif isinstance(value, dict):
             if {'asset', 'file', 'bytes', 'sha256'} == value.keys() and isinstance(value['asset'], dict):
                 asset = value['asset']
-                require(asset['repository'] == repository and asset['job'] == job
+                require(asset['repository'] == asset_repo and asset['job'] == job
                         and asset['release_id'] == release['id'], 'Foreign original asset')
                 expected = ('original-' + value['sha256'], value['bytes'])
                 require(assets.setdefault(asset['asset_id'], expected) == expected, 'Conflicting original asset ID')
@@ -215,12 +536,16 @@ def binding(data):
         require(pr is None, 'Unexpected PR readback')
     else:
         require(pr and row['number'] == pr['number'], 'Missing exact PR readback')
-        associated(req, pr, head, request_id, repository_id=repository_id)
+        associated(req, pr, head, marker_id, repository_id=repository_id, basis=main)
+    if recovered and req['input']['pr'] is not None:
+        require(pr and pr['number'] == req['input']['pr'], 'Different recovered PR')
     result = {'status': 'pr-bound' if pr else 'pr-ready', 'repository': repository, 'main': main,
               'head': head, 'work': work, 'published_record_sha256': sha256(completed).hexdigest(),
               'request': request_id, 'request_ref': f'work-prod-control/remote/{job}/{digest(envelope)}',
-              'draft_pr': draft_metadata(req, request_id), 'pr': pr['number'] if pr else None,
+              'draft_pr': draft_metadata(req, marker_id), 'pr': pr['number'] if pr else None,
               'draft': pr['draft'] if pr else None}
+    if execution:
+        result['execution_binding'] = execution
     return req, pr, result
 
 
@@ -273,7 +598,7 @@ def worker_log_row(log, steps, name, field, *, original=False):
     return rows[0]
 
 
-def connector_workflow(req, result, request_sha, evidence, repository_id, *, collection=None):
+def connector_workflow(req, result, request_sha, evidence, repository_id, *, collection=None, recovering=False):
     """Use the active workflow checked by the published generation's Step 5 worker."""
     repository, main = req['repository'], req['main']
     request_ref = result['request_ref']
@@ -284,25 +609,41 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
             'Different Step 5 request trigger')
     run, attempt = evidence['run'], evidence['attempt']
     jobs = pages(evidence['jobs'], 'jobs')
-    failures = [job for job in jobs if job['conclusion'] not in ('success', 'skipped')]
-    # A failed downstream read job cannot undo the confirmed double push.
-    # Recovery needs the actual successful worker and only this read failure.
-    read_failure = (len(failures) == 1 and failures[0]['name'] == 'continuation'
-                    and failures[0]['status'] == 'completed'
-                    and failures[0]['conclusion'] in ('failure', 'cancelled', 'timed_out'))
-    for row in (run, attempt):
-        require(run_source(row, repository, repository_id, event='workflow_run', branch='main', head=main)
+    proof = result.get('execution_binding')
+    tool = proof['execution'] if proof else main
+
+    def check_attempt(row, number, rows):
+        failures = [job for job in rows if job['conclusion'] not in ('success', 'skipped')]
+        # A failed downstream read job cannot undo the confirmed double push.
+        read_failure = (len(failures) == 1 and failures[0]['name'] == 'continuation'
+                        and failures[0]['status'] == 'completed'
+                        and failures[0]['conclusion'] in ('failure', 'cancelled', 'timed_out'))
+        require(run_source(row, repository, repository_id, event='workflow_run', branch='main', head=tool)
                 and row['path'] == '.github/workflows/pw-remote.yml'
                 and row['display_title'] == 'PW remote ' + request_ref
+                and matching_fields(row, {'id': run['id'], 'workflow_id': run['workflow_id'], 'run_attempt': number})
                 and (row['status'] == 'completed' and (row['conclusion'] == 'success'
                                                       or read_failure and row['conclusion'] in ('failure', 'cancelled', 'timed_out'))
                      or collection == (row['id'], row['run_attempt'])
                      and row['status'] == 'in_progress' and row['conclusion'] is None),
                 'Different Step 5 worker run or request')
-    require(matching_fields(attempt, {key: run[key] for key in ('id', 'workflow_id', 'run_attempt')}),
-            'Different Step 5 worker attempt')
-    require(all(matching_fields(job, {'run_id': run['id'], 'run_attempt': run['run_attempt'], 'head_sha': main})
-                for job in jobs), 'Different Step 5 worker jobs')
+        require(all(matching_fields(job, {'run_id': run['id'], 'run_attempt': number, 'head_sha': tool})
+                    for job in rows), 'Different Step 5 worker jobs')
+
+    number = attempt['run_attempt']
+    later = evidence.get('later_attempts', [])
+    require(len(later) == run['run_attempt'] - number, 'Missing newer Step 5 attempts')
+    if later:
+        require(evidence['format'] == 'pw-step5-worker-originals/v2', 'Different worker originals format')
+    for newer, item in zip(range(run['run_attempt'], number, -1), later):
+        closed(item, {'attempt', 'jobs'}, 'Unexpected later Step 5 attempt originals')
+        rows = pages(item['jobs'], 'jobs')
+        require(any(row['name'] == 'continuation' for row in rows) and all(row['name'] != 'worker'
+                or matching_fields(row, {'status': 'completed', 'conclusion': 'skipped'}) for row in rows),
+                'Later Step 5 attempt does not show a downstream-only retry')
+        check_attempt(item['attempt'], newer, rows)
+    check_attempt(run, run['run_attempt'], pages(later[0]['jobs'], 'jobs') if later else jobs)
+    check_attempt(attempt, number, jobs)
     workers = [job for job in jobs if job['name'] == 'worker']
     require(len(workers) == 1 and matching_fields(workers[0], {'id': evidence['job_id'],
             'status': 'completed', 'conclusion': 'success'}), 'Different Step 5 worker log job')
@@ -311,21 +652,41 @@ def connector_workflow(req, result, request_sha, evidence, repository_id, *, col
     published = worker_log_row(log, steps, PUBLISH_STEP, 'published_record_sha256')
     binding = {'request': result['request'], 'repository': repository, 'main': main, 'job': req['job'],
                'expected': req['expected'], 'record_sha256': req['record_sha256']}
-    require(matching_fields(checked, {**binding, 'tool_commit': main, 'operation': 'publish',
+    if proof:
+        inv = dict(repository_id=repository_id, execution=run['head_sha'], trigger=trigger['id'],
+                   trigger_attempt=trigger['run_attempt'], worker=run['id'], worker_attempt=number)
+        for row in (checked, published):
+            bound = execution_binding(req, 'refs/heads/' + request_ref, request_sha, inv, row['main'])
+            require(row.get('execution_binding') == bound, 'Different original worker phase binding')
+        require(proof == published['execution_binding'], 'Different published execution')
+        binding.pop('main')
+    require(matching_fields(checked, {**binding, 'tool_commit': tool, 'operation': 'publish',
                                       'worker': run['workflow_id']})
             and type(checked['package_ci']) is int and checked['package_ci'] > 0,
             'Different active Package CI workflow or Step 5 preflight')
-    require(matching_fields(published, {**binding, 'tools': main, 'operation': 'step5',
+    require(matching_fields(published, {**binding, 'tools': tool, 'operation': req['operation'],
                 'head': result['head'], 'work': result['work'],
                 'published_record_sha256': result['published_record_sha256']})
-            and published['status'] in ('pr-ready', 'pr-bound'), 'Different Step 5 publication result')
+            and (published['status'] in ('pr-ready', 'pr-bound') or recovering and proof
+                 and published['status'] == 'recovery-required' and published['product_parent'] == proof['basis']),
+            'Different Step 5 publication result')
     return checked['package_ci']
 
-def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
+class CIIncomplete(ValueError):
+    """A successful, independently bound attempt still lacks visible evidence."""
+
+    def __init__(self, result, missing):
+        super().__init__('Missing bound CI ' + missing)
+        self.binding = {key: result[key] for key in ('pr', 'head', 'base', 'test_merge', 'run', 'attempt')}
+        self.missing = missing
+
+
+def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False, basis=None):
+    basis = basis or req['main']
     head = pr['head']['sha']
     merge = pr.get('merge_commit_sha')
     result = {'pr': pr['number'], 'url': f'https://github.com/{req["repository"]}/pull/{pr["number"]}',
-              'head': head, 'base': req['main'], 'test_merge': merge, 'checks': {},
+              'head': head, 'base': basis, 'test_merge': merge, 'checks': {},
               'next': 'Read the bound product PR again after GitHub schedules its Package CI.'}
     if pr.get('mergeable') is False or pr.get('mergeable_state') == 'dirty':
         return {**result, 'status': 'conflict', 'next': 'Resolve the changed product basis.'}
@@ -335,15 +696,35 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
                   run_url=f'https://github.com/{req["repository"]}/actions/runs/{run["id"]}')
     if run['status'] in ('action_required', 'waiting', 'requested') or run['conclusion'] == 'action_required':
         return {**result, 'status': 'approval-or-start-pending', 'next': 'Inspect Actions approval and the PR trigger identity.'}
-    if run['status'] != 'completed' or not SHA.fullmatch(merge or ''):
+    if run['status'] != 'completed':
+        return {**result, 'status': 'pending'}
+    if not strict and not SHA.fullmatch(merge or ''):
         return {**result, 'status': 'pending'}
     if strict:
-        if merge_commit is None or pr.get('mergeable') is not True:
-            return {**result, 'status': 'pending'}
-        commit_parents(merge_commit, merge, [req['main'], head])
+        require(merge is None or isinstance(merge, str) and SHA.fullmatch(merge), 'Invalid test merge')
+        if merge_commit is not None:
+            require(merge is not None, 'Invalid test merge')
+            commit_parents(merge_commit, merge, [basis, head])
     require(all(j['run_id'] == run['id'] and j['head_sha'] == head
                 and (not strict or j['run_attempt'] == run['run_attempt'] and j['status'] == 'completed')
                 for j in jobs), 'Incomplete or foreign CI jobs')
+    if strict and run['conclusion'] != 'success':
+        return {**result, 'status': 'checks-incomplete', 'next': 'Inspect the unsuccessful Package CI run.'}
+    if strict:
+        calculating = pr.get('mergeable', False) is None and 'merge_commit_sha' in pr
+        require(merge_commit is not None or calculating, 'Missing current test merge original')
+        expected_jobs = {'docs', 'verify (source)', 'ci-required', 'review-attachment'}
+        names = [j['name'] for j in jobs]
+        require(len(names) == len(set(names)) and set(names) <= expected_jobs,
+                'Unexpected or duplicate CI job')
+        if set(names) < expected_jobs:
+            require(all(j['conclusion'] == ('skipped' if j['name'] == 'review-attachment' else 'success')
+                        for j in jobs), 'Unsuccessful bound CI job')
+            # Contradictory checkout evidence must stop even if another job is absent.
+            docs = next((j for j in jobs if j['name'] == 'docs'), None)
+            if docs and not missing_checkout(docs):
+                checkout_step(docs, pr['number'], head, basis, merge, strict)
+            raise CIIncomplete(result, 'test merge' if merge_commit is None else 'jobs')
     attachment = [j for j in jobs if j['name'] == 'review-attachment']
     require(len(attachment) <= 1 and (not strict or len(attachment) == 1)
             and all(j['conclusion'] == 'skipped' for j in attachment),
@@ -355,15 +736,50 @@ def gate(req, pr, run=None, jobs=(), *, merge_commit=None, strict=False):
             value != 'success' for value in result['checks'].values()):
         return {**result, 'status': 'checks-incomplete', 'next': 'Inspect the missing or unsuccessful Package CI jobs.'}
     docs = next(j for j in rows if j['name'] == 'docs')
-    step = f'PR {pr["number"]} / {head} / {req["main"]} / {merge}'
-    require(sum(s['name'] == step for s in docs['steps']) == 1
-            and any(s['name'] == step and s['conclusion'] == 'success'
-                    and (not strict or s['status'] == 'completed') for s in docs['steps']),
-            'Package CI did not check this PR, head, basis and test merge')
+    if strict and missing_checkout(docs):
+        raise CIIncomplete(result, 'test merge' if merge_commit is None else 'steps')
+    checkout_step(docs, pr['number'], head, basis, merge, strict)
+    if strict and merge_commit is None:
+        raise CIIncomplete(result, 'test merge')
+    if strict and pr.get('mergeable') is not True:
+        raise CIIncomplete(result, 'mergeability')
     return {**result, 'status': 'checks-passed', 'next': 'Review the complete product diff and actual merge authorization.'}
 
 
-def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
+def missing_checkout(docs):
+    steps = docs.get('steps')
+    if steps is None or steps == []:
+        return True
+    # Only the successful, known setup prefix is evidence of a partial list.
+    # An unexpected checkout, failure, or unrelated non-empty list stays a hard stop.
+    names = [s['name'] for s in steps]
+    return (names in (['Set up job'], ['Set up job', 'Start soft CI clock'])
+            and all(s['status'] == 'completed' and s['conclusion'] == 'success' for s in steps))
+
+
+def checkout_step(docs, number, head, base, merge, strict):
+    prefix = f'PR {number} / {head} / {base} / '
+    if strict and merge is None:
+        # Check the visible checkout for contradictions while GitHub computes the
+        # independent SHA. This path can only wait, never confirm the checkout.
+        candidates = [s['name'] for s in docs['steps'] if s['name'].startswith(prefix)]
+        require(len(candidates) == 1 and SHA.fullmatch(candidates[0][len(prefix):]),
+                'Package CI did not check this PR, head, basis and test merge')
+        step = candidates[0]
+    else:
+        step = prefix + str(merge)
+    require((not strict or all(not s['name'].startswith('PR ') or s['name'] == step for s in docs['steps']))
+            and sum(s['name'] == step for s in docs['steps']) == 1
+            and any(s['name'] == step and s['conclusion'] == 'success'
+                    and (not strict or s['status'] == 'completed') for s in docs['steps']),
+            'Package CI did not check this PR, head, basis and test merge')
+
+
+class CIChanged(ValueError):
+    """Two reads of the same bound run crossed a state/attempt transition."""
+
+
+def ci_status(req, pr, evidence, repository_id, *, workflow_id=None, basis=None):
     head = pr['head']['sha']
     if workflow_id is None:
         workflow = evidence['workflow']
@@ -379,17 +795,23 @@ def ci_status(req, pr, evidence, repository_id, *, workflow_id=None):
         require(type(run['run_number']) is int and run['run_number'] > 0, 'Invalid run number')
     require(len({r['run_number'] for r in runs}) == len(runs), 'Ambiguous current PR run')
     if not runs:
-        return gate(req, pr)
+        return gate(req, pr, basis=basis)
     selected = max(runs, key=lambda run: run['run_number'])
     current, attempt = evidence['run'], evidence['attempt']
     keys = ('id', 'run_number', 'run_attempt', 'status', 'conclusion')
     for row in (current, attempt):
         validate_run(req, head, workflow_id, row, repository_id=repository_id)
-        require(all(row[k] == selected[k] for k in keys), 'Changed CI run or attempt; refresh the original reads')
+        require(any(row['id'] == r['id'] and row['run_number'] == r['run_number'] for r in runs),
+                'Foreign CI run')
         require(all(p['number'] == pr['number'] for p in row['pull_requests']), 'Foreign PR in CI run')
+    require(attempt['id'] == current['id'] == selected['id'] and
+            attempt['run_attempt'] == selected['run_attempt'] and current['run_attempt'] >= selected['run_attempt'],
+            'Changed CI run or attempt: foreign specific run or attempt')
+    if any(row[k] != selected[k] for row in (current, attempt) for k in keys):
+        raise CIChanged('Changed CI run or attempt; refresh the original reads')
     if attempt['status'] != 'completed' or attempt['conclusion'] == 'action_required':
-        return gate(req, pr, attempt)
-    return gate(req, pr, attempt, pages(evidence['jobs'], 'jobs'), merge_commit=evidence.get('test_merge'), strict=True)
+        return gate(req, pr, attempt, basis=basis)
+    return gate(req, pr, attempt, pages(evidence['jobs'], 'jobs'), merge_commit=evidence.get('test_merge'), strict=True, basis=basis)
 
 
 def evaluate(data, *, collection=None):
@@ -408,11 +830,28 @@ def evaluate(data, *, collection=None):
                                                          'id': workflow_id}), 'Package CI workflow changed')
     if 'ci' in data:
         require(pr is not None, 'Read the bound PR before its CI')
-        result['ci'] = ci_status(req, pr, data['ci'], repository_id, workflow_id=workflow_id)
+        result['ci'] = ci_status(req, pr, data['ci'], repository_id, workflow_id=workflow_id, basis=result['main'])
     return result
 
 
 FORMAT = 'pw-remote-continuation-v1'
+RECOVERED_FORMAT = 'pw-remote-continuation-v2'
+PAIR_FORMAT = 'pw-remote-continuation-v3'
+
+
+def continuation_format(data):
+    predecessor = data.get('recovery_predecessor', {}).get('execution_origin', {})
+    if 'later_attempts' in data.get('step5_worker', {}) or predecessor.get('format') == 'pw-recovery-origin/v2':
+        return 'pw-remote-continuation-v6'
+    if 'execution_binding' in data:
+        return 'pw-remote-continuation-v5'
+    if 'asset_repository' in data:
+        return 'pw-remote-continuation-v4'
+    if 'recovery_pair' in data or 'pair' in data.get('recovery_predecessor', {}):
+        return PAIR_FORMAT
+    return RECOVERED_FORMAT if 'recovery_predecessor' in data else FORMAT
+
+
 PURPOSE = 'step5-pr-ci'
 READER_FILE = 'production_remote_reader.py'
 ORIGINALS_FILE = 'originals.json'
@@ -482,18 +921,19 @@ def delivery_metadata(context, artifact, collection, now):
 
 
 def evaluate_originals(data, context):
-    optional = {'pr', 'ci'} & data.keys()
+    optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair', 'asset_repository', 'execution_binding'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
-    closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'},
+    extra = {'format', 'later_attempts'} if 'later_attempts' in evidence else set()
+    closed(evidence, {'trigger', 'run', 'attempt', 'jobs', 'job_id', 'log'} | extra,
            'Unexpected Step 5 worker originals')
     require(len(evidence['log'].splitlines()) == 2, 'Expected only the two original worker evidence lines')
     req, pr, _ = binding(data)
-    require(req['format'] == 'pw-remote-v2' and req['job'] == context['job']
-            and req['main'] == context['tools'] and data['request_sha'] == context['request_sha']
+    require(req['format'] in ('pw-remote-v2', RECOVERY) and req['job'] == context['job']
+            and ('execution_binding' in data or req['main'] == context['tools']) and data['request_sha'] == context['request_sha']
             and REPOSITORIES[req['repository']] == context['repository_id']
             and ('ci' in data) == (context['kind'] == 'ci'), 'Different continuation scope')
-    record_bytes(data['workflow_file'], req['repository'], req['main'], WORKFLOW_PATH)
+    record_bytes(data['workflow_file'], req['repository'], context['tools'], WORKFLOW_PATH)
     if 'ci' in data:
         ci = data['ci']
         fields = {'repository_runs'}
@@ -533,10 +973,15 @@ def fresh_values(data, result):
              'assets': ','.join(sorted(assets)) or 'empty',
              'workflow-file': data['workflow_file']['sha'],
              'slot': 'empty' if pr is None else str(pr['number'])}
+    if 'execution_binding' in data:
+        state['compatibility'] = fresh_execution(data['execution_binding'], result['main'])
+    if 'asset_repository' in data:
+        state['asset-repository'] = canonical(data['asset_repository'])
     if pr:
         state['pr'] = ':'.join(atom(x) for x in (pr['number'], pr['state'], atom(pr['draft']),
             atom(pr['mergeable']), pr.get('mergeable_state'), pr.get('merge_commit_sha'),
-            pr['base']['sha'], pr['head']['sha'], result['request']))
+            pr['base']['sha'], pr['head']['sha'], next(line.split()[-2] for line in pr['body'].splitlines()
+                                                      if line.startswith('<!-- picross-production '))))
     if 'ci' in data:
         ci = data['ci']
         state['ci'] = (str(ci['run']['workflow_id']) + ':' + attempt(ci['run'])) if 'run' in ci else 'missing'
@@ -551,7 +996,8 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
     context = manifest['context']
     closed(context, {'repository_id', 'tools', 'job', 'request_sha', 'kind', 'run', 'attempt'},
            'Unexpected continuation context')
-    require(manifest['format'] == FORMAT and manifest['purpose'] == PURPOSE
+    require(manifest['format'] in (FORMAT, RECOVERED_FORMAT, PAIR_FORMAT, 'pw-remote-continuation-v4', 'pw-remote-continuation-v5',
+                                  'pw-remote-continuation-v6') and manifest['purpose'] == PURPOSE
             and context['tools'] == tools and SHA.fullmatch(tools)
             and SHA.fullmatch(context['request_sha']) and JOB.fullmatch(context['job'])
             and context['kind'] in ('publication', 'ci')
@@ -569,6 +1015,8 @@ def verify_continuation(archive, artifact, collection, *, tools, reader_blob, no
                       for name in (ORIGINALS_FILE, READER_FILE)}
     require(manifest['files'] == expected_files, 'Different continuation member bytes')
     data = parse(raw[ORIGINALS_FILE])
+    require(manifest['format'] == continuation_format(data),
+            'Different recovery originals version')
     result = evaluate_originals(data, context)
     return {'context': context, 'artifact': artifact['id'], 'digest': artifact['digest'],
             'result': result, 'expected_fresh': fresh_values(data, result)}

@@ -1,5 +1,6 @@
 extends Control
 ## Viewport overlay: no board clipping, input, model writes or saved state.
+const Typography = preload("res://ui/clue_typography.gd")
 var board: Control
 var cursor: Vector2 = Vector2.ZERO
 
@@ -9,23 +10,15 @@ func _ready() -> void:
 	refresh()
 
 func refresh() -> void:
-	visible = board != null and board.is_visible_in_tree() and board.session != null and board.gesture_length() >= 2
+	visible = board != null and board.is_visible_in_tree() and board.session != null and board.counter_length() > 0
 	queue_redraw()
 
 func placement() -> Dictionary:
 	var font: Font = board.clue_font()
 	var fs: int = roundi(24 * board.ui_scale)
 	var outline: int = maxi(1, roundi(board.ui_scale))
-	var caption: String = str(board.gesture_length())
-	var ts: TextServer = TextServerManager.get_primary_interface()
-	var rid: RID = font.get_rids()[0]
-	var ink: Rect2
-	var advance: float = 0.0
-	for i: int in range(caption.length()):
-		var glyph: int = ts.font_get_glyph_index(rid, fs, caption.unicode_at(i), 0)
-		var box: Rect2 = Rect2(Vector2(advance, 0) + ts.font_get_glyph_offset(rid, Vector2i(fs, 0), glyph), ts.font_get_glyph_size(rid, Vector2i(fs, 0), glyph))
-		ink = box if i == 0 else ink.merge(box)
-		advance += font.get_string_size(caption[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var caption: String = str(board.counter_length())
+	var ink: Rect2 = Typography.ink(caption, fs, font)
 	# Native glyph bearings, outline and AA all fit inside this rectangle.
 	ink = ink.grow(outline + 1)
 	var client: Rect2 = get_viewport_rect().grow(-4 * board.ui_scale)

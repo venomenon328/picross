@@ -14,6 +14,7 @@ var type_tokens: Dictionary = {}
 var type_cache: Dictionary = {}
 const Scribble = preload("res://ui/scribble.gd")
 const FRAME_MARGIN: float = 1.0 # 0.28 deviation + 0.82 half-width + 1 AA - 1.10 inward
+const FIT_EPSILON: float = 0.00001 # Rect2 uses float32 even though the fit cell is scalar.
 var composition_shift: Vector2 = Vector2.ZERO
 var untranslated_occupied: Rect2
 var untranslated_grid: Rect2
@@ -49,7 +50,7 @@ func _ready() -> void:
 func _layout() -> void:
 	if session == null or size.x <= 1 or size.y <= 1:
 		return
-	var key: String = "%d/%s/%s/%s/%s/%s" % [session.get_instance_id(), size, ui_scale, mode, overview, requested_cell]
+	var key: String = "%d/%s/%s/%s/%s/%s/%s" % [session.get_instance_id(), size, ui_scale, mode, overview, requested_cell, clue_geometry_key()]
 	if key == layout_key and layout_state == [view.cell_size, view.center, view.viewport]:
 		return
 	layout_key = key
@@ -79,11 +80,11 @@ func _layout() -> void:
 		var width_fit: float = (size.x-slots.x*slot_pitch.x-14)/session.player.width
 		var height_fit: float = (size.y-slots.y*slot_pitch.y-14)/session.player.height
 		var fit: float = floorf(minf(candidate,minf(width_fit,height_fit))*100+0.000001)/100
-		if fit >= type_minimum-0.000001:
+		if fit >= type_minimum - FIT_EPSILON:
 			fit_ceiling = maxf(1,fit)
 			break
 		if type_size == 1: break
-		candidate = (ceili(type_minimum*100)-1)/100.0
+		candidate = (ceili((type_minimum - FIT_EPSILON)*100)-1)/100.0
 	raw_fit = fit_ceiling
 	configure_typography(fit_ceiling+0.01)
 	next_fit_pitch = slot_pitch
@@ -99,7 +100,7 @@ func _layout() -> void:
 	book_inset = Vector2(minimum_slots) * slot_pitch + Vector2(6, 6)
 	var frame_space: Vector2 = Vector2.ONE * 2.0 * FRAME_MARGIN
 	var available: Vector2 = size - book_inset - Vector2(6, 6) - frame_space
-	layout_valid = view.cell_size > 4.0 and view.cell_size >= type_minimum and available.x+0.0001 >= session.player.width*view.cell_size and available.y+0.0001 >= session.player.height*view.cell_size
+	layout_valid = view.cell_size > 4.0 and view.cell_size >= type_minimum - FIT_EPSILON and available.x+0.0001 >= session.player.width*view.cell_size and available.y+0.0001 >= session.player.height*view.cell_size
 	book_grid_size = Vector2(session.player.width, session.player.height) * view.cell_size
 	# One-way allocation: the displayed capacity never feeds back into fit.
 	horizontal_budget = maxf(0.0, available.x - book_grid_size.x)
@@ -231,7 +232,7 @@ func navigate_to(_normalized: Vector2) -> void:
 	pass
 
 func zoom(direction: int, anchor: Vector2) -> void:
-	if session.gesture.active or not layout_valid:
+	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE or not layout_valid:
 		return
 	var step: float = next_zoom_step(view.cell_size, direction)
 	if direction < 0 and step >= view.cell_size:
@@ -302,7 +303,7 @@ func clue_capacity(axis: String, _available_override: float = -1.0) -> int:
 # Full glyph + C1/AA + status-X bounds in the moving direction. Status
 # never reduces the geometry; the reserve is stable while solving or zooming.
 func token_ink(text: String, axis: String, fs: int) -> Vector2:
-	var key: String = "%s/%s/%d/%s" % [text, axis, fs, ui_scale]
+	var key: String = "%s/%s/%d/%s" % [text, axis, fs, clue_geometry_key()]
 	if ink_cache.has(key):
 		return ink_cache[key]
 	var width: float = clue_text_font(clue_font(), text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -375,7 +376,7 @@ func sequence_transitions(entries: Array, capacity: int, axis: String, fs: int) 
 
 func required_slots(axis: String) -> int:
 	var lines: Array = session.definition.rows if axis == "row" else session.definition.columns
-	var key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines), axis, ui_scale, type_size, slot_pitch]
+	var key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines), axis, clue_geometry_key(), type_size, slot_pitch]
 	if reserve_cache.has(key):
 		return int(reserve_cache[key])
 	var maximum: int = max_hints.x if axis == "row" else max_hints.y
@@ -389,13 +390,13 @@ func required_slots(axis: String) -> int:
 
 func suitable_slots(axis: String, capacity: int) -> bool:
 	var lines: Array = session.definition.rows if axis == "row" else session.definition.columns
-	var minimum_key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines),axis,ui_scale,type_size,slot_pitch]
+	var minimum_key: String = "%s/%s/%s/%s/%s" % [JSON.stringify(lines),axis,clue_geometry_key(),type_size,slot_pitch]
 	if reserve_cache.has(minimum_key) and capacity >= int(reserve_cache[minimum_key]):
 		# Increasing capacity moves the prefix marker outward, keeps the suffix
 		# edge fixed and shortens the shift interval. Every previously whole
 		# token remains whole; a proven minimum therefore proves all supersets.
 		return true
-	var key: String = "safe/%s/%s/%s/%d/%s/%s" % [JSON.stringify(lines), axis, ui_scale, capacity, type_size, slot_pitch]
+	var key: String = "safe/%s/%s/%s/%d/%s/%s" % [JSON.stringify(lines), axis, clue_geometry_key(), capacity, type_size, slot_pitch]
 	if reserve_cache.has(key):
 		return bool(reserve_cache[key])
 	var suitable: bool = true
@@ -447,7 +448,7 @@ func draw_hint_units(axis: String, index: int, cross: float, font: Font, fs: int
 		draw_clue_number(font, baseline, text, fs, color, clue_status(axis, index, int(unit.index)), clue_identity(axis, index, int(unit.index)))
 
 func glyph_box(text: String, baseline: Vector2, fs: int) -> Rect2:
-	var result: Rect2 = Typography.envelope(text, fs, ui_scale)
+	var result: Rect2 = Typography.envelope(text, fs, ui_scale, uses_colored_clues())
 	var width: float = clue_text_font(clue_font(), text).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	result.position += baseline + Vector2(width / 2.0, -clue_baseline_offset(fs))
 	return result
@@ -474,8 +475,15 @@ func clue_tooltip_font_size() -> int:
 func pitch_for(axis: String) -> float:
 	return slot_pitch.x if axis == "row" else slot_pitch.y
 
+func clue_geometry_key() -> String:
+	return Typography.geometry_key(ui_scale, uses_colored_clues())
+
+func within_cell(box: Rect2, axis: String, limit: float) -> bool:
+	var tolerance: float = limit + FIT_EPSILON
+	return 2.0 * maxf(-box.position.y, box.end.y) <= tolerance and (axis == "row" or 2.0 * maxf(-box.position.x, box.end.x) <= tolerance)
+
 func configure_typography(cell: float) -> void:
-	var key: String = "%s/%s/%s" % [type_tokens, cell, ui_scale]
+	var key: String = "%s/%s/%s" % [type_tokens, cell, clue_geometry_key()]
 	if type_cache.has(key):
 		type_size = type_cache[key].fs
 		type_minimum = type_cache[key].minimum
@@ -484,6 +492,7 @@ func configure_typography(cell: float) -> void:
 	# The search scales with the available cell, without a fixed font cap.
 	var padding: float = 2.0 * ui_scale
 	var limit: float = maxf(1, cell - padding)
+	var colored: bool = uses_colored_clues()
 	type_size = 1
 	for fs: int in range(maxi(1, ceili(cell * 4.0)), 0, -1):
 		var fits: bool = true
@@ -491,8 +500,16 @@ func configure_typography(cell: float) -> void:
 		# The former advance-width strike is no longer a valid lower bound.
 		for axis: String in ["row", "column"]:
 			for text: String in type_tokens[axis]:
-				var box: Rect2 = Typography.envelope(text, fs, ui_scale)
-				if 2.0 * maxf(-box.position.y, box.end.y) > limit or (axis == "column" and 2.0 * maxf(-box.position.x, box.end.x) > limit):
+				if colored and text.is_valid_int():
+					# The fill bitmap itself is a lower bound for the complete
+					# envelope, so oversized grades need no silhouette atlases.
+					var fill: Rect2 = Typography.ink(text, fs, null, true)
+					fill.position += Typography.centered_origin(text, fs)
+					if not within_cell(fill, axis, limit):
+						fits = false
+						break
+				var box: Rect2 = Typography.envelope(text, fs, ui_scale, colored)
+				if not within_cell(box, axis, limit):
 					fits = false
 					break
 			if not fits: break
@@ -503,7 +520,7 @@ func configure_typography(cell: float) -> void:
 	type_minimum = 0
 	for axis: String in ["row", "column"]:
 		for text: String in type_tokens[axis]:
-			var box: Rect2 = Typography.envelope(text, type_size, ui_scale)
+			var box: Rect2 = Typography.envelope(text, type_size, ui_scale, uses_colored_clues())
 			type_minimum = maxf(type_minimum,2.0*maxf(-box.position.y,box.end.y)+padding)
 			if axis == "column": type_minimum = maxf(type_minimum,2.0*maxf(-box.position.x,box.end.x)+padding)
 			if axis == "row":

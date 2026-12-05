@@ -3,8 +3,9 @@
 ## 1. Geltung und Zuständigkeit
 
 - **Status:** bestätigte visuelle Grundlage plus ausdrücklich gekennzeichnete Entwurfsideen.
-- **Zuständig für:** gestalterische Identität, Themenalternativen und noch offene visuelle Konzepte.
-- **Produktregeln, Progression und Wertung:** [Produktdefinition](PRODUCT_DEFINITION.md).
+- **Zuständig für:** gestalterische Identität, bestätigte Themenrichtung und noch offene visuelle Konzepte.
+- **Produktausrichtung:** [Produktdefinition](PRODUCT_DEFINITION.md).
+- **Kampagne, Hilfen, Progression und Wertung:** [Kampagnenvertrag](../game/CAMPAIGN.md).
 - **Konkrete Layout-/Eingabe-/Renderverträge:** Fachquellen in §4; deren Werte werden hier nicht kopiert.
 - **Bildproduktion:** [Bildnormen](../production/images/README.md) nach Bildtyp und [Authoring](../production/authoring/PUZZLE_AUTHORING.md) für den Ablauf.
 - **Abnahmen und Lieferstand:** aktuelles zuständiges Issue/PR. Ein positiver Mockkommentar bestätigt keine darin nur beispielhaft gezeigten Zahlen, Bedienwege oder Assets.
@@ -13,7 +14,7 @@
 
 | Bereich | Verbindliche Richtung |
 | --- | --- |
-| Sammlung | Ein Album füllt sich mit erarbeiteten Bildern und kann einen erkennbar vollständigen Zustand erreichen. Eine zusätzliche Raum-/Ausstellungsansicht ist keine beschlossene Spielmechanik. |
+| Sammlung | Ein geografisch gegliedertes Reisealbum füllt sich mit erarbeiteten Bildern und kann einen erkennbar vollständigen Zustand erreichen. Eine zusätzliche Raum-/Ausstellungsansicht ist keine beschlossene Spielmechanik. |
 | Buch und Inhalte | Räumlicher, realistisch wirkender Buchkörper mit sparsamer Umgebung; Inhalte und UI bleiben sichtbar gezeichnet beziehungsweise geschrieben. |
 | Atmosphäre | Warm, neugierig und ruhig. Die Thematik bleibt während der Rätselarbeit dezent erkennbar. |
 | Funktionsklarheit | Geometrisch präzises Raster, erkennbare Einzelzellen und klare Hinweise haben Vorrang vor Dekoration. Größere Fenster erzwingen keine unnötig großen Zellen. |
@@ -23,25 +24,23 @@
 Mögliche Stilmittel sind gebrochenes Papierweiß, dunkle Konturen, matte Akzente
 und dezente Texturen; diese Beispiele legen keine zusätzliche feste Palette fest.
 
-## 3. Zwei offene Themenalternativen
+## 3. Gewählte Themenrichtung: Weltreisealbum
 
-### A: Thematisches Sammelalbum
+Die Kampagne führt durch geografisch gegliederte Kapitel. Regionen oder
+Kulturräume verbinden Tiere, Gerichte, Sehenswürdigkeiten, Pflanzen und weitere
+passende Motive. Die Kategorien sorgen innerhalb eines Kapitels für Abwechslung;
+sie bilden keine konkurrierende zweite Kapitelfolge.
 
-Sammlungen können Themen wie Erfindungen, Tiere, Personenporträts oder stilisierte Filmposter behandeln. Das Album verbindet unterschiedliche Motivgruppen durch gemeinsame Präsentation und Zeichenweise. Dies sind mögliche Inhalte, kein bestätigter Rätselkatalog und keine Assetfreigabe.
+Konkrete Regionen, ihre Reihenfolge und die Motivzuordnung werden in der
+Inhaltsplanung ausgearbeitet. Vollständige Länderabdeckung ist kein Ziel. Der
+[Kampagnenvertrag](../game/CAMPAIGN.md) bestimmt Mengenrahmen, Kapitelzugang und
+Schwierigkeitsverlauf; diese Datei legt keine zusätzlichen Freischaltungen fest.
 
-Der Nutzer hält eine sinnvolle Progression in A zunächst für leichter vorstellbar, hat A aber nicht ausgewählt. Bilderkabinett, Atelier oder Archiv sind Ausgestaltungsideen; daraus folgt keine zusätzliche begehbare Ausstellung oder Dekorationsmechanik.
-
-### B: Reisetagebuch beziehungsweise Weltreisealbum
-
-Regionale Kapitel können Tiere, Gerichte, Sehenswürdigkeiten, Pflanzen und weitere Motive der Region verbinden. Dies ist eine reale regionale Themenidee, keine Festlegung auf eine fantastische Welt.
-
-Ein möglicher Ansatz sind mehrere früh zugängliche Reisekapitel statt einer starren geografischen Route. Eine begrenzte Auswahl vervollständigbarer Kapitel ist denkbar; weder vollständige Länderabdeckung noch konkrete Regionen oder Mengen sind beschlossen. Früh verfügbare große und anspruchsvolle Rätsel bleiben auch hier gefordert.
-
-### Gemeinsamer Vergleich
-
-A und B bleiben bis zu einer ausdrücklichen Entscheidung parallel untersuchbar. Keine erzwungene Mischform. Album und präziser gezeichneter Arbeitsbereich können beiden dienen; Atmosphäre und Kapitelorganisation unterscheiden sich.
-
-Als Vergleich wurde dasselbe angearbeitete 40×40-Farbrätsel mit vier Farben vorgeschlagen: identische Hinweise, eigener Stand, Miniatur, Werkzeuge und Informationsumfang, ergänzt um Albumansicht und Abschluss. Das ist ein Entwurfsmaßstab, kein bereits gelieferter mathematisch identischer oder spielbarer Vergleich.
+Fantasy- und Science-Fiction-Bonuskapitel dürfen die reale Weltreise gestalterisch
+erweitern. Ihre konkrete Bildsprache, Übergänge und Einordnung im Album bleiben
+offen. Die gemeinsame Buch- und Zeichensprache soll den Zusammenhang erhalten.
+Eine ausformulierte Geschichte oder eine begehbare Ausstellung wird daraus nicht
+abgeleitet.
 
 ## 4. Zuständige visuelle Fachverträge
 
@@ -69,12 +68,13 @@ Buchvertrag definiert.
 
 ### 4.2 Bildplätze und Vollständigkeit
 
-**Entwurfsidee:** Sammlungsvollständigkeit und zusätzliche Meisterschaft visuell
-unterscheiden. Jedes gelöste Rätsel liefert sein vollständiges Bild; perfekte
-Leistungen können zusätzliche Kennzeichnungen erhalten. Bonusinhalte könnten als
-Zusatzblätter erscheinen. Begriffe, Platzierung und Seitenorganisation bleiben
-offen. Die Produktanforderung an echte Perfektions-Bonusrätsel bleibt in der
-Produktdefinition verbindlich.
+**Gestaltungsaufgabe:** Reiseabschluss, vollständig gelöste Rätsel und vollständige
+Sternsammlung verständlich unterscheiden. Die fachliche Bedeutung dieser Ziele
+und die Bildfreigabe stehen im [Kampagnenvertrag](../game/CAMPAIGN.md).
+
+**Entwurfsideen:** Zusätzliche Kennzeichnungen für Bestleistungen und Bonuskapitel
+als eigene Abschnitte oder Zusatzblätter. Begriffe, Platzierung und
+Seitenorganisation bleiben offen; sie verändern keine Freischaltbedingung.
 
 ### 4.3 Motivtreue und Enthüllung
 
@@ -103,15 +103,23 @@ wo ein eigener aktueller Auftrag sie konkret beschlossen hat. Farbunabhängige
 Erkennbarkeit bleibt als Produktfrage zulässig; aus entfernten historischen
 A–D-Kennungen folgt keine pauschale Ablehnung aller künftigen Lösungen.
 
-### 5.2 Undo und Hypothesen
+### 5.2 Spielhilfen, Bedienkomfort und mögliche Notizen
 
-Beschlossen ist der Ausschluss von Perfektion durch Undo, nicht die Abschaffung von Undo. Fehlerzahl und Rücknahmen getrennt zu erfassen bleibt ein Vorschlag; feste Abzüge und niedrigere Wertungsstufen sind offen.
+Die [Kampagnenwertung](../game/CAMPAIGN.md) unterscheidet gezielt angeforderte
+Lösungshilfen von wertungsneutralem Bedienkomfort. Undo/Redo, Radieren und eigene
+Korrekturen benötigen deshalb keine Warnung vor einem Verlust der Höchstwertung.
 
-Auch nach dem Wunsch zum direkten Neutralisieren ist nicht entschieden, ob manuelles Löschen, Zurücksetzen oder Überschreiben wertungsrelevante Rücknahmen sind. P1 implementiert hier Komfort, keine Wertungsregel. Undo ohne Wirkung, Vorschauabbruch, Neustart und Notizkorrekturen bleiben abzugrenzen.
+Die beiden Hilfen sind verständlich zugänglich; ihre Tooltips beschreiben nur
+die jeweilige Funktion, ihre Restvorräte stehen an den Buttons. Die Wertungsregeln
+stehen im Kampagnenvertrag. Konkrete Platzierung, Beschriftung und Darstellung
+von Prüfergebnissen folgen dem zuständigen Bedienvertrag. Das Gestaltungskonzept begründet weder einen zusätzlichen
+Bestätigungsdialog noch eine dauerhafte automatische Fehleranzeige.
 
-Eine einmalige abschaltbare Bestätigung vor dem ersten wertungsrelevanten Undo ist ein Entwurfsvorschlag. Sie müsste unabhängig von unbemerkten Fehlern erscheinen; sonst verriete sie verdeckt den Lösungszustand. Keine Anzeige „bisher fehlerfrei“ während des Standardmodus.
-
-Eine separate Ebene für „unsicher gesetzt/leer“, bei Farbrätseln mit vermuteter Farbe, bleibt ein Untersuchungsansatz. Mehr als schwächere Deckkraft zur Unterscheidung ist zu prüfen. Übernehmen/Verwerfen ohne Richtig-/Falsch-Prüfung ist vorgeschlagen; Notizen würden nicht als Lösung gelten. Aufnahme, Grenzen und Perfektionswirkung sind offen.
+Eine separate Ebene für „unsicher gesetzt/leer“, bei Farbrätseln mit vermuteter
+Farbe, bleibt ein Untersuchungsansatz. Mehr als schwächere Deckkraft zur
+Unterscheidung ist zu prüfen. Übernehmen/Verwerfen ohne Richtig-/Falsch-Prüfung ist
+vorgeschlagen; Notizen würden nicht als Lösung gelten. Aufnahme, Darstellung und
+Bediengrenzen bleiben offen. Daraus folgt keine zusätzliche Sternstrafe.
 
 ### 5.3 Verbundraster
 
@@ -121,7 +129,7 @@ Geometrie und Darstellung sind nicht beschlossen. Ein gesonderter Prototyp muss 
 
 ## 6. Referenzen und Aussagegrenzen
 
-- **M-01, 22.09.2026:** Vergleich „Thematisches Sammelalbum / Erfindungen“ und „Reisetagebuch / Japan“. Die positive Reaktion bestätigt die Richtung; A/B, Bildinhalte, Sterne und Bedienung sind dadurch nicht entschieden. Die Bilddatei ist keine Pflichtquelle dieses Vertrags.
+- **M-01, 22.09.2026:** Historischer Vergleich „Thematisches Sammelalbum / Erfindungen“ und „Reisetagebuch / Japan“. Der damalige Mock entschied weder die Themenwahl noch Bildinhalte, Sterne oder Bedienung. Die spätere Entscheidung für die Weltreise steht in §3 und im Kampagnenvertrag. Die Bilddatei ist keine Pflichtquelle dieses Vertrags.
 - **Squeakross, 07.10.2026:** Vergleich für eine charaktervolle Oberfläche; keine Vorlage zum Übernehmen von Layout, Zellformen, Motiven oder Assets.
 - **BP-/Z2-/ZS-Studien:** Herkunft konkreter damaliger Entscheidungen. Ihre vollständigen Texte bleiben im [historischen Stand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/DESIGN_CONCEPT.md); sie setzen keine heute abgelösten Arbeitsseiten, Fonts oder Prüfmatrizen wieder in Kraft.
 
@@ -132,8 +140,8 @@ Abnahme gilt für ihren Gegenstand und Commit, nicht pauschal für spätere Änd
 
 | Thema | Noch zu entscheiden |
 | --- | --- |
-| Themenwahl | Thematisches Sammelalbum oder Reisealbum; konkrete Kapitel und Motivzusammenhänge. |
-| Sammlungsdesign | Seitenorganisation, Vollständigkeits-/Meisterschaftsdarstellung und Bonusplätze. |
-| Rücknahmen und Hypothesen | In §5.2 beschriebene Entwürfe nach Entscheidung der Produktwertung konkretisieren. |
+| Kapitelgestaltung | Konkrete Regionen, Motivzusammenhänge und gestalterische Einordnung der Bonuskapitel innerhalb der gewählten Reisealbumrichtung. |
+| Sammlungsdesign | Seitenorganisation, Darstellung der unterschiedlichen Abschlussziele und Bonusplätze. |
+| Spielhilfen und Notizen | Hilfen nach dem Kampagnenvertrag darstellen; die gesonderte Notizidee aus §5.2 nur bei eigenem Auftrag konkretisieren. |
 | Verbundraster | Geometrie, verständliche gemeinsame Bereiche und echte logische Abhängigkeiten in einem eigenen Auftrag untersuchen. |
 | Weitere Erprobung | Gegenstand, Szenarien, Commit und Abnahme im zuständigen Issue festlegen; keine dauerhaften Gates aus alten Liefertexten ableiten. |

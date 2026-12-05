@@ -1,0 +1,205 @@
+{
+  "added": {
+    "added_at": "2026-12-04T22:14:18Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-04T22:14:18Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 809272,
+      "file": "game/art/backgrounds/pz-sepak-takraw.png",
+      "sha256": "9380b58854424ffb66afde0d6643cd0bee20355cdefc1de8f86f75b8b6b70fad"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 2166,
+    "file": "game/data/content/pz-sepak-takraw.json",
+    "sha256": "301ee326d4fdfdb1acb1efab34d3be59ac822044067f81ef3f64b0739b3463b7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5f361878af8909738f1d3bd9a57b00951beaf89f2827898fe7e3144642d3e99e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 225,
+      "profiles_hash": "f036f3f450178e60f347733bb637ed414f8fe40dd1d547dd0a4e296da4b3b0c7",
+      "r4": null,
+      "reason": null,
+      "result_hash": "662d17e43335403dce4445f4e553feec88d38b52ffd16db930666da3715543c1",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 225,
+        "clue_length_histogram": {
+          "1": 6,
+          "10": 1,
+          "11": 2,
+          "13": 1,
+          "15": 4,
+          "2": 11,
+          "3": 14,
+          "4": 3,
+          "5": 6,
+          "6": 2,
+          "8": 3,
+          "9": 5
+        },
+        "colors": 1,
+        "geometric_slack": 124,
+        "height": 15,
+        "mandatory_gaps": 28,
+        "short_blocks": 17,
+        "total_clue_length": 298,
+        "total_clues": 58,
+        "width": 15
+      },
+      "trace_hash": "fb607f038881d58bb4eb860c13e0bad79a14c5a78f457cfc83817e606de90cef",
+      "wave_count": 7
+    },
+    "logic_binding": {
+      "matrix_hash": "82e6c345b0256fa0cd289afcfc4d4bc7365cc35d5c3d01fea1fd630c6158d800"
+    },
+    "rating": {
+      "analysis_result_hash": "662d17e43335403dce4445f4e553feec88d38b52ffd16db930666da3715543c1",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "8184d9589fe3d7310ee00d5965730507cff6564eed1a223a54ee8aaa9b98a963",
+      "result": {
+        "analysis_result_hash": "662d17e43335403dce4445f4e553feec88d38b52ffd16db930666da3715543c1",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              1361,
+              2244
+            ],
+            "lower": null,
+            "nearest_distance": [
+              1361,
+              2244
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              161,
+              1122
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            883,
+            2244
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              161,
+              1122
+            ],
+            "raw_workload": [
+              77,
+              640
+            ],
+            "spans": 117,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            883,
+            2244
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2166,
+        "definition_id": "pz-sepak-takraw",
+        "engine_logic_hash": "b7eaf521bc7df1948f4b05a8fbf0d5816694cfda81781058f14a9580ccae369f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "301ee326d4fdfdb1acb1efab34d3be59ac822044067f81ef3f64b0739b3463b7"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-sepak-takraw",
+  "mode": "mono",
+  "name": "Sepak Takraw",
+  "reveal": {
+    "asset": {
+      "bytes": 1956951,
+      "file": "game/art/content/pz-sepak-takraw.png",
+      "sha256": "cbbcadc310939de93c5ba95e8fc879e2ea581468caa741759aa484fb079142a3"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25706,
+            "file": "game/art/catalog/pz-sepak-takraw-ui100.png",
+            "sha256": "bcb8bdb81e6ecc82d3580ff0889e78691a9c88d0a598e3377b70e8912db1f2d4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 37742,
+            "file": "game/art/catalog/pz-sepak-takraw-ui125.png",
+            "sha256": "64bcf6251bfab49002a808e67d0b94272108a6b8f65bcabfe4d0b43a764a35cc"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-sepak-takraw",
+  "visible": true
+}

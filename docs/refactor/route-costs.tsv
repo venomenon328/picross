@@ -1,0 +1,41 @@
+route	tokens_est	docs
+dev:entry	7682	3
+dev:Product, rules, content, progression, UX/UI, input, platform, architec	15111	4
+dev:Campaign, chapters, unlocks, hints, stars, best results	12659	4
+dev:Theme, album, motif reveal, UX/UI, input/scoring	10557	4
+dev:Game technology, P1 contracts, save/recovery	31468	6
+dev:Accounts, snapshot service, sync, account profiles	50202	7
+dev:Book presentation, page and info switching, player help	14424	4
+dev:Native window sizes, display modes, display preferences	26647	6
+dev:Cell gestures, cursor counter, grid/window limits	14507	5
+dev:Clue navigation, overlay, cursor lines, clue states	17174	6
+dev:Drawing language, preview, cell animation	13703	4
+dev:UI font, small frames, dropdowns, pictograms	22485	6
+dev:Large image-based page titles, info navigation	22901	6
+dev:Sprite creation, cell rendering, cache/invalidation	12086	4
+dev:Sidebar, zoom normalization	8968	4
+dev:Catalog, metadata, sorting	23680	6
+dev:Puzzle editor, name/category maintenance	23851	5
+dev:Completion images, image revisions, catalog preview	11581	5
+dev:Per-puzzle background drawings	60743	7
+dev:Production rulebook, editorial quality contracts	31474	6
+dev:Production assistant (PW), local git/image access, launcher, 5-step fl	64034	8
+dev:Production isolation, asset origin, separate app distribution	14627	4
+dev:Production tools, import, repair, assets, proofs	52469	5
+dev:Batch processing, checkpoints, resuming prepared jobs	22509	4
+dev:Integration code, registration budgets, publication guards/recovery	13294	5
+dev:Difficulty analysis, calibration, rating	46782	12
+dev:CI, test programs, artifacts, new tests	28130	6
+dev:Git publication (ChatGPT connector or local publishers)	12247	5
+dev:Web build, browser persistence, hosting	12021	4
+dev:Installers and update protocol (PW, PE, game)	41727	7
+dev:Editing docs, doc structure	8990	4
+dev:Cleaning up inventory, historical CI rework	9584	4
+dev:Sheet orders (handoff JSON)	10721	4
+dev:A still-pending execution or model decision	10338	4
+prod:entry	7751	3
+prod:1 · Abschlussbilder	10071	5
+prod:2 · Motivvorlage	9808	5
+prod:3 · Rasterangebote	15745	5
+prod:4 · Kontextzeichnungen	12028	5
+prod:5 · Abschluss/Integration	11246	4

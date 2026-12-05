@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_docs import REQUIRED, ORIGINAL_NOTICES, check_links, check_tree, prose_only
+from check_docs import (CHARS_PER_TOKEN, REQUIRED, ORIGINAL_NOTICES, ROUTE_BUDGETS, anchors,
+                        check_links, check_tree, github_slug, prose_only)
 
 
 class DocumentationChecks(unittest.TestCase):
@@ -46,7 +47,29 @@ class DocumentationChecks(unittest.TestCase):
         self.assertTrue(any("missing link target" in e for e in check_tree(self.root)))
 
     def test_local_link_and_fragment(self) -> None:
-        self.write("README.md", "[Rules](docs/dev-rules/WORKFLOW.md#deliberately-unchecked)\n")
+        self.write("docs/dev-rules/WORKFLOW.md", "# Rules\n\n## 5. Umsetzen & Prüfen\n\n## Doppelt\n\n## Doppelt\n")
+        self.write("README.md", "[A](docs/dev-rules/WORKFLOW.md#5-umsetzen--prüfen) "
+                   "[B](docs/dev-rules/WORKFLOW.md#doppelt-1) [C](#own)\n\n## Own\n")
+        self.assertEqual([], check_tree(self.root))
+
+    def test_missing_anchor(self) -> None:
+        self.write("README.md", "[Rules](docs/dev-rules/WORKFLOW.md#not-there)\n")
+        self.assertTrue(any("missing anchor" in e for e in check_tree(self.root)))
+        self.write("README.md", "[Self](#nowhere)\n")
+        self.assertTrue(any("missing anchor" in e for e in check_tree(self.root)))
+
+    def test_anchor_slugs(self) -> None:
+        cases = {"PW-PERF-C · aktuelle Prüfung": "pw-perf-c--aktuelle-prüfung",
+                 "`PW_B` and [link](x.md) **bold**": "pw_b-and-link-bold",
+                 "9.3 Sicherer automatischer Save-Neustart": "93-sicherer-automatischer-save-neustart"}
+        for heading, slug in cases.items():
+            self.assertEqual(slug, github_slug(heading))
+        text = "# A\n\n```\n# Not a heading\n```\n<a id=\"custom\"></a>\n## A\n"
+        self.assertEqual({"a", "a-1", "custom"}, anchors(text))
+
+    def test_fragments_into_non_markdown_are_not_checked(self) -> None:
+        self.write("tools/x.py", "pass\n")
+        self.write("README.md", "[Code](tools/x.py#L1)\n")
         self.assertEqual([], check_tree(self.root))
 
     def test_missing_target(self) -> None:
@@ -64,9 +87,10 @@ class DocumentationChecks(unittest.TestCase):
         self.write("README.md", "[External](https://example.invalid/unreachable)\n")
         self.assertEqual([], check_tree(self.root))
 
-    def test_package_link_must_stay_inside_rules(self) -> None:
+    def test_rules_package_may_link_project_sources(self) -> None:
+        # The local rules fork links project sources directly (#1020).
         self.write("docs/dev-rules/WORKFLOW.md", "[Profile](../PROJECT_PROFILE.md)\n")
-        self.assertTrue(any("leaves portable rules package" in e for e in check_tree(self.root)))
+        self.assertEqual([], check_tree(self.root))
 
     def test_internal_package_link(self) -> None:
         self.write("docs/dev-rules/WORKFLOW.md", "[Selection](MODEL_SELECTION.md)\n")
@@ -108,6 +132,13 @@ class DocumentationChecks(unittest.TestCase):
         self.assertTrue(any("version heading" in e for e in check_tree(self.root)))
         self.write("docs/dev-rules/VERSION", "1.0.0-rc.0\n")
         self.assertTrue(any("expected MAJOR" in e for e in check_tree(self.root)))
+
+    def test_route_budget(self) -> None:
+        files, budget = ROUTE_BUDGETS["development entry"]
+        self.write(files[0], "x" * (budget * CHARS_PER_TOKEN) + "\n")
+        self.assertTrue(any("route budget exceeded: development entry" in e for e in check_tree(self.root)))
+        self.write(files[0], "# Short\n")
+        self.assertEqual([], check_tree(self.root))
 
     def test_missing_required_file(self) -> None:
         (self.root / "docs/dev-rules/MODEL_SELECTION.md").unlink()

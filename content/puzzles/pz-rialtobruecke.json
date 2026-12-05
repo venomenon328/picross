@@ -1,0 +1,211 @@
+{
+  "added": {
+    "added_at": "2026-12-04T22:14:09Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-04T22:14:09Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 153575,
+      "file": "game/art/backgrounds/pz-rialtobruecke.png",
+      "sha256": "caffba56f187efafb93c1e5530ae0497c1ffb15753267eda92509d2d7319bcc9"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 3586,
+    "file": "game/data/content/pz-rialtobruecke.json",
+    "sha256": "426f738875e3bb4c0bef299b9d2e504e97ba8ace79f0b58dff89d86a7562076a"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5acab005c543ab9b2fb981dc89cb0e35395e4ca350b1df3b911a9f24126fe26b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 480,
+      "profiles_hash": "65d4888e7b66531d7b4deb470693584f2bd49c394e9a182a0b09d2e5939a1955",
+      "r4": null,
+      "reason": null,
+      "result_hash": "c28604bb4336bf41f29b2355e357e57e5143047a3e29a0902a79748cc87374d4",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 480,
+        "clue_length_histogram": {
+          "1": 24,
+          "10": 3,
+          "13": 2,
+          "19": 1,
+          "2": 6,
+          "3": 20,
+          "4": 9,
+          "5": 5,
+          "6": 7,
+          "7": 6,
+          "8": 7,
+          "9": 6
+        },
+        "colors": 1,
+        "geometric_slack": 485,
+        "height": 15,
+        "mandatory_gaps": 49,
+        "short_blocks": 30,
+        "total_clue_length": 426,
+        "total_clues": 96,
+        "width": 32
+      },
+      "trace_hash": "e21a27ddc0c3ae6ba6eb5d9e1c400b408f55ba3b6df07c9d6f65e381fa20dc6b",
+      "wave_count": 25
+    },
+    "logic_binding": {
+      "matrix_hash": "6bb75a928732fc5e0a62d605c54264dc72bddba0cdb57f6d3b2cc6db8dfca85e"
+    },
+    "rating": {
+      "analysis_result_hash": "c28604bb4336bf41f29b2355e357e57e5143047a3e29a0902a79748cc87374d4",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "865b055411e7c2397cdbc37e63cfcab6cd15a3f4c0fa1510cda1c4c7de45ba48",
+      "result": {
+        "analysis_result_hash": "c28604bb4336bf41f29b2355e357e57e5143047a3e29a0902a79748cc87374d4",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              5079,
+              12784
+            ],
+            "distance_upper": [
+              7705,
+              12784
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              5079,
+              12784
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              145,
+              68
+            ],
+            "search": [
+              12975,
+              12784
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            43431,
+            12784
+          ],
+          "signals": {
+            "context": [
+              9,
+              17
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 2,
+            "narrow_waves": 5,
+            "peak_search": [
+              5289,
+              6392
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 256,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            40235,
+            12784
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3586,
+        "definition_id": "pz-rialtobruecke",
+        "engine_logic_hash": "3fdcb30d6fc8d5c5bcaf5d0ed0e0d1301a63919cb4be34235b0852d837e85d90",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "426f738875e3bb4c0bef299b9d2e504e97ba8ace79f0b58dff89d86a7562076a"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-rialtobruecke",
+  "mode": "mono",
+  "name": "Rialtobrücke",
+  "reveal": {
+    "asset": {
+      "bytes": 2295259,
+      "file": "game/art/content/pz-rialtobruecke.png",
+      "sha256": "9e45baeb06065f7170f76275740648bef8251b50f68907de97121c001c1717b2"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 41642,
+            "file": "game/art/catalog/pz-rialtobruecke-ui100.png",
+            "sha256": "e079f1c3f4f2537960e0e8181407f013f8ebf09e65208ebfde14786cdb1a607a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 219
+        },
+        {
+          "asset": {
+            "bytes": 62671,
+            "file": "game/art/catalog/pz-rialtobruecke-ui125.png",
+            "sha256": "3ab724e012e52d38278bf75630c2c7767b728a7ecde369e96c068a9685abf2b3"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 274
+        }
+      ],
+      "source_height": 897,
+      "source_width": 1752
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-rialtobruecke",
+  "visible": true
+}

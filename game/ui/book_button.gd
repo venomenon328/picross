@@ -6,6 +6,7 @@ const Scribble = preload("res://ui/scribble.gd")
 const BookTooltip = preload("res://ui/book_tooltip.gd")
 const UiText = preload("res://ui/ui_text.gd")
 const PaperStyle = preload("res://ui/book_style.gd")
+var remaining := -1
 var action_id: String = ""
 var content_surface: bool = false
 ## Only the fixed outer navigation group uses selected for an active view.
@@ -95,6 +96,7 @@ func _draw() -> void:
 	var hovered: bool = is_hovered() if page_pointer_mode < 0 else page_pointer_mode == DRAW_HOVER
 	var pressed_visual: bool = is_pressed() if page_pointer_mode < 0 else page_pointer_mode == DRAW_PRESSED
 	var outer_emphasis: bool = hovered or (top_navigation and has_focus())
+	var selection_underline: bool = action_id != "fill" and action_id != "erase"
 	var u: float = ui_scale
 	var box: Rect2 = Rect2(Vector2.ZERO, size)
 	var body: Color = Color("f6eedb")
@@ -116,6 +118,7 @@ func _draw() -> void:
 		style.ink = INK if paper_transparent else PAPER if selected else Color("6d624d")
 		if paper_transparent:
 			style.selected = selected and not top_navigation
+			style.selection_underline = selection_underline
 			if disabled: style.ink = Color("8a887d")
 			elif pressed_visual: style.ink = Color("173e35")
 			elif outer_emphasis: style.ink = Color("376a60")
@@ -135,8 +138,12 @@ func _draw() -> void:
 		var ink: Color = PAPER if selected and not paper_transparent else (Color("757970") if disabled else INK)
 		var offset: Vector2 = (size-Vector2(26,26)*u)/2 + Vector2(0,u if pressed_visual else 0)
 		if not text.is_empty(): offset.x = 10*u
-		draw_texture_rect(image, Rect2(offset,Vector2(26,26)*u), false, ink)
-		if selected and not top_navigation:
+		if remaining >= 0:
+			draw_texture_rect(image,Rect2(Vector2(4,8)*u,Vector2(22,22)*u),false,ink)
+			var font_size := roundi(15*u)
+			draw_string(UiText.small_font(font_size),Vector2(24,33)*u,str(remaining),HORIZONTAL_ALIGNMENT_CENTER,17*u,font_size,ink)
+		else: draw_texture_rect(image, Rect2(offset,Vector2(26,26)*u), false, ink)
+		if selected and not top_navigation and selection_underline:
 			draw_line(Vector2(11*u,size.y-6*u),size-Vector2(11,6)*u,INK if paper_transparent else PAPER,2*u,true)
 	if disabled:
 		draw_line(Vector2(6*u,size.y-7*u),Vector2(10*u,size.y-7*u),Color("757970"),1.5*u,true)

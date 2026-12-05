@@ -1,0 +1,139 @@
+{
+  "format": "picross-plan-web-v1",
+  "targets": {
+    "regular": 26,
+    "master": 4,
+    "groups": [
+      {
+        "kind": "regular",
+        "count": 12,
+        "stars": 0
+      },
+      {
+        "kind": "regular",
+        "count": 8,
+        "stars": 8
+      },
+      {
+        "kind": "regular",
+        "count": 6,
+        "stars": 24
+      },
+      {
+        "kind": "master",
+        "count": 2,
+        "stars": 55
+      },
+      {
+        "kind": "master",
+        "count": 2,
+        "stars": 70
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "id": "nordeuropa",
+      "name": "Nordeuropa",
+      "kind": "geographic",
+      "scope": "Nordische Länder, Island, arktischer Nordatlantik und Svalbard."
+    },
+    {
+      "id": "west-mitteleuropa",
+      "name": "West- und Mitteleuropa",
+      "kind": "geographic",
+      "scope": "Britische Inseln, Frankreich, Benelux, deutschsprachiger Raum und mitteleuropäische Alpen."
+    },
+    {
+      "id": "suedeuropa",
+      "name": "Südeuropa",
+      "kind": "geographic",
+      "scope": "Iberische und italienische Halbinsel mit ihren Inseln und Kleinstaaten, Malta, Griechenland und Zypern."
+    },
+    {
+      "id": "osteuropa",
+      "name": "Osteuropa",
+      "kind": "geographic",
+      "scope": "Polen, Tschechien, Slowakei, Ungarn, Baltikum, Balkan außer Griechenland, Rumänien, Bulgarien, Moldau, Ukraine, Belarus und europäisches Russland; kulturelle Grenzbezüge zur europäischen Türkei sind denkbar."
+    },
+    {
+      "id": "nordafrika",
+      "name": "Nordafrika und Arabien",
+      "kind": "geographic",
+      "scope": "Maghreb, Sahara, Ägypten und die Arabische Halbinsel."
+    },
+    {
+      "id": "afrika-suedlich-sahara",
+      "name": "Subsahara-Afrika",
+      "kind": "geographic",
+      "scope": "Afrikanische Regionen südlich der Sahara einschließlich Madagaskar."
+    },
+    {
+      "id": "west-zentralasien",
+      "name": "West- und Zentralasien",
+      "kind": "geographic",
+      "scope": "Anatolien, Levante, Kaukasus, Iran und Zentralasien."
+    },
+    {
+      "id": "suedasien-himalaya",
+      "name": "Südasien und Himalaya",
+      "kind": "geographic",
+      "scope": "Indischer Subkontinent und Himalayaregion."
+    },
+    {
+      "id": "suedostasien-festland",
+      "name": "Südostasien – Festland",
+      "kind": "geographic",
+      "scope": "Festlandstaaten Südostasiens einschließlich der Malaiischen Halbinsel."
+    },
+    {
+      "id": "suedostasien-inselwelten",
+      "name": "Südostasien – Inselwelten",
+      "kind": "geographic",
+      "scope": "Malaiischer Archipel und Philippinen einschließlich Borneos, Sumatras und Javas."
+    },
+    {
+      "id": "ostasien",
+      "name": "Ostasien",
+      "kind": "geographic",
+      "scope": "China, Korea, Japan, Taiwan und Mongolei."
+    },
+    {
+      "id": "ozeanien-pazifik",
+      "name": "Ozeanien und Pazifik",
+      "kind": "geographic",
+      "scope": "Australien, Neuseeland und die Inseln und Meeresräume Ozeaniens."
+    },
+    {
+      "id": "nordamerika",
+      "name": "Nordamerika",
+      "kind": "geographic",
+      "scope": "Kanada und USA einschließlich Alaska. Mexiko steht in dieser Planung bei Mittelamerika und Karibik."
+    },
+    {
+      "id": "mittelamerika-karibik",
+      "name": "Mittelamerika und Karibik",
+      "kind": "geographic",
+      "scope": "Mexiko, die mittelamerikanischen Staaten und die Karibik."
+    },
+    {
+      "id": "suedamerika",
+      "name": "Südamerika",
+      "kind": "geographic",
+      "scope": "Südamerikanischer Kontinent und seine Inselregionen."
+    },
+    {
+      "id": "fantasy",
+      "name": "Fantasy",
+      "kind": "bonus",
+      "scope": "Fabelwesen, fantastische Schauplätze und Magie."
+    },
+    {
+      "id": "science-fiction-alienwelten",
+      "name": "Science Fiction & Alienwelten",
+      "kind": "bonus",
+      "scope": "Außerirdisches Leben, fiktive Zukunftswelten und spekulative Technik."
+    }
+  ],
+  "produced": {}
+}

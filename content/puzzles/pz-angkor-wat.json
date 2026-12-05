@@ -1,0 +1,211 @@
+{
+  "added": {
+    "added_at": "2026-11-30T19:28:14Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-11-30T19:28:14Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 959526,
+      "file": "game/art/backgrounds/pz-angkor-wat.png",
+      "sha256": "869f14456088c3d9277d4af625965d19907489fbf0bd4de0aa5b0fb5fbd45f90"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 5909,
+    "file": "game/data/content/pz-angkor-wat.json",
+    "sha256": "4b23f517f15864b8306b3f358dadf0732365bc61574b5350787a89bb4d40df01"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "efec7671091b491e3f80c1d28c3bb72c270af14cf8425532fbf8d43569c8ff8d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 1040,
+      "profiles_hash": "7672c5f3c08e6cd1f7fd79bc2ea3858c980488f171238bcf6799008a4c9aebf6",
+      "r4": null,
+      "reason": null,
+      "result_hash": "33a17e4f7fd061ab92e3b06b37d135e40309ed6c18f5c5f2fbc43da7d0986ae6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 1040,
+        "clue_length_histogram": {
+          "1": 22,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 6,
+          "15": 6,
+          "16": 2,
+          "18": 6,
+          "2": 14,
+          "3": 24,
+          "32": 2,
+          "4": 17,
+          "40": 1,
+          "5": 4,
+          "6": 19,
+          "7": 6,
+          "8": 6,
+          "9": 4
+        },
+        "colors": 1,
+        "geometric_slack": 1068,
+        "height": 26,
+        "mandatory_gaps": 84,
+        "short_blocks": 36,
+        "total_clue_length": 928,
+        "total_clues": 145,
+        "width": 40
+      },
+      "trace_hash": "a39ee6a64b5748dd8ec44282414cff12979afd3a78cfffef5c0897015d0250be",
+      "wave_count": 6
+    },
+    "logic_binding": {
+      "matrix_hash": "113facf947d8ff3fc171e71ec9d8bf22a8d9bc38c373535b66629e2a2ef8b615"
+    },
+    "rating": {
+      "analysis_result_hash": "33a17e4f7fd061ab92e3b06b37d135e40309ed6c18f5c5f2fbc43da7d0986ae6",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "d535fb4b560b1727d27655cb7700d110ef7991b698b71a1bfeea164440293928",
+      "result": {
+        "analysis_result_hash": "33a17e4f7fd061ab92e3b06b37d135e40309ed6c18f5c5f2fbc43da7d0986ae6",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              977,
+              1600
+            ],
+            "lower": null,
+            "nearest_distance": [
+              977,
+              1600
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              223,
+              1600
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            623,
+            1600
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              223,
+              1600
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 322,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            623,
+            1600
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5909,
+        "definition_id": "pz-angkor-wat",
+        "engine_logic_hash": "c0bc7b7881e2c091ce970cb097e82bce51490b5360d6d5598a22b43802b7a136",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "4b23f517f15864b8306b3f358dadf0732365bc61574b5350787a89bb4d40df01"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-angkor-wat",
+  "mode": "mono",
+  "name": "Angkor Wat",
+  "reveal": {
+    "asset": {
+      "bytes": 2570758,
+      "file": "game/art/content/pz-angkor-wat.png",
+      "sha256": "64c23bac0b2c0361ce4fbe123c72006cf978359a1171bcd399bc3c8d5c48897d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 49122,
+            "file": "game/art/catalog/pz-angkor-wat-ui100.png",
+            "sha256": "388f8b730857c6097810341b0502f9ee9b45548d71807a2da9a171dbb5dd7214"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 74180,
+            "file": "game/art/catalog/pz-angkor-wat-ui125.png",
+            "sha256": "4b7d8b61a677b60115876450fc8307f5e38b8961721a3379cdcc3c3a56499d9e"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-angkor-wat",
+  "visible": true
+}

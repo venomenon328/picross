@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, ExitStack, nullcontext
 import ctypes
 import errno
 from io import BytesIO
+from contextvars import ContextVar
+import threading
+import hashlib
 import os
 from pathlib import Path
 import subprocess
+from tools.production_workspace import processes
 import sys
 import tempfile
 import time
@@ -81,7 +85,11 @@ def _file_lock(stream, acquire):
 @contextmanager
 def writer(lock, *, wait=False):
     """Stable inode shared with older writers. Only current PW callers opt into waiting."""
-    phase = writer_wait.acquisition(writer_wait.LOCAL) if wait else nullcontext((None, None))
+    if wait:
+        key = hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(lock)))).hexdigest()
+        phase = writer_wait.acquisition(writer_wait.LOCAL, key)
+    else:
+        phase = nullcontext((None, None))
     with io.external(lock).open('a+b') as stream, phase as (busy, acquired):
         while not _file_lock(stream, True):
             if busy is None:
@@ -94,6 +102,45 @@ def writer(lock, *, wait=False):
             yield
         finally:
             _file_lock(stream, False)
+
+
+_job_locks = ContextVar('authoring_job_locks', default=frozenset())
+
+
+@contextmanager
+def job_writer(db, job, *, wait=True):
+    """Same job, same common Git directory, including linked worktrees and nested FINAL."""
+    from . import current_authoring
+    current_authoring.path(job)
+    key = (os.getpid(), threading.get_ident(), db, job)
+    held = _job_locks.get()
+    if key in held:
+        yield
+        return
+    with writer(io.safe(db, 'authoring-job-' + job + '.lock'), wait=wait):
+        scope = _job_locks.set(held | {key})
+        try:
+            yield
+        finally:
+            _job_locks.reset(scope)
+
+
+@contextmanager
+def authoring_writer(root, jobs, *, wait=True):
+    db = git_root(root)
+    binding = None
+    if (root / '.git').is_file():
+        from tools import production_git_workspace as workspace
+        binding = workspace.read_binding(root)
+    ids = set(jobs)
+    if binding:
+        ap.require(binding['role'] == 'job' and ids == {binding['job']}, 'Wrong authoring worktree')
+    with ExitStack() as locks:
+        for job in sorted(ids):
+            locks.enter_context(job_writer(db, job, wait=wait))
+        if not binding:
+            locks.enter_context(writer(db / 'authoring-builder.lock', wait=wait))
+        yield
 
 
 def publish_directory(stage, target):
@@ -131,10 +178,12 @@ def index_value(raw):
 
 def git_root(root):
     def git(*args):
-        run = subprocess.run(['git', '-C', str(root), *args], capture_output=True, timeout=15)
+        run = processes.run(['git', '-C', str(root), *args], capture_output=True, timeout=15)
         ap.require(run.returncode == 0, 'Repository publication requires a verified Git checkout')
         return run.stdout.decode('utf-8').strip()
-    ap.require(io.external(git('rev-parse', '--show-toplevel')) == root, 'publish-to must be the checkout root')
+    # Git reports long names; the caller's root may contain 8.3 aliases (TOBIAS~1).
+    ap.require(io.expand_short_names(io.external(git('rev-parse', '--show-toplevel'))) == io.expand_short_names(root),
+               'publish-to must be the checkout root')
     # A common Git directory keeps worktree writers cooperative without adding
     # lock files to the versioned authoring tree. These are read-only Git calls.
     return io.external(git('rev-parse', '--path-format=absolute', '--git-common-dir'))
@@ -346,15 +395,16 @@ def build(request, source_root, output_root, publish_to=None, *, history_repo=No
             ap.require(not output.is_relative_to(sources) and not sources.is_relative_to(output), 'Source/output roots overlap')
             root = io.external(publish_to) if publish_to is not None else output
             gitdir = git_root(root) if publish_to is not None else None
-            directory = (f"content/authoring/" if gitdir else '') + r['handoff']['puzzle_id'] + '/' + r['handoff']['revision']
+            directory = ("content/authoring/" if gitdir else '') + r['handoff']['puzzle_id'] + '/' + r['handoff']['revision']
             target = io.safe(root, directory)
             before = io.read(root, INDEX, 8 * 1024 * 1024) if gitdir else None
             index = index_value(before) if before is not None else None
             # Capture the index before the long validation, not only at commit.
             checkpoint('index-read')
             parent = mkdir(root, directory.rsplit('/', 1)[0])
-            lock = gitdir / 'authoring-builder.lock' if gitdir else output / '.authoring-builder.lock'
-            with writer(lock):
+            lock = (authoring_writer(root, [r['handoff']['puzzle_id']], wait=False) if gitdir else
+                    writer(output / '.authoring-builder.lock'))
+            with lock:
                 if current:
                     from tools.production_workspace import current_view
                     view_before = current_view.observe(root, r['handoff']['puzzle_id'])

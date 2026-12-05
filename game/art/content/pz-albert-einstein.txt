@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen, erstellt im Codex-Auftrag
+changes: Unveränderte PNG-Originalbytes
+source: Native OpenAI ImageGen-Ausgabe aus dem Albert-Einstein-Textbriefing
+usage_basis: Auftragsgemäße Neugenerierung für das Picross-Projekt ohne übernommene Fremdvorlage

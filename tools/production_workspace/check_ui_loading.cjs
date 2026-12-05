@@ -18,7 +18,6 @@ class Element {
   focus() {}
   select() {}
 }
-const elements = new Map();
 const stored = new Map();
 if(mode==='parameters')stored.set('pw-options',JSON.stringify({
   workroot:'E:/Synthetic',merge:false,executors:{1:'ChatGPT',2:'malformed',3:'ChatGPT'}
@@ -27,7 +26,9 @@ if(mode==='inbox-resume')stored.set('pw-options',JSON.stringify({
   executors:{1:'ChatGPT',2:'ChatGPT'}
 }));
 let copied, starts=0;
-const document = {
+function makeDocument() {
+ const elements = new Map();
+ return {
   documentElement: new Element('html'),
   getElementById(id) {
     const view=elements.get('view');
@@ -42,7 +43,9 @@ const document = {
     return descendants(this.getElementById('view')).filter(el=>(!tag||el.tag===tag)&&Object.hasOwn(el.dataset,key));
   },
   createElement: tag => new Element(tag)
-};
+ };
+}
+const document=makeDocument();
 const descendants = el => [el, ...el.children.flatMap(descendants)];
 const cards = () => descendants(document.getElementById('view')).filter(el => el.tag === 'figure');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -98,9 +101,131 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+async function checkReceiptCompletion() {
+  // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
+  // responses are synthetic. Each ordering has a fresh DOM and no live writes.
+  for(const scenario of ['receipt-first','final-first','external','other-selection','draft','late-get']){
+    const doc=makeDocument(),get=id=>doc.getElementById(id);
+    const motif=id=>({puzzle_id:id,title:id,label:id,current_job:null,versions:[],notes:[],status:'Offen'});
+    const oldSnapshot={snapshot:'bound-old',mode:'remote',remote_confirmed:true,synced_at:'2026-12-04T11:00:00Z',
+      completion:{confirmed:true,completed_ids:[],main_commit:'a'.repeat(40)},jobs:[],motifs:['pz-a','pz-b'].map(motif),errors:[]};
+    const found={...oldSnapshot,snapshot:'found-new',motifs:[motif('pz-c')],
+      completion:{...oldSnapshot.completion,completed_ids:['pz-a'],main_commit:'b'.repeat(40)}};
+    const receipt={puzzle_id:'pz-a',request_id:'receipt-a',step:'done',phase:'background',
+      result:{head:'c'.repeat(40)},brief:'A',prompt:'Gebundener Auftrag'};
+    const state={folder:null,drafts:{},orders:[receipt]};
+    const close={job:'pz-a',step:'close-note',label:'Abschlussmitteilung offen',merge:'b'.repeat(40),resume:true,events:[['now','Eigenes Protokoll']]};
+    const finished={...close,step:'done',label:'Produktion abgeschlossen',resume:false};
+    const storage={getItem(){},setItem(){}};
+    const isolated=vm.createContext({...context,document:doc,localStorage:storage,sessionStorage:storage,
+      setTimeout:()=>({unref(){}}),clearTimeout(){},fetch:()=>new Promise(()=>{}),oldSnapshot,found,state,close,finished});
+    const read=code=>vm.runInContext(code,isolated);
+    for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+    read("adopt(oldSnapshot);showInbox(state,false);chooseMotif('pz-a')");
+    if(scenario!=='external')read('showFinal([close])');
+    if(scenario!=='external')await read('checkSources(found)');
+    const calls=[];let releaseGet,releaseAck;
+    const response=value=>({ok:true,json:async()=>value});
+    isolated.fetch=async(path,options)=>{
+      calls.push(path);
+      if(path==='/api/jobs'){
+        if(scenario==='late-get')return new Promise(resolve=>{releaseGet=()=>resolve(response(found));});
+        return response(found);
+      }
+      assert.equal(path,'/api/inbox/acknowledge','no extra mutation');
+      assert.equal(options.method,'POST');
+      assert.deepEqual(JSON.parse(options.body),{request_id:'receipt-a',puzzle_id:'pz-a'});
+      return new Promise(resolve=>{releaseAck=()=>resolve(response({...state,orders:[]}));});
+    };
+    const work=read('loadResult(currentOrder(),false)');
+    if(scenario==='late-get'){
+      await until(()=>Boolean(releaseGet));
+      read("newDraft();remember('brief','Ungesendeter Entwurf')");
+      const draftGeneration=read('generation'),draftView=get('view').children;
+      releaseGet();await work;
+      assert.deepEqual(calls,['/api/jobs']);
+      assert.equal(read('generation'),draftGeneration);
+      assert.equal(get('view').children,draftView);
+      assert.equal(read('intent.brief'),'Ungesendeter Entwurf');
+      assert.equal(read('listing.snapshot'),'bound-old');assert.equal(read('pending.snapshot'),'found-new');
+      continue;
+    }
+    await until(()=>Boolean(releaseAck));
+    let keptGeneration,keptView;
+    if(scenario==='final-first'){
+      read('showFinal([finished])');
+      assert.equal(read('selectedId()'),'pz-a','unacknowledged Inbox remains');
+      assert.equal(read("navigationRows().find(r=>r.id==='pz-a').remainder"),true);
+    }else if(scenario==='other-selection'){
+      read("chooseMotif('pz-b');intent.notes='Eigene Eingabe';viewEdited++");
+      keptGeneration=read('generation');keptView=get('view').children;
+    }else if(scenario==='draft'){
+      read("newDraft();remember('brief','Ungesendeter Entwurf')");
+      keptGeneration=read('generation');keptView=get('view').children;
+    }
+    releaseAck();await work;
+    assert.deepEqual(calls,['/api/jobs','/api/inbox/acknowledge']);
+    assert.equal(read('listing.snapshot'),'bound-old',scenario+' must not adopt a discovered snapshot');
+    assert.equal(read('pending.snapshot'),'found-new');
+    assert.equal(get('load').hidden,false);
+    assert.equal(read('orderById("pz-a")'),undefined);
+    if(scenario==='receipt-first'){
+      assert.equal(read('selectedId()'),'pz-a','open FINAL remainder stays selected');
+      assert.equal(read("navigationRows().find(r=>r.id==='pz-a').remainder"),true);
+      assert.equal(get('resumeFinal').hidden,false);
+      assert(!descendants(get('view')).some(e=>e.id==='receiptInfo'),'acknowledged receipt controls disappear');
+    }
+    if(scenario!=='external')read('showFinal([finished])');
+    if(scenario==='draft'){
+      assert.equal(read('intent.brief'),'Ungesendeter Entwurf');
+      assert.equal(read('selectedId()'),null);
+    }else{
+      assert.equal(read('selectedId()'),'pz-b',scenario+' selects from the still bound list');
+      assert.equal(get('jobs').value,'pz-b');
+      assert.equal(get('view').children[0].textContent,'pz-b');
+      assert.equal(get('finalOperations').hidden,true);
+      assert.equal(get('finalText').textContent,'');
+      assert.equal(get('resumeFinal').hidden,true);
+    }
+    assert.equal(read("navigationRows().some(r=>r.id==='pz-a')"),false);
+    assert.equal(read('listing.snapshot'),'bound-old');
+    assert.equal(read('pending.snapshot'),'found-new');
+    assert.equal(get('load').hidden,false);
+    if(scenario==='other-selection'||scenario==='draft'){
+      assert.equal(read('generation'),keptGeneration);
+      assert.equal(get('view').children,keptView);
+      if(scenario==='other-selection')assert.equal(read('intent.notes'),'Eigene Eingabe');
+    }else{
+      get('load').onclick();
+      assert.equal(read('listing.snapshot'),'found-new','explicit adoption remains available');
+      assert.equal(read('selectedId()'),'pz-c');
+    }
+    read('dispose()');
+  }
+}
 (async () => {
   run(readFileSync(__dirname + '/ui/workflow.js', 'utf8'));
   run(readFileSync(__dirname + '/ui/app.js', 'utf8'));
+  // A poll updates the selected log in place and never copies a different job.
+  run("localSelection='pz-check';showFinal([{job:'pz-other',label:'Fremd'},{job:'pz-check',label:'CI läuft',events:[['12:00','Eigener Schritt']]}])");
+  const journal=document.getElementById('finalOperations'),log=document.getElementById('finalText');
+  journal.open=true;log.scrollTop=13;await document.getElementById('copyFinal').onclick();
+  assert.equal(copied,'12:00  Eigener Schritt');
+  run("finalRows[1].label='Produktion abgeschlossen';renderFinal()");
+  assert.equal(document.getElementById('motifStatus').textContent,'Produktion abgeschlossen');
+  assert.equal(journal.open,true);assert.equal(log.scrollTop,13);
+  run("localSelection='pz-other';renderFinal()");assert.equal(log.textContent,'Fremd');assert.equal(journal.open,false);
+  run("localSelection='pz-check';finalRows[1].diagnosis={id:'a',phase:'CI-Abfrage',confirmed:'Produkt-PR gebunden',next:'Prüfen'};renderFinal()");
+  const diag=document.getElementById('finalDetails');
+  assert.equal(diag.hidden,false);diag.open=true;run('renderFinal()');assert.equal(diag.open,true);
+  await document.getElementById('copyDiagnosis').onclick();
+  assert.equal(copied,document.getElementById('finalDiagnosis').textContent);
+  assert.deepEqual(JSON.parse(copied),{id:'a',phase:'CI-Abfrage',confirmed:'Produkt-PR gebunden',next:'Prüfen'});
+  run("localSelection='pz-other';finalRows[0].resume=true;finalRows[0].message='Alter Halt';renderFinal()");
+  assert.equal(diag.hidden,true);assert.equal(diag.open,false);
+  assert.match(document.getElementById('finalFailure').textContent,/früheren Fehler/);
+  assert.equal(document.getElementById('finalDiagnosis').textContent,'');
+  run("localSelection=null;showFinal([])");copied='';
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);
     await until(()=>run('inboxState?.folder&&readyImages.has("one")&&detail')&&get('copyOrder').onclick);
@@ -672,8 +797,8 @@ const run = code => vm.runInContext(code, context);
     assert.equal(document.getElementById('jobs').value,nextId);
     assert.equal(run('active'),null);
     assert(fields().some(el=>el.textContent==='Nächste offene Produktion'));
-    assert(document.getElementById('sourceStatus').textContent.includes('ist in main registriert'));
-    assert(document.getElementById('sourceStatus').textContent.includes('nächste offene Produktion'));
+    assert.equal(document.getElementById('sourceStatus').textContent,run('sourceStatus(completionSnapshot)'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/Registriert|registriert|pz-|Produktion/);
 
     context.completionSnapshot=base;run('adopt(completionSnapshot)');
     await run(`open(${JSON.stringify(done.id)})`);
@@ -686,7 +811,8 @@ const run = code => vm.runInContext(code, context);
     assert.equal(document.getElementById('load').hidden,true,'failed refresh retains the existing snapshot');
     assert(document.getElementById('orderStatus').textContent.includes('Remote nicht aktuell bestätigt'));
     assert(document.getElementById('sourceStatus').textContent.includes('letzter Cache'));
-    assert(document.getElementById('sourceStatus').textContent.includes('Offline test'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/Offline test|Veralteter Listenstand/);
+    assert.match(document.getElementById('error').textContent,/Offline test/);
 
     run('newDraft()');input('Was soll dein Rätsel zeigen?').value='Keep this local brief';input('Was soll dein Rätsel zeigen?').oninput();
     input('Breite').value='33';input('Breite').oninput();
@@ -721,19 +847,86 @@ const run = code => vm.runInContext(code, context);
     assert.equal(cards().length,0,'late completed detail cannot resurrect the removed view');
     assert.equal(stored.get('pw-briefs'),keptDraftStorage,'saved drafts survive completion of all published work');
     assert.equal(run('drafts.length'),1);
-    assert(document.getElementById('sourceStatus').textContent.includes('ist in main registriert'));
+    assert.equal(document.getElementById('sourceStatus').textContent,run('sourceStatus(completionSnapshot)'));
+    assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/registriert|pz-|Produktion/);
     run('adopt(completionSnapshot)');
     assert.equal(run('draft'),null,'empty adoption never resurrects a saved text');
     assert.equal(run('drafts.length'),1,'stored text remains explicitly reachable');
+    // PW-FINAL-UI-A: status and navigation use the actual controller with synthetic rows.
+    const remote={...base,mode:'remote',remote_confirmed:true,synced_at:'2026-12-04T11:40:34Z',
+      sync_error:null,completion:{confirmed:true,completed_ids:['pz-registered'],note:'Katalognotiz pz-registered'},errors:[]};
+    const syntheticMotif=id=>({...base.motifs[0],puzzle_id:id,title:id,label:id,current_job:null,versions:[],notes:[]});
+    const bound={...remote,snapshot:'ui-bound',jobs:[],motifs:['pz-finished','pz-open','pz-registered'].map(syntheticMotif)};
+    context.uiBound=bound;
+    run("showFinal([{job:'pz-finished',step:'done',label:'not a localized status'}]);lastSelection='pz-finished';adopt(uiBound)");
+    assert.equal(run('selectedId()'),'pz-open','saved completed ID is not reopened');
+    const exact='Remote zuletzt geladen: '+new Date(remote.synced_at).toLocaleString('de-DE');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact);
+    context.uiStatus={...bound,update:{state:'running',elapsed_seconds:3}};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,'Git-Quellen werden gesucht · 3 Sekunden');
+    context.uiStatus={...bound,update:{state:'done'}};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact,'same snapshot refresh ends search');
+    assert.equal(run("sourceStatus({...uiBound,mode:'local'})"),'Nur lokale Gitstände');
+    context.uiStatus={...bound,snapshot:'ui-pending',motifs:[syntheticMotif('pz-new')]};
+    await run('checkSources(uiStatus)');
+    assert.equal(document.getElementById('sourceStatus').textContent,exact+' · Neuer Stand noch nicht geladen');
+    const mixed=[
+      {job:'pz-finished',step:'done',label:'history',merge:'a'},
+      {job:'pz-draft',step:'draft',label:'draft',resume:false},
+      {job:'pz-running',step:'ci',label:'running',running:true},
+      {job:'pz-retire',step:'retire',label:'retire',merge:'a',resume:true,events:[['now','retire']]},
+      {job:'pz-retire-note',step:'retire-note',label:'retire-note',merge:'a'},
+      {job:'pz-close-note',step:'close-note',label:'close-note',merge:'a'}];
+    context.uiMixed=mixed;
+    const generationBefore=run('generation');
+    run('showFinal(uiMixed)');
+    assert.equal(run('generation'),generationBefore,'other completion preserves selected view');
+    assert.equal(run("navigationRows().map(r=>r.id).join(',')"),'pz-open,pz-draft,pz-running,pz-retire,pz-retire-note,pz-close-note');
+    assert.equal(run("navigationRows().filter(r=>r.remainder).map(r=>r.id).join(',')"),'pz-retire,pz-retire-note,pz-close-note');
+    context.uiInbox={orders:[{puzzle_id:'pz-finished',request_id:'ui-receipt',step:'cleanup',paused:true,result:{head:'b'}}],drafts:{},folder:null};
+    run('showInbox(uiInbox,false)');
+    assert.equal(run("navigationRows().find(r=>r.id==='pz-finished').remainder"),true);
+    run("showFinal([...uiMixed,{job:'pz-open',step:'done',label:'closed'}])");
+    assert.equal(run('selectedId()'),'pz-draft');
+    assert.equal(run('listing.snapshot'),'ui-bound');
+    assert.equal(run('pending.snapshot'),'ui-pending');
+    run("showFinal([...uiMixed,{job:'pz-open',step:'ci',label:'late',resume:true}])");
+    assert.equal(run("navigationRows().some(r=>r.id==='pz-open')"),false,'late FINAL cannot revive known completion');
+    assert.equal(run('selectedId()'),'pz-draft');
+    run("chooseMotif('pz-retire')");
+    assert.equal(document.getElementById('resumeFinal').hidden,false);
+    run("showFinal(uiMixed.map(r=>({...r,step:'done',resume:false})))");
+    assert.equal(run('selectedId()'),'pz-finished','remaining real inbox work stays reachable');
+    assert.equal(document.getElementById('resumeFinal').hidden,true);
+    run("showFinal([{job:'pz-finished',step:'done',label:'history'}])");
+    assert.equal(run("navigationRows().some(r=>r.id==='pz-open')"),false,'evicted done history cannot revive adopted stale motif');
+    run('showInbox({...uiInbox,orders:[]},false)');
+    assert.equal(run('selectedId()'),null);
+    assert.equal(document.getElementById('jobs').value,'');
+    assert.equal(document.getElementById('finalOperations').hidden,true);
+    assert.equal(document.getElementById('finalText').textContent,'');
+    assert.equal(document.getElementById('load').hidden,false);
+    assert.equal(run('listing.snapshot'),'ui-bound','last receipt removal never adopts pending source');
+    assert.equal(run('drafts.length'),1);
     run('dispose()');
+    await checkReceiptCompletion();
+    console.log('PW-FINAL-UI-A-B01: both receipt/FINAL orderings, external completion, unrelated selection, draft and stale source response passed.');
+    console.log('PW-FINAL-UI-A: source status, closed/active/remainder navigation, draft, pending snapshot and last receipt passed.');
     console.log('PW-DONE controller: bound inputs, passive refresh, explicit next/empty adoption, offline status, late detail and separate stored drafts passed.');
     return;
   }
   await until(() => cards().length === 6 && active === 2);
   if (mode === 'abort') {
-    // Exact review trigger: five-second server work, two rapid job switches,
-    // and real fetch cancellation. Server work must outlive its transport.
-    await delay(200);
+    // Hold the real server readers through two job switches and transport cancellation.
+    async function readerCheckpoint(action) {
+      const response = await fetch(origin + '/_fixture/image-readers/' + action, {
+        method: 'POST', headers: {'X-Workspace-Session': token},
+      });
+      assert.equal(response.status, 204, 'fixture reader checkpoint: ' + action);
+    }
+    await readerCheckpoint('hold');
     const second = run('listing.jobs[1].id');
     await run('open(listing.jobs[1].id)');
     await until(() => fetched.some(path => path.includes('/' + second + '/')));
@@ -745,6 +938,8 @@ const run = code => vm.runInContext(code, context);
     await document.getElementById('refresh').onclick();
     await until(() => document.getElementById('load').hidden === false);
     assert(!document.getElementById('load').hidden, 'metadata refresh remains available');
+    await until(() => aborted >= 2 && imageBusy > 4);
+    await readerCheckpoint('release');
     await until(() => cards().length === 6 && cards().every(c => descendants(c).some(el => el.tag === 'img')), 30000);
     assert.equal(metadataBusy, 0, 'aborted images never exhaust metadata capacity');
     assert(aborted >= 2, 'fetch really honours AbortSignal');
@@ -754,7 +949,7 @@ const run = code => vm.runInContext(code, context);
     assert(new Set(hashes).size === 6 && hashes.every(hash => expectedHashes.includes(hash)), 'exact original PNG bytes');
     assert.equal(run('urls.length'), 6, 'no stale image URLs rendered');
     assert(cards().every(c => descendants(c).find(el => el.textContent === 'Großansicht öffnen').disabled === false));
-    console.log(JSON.stringify({probe: 'real transport abort, two job switches, five-second readers',
+    console.log(JSON.stringify({probe: 'real transport abort, two job switches, readers held through retries',
       third_open_seconds: thirdOpenSeconds, metadata_503: metadataBusy, image_503: imageBusy,
       aborted_fetches: aborted, client_image_peak: peak, exact_current_originals: hashes.length}));
     run('dispose()');

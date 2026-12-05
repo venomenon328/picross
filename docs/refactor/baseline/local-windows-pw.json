@@ -1,0 +1,92 @@
+{
+ "environment": {
+  "commit": "493adc9ec959e6c8ac1244762faa1f1db368f7a7",
+  "cpu": "Intel64 Family 6 Model 204 Stepping 2, GenuineIntel",
+  "cpus": 16,
+  "date": "2026-12-04T18:01:45+0100",
+  "dirty": true,
+  "machine": "AMD64",
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.7"
+ },
+ "format": "picross-refactor-bench-v1",
+ "headless": false,
+ "pw": {
+  "facts": {},
+  "metrics": {
+   "job_assets": {
+    "max": 3,
+    "median": 3,
+    "min": 3,
+    "n": 5
+   },
+   "job_assets_ms": {
+    "max": 191.151,
+    "median": 164.216,
+    "min": 137.166,
+    "n": 5
+   },
+   "job_detail_ms": {
+    "max": 851.271,
+    "median": 837.848,
+    "min": 804.552,
+    "n": 5
+   },
+   "jobs_cached_ms": {
+    "max": 13.242,
+    "median": 12.599,
+    "min": 11.689,
+    "n": 5
+   },
+   "jobs_sync_ms": {
+    "max": 3073.953,
+    "median": 2902.106,
+    "min": 2801.78,
+    "n": 5
+   },
+   "ready_ms": {
+    "max": 1236.775,
+    "median": 997.17,
+    "min": 962.338,
+    "n": 5
+   },
+   "stop_ms": {
+    "max": 135.969,
+    "median": 130.668,
+    "min": 120.558,
+    "n": 5
+   },
+   "sync_ok": {
+    "max": 1,
+    "median": 1,
+    "min": 1,
+    "n": 5
+   }
+  },
+  "runs": 5
+ },
+ "python_imports": {
+  "facts": {},
+  "metrics": {
+   "import_puzzle_production_ms": {
+    "max": 117.088,
+    "median": 116.862,
+    "min": 113.148,
+    "n": 5
+   },
+   "import_pw_server_ms": {
+    "max": 192.829,
+    "median": 175.104,
+    "min": 171.146,
+    "n": 5
+   },
+   "python_baseline_ms": {
+    "max": 35.21,
+    "median": 33.455,
+    "min": 31.636,
+    "n": 5
+   }
+  },
+  "runs": 5
+ }
+}

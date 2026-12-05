@@ -58,7 +58,7 @@ const PW = (()=>{
   for(const [step,executor] of Object.entries(defaultExecutors)){
    preferences[step]=executors.includes(selected[step])?selected[step]:executor;
   }
-  return {workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
+  return {auth:v.auth==='gh'?'gh':'env',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
  }
  function executionOrder(route,action,opts){
   const n=route.step;
@@ -372,7 +372,7 @@ const PW = (()=>{
    lines.push(`Ausschließlich das vorhandene unveränderte Angebot ${route.role}/${route.target} neu sichten und bewerten; die Bewertung am Arbeitsstand veröffentlichen.`);
   }else if(action==='resume'){
    if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen und zur Auswahl vorlegen.');
-   else if(n===5)lines.push('Nur den offenen Git-/PR-/Abschlussrest am gebundenen Stand mit der bereits tatsächlich erteilten Befugnis fortsetzen.');
+   else if(n===5)lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
    else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen und zur Wahl vorlegen.');
    else lines.push(`Die noch offene Arbeit in Schritt ${n} am gebundenen Stand fortsetzen und sichern; bestehende gültige Angebote und Entscheidungen erhalten.`);
   }else if(!value||value.facts.state==='brief_ready'){

@@ -41,6 +41,42 @@ class CurrentIntegrationTests(unittest.TestCase):
         self.work=Path(self.temp.name)
         self.root=checkout(self.work/"checkout")
 
+    def test_confirmed_registration_preserves_selected_bytes_and_refuses_conflicts(self):
+        from tools.production_workspace.sources import GitSource
+        from tools.puzzle_production import current_delivery
+
+        job = {'puzzle_id': 'pz-current', 'test_only': True}
+        core.integrate(make(self.work / 'approved'), self.root, apply=True)
+        subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
+        subprocess.run(['git', '-c', 'core.autocrlf=false', 'add', '.'], cwd=self.root, check=True)
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        'commit', '-qm', 'Confirmed delivery'], cwd=self.root, check=True)
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=self.root, text=True).strip()
+        source = GitSource(self.root)
+        result = current_delivery.from_source(source, commit, job['puzzle_id'])
+        target = checkout(self.work / 'target')
+        core.integrate(make(self.work / 'other', identifier='pz-independent'), target, apply=True)
+        before = fingerprints(target)
+        with (patch.object(core.catalog_profiles, 'render_profiles', side_effect=AssertionError),
+              patch.object(core.added, 'registration', side_effect=AssertionError)):
+            changes = core.confirmed_registration(target, source, commit, job, result)
+        for path in result['files']:
+            self.assertEqual(changes[path], (self.root / path).read_bytes())
+        self.assertEqual([row['id'] for row in json.loads(changes[content.RUNTIME])['entries']],
+                         ['pz-current', 'pz-independent'])
+        self.assertEqual(fingerprints(target), before)
+        with self.assertRaisesRegex(ValueError, 'ID already exists'):
+            core.confirmed_registration(self.root, source, commit, job, result)
+        altered = deepcopy(result)
+        altered['difficulty_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'differs from Completion'):
+            core.confirmed_registration(target, source, commit, job, altered)
+        path = next(path for path in result['files'] if path.endswith('.png'))
+        put(target, path, b'occupied')
+        with self.assertRaisesRegex(ValueError, 'occupied path'):
+            core.confirmed_registration(target, source, commit, job, result)
+        self.assertEqual((target / path).read_bytes(), b'occupied')
+
     def test_modes_backgrounds_and_byte_mtime_noop(self):
         for mode,status in (("mono","standard"),("color","none"),("color","selected")):
             with self.subTest(mode=mode,background=status):

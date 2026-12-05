@@ -371,10 +371,12 @@ def finalize_background(request, source_root, output_root, *, history_repo=None)
                        "Finalization source/output roots overlap")
             revision = io.safe(output, directory)
             ap.require(revision.is_dir(), "Existing authoring revision is missing")
-            gitdir = builder.git_root(output) if repository else None
-            lock = gitdir / "authoring-builder.lock" if repository else output / ".authoring-builder.lock"
+            if repository:
+                builder.git_root(output)  # verifies the checkout root
+            lock = (builder.authoring_writer(output, [directory.split("/")[-2]], wait=False) if repository else
+                    builder.writer(output / ".authoring-builder.lock"))
             try:
-                with builder.writer(lock):
+                with lock:
                     reads = _Reads(source=source, output=output)
                     if repository:
                         index = builder.index_value(reads.read("output", builder.INDEX, 8 * 1024 * 1024))
@@ -444,7 +446,6 @@ def finalize_background(request, source_root, output_root, *, history_repo=None)
                     with OwnedStage(stage_parent, ".hp-i1a-finalize-", {
                             "purpose": "HP-I1a unpublished finalization stage", "target": str(target),
                             "request_sha256": digest(r)}) as stage:
-                        work = stage.root
                         external, sidecar = stage.mkdir("external"), stage.mkdir("sidecar")
                         for name, raw in overlay.items():
                             _copy(stage, external, name, raw)

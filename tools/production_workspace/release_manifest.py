@@ -1,4 +1,4 @@
-"""Closed v1 build provenance / v2 signed metadata and byte bindings (no I/O)."""
+"""Closed build provenance, signed metadata and byte bindings (no I/O)."""
 import hashlib
 import json
 import re
@@ -6,9 +6,7 @@ import re
 from .payload import canonical
 from .release import release, version_tuple
 
-from tools.app_products import PW
-
-REPOSITORY = 'venomenon328/picross'
+from tools.app_products import PW, SOURCE_REPOSITORY as REPOSITORY, SOURCE_REPOSITORY_ID
 FORMAT = 'picross-pw-release-v1'
 SIGNED_FORMAT = 'picross-pw-release-v2'
 
@@ -45,12 +43,21 @@ def hex_string(value, length):
 
 def validate_manifest(value, *, app=PW):
     require(type(value) is dict, 'Invalid release manifest')
-    signed = value.get('format') == app.signed
+    fmt = value.get('format')
+    separated = app.distribution is not None and fmt in (app.distribution_provenance, app.distribution_signed)
+    signed = fmt == app.signed or separated and fmt == app.distribution_signed
     shape(value, 'format repository status version tag source_commit payload_fingerprint product_code '
-          'upgrade_code assets inspection' + (' platform channel signing_key_id' if signed else ''),
+          'upgrade_code assets inspection' + (' platform channel signing_key_id' if signed else '') +
+          (' repository_id distribution' if separated else ''),
           'Invalid release manifest shape')
-    require(value['format'] in (app.provenance, app.signed) and value['repository'] == REPOSITORY and value['status'] == 'production',
+    require((separated or fmt in (app.provenance, app.signed)) and
+            value['repository'] == REPOSITORY and value['status'] == 'production',
             'Foreign or nonproduction manifest')
+    if separated:
+        require(type(value['repository_id']) is int and value['repository_id'] == SOURCE_REPOSITORY_ID and
+                type(value['distribution']) is dict and
+                type(value['distribution'].get('repository_id')) is int and
+                value['distribution'] == app.distribution.binding(), 'Foreign source/distribution identity')
     if signed:
         require(value['platform'] == 'windows-x64' and value['channel'] == 'stable' and
                 hex_string(value['signing_key_id'], 64), 'Invalid platform/channel/signing key')

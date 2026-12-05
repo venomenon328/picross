@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Generiertes Original-PNG, bytegleich übernommen.
+source: Native OpenAI-Bildgenerierung aus dem Textbriefing Rialtobrücke. Keine Bildanlage oder Fremdassets verwendet.
+usage_basis: Auftragsbezogen generierte Ausgabe zur Veröffentlichung im Picross-Arbeitsrelease. OpenAI-Nutzungsbedingungen, Abschnitt zu Rechten an der Ausgabe: https://openai.com/policies/eu-terms-of-use/

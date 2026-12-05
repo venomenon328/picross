@@ -1,147 +1,90 @@
-# Strukturierte Übergabe v1
+# Structured handover v1
 
-## Verbindliche Quelle
+Scope: the binding completion and handover contract for orders from the development sheet. Read it in the version on the commissioned work branch, otherwise on the target branch. A prompt that references this file asks for the structured completion, even without an origin sentence or an earlier JSON.
 
-Diese Datei definiert den verbindlichen Abschluss- und Übergabevertrag für
-Aufträge aus dem Entwicklungssheet. Sie wird über `AGENTS.md` und den
-[Workflow](WORKFLOW.md) als Pflichtquelle gelesen: in der aktuellen Fassung
-des beauftragten Arbeitsbranches, sonst des Zielbranches. Der Prompt verweist
-auf diesen Vertrag. Der Verweis kennzeichnet den strukturierten Abschluss auch
-ohne Herkunftssatz und ohne mitgegebenes früheres JSON.
+- [handoff.schema.json](handoff.schema.json) defines mandatory fields, types and allowed values. Meanings and plausibility rules are here.
+- [handoff.example.json](handoff.example.json) only illustrates the form; its values say nothing about the current order. The sheet's embedded copies serve import checks and display only.
+- If this contract is not accessible, report the missing source and leave the structured handover open. Never invent a substitute format from the prompt, an old sheet or memory.
+- Format changes are decided here and in the schema first. Sheet validators and examples then follow consistently.
 
-[handoff.schema.json](handoff.schema.json) definiert dazu die verpflichtenden
-Felder, Typen und zulässigen Werte. Die Bedeutungen und zusätzlichen
-Plausibilitätsbedingungen stehen hier.
-[handoff.example.json](handoff.example.json) illustriert die Form; seine Werte
-sind keine Angaben zum aktuellen Auftrag. Eingebettete Kopien im Offline-Sheet
-dienen der Importprüfung und Beispielanzeige, nicht als zweite Normquelle.
+## Completion output
 
-Fehlt der Vertrag oder ist er nicht zugänglich, den konkreten Quellenmangel
-melden und die davon abhängige strukturierte Übergabe offenlassen. Keine
-Ersatzform aus dem Prompt, einem alten Sheet oder einer Erinnerung erfinden.
-Unabhängige Arbeit richtet sich weiter nach dem verfügbaren Auftrag und
-Workflow. Änderungen am Format werden zuerst hier und im Schema beschlossen;
-betroffene Sheet-Validatoren und Beispiele werden konsistent angepasst.
+1. A few sentences: the actual result, the governing source (if any), and the next step or open question.
+2. Exactly one complete JSON code block, checked against the schema and the rules below before you output it.
 
-## Abschlussausgabe
+No separate handoff Markdown file and no extra follow-up prompt; the sheet generates the next order. Every answer to a sheet order delivers the full v1 block, including advice, blocked, review and completion answers.
 
-Für Aufträge aus dem Entwicklungssheet zuerst in wenigen Sätzen das tatsächliche
-Ergebnis, die maßgebliche Quelle (sofern vorhanden) und den nächsten Schritt
-oder die offene Frage nennen. Danach genau einen vollständigen JSON-Codeblock
-liefern. Ihn vor der Ausgabe gegen [handoff.schema.json](handoff.schema.json)
-und die Plausibilitätsregeln unten prüfen. Keine separate Handoff-Markdowndatei
-oder zusätzlichen Folgeprompt anlegen. Das Sheet generiert den Folgeauftrag.
+**Values.**
+- Never omit or add fields. Unknown values are `null`; empty lists are `[]`. Never invent PRs, SHAs or successes.
+- SHA-1 commit IDs are full length. Issue and PR are different positive numbers. The repository is always `owner/name`.
+- URLs are real HTTPS links. Local paths go as plain text into `cleanup.remaining`.
 
-[handoff.example.json](handoff.example.json) zeigt die vollständige Form. Keine Felder auslassen oder neue hinzufügen. Unbekannte Werte sind `null`, Listen ohne Inhalt `[]`; keine erfundenen PRs, SHAs oder Erfolge. SHA-1-Commitkennungen vollständig, Issue und PR als unterschiedliche positive Zahlen. Repository immer `owner/name`. URLs müssen tatsächliche HTTPS-Verweise sein; lokale Pfade gehören bei Bedarf als Klartext in `cleanup.remaining`.
-
-| Feld | Bedeutung |
+| Field | Meaning |
 | --- | --- |
-| `format` | Exakte Formatkennung aus dem Schema; keine eigene Variante pro Prompt |
-| `repository`, `issue`, `package`, `pr`, `branch`, `target` | Tatsächliche Projekt- und Auftragsbindung; ein Beispiel oder importierter Altstand erzeugt keine fehlende Issue-/PR-Zuordnung |
-| `phase` | Tatsächlich abgeschlossene Phase oder `blocked`; kein Wunschstatus |
-| `summary`, `spec_url` | Kurzes tatsächliches Ergebnis und maßgeblicher Spezifikationsverweis |
-| `head` | Vollständiger aktueller PR-Head; nach einer Umsetzung erforderlich |
-| `execution` | Nur für noch anstehende Umsetzung: bevorzugter Weg, Eigenumsetzbarkeit und gegebenenfalls konkrete Modell-/Reasoningempfehlung mit Begründung/Quelle; sonst null-Werte. Kein Modell wird durch Import umgestellt. |
-| `review.head`, `review.url`, `review.verdict` | Konkret geprüfter Stand und dokumentiertes Urteil; kein Selbstreview als unabhängige Abnahme ausgeben |
-| `findings` | Stabile B-/A-/O-Kennungen, Status und Gate; offene manuelle Abnahmen erhalten einen Eintrag |
-| `checks` | Tatsächliche Ergebnisse und Quell-/Testcommit; nicht ausgeführt ist nicht erfolgreich |
-| `ci` | Gewählte Module, Planquelle, dauerhafte/temporäre Tests und Artefaktentscheidung |
-| `artifacts` | Aktuelle Liefer-/Reviewdateien mit Zweck und möglichem Ablauf; keine dauerhafte Verfügbarkeit vortäuschen |
-| `cleanup` | Tatsächliche Bereinigung oder verbliebene eigene Pfade |
-| `merge_commit` | Nur nach tatsächlich zurückgelesenem Merge; vollständige Commitkennung |
-| `next` | Empfohlene nächste Aktion und Grund; keine Befugnis |
+| `format` | Exact format ID from the schema |
+| `repository`, `issue`, `package`, `pr`, `branch`, `target` | Actual project and order binding. An example or imported old state creates no missing issue or PR mapping. |
+| `phase` | The phase actually completed, or `blocked`; never a wished-for status |
+| `summary`, `spec_url` | Short actual result and governing spec link |
+| `head` | Full current PR head; required after an implementation |
+| `execution` | Only for implementation that is still pending: preferred path, self-implementability and, if needed, a concrete model and reasoning recommendation with reason and source. Otherwise `null`s. An import never switches a model. |
+| `review.head`, `review.url`, `review.verdict` | The exact reviewed state and documented verdict. A self-review is never reported as independent acceptance. |
+| `findings` | Stable B/A/O IDs with status and gate; open manual acceptances get an entry |
+| `checks` | Actual results with source and test commit. "Not run" is not success. |
+| `ci` | Selected modules, plan source, permanent and temporary tests, artifact decision |
+| `artifacts` | Current delivery and review files with purpose and expiry; never feign permanent availability |
+| `cleanup` | Actual cleanup or the own paths that remain |
+| `merge_commit` | Only after a merge was read back; full commit ID |
+| `next` | Recommended next action and reason; no authority |
 
-## Was in den nächsten Auftrag gehört
+## Branch and binding rules
 
-Jede Antwort auf einen Sheet-Auftrag liefert den vollständigen v1-Block, auch bei
-Beratung, Blockade, Review und Abschluss. Das Sheet speichert ihn zur Ansicht
-und zum Ausfüllen der nächsten Vorlage. Keine der Vorlagen hängt den Block an
-den Folgeprompt an. Ein Link auf die konkrete Entscheidung oder Prüfung ist
-präziser und bleibt auch bei einer Korrektur im Issue oder PR verwendbar.
+- `branch` names an existing work branch that belongs to the package. For pure planning without a work branch, `branch` and `head` are `null`.
+- A separate spec PR may serve as `spec_url`. Its PR and branch belong to the implementation binding only if the implementation actually continues there.
+- In old handovers, the sheet treats the target branch in the branch field as a missing work branch. For an existing PR, its branch can be read directly.
+- Reported modules, checks, execution recommendations, approvals and cleanup leftovers are not new orders. A new module request is entered by the owner in the sheet's field.
+- Local paths, full logs and further `handoff.json` files are not archived in the repository. Required originals follow the [delivery contract](../ci/CI_WORKFLOW_V2.md#delivery-to-an-independent-reviewer); `artifacts` holds the reachable link with purpose and expiry. Missing access stays visible as an open gate.
 
-| Kopiervorlage | Was der nächste Bearbeiter braucht |
+## What the next order needs
+
+The sheet stores the block for display and for filling the next template; no template attaches it to the follow-up prompt. A link to the concrete decision or check is more precise and stays valid after corrections in the issue or PR.
+
+| Sheet template (v3) | What the next worker needs |
 | --- | --- |
-| Idee besprechen | Neue Idee und Beratungsauftrag. Es ist noch keine Veröffentlichung beauftragt. |
-| Feature spezifizieren, Fehler erfassen | Neue Ziele bzw. Reproduktion und gegebenenfalls vorhandenes Issue/Paket. Bei einem Entwurf nur im vorigen Chat kann eine ausgewählte Gesprächsnotiz die Spezifikation ergänzen. |
-| Besprochene Spezifikation freigeben | Ausdrückliche Freigabe und Spezifikationsquelle. Im selben Gespräch genügt der besprochene Entwurf. Beim Chatwechsel ohne dokumentierte Entscheidung die konkreten Punkte als kurze, editierbare Notiz mitgeben. |
-| Entscheidung nachführen, Paket vorbereiten, nächstes Paket auswählen | Die neue Entscheidung bzw. das zu prüfende Issue/Paket. Anforderungen, Prüfplan und spätere Entscheidungen dort festhalten und wieder lesen. |
-| Paket umsetzen | Freigegebenes Issue/Paket, bei Bedarf ein genauerer Spezifikationslink, vorhandener Arbeitsbranch/PR oder Auftrag zur Neuanlage, gewählte Arbeitsparameter. |
-| Umsetzung fortsetzen | Derselbe Arbeitsstand. Den letzten gesicherten Zwischenstand im Issue/PR nachführen. Ausschließlich dort fehlende Zwischenstände oder Blockaden lassen sich als gezielter Text mitgeben. |
-| Abschluss zum Review geben, Minimalreview | Aktueller PR, dort Lieferkommentar, CI und erreichbare Revieworiginale. Der normale Review kann einen bekannten Head und aktuelle Hinweise mitgeben. Für den Minimalreview genügt die PR-Nummer im gewählten Projekt. Beide übernehmen die gewählte Mergeoption. |
-| Eigene Änderungswünsche vorbereiten | PR und neuer Wunsch in eigenen Worten. Ein früheres Review oder ein zusammen mit dem Auftrag bereitgestelltes Bild kann den Ausgangspunkt zeigen. Die Paketentscheidung aus dem Issue/Paket im PR verlinken. |
-| Nacharbeit zu Reviewbefunden vorbereiten, Befunde beheben, Nacharbeit erneut prüfen | PR und konkreter Reviewkommentar, für die Behebung ausdrücklich die beauftragten Befundkennungen. Erfolgskriterien und Befundstatus stehen im Review. |
-| Rote CI beheben | PR und dessen aktuell fehlgeschlagener Lauf. Besondere neue Vorgaben im Auftrag kenntlich machen. |
-| Manuelle Abnahme melden, Merge freigeben | Bei Abnahme die neu gemeldete tatsächliche Probe, bei Merge die ausdrückliche Freigabe für den PR. Dokumentierte Nachweise und Gates aus dem PR prüfen. |
-| Paketabschluss und Rückbau | Issue/Paket und gegebenenfalls Liefer-PR. Noch benötigte eigene lokale Restpfade nur gezielt für die zuständige Arbeitsumgebung mitgeben. |
+| Discuss idea | The new idea and an advice order; no publication is ordered yet |
+| Specify (feature or bug) | New goals or the reproduction, plus an existing issue/package if any. A draft that exists only in the previous chat may come along as a selected conversation note. |
+| Approve discussed spec | Explicit approval and the spec source. In the same chat, the discussed draft is enough. When switching chats without a documented decision, pass the concrete points as a short editable note. |
+| Prepare package or record decision | The issue/package to check and, optionally, a new decision. Requirements, test plan and later decisions are recorded there and re-read. A fulfilled issue is documented and closed. |
+| Implement or continue package | Approved issue/package, a more precise spec link if needed, and the work binding: an existing PR or branch, an order to find the running branch via the issue, or an order to create one. When continuing, record the last saved state in the issue or PR; only states or blockers missing there go along as targeted text. |
+| Review (also after rework) | Current PR with delivery comment, CI and reachable review originals; optionally a known head and notes. A re-review adds the concrete review comment and finding IDs. Carries the chosen merge option. |
+| Prepare owner change requests | PR and the new request in the owner's words. An earlier review or an attached image can show the starting point. Link the package decision from the PR. |
+| Fix named findings | PR, the concrete review comment and the commissioned finding IDs. Success criteria and status are in the review. |
+| Fix red CI | PR and its currently failed run. Mark special new requirements in the order. |
+| Report manual acceptance, approve merge | For acceptance, the newly reported actual test; for merge, the explicit approval for the PR. Check the documented evidence and gates in the PR. |
+| Completion and teardown | Issue/package and the delivery PR if any. Pass still-needed own local paths only for the responsible environment. |
 
-`branch` benennt einen tatsächlich vorhandenen und zum Paket gehörenden
-Arbeitsbranch. Bei reiner Planung ohne Arbeitsbranch sind `branch` und der
-unbekannte `head` null. Ein separater Spezifikations-PR kann als `spec_url`
-dienen. Seine PR-/Branchkennung gehört nur dann in die Arbeitsbindung der
-Umsetzung, wenn diese dort tatsächlich fortgeführt wird. In alten Übergaben
-behandelt das Sheet den Zielbranch im Arbeitsbranchfeld als fehlenden Arbeitsbranch.
-Bei einem vorhandenen PR lässt sich dessen Branch direkt ermitteln.
+## Plausibility
 
-Berichtete CI-Module, Checks, Ausführungsempfehlungen, Freigaben und
-Bereinigungsreste sind keine neuen Aufträge. Eine neue Modulvorgabe gibt der
-Auftraggeber bei Bedarf im dafür vorgesehenen Feld ein. Lokale Pfade, komplette
-Prüfprotokolle oder ein weiteres `handoff.json` werden nicht routinemäßig im
-Repo archiviert. Für erforderliche Originaldateien gelten Zustellung, Bindung und
-Ablauf nach [CI_CONTRACT.md](CI_CONTRACT.md). In `artifacts` steht der erreichbare
-Verweis mit Zweck und Ablauf. Ein fehlender Zugriff bleibt als offenes Gate sichtbar.
+**Phase and next-action rules.**
+- `implemented`/`reworked` need issue, PR, branch and head.
+- `reviewed` additionally needs a review link, a verdict and an identical `review.head`.
+- `merged` needs the PR and the actual merge commit.
+- `mergeable` is not allowed while B findings or required A pre-merge gates are open.
+- `next.action=merge` needs a complete positive review. `next.action=rework` needs a concrete review reference and open technical findings. `next.action=done` needs an actually merged state.
+- Finding IDs are unique. Duplicate JSON keys and issue/PR numbers that cannot be represented safely are rejected. A schema error is fixed, never imported with lenient silent defaults.
 
-## Plausibilität
+**New requests after a positive review.** When the extended scope, with acceptance and test needs, is documented in the issue/package and ready, the preparation reports `phase: "specified"` and `next.action: "implement"`.
+- `spec_url` points as directly as possible to the package decision, also for an addendum within the same package and PR. Name the re-read decision (exact issue section or PR decision comment).
+- If the positive review covered the previous scope, record its link and scope in the package decision. For the still unreviewed scope, `review.url`, `review.head` and `review.verdict` are `null`, even if both scopes share the same PR head.
+- A new request creates no finding ID; existing relevant findings and gates keep their status. If essential clarification or required documentation is missing, report the concrete reason with `blocked`/`clarify`. A delivered implementation recommends `next.action: "review"` for the new head.
 
-**Beispiel: neue Wünsche nach einem positiven Review.** Ist der erweiterte
-Umfang mit Abnahmekriterien und Prüfbedarf im Issue/Paket dokumentiert und
-startbereit, meldet die Vorbereitung `phase: "specified"` und
-`next.action: "implement"`. `spec_url` verweist möglichst direkt auf die
-Paketentscheidung. Bei offener wesentlicher Klärung oder fehlender erforderlicher
-Dokumentation den konkreten Grund und `blocked` / `clarify` melden.
-Das gilt auch für einen Nachtrag innerhalb desselben Pakets und PR. In
-`spec_url` die erneut gelesene Entscheidung nennen, etwa den genauen
-Issue-Abschnitt oder den PR-Entscheidungskommentar. Galt das positive Review
-dem bisherigen Umfang, seinen Link und Geltungsbereich in der Paketentscheidung
-festhalten. Für den noch ungeprüften Umfang sind
-`review.url`, `review.head` und `review.verdict` jeweils `null`, auch wenn
-beide Pakete zu diesem Zeitpunkt denselben PR-Head haben. Ein neuer Wunsch
-erzeugt keine Befundkennung. Tatsächlich bestehende relevante Befunde und Gates
-mit ihrem Status berücksichtigen. Die ausgeführte und zur Prüfung gelieferte
-Umsetzung empfiehlt `next.action: "review"` für den neuen Head.
+**Technical rework.** For `next.action: "rework"`, the reported head equals the commit checked in the findings report.
+- `review.url` leads to the published report with the concrete IDs and their success criteria. `review.verdict` is its actual verdict (`changes_required`, or `acceptance_pending` with technical rework). Re-read the report by its direct link before output and match ID, meaning and actor. Defining an ID for the first time in the JSON, or reusing an acceptance ID for a different test, is a handover error.
+- Assign only technical tasks to the implementation. Independent reviews, personal acceptances and pre-release gates stay visible for their reviewer. If the report holds only such gates, recommend the fitting review or acceptance step or a concrete clarification.
 
-**Technische Befundnacharbeit.** Für `next.action: "rework"` muss der
-berichtete Head mit dem geprüften Commit des Befundberichts übereinstimmen.
-`review.url` führt zum veröffentlichten Bericht mit den konkreten Kennungen
-und ihrem Erfolgskriterium. `review.verdict` enthält dessen tatsächliches Urteil
-(`changes_required` oder `acceptance_pending` mit technischer Nacharbeit).
-Vor der Ausgabe am Direktlink nachlesen und Kennung, Bedeutung und Akteur
-abgleichen. Eine Kennung erstmals im JSON zu definieren oder eine vorhandene
-Abnahmekennung für einen anderen Test zu verwenden ist ein Übergabefehler.
-Für die Umsetzung nur technische Aufgaben zuordnen. Unabhängige Reviews,
-persönliche Abnahmen und Vor-Release-Gates bleiben für den zuständigen Prüfer
-sichtbar. Enthält der Bericht ausschließlich solche Gates, den passenden
-Review-/Abnahmeschritt bzw. eine konkrete Klärung empfehlen.
+**Sheet behavior.**
+- The offline workbench cannot check a linked report's content. For older handovers with `specified/rework`, no findings verdict, and a concrete issue section, PR decision comment or spec path in the bound repository, the preview offers a package order from `spec_url`. That order carries no finding assignment from the earlier review; without a fitting source the workbench asks for clarification.
+- On the real findings path, the workbench proposes open B findings in the implementation scope. A technical A item can be selected by the ownership given in the report.
+- Scope, acceptance and implementation notes belong in the linked package decision; the work binding is `pr` plus `branch`. `execution.preferred` names the executor. Planned checks belong in the package; a named but unrun check may carry `not_run`. Unmeasured `ci.seconds` is `null`. A file available only in chat has no HTTPS link.
+- The sheet shows an import as a preview first. A different repository, an unknown version, invalid types or contradictory states are rejected. A new issue, PR or head state is replaced visibly and only after the user accepts it. Personal settings, the local work root and the merge and cleanup options are never changed by result JSON.
 
-Die Offline-Werkbank kann den Inhalt eines verlinkten Berichts nicht prüfen.
-Bei älteren Übergaben mit `specified/rework`, fehlendem Befundurteil und
-konkretem Issue-Abschnitt, PR-Entscheidungskommentar oder Spezifikationspfad
-im gebundenen Repository bietet die Vorschau einen Paketauftrag aus
-`spec_url` an. Die ursprüngliche Übergabe bleibt einsehbar. Der Auftrag
-enthält keine Befundzuweisung aus dem früheren Review. Fehlt eine passende
-Quelle, fordert die Werkbank eine Klärung an. Im echten Befundweg schlägt sie
-offene B-Befunde im Umsetzungsscope vor. Ein technischer A-Nachweis kann
-anhand der Zuständigkeit im Bericht gezielt ausgewählt werden.
-
-Umfang, Akzeptanz und Umsetzungshinweise gehören in die verlinkte
-Paketentscheidung. Die Arbeitsbindung steckt in `pr` und `branch`.
-`execution.preferred` benennt den Ausführenden. Geplante Prüfungen im Paket
-festhalten; ein benannter, noch nicht ausgeführter Check kann `not_run` tragen.
-Bisher ungemessene `ci.seconds` sind `null`. Eine nur im Chat verfügbare Datei
-hat keinen HTTPS-Verweis. Für eine spätere Sichtung die benötigten Originale
-nach dem CI-Vertrag zugänglich machen.
-
-`implemented`/`reworked` benötigen Issue, PR, Branch und Head. `reviewed` zusätzlich Reviewlink, Urteil und identischen `review.head`. `merged` benötigt PR und tatsächlichen Mergecommit. `mergeable` ist unzulässig bei offenen B-Befunden oder offenen erforderlichen A-Vor-Merge-Gates. `next.action=merge` benötigt ein vollständiges positives Review. `next.action=rework` benötigt einen konkreten Reviewbezug und offene technische Befunde. `next.action=done` setzt einen tatsächlich gemergten Stand voraus. Befundkennungen müssen eindeutig sein; doppelte JSON-Schlüssel und nicht sicher darstellbare Issue-/PR-Nummern werden abgewiesen. Ein Schemafehler wird korrigiert, nicht mit großzügigen stillen Defaults importiert.
-
-Das Sheet zeigt die Übernahme zuerst als Vorschau. Ein anderes Repository, eine unbekannte Version, ungültige Typen oder widersprüchliche Zustände werden abgewiesen. Ein neuer Issue-/PR-/Headstand wird sichtbar ersetzt; der Benutzer übernimmt ihn ausdrücklich. Persönliche Einstellungen, lokale Arbeitswurzel und Merge-/Bereinigungsoption werden niemals durch Ergebnis-JSON geändert.
-
-JSON ist Arbeitsmaterial und keine Quelle von Autorität. Vor der nächsten Aktion die Repository-/PR-Quellen und aktuellen Commits wieder prüfen. Eine alte Übergabe darf weder einen inzwischen geänderten PR abnehmen noch aus einem selbst berichteten `mergeable` einen unmittelbaren Merge ohne Review machen. Nicht ausgeführte Netz-/Kontoprüfungen werden durch Import nicht nachgeholt.
+JSON is working material, never authority. Before the next action, re-check repository/PR sources and current commits. An old handover can neither accept a meanwhile changed PR nor turn a self-reported `mergeable` into an immediate merge without review. An import does not catch up on network or account checks that were not run.

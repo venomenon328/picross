@@ -2,6 +2,17 @@
 from pathlib import PurePosixPath
 import re
 
+UUID4 = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+IDEA_REQUESTS = "tools/plan_web/idea-resolution-requests"
+
+
+def idea_request_scope(path: str) -> bool:
+    return path == IDEA_REQUESTS or path.startswith(IDEA_REQUESTS + "/")
+
+
+def idea_request_path(path: str) -> bool:
+    return re.fullmatch(rf"{IDEA_REQUESTS}/{UUID4}\.json", path) is not None
+
 
 def content_path(path: str) -> bool:
     """Only inert authoring/adapter outputs; never runtime code or shared art."""

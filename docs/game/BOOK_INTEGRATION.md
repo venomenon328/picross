@@ -365,3 +365,10 @@ Der [historische Dokumentstand](https://github.com/venomenon328/picross/blob/6fe
 erhält frühere Lieferchronologie und ersetzte Regeln. Er ist keine zusätzliche
 Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 [Paketvertrag](../ci/CI_WORKFLOW_V2.md) und dem jeweils betroffenen Modul.
+
+## Hilfen im geöffneten Arbeitsblatt
+
+Die vierte Reihe der rechten Toolbox zeigt Fehlerprüfung und Feldaufdeckung samt
+Restvorrat. Eine abgeschlossene Prüfung kennzeichnet die momentanen Fehler. Die
+nächste bestätigte Bearbeitung entfernt die Kennzeichnung. Der Abschluss nennt
+die Sterne des Versuchs und die dauerhaft beste Wertung.

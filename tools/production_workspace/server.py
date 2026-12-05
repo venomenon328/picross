@@ -37,19 +37,49 @@ class Service:
         self.update_thread = None
         self.update_id, self.update_started = 0, 0
         self.update_state, self.update_error = 'idle', None
-        self.operation = threading.Lock()
+        self.operation = threading.Lock()  # Source cache, P2 confirmation and configuration.
+        self.active_jobs = {}
         self.removal = ProductionRemoval(repository)
         self.plans, self.receipts = {}, {}
         self.stopping = False
         self.removal_result = None
         self.inbox = None
+        self.final = None
 
     def begin_stop(self):
         with self.lock:
             self.stopping = True
             if self.inbox:
                 self.inbox.stop.set()
+            if self.final:
+                self.final.stop.set()
             self.plans.clear()
+
+    def start_job(self, job, advance):
+        """One admitted Inbox or FINAL transition per job. Stop joins its readback."""
+        with self.lock:
+            if self.stopping or job in self.active_jobs:
+                return False
+            def run():
+                try:
+                    advance(job)
+                finally:
+                    with self.lock:
+                        del self.active_jobs[job]
+            worker = threading.Thread(target=run, name='PW-' + job)
+            self.active_jobs[job] = worker
+            try:
+                worker.start()
+            except RuntimeError:
+                del self.active_jobs[job]
+                raise
+            return True
+
+    def drain_jobs(self):
+        with self.lock:
+            threads = list(self.active_jobs.values())
+        for thread in threads:
+            thread.join()
 
     def acquire_operation(self):
         with self.lock:
@@ -368,6 +398,7 @@ class Handler(BaseHTTPRequestHandler):
                 ap.require(state == 'ready', 'Assistent wird beendet.')
                 runtime.open_requested.set()
             if request['action'] == 'stop':
+                self.server.service.begin_stop()
                 runtime.stop_requested.set()
         value = {'protocol': PROTOCOL, 'build': runtime.build, 'instance': runtime.metadata['instance'],
                  'challenge': request['challenge'], 'state': state}
@@ -402,14 +433,16 @@ class Handler(BaseHTTPRequestHandler):
             removal = method == 'POST' and self.path in ('/api/removal/preview', '/api/removal/confirm')
             inbox_action = path.path.removeprefix('/api/inbox/') if path.path.startswith('/api/inbox/') else None
             inbox_write = method == 'POST' and inbox_action in ('configure', 'start', 'cancel', 'retry', 'acknowledge')
+            final_action = path.path.removeprefix('/api/final/') if path.path.startswith('/api/final/') else None
+            final_write = method == 'POST' and final_action in ('start', 'resume')
             body = None
-            if removal or inbox_write:
+            if removal or inbox_write or final_write:
                 ap.require(origin == self.server.origin, 'Entfernung benötigt den eigenen Browserursprung.')
                 ap.require(self.headers.get_all('Content-Type') == ['application/json'] and
                            len(self.headers.get_all('Content-Length', [])) == 1,
                            'Genau ein JSON-Content-Type und Content-Length erforderlich.')
                 length = self.headers.get('Content-Length', '')
-                maximum = 32 * 1024 if inbox_write else 2048
+                maximum = 32 * 1024 if inbox_write or final_write else 2048
                 if inbox_write and inbox_action == 'start':
                     maximum = 96 * 1024  # UTF-8 creative brief, grid changes and bound findings.
                 ap.require(length.isascii() and length.isdecimal() and 0 < int(length) <= maximum,
@@ -428,7 +461,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise InvalidInput('Gültiges UTF-8-JSON erforderlich.') from exc
                 ap.require(isinstance(body, dict) and all(
                     isinstance(value, dict) if inbox_write and inbox_action == 'start' and key == 'inputs'
-                    else isinstance(value, str) and (len(value) <= 4096 if inbox_write else 0 < len(value) <= 160)
+                    else isinstance(value, str) and (len(value) <= 16384 if final_write else len(value) <= 4096 if inbox_write else 0 < len(value) <= 160)
                     for key, value in body.items()),
                            'Nur kurze Textkennungen sind erlaubt.')
             else:
@@ -449,6 +482,10 @@ class Handler(BaseHTTPRequestHandler):
             elif method == 'POST' and self.path == '/api/refresh':
                 service.start_refresh()
                 value = service.status()
+            elif service.final and final_write:
+                value = service.final.action(final_action, body)
+            elif method == 'GET' and final_action == 'status':
+                value = service.final.view if service.final else []
             elif service.inbox and inbox_write:
                 value = service.inbox.action(inbox_action, body)
             elif service.inbox and method == 'GET' and self.path == '/api/inbox/status':

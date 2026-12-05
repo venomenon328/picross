@@ -1,21 +1,20 @@
-# Arbeitsablage und Bereinigung
+# Local workspace and cleanup
 
-Der Auftrag kann eine absolute lokale Arbeitswurzel vorgeben. Neue eigene Checkouts, Worktrees, Downloads und temporäre Arbeitsdaten darunter in einem eindeutig zum Auftrag gehörenden Unterordner anlegen; temporäre Prozessumgebungen entsprechend konfigurieren. Einen bestehenden beauftragten Checkout respektieren. Ist die vorgegebene Wurzel in der ausführenden Umgebung nicht verfügbar, den konkreten Konflikt melden statt unbemerkt einen anderen Datenträger zu verwenden.
+Scope: where agents put local data, and what they may delete. It applies to development and production work alike.
 
-Die Wurzel ist kein Löschauftrag für ihren gesamten Inhalt. Eigene Neuanlagen von vorbestehenden Dateien unterscheiden; pro Auftrag einen kleinen Besitz-/Zweckvermerk im Arbeitsordner führen. Keine fremden unversionierten Daten aufnehmen oder entfernen. Symlinks/Junctions dürfen keine Bereinigung in fremde Pfade lenken.
+**Work root and ownership.**
+- If the order names a local work root, put own checkouts, worktrees, downloads and temp data in a clearly owned subfolder there, with a short owner/purpose note. Configure temp process environments accordingly. Respect an existing commissioned checkout.
+- If that root is unavailable, report the conflict; never switch drives silently. Without a root, use the commissioned environment and a clearly own subfolder. A path set only for Codex applies to that execution only.
+- A work root is no deletion order for its content. Tell own creations from pre-existing files. Never take in or delete foreign or unsaved data, and never let symlinks or junctions steer cleanup into foreign paths.
 
-Ein Implementierungsauftrag mit aktivierter Bereinigung erlaubt und verlangt, selbst erzeugte entbehrliche Arbeitsdaten nach Abschluss zu entfernen. Vorher Commits pushen, erforderliche aktuelle Reviewbelege übergeben und alle ungesicherten/fremden Änderungen ausschließen. Eigene saubere Worktrees mit dem dafür vorgesehenen Git-Befehl entfernen. Keine Löschung des Benutzer-Checkouts, des Arbeitswurzelverzeichnisses selbst oder entfernter Branches daraus ableiten.
+**During runs.**
+- Tests manage their temp folders with context managers or `try/finally` and check the actual teardown.
+- After a hard abort, remove only own, marked orphans after checking path, ownership, age and locks.
+- No blanket TEMP or artifact deletion, no bypassing of refused actions and no changes to permission controls. Full access does not guarantee that every single deletion is allowed.
 
-Ohne ausdrückliche Abschlussbereinigung ist kein nachgelagerter Ablage- oder
-Checkout-Rückbau beauftragt; eigene Anschlussdaten mit ihrem Zweck erhalten.
-Die laufinterne Bereinigung temporärer Testdaten gilt unabhängig davon.
-Ein Sheet-Prompt erteilt keinen lokalen Löschauftrag, auch nicht aufgrund
-älterer gespeicherter Bereinigungswerte. Eine gesetzte Arbeitswurzel wird im
-Auftrag als konkreter Parameter übergeben; die Schutz- und Ablaufregeln stehen
-hier. Ist keine Wurzel vorgegeben, die beauftragte Arbeitsumgebung und einen
-eindeutig eigenen Unterordner nutzen. Ein ausdrücklich nur für Codex gesetzter
-Pfad gilt für diese Ausführung, nicht ungefragt für eine andere Umgebung.
+**Final cleanup.**
+- An implementation order with cleanup enabled allows and requires removing own dispensable data at the end. Before that, push commits, hand over required current review evidence and exclude all unsaved or foreign changes. Remove own clean worktrees with git. This never implies deleting the user's checkout, the work root itself or remote branches.
+- Without an explicit final cleanup order, no later teardown is ordered; keep own follow-up data together with its purpose. In-run cleanup of temp test data applies regardless. A sheet prompt orders no deletion, not even through old stored cleanup values.
+- Expired local leftovers of other runs need traceable ownership and a fitting order; a historical file name alone is not enough.
 
-Testprozesse verwalten ihre temporären Unterordner mit Kontextmanagern oder `try/finally` und kontrollieren den tatsächlichen Abschluss. Nach hartem Abbruch dürfen nur markierte eigene verwaiste Ordner nach Pfad-, Besitz-, Alter- und Lockprüfung aufgeräumt werden. Keine pauschale TEMP-/artifacts-Löschung, keine Umgehung einer abgelehnten Aktion und keine Änderung der Berechtigungssteuerung. Ein Full-Access-Profil ist keine Garantie, dass eine Plattform jede einzelne Löschung erlaubt.
-
-Ergebnis: bereinigt, noch für konkreten Review benötigt oder blockiert mit Restpfad und Grund. Keine vollständige Löschung bei Dateisperren oder Policyblockade behaupten. Abgelaufene lokale Altbestände anderer Läufe benötigen nachvollziehbares Eigentum und den passenden Auftrag; ein historischer Dateiname allein reicht nicht.
+**Result:** `cleaned`, `still needed for review <what>` or `blocked <path, reason>`. Never claim a complete deletion despite file locks or a policy block. Temporary studies end at their end point; a wanted permanent remainder is chosen and justified.

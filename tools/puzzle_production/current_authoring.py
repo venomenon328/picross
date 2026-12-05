@@ -11,7 +11,7 @@ from .contract import exact_keys, canonical_bytes, digest, Budget, integer
 
 FORMAT = 'picross-authoring-current-v1'
 from . import finding_decisions as findings, raster_parameters, work_assets, current_qualification as qualification
-PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED)
+PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4)
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
@@ -124,12 +124,20 @@ def validate(job):
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
     exact_keys(job, FIELDS | ({'findings', 'instructions'} if structured else set()) | ({'work_release'} if published else set())
+               | ({'asset_origin'} if job['format'] == findings.LOCAL_V4 else set())
                | ({'qualification'} if qualified else set()))
+    origin = None
+    if job['format'] in findings.V4:
+        origin = work_assets.work_refs.external_assets()
+        field = 'work_release' if published else 'asset_origin'
+        exact_keys(job[field], set(origin.binding()) | ({'id'} if published else set()))
+        work_assets.work_refs.asset_role(job[field])
     if qualified:
         qualification.validate(job['qualification'])
     if published:
         release = job['work_release']
-        exact_keys(release, {'id', 'anchor'})
+        if origin is None:
+            exact_keys(release, {'id', 'anchor'})
         ap.require(type(release['id']) is int and 0 < release['id'] < 2**63 and
                    isinstance(release['anchor'],str) and re.fullmatch('[0-9a-f]{40}',release['anchor']),
                    'Invalid work release binding')
@@ -261,7 +269,7 @@ def validate(job):
     all_refs={}
     for ref in references(job):
         if published and own(job['puzzle_id'], ref['file']):
-            work_assets.validate(ref, job['puzzle_id'], 64*LIMIT)
+            work_assets.validate(ref, job['puzzle_id'], 64*LIMIT, origin=origin)
             ap.require(ref['asset']['release_id'] == release['id'], 'Foreign release identity')
         else:
             content.reference(ref,limit=64*LIMIT)
@@ -485,7 +493,7 @@ class Checked:
                    if p.get('format') == raster_parameters.FORMAT}
         ap.require(crop['parameters_sha256'] in options, 'Crop diagnosis belongs to stale parameters')
         index, option = options[crop['parameters_sha256']]
-        colors = len(definition['palette'])
+        len(definition['palette'])  # a palette is required
         raster_parameters.result(option, {**before, 'mode': mode}, before['solution'], empty=0)
         mask = io.json_bytes(self.bound(crop['protection'], LIMIT), LIMIT)
         exact_keys(mask, {'before_sha256', 'motif_sha256', 'cells'})
@@ -683,7 +691,28 @@ def crop_evidence(raster):
     return qualification.content_identity({k: v for k, v in crop.items() if k != 'parameters_sha256'})
 
 
+def external_draft(job):
+    """Bind a new structured draft to the separately provisioned asset role."""
+    ap.require(job.get('format') == findings.LOCAL and not job['assets'] and not job['rasters'],
+               'Expected a new empty structured job')
+    work_assets.work_refs.require_new_job(job['puzzle_id'])
+    return validate({**job, 'format': findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
+
+
+def new_draft(empty):
+    """Choose the versioned origin before attaching any originals to a new job."""
+    ap.require(empty.get('format') == findings.LOCAL and not empty['assets'] and not empty['rasters'],
+               'Expected an empty new v3 draft')
+    origin = work_assets.work_refs.new_asset_origin(empty['puzzle_id'])
+    return validate({**empty, 'format': findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
+
+
 def check_transition(previous, job):
+    if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
+        ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
+                   work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
+                   work_assets.work_refs.asset_role(job.get('work_release') or job.get('asset_origin')),
+                   'Cannot change production asset origin or transport generation')
     findings.transition(previous, job)
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
@@ -768,6 +797,10 @@ def upgrade(job, *, observations=(), backgrounds=None, job_blockers=None):
     return validate(result)
 
 
+def operation_format(job):
+    return 'picross-current-authoring-operation-v2' if job['format'] in findings.V4 else 'picross-current-authoring-operation-v1'
+
+
 def checkpoint(name):
     io.tick()
 
@@ -782,9 +815,9 @@ def _atomic(root, name, raw):
 
 
 def build(request, source_root, root):
-    from .authoring_builder import git_root, writer
+    from .authoring_builder import authoring_writer
     root = io.external(root)
-    with writer(git_root(root) / 'authoring-builder.lock', wait=True):
+    with authoring_writer(root, [request['record']['puzzle_id']]):
         return _build_locked(request, source_root, root)
 
 
@@ -797,8 +830,13 @@ def _build_locked(request, source_root, root):
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.
     request=io.json_bytes(encoded(request),4*LIMIT)
     validate(request['record'])
+    if (request['expected'] is None and request['record']['format'] == findings.LOCAL
+            and not request['record']['assets'] and not request['record']['rasters']):
+        request['record'] = new_draft(request['record'])
     ap.require(isinstance(request['files'],list) and len(request['files'])<=2048, 'Invalid current payload')
     for item in request['files']:exact_keys(item, {'path','source','sha256','bytes'})
+    if request['expected'] is None:
+        work_assets.work_refs.require_new_job(request['record']['puzzle_id'])
     original_refs={r['file'] for r in references(request['record'])}
     job=validate(compact(request['record'])); request['record']=job
     retained={r['file'] for r in references(job)}
@@ -832,6 +870,10 @@ def _build_locked(request, source_root, root):
         journal_name='content/authoring/'+job['puzzle_id']+'/.current-operation.json'
         pending_raw=io.read(root,journal_name,20*LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
+        if before is None and pending_raw is None and request['expected'] is None:
+            origin = work_assets.work_refs.asset_role(job.get('asset_origin') or job.get('work_release'))
+            ap.require(origin == work_assets.work_refs.new_asset_origin(job['puzzle_id']),
+                       'Use the active new_draft origin for a new job')
         previous = validate(io.json_bytes(before, LIMIT)) if before is not None else None
         if pending_raw is None and io.checksum(before) != request['expected']:
             # Only an exact retry may already have installed builder-owned facts.
@@ -858,7 +900,7 @@ def _build_locked(request, source_root, root):
         index_after=encoded(next_index)
         if pending_raw is not None:
             exact_keys(journal, {'format','request_sha256','before','after','index_before','index_after','remove','writes'})
-            ap.require(journal['format']=='picross-current-authoring-operation-v1' and journal['request_sha256']==digest(request) and journal['after']==job,
+            ap.require(journal['format']==operation_format(job) and journal['request_sha256']==digest(request) and journal['after']==job,
                        'Another current operation requires its identical request')
             old=journal['before']; prior=encoded(old) if old is not None else None
             ap.require(io.checksum(prior)==request['expected'], 'Journal predecessor does not match request')
@@ -886,9 +928,9 @@ def _build_locked(request, source_root, root):
                 if other['record']==name: continue
                 other_raw=io.read(root,other['record'],LIMIT)
                 other_value=io.json_bytes(other_raw,LIMIT)
-                if other_value.get('format') in (FORMAT, findings.LOCAL):
+                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4):
                     for ref in references(validate(other_value)): remove.pop(ref['file'],None)
-            journal={'format':'picross-current-authoring-operation-v1','request_sha256':digest(request),'before':old,'after':job,
+            journal={'format':operation_format(job),'request_sha256':digest(request),'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
@@ -988,7 +1030,7 @@ def projection(job, record_raw):
                        'location':{'commit':None,'container':None,**asset}})
         if (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
             offers.append({'id':raster['id'],'kind':'raster','label':raster['label'],'record':ref,'asset_ids':[raster['id']]})
-    return {'format':p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
+    return {'format':p.ORIGIN_FORMAT if job['format'] in findings.V4 else p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
             'title':job['title'],'assets':assets,'offers':offers}
 
 
@@ -1249,7 +1291,7 @@ def matches(job, result, *, rating=None):
 
 
 @io.bounded
-def complete(root, record_path, commit, *, current_input):
+def complete(root, record_path, commit, *, current_input, verify_product=None, before_build=None):
     from tools.production_workspace.sources import LocalSource, check_commit
     root=io.external(root); check_commit(commit)
     source=LocalSource(root)
@@ -1258,13 +1300,14 @@ def complete(root, record_path, commit, *, current_input):
     from tools import production_git_workspace as workspace
     with workspace.qualification(root, job['puzzle_id']):
         qualification._published(job)
-        return _complete(root, record_path, commit, current_input, raw, job, source)
+        return _complete(root, record_path, commit, current_input, raw, job, source, verify_product, before_build)
 
 
-def _complete(root, record_path, commit, current_input, raw, job, source):
+def _complete(root, record_path, commit, current_input, raw, job, source, verify_product, before_build):
     from . import catalog_integration, integration_input, current_delivery
     from tools.production_git_workspace import check_product
-    check_product(root, job['puzzle_id'], commit)
+    verify = verify_product or check_product
+    verify(root, job['puzzle_id'], commit)
     checked=Checked(job,lambda n,limit:source.read(None,n,limit))
     incoming=None
     if job['operation']=='production':
@@ -1295,15 +1338,17 @@ def _complete(root, record_path, commit, current_input, raw, job, source):
     after=deepcopy(job);after.update(state='registered',integration={'commit':commit,'result':result},blockers=[])
     if incoming is not None: incoming.recheck()
     source.recheck()
-    check_product(root, job['puzzle_id'], commit)
+    verify(root, job['puzzle_id'], commit)
     request={'format':REQUEST,'record':after,'expected':io.checksum(raw),'files':[]}
+    if before_build is not None:
+        before_build(request)
     return build(request,root,root)
 
 
 def retire(root, ids, integrated_commit, *, source_commits=None):
     """Close selected work at its own work ref; require only final product in main."""
     from tools.production_workspace.sources import git, check_commit
-    from .authoring_builder import writer, git_root, index_value
+    from .authoring_builder import authoring_writer, index_value
     from . import current_delivery
     root=io.external(root); check_commit(integrated_commit)
     ap.require(ids and len(ids)==len(set(ids)), 'Select unique current jobs')
@@ -1311,7 +1356,7 @@ def retire(root, ids, integrated_commit, *, source_commits=None):
     removals={}; selected=[]
     source_commits=source_commits or {}
     ap.require(set(source_commits)<=set(ids), 'Foreign work source')
-    with writer(git_root(root)/'authoring-builder.lock', wait=True), io.budget():
+    with authoring_writer(root, ids), io.budget():
         main=git(root,'rev-parse','origin/main').decode().strip()
         index_raw=io.read(root,INDEX,8*LIMIT); index=index_value(index_raw)
         for identity_id in ids:

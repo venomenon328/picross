@@ -202,6 +202,15 @@ bei Fehler bleibt ein sichtbarer Retryweg. Ansichtsänderungen werden bis zu
 Gesten. Die eigene Beenden-Aktion wartet auf Persistenz; bei Fehler bleibt sie
 offen. Erfolg zeigt einen beendeten Zustand mit Neuladehinweis.
 
+[Hinweisschrift und Kontur](../game/DISPLAY_SETTINGS.md) werden erst nach Erwerb
+des Locks und Hydration aus dem lokalen Browserprofil geladen. Bei schnellen
+verschachtelten Wechseln speichert jede Veröffentlichung beide aktuellen Werte
+gemeinsam. Die bestehende serialisierte IDBFS-Schlange bestätigt nur die
+zugehörige Generation. Ein alter Callback verdeckt keinen späteren Schreibfehler.
+Nach einem Schreib- oder Flushfehler lässt sich der letzte Wunsch erneut
+speichern. Nach bestätigtem Flush gelten beide Wahlen beim Reload am selben
+Origin. Die Datei bleibt außerhalb von Rätsel- und Kontoübertragung.
+
 Technischer Diagnosebefund der gebundenen Engine: Firefox kann beim Engineabschluss
 die Konsolenmeldung `Pages in use exist at exit in PagedAllocator` für
 `WorkerThreadPool::Group` ausgeben, auch im regulären Export. Dieser Cleanupbefund

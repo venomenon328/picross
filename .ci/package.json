@@ -2,10 +2,29 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/929",
   "package": "LI-A",
-  "modules": [],
-  "purpose": "Reine Spezifikationsvorbereitung: freigegebenes Lineal im Fachvertrag verankern und Produkt-/Interaktionsquellen konsistent verlinken. Keine Produktimplementierung.",
-  "omitted": "Nur Dokumentdiff; keine nativen oder weiteren Fachmodule, kein Windows-Spielerbau. Vor Implementierung Plan nach Issue #929 / LI-A mit Pflichtkern, Windows-Spieler, native.core, native.graphics und begründeten Nachweisen aktualisieren.",
-  "test_changes": [],
+  "modules": [
+    "native.core",
+    "native.graphics"
+  ],
+  "purpose": "Lineal mit Eingabebesitz, Zellkanten-Klammer, Cursorwert und Spielhilfe. Native Core prüft Achsen, Abbrüche und Neutralität auf v3/Journal v5. Native Graphics prüft Klammer, aktive Zahlenressourcen und Randplatzierung. Regulärer Windows-Spieler für den einmaligen Bediennachweis.",
+  "omitted": "Keine zusätzlichen History-, Katalog-, Abschluss-, Adapter-, Export-, Produktions-, Server-, Preflight-, Tools- oder Browsermodule. Die Speicherprobe deckt den lokalen Neutralitätsbedarf ab. Browserspezifische Eingabe und seltene UI-Kombinationen bleiben außerhalb der gewählten Prüfung.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Linealprobe im vorhandenen native.core-Prozess aufrufen."
+    },
+    {
+      "path": "game/tests/ruler_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Viewport-Eingabesequenzen und v3-/Journal-v5-Neutralität in native.core."
+    },
+    {
+      "path": "game/tests/capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Kompakte Klammer- und Cursorpixelprüfung in der bestehenden nativen Renderstufe ohne weitere Bildartefakte."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

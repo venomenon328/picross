@@ -159,10 +159,14 @@ class Runtime:
 
     def refresh(self):
         from .inbox import Inbox
+        from .final import Final
+        if self.service.final is None:
+            self.service.final = Final(self.service)
         if self.service.inbox is None:
             self.service.inbox = Inbox(self.service)
         self.service.start_refresh()
         self.service.inbox.start()
+        self.service.final.start_worker()
 
     def request_stop(self):
         if self.stop_thread is not None:
@@ -174,13 +178,19 @@ class Runtime:
 
     def _stop(self):
         try:
-            self.server.shutdown()
-            self.thread.join()
-            self.server.server_close()  # Joins actual requests, including a P2 transaction.
+            # begin_stop closed admission. Keep the port and status handler alive during readback.
+            with self.service.operation:
+                pass  # Includes any already confirmed P2 transaction or source refresh.
             if self.service.update_thread:
                 self.service.update_thread.join()
             if self.service.inbox and self.service.inbox.thread:
                 self.service.inbox.thread.join()
+            if self.service.final and self.service.final.thread:
+                self.service.final.thread.join()
+            self.service.drain_jobs()
+            self.server.shutdown()
+            self.thread.join()
+            self.server.server_close()
             self.lock.close()
         except Exception:
             self.error = 'Beendigung nicht vollständig bestätigt. Instanzzustand und laufende eigene Arbeit prüfen.'

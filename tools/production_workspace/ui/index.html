@@ -51,7 +51,23 @@
           </details>
         </div>
       </aside>
-      <section id="view" aria-label="Aktiver Arbeitsbereich"><p>Arbeitsstände werden geladen …</p></section>
+      <section class="jobArea" aria-label="Aktiver Arbeitsbereich">
+        <p id="finalSource" class="sourceRole" hidden></p>
+        <div id="view"><p>Arbeitsstände werden geladen …</p></div>
+        <details id="finalOperations" hidden>
+          <summary id="finalSummary">Integrationsprotokoll</summary>
+          <pre id="finalText" tabindex="0"></pre>
+          <p id="finalFailure" hidden></p>
+          <details id="finalDetails" hidden>
+            <summary>Technische Diagnosedetails</summary>
+            <pre id="finalDiagnosis" tabindex="0"></pre>
+            <button id="copyDiagnosis">Diagnose kopieren</button>
+          </details>
+          <a id="finalPR" hidden></a>
+          <button id="copyFinal">Protokoll kopieren</button>
+          <button id="resumeFinal" hidden>Fortsetzen</button>
+        </details>
+      </section>
     </div>
   </main>
   <dialog id="large" aria-labelledby="largeTitle"><div class="dialogbar"><h2 id="largeTitle">Originalbild</h2><label>Zoom<select id="zoom"><option value="fit">Einpassen</option><option value="1">100 %</option><option value="2">200 %</option><option value="4">400 %</option></select></label><button id="close">Schließen</button></div><p class="hint">Neutraler Prüfgrund zur Transparenzsichtung</p><div class="largeCanvas"><img id="largeImage" alt=""></div></dialog>

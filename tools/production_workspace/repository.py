@@ -32,14 +32,15 @@ def github_identity(url):
         r'venomenon328/picross(?:\.git)?', url or ''))
 
 
-def github_get(path, *, missing=False, token=None):
+def github_get(path, *, missing=False, token=None, origin=None):
     """Read public repository facts. A token-scoped 404 cannot prove absence."""
     headers = {'Accept': 'application/vnd.github+json',
                'User-Agent': 'Picross-Production-Workspace',
                'X-GitHub-Api-Version': '2022-11-28'}
     token = None if missing else token
     try:
-        with github_rest.open_api(github_rest.API + path, headers, timeout=10,
+        api = 'https://api.github.com/repos/' + origin.repository if origin else github_rest.API
+        with github_rest.open_api(api + path, headers, timeout=10, **({'origin': origin} if origin else {}),
                                   use_workspace_token=not missing, token=token) as response:
             return p.parse(response.read(8 * JSON_LIMIT + 1), 8 * JSON_LIMIT)
     except github_rest.Failure as exc:
@@ -224,49 +225,109 @@ class ProductionRemoval:
         leases = ['--force-with-lease=' + ref + ':' + old for ref, old, new in updates]
         specs = [new + ':' + ref for ref, old, new in updates]
         atomic = ['--atomic'] if len(updates) > 1 else []
-        git(self.repository.cached.root, '-c', 'http.followRedirects=false', '-c', 'protocol.allow=never',
+        args = ('-c', 'http.followRedirects=false', '-c', 'protocol.allow=never',
             '-c', 'protocol.https.allow=always', '-c', 'protocol.ssh.allow=always',
             '-c', 'protocol.file.allow=always', '-c', 'push.followTags=false',
             'push', *atomic, '--porcelain', '--no-verify', '--no-follow-tags', '--no-signed',
             '--recurse-submodules=no', '--receive-pack=git-receive-pack', *leases,
-            '--', self.repository.remote, *specs)
+            '--')
+        remote = self.repository.remote
+        if remote.startswith(('https://', 'ssh://', 'git@')) and github_identity(remote):
+            from tools import work_publish as publisher
+            with publisher.publisher_auth('env'):
+                publisher.transport.git(self.repository.cached.root, *args, publisher.transport.GITHUB_REMOTE, *specs)
+        else:
+            git(self.repository.cached.root, *args, remote, *specs)
+
+    def removal_refs(self, job):
+        prefix = 'refs/heads/' + REMOVAL_PREFIX + job + '/'
+        rows = git(self.repository.cached.root, '-c', 'http.followRedirects=false',
+                   'ls-remote', '--refs', '--', self.repository.remote, prefix + '*')
+        refs = {}
+        for line in rows.decode().splitlines():
+            sha, ref = line.split('\t')
+            ap.require(ref.startswith(prefix) and ref not in refs, 'Uneindeutige Auftragsrefs.')
+            refs[ref] = check_commit(sha)
+        return refs
 
     def remove_external(self, job, facts):
-        expected, main = facts['sha'], facts['main']['commit']
-        request = 'refs/heads/' + removal_request(facts['puzzle_id'], expected, main, facts['prs'])
-        receipt = removal_receipt(expected, main)
+        puzzle_id, expected, main = facts['puzzle_id'], facts['sha'], facts['main']['commit']
+        request = 'refs/heads/' + removal_request(puzzle_id, expected, main, facts['prs'])
         binding = job['_record']['work_release']
+        origin = github_rest.work_refs.asset_role(binding)
+        if origin is not None:
+            from tools import work_publish as publisher
+            with publisher.publisher_auth('env'):
+                publisher.check_asset_access(self.repository.cached.root, origin)
         tag = 'work-prod-' + facts['puzzle_id']
         tagref = 'refs/tags/' + tag
-        state = self.remote_head(request)
+        # Record the confirmed facts before the first push, including when its reply is lost.
+        journal = 'p2-removal-' + puzzle_id + '.json'
+        identity = dict(format='pw-p2-removal-v1', repository=facts['repository'], job=puzzle_id,
+                        expected=expected, release=binding)
+        refs = self.removal_refs(puzzle_id)
+        if refs and set(refs) != {request}:
+            raw = io.read(self.repository.state, journal, JSON_LIMIT, missing=True)
+            saved = p.parse(raw) if raw else {}
+            conflict = 'Anderer Entfernungsauftrag für diesen Job. Ursprünglichen Auftrag und Quittung klären.'
+            ap.require(isinstance(saved, dict) and set(saved) == set(identity) | {'main', 'prs'} and
+                       all(saved[key] == value for key, value in identity.items()), conflict)
+            main = check_commit(saved['main'])
+            request = 'refs/heads/' + removal_request(puzzle_id, expected, main, saved['prs'])
+            ap.require(refs == {request: removal_receipt(expected, main)}, conflict)
+        elif not refs:
+            saved = dict(identity, main=main, prs=facts['prs'])
+            current_authoring._atomic(self.repository.state, journal, p.data(saved))
+        receipt = removal_receipt(expected, main)
+        state = refs.get(request)
         ap.require(state in (None, main, receipt), 'Fremder Auftragsref. Entfernung gesperrt.')
+        acknowledged = state == receipt
         try:
             if state is None:
                 # Only the main commit just observed on this same remote is sent.
                 self._push_refs([(request, '', main)])
             deadline = monotonic() + 240
             state = self.remote_head(request)
-            while state == main and monotonic() < deadline:
+            while not acknowledged and state == main and monotonic() < deadline:
                 sleep(3)
                 state = self.remote_head(request)
             ap.require(state == receipt, 'Actions-Auftrag unbestätigt. Quellen und Lauf prüfen, dann erneut bestätigen.')
+            acknowledged = True
             ap.require(self.probe(job) == facts, 'Vorprüfungsbefunde nach Releaseabbau geändert. Neu vorprüfen.')
-            ap.require(github_get('/releases/' + str(binding['id']), missing=True) is None and
+            if not origin:
+                ap.require(github_get('/releases/' + str(binding['id']), missing=True) is None and
                        github_get('/releases/tags/' + tag, missing=True) is None,
                        'Entfernung des gebundenen Releases nicht bestätigt.')
-            anchor = self.remote_head(tagref)
+            else:
+                root = self.repository.cached.root
+                with publisher.publisher_auth('env'):
+                    publisher.check_asset_access(root, origin)
+                    rows, _ = publisher.asset_catalog(origin, facts['puzzle_id'], binding)
+                    ap.require(not rows and publisher.asset_head(root, tagref, origin) is None,
+                               'Externe Release- oder Tagentfernung nicht bestätigt.')
+            anchor = None if origin else self.remote_head(tagref)
             ap.require(anchor in (None, binding['anchor']), 'Arbeitstag inzwischen geändert.')
+            ap.require(self.removal_refs(puzzle_id) == {request: receipt},
+                       'Auftragsrefs geändert. Quittung vor Entfernung klären.')
             updates = [(facts['ref'], expected, ''), (request, receipt, '')]
             if anchor:
                 updates.append((tagref, anchor, ''))
-            self._push_refs(updates)
-            ap.require(self.remote_head(tagref) is None, 'Entfernung des Arbeitstags nicht bestätigt.')
+            try:
+                self._push_refs(updates)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                if any(self.remote_head(ref) is not None for ref, _, _ in updates):
+                    raise
+            ap.require(all(self.remote_head(ref) is None for ref, _, _ in updates),
+                       'Atomare Entfernung von Arbeitsref und Quittung nicht bestätigt.')
+            ap.require(origin or self.remote_head(tagref) is None, 'Entfernung des Arbeitstags nicht bestätigt.')
         finally:
-            # Withdraw a pending request or recover a receipt after an interrupted
-            # client. Compare-and-delete never cancels a different generation.
+            # The receipt fences every writer until the client atomically consumes it.
+            # Only an unacknowledged request may be withdrawn here.
             remaining = self.remote_head(request)
-            if remaining in (main, receipt):
+            if not acknowledged and remaining == main:
                 self._push_refs([(request, remaining, '')])
+            if self.remote_head(request) is None:
+                io.safe(self.repository.state, journal).unlink(missing_ok=True)
 
     def remove(self, job, facts):
         fresh = self.probe(job)
@@ -336,7 +397,8 @@ def configure(repository, state, *, remote=None, refs=None, launcher=False):
     root, state = io.external(repository), io.external(state)
     ap.require(root.is_dir(), 'Projektcheckout fehlt.')
     actual = Path(git(root, 'rev-parse', '--show-toplevel').decode().strip())
-    ap.require(actual == root, 'Bitte die Wurzel des Projektcheckouts angeben.')
+    # Git reports long names; the chosen path may contain 8.3 aliases (TOBIAS~1).
+    ap.require(io.expand_short_names(actual) == io.expand_short_names(root), 'Bitte die Wurzel des Projektcheckouts angeben.')
     ap.require(not state.is_relative_to(root) and not root.is_relative_to(state), 'Zustandsordner und Projekt müssen getrennt liegen.')
     # An existing parent working tree is foreign state; do not put the cache there.
     ancestor = state

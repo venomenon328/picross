@@ -22,6 +22,35 @@ ausgewählte Referenzdatei dort anhängen. Die Werkstatt zeigt den Empfang bis
 zur bestätigten Veröffentlichung. Dort den neuen Arbeitsstand öffnen oder einen
 angezeigten Bereinigungsrest fortsetzen.
 
+Für die lokale Endabnahme in Schritt 5 gilt die gewählte Anmeldung für Git
+und GitHub gemeinsam. „GitHub-CLI-Anmeldung“ verwendet die aktive Anmeldung
+für github.com. „Umgebungstoken“ verwendet GH_TOKEN oder GITHUB_TOKEN vom
+Programmstart. Nach Änderung eines Windows-Tokens die Werkstatt vollständig
+neu starten. Die Auswahl bleibt für neue Aufträge im selben Browserprofil
+unter derselben lokalen Adresse gespeichert.
+
+Bei einem neuen Halt zeigt das Integrationsprotokoll die betroffene Teilphase,
+die letzte Bestätigung und den nächsten Bedienungsschritt. Unter „Technische
+Diagnosedetails“ kopiert „Diagnose kopieren“ die angezeigte sichere Projektion.
+Die Details bleiben nach dem Neustart beim selben Rätsel. Je offenem Auftrag
+bleiben acht Diagnosen erhalten. Alte Meldungen können ohne Detail vorliegen.
+Bei grüner CI mit noch fehlenden Job- oder Checkoutdaten wartet der Assistent
+15 Sekunden und liest denselben gebundenen Versuch bis zu dreimal erneut.
+Das gilt auch während GitHub den Testmerge berechnet. Bleibt sein Original
+aus, nennt die Diagnose den fehlenden Testmerge.
+Bei dauerhaft fehlendem Nachweis lässt sich der bestehende Auftrag nach Prüfung
+der Ursache fortsetzen.
+
+Unten im Rätselbereich lässt sich das Integrationsprotokoll öffnen und
+kopieren. Bei belegtem Schreibzugriff und laufender CI setzt die Werkstatt
+den Auftrag selbst fort. Bei einem Fehler den angegebenen Schritt prüfen und
+mit der gebundenen Anmeldung fortsetzen. Nach Integration ist der gespeicherte
+Verlauf unter „Abschlussnachbereitung“ erreichbar, solange ein tatsächlicher
+Abschlussrest offen ist, etwa Retirement, Abschlussmitteilung oder eine noch
+nicht erledigte Empfangsbereinigung/Quittierung. Endgültiges FINAL-`done` ohne
+Rest verschwindet aus dem Dropdown; ein Draft-PR ohne Integration bleibt offen.
+Die gespeicherte begrenzte Historie wird dadurch nicht gelöscht.
+
 PW2-B stellt Bilder, fällige Entscheidungen und relevante Parameter vor die
 technischen Originaldetails. Bei der Hintergrundwahl zeigt die Schlussübersicht
 gewähltes Raster, Reveal und Hintergrund/none. „Endabnahme & Integration: Auftrag
@@ -36,11 +65,11 @@ nachgewiesene integrierte Lieferungen aus der aktiven Auswahl. Ein vollständig 
 Rasterkandidat genügt; weitere entstehen nach Authoring bedarfsweise nacheinander,
 ohne Budget-/Qualitätslockerung. Die drei Reveal- und drei Hintergrundoriginale
 bleiben ihre eigenen Bildauswahlen. Hintergrund bedeutet die ganze Leinwand des
-gebundenen [HG31-Profils](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile)
+gebundenen [HG31-Profils](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles)
 samt Freiraum; neue Produktion verwendet ausdrücklich das 3:1-Profil.
 
 Die PW-A2-Start-/Git-/Sicherheitsarchitektur bleibt erhalten; P2 ergänzt allein
-die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/PRODUCTION_WORKSPACE.md#44-p2--ausdrücklich-bestätigte-produktionsentfernung).
+die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/PRODUCTION_WORKSPACE.md#44-p2-explicitly-confirmed-production-removal).
 Bestehende WIP werden nicht konvertiert. Das frühere Offline-Sheet ist entfallen;
 der reguläre Einstieg ist die Windows-App.
 
@@ -313,7 +342,7 @@ Konflikte. Es wird keine höchste Revisionszeichenfolge gewählt.
 
 PW2-C gleicht konkrete aktuelle Lieferungen mit dem frisch bestätigten
 konfigurierten Remote-`main` ab. Registry, Runtime und die betroffenen Livebytes
-belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c--aktive-lieferungen-und-bestätigter-abschluss);
+belegen den Abschluss nach [PW2-C](../../docs/tools/PRODUCTION_WORKSPACE.md#pw2-c-active-productions-and-completion);
 historische ZIPs, Receipts und Produktionsketten werden nicht geöffnet. Regulärer
 Merge, Squash und unveränderte Sammelübernahme werden gleich behandelt. Bestätigte
 Lieferungen, identische Kopien und eindeutig zugehörige alte Schritte verschwinden
@@ -328,10 +357,14 @@ Fehlende Belege erscheinen konkret als Fehler und halten betroffene Arbeit offen
 Eine lokale Mainkopie, Cachezeit oder erfolgreiche Suche nur anderer Refs bestätigt
 keine Mainintegration. Ohne frischen tatsächlichen Mainbezug bleibt betroffene
 Arbeit sichtbar; ein bewusst abgewählter Mainref wird nicht zusätzlich geladen.
-Die Liste erklärt diesen Zustand. Passive Suche lässt auch eine inzwischen
-abgeschlossene geöffnete Quelle samt Bildern und ungesendeten Eingaben stehen.
-Erst „Neueren Stand laden“ meldet deren belegten Entfall und übernimmt offene Arbeit
-derselben ID, eine andere Produktion oder den leeren aktiven Zustand. Gespeicherte Motivtexte
+Die Git-Statuszeile nennt nur Quellenzustand und Ladezeitpunkt; konkrete Fehler
+bleiben in der Fehleranzeige. Passive Suche lässt die gebundene Quelle samt
+Bildern und ungesendeten Eingaben stehen. Erst „Neueren Stand laden“ übernimmt
+den neuen Snapshot. Bestätigt dagegen der lokale FINAL-/Empfangsstatus endgültigen
+Abschluss ohne weiteren Rest, wechselt die Auswahl sofort innerhalb der bereits
+gebundenen Liste zum ersten aktiven Eintrag, sonst zum ersten offenen Abschlussrest
+oder „Keine offenen Produktionen“. Eine alte Auswahl oder ein älterer Snapshot
+öffnet diese erledigte ID nicht erneut. Gespeicherte Motivtexte
 bleiben eigenständig gespeichert und werden nicht automatisch geöffnet. Es werden dabei keine Dateien oder Refs gelöscht.
 
 Nur lokale Nachweise, im konfigurierten Remote gefundene Commits, Zeitpunkt der
@@ -515,5 +548,5 @@ Aktuelle Rechte und Bildurteile stehen kompakt im Record.
 
 Fertigimport erkennt 2304×768 bzw. bestehende 2304×576 aus validierten PNG-Bytes
 und übernimmt unverändert. V1-Capability erlaubt ausschließlich das alte Profil.
-Der [geschlossene Bildprofilvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile)
+Der [geschlossene Bildprofilvertrag](../../docs/production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles)
 bleibt verbindlich. Das alte Profil wird nicht automatisch konvertiert.

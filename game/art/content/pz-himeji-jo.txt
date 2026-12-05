@@ -1,0 +1,4 @@
+author: OpenAI Imagegen, erzeugt durch Codex im Auftrag
+changes: Keine Änderung an den Originalbytes
+source: Native Imagegen-Ausgabe
+usage_basis: Vom Nutzer beauftragte native Bildgenerierung für dieses Rätsel

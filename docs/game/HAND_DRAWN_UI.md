@@ -25,12 +25,12 @@ Die Abschlussrolle verwendet 50 logische Pixel bei UI100 und Gewicht 600. Die un
 
 | Rolle | Vertrag |
 | --- | --- |
-| Normale Spielertexte | Pangolin Regular auf sämtlichen normalen Textpfaden, auch direkter Zeichnung: Hilfe, Legenden, Katalogkategorien/-metadaten, Blatt-/Statuszeilen, Textbuttons, geschlossene/offene Auswahlen, Einstellungen, Dialoginhalt, Tooltips, Warn- und Recoverytexte. Kein Hilfe-only-Font und keine wählbare Schriftoption. |
+| Normale Spielertexte | Pangolin Regular auf sämtlichen normalen Textpfaden, auch direkter Zeichnung: Hilfe, Legenden, Katalogkategorien/-metadaten, Blatt-/Statuszeilen, Textbuttons, geschlossene/offene Auswahlen, Einstellungen, Dialoginhalt, Tooltips, Warn- und Recoverytexte. Die normale Textrolle verwendet fest Pangolin. |
 | Bildhaupttitel | „Rätselkatalog“, „Hilfe“ und „Einstellungen“ verwenden die Bildschriftzüge aus [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Die zugehörigen Fontrollen bleiben Ressourcenfallbacks. |
 | Bakso Daging | Arbeits-Blatttitel und Kachelüberschriften (Motivtitel oder neutrale Blattkennung); Einstellungsgruppen „Anzeige“, „Rätselansicht“ und „Spielerkonto“ bei 20 × UI; Hilfe-Abschnitts- und Werkzeugüberschriften gemäß [HIL-TYPO-D01](https://github.com/venomenon328/picross/issues/535). |
 | Fraunces 600 | Bestehende übrige Informationsüberschriften sowie „Vollständiger Hinweis“ bei 13 × UI. |
 | Motivname im Abschluss | Dancing Script als eigene, sichtbar größere kalligrafische Rolle während der Namenseinblendung und im stabilen Bild-/Rasterabschluss. Arbeits-Blatttitel, Katalogtitel und übrige Rollen bleiben ihren vorhandenen Verträgen zugeordnet. Lokale Originalressource und Lizenz nach [Z2](Z2_SELECTION.md#freigegebene-erweiterung-dancing-script). |
-| Hinweisziffern und ausdrücklich daran gebundene Zähler | Delight Coffee und kontrolliert gebündelte Plex-Marker gemäß [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md). |
+| Hinweisziffern und ausdrücklich daran gebundene Zähler | Wählbare Ziffernschrift (Delight Coffee, Balsamiq Sans oder Patrick Hand, jeweils Regular) und gebündelte Plex-Marker gemäß [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md). |
 | Native Dialogtitel und lokale fehlende Zeichen | Gebündeltes Plex; keine Systemfontsuche und keine zweite allgemeine Textrolle. |
 
 Rollen, Größen, Fallbacks und Originalbytes bleiben über Ansichtswechsel,
@@ -81,7 +81,7 @@ bleiben über vorhandene Wege lesbar und auswählbar; die 128-Zeichen-Namensgren
 und 256-Kategorien-Grenze aus [CATEGORIES](CATEGORIES.md) werden nicht verschärft.
 
 Kopfaktionen, Dialoge, Hilfe und randnahe Tooltips passen in die unterstützten
-Fenster. Das Vollhinweis-Overlay misst Fraunces-Überschrift und Delight-Token
+Fenster. Das Vollhinweis-Overlay misst Fraunces-Überschrift und Token der aktiven Zahlenschrift
 getrennt. Text-/Rahmen-/Trefferhüllen dürfen sich nicht überdecken. Diese Regeln
 ändern keine Hinweis-/Rasterfitformel.
 
@@ -130,8 +130,11 @@ Hover und Druck verstärken die vorhandene vollständige Kontur in zwei Stärken
 kein isolierter oberer Hoverstrich. In der äußeren oberen Buchnavigation
 verstärkt auch nativer Fokus die Außenkontur. Druck hat Vorrang. Die stabile
 Innenkontur markiert dort die offene Informationsansicht in allen Zeiger- und
-Fokuszuständen. Für die Kopfgruppe entfallen die Auswahlunterstriche. Andere
-Buttonrollen behalten ihre bisherigen Auswahl-, Fokus- und Deaktiviertzeichen.
+Fokuszuständen. Für die Kopfgruppe entfallen die Auswahlunterstriche. Füllen und Radieren
+kennzeichnen die Auswahl durch die farbige, verstärkte Außenkontur ohne
+zusätzlichen horizontalen Auswahlstrich. Die Fokus- und Deaktiviertzeichen
+bleiben erhalten. Andere Buttonrollen behalten ihre bisherigen Auswahl-,
+Fokus- und Deaktiviertzeichen.
 Eigener Text wird genau einmal gezeichnet;
 Farbproben behalten ihre Originalpixel. Popup-, Dialog- und Fehlerflächen bleiben
 opak. Die gemeinsame vorhandene Buttonfamilie wird fortgeführt. Katalogkarten nutzen
@@ -145,7 +148,11 @@ sie erzwingt kein neues Bitmap für jeden kleinen Rahmen.
 ## HZ-D04 · Vollständige Dropdowngestaltung
 
 Der Scope umfasst die vorhandene Kategorienauswahl, „Sortieren nach“ und die
-Rätselansicht in Einstellungen. Kontoeingaben und Codefeld haben gezeichnete
+Rätselansicht in Einstellungen. Schrift und Kontur der Hinweiszahlen verwenden
+dieselbe Dropdownfamilie und die gemeinsamen Einstellungsspalten. Beide
+Auswahlen bleiben bei kleinen Fenstergrößen über das vertikale Scrollen erreichbar.
+Die Einstellungen, Fallbacks und Vorschau stehen in [ANZ-D03](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz).
+Kontoeingaben und Codefeld haben gezeichnete
 Umrisse auf dem sichtbaren Papier; Checkboxzeilen der Rätselansicht zeigen
 Symbol, Text und Fokusrahmen auf demselben Papier. Geschlossenes Auswahlfeld
 und ausgeklappte Liste bilden
@@ -153,7 +160,7 @@ eine zusammengehörige Darstellung:
 
 | Bestandteil | Gestaltung und Verhalten |
 | --- | --- |
-| Geschlossenes Feld | Unregelmäßige Kontur; im regulären Buch transparente Füllung gemäß gemeinsamer Controldarstellung. |
+| Geschlossenes Feld | Unregelmäßige Kontur; im regulären Buch transparente Füllung gemäß gemeinsamer Controldarstellung. Beim Öffnen bleibt die farbig verstärkte Außenkontur, ohne zusätzlichen horizontalen Auswahlstrich (auch bei Hover). Fokus und Chevron bleiben erhalten. |
 | Popup-Außenrahmen | Warmes opakes Papier und unregelmäßige Kontur; darunterliegende Karten stören die Lesbarkeit des geöffneten Menüs nicht. |
 | Menüzeilen | Standardtext gemäß HZ-D01, lesbare Abstände und sichere Text-/Markierungsbudgets auch für lange Werte. |
 | Aktuelle Auswahl | Gezeichneter Haken, sichtbar von der gerade angefahrenen Zeile unterschieden. |
@@ -168,8 +175,7 @@ auch programmatische Auswahländerungen.
 
 Popupereignisse dürfen keine darunterliegende Karte oder Rasteraktion auslösen.
 Schließen, Resize, UI-/Ansichtswechsel und Neuaufbau hinterlassen keine veralteten
-Popups, Tooltips oder unsichtbaren Trefferbereiche. Es entstehen keine neuen
-Optionen, Einstellungen, Sortierregeln oder Speicherpflichten.
+Popups, Tooltips oder unsichtbaren Trefferbereiche. Die Persistenz der Rätselansicht folgt dem Einstellungsvertrag.
 
 ## HZ-D05 · Vollständige Piktogrammfamilie
 
@@ -283,6 +289,7 @@ einen nichtleeren deutschen Tooltip und einen passenden zugänglichen Namen:
 | Füllen / Radieren | „Füllen · links Farbe setzen, rechts leer markieren“ / „Radierer · Markierungen entfernen“ |
 | Undo / Redo | „Letzten Strich rückgängig machen“ / „Zurückgenommenen Strich wiederholen“ |
 | Minus / Plus | „Raster verkleinern“ / „Raster vergrößern“ |
+| Fehlerprüfung / Feldaufdeckung | Tooltip exakt „Falsche Einträge markieren“ / „Richtigen Zustand eines Feldes eintragen“; zugänglicher Funktionsname mit Restvorrat. |
 | Dynamische Farbfelder | „Farbe n wählen · aktiviert Füllen“ |
 | Katalog-/Abschlussreset | „Rätsel zurücksetzen“; Katalogname ergänzt gebundenes Blatt und Status |
 | Lokale Fragezeichen in Einstellungen | Erklärung für Fenstergröße und Rätselansicht, am Passwortfeld exakt „Mindestens 8 Zeichen“ |

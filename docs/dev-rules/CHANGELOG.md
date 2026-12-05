@@ -1,4 +1,32 @@
-# Änderungen am Regelpaket
+# Rules package changes
+
+## 0.3.2 — 2026-12-04
+
+Picross #1033: the CI_CONTRACT redirect is removed. Its last inbound links
+now point directly to `docs/ci/CI_WORKFLOW_V2.md`. No rule changes.
+
+## 0.3.1 — 2026-12-04
+
+Picross #1020: the development sheet v3.0 merges its 19 templates into 12.
+HANDOFF's template table follows the new names; fields, schema and import
+rules are unchanged.
+
+## 0.3.0 — 2026-12-04
+
+Picross #1020 consolidates the local fork in English and removes duplicated
+and historical text. The CI test lifecycle, artifact and reviewer delivery
+rules move from CI_CONTRACT to `docs/ci/CI_WORKFLOW_V2.md` (CI_CONTRACT stays
+as a redirect until Phase 5). MODEL_CATALOG merges into MODEL_SELECTION. The fork links
+project sources directly and is no longer kept portable. Rules in force are
+unchanged in meaning; the handoff schema and example are unchanged.
+
+## 0.2.0-rc.8 — 2026-12-03
+
+Picross #987 erlaubt den vollständig geprüften, serverseitig nicht
+erzwungenen Fast-Forward eigener normaler Entwicklungsbranches über den
+lokalen Git-Publikationsvertrag. Exakte atomare Leases für andere
+Refmutationen und gekoppelte oder sensible Publikationen bleiben erforderlich.
+Keine Änderung zentraler Regeln.
 
 ## 0.2.0-rc.7 — 2026-11-22
 

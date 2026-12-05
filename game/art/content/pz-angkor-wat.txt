@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Nativ erzeugte Bildkorrektur: frontale Perspektive auf Grundlage von reveal-1.
+source: Nativ im Codex-Auftrag erzeugtes Original
+usage_basis: Nutzungsgrundlage durch den abgesendeten Produktionsauftrag erklärt

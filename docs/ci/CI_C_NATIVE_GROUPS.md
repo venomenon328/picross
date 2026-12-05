@@ -24,7 +24,7 @@ Umfang einer ausgewählten Gruppe.
 
 Dieser Vertrag beschreibt die derzeitigen Module und bewusst akzeptierte Lücken.
 Er schützt keine Testfamilie vor begründeter Änderung nach
-[CI_CONTRACT](../dev-rules/CI_CONTRACT.md). Eine Änderung von Auswahl oder Testinventar
+[CI test lifecycle](CI_WORKFLOW_V2.md#test-lifecycle). Eine Änderung von Auswahl oder Testinventar
 muss mit Producer, unabhängigem Reader und fachlicher Risikobewertung zusammenpassen.
 Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführungsort.
 
@@ -97,6 +97,14 @@ ist kein automatisch ausgewähltes
 gewähltem Modul wird sein geprüftes Spielerpaket ohne technische Berichte als
 Kerndownload wiederverwendet. Der eigene Buch-/Hilfe-Lifecycle gehört seit
 P2-F-C/D03 auch bei Auswahl von `native.export` nicht mehr dazu.
+
+HZ-Kontur-B / #940 erweitert den vorhandenen HS-Lauf um kompakte native
+Layerproben für alle neun Schrift-/Konturkombinationen. Der unabhängige Reader
+prüft die unveränderte Füllglyphe, C1, auf gegenüberliegenden Seiten gemessene
+Deckung, Innenräume und die sichtbare Stärkedifferenz. Der HN-Lauf prüft
+Drag und Vollhinweis nach einem Konturwechsel; der Core deckt Maximalfit,
+Cache-Rundweg und die kombinierte Präferenzmigration ab. Das befristete
+1440p-Vergleichsoriginal entsteht ausschließlich bei gezielter Auswahl.
 
 ## Originale und Aufbewahrung
 

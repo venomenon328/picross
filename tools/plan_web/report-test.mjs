@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+
+const comments = new CommentState();
+const objects = new Map([["idee-a", { hint: "A" }]]);
+const commentContext = { snapshot_id: "1-1-" + "0".repeat(40), manifest_sha256: "a".repeat(64) };
+const row = { subject: { kind: "idea", id: "idee-a" }, text: "🔵", revision: 1,
+  comment_id: "00000000-0000-4000-8000-000000000001", created_at: "2026-01-01T10:00:00Z" };
+const commentValue = { report: commentContext, data_head: "b".repeat(40), comments: [row] };
+const staleRead = comments.begin();
+assert.ok(comments.accept(comments.begin(), commentValue, commentContext, objects));
+assert.equal(comments.accept(staleRead, { ...commentValue, comments: [] }, commentContext, objects), false);
+assert.deepEqual(comments.groups.get("idee-a"), [row]);
+for (const invalid of [null, [{}], [row, row], [{ ...row, revision: 2 }]]) {
+  assert.equal(comments.accept(comments.begin(), { ...commentValue, comments: invalid }, commentContext, objects), false);
+  assert.equal(comments.groups, null);
+}
+assert.equal(normalizedComment("  cafe\u0301\r\n🔵  "), "café\n🔵");
+assert.ok(validComment("🔵".repeat(1000)));
+assert.ok(!validComment("🔵".repeat(1001)) && !validComment("\ud800") && !validComment("\0x"));
+
+const receipt = { ...commentValue, api_version: 1, operation_id: row.comment_id, comment_id: row.comment_id,
+  outcome: "created", revision: 1, observed_at: row.created_at };
+assert.ok(validCommentReceipt(receipt, row.comment_id, row.comment_id, true));
+for (const invalid of [{ report: null }, { outcome: "deleted" }, { revision: 2 }, { comments: null }]) {
+  assert.ok(!validCommentReceipt({ ...receipt, ...invalid }, row.comment_id, row.comment_id, true));
+}
+
+const assessed = { status: "assessed", preferred: "nord", matches: [
+  { chapter: "nord", strength: "passend" }, { chapter: "sued", strength: "denkbar" },
+] };
+const puzzle = { id: "p1", name: "Rätsel", visible: true, mode: "mono", category: "essen",
+  width: 21, height: 20, difficulty: "L3", assessment: assessed };
+const stale = { ...puzzle, id: "p2", assessment: { ...assessed, status: "stale" } };
+const hidden = { ...puzzle, id: "p3", visible: false };
+const idea = { ...puzzle, id: "i1", difficulty: null, produced: null };
+const made = { ...idea, id: "i2", produced: { id: "p1" } };
+
+const puzzles = [puzzle, stale, hidden];
+const selection = filterRows(puzzles, { chapter: "sued", visibility: "visible", search: "ratsel",
+  width: "21", height: "20", size: "medium", mode: "mono", difficulty: "L3", category: "essen", status: "assessed" });
+assert.deepEqual(selection, [puzzle]);
+assert.equal(filterRows(puzzles, { width: "20", height: "21" }).length, 0);
+assert.deepEqual(filterRows(puzzles, { status: "stale" }), [stale]);
+assert.deepEqual(filterRows(puzzles, { visibility: "hidden" }), [hidden]);
+const ideaFilters = { visibility: "hidden", difficulty: "L5", chapter: "sued", mode: "mono", width: "21" };
+assert.deepEqual(filterRows([idea], ideaFilters, { ideas: true }), [idea]);
+assert.deepEqual(filterRows([idea], { ...ideaFilters, width: "20" }, { ideas: true }), []);
+assert.deepEqual(filterRows([idea], { ...ideaFilters, chapter: "west" }, { ideas: true }), []);
+assert.deepEqual(filterRows([puzzle], { difficulty: "L5" }), []);
+
+assert.deepEqual([20, 21, 30, 31].map((width) => sizeClass({ width, height: 10 })), ["small", "medium", "medium", "large"]);
+const reservations = new Map([["p1", {chapter_id: "nord", validity: "valid"}], ["p2", {chapter_id: "nord", validity: "needs_review"}]]);
+const north = chapterPools("nord", selection, [idea, made], puzzles, reservations);
+const south = chapterPools("sued", selection, [idea, made], puzzles, reservations);
+assert.deepEqual(north.passend, [puzzle]);
+assert.deepEqual(south.denkbar, [puzzle]);
+assert.deepEqual(north.reserved, [puzzle]);
+assert.equal(south.reserved.length, 0);
+assert.deepEqual(north.supply, [idea]);
+assert.deepEqual(south.supply, [idea]);
+assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1);
+
+// Keep a full source for restored chapter views. After a confirmed deletion or a
+// new comment in another tab, both chart groups and drill-downs use the current pool.
+const secondPuzzle = { ...puzzle, id: "p4" };
+const fixture = { puzzles: [puzzle, secondPuzzle, hidden, stale], candidates: [idea, made] };
+const commentFilter = { commented: "on", visibility: "visible", status: "assessed", chapter: "nord" };
+let commentGroups = new Map([[puzzle.id, [row]], [hidden.id, [row]], [idea.id, [row]]]);
+const current = () => reportSelection(fixture, commentFilter, commentGroups);
+const currentNorth = () => {
+  const { puzzles: visible, ideas } = current();
+  return chapterPools("nord", visible, ideas, fixture.puzzles, reservations);
+};
+const currentLevel = () => currentNorth().passend.filter(p => p.difficulty === "L3");
+assert.deepEqual(currentLevel(), [puzzle]);
+assert.deepEqual(currentNorth().supply, [idea]);
+commentGroups = new Map([[secondPuzzle.id, [row]]]);
+assert.deepEqual(currentNorth().passend, [secondPuzzle]);
+assert.deepEqual(currentLevel(), [secondPuzzle]);
+assert.deepEqual(currentNorth().supply, []);
+assert.deepEqual(currentNorth().reserved, [puzzle]);
+commentGroups = new Map();
+assert.deepEqual(currentLevel(), []);
+commentGroups = null; // Disabled filter while unavailable: no stale filtered pool.
+assert.deepEqual(currentLevel(), [puzzle, secondPuzzle]);
+assert.deepEqual(currentNorth().reserved, [puzzle]);
+
+const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
+assert.equal(unconfirmed, true);
+assert.equal(reservationNeedsRetry(false, {code: "rate_limited", retryable: true}), true);
+assert.equal(reservationNeedsRetry(false, new DOMException("Timeout", "TimeoutError")), true);
+for (const code of ["service_unavailable", "editing_required", "csrf_rejected", "report_unavailable"]) {
+  const error = {code, retryable: false};
+  assert.equal(reservationNeedsRetry(unconfirmed, error), true, code);
+  assert.equal(reservationNeedsRetry(false, error), false, code);
+}
+for (const code of ["report_conflict", "revision_conflict", "operation_conflict", "write_conflict", "chapter_not_eligible"]) {
+  assert.equal(reservationNeedsRetry(unconfirmed, {code, retryable: false}), false, code);
+}
+
+const report = { snapshot_id: "one", manifest_sha256: "manifest" };
+const live = new LiveState(report);
+const old = live.begin();
+const fresh = live.begin();
+const state = revision => ({report, reservations: [{puzzle_id: "p1", revision}]});
+assert.equal(live.accept(fresh, state(2)), true);
+assert.equal(live.accept(old, state(1)), false);
+assert.equal(live.rows.get("p1").revision, 2);
+assert.equal(live.accept(live.begin(), state(1)), false);
+assert.equal(live.rows, null);
+assert.equal(live.accept(live.begin(), {...state(3), report: {...report, snapshot_id: "two"}}), false);
+assert.equal(live.stale, true);
+assert.equal(live.accept(live.begin(), state(2)), false);
+
+const inbox = new IdeaInbox();
+const names = Array.from({length: 19}, (_, i) => ({entry_id: String(i), name: "Motiv " + i}));
+names[18].name = "<Tasse> Ähre";
+const observed = rows => ({data_head: "b", observed_at: "now", open_ideas: rows});
+const beforeWrite = inbox.begin();
+const duringWrite = inbox.begin();
+assert.equal(inbox.accept(duringWrite, observed([])), true);
+assert.equal(inbox.confirm(observed(names)), true);
+for (const ticket of [beforeWrite, duringWrite]) {
+  assert.equal(inbox.accept(ticket, observed([])), false);
+  inbox.unavailable(ticket, "offline");
+}
+assert.equal(inbox.rows, names);
+assert.equal(inbox.message, "");
+assert.equal(inbox.head, "b");
+assert.equal(inbox.accept(inbox.begin(), {data_head: "other"}), false);
+assert.equal(inbox.rows, names);
+assert.equal(inbox.head, "b");
+const beforeFailure = inbox.begin();
+const duringFailure = inbox.begin();
+inbox.invalidate("offline");
+for (const ticket of [beforeFailure, duringFailure]) {
+  assert.equal(inbox.accept(ticket, observed([])), false);
+  inbox.unavailable(ticket, upgradeMessage);
+}
+assert.equal(inbox.rows, names);
+assert.equal(inbox.head, "b");
+assert.equal(inbox.message, "offline");
+assert.equal(inbox.accept(inbox.begin(), {...observed([]), data_head: "c"}), true);
+assert.equal(inbox.message, "");
+assert.equal(inbox.head, "c");
+
+const request = inbox.begin(), newer = inbox.begin();
+inbox.accept(newer, observed([]));
+assert.equal(inbox.accept(request, observed(names)), false);
+for (const count of [0, 1, 8, 9, 19]) {
+  const page = ideaPage(names.slice(0, count), "", 1);
+  assert.equal(page.rows.length, Math.min(8, count));
+  assert.equal(page.pages, Math.ceil(count / 8));
+}
+assert.deepEqual(ideaPage(names, "ahre", 3).rows, [names[18]]);
+assert.equal(ideaPage(names, "unbekannt", 2).page, 1);
+assert.deepEqual(ideaPage(names, "", 1, "18").rows, names.slice(16));
+assert.equal(ideaPage(names.slice(0, 9), "", 3).page, 2);
+
+const mediaRow = { width: 20, height: 10, grid: "grid.png", preview: "reveal.png",
+  background: { status: "selected", file: "background.png", width: 2304, height: 768 } };
+assert.deepEqual(puzzleMedia(mediaRow, false).map(image => image.file), ["grid.png", "reveal.png"]);
+assert.deepEqual(puzzleMedia(mediaRow, true).map(image => image.file), ["grid.png", "reveal.png", "background.png"]);
+for (const status of ["none", "standard"]) {
+  assert.equal(puzzleMedia({ ...mediaRow, background: { status } }, true).length, 2);
+}
+const reportModule = new URL("./site/report.mjs", import.meta.url).href;
+for (const [TZ, expected] of [["America/Los_Angeles", "03.12.2026"], ["Europe/Berlin", "04.12.2026"]]) {
+  const script = 'import { commentDate } from ' + JSON.stringify(reportModule)
+    + '; console.log(commentDate("2026-12-03T23:30:45Z"))';
+  assert.equal(execFileSync(process.execPath, ["--input-type=module", "-e", script],
+    { env: { ...process.env, TZ }, encoding: "utf8" }).trim(), expected);
+}

@@ -85,6 +85,35 @@ async function confirm(t, error = null) {
   console.log('PASS isolated preference error, latest change and retry');
 
   t = setup(); await confirm(t);
+  t.store.clueFontChanged(); await tick();
+  t.store.clueFontChanged(); t.store.clueFontChanged();
+  await confirm(t, Error('superseded write'));
+  assert.equal(t.store.clueFontError, '');
+  assert.equal(t.store.clueFontPending, true, 'the latest pair is still pending');
+  assert.notEqual(t.label.textContent, 'Im Browser gespeichert');
+  await confirm(t, Error('current write'));
+  assert.ok(t.store.clueFontError);
+  assert.equal(t.store.clueFontSaved, 0);
+  t.store.clueFontRetry(); await tick();
+  t.store.clueFontChanged();
+  await confirm(t);
+  assert.equal(t.store.clueFontPending, true, 'stale success cannot confirm the current pair');
+  await confirm(t);
+  assert.equal(t.store.clueFontSaved, 4);
+  assert.equal(t.store.clueFontPending, false);
+  assert.equal(t.store.clueFontError, '');
+  t.store.clueFontChanged(); await tick();
+  t.store.clueFontWriteFailed();
+  await confirm(t);
+  assert.ok(t.store.clueFontError, 'an earlier flush cannot hide a local write failure');
+  t.store.clueFontChanged(); await tick();
+  await confirm(t);
+  assert.equal(t.store.clueFontError, '');
+  assert.equal(t.store.clueFontPending, false);
+  assert.equal(t.store.preferenceSaved, 0, 'font acknowledgement is independent of sorting');
+  console.log('PASS latest clue font, stale callbacks and retry');
+
+  t = setup(); await confirm(t);
   t.store.finished('foreign', 'broken slot'); await confirm(t);
   t.store.recentChanged(); await tick();
   t.store.recentChanged(); t.store.changed();

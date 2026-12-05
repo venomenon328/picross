@@ -16,7 +16,12 @@ persönliche Abnahme werden am jeweiligen Head im Issue/PR nachgewiesen.
 | Kategorien und Zuordnung | [CATEGORIES](CATEGORIES.md) |
 | Schwierigkeit und aktuelle Metadatenquelle | [SD_CATALOG](../difficulty/SD_CATALOG.md), [SD2_INTEGRATION](../difficulty/SD2_INTEGRATION.md) |
 | Spielzustand, Abschluss, Reset und Fortsetzen-Merker | [PROTOTYPE_P1](PROTOTYPE_P1.md) |
+| Geplanter Kampagnenzugang, verdiente Sterne und dauerhafte Freigaben | [CAMPAIGN](CAMPAIGN.md) |
 | Produktionsstil und Alpharegeln | [REVEAL_TRANSPARENCY](../production/REVEAL_TRANSPARENCY.md) und dort zugeordnete Bildquellen |
+
+Die folgenden Karten-/Filterregeln beschreiben den bestehenden Katalog. Seine
+Umstellung auf den Kampagnenzugang erfolgt im zuständigen Umsetzungspaket;
+Registrierung und Sichtbarkeit allein ersetzen dort keine Freischaltung.
 
 ## NAV-A · Katalogkopf und Blättern (#549)
 
@@ -293,10 +298,13 @@ Entwurfsgrößen stehen in KE-D01.
 Die Schwierigkeit erscheint als gefüllter Kreis in der bestehenden Stufenfarbe.
 Der vollständige Name steht unmittelbar
 dahinter in dunkler UI-Schrift gemäß HZ-D01 und trägt die Bedeutung auch ohne
-Farbwahrnehmung. Kein sichtbarer Zahlenwert, keine Sterne und keine
-Schätzkennzeichnung `≈`. Alle Kreise haben dieselbe Größe; eine dezent gezeichnete
+Farbwahrnehmung. In der Schwierigkeitsanzeige erscheinen kein Zahlenwert, keine
+Sterne und keine Schätzkennzeichnung `≈`. Alle Kreise haben dieselbe Größe; eine dezent gezeichnete
 Kontur darf die klar gefüllte Kreisform nicht auflösen. Lesbarkeit und gemeinsame Zeilengeometrie bestimmen das Endmaß;
 Entwurfsgrößen stehen in KE-D01.
+
+Verdiente Abschlusssterne nach [CAMPAIGN](CAMPAIGN.md) sind eine eigene
+Fortschrittsanzeige. Sie ändern weder die Schwierigkeitsskala noch deren Quelle.
 
 „Nicht eingestuft“ bleibt neutral, erhält weder Null noch eine der fünf
 Stufenfarben und wird nicht als sehr leicht behandelt. Die genaue neutrale
@@ -447,7 +455,7 @@ in den Spieler. Das Feld `added` im Einzelrecord und die Sortierung beschreibt
 [CATALOG_SORTING](CATALOG_SORTING.md).
 
 Ältere Runtimeformate behalten ausschließlich die reine
-[Spieler-Lesekompatibilität](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-spieler-lesekompatibilität).
+[Spieler-Lesekompatibilität](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#22-player-read-compatibility).
 Registrierung, Update und Recovery verwenden die aktuelle geschlossene Projektion.
 Fehlende zulässige Werte und ungültige vorhandene Metadaten bleiben unterscheidbar;
 Darstellungsfolgen stehen in KE-D03. Projektion und kanonische Byteprüfung bleiben
@@ -482,3 +490,10 @@ Der filterunabhängige Gast-/Kontostatus steht rechts über der Treffer-/
 Gelöstzeile. Beide verwenden dieselbe Schrift und Größe. Der Status bleibt
 auch bei leerem oder fehlerhaftem Katalog sichtbar. Position und Höhenbudget
 folgen [BOOK_INTEGRATION](BOOK_INTEGRATION.md).
+
+## Versuche und Bestleistung
+
+Ein beendeter Versuch öffnet die Abschlussansicht, eine Wiederholung das aktuelle
+Raster. Der Filter Gelöst berücksichtigt die dauerhafte Bestleistung. Begonnen
+berücksichtigt den bearbeiteten laufenden Versuch. Eine begonnene Wiederholung
+erscheint in beiden Filtern. Motiv und Bestleistung bleiben auf der Karte sichtbar.

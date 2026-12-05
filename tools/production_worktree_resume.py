@@ -133,10 +133,16 @@ def local_index(root, head, allowed, target):
 def release_snapshot(root, job, record):
     tag = 'work-prod-' + job
     binding = record['work_release']
-    release = publisher.owned_release(io.json_bytes(work_assets.get('/releases/tags/' + tag, 4 * current.LIMIT),
+    origin = work_assets.work_refs.asset_role(binding)
+    if origin:
+        info = io.json_bytes(work_assets.get('', current.LIMIT, origin=origin), current.LIMIT)
+        require(info.get('full_name') == origin.repository and info.get('id') == origin.repository_id,
+                'Different resume repository identity')
+    release = publisher.owned_release(io.json_bytes(work_assets.get('/releases/tags/' + tag, 4 * current.LIMIT,
+                                                    **({'origin': origin} if origin else {})),
                                                     4 * current.LIMIT), job)
     require(release['id'] == binding['id'] and release['target_commitish'] == binding['anchor'] and
-            transport.remote_head(root, 'refs/tags/' + tag) == binding['anchor'],
+            publisher.asset_head(root, 'refs/tags/' + tag, origin) == binding['anchor'],
             'Unexpected work release generation; read back the pinned work tag')
     assets = release['assets']
     by_id = {row['id']: row for row in assets}
@@ -147,7 +153,7 @@ def release_snapshot(root, job, record):
             require(ref['asset']['release_id'] == binding['id'] and row and row['name'] == 'original-' + ref['sha256']
                     and row['size'] == ref['bytes'] and row['state'] == 'uploaded',
                     'Missing or changed bound original: ' + ref['file'] + '; verify the work release and access')
-    return {tag: release}
+    return {work_assets.cache_key(tag, binding['id'], origin): release}
 
 
 def is_original(raw, ref):
@@ -315,7 +321,7 @@ def resume(root, job, expected, *, originals, check_refs):
         current._atomic(state, JOURNAL, journal_bytes)
     checkpoint('journal')
     check_refs()
-    require(transport.remote_head(root, 'refs/tags/work-prod-' + job) == record['work_release']['anchor'],
+    require(publisher.asset_head(root, 'refs/tags/work-prod-' + job, work_assets.work_refs.asset_role(record['work_release'])) == record['work_release']['anchor'],
             'Work release tag changed during resume; read back the pinned generation')
 
     # The only Git tree delta is the job record and its index row. Do not run

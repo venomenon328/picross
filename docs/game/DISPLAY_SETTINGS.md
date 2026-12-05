@@ -92,6 +92,27 @@ Desktopauflösung; der gemerkte Fensterpreset bleibt unverändert. Countdown,
 Rücknahme-, Fehler- und Fallbackhinweise samt expliziter Übernahme bleiben sichtbar.
 Ein Wechsel wird sofort **probeweise** wirksam und verlangt innerhalb von **15 Sekunden** eine explizite Bestätigung. In der Vorschau keine verketteten zweiten Moduswechsel. Abbrechen oder Timeout stellt den **letzten bestätigten funktionierenden** Zustand wieder her; auch bei fehlgeschlagener Anwendung muss ein sichtbar benutzbarer Zustand erreichbar bleiben. Ein bloßer Fokuswechsel/Alt-Tab darf nicht automatisch als Annahme gelten. Ein Prozessabbruch vor Bestätigung lässt die alte persistierte Auswahl bestehen. Erst ausdrücklich bestätigte und wirklich angewandte Änderungen werden geschrieben.
 
+Unter **Rätselansicht** bietet „Schrift für Hinweiszahlen“ auf Windows und Web
+Delight Coffee (Standard), Balsamiq Sans Regular und Patrick Hand Regular.
+Unmittelbar darunter steht „Kontur der Hinweiszahlen“ mit Klassische Kontur (Standard),
+Rundum (fein) und Rundum (kräftig). Beide HZ-Auswahlen teilen die vorhandenen
+Spalten und Trefferflächen und gelten sofort. Die gemeinsame Vorschau darunter
+zeichnet dieselben hellen und dunklen ein- und zweistelligen Beispiele in zwei
+Größen mit dem [Hinweisrenderer](CLUE_TYPOGRAPHY.md), auch ohne aktives Rätsel.
+Kontrastschutz bleibt in jeder Kombination automatisch.
+
+Die zwei unabhängigen Wahlen sind lokale Spielerpräferenzen. Der bestehende Pfad
+`user://p1/clue-font-preference.txt` verwendet ab HZ-Kontur-B das Textformat
+`picross-clue-font-v2` mit Font- und Kontur-ID auf getrennten Zeilen. Eine
+gültige Nur-Font-Datei der Version 1 liefert die gespeicherte Schrift mit
+„Klassische Kontur“. Ein fehlender oder unbekannter Konturwert ergibt ebenfalls „Klassische Kontur“,
+ein fehlender oder ungültiger Schriftwert Delight Coffee. Beide Wahlen gelten
+nach Neustart bzw. Reload im selben Browserprofil und Origin. Rätselsaves,
+Konto-/Serversync und die native Fensterpräferenz haben eigene Wege.
+Die gemeinsame Datei wird validiert veröffentlicht. Ein Schreibfehler schützt den
+vorherigen gültigen Stand und bietet eine Wiederholung. Der [Web-Flush](../operations/WEB_HOSTING.md)
+bestätigt nur die gesicherte Generation des Paars.
+
 Die native Windowsfassung erhält die eigenständige versionierte, streng validierte Präferenzdatei `user://p1/display-preference.json` (Modus sowie zuletzt gewählter Fensterpreset). Sie wird fehlerbewusst/atomar gespeichert; unbekannte Versionen, ungültige Presets, doppelte/überzählige Schlüssel und korrupte Daten dürfen weder einen unsichtbaren Start verursachen noch echte User-Saves beschädigen. Fehler beim Schreiben sind sichtbar, die vorherige gültige Datei wird nicht zerstört oder die Änderung nicht fälschlich als dauerhaft gesichert angezeigt. Sie ist **nicht Teil von Save-Schema 1**, `user://p1/saves/`, Browser-IDBFS oder des bestehenden Katalogpräferenzformats; UI-Skalierung und Zellanimationen werden dadurch nicht zusätzlich dauerhaft gespeichert.
 
 ## Interaktionen, explizite Nichtziele und Prüfung

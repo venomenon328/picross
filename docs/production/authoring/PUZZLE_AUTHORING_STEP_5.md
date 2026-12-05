@@ -13,6 +13,14 @@ Bei der Fortsetzung liest der Main-Worker die gespeicherte Qualifikation und die
 
 Vor Benutzung [RI](../PUZZLE_INTEGRATION.md), den aktuellen Eingang in [ZA-1](../ZA1_ADAPTER.md) und die passende CLI-Anleitung lesen. Schritt 5 setzt vollständige aktuelle Raster-/Hintergrundbereitschaft und tatsächliche Endfreigabe voraus. Bestehende gültige Entscheidungen verwenden, fehlende Entscheidungen niemals technisch erzeugen. Der Finalizer führt vorhandene tatsächliche Entscheidungen im einen aktuellen Record nach; Arbeitsmaterial ist keine Katalogautorität.
 
+In der installierten Produktionswerkstatt kann der Nutzer die angezeigte
+Kombination lokal abnehmen und den Ausführungsumfang wählen. Die Ausführung
+übernimmt gültige Entscheidungen und speichert nur noch fehlende Erklärungen
+zum aktuellen Inhalt. Der PR-Auftrag endet mit dem Link auf den gebundenen
+Draft. Der kombinierte Auftrag führt bei erfüllten Gates den Squash-Merge,
+Main-Readback und das Retirement aus. Einen offenen Rest im Bereich
+„Lokale Schlussaufträge“ fortsetzen.
+
 Den aktuellen `picross-integration-input-v1` aus endgültiger Definition, Hinweisen/Palette, explizitem Mono-/Color-Modus, gewähltem Reveal, Hintergrund selected/none/standard, benötigten Notices/Rechten, Metadaten, geprüfter Difficulty, gültigem vollständigem Proof und wirklicher Inhalts-/Integrationsentscheidung zusammenstellen. Der unabhängige Linien- oder Paarliniennachweis und der Endmatrixvergleich gehören vor das Rasterangebot. In Schritt 5 die Identität und Bytes der gewählten Lieferung gegen diesen Stand prüfen. Für separat eingereichte Eingangsverzeichnisse gilt die vollständige Eingangsprüfung nach ZA-1.
 
 ```text
@@ -27,7 +35,7 @@ Publikation und Registrierungsrecovery haben getrennte 1800-s-Defaults und 300-s
 
 Im [Remote-Einstieg](../../tools/PW_REMOTE.md) übermittelt der Akteur die gebundenen Entscheidungen an den Main-Worker. Der Worker bestätigt Completion und Produktref. ChatGPT öffnet das verifizierte Fortsetzungs-ZIP in seiner Python-Umgebung, legt den Draft-PR per Connector an und prüft dessen CI nach dem Remote-Vertrag. Bei Wiederaufnahme dient dieselbe Completion als Eingang für eine lesende Zustellung. Nach bestätigtem Merge folgt der separate Retirement-Aufruf.
 
-Für die reguläre Erstintegration den sauberen Branch `content/integrate-<id>` vom aktuellen Main verwenden und den [Produktionsplan](../../tools/PRODUCTION_GIT_WORKSPACE.md#einstieg-und-wiederaufnahme) lokal erzeugen. Beide Ausführungswege verwenden den [CI-Produktionsplan](../../ci/CI_WORKFLOW_V2.md#paketplan-und-verfügbare-module) ohne Pflichtissue. Nach Registrierung Diff und Lieferbytes prüfen, den Registrierungsstand committen und Completion an denselben aktuellen Eingang binden.
+Für die reguläre Erstintegration den sauberen Branch `content/integrate-<id>` vom aktuellen Main verwenden und den [Produktionsplan](../../tools/PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) lokal erzeugen. Beide Ausführungswege verwenden den [CI-Produktionsplan](../../ci/CI_WORKFLOW_V2.md#production-plan) ohne Pflichtissue. Nach Registrierung Diff und Lieferbytes prüfen, den Registrierungsstand committen und Completion an denselben aktuellen Eingang binden.
 
 ```text
 python -m tools.production_workspace.projector --repository <checkout> --complete-record <recordpfad> --integration-commit <volle-SHA> --input <übergabe>
@@ -76,7 +84,7 @@ an der gewählten Kombination beziehungsweise ihren Bestandteilen. Gedeckte
 Annahmen werden nicht erneut verlangt. Neue zulässige Befunde dürfen zusammen
 mit der tatsächlichen Endentscheidung angenommen werden. Endabnahme sowie
 Integrations-/Mergebefugnis bleiben eigenständig erforderlich.
-Am [Integrationseingang](../ZA1_ADAPTER.md#pw-find--entscheidungen-bis-zur-integration)
+Am [Integrationseingang](../ZA1_ADAPTER.md#pw-find-decisions-up-to-integration)
 dürfen frühere Behandlungsvorgaben nicht verlorengehen. Die normale
 Abschlussbereinigung erzeugt daraus kein neues Archiv.
 
@@ -131,3 +139,5 @@ tatsächliche Profilbytes, PNG, Maße, Pfade und Hashes sowie die Identität
 mit dem Produktcommit. Bei vollständigem Nachweis ist die Profilprüfung
 erledigt. Eine weitere Untersuchung folgt nur aus einem konkreten technischen
 Befund oder einem gesonderten Bild-/UI-Auftrag.
+
+Bei Mainfortschritt nach bestätigtem Doppelpush den [Recoveryrequest](../../tools/PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) mit den aktuellen Refs verwenden. Die Freigaben bleiben gebunden. Vor dem autorisierten Merge die bestehende PR-Zuordnung und die neue tatsächliche PR-CI prüfen. Ein erneuter Mainfortschritt erfordert eine frische Basisbindung.

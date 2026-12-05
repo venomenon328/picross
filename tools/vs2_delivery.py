@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import copy
 import json
+import os
 from pathlib import Path
 import p1_preflight as toolchain
 import vs2_v1_verify
@@ -125,6 +126,7 @@ def read_geometry_report(path: Path) -> dict:
 def capture_current(project, workspace, output, engine, render_command, environment, run_phase):
     import hf149_verify
     import hs186_verify
+    import hkb_verify
     """Current functional VS2 coverage without historical reference replay."""
     environment["VS2_PROBE_OUTPUT"] = str(output)
     environment["P1_TEST_SAVE_ROOT"] = str(workspace / "vs2-current-saves")
@@ -203,10 +205,14 @@ def capture_current(project, workspace, output, engine, render_command, environm
     finally:
         environment.pop("HS186_OUTPUT", None)
     hs = hs186_verify.verify(hs_dir)
+    hs['hkb'] = hkb_verify.verify(hs_dir)
     selected += list(hs_dir.glob("*.json"))
     temporary = list(hs_dir.glob("*.png"))
     hs.update(temporary_pngs=len(temporary), temporary_png_bytes=sum(p.stat().st_size for p in temporary))
-    for path in temporary: path.unlink()
+    review_originals = set(json.loads(os.environ.get('P1_HS_REVIEW_ORIGINALS', '[]')))
+    for path in temporary:
+        if path.name not in review_originals:
+            path.unlink()
     hn_dir = output / "hn192"
     hn_dir.mkdir()
     environment["HN192_OUTPUT"] = str(hn_dir)

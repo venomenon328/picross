@@ -1,6 +1,6 @@
 # Schritt 4: Kontextzeichnungen
 
-**Version 0.8.0 · Dokumentrevision 11 · 26.11.2026 · PW-REMOTE-G**
+**Version 0.8.0 · Dokumentrevision 12 · 04.12.2026 · REFACTOR-5C**
 
 Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
 danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
@@ -11,16 +11,17 @@ Sicherung, Wiederaufnahme und Abschlussausgabe: Kern §§6–7.
 
 ### 6.3 Hintergrundarbeit in Schritt 4
 
-Ein bestätigtes [Remote-`select`](../../tools/PW_REMOTE.md#schritt-3-am-veröffentlichten-kandidaten)
+Ein bestätigtes [Remote-`select`](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate)
 sichert die konkrete Rasterwahl und eröffnet `background_review`. Mit diesem Record
 beginnt das Kontextbriefing. Die vorhandenen Raster- und Revealentscheidungen gelten weiter.
 
-Für jedes Angebot die fälligen Urteile einschließlich H-07 an Original und fertige HP-W2-Ableitung binden. Die [Remote-Ergebniszustellung](../../tools/PW_REMOTE.md#originale-in-chatgpt-sichten) liefert beide Ansichten. Liegen für dasselbe Original, Profil und dieselben Ausgabebytes bereits gültige Sichturteile vor, mit der Auswahl fortfahren.
+Für jedes Angebot die fälligen Urteile einschließlich H-07 an Original und fertige HP-W2-Ableitung binden. Die [Remote-Ergebniszustellung](../../tools/PW_REMOTE.md#reviewing-originals-in-chatgpt) liefert beide Ansichten. Liegen für dasselbe Original, Profil und dieselben Ausgabebytes bereits gültige Sichturteile vor, mit der Auswahl fortfahren.
 
 1. Voraussetzung: tatsächliche Wahl eines vollständig qualifizierten Rasters.
-   Danach Kontextbriefing und drei inhaltlich unterschiedliche echte
-   ImageGen-Originale erzeugen. Reine Format-/Auflösungsvarianten zählen nicht
-   mehrfach. Nur eine dokumentierte Eigentümervorgabe ändert die anfängliche
+   Danach Kontextbriefing und drei inhaltlich und in der Raumnutzung
+   unterschiedliche echte ImageGen-Originale nach HG-09 erzeugen. Das Briefing
+   nennt Maße und Seitenverhältnis des gewählten Rasters für die Raumnutzung
+   nach HG-07. Reine Format-/Auflösungsvarianten zählen nicht mehrfach. Nur eine dokumentierte Eigentümervorgabe ändert die anfängliche
    Bildzahl oder erlaubt frühen Kandidatenverzicht; fehlende Bilder sind kein none.
 2. Originale speichern; Q-HG01–Q-HG04 und H-07 nach dem Qualitätsvertrag tatsächlich
    prüfen. Maße aus den PNG-Bytes lesen; Prompt und Vorschau ersetzen dies nicht.

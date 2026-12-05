@@ -8,11 +8,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.puzzle_production.current_fixtures import checkout, make, json_file
+from tests.puzzle_production.current_fixtures import brief_job, checkout, make, json_file
 from tools.puzzle_production import current_authoring as current, current_content as content, catalog_io as io
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
 from tools.production_workspace import presentation, projector
 from tools.production_workspace.sources import LocalSource
+from tools import work_refs
 from tools.puzzle_production.contract import InvalidInput
 
 
@@ -35,8 +36,24 @@ def decide(job,scope):
                              'timestamp_utc':'2026-11-17T00:00:00Z','statement':'Synthetic actual '+scope+' decision'})
 
 
+class NewDraftPolicyTests(unittest.TestCase):
+    def test_default_and_fixture_roles(self):
+        from tests.puzzle_production.current_fixtures import brief_job
+        empty = current.upgrade(brief_job('pz-current', 'a' * 40))
+        external = current.new_draft(empty)
+        self.assertEqual(external['asset_origin'], work_refs.external_assets().binding())
+        with (patch.object(work_refs, 'FIXTURE', True), patch.object(work_refs, 'EXTERNAL_ASSETS', None),
+              patch.object(work_refs, 'external_assets') as asset):
+            self.assertEqual(current.new_draft(empty), empty)
+            asset.assert_not_called()
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', False):
+            self.assertEqual(current.new_draft(empty), empty)
+
+
 class CurrentAuthoringTests(unittest.TestCase):
     def setUp(self):
+        # The existing lifecycle fixtures model legacy records and their continuation.
+        self.enterContext(patch.object(work_refs, 'EXTERNAL_NEW_JOBS', False))
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.work=Path(self.temp.name);self.root=checkout(self.work/'checkout')
         git(self.root,'init','-q','-b','main');git(self.root,'config','core.autocrlf','false');git(self.root,'config','user.email','test@example.invalid');git(self.root,'config','user.name','Synthetic test')
@@ -50,7 +67,7 @@ class CurrentAuthoringTests(unittest.TestCase):
     def file(self,name,raw):
         self.payload[name]=raw
         (self.sources/name).parent.mkdir(parents=True,exist_ok=True);(self.sources/name).write_bytes(raw)
-        return content.ref('content/authoring/pz-current/data/'+name,raw)
+        return content.ref('content/authoring/'+self.job['puzzle_id']+'/data/'+name,raw)
 
     def asset(self,id,role,filename='reveal.png'):
         return {'id':id,'role':role,'label':id,'file':self.file(id+'.png',(self.input/filename).read_bytes()),
@@ -59,22 +76,24 @@ class CurrentAuthoringTests(unittest.TestCase):
     def request(self):
         name=current.path(self.job['puzzle_id']);raw=io.read(self.root,name,current.LIMIT,missing=True)
         used={r['file'] for r in current.references(self.job)}
-        files=[{'path':'content/authoring/pz-current/data/'+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
-               for n,b in self.payload.items() if 'content/authoring/pz-current/data/'+n in used]
+        prefix = 'content/authoring/' + self.job['puzzle_id'] + '/data/'
+        files=[{'path':prefix+n,'source':n,'bytes':len(b),'sha256':io.checksum(b)}
+               for n,b in self.payload.items() if prefix+n in used]
         return {'format':current.REQUEST,'record':deepcopy(self.job),'expected':io.checksum(raw),'files':files}
 
     def publish(self):
         result=authoring_builder.build(self.request(),self.sources,self.work,self.root)
-        self.job=json.loads((self.root/current.path('pz-current')).read_bytes())
+        self.job=json.loads((self.root/current.path(self.job['puzzle_id'])).read_bytes())
         return result
 
     def raster_ready(self):
         self.job['assets']=[self.asset('reveal-a','reveal'),self.asset('reveal-b','reveal'),self.asset('reveal-c','reveal')]
         self.job['state']='reveal_review';self.publish()
-        self.assertEqual(len(list((self.root/'content/authoring/pz-current/data').glob('*.png'))),3)
+        data = self.root/'content/authoring'/self.job['puzzle_id']/'data'
+        self.assertEqual(len(list(data.glob('*.png'))),3)
         self.job['selected']['reveal']='reveal-b';decide(self.job,'reveal')
         self.job['assets'].append(self.asset('motif-a','motif'));self.job['state']='motif_review';self.publish()
-        self.assertFalse((self.root/'content/authoring/pz-current/data/reveal-a.png').exists())
+        self.assertFalse((data/'reveal-a.png').exists())
         definition = json.loads((self.input/'definition.json').read_bytes())
         mode = self.incoming['entry']['mode']
         parameters={'width':definition['width'],'height':definition['height'],'mode':mode,'foreground_colors':len(definition['palette']),
@@ -93,6 +112,69 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['selected']['background']=background;decide(self.job,'background')
         self.job['state']='content_ready';self.publish()
         decide(self.job,'final');decide(self.job,'integration');self.job['state']='editorially_approved';self.publish()
+
+    def test_retired_id_is_rejected_by_draft_and_builder(self):
+        empty = current.upgrade({**self.job, 'puzzle_id': work_refs.RETIRED_JOB})
+        request = dict(format=current.REQUEST, expected=None, files=[], record=empty)
+        for enabled in (False, True):
+            with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', enabled):
+                with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                    current.new_draft(empty)
+                with self.assertRaisesRegex(ValueError, 'ID is reserved'):
+                    current.build(request, self.sources, self.root)
+        self.assertFalse((self.root / current.path(work_refs.RETIRED_JOB)).exists())
+
+    def test_regular_first_builder_uses_the_bound_origin(self):
+        empty = current.upgrade(self.job)
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', True):
+            external = current.new_draft(empty)
+            ref = self.file('original.png', (self.input / 'reveal.png').read_bytes())
+            external['assets'].append(dict(id='input', role='input', label='Synthetic input',
+                                           file=ref, rights=None, review={}))
+            item = dict(path=ref['file'], source='original.png', bytes=ref['bytes'], sha256=ref['sha256'])
+            request = dict(format=current.REQUEST, record=external, expected=None, files=[item])
+            for binding in (dict(external['asset_origin'], repository_id=1),
+                            dict(external['asset_origin'], anchor='1' * 40)):
+                with self.assertRaises(ValueError):
+                    current.build(dict(request, record={**external, 'asset_origin': binding}), self.sources, self.root)
+            current.build(request, self.sources, self.root)
+        built = json.loads((self.root / current.path(self.job['puzzle_id'])).read_bytes())
+        self.assertEqual(built['asset_origin'], work_refs.external_assets().binding())
+        self.assertEqual(built['assets'], external['assets'])
+
+    def test_bound_v4_roundtrip_and_closed_generation(self):
+        from unittest.mock import patch
+        from tools import work_publish, work_refs
+
+        from tools import production_remote_reader as independent
+        origin = work_refs.external_assets()
+        self.assertEqual(independent.EXTERNAL_ASSET_ORIGIN, (origin.repository, origin.repository_id, origin.anchor))
+        legacy = current.upgrade(self.job)
+        self.assertEqual(current.new_draft(legacy), legacy)
+        with patch.object(work_refs, 'EXTERNAL_NEW_JOBS', True):
+            external = current.new_draft(legacy)
+            self.assertEqual(external['asset_origin'], origin.binding())
+            self.assertEqual(external['budgets'], legacy['budgets'])
+        self.assertEqual(current.validate(external), external)
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', None), self.assertRaisesRegex(ValueError, 'not provisioned'):
+            current.external_draft(legacy)
+        origin = work_refs.AssetOrigin('synthetic/assets', 813, 'c' * 40)
+        with patch.object(work_refs, 'EXTERNAL_ASSETS', origin):
+            draft = current.external_draft(legacy)
+            binding = dict(id=19, **draft['asset_origin'])
+            published = {k: v for k, v in draft.items() if k != 'asset_origin'}
+            published.update(format=current.findings.PUBLISHED_V4, work_release=binding)
+            self.assertEqual(work_publish.local_record(current.validate(published)), draft)
+            self.assertEqual(current.projection(published, current.encoded(published))['format'],
+                             presentation.ORIGIN_FORMAT)
+            for changed in [dict(repository='other/assets'), dict(repository_id=True),
+                            dict(anchor='d' * 40), dict(id=True), dict(extra=1)]:
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    current.validate(dict(published, work_release={**binding, **changed}))
+            with self.assertRaises(ValueError):
+                current.check_transition(published, legacy)
+            with self.assertRaises(ValueError):
+                current.check_transition(legacy, draft)
 
     def test_five_phases_without_history_and_current_ri_input(self):
         self.publish();self.approved()
@@ -137,7 +219,7 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job['state'] = 'raster_review'
         self.publish()
         first = self.finding('raster-a', 'contrast')
-        second = self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
+        self.finding('raster-a', 'assignment', rule='hint-colour-assignment')
         self.accept(first)
         self.publish()
         self.job['selected']['raster'] = 'raster-a'
@@ -594,12 +676,19 @@ with writer(Path(sys.argv[1])):
 
     def test_completion_and_retirement_without_work_in_integration_commit(self):
         product,_=self.registered()
+        other = 'pz-unselected'
+        draft = current.new_draft(current.upgrade(brief_job(other, self.base)))
+        current.build(dict(format=current.REQUEST, record=draft, expected=None, files=[]), self.sources, self.root)
+        foreign = (self.root / current.path(other)).read_bytes()
+        selected = ['pz-unopened', 'pz-current']
         # Resume after own committed definition/record were removed by a partial retirement.
         (self.root/self.job['rasters'][0]['definition']['file']).unlink()
         (self.root/current.path('pz-current')).unlink()
-        self.assertEqual(current.retire(self.root,['pz-current'],product)['status'],'retired')
-        self.assertEqual(current.retire(self.root,['pz-current'],product)['status'],'no-op')
-        self.assertEqual(json.loads((self.root/'content/authoring/index.json').read_bytes())['entries'],[])
+        self.assertEqual(current.retire(self.root,selected,product)['status'],'retired')
+        self.assertEqual(current.retire(self.root,selected,product)['status'],'no-op')
+        self.assertEqual((self.root / current.path(other)).read_bytes(), foreign)
+        entries = json.loads((self.root / current.INDEX).read_bytes())['entries']
+        self.assertEqual(entries, [dict(puzzle_id=other, revision='current', record=current.path(other))])
 
 
     def test_color_standard_and_accepted_editorial_result(self):

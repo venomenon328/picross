@@ -13,15 +13,14 @@ abgrenzen. Aktuelle Regeln stehen im [Dokumentationsindex](../README.md).
 | Laufende Authoringarbeit | Noch benötigte Eingänge/Entscheidungen; Abschluss nach [Authoring Schritt 5](../production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). |
 | Aktuelle Definitionen, Bilder, Ratings, Datums- und Kategorienquellen | Produktdaten nach [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md); keine CI-Arbeitsdaten. |
 | Methodische Referenzen und synthetische Testinputs | Tatsächlich konsumierte Regression, Kompatibilität oder eingefrorene Bewertungsgrundlage. |
-| Authoring 0.7 und ZS1-Diagnosequellen | Ausdrücklich begrenzte alte Eingänge; [Legacy-Abgrenzung](../legacy/README.md). |
-| KK-Originale | Weiterhin konsumierte Diagnoseinputs; [KK-Wegweiser](../evidence/kk/README.md). |
+| Authoring-0.7-Referenztext | Testfixture des weiterhin lesbaren 0.7-Builders: `tests/puzzle_production/fixtures/legacy/rulebook-0.7.0-preview.txt`. |
 | [AT_B_OWNER_APPROVAL](AT_B_OWNER_APPROVAL.md) | Kompakte tatsächliche bildgebundene Eigentümerfreigabe; keine pauschale Freigabe heutiger Bildänderungen. |
 
 Ein alter Dateiname macht einen technischen Input nicht entbehrlich. Eine frühere
 CI-Pflicht macht einen Lieferbericht ebenso wenig zu einer dauerhaften Norm.
 Historische Originale, Hashes und Freigaben werden nicht umgeschrieben oder auf
 neue Quellen übertragen. Aktuelle Aufbewahrung und eigene Arbeitsbereinigung
-folgen [CI-Vertrag](../dev-rules/CI_CONTRACT.md) und [WORKSPACE](../dev-rules/WORKSPACE.md).
+folgen [CI](../ci/CI_WORKFLOW_V2.md#runtime-and-artifacts) und [WORKSPACE](../dev-rules/WORKSPACE.md).
 
 ## 2. Entfernte Berichte und abgelöste Sammelquellen
 

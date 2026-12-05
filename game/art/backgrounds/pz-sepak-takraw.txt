@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Codex-Auftrag
+changes: Unveränderte neue Originalbytes. Gesonderte HP-W2-Ableitung mit dem gebundenen HG31-Profil.
+source: Native OpenAI-ImageGen-Korrektur der eigenen Variante background-a, ohne externe Assets.
+usage_basis: Auftragsbezogen generierter Output nach den OpenAI-Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/eu-terms-of-use/

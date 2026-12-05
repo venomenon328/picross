@@ -1,0 +1,409 @@
+# PLAN-WEB · Rätselplanung
+
+Eigenständige Auswertung für Kampagnenplanung, registrierten Bestand und
+offizielle Motivideen. Zuständig für Bericht, Darstellung, redaktionelle Pflege
+und statische Veröffentlichung. Der [Schreibvertrag](PLAN_WEB_WRITES.md) besitzt
+Vormerkungen, Rohideen und ihre getrennten Betriebsdaten. Der freigegebene
+[F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) besitzt die
+öffentliche Kommentierung offizieller Objekte.
+Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
+
+## Lieferstand und freigegebene Folgepakete
+
+Die statische Erstfassung ([PR #975](https://github.com/venomenon328/picross/pull/975)),
+[PLAN-WEB-B](https://github.com/venomenon328/picross/pull/977) und
+[PLAN-WEB-D](https://github.com/venomenon328/picross/pull/980) sind integriert.
+B enthält Darstellung und öffentliche statische Auslieferung, D die unten
+beschriebene Kapitel- und Ideenpflege. Der
+[bestätigte Livebericht zu B](https://github.com/venomenon328/picross/issues/974#issuecomment-7361354600)
+ist keine Behauptung einer späteren Liveaktivierung von D oder C.
+
+Für PLAN-WEB-C ist [D01 entschieden](https://github.com/venomenon328/picross/issues/974#issuecomment-7361506758):
+Lesen und Rohideen sind öffentlich; Vormerkungsmutationen benötigen den
+gemeinsamen Freischaltcode. Der [Schreibvertrag](PLAN_WEB_WRITES.md) konkretisiert
+Datenformen, HTTP, Sessions, Konkurrenz, Migration und Prüfbedarf.
+Die v3-Umsetzung und ihre technischen Nachweise gehören zu [PR #983](https://github.com/venomenon328/picross/pull/983).
+Die [Betriebsanleitung](../../server/plan_web/README.md) beschreibt Einrichtung und Wiederaufnahme.
+
+PLAN-WEB-C, der [CAS-Fix](https://github.com/venomenon328/picross/pull/989) und
+[PLAN-WEB-E](https://github.com/venomenon328/picross/pull/992) sind integriert.
+E umfasst gebündelte GitHub-Reads und die kompakte Vorschlagsliste. Der aktuelle
+Betriebsstand wird in #974 anhand tatsächlicher Betreiberbelege geführt.
+
+**PLAN-WEB-F ist im [Draft-PR #997](https://github.com/venomenon328/picross/pull/997) umgesetzt.**
+[Anmerkungen](PLAN_WEB_COMMENTS.md) gelten für integrierte Rätsel und offizielle
+Motivideen, öffentlich ohne Bearbeitungsmodus. Eingegangene Rohvorschläge
+bleiben ausgeschlossen. Bedienung, dritte Betriebsdatei, Kompatibilität und
+expliziter Idee-zu-Rätsel-Transfer sind dort abschließend abgegrenzt.
+
+## Eingegangene Vorschläge in Motivideen
+
+Unter den Filtern zeigt **Eingegangene Vorschläge** die noch offenen, unkuratierten
+Motivnamen. Acht Namen bilden eine Seite. Suche und Seitenwechsel arbeiten auf
+der vollständig gelesenen Liste im Browser. Offizielle Filter, Kapitelzahlen und
+Beurteilungen verwenden weiter die redaktionellen Quellen. **Motiv vorschlagen**
+öffnet das Formular. Eine bestätigte Einreichung zeigt ihre Seite und eine
+aufklappbare Quittung. Bei unterbrochener Bestätigung bleibt derselbe Entwurf
+im Tab für den nächsten Versuch erhalten.
+
+## Darstellungsvertrag ab PLAN-WEB-B
+
+- **Motivideen haben keine Schwierigkeit.** In ihren Listen, Details und
+  kapitelbezogenen Ideenansichten erscheinen weder Schwierigkeitswerte oder
+  -hinweise noch entsprechende Tags. In der Ideenansicht entfallen
+  Schwierigkeitsfilter, -sortierung und Kategorie-×-Schwierigkeit-Matrix.
+  Der bisherige Schalter zum Einbeziehen unbekannter Ideenschwierigkeit
+  entfällt vollständig. Ein internes nullable Feld darf erhalten bleiben.
+- **L1–L5 gelten für integrierte Rätsel.** In Kampagne und Bestand wirken
+  diese Filter nur auf fertige Rätsel. Ideen folgen den fachlich passenden
+  gemeinsamen Filtern; ein Ansichtswechsel übernimmt keine versteckte
+  Schwierigkeitsauswahl oder -sortierung auf Ideen. Keine reguläre
+  Unbekannt-Stufe in Bestandsfiltern, Matrizen oder Kapitelverteilungen und
+  kein Tag „Unbekannt · 0“. Fehlende gültige Bestandsbewertung ist ein
+  Datenfehler; es wird weder eine Stufe erfunden noch ein Rätsel still entfernt.
+- **Raster links, Abschlussbild rechts.** Jeder bisherige Abschlussbildkontext
+  eines integrierten Rätsels zeigt beide Darstellungen nebeneinander:
+  Bestandslisten, aus Kapiteln/Zahlen/Verteilungen/Matrix geöffnete
+  Rätsellisten und Rätseldetails, auch beim Aufruf aus einer verknüpften Idee.
+  Beide bleiben vollständig und proportional, einschließlich schmaler
+  Ansichten. Das Raster verwendet gespeicherte Lösung, Palette und Maße
+  derselben gebundenen Definition. Keine Neuproduktion, Solverläufe oder
+  Änderung von Spielassets. Beide Darstellungen gehören zum selben Snapshot.
+
+| Stabile Kapitel-ID | Name und geografischer Umfang ab B |
+| --- | --- |
+| `nordafrika` | **Nordafrika und Arabien**: bisheriges Nordafrika plus Arabische Halbinsel. |
+| `afrika-suedlich-sahara` | **Subsahara-Afrika**: nur Umbenennung, gleicher Umfang. |
+| `west-zentralasien` | **West- und Zentralasien**: ohne Arabische Halbinsel; Levante, Anatolien, Kaukasus, Iran und Zentralasien bleiben enthalten. |
+
+Kapitelzahl, Reihenfolge, Mengen und Freischaltplanung blieben in B erhalten.
+Betroffene Beurteilungen und Vormerkungen tatsächlich neu prüfen, einschließlich
+`unresolved`/`no_fit` mit `chapter_basis.all`. Neue Hashes dürfen keine
+ungeprüften Aussagen bestätigen. Keine pauschale Verschiebung aller asiatischen
+Motive; begründet offene Fälle bleiben sichtbar.
+
+## Kapitel- und Ideenpflege ab PLAN-WEB-D
+
+[PLAN-WEB-D](https://github.com/venomenon328/picross/issues/974#issuecomment-7361842433)
+trennt das bisherige Kapitel `sued-osteuropa` in zwei eigenständige stabile IDs:
+
+| Kapitel-ID | Geografischer Umfang |
+| --- | --- |
+| `suedeuropa` | Iberische und italienische Halbinsel, ihre Inseln und Kleinstaaten, Malta, Griechenland, Zypern. |
+| `osteuropa` | Polen, Tschechien, Slowakei, Ungarn, Baltikum, Balkan außer Griechenland, Rumänien, Bulgarien, Moldau, Ukraine, Belarus und europäisches Russland; kulturelle Grenzbezüge zur europäischen Türkei möglich. |
+
+Die übrige Anzeigereihenfolge und die bisherigen Gruppengrößen und Schwellen
+bleiben erhalten. Die Startplanung umfasst dadurch 15 geografische und zwei
+Bonuskapitel, 510 Rätsel bei weiterhin 30 je Kapitel. Dies ist ein Planwert,
+keine endgültige Freigabe der Mengen oder Reiseroute.
+
+Offizielle Motivideen sind ausschließlich noch nicht realisierte Motive. Bei
+beauftragter Ideenpflege den aktuellen registrierten Bestand vollständig
+abgleichen. Tatsächlich realisierte Motive aus der Ideentabelle, ihren
+Beurteilungen und aktiven `produced`-Verweisen entfernen. Historische
+Zuordnungen bleiben über frühere Git-Stände nachvollziehbar. Bloße
+Namensähnlichkeit ist kein Nachweis; inhaltlich eigenständige Varianten bleiben.
+Keine automatische Kuration beim Berichtsbau.
+
+Bei Kapitelbeurteilungen eine bis vier gut begründbare Eignungen explizit als
+`passend` oder `denkbar` aufführen, auch wenn keine eindeutige Herkunft feststeht.
+`unresolved` erst ab mindestens fünf ähnlich plausiblen Kapitelalternativen ohne
+klareren Motivschwerpunkt; eine knappe Begründung genügt statt einer langen
+Liste. `no_fit` bleibt für Motive ohne konkreten sinnvollen Kapitelbezug;
+fehlende oder veraltete Prüfung bleibt von beiden Statuswerten verschieden.
+Die KI begründet tatsächliche kulturelle, historische oder natürliche Bezüge,
+nicht bloße weltweite Verbreitung. Diese Regel ist ein Kurationsvertrag, keine
+automatische neue Zuordnungslogik.
+
+## Vorschau aus einem Git-Commit
+
+Python 3.11+ mit dem aktuellen Sicherheitsupdate und Git genügen. Im
+Repository ausführen und einen neuen Ausgabeordner unter einem bestehenden
+Verzeichnis wählen.
+
+```sh
+python -m tools.plan_web build --commit "$(git rev-parse HEAD)" --output ../vorschau/planung
+python -m http.server 8765 --bind 127.0.0.1 --directory ../vorschau
+```
+
+Danach [http://127.0.0.1:8765/planung/](http://127.0.0.1:8765/planung/) öffnen.
+Alternativ eine neue `.zip`-Datei als Ausgabe angeben und ihren Inhalt im
+statischen Zielordner entpacken. CI-Reviewpakete funktionieren auf demselben Weg.
+`manifest.json` bindet alle HTML-, CSS-, JavaScript-, JSON- und Bilddateien.
+Seit Berichtsformat v2 bindet der Generator je Rätsel das Abschlussbild unter
+`images/<id>.png` und das gelöste Raster unter `grids/<id>.png` an die
+Rätsel-ID. Die Manifestprüfung prüft beide Ressourcen und den Rasterkopf mit
+den gebundenen Maßen. Commit, Erzeugungszeit und verfügbarer Actions-Lauf
+stehen am Seitenende.
+
+### Rätseldetail und Hintergrund (PLAN-WEB-H-B)
+
+Listen und Karten laden weiterhin das Lösungsraster und das Abschlussbild.
+Im geöffneten Rätseldetail steht danach bei individuell gewähltem Hintergrund
+ein drittes beschriftetes Bild. Bei genügend Platz sind die drei Bildflächen
+gleich hoch, bei schmaler Ansicht umbrechbar. Die Bilder behalten ihr
+Seitenverhältnis. Der Hintergrund liegt in voller Auflösung auf neutralem
+Papier und lässt sich per Klick oder Enter vergrößern. Escape oder Schließen
+führt zum Detail und zur aktuellen Schaltfläche zurück. Filter, Navigation und
+Anmerkungsentwurf bleiben erhalten. Die Vergrößerung verwendet dieselbe
+statische URL. Ein Ladefehler wird im Detail angezeigt. Für `none` erscheint
+„Kein Hintergrund“, für `standard` „Kein individuelles Hintergrundbild (Standard)“.
+
+Neue Berichte verwenden `picross-plan-web-report-v4`. Das bisherige Bundleformat
+bleibt gültig. Jede Rätselzeile erhält zusätzlich genau
+`background: {status, file, width, height}`. Bei `selected` verweist
+`file` auf `backgrounds/<id>.png`, mit 2304 × 576 oder 2304 × 768 laut PNG.
+Bei `none` und `standard` sind diese drei Werte `null`. Ideen enthalten
+kein Hintergrundfeld. Das Original aus `record.background` unter
+`game/art/backgrounds/<id>.png` stammt aus demselben gebundenen Git-Commit.
+Pfad, reguläre Datei, Bytezahl, SHA-256, PNG-Struktur und Geometrie werden
+geprüft, mit der bestehenden 32-MiB-Einzelgrenze und den
+[HG31-Profilen](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles).
+Der Bericht enthält exakt die referenzierten Originale. ZIP, Manifest,
+Aktivierer und statische Allowlist verwenden dieselben relativen Pfade.
+Fehlende oder ungültige `selected`-Quellen stoppen den Build.
+Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. v1/v2/v3
+bleiben lesbar. Für neue Liveberichte zuerst die
+[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-plan-web-h-b)
+durchführen.
+
+Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
+**Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
+
+Im Bestand greifen die Filter gemeinsam. Breite und Höhe beziehen sich auf die
+feste Orientierung (Spalten × Zeilen). In der Kampagne öffnen die Kapitel und
+Zahlen die Verteilungen beziehungsweise die zugrunde liegenden Listen. Die
+Matrix für integrierte Rätsel verwendet dieselben Filter und aggregiert
+Kategorie × Schwierigkeit. Für Ideen gilt ab B der obige Darstellungsvertrag.
+Die globalen Bestandszahlen zählen die Rätsel-IDs einmal. Die Zuordnungen in den
+Kapiteln dürfen sich überlappen. Das Planziel bezieht sich auf die separaten
+Vormerkungen für sichtbare fertige Rätsel. Ideen schließen keine
+Schwierigkeits- oder Meisterlücke. Die Einschätzung von Meistereignung und
+Freischaltgruppen bleibt redaktionell.
+
+## Redaktionelle Pflege
+
+1. **Eingänge bereitstellen.** Die [offizielle Ideensammlung](../production/MOTIF_IDEAS.md),
+   aktuelle Kapitel mit ihren Geltungsbereichen, betroffene registrierte
+   Rätsel inklusive kleiner Ansicht und vorhandene Beurteilungen öffnen. Für
+   maschinenlesbare Motiv- und Kapitelbindungen im aktuellen Arbeitsbaum
+   `python -m tools.plan_web basis` ausführen. Wenn der Auftrag Vorschlagspflege
+   einschließt, zusätzlich `planning/idea-inbox.json` explizit am aktuellen
+   Head von `plan-web-data` lesen und den Beobachtungscommit festhalten.
+2. **In ChatGPT oder Codex kuratieren.** Neue oder fachlich veränderte Ideen
+   ausdrücklich mit Name, Hauptkategorie, Bildaufbau als zusätzlichem
+   Motivhinweis, vorgeschlagener Breite × Höhe und Rastertyp bearbeiten.
+   Passende und denkbare Kapitel mit konkretem Motivbezug begründen. Bei
+   generischen Motiven die Eignungen nach der Kapitel- und Ideenpflege ab D
+   konkret prüfen; Mehrdeutigkeit allein ist kein Grund für `unresolved`. Für betroffene vorhandene Rätsel ebenfalls das tatsächlich
+   registrierte Motiv beurteilen. Bei beauftragter Vorschlagspflege die
+   Eingänge gegen offizielle Ideen und integrierten Bestand auf Doppelungen
+   prüfen. Bereits realisierte
+   Ideen nach tatsächlichem Motivabgleich entfernen; etwaige Vormerkungen
+   einzeln redaktionell prüfen. Keine automatische
+   KI-Ausarbeitung durch Formular, Seitenaufruf oder Berichtsbau.
+3. **Offizielle Quellen pflegen.** Die Markdownzeile mit stabiler
+   `idee-…`-ID ist die einzige pflegbare Kandidatenquelle. Kategorien werden
+   per `<!-- category: stabile-id -->` an die aktuelle Kategorienquelle
+   gebunden. Tabellenzellen verwenden Klartext, mit `\|` für ein Pipe-Zeichen.
+   IDs bleiben bei Änderungen erhalten. Nach dem Editieren erneut `basis`
+   ausführen und die tatsächlich neu beurteilten Zeilen in den getrennten
+   Planungsdaten binden. Falls eine ID entfällt, auch ihre Beurteilung und
+   referenzierenden Verknüpfungen nachführen.
+4. **Auftrag im normalen PR prüfen.** Bei Vorschlagspflege die beschlossenen
+   Übernahmen, Doppelungen und Ablehnungen als neue Batchdatei zusammen mit
+   den redaktionellen Änderungen prüfen lassen. Eine Lieferung kann auch
+   ausschließlich Doppelungen oder Ablehnungen enthalten. Der
+   [Schreibvertrag](PLAN_WEB_WRITES.md#ki-pflege-und-abschluss) definiert Eingänge
+   und Bindung. Einen vollständigen Vorschau-Bericht am geprüften Stand lesen.
+5. **Abschlüsse nachlesen.** Nach Einführung von G verarbeitet der
+   [Abschlussworkflow](../../.github/workflows/plan-web-resolve.yml)
+   die gebundenen Entscheidungen nach dem freigegebenen Main-Merge. Den
+   Actions-Lauf und anschließend den aktuellen Inboxstand für die betroffenen
+   IDs nachlesen. Erst bestätigte Einzelabschlüsse als erledigt führen.
+   Für eine neue statische Auswertung den
+   [manuellen Berichtsworkflow](../../.github/workflows/plan-web.yml) am Branch
+   `main` gesondert starten. Die öffentliche Liste liest den Betriebsstand.
+6. **Anmerkungen realisierter Ideen nachführen.**
+   Bei Entfernung einer offiziellen Idee deren stabile ID und den belegten
+   Main-Quellstand erhalten. Nur mit ausdrücklich bestätigtem Motivabgleich
+   auf ein integriertes Rätsel die [Anmerkungszuordnung](PLAN_WEB_COMMENTS.md#f-d05--explizite-zuordnung-von-idee-zu-rätsel)
+   separat im Datenbranch ausführen. Ohne eindeutige Zuordnung bleiben die
+   Anmerkungen erhalten; keine Namensheuristik und kein Produktionsdatenfeld.
+
+### CI bei redaktioneller Pflege
+
+Bei Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder
+Abschlussaufträgen wählt der Paketplan das Modul `tools.plan_web.data`.
+[CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#modules)
+regelt den Prüfweg und die Buildausnahme für die Planungsdaten.
+Das Modul baut und manifestprüft die wirklichen Daten auch
+ohne Uploadauftrag. Es prüft neue Batchdateien und ihre Main-Referenzen im
+gebundenen Testmerge. Eine ausdrücklich angeforderte
+`plan-web-preview.zip`-Reviewdatei kommt aus dem Produkthead; der CI-Testmerge
+bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
+keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
+geänderten Beurteilungen bleibt Aufgabe des jeweiligen Redaktionspakets.
+Für Änderungen am Berichtsgenerator oder seiner Darstellung wählt der
+Paketplan `tools.plan_web.generator`. Der [Schreibdienst](PLAN_WEB_WRITES.md#technische-vorbereitung-und-prüfbedarf)
+hat eine eigene Werkzeugprüfung. Die CI erzeugt keine neue Kuration oder
+Liveveröffentlichung.
+
+### Wiederverwendbarer Einstieg für die Bestandsanalyse
+
+> Analysiere den aktuellen registrierten Rätselbestand und seine
+> Kapitelbeurteilungen nach PLAN-WEB. Pflege offizielle Ideen im beauftragten
+> Umfang. Beziehe offene Motivvorschläge nur ein, wenn ich diese Option
+> ausdrücklich wähle. Lies dann den aktuellen Datenhead und die daran
+> gebundene Inbox. Lege eindeutige Entscheidungen als Batchdatei in den
+> regulären PR und lass mehrdeutige Einträge offen. Der Auftrag zum
+> Redaktions-PR umfasst keine direkte Datenrefmutation. Prüfe nach einem
+> freigegebenen Merge den Abschlusslauf und den aktuellen Inboxstand.
+
+Auch bei älteren Arbeitsaufträgen gelten die aktuellen verlinkten Quellen.
+
+### Daten und Referenzen
+
+| Quelle | Autoritative Felder |
+| --- | --- |
+| [Kategorien](../../content/categories.json) | Stabile IDs, Namen und Sortierung. |
+| [Rätselrecords](../../content/puzzles) und dort gebundene Definitionen | Name, Kategorie, Modus, Sichtbarkeit, Maße, gespeichertes Difficulty-Ergebnis und überprüftes Profil `catalog-ui100-v1`. |
+| [Motivideen](../production/MOTIF_IDEAS.md) | Stabile ID, Name, Kategorie, vorgeschlagene Maße, Variante und Motivhinweis. |
+| [Kapitelplan](../../tools/plan_web/chapters.json) | `format`, `targets`, `chapters`, `produced`. Kapitel haben `id,name,kind,scope`. Die Arrayreihenfolge ist die Anzeige. |
+| [Rätselbeurteilungen](../../tools/plan_web/puzzles.json), [Ideenbeurteilungen](../../tools/plan_web/candidates.json) | Objekte nach registrierter Rätsel-ID beziehungsweise offizieller Ideen-ID; fachliche Eignungen bleiben in `main`. |
+| `plan-web-data:planning/reservations.json` | Ab C alleinige aktuelle Vormerkungsquelle nach einmaliger überprüfter Migration; kein Bestandteil der statischen Berichtswahrheit. |
+| `plan-web-data:planning/comments.json` | Öffentliche Anmerkungen und ausdrücklich bestätigte Idee-zu-Rätsel-Zuordnungen ab F. |
+| `plan-web-data:planning/idea-inbox.json` | Ab C rohe Motivnamen und Bearbeitungsstatus; keine offiziellen Kandidaten. |
+
+Die folgenden Beurteilungsfelder beschreiben die redaktionellen Quellen
+und das gelieferte statische Format bis einschließlich D. C löst die Autorität
+von `preferred` gemäß [Schreibvertrag](PLAN_WEB_WRITES.md#datenautorität-und-umstellung)
+ab: Das Altquellenfeld dient nur der einmaligen kontrollierten Übernahme;
+Berichte ab v3 geben es weder bei Rätseln noch bei Ideen aus. Berichtsbau
+liest keine Betriebsdaten und importiert keine alten Vormerkungen erneut.
+Die Oberfläche erhält seit v3 aktuelle Vormerkungen ausschließlich über den
+getrennten Dienst; Ausfall ist kein Anlass für einen Snapshotfallback.
+
+Jede Beurteilung hat die exakten Felder
+`basis,chapter_basis,outcome,note,matches,preferred`. `assessed` enthält
+mindestens eine Beziehung mit `chapter,strength,reason`, einer Stärke
+`passend` oder `denkbar` und einer Begründung je Kapitel. `note` ist dann
+`null`. `unresolved` und `no_fit` erhalten eine Begründung in `note` und
+eine leere Beziehungsliste. `preferred` ist `null` oder genau eine ID aus
+den Beziehungen. Fehlender Eintrag und veraltete Bindung stehen sichtbar
+offen. Ihre Beziehungen zählen in keinem Kapitelpool.
+
+`basis` aus der Ausgabe von `basis` bindet bei Rätseln den Motivnamen,
+die Kategorie-ID und die Bildidentität der kleinen Katalogvorschau. Bei Ideen
+bindet sie Name, Kategorie-ID, Beschreibung, Breite, Höhe und Typ. Alle
+Bindungen sind SHA-256 über kanonisches UTF-8-JSON. Die Kapitelbindung
+enthält bei Eignungen die aus `chapters` ausgegebenen Hashes der genannten
+Kapitel. Bei offenen oder abgelehnten Einschätzungen hat sie allein den
+Schlüssel `all` mit der ausgegebenen Gesamtsumme der Kapitelbindungen als
+Hash. Die Darstellungsreihenfolge und Änderungen außerhalb dieser Daten
+wirken sich auf keine Bindung aus. Eine weitreichende Änderung, etwa ein
+neues Kapitel, kann gerade zuvor kapitellose Motive neu prüfenswert machen.
+
+`produced` ist ein weiterhin lesbares Kompatibilitätsfeld für ältere
+Quellstände: nach Kandidaten-ID indiziert mit
+`puzzle_id,reason,candidate_basis,puzzle_basis`. Es verlinkt dort das
+registrierte Motiv und verhindert Doppelzählung, auch bei veralteter Bindung.
+Ab D sollen fertig produzierte Motive nach redaktioneller Bestätigung nicht
+als aktive Ideen oder `produced`-Verweise verbleiben. Bei Entfernung einer
+Ideen-ID auch ihre Beurteilung und Verknüpfung entfernen; historische Stände
+bleiben lesbar. Namensähnlichkeit allein löst keine Entfernung aus.
+
+## Statische Veröffentlichung
+
+Vorgesehen ist der statische Bereich `/planung/` auf dem vorhandenen VPS.
+Alternativ funktionieren ein eigener Host oder ein anderer Unterpfad.
+Ressourcen liegen relativ zum jeweiligen Snapshot. Das Standardziel ist über
+die Repositoryvariable `PLAN_WEB_BASE_URL` ersetzbar. Beim Build muss es
+die URL des Einstiegs mit abschließendem Schrägstrich bezeichnen.
+
+Für eine separat beauftragte Erstbereitstellung:
+
+- Eigene POSIX-Zielablage und eigenes unprivilegiertes SSH-Konto einrichten.
+  Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
+  Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
+  als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v4-Snapshot
+  Dienst, Aktivierer und Proxy wie in der Betriebsanleitung aktualisieren.
+  Bereits ausgelieferte Snapshots bleiben unter ihren URLs lesbar.
+- GitHub-Environment `plan-web` für `main` konfigurieren. Dort
+  `PLAN_WEB_SSH_HOST`, `PLAN_WEB_SSH_USER`, optional
+  `PLAN_WEB_SSH_PORT` (Standard 22), `PLAN_WEB_REMOTE_ROOT` (absoluter
+  dedizierter Webroot) und `PLAN_WEB_REMOTE_ACTIVATOR` (absoluter Skriptpfad)
+  setzen. Als Environment-Secrets den dedizierten privaten
+  `PLAN_WEB_SSH_KEY` und die separat geprüfte `PLAN_WEB_KNOWN_HOSTS` hinterlegen.
+- Den dedizierten Ordner unter der gewählten URL mit TLS **öffentlich ohne
+  vorgeschalteten Passwortschutz und ohne verpflichtende Ersatzanmeldung**
+  ausliefern. Dies gilt für Einstieg, Snapshotseiten und sämtliche benötigten
+  Ressourcen. Ab B die konkrete Webserveranleitung beziehungsweise vorhandene
+  Planungskonfiguration darauf abstimmen: bisherige Basic-Auth-Regeln für
+  diesen Bereich entfernen beziehungsweise geerbte Regeln dort gezielt
+  aufheben. Keine pauschale Änderung der Zugriffsregeln anderer Dienste.
+  Die tatsächliche Serveränderung bleibt Teil eines gesonderten Liveauftrags.
+  Das Hosting braucht
+  `index.html` bei Verzeichnisaufrufen, `text/javascript` für `.mjs` und
+  `application/json` für `.json` und `image/png` für die explizit erlaubten
+  Rätsel-PNGs unter `images/`, `grids/` und `backgrounds/`. Das Wurzel-`index.html` mit
+  `Cache-Control: no-cache` ausliefern. `snapshots/` kann wegen
+  unveränderlicher URLs mit langem Cache ausgeliefert werden.
+  Verzeichnisauflistung und Dateien mit Dot-Präfix bleiben gesperrt.
+- Unter GitHub Actions **PLAN-WEB Auswertung** starten, Branch `main`
+  auswählen. Der Standardlauf liefert das ZIP für eine Probe. Erst
+  `publish` aktiviert den SSH-Veröffentlichungsweg. Der Lauf bindet den
+  vom Dispatch erfassten Main-Commit. Bei Bedarf URL, Quellenstand und
+  Ressourcen über HTTP prüfen.
+
+Ein Archiv wird zuerst vollständig übertragen, anhand seines Transferhashes
+und Manifests geprüft und außerhalb des sichtbaren Einstiegspunkts entpackt.
+Der Host verschiebt die unveränderlichen Dateien in `snapshots/<lauf>-<versuch>-<commit>/`.
+Dann ersetzt er ausschließlich die Einstiegsdatei atomar. Eine Sperre und
+die Reihenfolge nach Laufnummer und Versuch schützen vor später eintreffenden
+älteren Läufen. Bereits offene Seiten bleiben in ihrem versionierten Ordner.
+Alte Snapshotordner bleiben für offene Seiten und bewusstes Aufräumen
+verfügbar. Ein fehlgeschlagener Build oder Transfer verändert den Einstieg
+nicht. Eine Reviewvorschau ist kein Main-Release und wird vom Aktivierungsskript
+abgewiesen.
+
+### Gezielte Umstellung eines passwortgeschützten Planungsbereichs
+
+Die [Nginx-Referenz](../../tools/plan_web/nginx-planning.conf) ist eine
+eigenständig prüfbare Vorlage für den Unterpfad `/planung/`. Die konkrete
+Webserverplattform und die bestehenden Regeln sind vor dem Liveeingriff am
+Ziel zu prüfen. Bei Nginx den bisherigen Planungspfadblock im zuständigen
+TLS-`server` durch ein Include der Vorlage ersetzen. Den Wert von `root`
+auf das Elternverzeichnis von `PLAN_WEB_REMOTE_ROOT` zeigen lassen. Der
+Ordnername muss zur URL passen. Bei abweichendem Unterpfad sämtliche
+`/planung`-Pfade der Vorlage entsprechend ändern. Eine nur für den Bereich
+geltende Passwortregel entfernen. `auth_basic off` im Planungsblock hebt
+eine geerbte Basic-Auth-Regel für den Einstieg und die freigegebenen
+Snapshotpfade auf. Einen gegebenenfalls vorgeschalteten Auth-Proxy ebenfalls
+gezielt nur für diese Pfade umstellen. TLS-, Server- und Zugangseinstellungen
+anderer Bereiche beibehalten.
+
+Bei einer anderen Serverplattform im zuständigen virtuellen Host denselben
+Pfadbereich ausdrücklich öffentlich konfigurieren. Den vorhandenen
+Authentifizierungsschutz für diesen Bereich auf der Ebene entfernen oder
+übersteuern, auf der er tatsächlich greift. Der Pfadvertrag umfasst
+`/planung/`, dessen `index.html` und die vollständig geprüften
+`snapshots/<lauf>-<versuch>-<commit>/` mit HTML, CSS, JS, JSON und PNGs.
+Staging-, Punktdateien und Verzeichnisauflistungen bleiben gesperrt.
+
+Bei Nginx die wirksame Konfiguration mit `nginx -t` prüfen und im
+Liveauftrag neu laden. Einstiegsseite, Ziel der Weiterleitung und sämtliche
+Einträge des Snapshotmanifests per HTTP ohne `Authorization` abrufen. Status,
+MIME-Typ und das Ausbleiben von `WWW-Authenticate` prüfen. Zusätzlich
+überprüfen, dass ein bisher geschützter Nachbarpfad seine Zugangskontrolle
+behält. Der Draft-PR dokumentiert die isolierte Referenzprobe. Die echte
+Entsperrung und ihr HTTP-Nachweis erfolgen im gesonderten Liveauftrag.
+
+Für die Schreibaktionen gilt die entschiedene
+[D01-Zugriffstrennung](PLAN_WEB_WRITES.md#öffentlicher-zugriff-und-schreibberechtigung):
+Rohideen öffentlich, Vormerkungen mit Freischaltcode. Die C-Umsetzung ergänzt
+einen eng begrenzten API-Pfad, ohne den statischen Bereich wieder zu sperren.
+Dienst, echte Datenbranchinitialisierung und Geheimnisse benötigen anschließend
+den gesonderten Betriebsauftrag. Der tatsächliche Betriebsstand bleibt dort.
+Der [Spiel-Webhostingvertrag](../operations/WEB_HOSTING.md) gilt für das separate Spiel.

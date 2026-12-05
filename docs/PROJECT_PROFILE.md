@@ -1,138 +1,92 @@
-# Projektprofil: picross
+# Project profile: picross
 
-## Geltung und Quellen
+Repository `venomenon328/picross`, target branch `main` (a commissioned work branch takes precedence). This file holds the project's stable facts, source routing, checks and operations. Procedure and authority: [WORKFLOW](dev-rules/WORKFLOW.md). Order, acceptance and delivery status: the current issue or PR; this profile is no delivery log.
 
-- **Repository:** `venomenon328/picross`.
-- **Zielbranch:** `main`; ein ausdrücklich beauftragter Arbeitsbranch hat Vorrang.
-- **Zuständig für:** aktuelle Entwicklungsbindungen, Fachrouting, Prüfwege und Projektbetrieb.
-- **Entwicklungsablauf und Befugnisse:** [AGENTS](../AGENTS.md) und [WORKFLOW](dev-rules/WORKFLOW.md).
-- **Dokumentaufbau und Zuständigkeit:** [Dokumentationsindex](README.md).
-- **Auftrag, Abnahme und tatsächlicher Lieferstatus:** aktueller zuständiger Issue-/PR-Stand. Dieses Profil ist keine Lieferchronologie.
+## Product bindings
 
-Normale Rätselproduktion einschließlich Korrektur und Wiederaufnahme folgt dem
-Produktionseinstieg in AGENTS und der [Authoringroute](production/authoring/PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase).
-Dieses Profil und die Entwicklungsverträge sind dafür keine zusätzliche pauschale
-Pflichtlektüre. Regel-, Werkzeug-, Spiel- und CI-Änderungen sind Entwicklungsarbeit.
-Querverweise sind Zuständigkeitsangaben; nur ausdrücklich geroutete Quellen oder
-Abschnitte werden zur Pflichtlektüre.
-
-## Entwicklungsbasis und Produktgrenzen
-
-| Bindung | Aktueller Vertrag |
+| Area | Current contract |
 | --- | --- |
-| Spielprojekt | [game/](../game/README.md), Godot Standard und typisiertes GDScript; genaue Enginebindung in [TOOLCHAIN](ci/TOOLCHAIN.md) |
-| Native Entwicklungsplattform | Windows x64; Maus als verpflichtender Eingabepfad, Escape zum Gestenabbruch |
-| Zusätzlicher Webweg | [WEB_HOSTING](operations/WEB_HOSTING.md); gleiche Spielregeln, eigene Browserpersistenz-/Hostinggrenzen |
-| Darstellung | [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md) und geroutete UI-/Eingabeverträge |
-| Produktanforderungen und reguläre Größen | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md); technische Entwicklungsbindung ist keine abschließende Veröffentlichungspolitik |
-| Runtime-Inhalt | Ausschließlich aktuelle registrierte Daten; Inhaltsautorität und Runtimeprojektion nach [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
-| App-/Saveidentität | `picross · P1`, Save-Schema 1, `user://p1/saves/`; vollständige Validierung vor Normalisierung nach [P1](game/PROTOTYPE_P1.md) |
-| Optionale Konten und Spielstandsync | [SYNC-Vertrag](game/SAVE_SYNC.md) und [Serverbetrieb](../server/save_sync/README.md); Fortschritt gemäß SYNC-P04, History/Farbe/Ansicht lokal. Der B2-Client verwendet eine feste Betreiberkonfiguration. Livebetrieb und Geräteabnahme folgen separat. Kontolose Speicherung bleibt getrennt; Lieferstatus in [#821](https://github.com/venomenon328/picross/issues/821) |
-| Arbeitsproduktion | Ein aktueller Job unter `content/authoring/` plus benötigte Nutzdaten; Abschluss nach [Authoring Schritt 5 §9](production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung) |
-| Neue kreative Produktion | Phasenbezogene Bildregeln und aktuelle Version/Dokumentrevision in [Authoring](production/authoring/PUZZLE_AUTHORING.md), technische aktuelle Form in [PW-B](tools/PW_B_CONTRACT.md) |
-| Bild-/Rasterintegration und Pflege | [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [ZA-1](production/ZA1_ADAPTER.md), [Bestandseditor](tools/PUZZLE_EDITOR.md) |
-| Hintergrundprofile | Ausschließlich [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md#hg31--zwei-geschlossene-bildprofile); keine automatische Konversion aktiver Bilder |
-| Schwierigkeit | [SD2-Integration](difficulty/SD2_INTEGRATION.md) und aktive Methodendatei; keine Katalogbestandszahl in diesem Profil |
+| Game | [game/](../game/README.md): Godot (standard build), typed GDScript; exact engine: [TOOLCHAIN](ci/TOOLCHAIN.md) |
+| Native platform | Windows x64. Mouse is the mandatory input path; Escape cancels a gesture. |
+| Web | [WEB_HOSTING](operations/WEB_HOSTING.md): same game rules, its own browser persistence and hosting limits |
+| Presentation | [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md) plus the routed UI and input contracts |
+| Product requirements, regular sizes | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md). The development binding is not a final publication policy. |
+| Campaign, hints, stars, progress | [CAMPAIGN](game/CAMPAIGN.md) is the decided target. Implementation and rollout are evidenced per package. |
+| Planning website | [PLAN-WEB](tools/PLAN_WEB.md) (report, rendering, public static delivery); [writes](tools/PLAN_WEB_WRITES.md) (bookmarks and raw ideas on a separate data branch); [comments](tools/PLAN_WEB_COMMENTS.md). Status: [#974](https://github.com/venomenon328/picross/issues/974). |
+| Runtime content | Only current registered data. Content authority and runtime projection: [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md). |
+| App and save identity | `picross · P1`, space `precampaign-v1`, save v3 and journal v5 for guest and account. Schema 1 under `user://p1/saves/` is the legacy path. Validation and resume: [P1](game/PROTOTYPE_P1.md). |
+| Accounts and save sync (optional) | [SYNC](game/SAVE_SYNC.md) and [server operations](../server/save_sync/README.md). Progress follows SYNC-P04; history, color and view stay local. The B2 client uses a fixed operator config. Guest storage stays separate. Status: [#821](https://github.com/venomenon328/picross/issues/821). |
+| Production work | One current job under `content/authoring/` plus its payload. Completion: [Authoring step 5 §9](production/authoring/PUZZLE_AUTHORING_STEP_5.md#9-produktionsabschluss-und-bereinigung). |
+| New creative production | Phase image rules and the current version/revision: [Authoring](production/authoring/PUZZLE_AUTHORING.md). Technical form: [PW-B](tools/PW_B_CONTRACT.md). |
+| Image and raster integration, maintenance | [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [ZA-1](production/ZA1_ADAPTER.md), [puzzle editor](tools/PUZZLE_EDITOR.md) |
+| Background profiles | Only [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles); no automatic conversion of active images |
+| Difficulty | [SD2 integration](difficulty/SD2_INTEGRATION.md) and the active method file |
 
-Aktive Ressourcen, Nutzungsrechte, echte Nutzerdaten und kompakte Freigabe-/
-Integrationsbindungen bleiben Produktdaten. Testfixtures sind davon getrennt;
-keine Prüfung an echten Saves oder wachsende Verwendung des Katalogs als Testkorpus.
-Historische Produktionsoriginale behalten ihre Identität. Alt-WIP ist kein
-pauschales Kompatibilitätsziel und wird nicht automatisch migriert.
+- Active resources, usage rights, real user data and compact approval or integration bindings are product data.
+- Test fixtures are separate. Never test on real saves, and do not grow the catalog into a test corpus.
+- Historical production originals keep their identity. Old WIP is not a blanket compatibility target and is never migrated automatically.
 
-## Pflichtquellen nach Entwicklungsauftrag
+## Source routing for development
 
-Vor Entwicklungsarbeit AGENTS, WORKFLOW, dieses Profil, [CI v2](ci/CI_WORKFLOW_V2.md)
-und den vollständigen aktuellen Issue-/Paketstand lesen. Bei Review zusätzlich
-Diff, konkret benannten Head/Basis und die tatsächlichen Originalbelege öffnen.
-Die folgende Tabelle bestimmt zusätzliche Fachlektüre nach Änderungsbezug.
-Für normale Inhalte gilt stattdessen die Authoringroute.
+Always: `AGENTS.md`, [WORKFLOW](dev-rules/WORKFLOW.md), this profile, and the full current issue or package. When implementing or reviewing, add [CI](ci/CI_WORKFLOW_V2.md). For a review, also read the diff, the named head/base and the actual original evidence.
 
-| Entwicklungsarbeit | Zusätzlich vollständig lesen |
+Then read only what the change touches. Read a listed document in full unless a section is given.
+
+| Change touches | Also read |
 | --- | --- |
-| Produkt, Regeln, Inhalte, Progression, UX/UI, Eingabe, Plattform oder Architektur | [Produktdefinition](project/PRODUCT_DEFINITION.md) |
-| Thematik, Album, Motiventhüllung, UX/UI oder Eingabe/Wertung | [Gestaltungskonzept](project/DESIGN_CONCEPT.md) |
-| Spieltechnik, P1-Verträge, Save/Recovery | [P1](game/PROTOTYPE_P1.md), einschlägige Entscheidungen in [#5](https://github.com/venomenon328/picross/issues/5), [Preflight](ci/TOOLCHAIN.md), [Spielanleitung](../game/README.md) |
-| Optionale Spielerkonten, Snapshotdienst, Synchronisierung oder Kontoprofile | [SYNC-Fachvertrag](game/SAVE_SYNC.md), [P1](game/PROTOTYPE_P1.md), [Webvertrag](operations/WEB_HOSTING.md), zuständiges Paket in [#821](https://github.com/venomenon328/picross/issues/821); bei Client-Revisionsreset zusätzlich [PE §9.3](tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart) |
-| Buchpräsentation, Seiten-/Informationswechsel, Spielerhilfe | [Buchintegration](game/BOOK_INTEGRATION.md), bei gezielter historischer Nacharbeit deren verlinkte Lieferbelege |
-| Native Windows-Fenstergrößen, Anzeigemodi und Display-Präferenzen | [ANZ](game/DISPLAY_SETTINGS.md), dazu [P1](game/PROTOTYPE_P1.md) und bei Abgrenzung [Webvertrag](operations/WEB_HOSTING.md) |
-| Zellgesten, Cursorzähler und Raster-/Fenstergrenzen | [CELL_DRAG](game/CELL_DRAG.md), [Hinweisfont](game/CLUE_TYPOGRAPHY.md) |
-| Hinweisnavigation, Overlay, Cursorlinien oder Hinweiszustände | [CLUE_INTERACTION](game/CLUE_INTERACTION.md), [CLUE_TYPOGRAPHY](game/CLUE_TYPOGRAPHY.md), [CLUE_STATUS](game/CLUE_STATUS.md) nach Änderungsbezug |
-| Zeichensprache, Vorschau, Zellanimation | [UI_DRAWING_STYLE](game/UI_DRAWING_STYLE.md), betroffene ZS-Verträge |
-| UI-Schrift, kleine Rahmen, Dropdowns, Piktogramme | [HAND_DRAWN_UI](game/HAND_DRAWN_UI.md), [UI_DRAWING_STYLE](game/UI_DRAWING_STYLE.md), [Z2-Ressourcenweg](game/Z2_SELECTION.md) |
-| Große bildbasierte Buchseitentitel und Informationsnavigation | [BTI-Bildtitel](game/VIEW_TITLE_ART.md), [Buchintegration](game/BOOK_INTEGRATION.md), [HZ](game/HAND_DRAWN_UI.md) |
-| Spriteherstellung, Zellrendering, Cache/Invalidierung | [CELL_RENDERING](game/CELL_RENDERING.md); historische PERF-A/B-Reproduktion ist keine Dauerpflicht |
-| Sidebar/Zoomnormalisierung | [SL65](game/SIDEBAR.md), aktuelle P1-/Saveverträge |
-| Katalog, Metadaten oder Sortierung | [CATALOG_PRESENTATION](game/CATALOG_PRESENTATION.md), [CATALOG_SORTING](game/CATALOG_SORTING.md), [CATEGORIES](game/CATEGORIES.md) |
-| Lokaler Bestandseditor oder unabhängige Namens-/Kategoriepflege | [PUZZLE_EDITOR](tools/PUZZLE_EDITOR.md), [Kategorien](game/CATEGORIES.md), jeweiliges Paket in [#576](https://github.com/venomenon328/picross/issues/576) und tatsächlich betroffene Fachverträge |
-| Abschlussbilder, Bildrevisionen oder Katalogvorschau | [REVEAL_TRANSPARENCY](production/REVEAL_TRANSPARENCY.md), [Bildnormen nach Typ](production/images/README.md) und dort geroutete Produktions-/Integrationsquellen |
-| Hintergrundzeichnungen je Rätsel, ihre Auswahl, Ableitung oder Einführung | [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md), [PUZZLE_AUTHORING](production/authoring/PUZZLE_AUTHORING.md), [PUZZLE_QUALITY](production/PUZZLE_QUALITY.md), [Bildnormen nach Typ](production/images/README.md); spezifizierten Sollweg und tatsächlichen Unterstützungsstand unterscheiden |
-| Änderungen am Produktionsregelwerk oder an redaktionellen Qualitätsverträgen | [PUZZLE_AUTHORING](production/authoring/PUZZLE_AUTHORING.md), [Qualitätsvertrag](production/PUZZLE_QUALITY.md), [Bildnormen nach Typ](production/images/README.md) und tatsächlich betroffene Fachquellen |
-| Produktionsassistent, lokaler Git-/Bildzugriff, Launcher oder fünfstufiger Produktionsweg | [PRODUCTION_WORKSPACE](tools/PRODUCTION_WORKSPACE.md) und zuständiges aktuelles Paket; bei Authoringdaten/Projektion zusätzlich [PW_B_CONTRACT](tools/PW_B_CONTRACT.md); bei gemeinsamer Gitbasis, Worktrees oder Sparse-Materialisierung zusätzlich [PW-LOCAL](tools/PRODUCTION_GIT_WORKSPACE.md); bei gebundenem Dateieingang zusätzlich den Vertrag [PW-IMPORT](tools/PW_IMPORT.md) |
-| Produktionswerkzeuge, Import, Reparatur, Assets, Proofs | [PUZZLE_PRODUCTION](production/PUZZLE_PRODUCTION.md), [Werkzeuganleitung](../tools/puzzle_production/README.md), betroffene versionierte Manifeste/Verträge |
-| Batchverarbeitung, Checkpoints oder Wiederaufnahme vorbereiteter Produktions-/Integrationsjobs | [PRODUCTION_BATCH](tools/PRODUCTION_BATCH.md) und die tatsächlich verwendeten Einzelverträge; BA-A endet lokal, BA-B orchestriert separat autorisierte Einzelintegration, Gitabschluss bleibt getrennt |
-| Schritt-4-Integrationscode, Registrierungsbudgets, Prüfkontext, Publikationsguards/Recovery | [PUZZLE_INTEGRATION](production/PUZZLE_INTEGRATION.md), [ZA1_ADAPTER](production/ZA1_ADAPTER.md), aktuelles Paket; Soll und ausführbaren Stand unterscheiden |
-| Schwierigkeit, Analyse, Kalibrierung, Bewertung oder deren Integration | [SD2](difficulty/PUZZLE_DIFFICULTY_V2.md), [SD](difficulty/PUZZLE_DIFFICULTY.md), je nach Änderung [SD2-Analyse](difficulty/SD2_ANALYZER.md), [SD2-Kalibrierung](difficulty/SD2_CALIBRATION.md), [SD2-Integration](difficulty/SD2_INTEGRATION.md), kompatible [SD-Analyse](difficulty/SD_ANALYZER.md), [0.3-Freeze](difficulty/SD_CALIBRATION.md), [Daten-/Recoveryvertrag](difficulty/SD_CATALOG.md), [Paarlinien](production/PAIRED_LINES.md), Kategorien/ZA-1/Katalogdarstellung |
-| CI, Prüfprogramme, Artefakte oder neue Tests | [CI_WORKFLOW_V2](ci/CI_WORKFLOW_V2.md), tatsächlich betroffene [Native](ci/CI_C_NATIVE_GROUPS.md)-/[Fach](ci/CI_A_SELECTION.md)-/[Browser](ci/CI_B_BROWSER_GROUPS.md)-Verträge |
-| Git-Publikation aus Entwicklungsaufträgen | [Git-Publikationsvertrag](tools/GIT_PUBLICATION.md), bei Änderungen am ChatGPT-Einstieg die [Projektvorlage](project/CHATGPT_PROJECT_INSTRUCTIONS.md) |
-| Webbuild, Browserpersistenz oder Hosting | [WEB_HOSTING](operations/WEB_HOSTING.md) und betroffene Fachverträge |
-| Bestandsbereinigung oder historische CI-Nacharbeit | [Historische Quellen](history/README.md) und nur die tatsächlich betroffenen Originale |
+| Product, rules, content, progression, UX/UI, input, platform, architecture | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md) |
+| Campaign, chapters, unlocks, hints, stars, best results | [CAMPAIGN](game/CAMPAIGN.md); with storage or sync also the save and account rows below |
+| Theme, album, motif reveal, UX/UI, input/scoring | [DESIGN_CONCEPT](project/DESIGN_CONCEPT.md) |
+| Game technology, P1 contracts, save/recovery | [P1](game/PROTOTYPE_P1.md), decisions in [#5](https://github.com/venomenon328/picross/issues/5), [TOOLCHAIN](ci/TOOLCHAIN.md), [game guide](../game/README.md) |
+| Accounts, snapshot service, sync, account profiles | [SYNC](game/SAVE_SYNC.md), [P1](game/PROTOTYPE_P1.md), [WEB_HOSTING](operations/WEB_HOSTING.md), package in [#821](https://github.com/venomenon328/picross/issues/821); client revision reset: [PE §9.3](tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart) |
+| Book presentation, page and info switching, player help | [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md) |
+| Native window sizes, display modes, display preferences | [DISPLAY_SETTINGS](game/DISPLAY_SETTINGS.md), [P1](game/PROTOTYPE_P1.md); web boundary: [WEB_HOSTING](operations/WEB_HOSTING.md) |
+| Cell gestures, cursor counter, grid/window limits | [CELL_DRAG](game/CELL_DRAG.md), [CLUE_TYPOGRAPHY](game/CLUE_TYPOGRAPHY.md) |
+| Clue navigation, overlay, cursor lines, clue states | [CLUE_INTERACTION](game/CLUE_INTERACTION.md), [CLUE_TYPOGRAPHY](game/CLUE_TYPOGRAPHY.md), [CLUE_STATUS](game/CLUE_STATUS.md), as touched |
+| Drawing language, preview, cell animation | [UI_DRAWING_STYLE](game/UI_DRAWING_STYLE.md) and affected ZS contracts |
+| UI font, small frames, dropdowns, pictograms | [HAND_DRAWN_UI](game/HAND_DRAWN_UI.md), [UI_DRAWING_STYLE](game/UI_DRAWING_STYLE.md), [Z2 resources](game/Z2_SELECTION.md) |
+| Large image-based page titles, info navigation | [VIEW_TITLE_ART](game/VIEW_TITLE_ART.md), [BOOK_INTEGRATION](game/BOOK_INTEGRATION.md), [HAND_DRAWN_UI](game/HAND_DRAWN_UI.md) |
+| Sprite creation, cell rendering, cache/invalidation | [CELL_RENDERING](game/CELL_RENDERING.md) |
+| Sidebar, zoom normalization | [SIDEBAR](game/SIDEBAR.md) and current P1/save contracts |
+| Catalog, metadata, sorting | [CATALOG_PRESENTATION](game/CATALOG_PRESENTATION.md), [CATALOG_SORTING](game/CATALOG_SORTING.md), [CATEGORIES](game/CATEGORIES.md) |
+| Puzzle editor, name/category maintenance | [PUZZLE_EDITOR](tools/PUZZLE_EDITOR.md), [CATEGORIES](game/CATEGORIES.md), package in [#576](https://github.com/venomenon328/picross/issues/576) |
+| Completion images, image revisions, catalog preview | [REVEAL_TRANSPARENCY](production/REVEAL_TRANSPARENCY.md), [image norms](production/images/README.md) and the sources routed there |
+| Per-puzzle background drawings | [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md), [Authoring](production/authoring/PUZZLE_AUTHORING.md), [PUZZLE_QUALITY](production/PUZZLE_QUALITY.md), [image norms](production/images/README.md); keep the specified target and the actual support apart |
+| Production rulebook, editorial quality contracts | [Authoring](production/authoring/PUZZLE_AUTHORING.md), [PUZZLE_QUALITY](production/PUZZLE_QUALITY.md), [image norms](production/images/README.md) |
+| Production assistant (PW), local git/image access, launcher, 5-step flow | [PRODUCTION_WORKSPACE](tools/PRODUCTION_WORKSPACE.md); authoring data or projection: [PW-B](tools/PW_B_CONTRACT.md); shared git base, worktrees, sparse checkout: [PW-LOCAL](tools/PRODUCTION_GIT_WORKSPACE.md); bound file intake: [PW-IMPORT](tools/PW_IMPORT.md); remote steps: [PW_REMOTE](tools/PW_REMOTE.md) |
+| Production isolation, asset origin, separate app distribution | [PW-ISOLATION](tools/PRODUCTION_ISOLATION.md) (approved target) and the affected production/update contracts |
+| Production tools, import, repair, assets, proofs | [PUZZLE_PRODUCTION](production/PUZZLE_PRODUCTION.md), [tool guide](../tools/puzzle_production/README.md) (sections for the commands used), affected versioned manifests |
+| Batch processing, checkpoints, resuming prepared jobs | [PRODUCTION_BATCH](tools/PRODUCTION_BATCH.md) |
+| Integration code, registration budgets, publication guards/recovery | [PUZZLE_INTEGRATION](production/PUZZLE_INTEGRATION.md), [ZA1_ADAPTER](production/ZA1_ADAPTER.md) |
+| Difficulty analysis, calibration, rating | [SD2](difficulty/PUZZLE_DIFFICULTY_V2.md) and, per change, [analyzer](difficulty/SD2_ANALYZER.md), [calibration](difficulty/SD2_CALIBRATION.md), [integration](difficulty/SD2_INTEGRATION.md); legacy SD: [SD](difficulty/PUZZLE_DIFFICULTY.md), [SD analyzer](difficulty/SD_ANALYZER.md), [0.3 freeze](difficulty/SD_CALIBRATION.md), [data/recovery](difficulty/SD_CATALOG.md); [PAIRED_LINES](production/PAIRED_LINES.md) |
+| CI, test programs, artifacts, new tests | The affected [native](ci/CI_C_NATIVE_GROUPS.md), [selection](ci/CI_A_SELECTION.md) or [browser](ci/CI_B_BROWSER_GROUPS.md) group contract |
+| Git publication (ChatGPT connector or local publishers) | [GIT_PUBLICATION](tools/GIT_PUBLICATION.md); changes to the ChatGPT entry: [project settings](project/CHATGPT_PROJECT_INSTRUCTIONS.md) |
+| Web build, browser persistence, hosting | [WEB_HOSTING](operations/WEB_HOSTING.md) |
+| Installers and update protocol (PW, PE, game) | [PRODUCTION_UPDATES](tools/PRODUCTION_UPDATES.md), [PE app](tools/PUZZLE_EDITOR.md#14-pe-app-a--feste-windows-produkt--und-releasebindung), [WINDOWS_BUILD](../tools/production_workspace/WINDOWS_BUILD.md), [WINDOWS_GAME_APP](operations/WINDOWS_GAME_APP.md) |
+| Editing docs, doc structure | [docs index](README.md) |
+| Cleaning up inventory, historical CI rework | [history](history/README.md) and only the affected originals |
+| Sheet orders (handoff JSON) | [HANDOFF](dev-rules/HANDOFF.md) |
+| A still-pending execution or model decision | [MODEL_SELECTION](dev-rules/MODEL_SELECTION.md) |
 
+## Checks and environments
 
-## Entwicklungsprozess und Werkzeuge
+- The checks `docs` and `ci-required`, build-free change classes, modules and artifact handling are defined only in [CI](ci/CI_WORKFLOW_V2.md). The PR's `.ci/package.json` holds the concrete selection.
+- Local core (Python 3.11+, stdlib only):
+  ```sh
+  python -m unittest discover -s tools -p 'test_ci_modular.py' -v
+  python tools/check_docs.py
+  ```
+- Python static checks: `python -m ruff check` (rules in `ruff.toml`, version in `tools/requirements-lint.txt`); the `docs` CI job enforces it. Unused imports (F401) stay allowed because modules re-export names. Frozen rating-method files are excluded; never edit them for lint, since their bytes are hashed.
+- `check_docs` checks UTF-8/LF, the final newline, trailing whitespace, required files, the rules version, local inline links and Markdown anchors. It does not check external URLs, reference links or game behavior.
+- Image commands use the isolated Pillow environment from the tool guide.
+- Native checks follow the [group harness](ci/CI_C_NATIVE_GROUPS.md). Actual Windows starts and personal acceptances are evidenced separately.
+- No global engine install, and never use real save profiles for tests.
 
-| Regelbereich | Einzige zuständige Quelle |
-| --- | --- |
-| Phasen, Befugnisse, Review, Merge | [WORKFLOW](dev-rules/WORKFLOW.md) |
-| Geprüfte Git-Transporte und Connector-Ablauf | [Git-Publikationsvertrag](tools/GIT_PUBLICATION.md) |
-| Test-/Artefaktlebenszyklus | [CI_CONTRACT](dev-rules/CI_CONTRACT.md) |
-| Ausführbare CI und Modulauswahl | [CI_WORKFLOW_V2](ci/CI_WORKFLOW_V2.md) |
-| Lokale Arbeitswurzel und Bereinigung | [WORKSPACE](dev-rules/WORKSPACE.md) |
-| Entwicklungs-JSON und Sheet | [HANDOFF](dev-rules/HANDOFF.md), [Entwicklungssheet](workflow/Entwicklungsworkflow_Cheat-Sheet.html) |
-| Noch anstehende Ausführungsentscheidung | [MODEL_SELECTION](dev-rules/MODEL_SELECTION.md), [MODEL_CATALOG](dev-rules/MODEL_CATALOG.md) |
-| Herkunft der lokalen Workflowregeln | [DEV_RULES_ADOPTION](project/DEV_RULES_ADOPTION.md) |
-| PW-/PE-/PG-Installer und Updateprotokoll | [PRODUCTION_UPDATES](tools/PRODUCTION_UPDATES.md), [PE-Appvertrag](tools/PUZZLE_EDITOR.md#14-pe-app-a--feste-windows-produkt--und-releasebindung), [WINDOWS_BUILD](../tools/production_workspace/WINDOWS_BUILD.md), [WINDOWS_GAME_APP](operations/WINDOWS_GAME_APP.md) |
+## Merge and operations
 
-Keine Modell-/Reasoning-Empfehlung für normale Rätselproduktion. Eine erforderliche
-Empfehlung für noch anstehende Entwicklung richtet sich nach den Modellregeln;
-keine rückblickende Recherche nach erledigter Umsetzung.
-
-## Prüfung und Umgebungen
-
-Die Checks `docs` und `ci-required`, buildfreie Änderungsklassen, optionale Module
-und Artefaktbehandlung sind ausschließlich in [CI v2](ci/CI_WORKFLOW_V2.md) definiert.
-Der jeweilige `.ci/package.json` bestimmt die begründete konkrete Auswahl.
-
-Python 3.11+ und Standardbibliothek genügen für den lokalen Dokument-/Paketkern:
-
-```sh
-python -m unittest discover -s tools -p 'test_ci_modular.py' -v
-python tools/check_docs.py
-```
-
-Bildbefehle verwenden die isolierte Pillow-Umgebung der Werkzeuganleitung. Native
-Prüfungen folgen dem [Gruppenharness](ci/CI_C_NATIVE_GROUPS.md); tatsächliche
-Windowsstarts und persönliche Bedienabnahmen werden getrennt belegt. Keine
-globale Engineinstallation oder Verwendung echter Saveprofile für Tests.
-
-Der Dokumentprüfer prüft UTF-8/LF, Abschlusszeile, Whitespace, Pflichtdateien,
-Workflowversion und einfache lokale Inline-Dateilinks. Anker, externe URLs,
-vollständige Markdownsemantik und Spielverhalten sind nicht automatisch geprüft;
-bei einschlägigem Diff diese konkrete Lücke gezielt prüfen.
-
-## Merge und Betrieb
-
-Standard ist Squash-Merge mit passender ausdrücklicher oder bedingter
-Nutzerfreigabe nach WORKFLOW. Die aktuelle Review-/Checkbindung und vereinbarte
-Vor-Merge-Abnahmen bleiben Voraussetzung; ein Sheetdefault ist keine Freigabe.
-
-Ein Merge startet Package CI. Er deployt das Spiel nicht automatisch. Separat
-autorisierte App-Releaseworkflows können nach erfolgreicher Main-CI bei relevantem
-Payload veröffentlichen; Protokoll, Flags und Releaseautorität stehen im
-[Updatevertrag](tools/PRODUCTION_UPDATES.md). Tatsächlichen Betriebsstatus im jeweiligen
-Issue/Release prüfen. Diese Dokumentation aktiviert weder Kanäle noch Secrets.
-Zusätzliche Spiel-Releases, Tags und manuelles Hosting benötigen eigenen Auftrag.
-
-[ChatGPT-Projekteinstellungen](project/CHATGPT_PROJECT_INSTRUCTIONS.md) setzt der Nutzer
-separat ein. Ein Git-Merge ändert keine externen Projekteinstellungen oder das
-zentrale dev-rules-Repository.
+- Standard is a squash merge with fitting explicit or conditional user approval per WORKFLOW. The current review/check binding and agreed pre-merge acceptances remain preconditions; a sheet default is no approval.
+- A merge starts Package CI on `main`; it does not deploy the game.
+- Separately approved app release workflows may publish after a successful `main` CI when the payload changed; protocol, flags and release authority are in [PRODUCTION_UPDATES](tools/PRODUCTION_UPDATES.md). Check the actual operational status in the issue or release. These docs activate no channels or secrets.
+- Extra game releases, tags and manual hosting need their own order.
+- **PW rule pinning:** open PW production orders are bound to `main`. A merge that changes `AGENTS.md`, `docs/production/**`, `docs/tools/PW_B_CONTRACT.md` or `docs/tools/PW_IMPORT.md` makes those orders refuse publication until they are re-bound (`inbox_writer.py`). Coordinate such merges with the owner.
+- The owner applies [ChatGPT project settings](project/CHATGPT_PROJECT_INSTRUCTIONS.md) manually. A git merge changes neither external project settings nor the central `venomenon328/dev-rules` repository.

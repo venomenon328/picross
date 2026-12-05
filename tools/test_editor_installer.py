@@ -107,7 +107,11 @@ class EditorInstallerTests(unittest.TestCase):
             self.assertNotEqual(release(app=PW)['upgrade_code'],release(app=PE)['upgrade_code'])
         root=Path(__file__).resolve().parents[1]
         workflow=(root/'.github/workflows/pe-installer.yml').read_text(encoding='utf-8')
-        self.assertEqual(workflow.count('contents: write'),1);self.assertEqual(workflow.count('environment: pe-app-release'),1)
+        self.assertNotIn('\n      contents: write', workflow)
+        self.assertEqual(workflow.count('permission-contents: write'), 1)
+        self.assertEqual(workflow.count('environment: pe-app-release'), 1)
+        self.assertIn('repositories: picross-pe', workflow)
+        self.assertIn("vars.PE_DISTRIBUTION_ENABLED == 'true'", workflow)
         self.assertNotIn('secrets.',workflow.split('  publish:')[0]);self.assertNotIn('PW_',workflow)
         self.assertIn("vars.PE_UPDATE_SIGNING_ENABLED == 'true'",workflow)
         self.assertIn("github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'",workflow)

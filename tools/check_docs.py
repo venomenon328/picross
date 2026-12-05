@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Offline setup checks, adapted from dev-rules@a662d3c2c1ba004de5bb65fbd16f8091c4abcce4.
 
-Checks simple inline file links outside fenced/inline code. Fragments, reference
-links, external URLs and game behavior are not verified. Standard library only.
+Checks simple inline file links outside fenced/inline code, including fragments
+into Markdown files (GitHub heading slugs with -N duplicates, HTML a id/name).
+Reference links, external URLs and game behavior are not verified. Standard
+library only.
 """
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Callable
 from urllib.parse import unquote, urlsplit
 
 TEXT_SUFFIXES = {".md", ".py", ".yml", ".yaml", ".json", ".toml", ".txt"}
@@ -20,7 +23,11 @@ SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules"}
 # Per-puzzle documents/proofs are checked once in production, not on every CI run.
 SKIP_CONTENT = {"content/authoring", "content/packages", "game/data/content", "game/art/content"}
 # Byte-bound upstream notices retain their original whitespace/line endings.
-ORIGINAL_NOTICES = {"game/art/drawing/dancing-script/OFL.txt":
+ORIGINAL_NOTICES = {"game/art/drawing/balsamiq-sans/OFL.txt":
+                    "0e82859672e549fd39554e2bfa97b5511e81f4f89394f2e696666d36b5d52144",
+                    "game/art/drawing/patrick-hand/OFL.txt":
+                    "377f4f9c19e935228552478eb68cc2ed82910988a60ba60e2ac73b09f32d02d1",
+                    "game/art/drawing/dancing-script/OFL.txt":
                     "6f090277c00af96651ce6dbcc38ff1591047a3bffef486e80b6a32e8276a8201",
                     "game/art/drawing/delight-coffee/More Info.txt":
                     "b6a4bf8aa33a02a4f1cbbf5335db113bfad3e3171e9d733c2c1a4356b48a3da0",
@@ -30,16 +37,28 @@ REQUIRED = (
     "README.md", "AGENTS.md", "docs/PROJECT_PROFILE.md",
     "docs/project/DEV_RULES_ADOPTION.md", "docs/project/CHATGPT_PROJECT_INSTRUCTIONS.md",
     "docs/dev-rules/WORKFLOW.md", "docs/dev-rules/MODEL_SELECTION.md",
-    "docs/dev-rules/MODEL_CATALOG.md", "docs/dev-rules/VERSION",
+    "docs/dev-rules/VERSION",
     "docs/dev-rules/CHANGELOG.md", ".github/workflows/ci-chromium.yml",
     "tools/check_docs.py", "tools/test_check_docs.py",
 )
+# Mandatory development reading (AGENTS.md routes). Estimate: 4 chars/token
+# for English text. Keep the entry small; raise a budget only deliberately (#1020).
+ROUTE_BUDGETS = {
+    "development entry": (("AGENTS.md", "docs/dev-rules/WORKFLOW.md", "docs/PROJECT_PROFILE.md"), 7000),
+    "development implement/review": (("AGENTS.md", "docs/dev-rules/WORKFLOW.md", "docs/PROJECT_PROFILE.md",
+                                      "docs/ci/CI_WORKFLOW_V2.md"), 11500),
+}
+CHARS_PER_TOKEN = 4
 VERSION_RE = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.[1-9]\d*)?")
 LINK_RE = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]*)\)")
 
 
-def prose_only(text: str) -> str:
-    """Remove fenced code and simple inline code before inspecting file links."""
+HEADING_RE = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
+HTML_ANCHOR_RE = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"", re.IGNORECASE)
+
+
+def outside_fences(text: str) -> list[str]:
+    """Lines that are not part of a fenced code block."""
     output: list[str] = []
     fence_char = ""
     fence_length = 0
@@ -54,14 +73,47 @@ def prose_only(text: str) -> str:
                 fence_char = ""
                 continue
         if not fence_char:
-            output.append(re.sub(r"`+[^`\n]*`+", "", line))
-    return "\n".join(output)
+            output.append(line)
+    return output
 
 
-def check_links(path: Path, text: str, root: Path) -> list[str]:
-    """Check local paths and keep snapshot links inside docs/dev-rules/."""
+def prose_only(text: str) -> str:
+    """Remove fenced code and simple inline code before inspecting file links."""
+    return "\n".join(re.sub(r"`+[^`\n]*`+", "", line) for line in outside_fences(text))
+
+
+def github_slug(heading: str) -> str:
+    """GitHub's heading anchor: rendered text, lowercased, punctuation removed."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+    text = re.sub(r"<[^>]+>", "", text).replace("`", "").replace("*", "")
+    text = re.sub(r"(?<!\w)_+|_+(?!\w)", "", text)
+    text = re.sub(r"[^\w\- ]", "", text.strip().lower())
+    return text.replace(" ", "-")
+
+
+def anchors(text: str) -> set[str]:
+    """All heading anchors (with GitHub's -1/-2 duplicate suffixes) and HTML ids."""
+    found: set[str] = set()
+    seen: dict[str, int] = {}
+    for line in outside_fences(text):
+        found.update(HTML_ANCHOR_RE.findall(line))
+        match = HEADING_RE.match(line)
+        if not match:
+            continue
+        slug = github_slug(match.group(1))
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        found.add(slug if count == 0 else f"{slug}-{count}")
+    return found
+
+
+def check_links(path: Path, text: str, root: Path,
+                anchors_of: Callable[[Path], set[str] | None] | None = None) -> list[str]:
+    """Check local link targets and Markdown anchors.
+
+    ``anchors_of`` returns the anchor set of a Markdown file (or None to skip).
+    """
     errors: list[str] = []
-    portable = root / "docs" / "dev-rules"
     label = path.relative_to(root).as_posix()
     for match in LINK_RE.finditer(prose_only(text)):
         raw = match.group(1).strip()
@@ -80,15 +132,19 @@ def check_links(path: Path, text: str, root: Path) -> list[str]:
             errors.append(f"{label}: unsupported/non-relative local link {raw!r}")
             continue
         if not url.path:
-            continue
-        target = (path.parent / unquote(url.path)).resolve()
-        if not target.is_relative_to(root):
-            errors.append(f"{label}: link leaves repository: {raw}")
-            continue
-        if path.is_relative_to(portable) and not target.is_relative_to(portable):
-            errors.append(f"{label}: link leaves portable rules package: {raw}")
-        if not target.exists():
-            errors.append(f"{label}: missing link target: {raw}")
+            target = path
+        else:
+            target = (path.parent / unquote(url.path)).resolve()
+            if not target.is_relative_to(root):
+                errors.append(f"{label}: link leaves repository: {raw}")
+                continue
+            if not target.exists():
+                errors.append(f"{label}: missing link target: {raw}")
+                continue
+        if url.fragment and anchors_of and target.suffix == ".md":
+            known = anchors_of(target)
+            if known is not None and unquote(url.fragment).lower() not in known:
+                errors.append(f"{label}: missing anchor: {raw}")
     return errors
 
 
@@ -99,6 +155,7 @@ def check_tree(root: Path) -> list[str]:
         return [f"Not a directory: {root}"]
     errors: list[str] = []
     texts: dict[str, str] = {}
+    markdown: list[tuple[Path, str]] = []
     for required in REQUIRED:
         if not (root / required).is_file():
             errors.append(f"Missing required file: {required}")
@@ -143,7 +200,20 @@ def check_tree(root: Path) -> list[str]:
                 if line.rstrip(" \t") != line:
                     errors.append(f"{label}:{number}: trailing whitespace")
             if path.suffix == ".md":
-                errors.extend(check_links(path, text, root))
+                markdown.append((path, text))
+    cache: dict[Path, set[str] | None] = {}
+
+    def anchors_of(target: Path) -> set[str] | None:
+        if target not in cache:
+            try:
+                cache[target] = anchors(target.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                cache[target] = None
+        return cache[target]
+
+    for path, text in markdown:
+        errors.extend(check_links(path, text, root, anchors_of))
+    errors.extend(check_route_budgets(texts))
     version = texts.get("docs/dev-rules/VERSION", "").strip()
     if not VERSION_RE.fullmatch(version):
         errors.append("docs/dev-rules/VERSION: expected MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N")
@@ -151,6 +221,17 @@ def check_tree(root: Path) -> list[str]:
                        texts.get("docs/dev-rules/CHANGELOG.md", ""), flags=re.MULTILINE):
         errors.append("docs/dev-rules/CHANGELOG.md: current version heading is missing")
     return errors
+
+
+def route_costs(texts: dict[str, str]) -> dict[str, tuple[int, int]]:
+    """Estimated tokens and budget per mandatory reading route."""
+    return {name: (sum(len(texts.get(f, "")) for f in files) // CHARS_PER_TOKEN, budget)
+            for name, (files, budget) in ROUTE_BUDGETS.items()}
+
+
+def check_route_budgets(texts: dict[str, str]) -> list[str]:
+    return [f"route budget exceeded: {name} ~{cost} tokens > {budget}"
+            for name, (cost, budget) in route_costs(texts).items() if cost > budget]
 
 
 def main() -> int:
@@ -166,8 +247,8 @@ def main() -> int:
             print(error, file=sys.stderr)
         print(f"FAIL: {len(errors)} documentation problem(s)", file=sys.stderr)
         return 1
-    print("PASS: text conventions, inline file links, version and rules portability")
-    print("Not checked: anchors, reference links, external URLs, snapshot identity, game behavior")
+    print("PASS: text conventions, inline file links and Markdown anchors, and rules version")
+    print("Not checked: reference links, external URLs, snapshot identity, game behavior")
     return 0
 
 
