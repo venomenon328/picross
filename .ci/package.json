@@ -1,25 +1,24 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1054",
-  "package": "PROD-SPEED-A",
+  "package": "PROD-SPEED-B",
   "modules": [
-    "production.images",
     "production.adapter",
     "tools.pw.remote",
-    "tools.pw.workspace"
+    "tools.ci"
   ],
-  "purpose": "Korridor v2 (Größenbereich), Inhaltsrahmen und Randbeschnitt: Designschlüssel trim und Inhaltsrahmen (images), Reader/current_tools/Integration (adapter), Remote-Schritt 3 mit fixed/repair und Parameterrevision (pw.remote), PW-Anzeige und Freigabe der v2-Option samt Launcher (pw.workspace).",
-  "omitted": "production.solver: keine Solver-, Verifier- oder Beweisänderung. production.catalog: Editor, Registrierung und Katalogbewertung lesen keine Korridore; integration_input wird über test_current_integration im Adapter geprüft. Keine nativen Module und kein Player: reine Werkzeugänderung. Kein Bestandsreplay realer Rätsel; v1 bleibt unverändert und wird durch die bestehenden Tests abgedeckt.",
+  "purpose": "raster-sweep im v2-Korridor: Modul raster_sweep und lokaler Befehl current_tools sweep (adapter), Remote-Schritt 3 mit input.sweep, Budgetzählung, optionalem Assessment-Label und gebundener v2-Auslieferung geplanter Sweep-IDs (pw.remote). Neues Modul raster_sweep in der Produktions-Testzuordnung (tools.ci prüft die Zuordnung).",
+  "omitted": "production.images/solver/catalog: Rasterung, Solver, Verifier und Katalog bleiben unverändert; der Sweep ruft sie nur auf. tools.pw.workspace: keine PW-Oberflächen- oder Launcheränderung. Keine nativen Module und kein Player. Laufzeit und Kandidatenzahl einmalig an einem synthetischen 30×30-Fall gemessen (PR); kein dauerhafter Benchmark.",
   "test_changes": [
-    {
-      "path": "tests/puzzle_production/test_images.py",
-      "disposition": "change-scoped",
-      "reason": "Regression: trim-Schlüssel, Randbeschnitt, Inhaltsrahmen und unveränderte Rasterung ohne trim."
-    },
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Regression: v2-Vertrag, Reader-Endmaße unter dem Minimum, Autozuschnitt im current_tools-Import und Deckungsprüfung für Schritt 3."
+      "reason": "Regression: Sweep deterministisch, zertifiziert, beschnitten, unterschiedliche Maße, nur v2, gültiges Präfix."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Remote-Sweep veröffentlicht Zeilen einmal, zählt nur aufgenommene Kandidaten, lehnt ungültige Eingaben und v1 ab, Auslieferung geplanter IDs mit fehlenden Kandidaten."
     }
   ],
   "core_change": null,
