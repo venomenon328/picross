@@ -1209,6 +1209,10 @@ func _settings_field(caption: String, choice: OptionButton, explanation: String 
 	settings_fields.append(field)
 	return field
 
+func _layout_information_scroll(bounds: Rect2) -> void:
+	_place(info_scroll, bounds)
+	_layout_settings(info_scroll.size.x)
+
 func _layout_settings(width: float) -> void:
 	# Centre only in the left paper's safe scroll area; rows remain left aligned.
 	settings_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1462,8 +1466,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(actions["nav-work"],Rect2(o+Vector2(100,110),Vector2.ONE*hit))
 	_place(information.get_node("settings-access"),Rect2(o+Vector2(180,110),Vector2(210*u,hit)))
 	_place(information.get_node("help-access"),Rect2(o+Vector2(410*u,110),Vector2(140*u,hit)))
-	_place(info_scroll,Rect2(o+Vector2(180,190),Vector2(w-360,h-300)))
-	_layout_settings(info_scroll.size.x)
+	_layout_information_scroll(Rect2(o+Vector2(180,190),Vector2(w-360,h-300)))
 	for item: Control in [ui_scale_choice,clue_completion_toggle]:
 		item.custom_minimum_size.y = hit
 	for item: Node in information.find_children("*","Button",true,false):

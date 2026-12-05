@@ -97,7 +97,11 @@ func colour_targets() -> void:
 		await settle()
 		var units: Array = b.visual_hint_units(axis, 2).units
 		var cell_center: Vector2 = b.view.cell_rect(Vector2i(2, 2)).get_center()
+		var token_sampled := false
 		for unit: Dictionary in units:
+			if unit.kind == "token":
+				if token_sampled: continue
+				token_sampled = true
 			var center := Vector2(unit.center, cell_center.y) if axis == "row" else Vector2(cell_center.x, unit.center)
 			var point: Vector2 = b.get_global_transform_with_canvas() * center
 			app.set_tool("erase")
@@ -107,6 +111,7 @@ func colour_targets() -> void:
 				check(not b.eraser and b.active_color == clues[unit.index].color, "SK-A visible original token ID " + axis)
 			else:
 				check(b.eraser, "SK-A overflow marker ignored " + axis)
+		check(token_sampled, "SK-A current read window exposes a token on " + axis)
 		b.set_clue_step(axis, 2, 0)
 	await status_targets()
 	var empty_line: Vector2 = source("row", 48)

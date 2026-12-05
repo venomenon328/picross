@@ -9,7 +9,7 @@
     "native.catalog",
     "native.completion"
   ],
-  "purpose": "Tastatur- und Pointerereignisse, Gestenschutz, echte Hinweisgeometrie, Kontrollen und Abschluss prüfen. Die bestehende History-/Speicherfolge bleibt gebunden. Regulärer Windows-x64-Bau.",
+  "purpose": "Tastatur- und Pointerereignisse, Gestenschutz, echte Hinweisgeometrie, Kontrollen und Abschluss prüfen. Die bestehende History-/Speicherfolge bleibt gebunden. Regulärer Windows-x64-Bau. Die vorhandene NAV-A-Prüfung sichert auch die unabhängige Leseposition beim Wechsel zwischen Bedienhilfe und Einstellungen.",
   "omitted": "Keine Browser-, Hardware- oder Auflösungsvollmatrix. Keine Adapter-, Export-, Produktions-, Server-, Preflight- oder Delivery-Änderung. Die geänderte HZ-Iconquelle wird von z2_resources.verify in jedem nativen Modul geprüft. Einmaliger Windows-Eingabenachweis separat vom Pflichtbau.",
   "test_changes": [
     {
