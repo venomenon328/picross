@@ -798,6 +798,65 @@ class RemoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Different image role or choice'):
             delivery.sources(read, record)
 
+    def test_step3_sweep_publishes_ranked_candidates_once(self):
+        """#1054: one sweep request adds certified rows, counts only them and replays identically."""
+        f = self.f
+        f.publish()
+        f.raster_ready()
+        exact = lambda n: {'kind': 'exact', 'target': n, 'minimum': None, 'maximum': None}
+        mode = f.job['parameters']['approved'][0]['mode']
+        v2 = {'format': current.raster_parameters.FORMAT_V2,
+              'constraints': {'width': {'kind': 'approximate', 'target': 3, 'minimum': 2, 'maximum': 4},
+                              'height': {'kind': 'open', 'target': None, 'minimum': 2, 'maximum': 4},
+                              'foreground_colors': exact(1) if mode == 'mono' else
+                              {'kind': 'approximate', 'target': 2, 'minimum': 2, 'maximum': 8}},
+              'mode': mode, 'methods': ['area'], 'source_crop': None,
+              'derivation': {'cell_edits': False, 'protected_features': []}}
+        f.job['parameters'] = {'proposed': [v2], 'approved': [v2]}
+        fixtures.decide(f.job, 'motif')
+        f.publish()
+        first = pw.push_job(f.root, self.job, None)
+        before = pw.bound_record(self.read_record(first, self.job), self.job)
+        motif = next(a['file'] for a in f.job['assets'] if a['role'] == 'motif')
+        palette = [{'id': 'ink', 'rgb': '#202020'}] if mode == 'mono' else [
+            {'id': 'red', 'rgb': '#b94337'}, {'id': 'blue', 'rgb': '#214a80'}]
+        template = {'source_id': 'motif', 'origin': 'fixture', 'rights': 'fixture', 'briefing': 'synthetic',
+                    'working_mode': 'faithful', 'background': '#ffffff', 'alpha_below': 1, 'palette': palette}
+        sweep = {'motif_sha256': motif['sha256'], 'template': template, 'profile': 'line', 'count': 2, 'prefix': 'sw1'}
+        for invalid in ({'prefix': 'sw-1'}, {'count': 7}, {'profile': 'any'}, {'template': {}}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                remote.request(self.req('step3', first, {'sweep': {**sweep, **invalid}}))
+        req = self.req('step3', first, {'sweep': sweep})
+        result = self.execute(req)
+        self.assertEqual(result['status'], 'published')
+        record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        produced = [r['id'] for r in record['rasters'] if r['id'].startswith('sw1-')]
+        self.assertEqual(produced, [c['id'] for c in result['rasters']])
+        self.assertTrue(1 <= len(produced) <= 2)
+        self.assertEqual(record['budgets']['used']['raster_candidates'],
+                         max(before['budgets']['used']['raster_candidates'], len(before['rasters'])) + len(produced))
+        for row in result['rasters']:
+            self.assertLessEqual(row['width'], 4)
+            self.assertLessEqual(row['height'], 4)
+        self.assertEqual(self.execute(req)['work'], result['work'])
+        items = [{'role': 'preview', 'candidate': 'sw1-1'}, {'role': 'definition', 'candidate': 'sw1-2'}]
+        delivered = dict(req, format=delivery.WIRE_V2, delivery=items)
+        self.assertEqual(delivery.result_selection(delivered), {'sw1-1', 'sw1-2'})
+        with self.assertRaisesRegex(ValueError, 'planned sweep rasters'):
+            delivery.result_selection({**delivered, 'delivery': [{'role': 'preview', 'candidate': 'sw1-3'}]})
+        with self.assertRaisesRegex(ValueError, 'Expected exactly these keys'):
+            remote.request(dict(req, delivery=items))  # v1 has no result delivery
+        self.assertTrue(delivery.result_available(delivered, before, record))
+        rows, missing = delivery.resolve_sources(delivered, {**record, 'rasters': [
+            r for r in record['rasters'] if r['id'] != 'sw1-2']})
+        self.assertEqual([r['candidate'] for r in rows], ['sw1-1'])
+        self.assertEqual([m['candidate'] for m in missing], ['sw1-2'])
+        v1 = structured_parameters()
+        f.job['parameters'] = {'proposed': [v1], 'approved': [v1]}
+        with self.assertRaisesRegex(ValueError, 'exactly one approved v2 corridor'):
+            from tools import production_remote_steps as steps
+            steps.sweep({'job': self.job, 'input': {'sweep': sweep}}, f.job, f.root, f.work)
+
     def test_bound_raster_product_ci_recovery_and_retirement(self):
         self.exercise_step5('pw-remote-v1')
 

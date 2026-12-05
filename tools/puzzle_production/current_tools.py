@@ -184,8 +184,34 @@ def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='
     return {'status':'produced','candidates':results,'crop':design['crop'],'trim':design.get('trim',[])}
 
 
+@io.bounded
+def sweep(source, corridor, template, output, *, puzzle_id, name, count=3, prefix='sw1', profile='line'):
+    """#1054: local raster sweep. Writes candidate results like ``image``, plus sweep.json and sweep.png."""
+    from . import images, raster_sweep
+    source=io.external(source);output=io.external(output)
+    raw=io.read(source.parent,source.name,32*current.LIMIT);images.versions()
+    require(not output.exists(),'Current sweep output already exists')
+    normal,_,_=images.normalize_bytes(raw,max_bytes=images.MAX_BYTES,max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.current-sweep-',dir=output.parent) as temporary:
+        stage=Path(temporary)/'results'
+        summary=raster_sweep.run(normal,corridor,template,stage,puzzle_id=puzzle_id,name=name,count=count,
+                                 prefix=prefix,profile=profile,sheet=Path(temporary)/'sweep.png')
+        (stage/'sweep.json').write_bytes(current.encoded(summary))
+        if (Path(temporary)/'sweep.png').exists():(Path(temporary)/'sweep.png').rename(stage/'sweep.png')
+        require(io.read(source.parent,source.name,32*current.LIMIT)==raw,'Current sweep input changed')
+        from .catalog_publication import rename
+        rename(stage,output,replace=False)
+    return summary
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
+    sw=sub.add_parser('sweep',help='#1054 raster sweep inside an approved v2 corridor')
+    for flag in ('--input','--corridor','--template','--output-dir'):sw.add_argument(flag,required=True,type=Path)
+    sw.add_argument('--puzzle-id',required=True);sw.add_argument('--name',required=True)
+    sw.add_argument('--count',type=int,default=3);sw.add_argument('--prefix',default='sw1')
+    sw.add_argument('--profile',choices=('line','paired'),default='line')
     bg=sub.add_parser('background');bg.add_argument('--input',required=True,type=Path);bg.add_argument('--output',required=True,type=Path)
     bg.add_argument('--profile-id',default='picross-background-png2304x768-v1')
     for command in ('raster','image'):
@@ -198,7 +224,11 @@ def main(argv=None):
             p.add_argument('--corridor',type=Path,help='approved picross-raster-parameters-v2: automatic crop and trim')
     args=parser.parse_args(argv)
     try:
-        if args.command=='background': result=current.prepare_background(args.input,args.output,profile_id=args.profile_id)
+        if args.command=='sweep':
+            load=lambda p:io.json_bytes(io.read(p.absolute().parent,p.name,current.LIMIT),current.LIMIT)
+            result=sweep(args.input,load(args.corridor),load(args.template),args.output_dir,puzzle_id=args.puzzle_id,
+                         name=args.name,count=args.count,prefix=args.prefix,profile=args.profile)
+        elif args.command=='background': result=current.prepare_background(args.input,args.output,profile_id=args.profile_id)
         elif args.command=='raster':
             raw=io.read(args.input.absolute().parent,args.input.name,2*current.LIMIT)
             result=raster(io.json_bytes(raw,2*current.LIMIT),args.output_dir,mode=args.mode,profile=args.profile,method=args.method)

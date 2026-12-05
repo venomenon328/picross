@@ -45,6 +45,8 @@ def editorial(job, options, root, scratch):
                 raster['definition']['sha256'] == change['definition_sha256'] and
                 raster['preview']['sha256'] == change['preview_sha256'], 'Different published raster')
         raster['review'].update(deepcopy(change['review']))
+        if 'label' in change:
+            raster['label'] = change['label']
         observations(draft, candidate, change['observations'])
         draft['state'] = 'raster_ready' if change['ready'] else 'raster_review'
     current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
@@ -52,7 +54,56 @@ def editorial(job, options, root, scratch):
     return {'candidate': candidate, 'state': draft['state']}
 
 
+def sweep(req, job, root, scratch):
+    """#1054: screen, rank and certify several imports of one v2 corridor in one publication."""
+    from .puzzle_production import images, raster_sweep
+    from .production_remote_derivation import duplicate
+    require(job['operation'] == 'production' and job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
+            and job['selected']['raster'] is None, 'Expected approved motif and an open raster choice')
+    options = req['input']['sweep']
+    motif = next((a for a in job['assets'] if a['id'] == job['selected']['motif'] and a['role'] == 'motif'), None)
+    require(motif and motif['file']['sha256'] == options['motif_sha256'], 'Selected motif bytes changed')
+    corridors = [p for p in job['parameters']['approved'] if p.get('format') == current.raster_parameters.FORMAT_V2]
+    require(len(corridors) == 1, 'The sweep needs exactly one approved v2 corridor')
+    used = max(job['budgets']['used']['raster_candidates'], len(job['rasters']))
+    remaining = min(job['budgets']['limits']['raster_candidates'] - used, 20 - len(job['rasters']))  # record maximum
+    require(remaining > 0, 'Candidate budget exhausted')
+    normal, _, _ = images.normalize_bytes(io.read(root, motif['file']['file'], 32 * current.LIMIT),
+                                          max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
+                                          max_pixels=images.MAX_PIXELS)
+    output = scratch / 'sweep'
+    summary = raster_sweep.run(normal, corridors[0], options['template'], output, puzzle_id=req['job'],
+                               name=job['title'], count=min(options['count'], remaining), prefix=options['prefix'],
+                               profile=options['profile'], existing_candidate=lambda d: duplicate(job, d, root),
+                               taken=current.findings.subjects(job))
+    if not summary['candidates']:
+        return {'status': 'no-op', 'sweep': summary,
+                'next': 'No admissible raster in the corridor. Change abstraction, size or palette.'}
+    draft = deepcopy(job)
+    files = []
+    for candidate in summary['candidates']:
+        row = {'id': candidate['id'], 'label': candidate['label'], 'review': {}, 'exceptions': []}
+        for field, ref in candidate['files'].items():
+            row[field] = None
+            if ref is not None:
+                name = f'content/authoring/{req["job"]}/data/{candidate["id"]}/{ref["file"]}'
+                row[field] = {**ref, 'file': name}
+                files.append({'path': name, 'source': f'{candidate["id"]}/{ref["file"]}',
+                              'bytes': ref['bytes'], 'sha256': ref['sha256']})
+        draft['rasters'].append(row)
+    draft['budgets']['used']['raster_candidates'] = used + len(summary['candidates'])
+    draft['state'] = 'raster_review'
+    current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
+                   'files': files}, output, root)
+    return {'sweep': {k: v for k, v in summary.items() if k != 'candidates'},
+            'rasters': [{k: c[k] for k in ('id', 'label', 'width', 'height', 'method', 'threshold', 'score',
+                                           'status', 'certified')} for c in summary['candidates']],
+            'next': 'Inspect the published rasters, proofs and previews before making visual judgments.'}
+
+
 def step3(req, job, root, scratch):
+    if 'sweep' in req['input']:
+        return sweep(req, job, root, scratch)
     if not {'choice', 'assessment', 'design'}.intersection(req['input']):
         from .production_remote_raster import execute
         return execute(req['input'], job, root, scratch)

@@ -1042,6 +1042,51 @@ with writer(Path(sys.argv[1])):
         with self.assertRaisesRegex(InvalidInput,'requires a v2 corridor'):
             current_tools.covered_design(normal,images.validate_design({**design,'trim':['height']}),[v1])
 
+    def test_raster_sweep_is_deterministic_and_inside_the_corridor(self):
+        """#1054: same input, same candidates; certified, trimmed, distinct sizes; v2 only."""
+        from PIL import Image, ImageDraw
+        from tools.puzzle_production import current_tools, raster_sweep
+        pixels=Image.new('RGBA',(120,96),(0,0,0,0));draw=ImageDraw.Draw(pixels)
+        draw.ellipse((10,8,80,78),fill=(30,40,50,255));draw.rectangle((60,48,110,88),fill=(30,40,50,255))
+        draw.ellipse((34,32,54,52),fill=(0,0,0,0))
+        source=self.work/'sweep-motif.png';pixels.save(source,format='PNG')
+        corridor={'format':'picross-raster-parameters-v2',
+                  'constraints':{'width':{'kind':'approximate','target':12,'minimum':10,'maximum':14},
+                                 'height':{'kind':'open','target':None,'minimum':6,'maximum':14},
+                                 'foreground_colors':{'kind':'exact','target':1,'minimum':None,'maximum':None}},
+                  'mode':'mono','methods':['area'],'source_crop':None,'derivation':{'cell_edits':True,'protected_features':[]}}
+        template={'source_id':'test-only','origin':'synthetic','rights':'synthetic','briefing':'synthetic',
+                  'working_mode':'faithful','background':'#ffffff','alpha_below':128,'palette':[{'id':'ink','rgb':'#202020'}]}
+        runs=[current_tools.sweep(source,corridor,template,self.work/name,puzzle_id='pz-current',name='Synthetic',
+                                  count=3,prefix='sw1') for name in ('sweep-a','sweep-b')]
+        for summary in runs:summary.pop('seconds')
+        self.assertEqual(runs[0],runs[1])
+        summary=runs[0]
+        from tools.puzzle_production import images
+        normal=images.normalize_bytes(source.read_bytes(),max_bytes=images.MAX_BYTES,max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)[0]
+        self.assertEqual(summary['otsu'],raster_sweep.otsu(normal,template,summary['crop']))
+        self.assertTrue(60<=summary['otsu']<=230,'two-tone motif thresholds between both tones')
+        self.assertEqual(len(summary['candidates']),3)
+        self.assertEqual(len({(c['width'],c['height']) for c in summary['candidates']}),3)
+        for candidate in summary['candidates']:
+            raw=(self.work/'sweep-a'/candidate['id']/'definition.json').read_bytes()
+            self.assertEqual(raw,(self.work/'sweep-b'/candidate['id']/'definition.json').read_bytes())
+            solution=json.loads(raw)['solution']
+            self.assertTrue(candidate['certified'])
+            self.assertLessEqual(len(solution[0]),14)
+            self.assertTrue(any(solution[0]) and any(solution[-1]) and any(r[0] for r in solution) and any(r[-1] for r in solution),
+                            'no empty outer line on trimmed axes')
+        self.assertTrue((self.work/'sweep-a'/'sweep.png').is_file())
+        self.assertEqual(json.loads((self.work/'sweep-a'/'sweep.json').read_bytes())['candidates'][0]['id'],'sw1-1')
+        v1={'format':'picross-raster-parameters-v1','constraints':corridor['constraints'],
+            'imports':[{'width':12,'height':10,'mode':'mono','foreground_colors':1,'method':'area','fit':'contain','actual_crop':[0,0,120,96]}],
+            'derivation':{'cell_edits':True,'empty_edge_crop':[],'protected_features':[]}}
+        with self.assertRaisesRegex(InvalidInput,'needs an approved picross-raster-parameters-v2'):
+            current_tools.sweep(source,v1,template,self.work/'sweep-v1',puzzle_id='pz-current',name='Synthetic')
+        with self.assertRaisesRegex(InvalidInput,'Invalid sweep count or prefix'):
+            current_tools.sweep(source,corridor,template,self.work/'sweep-bad',puzzle_id='pz-current',name='Synthetic',prefix='s-1')
+        self.assertFalse(any(p.name.startswith('.current-') for p in self.work.iterdir()))
+
     def test_color_one_rejected_in_parameters_draft_producer_and_checked(self):
         from tools.puzzle_production import current_rating, current_tools
         from tools.puzzle_production.contract import digest

@@ -52,13 +52,32 @@ def validate_editorial(data):
                 sha(mask)
         validate_approved(change, 'input.choice.approved')
     else:
-        change = exact_keys(data['assessment'], {'candidate', 'definition_sha256', 'preview_sha256', 'review',
-                                                'observations', 'ready'})
+        assessment = data['assessment']
+        # #1054: an assessment may replace an automatic sweep label with the visible motif features.
+        optional = {'label'} if isinstance(assessment, dict) and 'label' in assessment else set()
+        change = exact_keys(assessment, {'candidate', 'definition_sha256', 'preview_sha256', 'review',
+                                         'observations', 'ready'} | optional)
         for key in ('definition_sha256', 'preview_sha256'):
             sha(change[key])
         current.findings.check_summaries(change['review'], current.CRITERIA['raster'])
         require(type(change['ready']) is bool and isinstance(change['observations'], list), 'Invalid raster inspection')
+        if optional:
+            current.text(change['label'], 'raster label', 512)
     current.identifier(change['candidate'])
+
+
+SWEEP_TEMPLATE = {'source_id', 'origin', 'rights', 'briefing', 'working_mode', 'background', 'alpha_below', 'palette'}
+
+
+def validate_sweep(sweep):
+    """Closed raster-sweep input (#1054); Pillow-free, the worker re-checks the template."""
+    s = exact_keys(sweep, {'motif_sha256', 'template', 'profile', 'count', 'prefix'})
+    sha(s['motif_sha256'])
+    require(s['profile'] in ('line', 'paired'), 'Unknown proof profile')
+    integer(s['count'], 1, 6, 'sweep count')
+    require(isinstance(s['prefix'], str) and re.fullmatch(r'[a-z][a-z0-9_]{0,23}', s['prefix']),
+            'Sweep prefix must be a short lowercase ID without hyphen')
+    require(isinstance(s['template'], dict) and set(s['template']) == SWEEP_TEMPLATE, 'Invalid sweep template')
 
 
 def request(value):
@@ -93,6 +112,8 @@ def request(value):
         delivery.selectors(value)
     elif op == 'step3' and isinstance(data, dict) and set(data) in ({'choice'}, {'assessment'}):
         validate_editorial(data)
+    elif op == 'step3' and isinstance(data, dict) and set(data) == {'sweep'}:
+        validate_sweep(data['sweep'])
     elif op == 'step3' and isinstance(data, dict) and len(data) == 1:
         from .production_remote_raster import validate
         validate(data)
@@ -229,11 +250,11 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if op in ('step3', 'step4', 'step5') and work != expected:
         require(work and owner(work, parent=expected) == request_id, 'Work changed outside this request')
         record = pw.bound_record(pw.remote_record(work, job), job)
-    if op == 'step3' and 'design' in req['input']:
-        data = req['input']
+    if op == 'step3' and {'design', 'sweep'}.intersection(req['input']):
+        data = req['input'].get('sweep', req['input'])
         motif = next((a for a in record['assets'] if a['id'] == record['selected']['motif']), None)
         require(motif and motif['file']['sha256'] == data['motif_sha256'], 'Selected motif bytes changed')
-    if op == 'step3' and work == expected and not {'assessment', 'choice', 'design'}.intersection(req['input']):
+    if op == 'step3' and work == expected and not {'assessment', 'choice', 'design', 'sweep'}.intersection(req['input']):
         from .production_remote_raster import check_published
         check_published(next(iter(req['input'].values())), record)
     if op == 'step5':

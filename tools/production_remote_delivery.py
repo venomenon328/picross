@@ -96,6 +96,13 @@ def result_selection(req):
                 'Preparation delivery requires requested background IDs and roles')
         return {i['candidate'] for i in items}
     require(req['operation'] == 'step3', 'This operation does not publish a deliverable result')
+    if 'sweep' in data:
+        # Sweep IDs are <prefix>-1 .. <prefix>-count; fewer may be produced (#1054).
+        planned = {f"{data['sweep']['prefix']}-{n}" for n in range(1, data['sweep']['count'] + 1)}
+        require(all(i['role'] in ('reveal', 'motif') or i['role'] in RASTERS and i['candidate'] in planned
+                    for i in items) and any(i['role'] in RASTERS for i in items),
+                'Delivery must name planned sweep rasters')
+        return {i['candidate'] for i in items if i['role'] in RASTERS}
     if 'design' in data:
         target = data['design']['variants'][0]['id']
     else:
@@ -117,6 +124,9 @@ def result_available(req, before, after):
         offered = {a['id']: a['prepared'] for a in after['assets'] if a['role'] == 'background'}
         original = {a['id']: a['prepared'] for a in before['assets'] if a['role'] == 'background'}
         return all(offered.get(i) for i in targets) and any(offered[i] != original.get(i) for i in targets)
+    if 'sweep' in req['input']:
+        old = {r['id'] for r in before['rasters']}
+        return any(r['id'] in targets and r['id'] not in old for r in after['rasters'])
     target, = targets
     new = next((r for r in after['rasters'] if r['id'] == target), None)
     old = next((r for r in before['rasters'] if r['id'] == target), None)
@@ -173,6 +183,9 @@ def resolve_sources(req, record):
             require(ref['file'] == 'game/' + path, 'Different product file')
         elif role in RASTERS:
             raster = next((r for r in record['rasters'] if r['id'] == candidate), None)
+            if raster is None and req.get('format') == WIRE_V2 and 'sweep' in (req.get('input') or {}):
+                missing.append({**item, 'reason': 'The sweep produced fewer candidates'})
+                continue
             require(raster is not None and record['selected']['raster'] in (None, candidate), 'Different raster')
             if role.startswith('crop-'):
                 ref = (raster.get('crop_diagnosis') or {}).get(role.removeprefix('crop-'))

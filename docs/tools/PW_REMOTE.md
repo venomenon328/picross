@@ -184,6 +184,7 @@ The isolated test mode `PICROSS_PW_REMOTE_TEST=1` binds only `venomenon328/picro
 | Action | Before C | Call in `step3.input` | Use (raster attempts, repair rounds) and newly due check |
 | --- | --- | --- | --- |
 | Motif choice, import, original download, review | A/B | `choice`, `design`, separate `inspect` operation, `assessment` | Import 1/0. Check own definition, proof, difficulty and views. Review 0/0. |
+| Raster sweep in a v2 corridor ([#1054](https://github.com/venomenon328/picross/issues/1054)) | approved v2 corridor | `sweep` | n/0 for the n rows actually added (at most `count`). Screened imports do not count. Check each added candidate like an import. |
 | Open domains, cross lines, solution witnesses if needed | proof available | `diagnosis` | 0/0. Bind the definition and proof read. Search only on explicit request for an open case. |
 | Profile check | local raster helper | `profile_check` | 0/0. Definition, revision and design verdicts stay bound. Check changed proof, difficulty and Q-H03. |
 | Fixed correction, empty edge crop | local fixed derivation, crop reader | `fixed` | 1/0 per actual derivation attempt. Full unchanged crop without edit 0/0. After a cell or size change, new revision and raster check. |
@@ -203,6 +204,12 @@ None of these operations uses an image correction. Invalid inputs fail before an
 | `repair` | The same fields up to and including `mask_sha256`, plus `config,extra_changes_reason`. The config object holds the [RP-5 search parameters](../../examples/rp5/README.md). Leave free only regions allowed by the hypothesis. A higher cell budget in a later round needs a concrete prior reason, otherwise `extra_changes_reason` is null. |
 | `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
 | `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
+
+**Raster sweep (`sweep`, #1054).** Fields instead of `source`: `motif_sha256,template,profile,count,prefix`.
+- `template` holds exactly `source_id,origin,rights,briefing,working_mode,background,alpha_below,palette` of an image design (mono: only `ink`). Size, crop, fit, trim and variants come from the single approved `picross-raster-parameters-v2` option; a record with v1 or several v2 options is refused.
+- `count` is 1–6 and is capped by the remaining `raster_candidates` budget and the record maximum of 20 rasters. `prefix` matches `[a-z][a-z0-9_]{0,23}`; the added IDs are `<prefix>-1`, `<prefix>-2`, … in rank order, with the automatic label `B × H · Monochrom|Farbig · Sweep N`. An `assessment` may replace that label with an optional `label`.
+- The worker rasterizes every admissible import, filters color count, frame, duplicates and negative palette pairs, screens the rest with the line solver (5 s, 50000 lines each, 300 s in total) and ranks solved before stalled, then by motif fidelity. Only distinct end sizes are certified with the regular budgets. Without any solved import, the best stalled draft is added for `profile_check` or `repair`; without any admissible import the response is `no-op` and nothing is published.
+- The response holds `sweep` (crop, trim, threshold, screened/filtered/solved counts and the top ranking) and `rasters`. With `pw-remote-v2`, `delivery` may name planned IDs `<prefix>-1..count`; candidates the sweep did not produce are reported as missing.
 
 **Parameters and budget.**
 - `parameters` uses the fields `previous,motif_sha256,approved,declaration` instead of `source`. `previous` binds the old parameter list. The new statement binds the actually approved full corridor and, if any, `crop_protection` (definition hash → mask file hash).

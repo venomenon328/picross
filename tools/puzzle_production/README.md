@@ -165,6 +165,7 @@ These use the existing algorithms in the isolated Pillow environment and create 
 
 - `python -m tools.puzzle_production.current_tools image --input IMAGE --design DESIGN --puzzle-id ID --name NAME --output-dir NEW [--corridor PARAMETERS]` writes, per actual candidate, only definition, current proof, preview and, for a complete result, current difficulty. No original/normalization/generator/tool-hash/comparison archives.
   - With an approved `picross-raster-parameters-v2` corridor (`--corridor`), the design `crop` is replaced by the motif's [content box](#raster-corridor-v2-automatic-crop-and-trim) and `trim` by the corridor's non-exact axes. The result reports the effective `crop` and `trim`; the definition has the trimmed size.
+- `python -m tools.puzzle_production.current_tools sweep --input MOTIF --corridor PARAMETERS --template TEMPLATE --puzzle-id ID --name NAME --output-dir NEW [--count 3] [--prefix sw1] [--profile line|paired]` is the [raster sweep](#raster-sweep-1054) inside an approved v2 corridor. It writes one result directory per added candidate like `image`, plus `sweep.json` (ranking and counts) and `sweep.png` (motif and chosen rasters with grid, a local review aid only).
 - `python -m tools.puzzle_production.current_tools raster --input DEFINITION --mode mono|color --output-dir NEW` checks a current raster independently of how it was made.
   - The full written proof is checked in a fresh verifier process and compared with the final matrix. When stalled, difficulty stays null; there is no qualified offer and no false success.
   - The paired profile only runs with explicit `--profile paired`. The method defaults to the current 0.4.
@@ -241,6 +242,16 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 - **End raster:** exact axes must match. A non-exact axis keeps only its maximum: the minimum binds the import, so trimming may go below it without a new approval. The frame rule therefore always holds on trimmed axes; an empty edge on an exact axis stays an H-01 finding.
 - **Derivations:** `fixed` may crop empty, unprotected outer lines on non-exact axes; no crop permission list exists in v2. Fixed RP-3 plans (`fixed_raster`) keep v1.
 - **Remote step 3:** with a v2 option the worker derives `crop` and `trim` itself; the request design's values for both are ignored, and the result reports the effective ones.
+
+### Raster sweep (#1054)
+
+`raster_sweep.run` replaces sequential single imports inside one approved v2 corridor. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.
+
+1. **Imports:** for each method and each admissible width, the height follows the content-box aspect ratio (floor and ceiling, and vice versa per height); exact axes stay fixed. If the ratio lies outside the range, the nearest height per width is used. Mono thresholds are the Otsu threshold of the composited content box ±32 (middle of a flat optimum); color `area` uses one value; `contour` uses 32 and 64. At most 240 imports, evenly subsampled.
+2. **Cheap filters:** color count against mode and constraint, exact duplicates, the frame rule (only exact axes can fail) and negative palette pairs (color).
+3. **Screening:** the line solver with 5 s and 50000 line evaluations per import, 300 s in total; `solved`, `stalled` and `aborted` stay ranked, others are filtered.
+4. **Rank:** solved before stalled before aborted, then motif fidelity minus 0.005 per cell of distance to the target size, then size, method and threshold. Fidelity is the share of agreeing non-empty subpixels at 4× resolution, so padding never counts.
+5. **Certification:** the best distinct end sizes go through `current_tools.raster` (fresh verifier process, SD2 difficulty) up to `count`. Without any solved import, the best stalled one is added as a draft for `profile_check`/`repair`. Record duplicates are skipped. No cell search: RP-5 stays an explicit actor operation.
 
 ### Identity, evidence and the P1 boundary
 
