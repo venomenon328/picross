@@ -75,6 +75,7 @@ static func run(p: SceneTree) -> Array:
 			if view.grid_selected != selected: p.click(app.completion_switch)
 			await p.frames()
 			p.check(view.grid_selected == selected and not view.active and not view.is_processing(),"AR real pointer switch without replay")
+			p.check_completion_shortcuts()
 			if result.is_empty():
 				p.check(ink.is_visible_in_tree() and ink.texture != null and ink.binding == binding and ink.request_count == count,"VIS-A selected image and raster share one request")
 			row.selections.append(view.grid_selected)

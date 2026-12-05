@@ -15,6 +15,11 @@ var ruler_button: MouseButton = MOUSE_BUTTON_NONE
 var ruler_release_barrier: bool = false
 const ClueOverlay = preload("res://ui/clue_overlay.gd")
 const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
+signal color_picked(id: int)
+var pick_allowed: Callable
+var pick_owned := false
+var reveal_held := false
+
 signal edited
 signal reveal_chosen(index: int)
 var selecting_reveal := false
@@ -124,6 +129,9 @@ func _draw_errors() -> void:
 
 func cancel_gesture() -> void:
 	end_ruler(true)
+	if reveal_held:
+		cell_buttons_blocked = true
+	reveal_held = false
 	selecting_reveal = false
 	reveal_press = Vector2i(-1,-1)
 	var was_clue: bool = clue_press_owned or pan_button != MOUSE_BUTTON_NONE
@@ -284,8 +292,18 @@ func _notification(what: int) -> void:
 		# Releases can happen outside the application. A later fresh Down uses
 		# its physical mask to detect a still-held opposite button.
 		cell_buttons_blocked = false
+		pick_owned = false
 
 func _input(event: InputEvent) -> void:
+	if pick_owned and event is InputEventMouse:
+		pick_owned = (int(event.button_mask) & POINTER_BUTTONS) != 0
+		# Let Up clear the GUI mouse focus acquired by the board on Down.
+		if event is InputEventMouseMotion or event.is_pressed():
+			get_viewport().set_input_as_handled()
+		return
+	if reveal_held and event is InputEventMouseMotion and not (int(event.button_mask) & MOUSE_BUTTON_MASK_LEFT):
+		reveal_held = false
+		reveal_press = Vector2i(-1, -1)
 	if route_ruler_input(event):
 		return
 	# This release barrier belongs to input, not to gesture state. Escape,
@@ -389,12 +407,20 @@ func _gui_input(event: InputEvent) -> void:
 		clear_pointer_hover()
 		accept_event()
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and event.get_modifiers_mask() == KEY_MASK_CTRL:
+		if not input_route_owned() and int(event.button_mask) == MOUSE_BUTTON_MASK_LEFT and pick_allowed.is_valid() and pick_allowed.call():
+			pick_owned = true
+			var id := pick_color_at(event.position)
+			if id > 0: color_picked.emit(id)
+		accept_event()
+		return
 	if event is InputEventMouseButton and start_ruler(event):
 		accept_event()
 		return
 	if selecting_reveal:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			var cell := view.hit(event.position)
+			reveal_held = event.pressed
 			if event.pressed:
 				reveal_press = cell if not cell_buttons_blocked else Vector2i(-1,-1)
 			else:
@@ -438,6 +464,14 @@ func _gui_input(event: InputEvent) -> void:
 			if not cell_buttons_blocked:
 				pointer_press(event.position, event.button_index)
 		accept_event()
+
+func input_route_owned() -> bool:
+	return pick_owned or reveal_held or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or clue_press_owned or pan_button != MOUSE_BUTTON_NONE or session.gesture.active
+
+func pick_color_at(point: Vector2) -> int:
+	var cell := view.hit(point)
+	if cell.x < 0: return -1
+	return session.player.cells[cell.y * session.player.width + cell.x]
 
 func start_ruler(event: InputEventMouseButton) -> bool:
 	if not event.pressed or (event.button_index != MOUSE_BUTTON_MIDDLE and not (event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed)):

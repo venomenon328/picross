@@ -1,33 +1,46 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/929",
-  "package": "LI-A",
+  "issue": "https://github.com/venomenon328/picross/issues/487",
+  "package": "SK-A",
   "modules": [
     "native.core",
-    "native.graphics"
+    "native.history",
+    "native.graphics",
+    "native.catalog",
+    "native.completion"
   ],
-  "purpose": "Lineal mit Eingabebesitz, Zellkanten-Klammer, Cursorwert und Spielhilfe. Native Core prüft Achsen, Abbrüche und Neutralität auf v3/Journal v5. Native Graphics prüft Klammer, aktive Zahlenressourcen und Randplatzierung. Regulärer Windows-Spieler für den einmaligen Bediennachweis.",
-  "omitted": "Keine zusätzlichen History-, Katalog-, Abschluss-, Adapter-, Export-, Produktions-, Server-, Preflight-, Tools- oder Browsermodule. Die Speicherprobe deckt den lokalen Neutralitätsbedarf ab. Browserspezifische Eingabe und seltene UI-Kombinationen bleiben außerhalb der gewählten Prüfung.",
+  "purpose": "Tastatur- und Pointerereignisse, Gestenschutz, echte Hinweisgeometrie, Kontrollen und Abschluss prüfen. Die bestehende History-/Speicherfolge bleibt gebunden. Regulärer Windows-x64-Bau.",
+  "omitted": "Keine Browser-, Hardware- oder Auflösungsvollmatrix. Keine Adapter-, Export-, Tool-, Produktions-, Server-, Preflight- oder Delivery-Änderung. Einmaliger Windows-Eingabenachweis separat vom Pflichtbau.",
   "test_changes": [
     {
       "path": "game/tests/run_tests.gd",
       "disposition": "change-scoped",
-      "reason": "Linealprobe im vorhandenen native.core-Prozess aufrufen."
+      "reason": "Kleine Eingaberegression im bestehenden Core-Prozess aufrufen."
     },
     {
-      "path": "game/tests/ruler_cases.gd",
+      "path": "game/tests/shortcut_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Viewport-Eingabesequenzen und v3-/Journal-v5-Neutralität in native.core."
-    },
-    {
-      "path": "game/tests/capture.gd",
-      "disposition": "change-scoped",
-      "reason": "Klammer- und Cursorpixelprüfung mit vertikaler Einfeldklammer an beiden Außenkanten (LI-A-B02) in der bestehenden nativen Renderstufe."
+      "reason": "Viewport-Ereignisse für Aktionsgleichheit, Eingabebesitz, Kontext und Hilfe."
     },
     {
       "path": "game/tests/hn192_probe.gd",
       "disposition": "change-scoped",
-      "reason": "Beide Messkürzel gegen die sichtbare Vollhinweisbox sowie anschließenden frischen Messbeginn im bestehenden nativen HN-Pfad prüfen (LI-A-B01)."
+      "reason": "Sichtbare Originalhinweise, Marker, Overlay und falsche Spielerfarbe im HN-Renderer."
+    },
+    {
+      "path": "game/tests/navigation_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exakte Tooltips und zugängliche Namen der tatsächlich gebauten Controls."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Abschlussübergang auf Unveränderlichkeit von Werkzeug, Zellen, History und Slot prüfen."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Dieselbe Ereignisprobe auf stabiler Bild- und Rasteransicht ausführen."
     }
   ],
   "core_change": null,
