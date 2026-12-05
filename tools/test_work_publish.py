@@ -2165,6 +2165,7 @@ class PublisherTransportTests(unittest.TestCase):
             (b"fatal: unable to access 'https://private.example': The requested URL returned error: 403",
              guard.RefAccessDenied, 'access_denied'),
             (b' ! [rejected] a -> b (non-fast-forward)', ValueError, 'non_fast_forward'),
+            (b' ! [rejected] a -> b (fetch first)', ValueError, 'other_rejection'),
             (b' ! [remote rejected] a -> b (protected branch hook declined)', ValueError, 'policy_rejected'),
             (b' ! [remote rejected] a -> b (other reason)', ValueError, 'other_rejection'),
             (b'rejected\nAuthorization: Basic synthetic-private\n\xff', ValueError, 'unknown'),
@@ -2254,6 +2255,10 @@ class PublisherTransportTests(unittest.TestCase):
         result = guard.diagnostics.failure(caught.exception)
         self.assertEqual((result['response'], result['failure']), ('success', 'readback_unconfirmed'))
         self.assertEqual(result['refs'][0]['after'], {'state': 'absent', 'sha': None})
+        result['refs'][0]['after'] = {'state': 'present', 'sha': target}
+        self.assertFalse(guard.diagnostics.valid(result))
+        result['failure'] = 'transport_unconfirmed'
+        self.assertFalse(guard.diagnostics.valid(result))
 
     def test_http_errors_and_originals_use_the_selected_token(self):
         token = 'synthetic-rest-credential'

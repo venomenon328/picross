@@ -113,9 +113,13 @@ def valid(value):
         if value['failure'] in ('authentication', 'access_denied', 'non_fast_forward',
                                 'policy_rejected', 'other_rejection') and value['response'] != 'failure':
             return False
-        if value['failure'] == 'transport_unconfirmed' and value['dispatch'] != 'begun':
+        if value['failure'] == 'transport_unconfirmed' and (
+                value['dispatch'] != 'begun' or value['response'] == 'success'):
             return False
-        if value['failure'] == 'readback_unconfirmed' and value['response'] != 'success':
+        if value['failure'] == 'readback_unconfirmed' and (
+                value['response'] != 'success' or all(
+                    row['after']['state'] in ('present', 'absent') and row['after']['sha'] == row['target']
+                    for row in rows)):
             return False
         return value['operation'] == operation(rows) and len(encoded(value)) <= LIMIT
     except (TypeError, KeyError, ValueError, RecursionError):
@@ -164,7 +168,7 @@ def classify(raw):
             if reason == 'atomic push failed':
                 continue
             reasons.add({'stale info': 'generation_conflict', 'non-fast-forward': 'non_fast_forward',
-                         'fetch first': 'non_fast_forward', 'protected branch hook declined': 'policy_rejected',
+                         'fetch first': 'other_rejection', 'protected branch hook declined': 'policy_rejected',
                          'repository rule violations': 'policy_rejected'}.get(reason, 'other_rejection'))
         elif re.fullmatch(r"(?:remote: )?(?:error: )?cannot lock ref '[^'\r\n]+': "
                           r'(?:reference already exists|is at [0-9a-f]{40} but expected [0-9a-f]{40})', line):
@@ -276,6 +280,8 @@ def for_request(value, req, binding):
                 if req['operation'] not in ('step5', 'recover-step5', 'retire'):
                     return False
                 if req['operation'] == 'step5' and row['expected'] is not None:
+                    return False
+                if req['operation'] == 'recover-step5' and row['expected'] != req['input']['product']:
                     return False
                 if req['operation'] == 'retire' and row['expected'] != req['product']:
                     return False

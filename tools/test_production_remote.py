@@ -1868,6 +1868,17 @@ class RequestStatusTests(unittest.TestCase):
             self.extra_annotations = [note]
             self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
 
+    def test_publication_diagnostic_recovery_pair_binds_both_expected_generations(self):
+        req = dict(self.req, operation='recover-step5', input={'product': '7' * 40})
+        job = req['job']
+        specs = [('refs/heads/content/pw/' + job, req['expected'], '8' * 40),
+                 ('refs/heads/content/integrate-' + job, req['input']['product'], '9' * 40)]
+        value = git.diagnostics.new(pw.REPO, specs)
+        self.assertTrue(git.diagnostics.for_request(value, req, self.invocation))
+        value['refs'][1]['expected'] = '6' * 40
+        self.assertTrue(git.diagnostics.valid(value))
+        self.assertFalse(git.diagnostics.for_request(value, req, self.invocation))
+
     def test_artifact_discovery_is_not_reader_readiness(self):
         req = dict(self.req, operation='step4', input={'prepare': ['background-a']},
                    delivery=[{'role': 'prepared', 'candidate': 'background-a'}])
