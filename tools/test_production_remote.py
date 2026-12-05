@@ -2009,3 +2009,22 @@ class RequestStatusTests(unittest.TestCase):
                 self.assertFalse(report['next'].startswith('Stop'))
             publish.assert_not_called()
             execute.assert_not_called()
+
+
+class ConnectorEnvelopeDocTests(unittest.TestCase):
+    """The stdlib envelope in PW_REMOTE must stay byte-identical to prepare_request."""
+
+    def test_documented_envelope_matches_prepare_request(self):
+        doc = (Path(__file__).resolve().parents[1] / 'docs/tools/PW_REMOTE.md').read_text(encoding='utf-8')
+        blocks = [b for b in re.findall(r'```python\n(.*?)```', doc, re.S) if 'def envelope' in b]
+        self.assertEqual(len(blocks), 1)
+        scope = {}
+        exec(compile('\n'.join(line[3:] if line.startswith('   ') else line for line in blocks[0].splitlines()),
+                     'PW_REMOTE envelope', 'exec'), scope)
+        req = {'format': 'pw-remote-v2', 'repository': 'venomenon328/picross', 'operation': 'inspect',
+               'job': 'pz-beispiel', 'expected': 'a' * 40, 'record_sha256': 'b' * 64, 'tools': 'c' * 40,
+               'main': 'c' * 40, 'input': {'items': [{'candidate': 'motif-a', 'role': 'motif'}]}}
+        for mode in ('preflight', 'execute'):
+            with self.subTest(mode=mode):
+                prepared = remote.prepare_request(req, mode)
+                self.assertEqual(scope['envelope'](req, mode), (prepared['ref'], prepared['commit_message']))

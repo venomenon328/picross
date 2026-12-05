@@ -46,7 +46,19 @@ The main worker determines registered IDs from runtime v9, categories and record
 **Record binding.** The actor reads the published record at the expected work SHA and checks its original references, choices, spent budgets and the order. The whole record, including release generation, asset IDs, decisions, byte counts and original hashes, is bound by `record_sha256` to the unchanged Git blob payload bytes. The worker rereads these bytes before the bootstrap.
 
 **Submitting.** The actor passes UTF-8 JSON on stdin to the [CLI](../../tools/production_remote.py). With `submit --auth gh` it creates a request ref. The connector can do the same operation with Git Data:
-1. Create the [validated envelope](#request-status-and-diagnosis-before-ref-publication) from the trusted bound tools. Before every upload, check the data for scope, secrets and size.
+1. Create the envelope. With an executable tool checkout, use the [validated envelope](#request-status-and-diagnosis-before-ref-publication) from the trusted bound tools. Without one (the ChatGPT Python sandbox has no checkout and no Git network), compute the same envelope with the standard library; it is byte-identical to `prepare_request`. The content check then happens at the worker's request gate before any write, and a rejected request uses no budget. Before every upload, check the data for scope, secrets and size.
+
+   ```python
+   import hashlib, json
+   def envelope(req, mode="execute"):  # mode: "preflight" or "execute"; "continue" requires "execute"
+       body = json.dumps({"mode": mode, "request": req}, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=False, allow_nan=False)
+       if len(body.encode("utf-8")) > 60000:
+           raise ValueError("Oversized request envelope")
+       ref = ("refs/heads/work-prod-control/remote/" + req["job"] + "/"
+              + hashlib.sha256(body.encode("utf-8")).hexdigest())
+       return ref, "PW remote request v1\n\n" + body  # ref and exact commit message
+   ```
 2. With `create_commit`, create exactly one commit with the freshly read main as its only parent and an **identical tree**. Read the commit independently and compare the full message, parent and tree.
 3. Conditionally create the free ref `work-prod-control/remote/<job>/<object digest>` on exactly this SHA with `create_branch` and read it back. An identical repetition checks an existing order. No workflow file from a puzzle branch is used.
 
@@ -250,7 +262,7 @@ After a runner loss, a new process can find confirmed results again from Git and
 
 ### Request status and diagnosis before ref publication
 
-The input check runs from the trusted bound tools for both the CLI and the connector path. It needs no image packages or credentials:
+With an executable tool checkout, the input check runs from the trusted bound tools for both the CLI and the connector path. It needs no image packages or credentials. Without a checkout, use the standard-library envelope from [Call and bindings](#call-and-bindings); the worker runs the same check at its request gate, and the worker log names a rejected input:
 
 `python -S -B -m tools.production_remote prepare-request < request.json`
 

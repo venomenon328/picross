@@ -519,6 +519,53 @@ func check_ruler_render(app: Main) -> void:
 	# The stage report counts the existing capture assertions. Failures
 	# above fail the same stage without adding a report frame or pixel count.
 	typography.active_face = saved_face
+	if not failed:
+		app.board.refresh_clue_appearance()
+		await check_ruler_vertical_edge(b)
+
+func check_ruler_vertical_edge(b: Board) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var before: Image = surface.get_texture().get_image()
+	for outward: int in [-1, 1]:
+		var start := Vector2i(5, 0 if outward < 0 else b.view.dimensions.y - 1)
+		var box: Rect2 = b.view.cell_rect(start)
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_MIDDLE
+		down.pressed = true
+		down.position = box.get_center()
+		b.start_ruler(down)
+		b.move_ruler(b.view.cell_rect(start + Vector2i(0, outward)).get_center())
+		var segments: Array[PackedVector2Array] = b.ruler_bracket.segments
+		if b.ruler_axis != Board.RulerAxis.VERTICAL or b.ruler_end != start or b.counter_length() != 1 or segments.size() != 3:
+			fail_capture("LI-A-B02 vertical one-cell measurement at raster edge")
+			return
+		var head: Vector2 = segments[0][0]
+		var tail: Vector2 = segments[0][-1]
+		if head.x < box.position.x or head.x >= box.get_center().x or not is_equal_approx(head.x, tail.x) \
+				or not is_equal_approx(head.y, box.position.y) or not is_equal_approx(tail.y, box.end.y) \
+				or segments[1][0] != head or segments[2][0] != tail \
+				or segments[1][1].y != head.y or segments[2][1].y != tail.y \
+				or segments[1][1].x <= head.x or segments[2][1].x <= tail.x:
+			fail_capture("LI-A-B02 bracket follows left edge with two inward ticks")
+			return
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var left_edge := Rect2i(Rect2(b.global_position + box.position, Vector2(box.size.x * 0.45, box.size.y)).grow(2))
+		if region_difference(before, surface.get_texture().get_image(), left_edge) < 8:
+			fail_capture("LI-A-B02 left bracket pixels absent")
+			return
+		b.move_ruler(down.position)
+		b.move_ruler(b.view.cell_rect(start + Vector2i(4, -2 * outward)).get_center())
+		if b.ruler_axis != Board.RulerAxis.VERTICAL or b.ruler_end != start + Vector2i(0, -2 * outward) or b.counter_length() != 3:
+			fail_capture("LI-A-B02 retract and extend on the retained vertical axis")
+			return
+		b.end_ruler(false)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if b.ruler_bracket.visible or b.gesture_counter.visible or region_difference(before, surface.get_texture().get_image(), left_edge) != 0:
+			fail_capture("LI-A-B02 overlay or pixels remain after release")
+			return
 
 func capture_zr_counter(app: Main) -> void:
 	# Targeted native glyph pixels; these SubViewport cases do not prove OS input.

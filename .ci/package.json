@@ -22,7 +22,12 @@
     {
       "path": "game/tests/capture.gd",
       "disposition": "change-scoped",
-      "reason": "Kompakte Klammer- und Cursorpixelprüfung in der bestehenden nativen Renderstufe ohne weitere Bildartefakte."
+      "reason": "Klammer- und Cursorpixelprüfung mit vertikaler Einfeldklammer an beiden Außenkanten (LI-A-B02) in der bestehenden nativen Renderstufe."
+    },
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Beide Messkürzel gegen die sichtbare Vollhinweisbox sowie anschließenden frischen Messbeginn im bestehenden nativen HN-Pfad prüfen (LI-A-B01)."
     }
   ],
   "core_change": null,

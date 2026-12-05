@@ -382,6 +382,13 @@ func _input(event: InputEvent) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if session == null or session.completed or help_locked:
 		return
+	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
+		# The visible clue box owns the click, including measurement shortcuts.
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			reveal_press = Vector2i(-1, -1)
+		clear_pointer_hover()
+		accept_event()
+		return
 	if event is InputEventMouseButton and start_ruler(event):
 		accept_event()
 		return
@@ -397,10 +404,6 @@ func _gui_input(event: InputEvent) -> void:
 					cancel_gesture()
 					reveal_chosen.emit(cell.y * session.player.width + cell.x)
 			accept_event()
-		return
-	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
-		clear_pointer_hover()
-		accept_event()
 		return
 	if event is InputEventMouseMotion and not session.gesture.active and pan_button == MOUSE_BUTTON_NONE:
 		update_pointer_hover(event.position)
@@ -458,6 +461,7 @@ func start_ruler(event: InputEventMouseButton) -> bool:
 func move_ruler(point: Vector2) -> void:
 	var cell: Vector2i = view.unbounded_cell(point)
 	var delta: Vector2i = (cell - ruler_start).abs()
+	var previous_axis := ruler_axis
 	if ruler_axis == RulerAxis.UNDECIDED and delta.x != delta.y:
 		ruler_axis = RulerAxis.HORIZONTAL if delta.x > delta.y else RulerAxis.VERTICAL
 	var endpoint: Vector2i = ruler_start
@@ -465,7 +469,7 @@ func move_ruler(point: Vector2) -> void:
 		endpoint.x = clampi(cell.x, 0, view.dimensions.x - 1)
 	elif ruler_axis == RulerAxis.VERTICAL:
 		endpoint.y = clampi(cell.y, 0, view.dimensions.y - 1)
-	if endpoint != ruler_end:
+	if endpoint != ruler_end or ruler_axis != previous_axis:
 		ruler_end = endpoint
 		ruler_bracket.update_span(view, ruler_start, ruler_end, ruler_axis != RulerAxis.VERTICAL)
 	sync_gesture_counter(point)
