@@ -111,6 +111,26 @@ For an existing full local checkout, [`publish_connector.py`](../../tools/publis
   - The `main` SHA is the checked only product parent; nothing locks `main` against further changes.
   - The local final action uses the same pair publication. The app checks the origin order's data commit against the bound main tree, and re-reads the PR after creation, draft release and the expected squash merge.
 
+## Publication diagnostics
+
+**Package A contract:** [PW-PUBLISH-A / #1051](https://github.com/venomenon328/picross/issues/1051#pw-publish-a). This section defines the diagnostic result, not a new publication or recovery permission. The supported publication paths and their guards above stay binding.
+
+A new publisher failure carries one closed, versioned and size-bounded public projection. Derive context from the trusted call; classify external process text privately into fixed codes and explanations.
+
+| Fact | Required distinction |
+| --- | --- |
+| Context | Bound repository and the actual operation step, such as job-claim acquisition, work publication, pair publication or claim release |
+| Refs | Complete affected ref set; expected absent versus expected SHA; intended target SHA versus deletion. Preserve both bindings of an atomic push without inventing which ref caused its rejection. |
+| Readback | Per ref: confirmed SHA, confirmed absence, not read or unreadable. A snapshot is an observation at its read time, not proof of the whole earlier transaction. |
+| Failure | Proven generation conflict, authentication/access failure, another positively recognized rejection, or unconfirmed transport outcome. Keep ambiguous and unknown causes unknown. |
+| Evidence | Planned call, begun call, received response and independently confirmed state remain separate. Only validated bounded public provider identifiers may accompany the fixed classification. |
+
+Never expose raw or merely shortened stderr, headers, credentials, Git configuration, private paths, journals or ownership proofs. Unknown, multiline or invalidly encoded provider text stays private too. Missing evidence is not reconstructed from a generic error, a missing success print or today's ref state.
+
+Additional diagnostic reads are bounded and read-only; their failure must not mask the original failure or change its handling. In A, preserve existing exception/catch behavior, retry and waiting paths, claims, journals, checkpoints, mutations and budgets. In particular, a generic ref refusal must not become a `RefConflict` merely to improve its label. Diagnostic metadata grants no write permission. Remote attempt binding and the later recovery target belong to [PW-REMOTE](PW_REMOTE.md#approved-publication-failure-handling).
+
+The Git push path uses `pw-publication-diagnostic/v1` from `tools/publication_diagnostic.py`. The two ref observations (`before`, `after`) reuse the existing independent reads; no additional network calls or mutation decisions are made for diagnosis. `dispatch=begun` establishes entry into the Git process call, not receipt by the server; `response=success|failure` is the process response, not independent publication confirmation. `none` means no process response established. The exact ref operations, expected and intended SHAs (null for absence/deletion), observations and fixed failure codes form the only public data. Unknown or invalid provider bytes yield no invented reason. No provider identifier is projected in this version. The separate API-commit transport is unchanged.
+
 ## Checks
 
 - `python -m unittest tools.test_publish_connector -v` checks the offline flow with synthetic git history.

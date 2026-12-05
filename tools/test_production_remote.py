@@ -1693,6 +1693,8 @@ class RequestStatusTests(unittest.TestCase):
         self.job_steps = [{'name': "Resolve asset role from the request's verified predecessor",
                            'conclusion': 'failure'}]
         self.block = 'main_changed'
+        self.job_name = 'request'
+        self.extra_annotations = []
 
     def run_row(self, ident, workflow, file, event, branch, sha):
         return {'id': ident, 'run_attempt': 1, 'workflow_id': workflow, 'repository': self.repo,
@@ -1739,12 +1741,12 @@ class RequestStatusTests(unittest.TestCase):
         if path.startswith('actions/runs/12/attempts/') and path.endswith('/jobs'):
             job = {'id': 101, 'run_id': 12, 'run_attempt': self.worker['run_attempt'], 'head_sha': self.main,
                    'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/101',
-                   'name': 'request', 'steps': self.job_steps, 'conclusion': 'failure'}
+                   'name': self.job_name, 'steps': self.job_steps, 'conclusion': 'failure'}
             return {'total_count': 1, 'jobs': [job]}
         if path == 'check-runs/101/annotations':
             return ([{'message': remote.INVOCATION_MARKER + json.dumps(self.invocation)}] +
-                    ([{'message': remote.BLOCK_MARKER + self.block}] if self.block else [])
-                    if self.invocation else [])
+                    ([{'message': remote.BLOCK_MARKER + self.block}] if self.block else []) +
+                    [{'message': msg} for msg in self.extra_annotations] if self.invocation else [])
         if path == 'actions/runs/12/artifacts':
             return {'total_count': 0, 'artifacts': []}
         raise AssertionError('Unexpected endpoint or mutation: ' + endpoint)
@@ -1807,6 +1809,75 @@ class RequestStatusTests(unittest.TestCase):
         self.assertEqual(self.read()['state'], 'request_failure_unknown')
         self.block = 'main_changed'
         self.assertEqual(self.read()['state'], 'blocked_before_computation')
+
+    def test_publication_failure_roundtrip_and_current_attempt_binding(self):
+        from io import StringIO
+        from tools.production_remote_basis import History
+        self.job_name = 'acknowledge'
+        self.job_steps = [{'name': self.status.ACK_STEP, 'conclusion': 'failure'}]
+        self.block = None
+        self.worker['conclusion'] = 'failure'
+        message = b' ! [remote rejected] a -> b (other reason)\nAuthorization: Basic synthetic-private'
+        with git.use_remote_token('synthetic-credential'), patch.object(git, 'check_push_url'), patch.object(
+                git.processes, 'check_output', side_effect=[(git.REMOTE + '\n').encode(),
+                subprocess.CalledProcessError(1, ['git'], stderr=message)]) as run:
+            with self.assertRaises(ValueError) as caught:
+                git.git('.', 'push', '--force-with-lease=' + self.ref + ':' + self.source, '--',
+                        git.REMOTE, ':' + self.ref)
+        self.assertEqual(run.call_count, 2)
+        execution = remote.WorkerExecution('.', self.req, self.invocation)
+        stream = StringIO()
+        with patch('sys.stdout', stream):
+            execution.record('inspect-ack', self.main)
+            execution.record_failure('inspect-ack', caught.exception)
+        phase, note = [line.removeprefix('::notice::') for line in stream.getvalue().splitlines()]
+        self.assertTrue(note.startswith(git.diagnostics.MARKER))
+        marker = json.loads(note.removeprefix(git.diagnostics.MARKER))
+        self.extra_annotations = [phase, note]
+        with patch.object(History, 'request_paths', return_value=set()), patch.object(
+                History, 'compatible', return_value=[]), patch.object(History, 'introduced', return_value=[]):
+            report = self.read()
+            self.assertEqual(report['state'], 'acknowledgment_failed')
+            self.assertEqual(report['publication_diagnostic'], {
+                'state': 'reported', 'job': 'acknowledge', 'step': self.status.ACK_STEP, **marker})
+            self.assertEqual(marker['diagnostic'], git.diagnostics.failure(caught.exception))
+            self.assertNotEqual(marker['binding']['request_digest'], self.ref.split('/')[-1])
+            self.assertNotIn('synthetic-private', json.dumps(report))
+            for bad in (
+                    dict(marker, binding=dict(marker['binding'], worker_attempt=2)),
+                    dict(marker, binding=dict(marker['binding'], commit='9' * 40)),
+                    dict(marker, binding=dict(marker['binding'], request_digest='9' * 64)),
+                    dict(marker, binding=dict(marker['binding'], execution='9' * 40)),
+                    dict(marker, diagnostic=dict(marker['diagnostic'], raw='synthetic-private')),
+                    dict(marker, diagnostic=dict(marker['diagnostic'], refs=[
+                        dict(marker['diagnostic']['refs'][0], ref=self.ref.replace('pz-current', 'pz-foreign'))])),
+            ):
+                self.extra_annotations = [phase, git.diagnostics.MARKER + json.dumps(bad)]
+                invalid = self.read()
+                self.assertEqual(invalid['publication_diagnostic'], {'state': 'unverified'})
+                self.assertNotIn('synthetic-private', json.dumps(invalid))
+            for notes in ([note], [phase, note, note], [phase, git.diagnostics.MARKER + '{'],
+                          [phase, git.diagnostics.MARKER + ' ' * 4097],
+                          [phase, git.diagnostics.MARKER + '{"format":"a","format":"b"}']):
+                self.extra_annotations = notes
+                self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
+            self.extra_annotations = [phase]
+            self.assertEqual(self.read()['publication_diagnostic'], {'state': 'not_reported'})
+            self.worker['run_attempt'] = 2
+            self.invocation['worker_attempt'] = 2
+            self.extra_annotations = [note]
+            self.assertEqual(self.read()['publication_diagnostic'], {'state': 'unverified'})
+
+    def test_publication_diagnostic_recovery_pair_binds_both_expected_generations(self):
+        req = dict(self.req, operation='recover-step5', input={'product': '7' * 40})
+        job = req['job']
+        specs = [('refs/heads/content/pw/' + job, req['expected'], '8' * 40),
+                 ('refs/heads/content/integrate-' + job, req['input']['product'], '9' * 40)]
+        value = git.diagnostics.new(pw.REPO, specs)
+        self.assertTrue(git.diagnostics.for_request(value, req, self.invocation))
+        value['refs'][1]['expected'] = '6' * 40
+        self.assertTrue(git.diagnostics.valid(value))
+        self.assertFalse(git.diagnostics.for_request(value, req, self.invocation))
 
     def test_artifact_discovery_is_not_reader_readiness(self):
         req = dict(self.req, operation='step4', input={'prepare': ['background-a']},

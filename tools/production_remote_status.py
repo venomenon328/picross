@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from . import production_remote as remote, production_remote_delivery as delivery, work_refs, work_publish as pw
 from .production_workspace.sources import check_commit
+from . import publication_diagnostic as diagnostics
 from .puzzle_production import current_authoring as current, github_rest
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import exact_keys
@@ -127,7 +128,7 @@ def glance(row):
 
 def job_evidence(get, worker):
     jobs = list(pages(get, f'actions/runs/{worker["id"]}/attempts/{worker["run_attempt"]}/jobs', 'jobs'))
-    invocations, blocked, results = [], set(), {}
+    invocations, blocked, results, markers = [], set(), {}, []
     for job in jobs:
         cid = row_id(job)
         if (job['run_id'] != worker['id'] or job['run_attempt'] != worker['run_attempt']
@@ -144,6 +145,8 @@ def job_evidence(get, worker):
             continue
         for note in pages(get, f'check-runs/{cid}/annotations'):
             msg = note['message']
+            if msg.startswith(diagnostics.MARKER) and len(markers) < 2:
+                markers.append((job['name'], diagnostics.decode(msg.removeprefix(diagnostics.MARKER))))
             if msg.startswith('PW-Execution: '):
                 item = exact_keys(json.loads(msg.removeprefix('PW-Execution: ')), {'phase', 'binding'})
                 require(item['phase'] in ('request', 'preflight', 'publication', 'publication-readback', 'inspect-stage', 'inspect-verify',
@@ -155,10 +158,10 @@ def job_evidence(get, worker):
                 blocked.add(msg.removeprefix(remote.BLOCK_MARKER))
     if len(blocked) > 1 or blocked - BLOCKS:
         raise Incomplete('Conflicting request gate evidence')
-    return invocations, next(iter(blocked), None), results
+    return invocations, next(iter(blocked), None), results, markers
 
 
-def actions(get, repo_id, ref, commit, *, trigger, worker):
+def actions(get, repo_id, ref, commit, *, trigger, worker, diagnostics_out=None):
     name = remote.request_name(ref)
     push_id = workflow_id(get, remote.TRIGGER_WORKFLOW)
     reader_id = workflow_id(get, remote.WORKFLOW)
@@ -193,7 +196,7 @@ def actions(get, repo_id, ref, commit, *, trigger, worker):
     bound, unverified = [], []
     for latest in candidates.values():
         latest_view = glance(latest)
-        invocations, blocked, jobs = job_evidence(get, latest)
+        invocations, blocked, jobs, markers = job_evidence(get, latest)
         if not invocations:
             unverified.append(latest_view)
             continue
@@ -227,6 +230,8 @@ def actions(get, repo_id, ref, commit, *, trigger, worker):
             raise Incomplete('Worker changed while reading its attempt')
         bound.append({**latest_view, 'invocation': proof, 'trigger': glance(invoked), 'block': blocked,
                       'jobs': jobs, 'current_trigger': glance(push_now)})
+        if diagnostics_out is not None:
+            diagnostics_out[latest['id']] = markers
     if hints.get('worker') == 'candidate' and any(row['id'] == worker for row in bound):
         hints['worker'] = 'bound'
     if hints.get('trigger') == 'candidate' and any(row['trigger']['id'] == trigger for row in bound):
@@ -463,7 +468,42 @@ def confirm_delivery_sources(get, req, report, worker):
                 ('id', 'attempt', 'status', 'conclusion', 'head', 'url')}, 'Current run changed')
 
 
-def progress(found, report, get, req, commit, mode):
+def bound_failure(req, worker, markers):
+    """Only use closed evidence from the unique current failed job and attempt."""
+    if not markers:
+        return {'state': 'not_reported'}
+    unknown = {'state': 'unverified'}
+    if (len(markers) != 1 or (worker['status'], worker['conclusion']) != ('completed', 'failure')
+            or (worker['current_trigger']['status'], worker['current_trigger']['conclusion']) != ('completed', 'success')):
+        return unknown
+    try:
+        name, marker = markers[0]
+        if (type(marker) is not dict or set(marker) != {'format', 'action', 'phase', 'binding', 'diagnostic'}
+                or marker['format'] != 'pw-remote-publication-failure/v1'):
+            return unknown
+        steps = {'worker': ('worker', 'Execute and acknowledge bound operation'),
+                 'inspect-ack': ('acknowledge', ACK_STEP)}
+        job, step = steps[marker['action']]
+        evidence = worker['jobs'].get(job, {})
+        if (name != job or evidence.get('conclusion') != 'failure' or
+                [s['name'] for s in evidence['steps'] if s['conclusion'] == 'failure'] != [step]):
+            return unknown
+        from .production_remote_reader import execution_binding
+        binding = marker['binding']
+        inv = worker['invocation']
+        expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'])
+        phase = {'phase': marker['phase'], 'binding': binding}
+        if (diagnostics.encoded(binding) != diagnostics.encoded(expected)
+                or phase not in evidence.get('executions', [])
+                or not diagnostics.for_request(marker['diagnostic'], req, binding)
+                or marker['action'] == 'inspect-ack' and marker['diagnostic']['operation'] != 'request_remove'):
+            return unknown
+        return {'state': 'reported', 'job': job, 'step': step, **marker}
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return unknown
+
+
+def progress(found, report, get, req, commit, mode, *, diagnostic_markers=None):
     workers = found['workers']
     current_workers = [w for w in workers if w['trigger']['attempt'] == w['current_trigger']['attempt']]
     pushes = found['pushes']
@@ -487,6 +527,8 @@ def progress(found, report, get, req, commit, mode):
     if report['validation']['state'] != 'valid':
         return 'blocked_before_computation' if failed == 'blocked_before_computation' else 'invalid_input'
     worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'))
+    if report['request_ref']['state'] != 'different' and diagnostic_markers is not None:
+        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []))
     try:
         report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
     except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -593,6 +635,7 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
     report = {'repository': pw.REPO, 'request_ref': {'ref': ref, 'state': 'unknown', 'url': None},
               'request_commit': None, 'observed_commit': commit, 'origin': None, 'main': None, 'validation': {'state': 'unknown'},
               'publication': {'state': 'unknown'}, 'actions': None, 'delivery': {'state': 'unknown'},
+              'publication_diagnostic': {'state': 'unverified'},
               'state': 'unknown', 'issue': None, 'next': None}
     stage = 'repository'
     try:
@@ -638,8 +681,11 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
             if work:
                 report['publication']['url'] = f'https://github.com/{pw.REPO}/blob/{work}/{current.path(req["job"])}'
         stage = 'actions'
-        report['actions'] = actions(get, rid, ref, source, trigger=trigger, worker=worker)
-        report['state'] = (progress(report['actions'], report, get, req, source, mode)
+        diagnostic_markers = {}
+        report['actions'] = actions(get, rid, ref, source, trigger=trigger, worker=worker,
+                                    diagnostics_out=diagnostic_markers)
+        report['state'] = (progress(report['actions'], report, get, req, source, mode,
+                                    diagnostic_markers=diagnostic_markers)
                            if source else 'ref_absent')
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         report['issue'] = {'phase': stage, **issue(exc)}

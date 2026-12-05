@@ -684,6 +684,7 @@ class WorkerExecution:
         self.acknowledged = acknowledged
         self.basis = None
         self.classes = []
+        self.last_phase = None
 
     def check(self):
         inv = self.invocation
@@ -715,9 +716,22 @@ class WorkerExecution:
 
     def record(self, phase, basis=None):
         value = self.proof(basis)
+        self.last_phase = {'phase': phase, 'binding': value}
         print('::notice::PW-Execution: ' + json.dumps({'phase': phase, 'binding': value},
                                                       sort_keys=True, separators=(',', ':')))
         return value
+
+    def record_failure(self, action, exc):
+        value = git.diagnostics.failure(exc)
+        if (self.last_phase is None or action not in ('worker', 'inspect-ack')
+                or not git.diagnostics.for_request(value, self.req, self.last_phase['binding'])
+                or action == 'inspect-ack' and value['operation'] != 'request_remove'):
+            return
+        marker = {'format': 'pw-remote-publication-failure/v1', 'action': action,
+                  **self.last_phase, 'diagnostic': value}
+        raw = git.diagnostics.encoded(marker)
+        if len(raw) <= git.diagnostics.LIMIT:
+            print('::notice::' + git.diagnostics.MARKER + raw, flush=True)
 
     def proof(self, basis=None):
         from .production_remote_reader import execution_binding
@@ -829,6 +843,7 @@ def main():
     parser.add_argument('--worker', type=int, help='Known worker run ID to check')
     parser.add_argument('--observation', type=Path, help='Optional redacted caller observation JSON')
     args = parser.parse_args()
+    execution = None
     try:
         if args.action == 'prepare-request':
             req = io.json_bytes(sys.stdin.buffer.read(LIMIT + 1), LIMIT)
@@ -940,7 +955,14 @@ def main():
                                  recover_delivery=args.action == 'recover')
         print(json.dumps(result, sort_keys=True))
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-        message = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        diagnostic = git.diagnostics.failure(exc)
+        if diagnostic is not None:
+            if execution is None:
+                print(git.diagnostics.encoded(diagnostic), flush=True)
+            else:
+                execution.record_failure(args.action, exc)
+        message = ('Git publication failed; check the bound diagnostic' if diagnostic is not None
+                   else str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
         if isinstance(exc, RequestBlocked):
             phase, next_step = exc.kind, {
                 'input_schema': 'Correct the input against the current contract before any new submission',

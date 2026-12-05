@@ -301,6 +301,40 @@ With `--observation FILE`, pass a redacted actual caller observation as UTF-8 JS
 
 Unknown values are `null`. Never pass a raw dump, credentials or private journals. The observation comes from the caller, for example from the connector response; the Python CLI has no access to internal platform telemetry. On an explicit external block, stop the affected operation and clarify access normally with the provider. No new write attempt to get around it, no other write channel and no change to the checks. Once access is clarified, reread the actual record, sources, approvals, refs and existing runs and use the bound production path. Technical diagnosis and preparation use no budget. With an unclear outcome, the counters proven in the record read back and the saved phase state apply.
 
+## Approved publication failure handling
+
+**Package A contract; B and C remain approved targets pending implementation:** [PW-PUBLISH / #1051](https://github.com/venomenon328/picross/issues/1051). The issue owns acceptance, package scope and delivery evidence. The operational resume rules above remain binding until the corresponding package is implemented and verified. A specification approval or document merge alone neither restarts a production nor removes a request.
+
+### A: bound diagnosis
+
+Use the shared [publication diagnostic projection](GIT_PUBLICATION.md#publication-diagnostics). The remote worker attaches it to the actual request commit and domain digest, execution and concrete worker run/attempt through the existing invocation/execution evidence. Envelope ref digest and domain request digest remain distinct.
+
+The read-only `request-status` accepts a diagnosis only from that confirmed job and attempt. Missing, contradictory, foreign or obsolete evidence supplies no current failure cause. Old runs without the structured evidence remain readable with their actual limitations. A publication-phase marker proves only phase entry.
+
+Package A adds this transport and status visibility. It does not change claim/journal handling, automatic retries, checkpoint eligibility, source checks or request removal. It cannot retroactively recover the precise reason of an old generic push refusal.
+
+A failed Git publication in the bound worker or inspection acknowledgment emits `PW-Publication-Failure: ` with a closed `pw-remote-publication-failure/v1` envelope, the last actually emitted execution phase binding, and the shared projection. Status exposes `publication_diagnostic.state=reported` only for the unique current bound failed job/step, with the matching phase and exact request ref, commit, domain digest, execution and run/attempt. Missing markers are `not_reported`; contradictory, malformed, obsolete or unbound evidence is `unverified`, without a reason. The diagnostic is evidence about the failed operation, not about the effect of the whole request. Neither it nor a new ref observation relaxes checkpoint or ownership requirements.
+
+### B: proven unpublished continuation
+
+A fresh worker may continue the original logical operation only after positive evidence establishes the earlier mutation and domain outcome, together with fresh bindings for work, product when applicable, exact record bytes, release/tag, assets and claim. A currently unchanged work ref or absent claim alone is insufficient.
+
+- First recognize an already published matching successor and use the existing read/continuation path, including `recover-step5` for its qualified scope. Do not compute or publish a second result.
+- Reuse retained checked result bytes and actual declarations. The original source compatibility, operation identity and budget accounting stay bound; technical continuation requires no repeated creative approval.
+- Without retained computation output, a fresh start requires positive proof that no budget-bearing domain operation needs accounting or reuse. Lost computed bytes or uncertain domain work do not authorize silent recomputation.
+- An unsettled publication, unknown remote outcome, changed relevant source, foreign ownership or missing required proof remains a concrete stop. Private journals, ownership secrets and claims are never transferred or reconstructed from public data or elapsed time.
+- Recheck the established conditions immediately before the existing guarded mutation. Keep expected generations and atomic pair publication; no alternate write channel after an access or platform refusal.
+
+B must define and test the positive evidence and permitted transition before it replaces any existing stop. The current checkpoint and original-owner paths remain valid for their existing scope.
+
+### C: controlled request closure
+
+A failed or superseded request becomes eligible for closure only when its canonical identity and actual attempts are bound, no relevant execution is still running, and its effects are positively absent or its matching result and publisher are settled. A red run, a missing current ref or a newer request alone proves none of these conditions.
+
+Closure requires the responsible actor's order or already fitting completion authority. Preserve the request commit, closure reason and any confirmed successor in compact existing result/status evidence. Re-read the exact request ref and remove only its expected generation through a conditionally bound operation; independently verify the result, also after a lost response. Do not remove work/product refs, assets, claims or private state, and do not touch foreign or ambiguous requests. Status queries remain read-only.
+
+C reuses B's settled-state evidence; it introduces no general cleanup service. Actual authorizations, unchanged declarations and outstanding production decisions survive request closure.
+
 ## Continuing a published step 5 delivery on current main
 
 For a qualified, published `registered` job, the operation `recover-step5` applies. The actor reads both refs, the SHA-256 of the exact record bytes and the PR slot. The commit of the original step 5 request is the `head_sha` of the push trigger. An older red worker conclusion after the double push is allowed. Finish an open publisher from its original private journal first.
