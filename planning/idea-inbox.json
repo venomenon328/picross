@@ -120,6 +120,15 @@
       "status": "duplicate",
       "updated_at": "2026-12-03T18:25:43Z"
     },
+    "9aa6c95e-88e3-466f-8870-edb5f47832de": {
+      "created_at": "2026-12-05T13:52:16Z",
+      "last_operation": null,
+      "name": "Aleksis Kivi",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-05T13:52:16Z"
+    },
     "f71a3bc7-1b38-436a-8507-a108507bf97a": {
       "created_at": "2026-12-03T11:54:47Z",
       "last_operation": {
