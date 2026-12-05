@@ -51,19 +51,38 @@ The mapping below is a local working heuristic, not a proven ranking of quality,
 
 ## Catalog
 
-Official information checked on 2026-11-05. Dated orientation only; it does not promise availability in the user's account.
+Official information checked on 2026-12-05. Dated orientation only; it does not promise availability in the user's account. There is no GPT-6.2 Terra; the 6.2 generation consists of Astra and Sol.
 
-| Model | API/CLI ID | Local starting point (no performance promise) |
-| --- | --- | --- |
-| GPT-6 Luna | `gpt-6-luna` | Unambiguous mechanical changes with a narrow, easily checked result |
-| GPT-6.1 Terra | `gpt-6.1-terra` | Bounded normal work, especially visual checks, operation and editing |
-| GPT-6.1 Sol | `gpt-6.1-sol` | Coherent feature/fix work, demanding understanding, differentiated synthesis |
-| GPT-6 Astra | `gpt-6-astra` | Hard overall processes with high analysis and integration needs |
+| Model | API/CLI ID | Official positioning (short) | Development starting point (no performance promise) |
+| --- | --- | --- | --- |
+| GPT-6.2 Astra | `gpt-6.2-astra` | Frontier model for the hardest projects; stronger at implementing and testing complex changes in existing codebases | Hard overall processes with interacting states, recovery, concurrency or long tool loops (for example PW publication and remote paths, CI core) |
+| GPT-6.2 Sol | `gpt-6.2-sol` | Efficient, versatile model for everyday work and multistep agentic workflows | Default for clearly specified and demanding feature, fix, review-rework and documentation work |
+| GPT-6.1 Terra | `gpt-6.1-terra` | Fast, efficient; writing, visual understanding, computer use | Bounded normal work, especially visual checks, operation and editing |
+| GPT-6 Luna | `gpt-6-luna` | Most efficient | Unambiguous mechanical changes with a narrow, easily checked result |
 
+- GPT-6 Astra and GPT-6.1 Sol stay selectable; prefer their 6.2 successors.
+- **Relative cost:** OpenAI reports that GPT-6.2 Sol costs about one fifth of Astra on FrontierCode 2.0 with a score within 0.5 points (both at Max). It also needs fewer plan credits per token than Astra. Choose Astra for the hardness of the process, not for routine quality.
+- **Availability:** Terra needs Codex CLI 0.159.0 or later and is not offered in the IDE extension. Ultrafast exists only on some Pro plans.
 - Reasoning levels (Low/Light, Medium, High, Extra High, Max) are surface-specific. "Ultra" means multi-agent execution in the Work/Codex docs and is no extension of the High default.
 - Models, options and access depend on client, login, plan and rollout. Prices, quotas and billing are not fixed here.
-- Sources opened on the check date: [Work/Codex models and reasoning](https://learn.chatgpt.com/docs/models), [OpenAI API model overview](https://developers.openai.com/api/docs/models).
-- Before a concrete pending recommendation, check current official information when changes are plausible, and record the findings with a date. No model research for finished work. Project exceptions (puzzle production) take precedence.
+- Sources opened on the check date: [Work/Codex models and reasoning](https://learn.chatgpt.com/docs/models), [Introducing GPT-6.2 Astra and Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/), [OpenAI API model overview](https://developers.openai.com/api/docs/models).
+- Before a concrete pending recommendation, check current official information when changes are plausible, and record the findings with a date. No model research for finished work.
+
+### Puzzle production (owner's choice)
+
+Production agents give no model or reasoning recommendation ([AGENTS](../../AGENTS.md)). The owner chooses both when pasting the PW order into Codex or ChatGPT. The following starting points (2026-12-05, [#1054](https://github.com/venomenon328/picross/issues/1054)) are a heuristic, not measured evidence. Review them after about ten puzzles, using model, reasoning, correction rounds and first-offer acceptance per step.
+
+| Step | Starting point | Reason |
+| --- | --- | --- |
+| 1 · Completion images (Codex) | GPT-6.2 Sol · Medium | The image model carries most of the quality; the agent writes the brief and judges against a fixed checklist. Medium is the deliberate exception to the High default. |
+| 2 · Motif template and corridor (Codex) | GPT-6.2 Sol · High | Abstraction, size range, palette and protected features drive every later round. |
+| 3 · Raster (Codex) | GPT-6.2 Sol · High | The sweep removes the search; visual judgment and targeted repair hypotheses remain. |
+| 3 · Raster (ChatGPT chat) | High | Extra High only when a repair after the sweep is due. |
+| 4 · Context drawings (Codex) | GPT-6.2 Sol · High | Strict non-acceptable visual criteria (edge completion, real transparency) and frequent format corrections. |
+| 5 · Integration | PW local execution | Deterministic; otherwise the ChatGPT default. |
+
+- Escalate to GPT-6.2 Astra only after two failed rounds of the same step, naming the failure mechanism.
+- GPT-6.1 Terra is a candidate for saving tokens in steps 1 and 4, but its rule adherence against Sol is unproven. Compare it on a few puzzles first.
 
 ## Output
 

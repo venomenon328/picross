@@ -1,5 +1,13 @@
 # Rules package changes
 
+## 0.3.3 — 2026-12-05
+
+Picross #1054: the MODEL_SELECTION catalog lists GPT-6.2 Astra and Sol
+(checked 2026-12-05) with official positioning, relative cost and
+availability, and separates development starting points from the owner's
+starting points for puzzle production. Production agents still give no
+recommendation. No other rule changes.
+
 ## 0.3.2 — 2026-12-04
 
 Picross #1033: the CI_CONTRACT redirect is removed. Its last inbound links
