@@ -15,12 +15,13 @@ static func key(viewport: Viewport, code: Key, mods: int = 0, repeat: bool = fal
 	event.meta_pressed = (mods & KEY_MASK_META) != 0
 	viewport.push_input(event, true)
 
-static func pick(viewport: Viewport, point: Vector2, down: bool) -> void:
+static func pick(viewport: Viewport, point: Vector2, down: bool, shift: bool = false) -> void:
 	var event := InputEventMouseButton.new()
 	event.position = point
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
 	event.pressed = down
+	event.shift_pressed = shift
 	event.ctrl_pressed = down
 	viewport.push_input(event, true)
 
@@ -35,9 +36,7 @@ static func run(t: SceneTree) -> void:
 	var b: Control = app.board
 	var s = app.session
 	var palette: Array = s.definition.palette.duplicate(true)
-	s.definition.palette.clear()
-	for id in range(1, 9):
-		s.definition.palette.append({"id": id, "color": "#647780"})
+	s.definition.palette = preload("res://tests/multicolor_cases.gd").pattern(8).palette
 	app._update_palette()
 	for id in range(1, 9):
 		key(t.root, KEY_R)
@@ -72,7 +71,11 @@ static func run(t: SceneTree) -> void:
 	t.check(s.player.cursor == 0, "SK-A held redo does not replay")
 	key(t.root, KEY_Y, KEY_MASK_CTRL)
 	t.check(s.player.cells == cells, "SK-A redo restores exact cells")
-	app.undo_button.pressed.emit()
+	var undo_point: Vector2 = app.undo_button.get_global_rect().get_center()
+	t.mouse_motion(undo_point, false)
+	t.mouse_button(undo_point, true)
+	t.mouse_button(undo_point, false)
+	t.check(s.player.cursor == 0 and s.player.cells.count(-1) == cells.size(), "SK-A actual Undo control restores the same pre-stroke cells")
 	key(t.root, KEY_Z, KEY_MASK_CTRL | KEY_MASK_SHIFT)
 	t.check(s.player.cells == cells and s.player.cursor == 1, "SK-A control undo and alternate redo share history")
 	key(t.root, KEY_Z, KEY_MASK_CTRL | KEY_MASK_ALT)
@@ -88,6 +91,22 @@ static func run(t: SceneTree) -> void:
 	key(t.root, KEY_R)
 	t.check(not b.eraser and b.ruler_release_barrier, "SK-A ruler and cancelled ruler protect tool")
 	Ruler.button(t, a, false, MOUSE_BUTTON_MIDDLE, 0)
+	pick(t.root, a, true, true)
+	t.check(b.ruler_button == MOUSE_BUTTON_LEFT and not b.pick_owned, "SK-A Ctrl+Shift+Left retains existing ruler route")
+	pick(t.root, a, false)
+	t.mouse_button(a, true)
+	Ruler.button(t, a, true, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)
+	key(t.root, KEY_R)
+	t.check(b.cell_buttons_blocked and not b.eraser, "SK-A competing buttons protect tool until release")
+	Ruler.button(t, a, false, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MASK_LEFT)
+	t.mouse_button(a, false)
+	pick(t.root, a, true)
+	t.mouse_motion(end, false)
+	t.check(not b.pick_owned and s.player.cursor == 1, "SK-A missing release mask ends the pickup")
+	pick(t.root, end, false)
+	var saved := profile._store.load_slot(s.definition)
+	t.check(saved.status == "loaded" and app.recent_id() == s.definition.id, "SK-A history saved and recent puzzle resolves")
+	var best: int = s.best_stars
 	var allowance: int = s.remaining_help("reveal")
 	b.selecting_reveal = true
 	for start: Vector2 in [a, clue]:
@@ -106,7 +125,7 @@ static func run(t: SceneTree) -> void:
 	var unknown := Ruler.point(b, Vector2i(1, 2))
 	pick(t.root, unknown, true)
 	pick(t.root, unknown, false)
-	t.check(b.eraser and b.selecting_reveal and s.remaining_help("reveal") == allowance and s.player.cells == cells, "SK-A invalid pick never spends selected reveal")
+	t.check(b.eraser and b.selecting_reveal and s.remaining_help("reveal") == allowance and s.best_stars == best and s.player.cells == cells, "SK-A invalid pick never spends selected reveal")
 	b.selecting_reveal = false
 	for gate in ["help", "book", "barrier", "preparation", "text", "popup", "dialog", "focus"]:
 		var edit := LineEdit.new()

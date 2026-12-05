@@ -10,7 +10,7 @@
     "native.completion"
   ],
   "purpose": "Tastatur- und Pointerereignisse, Gestenschutz, echte Hinweisgeometrie, Kontrollen und Abschluss prüfen. Die bestehende History-/Speicherfolge bleibt gebunden. Regulärer Windows-x64-Bau.",
-  "omitted": "Keine Browser-, Hardware- oder Auflösungsvollmatrix. Keine Adapter-, Export-, Tool-, Produktions-, Server-, Preflight- oder Delivery-Änderung. Einmaliger Windows-Eingabenachweis separat vom Pflichtbau.",
+  "omitted": "Keine Browser-, Hardware- oder Auflösungsvollmatrix. Keine Adapter-, Export-, Produktions-, Server-, Preflight- oder Delivery-Änderung. Die geänderte HZ-Iconquelle wird von z2_resources.verify in jedem nativen Modul geprüft. Einmaliger Windows-Eingabenachweis separat vom Pflichtbau.",
   "test_changes": [
     {
       "path": "game/tests/run_tests.gd",
@@ -45,8 +45,27 @@
   ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Originale der fünf nativen Modulberichte für die unabhängige Prüfung SK-A-R01 in PR #1049.",
+    "expires": "2026-12-11",
+    "files": {
+      "native.core": [
+        "native/technical/core/product-report.json"
+      ],
+      "native.history": [
+        "native/technical/history/product-report.json"
+      ],
+      "native.graphics": [
+        "native/technical/graphics/product-report.json",
+        "native/technical/graphics-process.log"
+      ],
+      "native.catalog": [
+        "native/technical/catalog/product-report.json",
+        "native/technical/catalog-process.log"
+      ],
+      "native.completion": [
+        "native/technical/completion/product-report.json"
+      ]
+    }
   }
 }

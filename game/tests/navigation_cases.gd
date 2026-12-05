@@ -17,7 +17,15 @@ static func inventory(r: SceneTree) -> void:
 			r.check(button.tooltip_text == caption and button.accessibility_name == caption,"NAV-A: dynamic colour function/name")
 		elif button.action_id in ["fill","erase","undo","redo","minus","plus","help","menu","reset"]:
 			var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-			r.check(button.tooltip_text == icons[button.action_id][1] and button.accessibility_name == button.tooltip_text,"NAV-A: current shared icon function: "+button.action_id)
+			r.check(button.tooltip_text == icons[button.action_id][1],"NAV-A: current shared icon function: "+button.action_id)
+			if button.action_id in ["fill", "erase", "undo", "redo"]:
+				r.check(button.accessibility_name == button.tooltip_text, "SK-A tool and history names include shortcut")
+	var help_text := PackedStringArray()
+	for label: Label in r.app.help_panel.chapters[2].find_children("*", "Label", true, false):
+		help_text.append(label.text)
+	var chapter := " ".join(help_text)
+	for shortcut: String in ["1 bis 8", "Drücke F", "Drücke R", "Strg+Z", "Strg+Y", "Strg+Umschalt+Z", "Strg+Linksklick"]:
+		r.check(chapter.contains(shortcut), "SK-A work help explains " + shortcut)
 	# Catalog controls are detached into the page, so traverse the actual app.
 	r.check(count >= 12,"NAV-A: actual runtime icon inventory traversed")
 	for card: Control in r.app.album.choices:
