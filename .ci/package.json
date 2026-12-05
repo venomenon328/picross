@@ -1,15 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1044",
-  "package": "REFACTOR-4-CLOSE",
-  "modules": [],
-  "purpose": "Record the Phase 4 outcome in docs/refactor: 4A merged, 4B skipped, 4C and the help startup cost kept by owner decision.",
-  "omitted": "Documentation only; no code or test changes.",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-BESTAND-20261205",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Redaktionelle Bestandsanalyse: sechs neu registrierte Rätsel nach Sichtung von Katalogbild und Lösung beurteilen und die realisierten Ideen entfernen; vorhandene Bestands- und Ideenbindungen abgleichen. Vollständigen gebundenen PLAN-WEB-Bericht, Manifest, Referenzen und Datenmodulregressionen prüfen.",
+  "omitted": "Buildfreier redaktioneller Datendiff. Keine Produkt-, Produktions-, Generator-, Dienst-, Raster-, CI-Code- oder Hostingänderung. Keine weiteren Module und keine neuen Dauertests. Inbox am beobachteten Datenhead ohne offene Eingänge; keine Abschlussdatei oder Betriebsdatenmutation.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Vollständige redaktionelle Vorschau für die Prüfung der Bestandsanalyse",
+    "expires": "2026-12-10",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }

@@ -122,7 +122,6 @@ Formen, nicht die Definition des Motivs.
 | idee-saiga-antilope | Saiga-Antilope | 20 × 20 | farbig | Kopf und Hals eines Männchens in leichter Dreiviertelansicht mit zwei aufragenden gerippten Hörnern und auffälliger breiter, herabhängender Nase. Helle Schnauze und braune Fellpartien klar trennen. |
 | idee-wisent | Wisent | 25 × 20 | monochrom | Ein stehendes Tier in leicht gedrehter Seitenansicht mit mächtigem Vorderkörper, hochgewölbtem Rücken, kurzem Bart und zwei kleinen gebogenen Hörnern. Hinterkörper und Beine deutlich schmaler halten. |
 | idee-okapi | Okapi | 25 × 20 | monochrom | Ein stehendes Okapi in Seitenansicht mit großem Kopf, aufrechten Ohren, kurzem Hals und kräftigen hellen Querstreifen am Hinterteil und an den Beinen. Die übrige Körperfläche bleibt dunkel. |
-| idee-schnabeltier | Schnabeltier | 25 × 15 | monochrom | Ein schwimmendes Tier leicht schräg von oben mit flachem breitem Schnabel, rundlichem Körper, seitlich ausgestellten Schwimmfüßen und breitem flachem Schwanz. Ohne Wasserfläche. |
 | idee-yak | Yak | 25 × 20 | monochrom | Ein stehender Yak im Profil mit großem gebogenem Hornpaar, hochgewölbtem Vorderkörper, lang herabhängendem zotteligem Fell und kleinem buschigem Schwanz. Die Beine ragen sichtbar unter dem Fell hervor. |
 | idee-alpaka | Alpaka | 20 × 25 | monochrom | Ein stehendes Alpaka in leicht gedrehter Seitenansicht mit langem Hals, flauschiger Stirn, zwei aufrechten Ohren und rundlichem Wollkörper. Die vier Beine klar vom Körper und voneinander trennen. |
 | idee-rentier | Rentier | 25 × 20 | monochrom | Seitlich stehendes Rentier mit kompaktem Körper, kurzem Schwanz, schmalen Beinen und großem, deutlich verzweigtem Geweih. |
@@ -154,7 +153,6 @@ Formen, nicht die Definition des Motivs.
 
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
-| idee-clownfisch | Clownfisch | 15 × 10 | farbig | Ein einzelner Fisch im Profil mit orangefarbenem Körper und wenigen breiten weißen Bändern. |
 | idee-manta | Manta | 20 × 15 | monochrom | Ansicht von oben mit breiten dreieckigen Flossen, schmalem Schwanz und zwei charakteristischen Kopflappen. |
 | idee-koi | Koi | 15 × 20 | farbig | Ansicht von oben mit leicht gebogenem Körper; große rote und dunkle Flecken statt kleinteiliger Schuppenzeichnung. |
 | idee-siamesischer-kampffisch | Siamesischer Kampffisch | 20 × 20 | farbig | Eine Zuchtform mit weit aufgefächerter Schwanzflosse; kräftige Farbflächen betonen die fließende Silhouette. |
@@ -234,7 +232,6 @@ Formen, nicht die Definition des Motivs.
 
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
-| idee-rialtobruecke | Rialtobrücke | 30 × 20 | monochrom | Die Brücke in leicht schräger Seitenansicht mit einem großen freien Steinbogen, ansteigenden Ladenreihen und dem zentralen überdachten Durchgang. Öffnungen und Dachlinie klar herausarbeiten, keine Häuserkulisse. |
 | idee-sagrada-familia | Sagrada Familia | 25 × 30 | monochrom | Kompakte Frontansicht einer charakteristischen Fassade mit vier hohen, schlanken, sich nach oben verjüngenden Türmen, niedrigerem Mittelbau und gut sichtbaren Portalöffnungen. Keine Baustellenkräne oder Umgebung. |
 | idee-eiffelturm | Eiffelturm | 15 × 30 | monochrom | Die vollständige schlanke Silhouette mit breitem Fuß, großem unteren Bogen und wenigen kräftigen Querträgern. |
 | idee-bet-giyorgis-in-lalibela | Bet Giyorgis in Lalibela | 30 × 30 | farbig | Der kreuzförmige Kirchenbau von schräg oben, einschließlich sichtbarer Außenwände und des tiefen Felsgrabens. |
@@ -357,7 +354,6 @@ Formen, nicht die Definition des Motivs.
 | idee-tabla | Tabla | 20 × 20 | monochrom | Zwei verschieden große Trommeln leicht versetzt in erhöhter Frontalansicht. Die runden Fellflächen mit ihren großen dunklen Mittelpunkten und die bauchige beziehungsweise zylindrische Körperform deutlich trennen. |
 | idee-zampona | Zampoña | 20 × 15 | monochrom | Zwei leicht versetzte Reihen aus unterschiedlich langen Panflötenröhren mit klar sichtbaren oberen Öffnungen und zwei kräftigen querliegenden Bindebändern. Die abgestufte untere Silhouette betonen. |
 | idee-nyckelharpa | Nyckelharpa | 20 × 25 | monochrom | Leicht schräg aufgerichtetes Streichinstrument mit bauchigem Holzkorpus, langem Hals und einer deutlich erkennbaren Reihe seitlich herausragender Holztasten. |
-| idee-banjo | Banjo | 15 × 25 | monochrom | Schräg aufgerichtetes Banjo mit kreisrundem Resonanzkörper, langem schmalem Hals, auffälligem seitlichem fünftem Wirbel und wenigen klaren Saitenlinien. |
 | idee-steelpan | Steelpan | 20 × 20 | monochrom | Kreisrunde karibische Steeldrum schräg von oben mit breitem Metallrand und einigen deutlich getrennten ovalen Tonfeldern; zwei kurze Schlägel liegen über dem Rand. |
 | idee-khene | Khene | 15 × 25 | monochrom | Aufrecht stehende laotische Mundorgel aus zwei eng gruppierten Reihen langer gerader Bambusrohre unterschiedlicher Höhe, mit einem quer herausragenden kompakten Mundstück. |
 
@@ -380,7 +376,6 @@ Formen, nicht die Definition des Motivs.
 | idee-carrom | Carrom | 20 × 20 | monochrom | Ein quadratisches Brett leicht diagonal von oben mit vier klaren dunklen Ecktaschen, wenigen runden Spielsteinen und größerem Schlagstein. Die Spielfeldlinien auf ein einfaches Randquadrat und einen Mittelkreis reduzieren. |
 | idee-baseballhandschuh | Baseballhandschuh | 20 × 20 | farbig | Brauner geöffnet dargestellter Fanghandschuh mit deutlich abgesetztem Daumen, breiten Fingerformen und einem weißen Baseball mit zwei roten Nahtbögen in der Fangmulde. |
 | idee-lucha-libre-maske | Lucha-Libre-Maske | 20 × 20 | farbig | Frontal gezeigte mexikanische Ringermaske mit zwei großen ausgesparten Augenöffnungen, Mundöffnung und markantem kontrastierendem Blitz- oder Flügelmuster über Stirn und Wangen. |
-| idee-sepak-takraw | Sepak Takraw | 15 × 15 | monochrom | Ein einzelner geflochtener Takraw-Ball in leichter Schrägansicht mit breiten ineinandergreifenden Bandbögen und großen ausgesparten polygonalen Öffnungen. |
 
 ## Menschen & Berufe
 
@@ -388,7 +383,6 @@ Formen, nicht die Definition des Motivs.
 
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
-| idee-albert-einstein | Albert Einstein | 30 × 30 | monochrom | Enges Kopfporträt mit ausgeprägter Haarsilhouette und Schnurrbart; ein ruhiger Gesichtsausdruck hält die Formen klar. |
 | idee-frida-kahlo | Frida Kahlo | 30 × 30 | farbig | Frontales Gesicht mit markanten Augenbrauen, hochgestecktem Haar und wenigen großen Blüten als Farbakzenten. |
 | idee-ada-lovelace | Ada Lovelace | 30 × 40 | monochrom | Dreiviertelporträt mit charakteristischer Lockenfrisur und klarer Schulterkontur, orientiert an einem dokumentierten historischen Porträt. |
 | idee-lise-meitner | Lise Meitner | 30 × 40 | monochrom | Ein konzentriertes Brustporträt mit großem Gesichtsausschnitt; Haarpartie, Augen und Wangenkonturen sorgfältig herausarbeiten. |
