@@ -217,10 +217,17 @@ function parameterSummary(section,option){
  }
  const mode=option.imports?.[0].mode??option.mode;
  section.append(node('p',`Modus: ${mode==='color'?'farbig':'monochrom'}`));
- const sides=option.derivation?.empty_edge_crop.map(side=>sideNames[side]);
  const features=option.derivation?.protected_features;
- section.append(node('p',`Erlaubte Beschnittseiten: ${sides?.join(', ')||'keine'}.`),
-                node('p',`Geschützte Merkmale: ${features?.join('; ')||'keine benannt'}.`));
+ if(option.format==='picross-raster-parameters-v2'){
+  // v2: import size range, automatic content crop, empty outer lines trimmed on non-exact axes.
+  const trimmed=['width','height'].filter(axis=>option.constraints[axis].kind!=='exact').map(axis=>PW.axes[axis]);
+  section.append(node('p',`Methoden: ${option.methods.join(', ')} · Zuschnitt automatisch auf den Motivinhalt${option.source_crop?` innerhalb ${option.source_crop.join(', ')}`:''}.`),
+                 node('p',`Leere Außenlinien: ${trimmed.length?`immer entfernt (${trimmed.join(', ')}), auch unter die Untergrenze`:'kein Beschnitt (feste Maße)'}.`));
+ }else{
+  const sides=option.derivation?.empty_edge_crop.map(side=>sideNames[side]);
+  section.append(node('p',`Erlaubte Beschnittseiten: ${sides?.join(', ')||'keine'}.`));
+ }
+ section.append(node('p',`Geschützte Merkmale: ${features?.join('; ')||'keine benannt'}.`));
 }
 function parameterLabel({option,index}){
  const goals=Object.entries(PW.axes).map(([axis,label])=>`${label} ${parameterTarget(parameterConstraint(option,axis))}`);

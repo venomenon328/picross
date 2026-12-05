@@ -103,10 +103,44 @@ def raster(definition, output, *, mode, profile='line', method='picross-difficul
     return {'status':checked['status'],'certified':bool(checked.get('certified')),'files':refs}
 
 
+def covered_design(normal, design, approved):
+    """Effective import design under the approved corridors (#1054).
+
+    A v2 option derives crop and trim from the motif; a v1 option needs its exact
+    import entry. Returns the effective design or raises.
+    """
+    from . import images
+    from .raster_parameters import FORMAT_V2, covers_import
+    for option in approved:
+        if option.get('format') == FORMAT_V2:
+            effective = images.auto_design(normal, design, option)
+            if all(covers_import(option, effective, v['method']) for v in design['variants']):
+                return effective
+    require('trim' not in design, 'Trimming requires a v2 corridor')
+    colors = len(design['palette'])
+
+    def legacy(p, method):
+        if 'imports' in p:
+            return {'width': design['width'], 'height': design['height'], 'mode': design['mode'],
+                    'foreground_colors': colors, 'method': method, 'fit': design['fit'],
+                    'actual_crop': design['crop']} in p['imports']
+        return (p['mode'] == design['mode'] and all(p['size_constraint'] != 'exact' or p[k] == design[k]
+                for k in ('width', 'height')) and (p['foreground_color_constraint'] != 'exact' or
+                p['foreground_colors'] == colors))
+    for variant in design['variants']:
+        require(any(legacy(p, variant['method']) for p in approved if p.get('format') != FORMAT_V2),
+                'Design outside the approved motif parameters')
+    return design
+
+
 @io.bounded
 def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='line', method='picross-difficulty-0.4',
-          existing_candidate=None):
-    """Use existing pixel algorithms without their old archival bundle writer."""
+          existing_candidate=None, corridor=None):
+    """Use existing pixel algorithms without their old archival bundle writer.
+
+    With a v2 ``corridor`` the motif content box replaces the design crop and
+    empty outer lines on non-exact axes are trimmed after rasterizing.
+    """
     from . import images, authoring_inspection
     source=io.external(source);design_path=io.external(design_path);output=io.external(output)
     raw=io.read(source.parent,source.name,32*current.LIMIT)
@@ -114,10 +148,18 @@ def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='
     design=images.validate_design(io.json_bytes(design_raw,2*current.LIMIT));images.versions()
     require(design['width']<=50 and design['height']<=50,'Regular raster size exceeded')
     normal,_,_=images.normalize_bytes(raw,max_bytes=images.MAX_BYTES,max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)
+    if corridor is not None:
+        from .raster_parameters import covers_import, validate
+        corridor = validate(corridor)
+        design = images.auto_design(normal, design, corridor)
+        require(all(covers_import(corridor, design, v['method']) for v in design['variants']),
+                'Design outside the v2 corridor')
     require(not output.exists(),'Current image output already exists')
     candidates = []
     for variant in design['variants']:
         matrix = images.rasterize(normal, design, variant)
+        if 'trim' in design:
+            matrix = images.trim_empty(matrix, design['trim'])
         used = used_foreground(matrix, 'empty')
         require_color_count(design['mode'], len(used))
         candidates.append((variant['id'], matrix, used))
@@ -126,6 +168,7 @@ def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='
         stage=Path(temporary)/'results';stage.mkdir();results=[]
         for identifier, matrix, used in candidates:
             actual=deepcopy(design);actual['palette']=[p for p in actual['palette'] if p['id'] in used]
+            actual['width'],actual['height']=len(matrix[0]),len(matrix)
             logic=images.logic_from_matrix(matrix,actual)
             definition,_=authoring_inspection.definition({'puzzle_id':puzzle_id},actual,matrix,logic,name,revision,puzzle_id+'.png')
             duplicate = existing_candidate(definition) if existing_candidate is not None else None
@@ -138,7 +181,7 @@ def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='
                 io.read(design_path.parent,design_path.name,2*current.LIMIT)==design_raw,'Current image input changed')
         from .catalog_publication import rename
         rename(stage,output,replace=False)
-    return {'status':'produced','candidates':results}
+    return {'status':'produced','candidates':results,'crop':design['crop'],'trim':design.get('trim',[])}
 
 
 def main(argv=None):
@@ -152,14 +195,19 @@ def main(argv=None):
         else:
             p.add_argument('--design',required=True,type=Path);p.add_argument('--puzzle-id',required=True);p.add_argument('--name',required=True)
             p.add_argument('--runtime-revision',type=int,default=1)
+            p.add_argument('--corridor',type=Path,help='approved picross-raster-parameters-v2: automatic crop and trim')
     args=parser.parse_args(argv)
     try:
         if args.command=='background': result=current.prepare_background(args.input,args.output,profile_id=args.profile_id)
         elif args.command=='raster':
             raw=io.read(args.input.absolute().parent,args.input.name,2*current.LIMIT)
             result=raster(io.json_bytes(raw,2*current.LIMIT),args.output_dir,mode=args.mode,profile=args.profile,method=args.method)
-        else: result=image(args.input,args.design,args.output_dir,puzzle_id=args.puzzle_id,name=args.name,
-                          revision=args.runtime_revision,profile=args.profile,method=args.method)
+        else:
+            corridor=None
+            if args.corridor is not None:
+                path=args.corridor.absolute();corridor=io.json_bytes(io.read(path.parent,path.name,current.LIMIT),current.LIMIT)
+            result=image(args.input,args.design,args.output_dir,puzzle_id=args.puzzle_id,name=args.name,
+                         revision=args.runtime_revision,profile=args.profile,method=args.method,corridor=corridor)
         print(current.encoded(result).decode(),end='');return 0
     except (Aborted,KeyboardInterrupt) as exc:
         print(current.encoded({'status':'aborted','message':str(exc)}).decode(),end='');return 4

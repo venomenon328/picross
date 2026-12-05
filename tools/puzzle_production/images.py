@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-from PIL import Image, ImageFilter, __version__, features
+from PIL import Image, ImageChops, ImageFilter, __version__, features
 
 from .contract import (Aborted, Budget, InvalidInput, digest, exact_keys, integer,
                        load_json, validate_logic, write_json)
@@ -108,6 +108,56 @@ def rasterize(normalized: Image.Image, design: dict, variant: dict) -> list[list
             row.append(value)
         result.append(row)
     return result
+
+
+CONTENT_TOLERANCE = 16
+
+
+def content_box(normalized: Image.Image, background: str, alpha_below: int,
+                within: list[int] | None = None) -> list[int]:
+    """Smallest source rectangle holding every visible motif pixel (#1054).
+
+    A pixel is visible when its alpha reaches ``alpha_below`` and, composited on the
+    background, one channel differs from it by more than CONTENT_TOLERANCE.
+    """
+    left, top, right, bottom = within or (0, 0, normalized.width, normalized.height)
+    if right > normalized.width or bottom > normalized.height:
+        raise InvalidInput("Source crop exceeds the oriented motif")
+    image = normalized.crop((left, top, right, bottom))
+    color = rgb(background)
+    composed = Image.alpha_composite(Image.new("RGBA", image.size, (*color, 255)), image).convert("RGB")
+    difference = ImageChops.difference(composed, Image.new("RGB", image.size, color))
+    red, green, blue = (c.point(lambda v: 255 if v > CONTENT_TOLERANCE else 0) for c in difference.split())
+    visible = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    opaque = image.getchannel("A").point(lambda a: 255 if a >= alpha_below else 0)
+    box = ImageChops.multiply(visible, opaque).getbbox()
+    if box is None:
+        raise InvalidInput("Motif has no visible content inside the source crop")
+    return [left + box[0], top + box[1], left + box[2], top + box[3]]
+
+
+def auto_design(normalized: Image.Image, design: dict, corridor: dict) -> dict:
+    """Derive crop and trim of an import from a v2 corridor; nothing else changes."""
+    from .raster_parameters import FORMAT_V2, trim_axes
+    if corridor.get("format") != FORMAT_V2:
+        raise InvalidInput("Automatic crop requires a picross-raster-parameters-v2 corridor")
+    effective = {k: v for k, v in design.items() if k != "trim"}
+    effective["crop"] = content_box(normalized, design["background"], design["alpha_below"],
+                                    corridor["source_crop"])
+    if trim_axes(corridor):
+        effective["trim"] = trim_axes(corridor)
+    return validate_design(effective)
+
+
+def trim_empty(matrix: list[list], axes: list[str], empty="empty") -> list[list]:
+    """Remove empty outer rows (height) and/or columns (width); keep an empty raster."""
+    rows = [y for y, row in enumerate(matrix) if any(v != empty for v in row)]
+    if not rows:
+        return matrix
+    columns = [x for x in range(len(matrix[0])) if any(row[x] != empty for row in matrix)]
+    top, bottom = (rows[0], rows[-1] + 1) if "height" in axes else (0, len(matrix))
+    left, right = (columns[0], columns[-1] + 1) if "width" in axes else (0, len(matrix[0]))
+    return [row[left:right] for row in matrix[top:bottom]]
 
 
 def logic_from_matrix(matrix: list[list[str]], design: dict) -> dict:
@@ -262,6 +312,8 @@ def import_image(source: Path, design_path: Path, output: Path, seconds: float =
                  *, profile=None, max_pair_work=20_000_000, max_pair_records=250_000) -> dict:
     Budget(seconds, max_lines)  # Validate budgets before creating any output.
     d = validate_design(load_json(design_path, 64 * 1024))
+    if "trim" in d:
+        raise InvalidInput("trim is only supported by the current image path (current_tools image)")
     sample = [["empty"] * d["width"] for _ in range(d["height"])]
     config = certification.configuration(validate_logic(logic_from_matrix(sample, d)), profile,
                                          max_pair_work, max_pair_records)

@@ -770,6 +770,18 @@ async function checkReceiptCompletion() {
     assert(words.includes('TEST ONLY outline'),'protected features stay visible');
     run('technicalDetails(rich,detail)');
     assert(descendants(rich).some(el=>el.tag==='textarea'&&el.value?.includes('actual_crop')),'complete parameter originals survive in copyable technical details');
+    // #1054: a v2 size range shows automatic crop and trimming instead of crop sides.
+    const range={format:'picross-raster-parameters-v2',constraints:corridor.constraints,mode:'color',
+      methods:['area'],source_crop:null,derivation:{cell_edits:true,protected_features:['TEST ONLY outline']}};
+    run(`detail.facts.published={...detail.facts.published,approved:[${JSON.stringify(range)}],proposed:[]}`);
+    assert.equal(run(`PW.parameterOptions([${JSON.stringify(range)}]).length`),1,'complete v2 options are selectable');
+    assert.equal(run(`PW.parameterOptions([${JSON.stringify({...range,methods:[]})}]).length`),0);
+    const ranged=new Element('section');context.ranged=ranged;run('publishedContext(ranged,detail)');
+    const rangeWords=descendants(ranged).map(el=>el.textContent||'').join('\n');
+    assert(rangeWords.includes('Breite: ungefähr 20')&&rangeWords.includes('Modus: farbig'));
+    assert(rangeWords.includes('Zuschnitt automatisch auf den Motivinhalt')&&
+      rangeWords.includes('immer entfernt (Breite, Höhe), auch unter die Untergrenze'));
+    assert(!rangeWords.includes('Erlaubte Beschnittseiten'));
 
     // Completion snapshots exercise controller adoption around real detail reads.
     const base=run('JSON.parse(JSON.stringify(listing))');

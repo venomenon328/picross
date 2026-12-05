@@ -249,6 +249,31 @@ class ImageTests(unittest.TestCase):
         manifest["files"][name] = images.file_hash(bundle / name)
         write_json(bundle / "manifest.json", manifest)
 
+    def test_trim_design_key_helper_and_legacy_bundle_refusal(self):
+        d = self.small_design(4, 4)
+        self.assertNotIn("trim", images.validate_design(d))
+        self.assertEqual(images.validate_design({**d, "trim": ["width", "height"]})["trim"], ["width", "height"])
+        for invalid in ([], ["height", "width"], ["width", "width"], ["depth"], "width"):
+            with self.subTest(trim=invalid), self.assertRaises(InvalidInput):
+                images.validate_design({**d, "trim": invalid})
+        e, i = "empty", "ink"
+        matrix = [[e, e, e, e], [e, i, e, e], [e, e, i, e], [e, e, e, e]]
+        self.assertEqual(images.trim_empty(matrix, ["width", "height"]), [[i, e], [e, i]])
+        self.assertEqual(images.trim_empty(matrix, ["height"]), [[e, i, e, e], [e, e, i, e]])
+        self.assertEqual(images.trim_empty(matrix, ["width"]), [[e, e], [i, e], [e, i], [e, e]])
+        self.assertEqual(images.trim_empty([[e, e]], ["width"]), [[e, e]])
+        design = self.root / "trim-design.json"
+        write_json(design, {**d, "trim": ["width"]})
+        with self.assertRaisesRegex(InvalidInput, "current image path"):
+            import_image(self.source, design, self.root / "never")
+        self.assertFalse((self.root / "never").exists())
+        # Rasterizing itself never trims: old designs keep their exact replay.
+        self.assertEqual(images.rasterize(images.normalize(self.source)[0], images.validate_design({**d, "trim": ["width"]}),
+                                          d["variants"][0]),
+                         images.rasterize(images.normalize(self.source)[0], images.validate_design(d), d["variants"][0]))
+        with self.assertRaisesRegex(InvalidInput, "no visible content"):
+            images.content_box(Image.new("RGBA", (5, 5), (255, 255, 255, 255)), "#ffffff", 128)
+
     def test_all_eight_exif_orientations_including_mirrors(self):
         original = Image.new("RGB", (3, 2))
         original.putdata([(i, 10+i, 20+i) for i in range(6)])

@@ -959,6 +959,88 @@ with writer(Path(sys.argv[1])):
             'imports':[{'width':3,'height':3,'mode':'mono','foreground_colors':1,'method':'area','fit':'exact','actual_crop':[0,0,3,3]}],
             'derivation':{'cell_edits':False,'empty_edge_crop':[],'protected_features':[]}}
         self.job['parameters']={'approved':[corridor],'proposed':[corridor]};decide(self.job,'motif');self.publish()
+        # v2 (#1054): the minimum binds the import; a trimmed 3 × 3 end raster stays inside.
+        v2={'format':'picross-raster-parameters-v2',
+            'constraints':{'width':{'kind':'approximate','target':6,'minimum':5,'maximum':8},
+                           'height':{'kind':'open','target':None,'minimum':5,'maximum':None},
+                           'foreground_colors':{'kind':'exact','target':1,'minimum':None,'maximum':None}},
+            'mode':'mono','methods':['area'],'source_crop':None,
+            'derivation':{'cell_edits':False,'protected_features':[]}}
+        self.job['parameters']={'approved':[v2],'proposed':[v2]};decide(self.job,'motif');self.publish()
+        facts=current.Checked(self.job,lambda n,limit:io.read(self.root,n,limit),technical=False)
+        self.assertEqual(facts.rasters['raster-a']['mode'],'mono')
+        for axis,constraint in (('width',{'kind':'exact','target':4,'minimum':None,'maximum':None}),
+                                ('height',{'kind':'approximate','target':2,'minimum':1,'maximum':2})):
+            with self.subTest(axis=axis):
+                bad={**v2,'constraints':{**v2['constraints'],axis:constraint}}
+                self.job['parameters']={'approved':[bad],'proposed':[bad]};decide(self.job,'motif')
+                with self.assertRaisesRegex(InvalidInput,'complete approved parameter option'):self.publish()
+
+    def test_raster_parameters_v2_contract(self):
+        from tools.puzzle_production import raster_parameters as rp
+        exact=lambda n:{'kind':'exact','target':n,'minimum':None,'maximum':None}
+        v2={'format':rp.FORMAT_V2,'constraints':{'width':{'kind':'approximate','target':20,'minimum':18,'maximum':22},
+            'height':exact(15),'foreground_colors':exact(1)},'mode':'mono','methods':['area','contour'],
+            'source_crop':[0,0,40,30],'derivation':{'cell_edits':True,'protected_features':['Henkel']}}
+        self.assertEqual(rp.validate(v2),v2)
+        self.assertEqual(rp.trim_axes(v2),['width'])
+        self.assertEqual(rp.permissions(v2)['empty_edge_crop'],['left','right'])
+        self.assertEqual(rp.corridor_mode(v2),'mono')
+        self.assertTrue(rp.accepts_final(v2,'width',12))
+        self.assertFalse(rp.accepts_final(v2,'width',23))
+        self.assertFalse(rp.accepts_final(v2,'height',14))
+        rp.result(v2,{'width':12,'height':15,'mode':'mono'},[[1]*12]*15,empty=0)
+        design={'width':18,'height':15,'mode':'mono','palette':[{'id':'ink','rgb':'#000000'}],'trim':['width']}
+        self.assertTrue(rp.covers_import(v2,design,'contour'))
+        for change in ({'width':17},{'height':14},{'mode':'color'},{'trim':[]},{'trim':['width','height']}):
+            with self.subTest(change=change):self.assertFalse(rp.covers_import(v2,{**design,**change},'area'))
+        for invalid in ({'mode':'color'},{'methods':[]},{'methods':['area','area']},{'methods':['edge']},
+                        {'source_crop':[5,0,5,9]},{'derivation':{'cell_edits':True,'protected_features':[],'empty_edge_crop':[]}},
+                        {'imports':[]}):
+            with self.subTest(invalid=invalid),self.assertRaises(InvalidInput):rp.validate({**v2,**invalid})
+
+    def test_image_helper_v2_corridor_crops_to_content_and_trims(self):
+        from io import BytesIO
+        from PIL import Image
+        from tools.puzzle_production import current_tools, images
+        pixels=Image.new('RGBA',(20,10),(0,0,0,0))
+        for y in range(2,8):
+            for x in range(6,14):pixels.putpixel((x,y),(41,62,61,255))
+        source=self.work/'motif.png';stream=BytesIO();pixels.save(stream,format='PNG');source.write_bytes(stream.getvalue())
+        design=json.loads((Path(__file__).parent/'fixtures/image-design.json').read_bytes())
+        design.update(variants=design['variants'][:1],fit='contain',crop=[0,0,20,10])
+        design_path=self.work/'design.json';design_path.write_bytes(current.encoded(design))
+        corridor={'format':'picross-raster-parameters-v2',
+                  'constraints':{'width':{'kind':'exact','target':4,'minimum':None,'maximum':None},
+                                 'height':{'kind':'approximate','target':4,'minimum':4,'maximum':5},
+                                 'foreground_colors':{'kind':'exact','target':1,'minimum':None,'maximum':None}},
+                  'mode':'mono','methods':['area'],'source_crop':None,
+                  'derivation':{'cell_edits':False,'protected_features':[]}}
+        normal,_,_=images.normalize_bytes(source.read_bytes(),max_bytes=images.MAX_BYTES,max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)
+        self.assertEqual(images.content_box(normal,'#ffffff',128),[6,2,14,8])
+        self.assertEqual(images.content_box(normal,'#ffffff',128,[8,0,20,10]),[8,2,14,8])
+        out=self.work/'auto';result=current_tools.image(source,design_path,out,puzzle_id='pz-current',name='Synthetic',corridor=corridor)
+        self.assertEqual((result['crop'],result['trim']),([6,2,14,8],['height']))
+        definition=json.loads((out/design['variants'][0]['id']/'definition.json').read_bytes())
+        # 8 × 6 content in a 4 × 4 contain box gives 4 × 3 cells; the empty bottom row is trimmed below the minimum.
+        self.assertEqual((definition['width'],definition['height']),(4,3))
+        self.assertTrue(all(all(row) for row in definition['solution']))
+        self.assertTrue(result['candidates'][0]['certified'])
+        with self.assertRaisesRegex(InvalidInput,'outside the v2 corridor'):
+            current_tools.image(source,design_path,self.work/'wide',puzzle_id='pz-current',name='Synthetic',
+                                corridor={**corridor,'mode':'color','constraints':{**corridor['constraints'],
+                                          'foreground_colors':{'kind':'approximate','target':2,'minimum':None,'maximum':None}}})
+        # Remote step 3 uses the same coverage rule; v1 keeps its exact import entry.
+        approved=[corridor]
+        self.assertEqual(current_tools.covered_design(normal,images.validate_design(design),approved)['crop'],[6,2,14,8])
+        v1={'format':'picross-raster-parameters-v1','constraints':corridor['constraints'],
+            'imports':[{'width':4,'height':4,'mode':'mono','foreground_colors':1,'method':'area','fit':'contain','actual_crop':[0,0,20,10]}],
+            'derivation':{'cell_edits':False,'empty_edge_crop':[],'protected_features':[]}}
+        self.assertEqual(current_tools.covered_design(normal,images.validate_design(design),[v1])['crop'],[0,0,20,10])
+        with self.assertRaisesRegex(InvalidInput,'outside the approved motif parameters'):
+            current_tools.covered_design(normal,images.validate_design({**design,'width':3}),[v1])
+        with self.assertRaisesRegex(InvalidInput,'requires a v2 corridor'):
+            current_tools.covered_design(normal,images.validate_design({**design,'trim':['height']}),[v1])
 
     def test_color_one_rejected_in_parameters_draft_producer_and_checked(self):
         from tools.puzzle_production import current_rating, current_tools

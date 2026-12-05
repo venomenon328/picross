@@ -44,6 +44,8 @@ def validate_plan(value):
     exact_keys(m['approval'], {'file', 'sha256'})
     for ref in (m, m['approval']):
         ap.relative(ref['file']); ap.sha(ref['sha256'])
+    ap.require(isinstance(p['parameters'], dict) and p['parameters'].get('format') == parameters.FORMAT,
+               'Fixed RP-3 plans bind explicit v1 imports')
     parameters.validate(p['parameters']); ap.sha(p['import_hash'])
     b = exact_keys(p['budgets'], {'max_changes', 'solve_seconds', 'solve_lines', 'verify_seconds', 'verify_lines'})
     integer(b['max_changes'], 0, 2500, 'max_changes')

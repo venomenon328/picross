@@ -264,15 +264,22 @@ const PW = (()=>{
   if(!Array.isArray(parameters))return [];
   // The reader validates every published option. Keep the original indices and
   // require the complete projected shape before offering a choice.
+  const completeConstraints=constraints=>Object.keys(axes).every(axis=>{
+   const c=constraints?.[axis];
+   return c&&['approximate','exact','open'].includes(c.kind)&&
+    (c.kind==='open'?c.target===null:Number.isInteger(c.target))&&
+    [c.minimum,c.maximum].every(n=>n===null||Number.isInteger(n));
+  });
   return parameters.flatMap((option,index)=>{
-   if(option?.format==='picross-raster-parameters-v1'){
+   if(option?.format==='picross-raster-parameters-v2'){
+    const {constraints,methods,source_crop,derivation}=option;
+    if(completeConstraints(constraints)&&['mono','color'].includes(option.mode)&&
+       Array.isArray(methods)&&methods.length&&methods.every(m=>['area','contour'].includes(m))&&
+       (source_crop===null||Array.isArray(source_crop)&&source_crop.length===4)&&
+       typeof derivation?.cell_edits==='boolean'&&Array.isArray(derivation.protected_features))return [{option,index}];
+   }else if(option?.format==='picross-raster-parameters-v1'){
     const {constraints,imports,derivation}=option;
-    const complete=Object.keys(axes).every(axis=>{
-     const c=constraints?.[axis];
-     return c&&['approximate','exact','open'].includes(c.kind)&&
-      (c.kind==='open'?c.target===null:Number.isInteger(c.target))&&
-      [c.minimum,c.maximum].every(n=>n===null||Number.isInteger(n));
-    });
+    const complete=completeConstraints(constraints);
     if(complete&&Array.isArray(imports)&&imports.length&&imports.every(entry=>entry&&
        Object.keys(axes).every(axis=>Number.isInteger(entry[axis]))&&['mono','color'].includes(entry.mode)&&
        typeof entry.method==='string'&&typeof entry.fit==='string'&&Array.isArray(entry.actual_crop)&&entry.actual_crop.length===4)&&
