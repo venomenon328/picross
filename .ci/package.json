@@ -1,18 +1,17 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1054",
-  "package": "PROD-SPEED-C",
+  "issue": "https://github.com/venomenon328/picross/issues/1051",
+  "package": "PW-PUBLISH-A-FIX",
   "modules": [
-    "tools.pw.workspace",
-    "tools.pw.publication"
+    "tools.updates"
   ],
-  "purpose": "Arbeitskarten je Phase als Lesepfad der Produktion, gepinntes Regelbündel für Korridor v2 und Sweep (AGENTS.md, Authoring, Schritt 2/3, Qualität H-01, FIXED_RASTER, PW_B_CONTRACT), Karten im PW-LOCAL-Sparse-Checkout (pw.workspace, pw.publication) und Routenbudget der Produktion in check_docs (Kern docs). PW-Anpassung: Auftragskopf nennt die Arbeitskarte, Motivfreigabe mit v2 verlangt den Raster-Sweep, Bildeingangsauftrag für die Motivvorlage verlangt genau einen v2-Korridor und nennt Karte samt Bildnorm, Hinweis zum automatischen Randbeschnitt bei den Rastermaßen; Launcher neu gebaut.",
-  "omitted": "Keine Werkzeuglogik geändert außer der Sparse-Liste und der Routenmessung; Rasterung, Sweep und Remote-Operationen sind in PROD-SPEED-A/B geprüft. refactor_inventory hat keine eigenen Tests; die neue Messung steht im PR. Keine nativen Module und kein Player. Die echte Testproduktion ist eine persönliche Abnahme des Eigentümers vor dem Merge.",
+  "purpose": "Folgefix zu PW-PUBLISH-A (#1052): tools/publication_diagnostic.py wird über publish_git auf Modulebene in den PW eingefroren und gehört deshalb in PW_WRITER_MODULES des Payload-Fingerprints. Seit 29cb84e scheitert jedes Production-assistant-Release mit „Frozen input absent from fingerprint“. Neuer Regressionstest: Modulebenen-Importe der PW-Writer müssen ausgewählte Eingaben sein.",
+  "omitted": "Kein lokaler PyInstaller-/MSI-Bau; die echte Prüfung ist das Release auf main nach dem Merge. Keine PW-Oberflächen-, Remote- oder Publikationslogik geändert. Keine nativen Module.",
   "test_changes": [
     {
-      "path": "tools/test_production_inbox.py",
+      "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
-      "reason": "Bildeingangsauftrag der Motivvorlage: genau ein v2-Korridorvorschlag und Verweis auf Arbeitskarte 2."
+      "reason": "Regression gegen Fingerprint-Drift: Modulebenen-Importe der eingefrorenen PW-Writer müssen ausgewählte Eingaben sein (fängt publication_diagnostic)."
     }
   ],
   "core_change": null,
