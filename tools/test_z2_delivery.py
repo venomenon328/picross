@@ -59,7 +59,11 @@ class Z2DeliveryTests(unittest.TestCase):
         self.assertEqual(manifest["source_commit"], "c3a5386580d7a0da29b927b41bd692f0cca59274")
         icons = json.loads((z2_resources.DEST / "icons.json").read_text(encoding="utf-8"))
         source = json.loads((z2_resources.SOURCE / "composition/inputs/icons.json").read_text(encoding="utf-8"))
-        self.assertEqual(icons["fill"][:2], source["fill"][:2])
+        # Name from the Z2 source; tooltip and drawing from the bound HZ source (SK-A adds the shortcut).
+        hz = json.loads(z2_resources.HZ_ICONS.read_text(encoding="utf-8"))
+        self.assertEqual(icons["fill"][0], source["fill"][0])
+        self.assertEqual(icons["fill"], hz["fill"])
+        self.assertEqual(icons["fill"][1], "Füllen (F) · links Farbe setzen, rechts leer markieren")
         self.assertNotEqual(icons["fill"][2], source["fill"][2])
         self.assertEqual(icons["fill"][0], "Füllen")
         self.assertTrue({"Fraunces-OFL.txt", "PlexSans-OFL.txt", "Fraunces.ttf", "PlexSans.ttf"}
