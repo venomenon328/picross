@@ -1,5 +1,14 @@
 {
   "entries": {
+    "0a6388e3-e0e0-42c6-ab59-53223ce9cfeb": {
+      "created_at": "2026-12-05T15:23:12Z",
+      "last_operation": null,
+      "name": "Mark Twain",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-05T15:23:12Z"
+    },
     "0baee1db-357d-48b8-819e-148d7c038358": {
       "created_at": "2026-12-03T14:54:01Z",
       "last_operation": {
