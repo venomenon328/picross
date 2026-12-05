@@ -1,6 +1,6 @@
 # Picross: Produktionsregeln
 
-**Version 0.8.0 · Dokumentrevision 16 · 04.12.2026 · REFACTOR-5C**
+**Version 0.8.0 · Dokumentrevision 17 · 05.12.2026 · PROD-SPEED-C**
 
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
@@ -8,19 +8,24 @@ In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlich
 
 ### 1.1 Pflichtquellen nach Phase
 
-Für normale Produktion: Produktionseinstieg der aktuellen [AGENTS.md](../../../AGENTS.md),
-diesen gemeinsamen Kern und [Bildverträge](../images/README.md) vollständig
-lesen. Danach die beauftragte Phasendatei und die zugeordneten Bildnormen lesen.
-Deren benannte Qualitätsabschnitte sind Pflicht; Querverweise lösen keine
-rekursive Volllektüre aus.
+Für normale Produktion ([#1054](https://github.com/venomenon328/picross/issues/1054)):
+Produktionseinstieg der aktuellen [AGENTS.md](../../../AGENTS.md), die
+[gemeinsamen Regeln](../cards/GEMEINSAM.md), die Arbeitskarte der beauftragten
+Phase und die dort genannte Bildnorm lesen. Dieser Kern, die Phasendateien und
+der [Qualitätsvertrag](../PUZZLE_QUALITY.md) sind normative Referenz. Sie werden
+nur an den in der Karte genannten Auslösern abschnittsweise gelesen.
+Querverweise lösen keine rekursive Volllektüre aus.
 
-| Schritt | Ablaufquelle | Gestalterische Pflichtquelle |
-| --- | --- | --- |
-| 1 · Abschlussbilder | [Schritt 1](PUZZLE_AUTHORING_STEP_1.md) | [REVEAL](../images/REVEAL.md) |
-| 2 · Motivvorlage | [Schritt 2](PUZZLE_AUTHORING_STEP_2.md) | [MOTIF](../images/MOTIF.md); das gewählte Reveal als Originalreferenz |
-| 3 · Rasterangebote | [Schritt 3](PUZZLE_AUTHORING_STEP_3.md) | [RASTER](../images/RASTER.md); freigegebene Motivvorlage und Reveal als Originalreferenzen |
-| 4 · Kontextzeichnungen | [Schritt 4](PUZZLE_AUTHORING_STEP_4.md) | [BACKGROUND](../images/BACKGROUND.md) |
-| 5 · Abschluss/Integration | [Schritt 5](PUZZLE_AUTHORING_STEP_5.md) | Gebundene Bildurteile und gewählte Dateien ausliefern |
+| Schritt | Arbeitskarte | Gestalterische Pflichtquelle | Referenz |
+| --- | --- | --- | --- |
+| 1 · Abschlussbilder | [Karte 1](../cards/SCHRITT_1.md) | [REVEAL](../images/REVEAL.md) | [Schritt 1](PUZZLE_AUTHORING_STEP_1.md) |
+| 2 · Motivvorlage | [Karte 2](../cards/SCHRITT_2.md) | [MOTIF](../images/MOTIF.md); das gewählte Reveal als Originalreferenz | [Schritt 2](PUZZLE_AUTHORING_STEP_2.md) |
+| 3 · Rasterangebote | [Karte 3](../cards/SCHRITT_3.md) | [RASTER](../images/RASTER.md); freigegebene Motivvorlage und Reveal als Originalreferenzen | [Schritt 3](PUZZLE_AUTHORING_STEP_3.md) |
+| 4 · Kontextzeichnungen | [Karte 4](../cards/SCHRITT_4.md) | [BACKGROUND](../images/BACKGROUND.md) | [Schritt 4](PUZZLE_AUTHORING_STEP_4.md) |
+| 5 · Abschluss/Integration | [Karte 5](../cards/SCHRITT_5.md) | Gebundene Bildurteile und gewählte Dateien ausliefern | [Schritt 5](PUZZLE_AUTHORING_STEP_5.md) |
+
+Widerspricht eine Karte dieser Referenz, gilt die Referenz; der Widerspruch ist
+als Kartenfehler zu melden.
 
 Korrektur/Wiederaufnahme: tatsächliche Phase lesen, gültige Entscheidungen und
 verbrauchte Budgets fortführen; bei geänderten Bytes zusätzlich

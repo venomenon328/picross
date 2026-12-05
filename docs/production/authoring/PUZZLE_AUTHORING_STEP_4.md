@@ -1,9 +1,9 @@
 # Schritt 4: Kontextzeichnungen
 
-**Version 0.8.0 · Dokumentrevision 12 · 04.12.2026 · REFACTOR-5C**
+**Version 0.8.0 · Dokumentrevision 13 · 05.12.2026 · PROD-SPEED-C**
 
-Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
-danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
+Einstieg: [Arbeitskarte 4](../cards/SCHRITT_4.md). Dieses Dokument ist die
+normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zusätzlich:
 [Qualität](../PUZZLE_QUALITY.md) §2/§9.1 und H-07 aus §4;
 [Hintergrundtechnik](../PUZZLE_BACKGROUNDS.md) HG31 und §3 vor
 Auswahlvorlage/Entscheidung; §4 vor tatsächlicher Ableitung/Prüfung.

@@ -48,6 +48,14 @@ ROUTE_BUDGETS = {
     "development implement/review": (("AGENTS.md", "docs/dev-rules/WORKFLOW.md", "docs/PROJECT_PROFILE.md",
                                       "docs/ci/CI_WORKFLOW_V2.md"), 11500),
 }
+# Mandatory production reading: entry, shared card, phase card and image norm (#1054).
+# German text runs a little denser than 4 chars/token; the budgets compare like with like.
+_CARDS = ("AGENTS.md", "docs/production/cards/GEMEINSAM.md")
+for _step, _norm, _budget in ((1, "REVEAL", 3500), (2, "MOTIF", 3300), (3, "RASTER", 3900),
+                              (4, "BACKGROUND", 5800), (5, None, 2700)):
+    ROUTE_BUDGETS[f"production step {_step}"] = (
+        _CARDS + (f"docs/production/cards/SCHRITT_{_step}.md",)
+        + ((f"docs/production/images/{_norm}.md",) if _norm else ()), _budget)
 CHARS_PER_TOKEN = 4
 VERSION_RE = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.[1-9]\d*)?")
 LINK_RE = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]*)\)")

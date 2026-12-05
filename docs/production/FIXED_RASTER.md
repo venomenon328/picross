@@ -19,6 +19,8 @@ Scope: parameters, plan, reproducible bundle and replay of the fixed raster deri
 - An exact width already forbids left/right in the corridor, an exact height top/bottom.
 - Before execution, all features are mapped into a full boolean cell mask, including protected empty cells. Whether this mapping is right stays an editorial judgment.
 
+**Corridor v2** ([#1054](https://github.com/venomenon328/picross/issues/1054)). `picross-raster-parameters-v2` approves a size range with automatic content crop and trim; its form and semantics are in the [tool guide](../../tools/puzzle_production/README.md#raster-corridor-v2-automatic-crop-and-trim). Remote `fixed` and `repair` accept it: empty, unprotected outer lines on non-exact axes may be cropped, and a non-exact end size is checked only against its maximum. The fixed RP-3 plan form of this document keeps v1.
+
 **Authority.** `approved_parameters` holds exactly this one corridor; the real motif approval carries the same corridor canonically in `parameters`. Proposals may use the same form but grant no authority. Old simple forms keep their contract. The view shows the full corridor without presenting open or approximate values as exact form inputs.
 
 **Crop below an approximate minimum.** If a motif-faithful crop of only allowed, originally empty and unprotected outer lines falls below the approved minimum of an approximate axis:

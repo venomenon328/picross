@@ -1,11 +1,11 @@
 # Schritt 2: Motivvorlage
 
-**Version 0.8.0 · Dokumentrevision 13 · 26.11.2026 · PW-REMOTE-G**
+**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
 
-Pflicht: [Kern und Phasenroute](PUZZLE_AUTHORING.md#11-pflichtquellen-nach-phase),
-danach diese Phase und die dort zugeordnete Bildnorm. Zusätzlich:
-[Qualität](../PUZZLE_QUALITY.md) §2/§3.2 und H-03/H-04 aus §4.
-Sicherung, Wiederaufnahme, gemeinsame Bildkorrektur und Abschlussausgabe: Kern §§6–7.
+Einstieg: [Arbeitskarte 2](../cards/SCHRITT_2.md). Dieses Dokument ist die
+normative Referenz der Phase; es wird an den Auslösern der Karte gelesen.
+Zuständige Qualitätsabschnitte: [Qualität](../PUZZLE_QUALITY.md) §2/§3.2 und
+H-03/H-04 aus §4. Sicherung, Wiederaufnahme und Bildkorrektur: Kern §§6–7.
 
 Vor dem Motivangebot jede Vorlage zusammen mit der gewählten Revealreferenz und dem vorgeschlagenen Parameterkorridor beurteilen. Motivurteile, Rechte und Dateibindung gehören in denselben Arbeitsrecord. Bei Wiederaufnahme nur offene Urteile oder geänderte Motiv-, Farb- und Parameterbindungen prüfen.
 
@@ -38,21 +38,23 @@ Dies verlangt nicht mehrere tatsächliche Abstraktionsbilder.
   Keine zusätzliche Vollmatrix verlangen.
 - Maße, Seitenverhältnis und Palette zum Motiv wählen. Vor Nachweis keine
   Lösbarkeit versprechen. Für jede ungefähre Achse den frühen Wunsch als
-  **bevorzugten Zielwert** führen. Vorschlagskorridor mit Zielwert, expliziter
-  Unter- und Obergrenze, erlaubten Beschnittseiten und geschützten Merkmalen
-  begründen. Den Spielraum nach Motiv und Größe so bemessen, dass absehbarer
-  Beschnitt leerer Außenlinien und motivtreue Formkorrekturen Platz haben.
-  Exakte Achsen bleiben exakt und schließen Beschnitt auf ihrer Achse aus.
-- Beispiel für die Breite „ungefähr 20“: Wenn ein 20-Zellen-Import links
-  voraussichtlich drei leere Außenspalten hat, kann ein Vorschlag etwa Ziel 20
-  und Grenzen 17 bis 22 enthalten. Linksbeschnitt ist nur für leere,
-  ungeschützte Spalten vorgesehen. Silhouette und ein prägender Innenraum
-  bleiben geschützt. Die Untergrenze ermöglicht so ein motivtreues Endmaß 17.
-  Die Obergrenze lässt bei diesem Beispiel etwas Raum für einen größeren
-  Importstart, falls die Kontur ihn braucht. Andere Motive und Größen
-  erfordern eine eigene Begründung. Es gilt keine pauschale Prozenttoleranz.
+  **bevorzugten Zielwert** führen.
+- Neue Produktionen schlagen einen Korridor `picross-raster-parameters-v2`
+  vor ([Form](../../../tools/puzzle_production/README.md#raster-corridor-v2-automatic-crop-and-trim)):
+  Zielwert, Unter- und Obergrenze je Achse, Modus, Farbzahl, Methoden,
+  optionaler Motivausschnitt und geschützte Merkmale. Unter- und Obergrenze
+  begrenzen die **Importgröße**; jede Größe dazwischen gilt mit der Freigabe als
+  zugelassen. Der Import schneidet automatisch auf den Motivinhalt zu und
+  entfernt leere Außenlinien auf nicht festen Achsen, auch unter die
+  Untergrenze. Dafür ist kein zusätzlicher Spielraum und keine Beschnittseite
+  freizugeben. Exakte Achsen bleiben exakt und werden nie beschnitten.
+- Beispiel für die Breite „ungefähr 20“: Ziel 20, Importgrenzen 17 bis 23. Ein
+  Import mit 18 Spalten und zwei leeren Außenspalten ergibt ohne weitere
+  Freigabe ein 16 Spalten breites Raster. Andere Motive und Größen erfordern
+  eine eigene Begründung; es gilt keine pauschale Prozenttoleranz.
   Verbindlich wird der Korridor erst durch die tatsächliche Freigabe nach §2.4.
-  Materielle Abweichungen vor weiterer Produktion entscheiden lassen.
+  Materielle Abweichungen vor weiterer Produktion entscheiden lassen. Ein
+  bestehender v1-Korridor mit expliziten Importen bleibt gültig.
 
 ### 2.4 Abstraktionsfreigabe
 
