@@ -301,6 +301,8 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion or event.is_pressed():
 			get_viewport().set_input_as_handled()
 		return
+	if reveal_held and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		reveal_held = false
 	if reveal_held and event is InputEventMouseMotion and not (int(event.button_mask) & MOUSE_BUTTON_MASK_LEFT):
 		reveal_held = false
 		reveal_press = Vector2i(-1, -1)
