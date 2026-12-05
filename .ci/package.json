@@ -1,19 +1,11 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1051",
-  "package": "PW-PUBLISH-A-FIX",
-  "modules": [
-    "tools.updates"
-  ],
-  "purpose": "Folgefix zu PW-PUBLISH-A (#1052): tools/publication_diagnostic.py wird über publish_git auf Modulebene in den PW eingefroren und gehört deshalb in PW_WRITER_MODULES des Payload-Fingerprints. Seit 29cb84e scheitert jedes Production-assistant-Release mit „Frozen input absent from fingerprint“. Neuer Regressionstest: Modulebenen-Importe der PW-Writer müssen ausgewählte Eingaben sein.",
-  "omitted": "Kein lokaler PyInstaller-/MSI-Bau; die echte Prüfung ist das Release auf main nach dem Merge. Keine PW-Oberflächen-, Remote- oder Publikationslogik geändert. Keine nativen Module.",
-  "test_changes": [
-    {
-      "path": "tools/test_production_installer.py",
-      "disposition": "change-scoped",
-      "reason": "Regression gegen Fingerprint-Drift: Modulebenen-Importe der eingefrorenen PW-Writer müssen ausgewählte Eingaben sein (fängt publication_diagnostic)."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/1054",
+  "package": "MODEL-CATALOG-6.2",
+  "modules": [],
+  "purpose": "MODEL_SELECTION-Katalog auf GPT-6.2 Astra/Sol (Stand 05.12.2026) mit offizieller Einordnung, relativen Kosten und Verfügbarkeit; getrennte Startpunkte für Entwicklung und für die Rätselproduktion (Wahl des Eigentümers). Regelpaket 0.3.3.",
+  "omitted": "Reine Doku im Regelpaket; keine Werkzeug-, CI- oder Spieländerung, daher keine Module und kein Player. Nicht gepinnt (keine Datei unter docs/production, AGENTS.md, PW_B_CONTRACT oder PW_IMPORT).",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",
