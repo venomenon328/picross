@@ -78,7 +78,7 @@ These are for RF-D4. The decision for each item happens in Phase 2, after the ow
 | `docs/history/` | `test_ci_lifecycle.py` | Pointer doc only |
 | `examples/vs2`, `examples/rp3` | `vs2_delivery.py`, `vs2_windows_probe.py`; `test_repair.py` | rp3 is a test fixture, so move it rather than drop it |
 | `game/study/`, `game/full_view_study/` | `zs1_delivery.py`; `export_presets.cfg` (exclusion), study cases | Not part of the product scene graph |
-| Save schema 1 `user://p1/saves/` | `save_store.gd`, `ui/main.gd`, `web_tests/probe.gd` | Player data. Needs an explicit migration decision. |
+| Save schema 1 `user://p1/saves/` | `save_store.gd`, `ui/main.gd`, `web_tests/probe.gd` | Kept (owner decision, #1044 4C). The product no longer reads or writes `user://p1/saves` (`book/content.gd` uses guest/account spaces). Schema 1 remains the base snapshot format of `account_save_store.gd`, the revision check in `save_revision.gd`, the game tests and the study tool. |
 | Chromium workflows (`ci-chromium`, `web-chromium`, `browser-chromium`) | `check_docs.py` REQUIRED, `ci_lifecycle.json`, several CI tests | `ci-chromium.yml` is a required file in `check_docs` |
 | 57 `one-off` files | see TSV | Several are still wired into native groups or workflows (e.g. `vs2_delivery.py`, `zs2_evidence.py`, `native_delivery.py`) |
 | `game/model/space_sync.gd` | none found | Verify there is no dynamic load before removing it |
@@ -178,4 +178,11 @@ Attribution with temporary probes on a project copy (never inside the checkout),
   - about 0.2 s is the settings page.
 
   Removing the help part would mean building help content on first open, which moves the wait to the first help visit. That is an owner decision.
+
+### Phase 4 closure (#1044)
+
+- 4A merged (#1045): help diagram token size cache, about 0.7 s faster to the first frame.
+- 4B skipped by owner decision: `ui/main.gd` is the base class that `book/content.gd` overrides heavily, and the native tests access its fields by name. The effort and risk outweigh a code-quality-only gain.
+- 4C kept by owner decision: see the save schema 1 row above.
+- Help text shaping at startup (about 1 s) stays as is by owner decision, so help is available immediately.
 
