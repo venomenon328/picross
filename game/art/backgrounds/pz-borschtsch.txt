@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen in Codex
+changes: ImageGen-PNG im unveränderten Original; separate deterministische Ableitung im HG31-Profil.
+source: Eigenständiges Textbriefing im laufenden Produktionsauftrag ohne fremde Bildvorlage.
+usage_basis: Im Nutzerauftrag für Borschtsch und dessen Veröffentlichung im Picross-Produktionsreview generiert.

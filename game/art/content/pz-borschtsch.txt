@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen in Codex
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung im aktuellen Codex-Auftrag
+usage_basis: Im Nutzerauftrag für Borschtsch und dessen Veröffentlichung im Picross-Produktionsreview generiert, aus eigenständigem Textbriefing ohne fremde Bildvorlage.

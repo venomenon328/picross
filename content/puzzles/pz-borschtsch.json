@@ -1,0 +1,204 @@
+{
+  "added": {
+    "added_at": "2026-12-05T17:15:03Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-05T17:15:03Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 749226,
+      "file": "game/art/backgrounds/pz-borschtsch.png",
+      "sha256": "9c44036637260212b12a42b86c5ef476dc56be9693dbf2cc9ca21ca2f3bd71d5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 3844,
+    "file": "game/data/content/pz-borschtsch.json",
+    "sha256": "defce6471a69c0dd712d68ea4724e5671a365859aade8cd927f2fefbc013d351"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "08a5282d455898b3a5f61c26300758a1d0efacb7bebebf28b146e448615b2d5b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 252,
+      "profiles_hash": "145d86b46c3eeba1652826ae86384fb0c20d74c8657464a7fce54031a7bc6c9f",
+      "r4": null,
+      "reason": null,
+      "result_hash": "a15594ae7a536a492e7f98ed566efd1c1154f09237de0b5b711571b774b5d117",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 92,
+        "cells": 252,
+        "clue_length_histogram": {
+          "1": 36,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "2": 28,
+          "3": 19,
+          "4": 14,
+          "5": 9,
+          "6": 7,
+          "7": 4,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 112,
+        "height": 14,
+        "mandatory_gaps": 0,
+        "short_blocks": 64,
+        "total_clue_length": 392,
+        "total_clues": 124,
+        "width": 18
+      },
+      "trace_hash": "ef11b4c5c8f84189301d4bc3ecf04f38247cbf85fcda2a7ac8b5961e34fc9331",
+      "wave_count": 8
+    },
+    "logic_binding": {
+      "matrix_hash": "4fe9796d975a79a7813a724984bbe4ddb9727c5220c38766c78fb21e9e6c5cc0"
+    },
+    "rating": {
+      "analysis_result_hash": "a15594ae7a536a492e7f98ed566efd1c1154f09237de0b5b711571b774b5d117",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "1aa595a21e2f0fef7c252d8a7423c04f23702c7ee6d08793a542c0cb200787b3",
+      "result": {
+        "analysis_result_hash": "a15594ae7a536a492e7f98ed566efd1c1154f09237de0b5b711571b774b5d117",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              677,
+              988
+            ],
+            "lower": null,
+            "nearest_distance": [
+              677,
+              988
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              16,
+              247
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            311,
+            988
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              16,
+              247
+            ],
+            "raw_workload": [
+              7,
+              64
+            ],
+            "spans": 110,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            311,
+            988
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3844,
+        "definition_id": "pz-borschtsch",
+        "engine_logic_hash": "f5a8f60a8cb05674f819e061c52b6ab02c871ca9ab55f8a5b3a6410f1d15ff9b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "defce6471a69c0dd712d68ea4724e5671a365859aade8cd927f2fefbc013d351"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-borschtsch",
+  "mode": "color",
+  "name": "Borschtsch",
+  "reveal": {
+    "asset": {
+      "bytes": 2445708,
+      "file": "game/art/content/pz-borschtsch.png",
+      "sha256": "24be6de837a04889025eb0fc252bb7777a1561fa2535bb6a43d50d041b73aec5"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 32750,
+            "file": "game/art/catalog/pz-borschtsch-ui100.png",
+            "sha256": "a0a69067d07d887ac1865e5aeb37285fe86863cf9df412e8d4fb3a51d174edb0"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 47970,
+            "file": "game/art/catalog/pz-borschtsch-ui125.png",
+            "sha256": "47f349f37d6c853b8d71ea2f3bb03ca91320295afb3a9f8e40e9b784f6a1e686"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-borschtsch",
+  "visible": true
+}
