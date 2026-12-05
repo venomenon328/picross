@@ -1,6 +1,6 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": 1051,
+  "issue": "https://github.com/venomenon328/picross/issues/1051",
   "package": "PW-PUBLISH-SPEC",
   "purpose": "Record the approved publication diagnosis, recovery and request-closure target and prepare PW-PUBLISH-A; documentation only.",
   "modules": [],
