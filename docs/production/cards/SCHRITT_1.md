@@ -8,15 +8,16 @@ Drei sinnvoll unterschiedliche, qualifizierte Abschlussbilder als echte Einzelda
 
 ## Ablauf
 
-1. Briefing erfassen: Hauptmotiv, unverzichtbare Merkmale, erlaubte Umgestaltung, Einschränkungen. Eigenes Ausgangsbild ist Referenz (`faithful`) oder Anregung (`free`), keine freigegebene Datei.
-2. Maß-, Modus- und Farbwünsche als bevorzugte Werte im Briefing sichern. Fehlende Maße oder offener Modus blockieren diese Phase nicht. Noch keine Zellmatrix, Abstraktion oder Hinweise.
-3. Mit nativer Bildgenerierung drei Varianten erzeugen (Komposition, Pose, Farbgebung variieren). Nur eine ausdrückliche Vorgabe senkt die Zahl. Jede Variante als Einzeldatei speichern; eine Kontaktübersicht ist nur Hilfe.
-4. Jedes Original groß und klein ansehen, auf neutralem Grund oder Schachbrett. Q-B01–Q-B03 urteilen.
-5. Kandidaten mit Kernmangel vor der Vorlage korrigieren oder neu erzeugen. Ein unvollständiges Angebot als solches benennen.
+1. Briefing erfassen: Hauptmotiv, unverzichtbare Merkmale, erlaubte Umgestaltung, Einschränkungen, Kategorie nach [CATEGORIES](../../game/CATEGORIES.md).
+2. Ein eigenes Ausgangsbild ist Referenz, keine freigegebene Datei. Es vor der Generierung öffnen, Name, Länge und SHA-256 prüfen und bei der ersten Reveal-Lieferung als `input`-Asset sichern. Arbeitsmodus `faithful`, außer eine freie Interpretation (`free`) ist ausdrücklich beauftragt.
+3. Maßwünsche je Achse sichern: ungefähre als bevorzugte Zielwerte, exakte als feste Vorgaben. Offene Achsen bleiben offen, ohne 0 oder Quadratannahme. Modus- und Farbwünsche ebenso. Fehlende Maße blockieren diese Phase nicht. Noch keine Zellmatrix, Abstraktion oder Hinweise.
+4. Mit nativer Bildgenerierung drei Varianten erzeugen (Komposition, Pose, Farbgebung variieren). Nur eine ausdrückliche Vorgabe senkt die Zahl. Jede Variante als Einzeldatei speichern; eine Kontaktübersicht ist nur Hilfe.
+5. Jedes Original groß und klein ansehen, auf neutralem Grund oder Schachbrett. Q-B01–Q-B03 urteilen.
+6. Kandidaten mit Kernmangel vor der Vorlage korrigieren oder neu erzeugen. Ein unvollständiges Angebot als solches benennen.
 
 ## Kernanforderungen (nicht annehmbar)
 
-- **Transparenter Bildgrund** (RV-03), außer das Briefing enthält die Zeile `Bildgrund: ausdrücklich deckend`. Deckender Grund oder eingebackenes Schachbrett ist keine Transparenz.
+- **Transparenter Bildgrund** (RV-03). Die Briefingzeile `Bildgrund: ausdrücklich deckend` nur auf ausdrückliche Eigentümervorgabe vor der Qualifikation setzen. Deckender Grund oder eingebackenes Schachbrett ist keine Transparenz.
 - **Gezeichnete, ausgearbeitete Illustration** (RV-02). Pixel-Art, vergrößerte Zellgrafik oder Fotorealismus erfüllen sie nicht.
 - Begrenzte Stilfeinheiten sind als Befund `illustration-detail` annehmbar, der Kernbefund `illustration` nicht.
 
@@ -26,7 +27,7 @@ Drei sinnvoll unterschiedliche, qualifizierte Abschlussbilder als echte Einzelda
 | --- | --- |
 | Q-B01 | Motividentität, Silhouette, Perspektive, Proportionen gegen Briefing/Referenz und geschützte Merkmale; Abweichungen einzeln nennen |
 | Q-B02 | Ausgearbeitete Illustration, ruhige Flächensprache, groß und klein |
-| Q-B03 | Transparenz und saubere Kanten: Außenfläche, Aussparungen, Alphakanten, helle Motivteile |
+| Q-B03 | Transparenz und saubere Kanten: Außenfläche, Aussparungen, Alphakanten, helle Motivteile, Szenenumgebung |
 
 Harte Voraussetzung: gespeicherte Originalbytes mit gelesenen Maßen und geklärter Nutzungsgrundlage (H-03).
 

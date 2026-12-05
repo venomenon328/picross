@@ -8,9 +8,9 @@ Eine Motivvorlage aus genau dem gewählten Abschlussbild und ein Parameterkorrid
 
 ## Konfiguration
 
-- Zwei bis drei sinnvolle Konfigurationen knapp vergleichen und eine empfehlen: Motivtreue, Darstellbarkeit, Logikrisiko und Spielgefühl getrennt begründen; Rechtecke gleichberechtigt.
+- Bei offener Konfiguration zwei bis drei sinnvolle Möglichkeiten knapp vergleichen und eine empfehlen: Motivtreue, Darstellbarkeit, Logikrisiko und Spielgefühl getrennt begründen; Rechtecke gleichberechtigt.
 - Größe: höchstens 50 Zellen je Achse; klein bis 20, mittel 21–35, groß 36–50 (Detailspielraum, nicht Schwierigkeit).
-- Palette: kleinste motivgerechte Wahl, Ausgangspunkt Mono oder 2–4 Farben; 5–8 nur mit benanntem Nutzen. Gezählt werden tatsächlich verwendete Vordergrundfarben; jede Farbe hat eine Motivrolle (MV-03).
+- Palette: kleinste motivgerechte Wahl, Ausgangspunkt Mono oder 2–4 Farben; 5–8 nur mit benanntem Nutzen. Gezählt werden tatsächlich verwendete Vordergrundfarben; jede Farbe hat eine Motivrolle (MV-03). Bei offener Farbzahl die empfohlene Palette und eine reduzierte Alternative erläutern. Exakt eine Farbe bei offenem Modus ergibt Mono.
 - Feste Vorgaben des Auftrags bleiben fest. Widersprüche (z. B. „farbig mit genau einer Farbe“) vor der Produktion klären.
 
 ## Korridor v2
@@ -28,12 +28,12 @@ Eine Motivvorlage aus genau dem gewählten Abschlussbild und ein Parameterkorrid
 - Leere Außenzeilen und -spalten werden auf nicht festen Achsen automatisch entfernt, auch unter das Minimum. Dafür ist kein Spielraum einzuplanen. Feste Achsen (`exact`) bleiben exakt und werden nie beschnitten.
 - `methods` normalerweise `["area"]`. `source_crop` nur für einen bewusst gewählten Motivausschnitt (Pixelrechteck), sonst `null`.
 - `protected_features` nennt Merkmale, die Korrekturen nicht verändern dürfen.
-- Ein älterer v1-Korridor mit expliziten Importen bleibt gültig, nutzt aber weder Autozuschnitt noch Sweep.
+- Genau **eine** v2-Option zur Freigabe vorschlagen; der Sweep verweigert mehrere Optionen. Ein älterer v1-Korridor bleibt gültig, nutzt aber weder Autozuschnitt noch Sweep.
 
 ## Motivvorlage
 
 - Standardmäßig eine Vorlage für die empfohlene Konfiguration; weitere nur für konkrete offene Darstellungsfragen.
-- Freier Grund transparent oder einheitlich, damit der automatische Zuschnitt den Inhalt findet.
+- Freier Grund transparent oder einheitlich in genau der späteren Hintergrundfarbe des Rasterdesigns (Toleranz 16), sonst findet der automatische Zuschnitt den Inhalt nicht.
 - Abschlussbild und Vorlage nebeneinander vorlegen, Zusammenfassungen, Auslassungen und Verluste benennen.
 
 | ID | Prüfen |
@@ -46,4 +46,4 @@ Harte Voraussetzungen: Ableitung aus den gewählten Revealbytes, Nutzungsgrundla
 
 ## Übergabe
 
-`motif_review` mit Reveal/Motiv-Vergleich, Verlusten und Korridor. Die Freigabe bindet Motivdatei, Hash, Revealbezug und den vollständigen Korridor. Vor der Rasterarbeit die tatsächliche Freigabe abwarten.
+`motif_review` mit Reveal/Motiv-Vergleich, Verlusten und Korridor. Die Freigabe bindet Motivdatei, Hash, Revealbezug und den vollständigen Korridor. Sie gelangt nur über den Auftrag in den Record (ChatGPT: `step3.input.choice` mit `candidate, motif_sha256, approved, declaration`), nie aus dem Dateieingang. Vor der Rasterarbeit die tatsächliche Freigabe abwarten.
