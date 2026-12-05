@@ -493,7 +493,8 @@ class InboxTests(unittest.TestCase):
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
                 self.assertEqual(projected['choice'], order['choice'])
-                self.assertIn('Parametervorschlägen', order['prompt'])
+                self.assertIn('genau einem vollständigen Korridorvorschlag picross-raster-parameters-v2', order['prompt'])
+                self.assertIn('/docs/production/cards/SCHRITT_2.md', order['prompt'])
             if role == 'background':
                 self.assertIn('Nach bestätigtem Import am veröffentlichten Nachfolger', order['prompt'])
                 self.assertIn('/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt', order['prompt'])

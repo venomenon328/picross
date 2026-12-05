@@ -38,8 +38,8 @@ def producer_prompt(root_id, binding, reference):
     else:
         goal = {
             'reveal': 'Erzeuge und sichte die Abschlussbilder; lege das qualifizierte Angebot zur Wahl vor.',
-            'motif': ('Erzeuge und sichte die Motivvorlage mit geschützten Merkmalen und vollständigen '
-                      'Parametervorschlägen; lege sie zur Freigabe vor.'),
+            'motif': ('Erzeuge und sichte die Motivvorlage mit geschützten Merkmalen und genau einem '
+                      'vollständigen Korridorvorschlag picross-raster-parameters-v2; lege sie zur Freigabe vor.'),
             'background': 'Erzeuge und sichte die Hintergrundoriginale für das anschließende qualifizierte Angebot.',
         }[role]
     projected = {key: binding[key] for key in ('request_id', 'puzzle_id', 'phase', 'intent', 'source')}
@@ -49,8 +49,8 @@ def producer_prompt(root_id, binding, reference):
         if binding[key]:
             projected[key] = binding[key]
     lines = [f'Repository: {REPOSITORY} · ChatGPT · Authoring, Schritt {step}.',
-             f'Lies {rules}/AGENTS.md und die dort für diese Phase gerouteten Authoring-/Bildquellen sowie '
-             f'{rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
+             f'Lies {rules}/AGENTS.md, die dort geroutete Arbeitskarte {rules}/docs/production/cards/SCHRITT_{step}.md '
+             f'samt Bildnorm sowie {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
     if source['work_head'] is not None:
         lines.append(f"Produktionsdatensatz: https://github.com/{REPOSITORY}/blob/{source['work_head']}/"
                      f'content/authoring/{job}/current/record.json')

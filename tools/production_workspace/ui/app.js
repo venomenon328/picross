@@ -188,6 +188,8 @@ function gridFields(parent,expanded){
   const input=control(axis,label,key,null,'1–50','Zellen');removal(axis,key,label,[[key,input]]);
  }
  control(dims,'Genauigkeit der ausgefüllten Achsen','sizeAccuracy',accuracy);
+ // #1054: approximate axes are trimmed of empty outer lines automatically.
+ sizes.append(node('p','Ungefähr: Leere Randzeilen und -spalten werden automatisch entfernt; das fertige Raster kann deshalb etwas kleiner ausfallen. Exakt: Das Maß bleibt genau so.','hint'));
  const modes=node('fieldset'),row=node('div',undefined,'gridRow');modes.append(node('legend','Rasterfarben'),row);
  const mode=control(row,'Farbmodus','mode',[['','Offen'],['mono','Monochrom'],['color','Farbig']]);
  const palette=node('div',undefined,'paletteFields');
