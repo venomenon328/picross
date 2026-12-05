@@ -490,7 +490,7 @@ class Checked:
                    before['width'] <= 50 and before['height'] <= 50 and before['palette'] == definition['palette'] and
                    before['reveal'] == definition['reveal'], 'Crop needs the earlier original and a fresh compatible definition')
         options = {digest(p): (i, p) for i, p in enumerate(self.job['parameters']['approved'])
-                   if p.get('format') == raster_parameters.FORMAT}
+                   if p.get('format') in raster_parameters.FORMATS}
         ap.require(crop['parameters_sha256'] in options, 'Crop diagnosis belongs to stale parameters')
         index, option = options[crop['parameters_sha256']]
         len(definition['palette'])  # a palette is required
@@ -504,12 +504,13 @@ class Checked:
         pinned = approval.get('crop_protection', {}).get(mask['before_sha256'])
         if pinned is not None or option['derivation']['protected_features']:
             ap.require(pinned == crop['protection']['sha256'], 'Crop mask lacks the current motif protection approval')
+        permissions = raster_parameters.permissions(option)
         removed = raster_parameters.crop_rectangle(crop['rectangle'], before['width'], before['height'], mask['cells'],
-                    option['derivation']['empty_edge_crop'], before['solution'], empty=0)
+                    permissions['empty_edge_crop'], before['solution'], empty=0)
         left, top, right, bottom = crop['rectangle']
         edits = crop.get('edits', [])
         expected = raster_parameters.edit_rectangle(before['solution'], mask['cells'], crop['rectangle'], edits,
-                    option['derivation'], 2500, {p['id'] for p in before['palette']}, empty=0)
+                    permissions, 2500, {p['id'] for p in before['palette']}, empty=0)
         ap.require(any(removed.values()) and (right-left, bottom-top) == (definition['width'], definition['height']) and
                    expected == definition['solution'],
                    'End raster differs from the declared empty-edge crop')
@@ -519,7 +520,7 @@ class Checked:
         for axis in ('width', 'height'):
             constraint = option['constraints'][axis]
             actual = definition[axis]
-            if not raster_parameters.accepts(constraint, actual):
+            if not raster_parameters.accepts_final(option, axis, actual):
                 ap.require(not edits and constraint['kind'] == 'approximate' and constraint['minimum'] is not None and
                            actual < constraint['minimum'], 'Crop violates a hard axis or is not below an approximate minimum')
                 changes[axis] = {'previous': constraint['minimum'], 'proposed': actual}

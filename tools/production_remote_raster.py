@@ -179,7 +179,7 @@ def file_ref(job, key, name, raw, scratch, files):
 
 
 def compatible_crop(option, crop, before, protection):
-    if option.get('format') != parameters.FORMAT:
+    if option.get('format') not in parameters.FORMATS:
         return False
     colors = len(before['palette'])
     mode = 'mono' if colors == 1 else 'color'
@@ -187,7 +187,7 @@ def compatible_crop(option, crop, before, protection):
         return False
     left, top, right, bottom = crop['rectangle']
     removed = (left, top, before['width'] - right, before['height'] - bottom)
-    permissions = option['derivation']
+    permissions = parameters.permissions(option)
     if any(count and side not in permissions['empty_edge_crop'] for side, count in zip(parameters.SIDES, removed)):
         return False
     if crop.get('edits') and not permissions['cell_edits']:
@@ -197,7 +197,7 @@ def compatible_crop(option, crop, before, protection):
         return False
     for axis, size in (('width', right - left), ('height', bottom - top)):
         bound = option['constraints'][axis]
-        if not parameters.accepts(bound, size):
+        if not parameters.accepts_final(option, axis, size):
             # Preserve the existing diagnostic route for a pure crop below an approximate minimum.
             if crop.get('edits') or bound['kind'] != 'approximate' or size >= (bound['minimum'] or 1):
                 return False

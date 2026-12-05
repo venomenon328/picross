@@ -163,7 +163,8 @@ python -m tools.work_publish preflight ID --for publish --repository venomenon32
 
 These use the existing algorithms in the isolated Pillow environment and create no new game mechanics or solver rules.
 
-- `python -m tools.puzzle_production.current_tools image --input IMAGE --design DESIGN --puzzle-id ID --name NAME --output-dir NEW` writes, per actual candidate, only definition, current proof, preview and, for a complete result, current difficulty. No original/normalization/generator/tool-hash/comparison archives.
+- `python -m tools.puzzle_production.current_tools image --input IMAGE --design DESIGN --puzzle-id ID --name NAME --output-dir NEW [--corridor PARAMETERS]` writes, per actual candidate, only definition, current proof, preview and, for a complete result, current difficulty. No original/normalization/generator/tool-hash/comparison archives.
+  - With an approved `picross-raster-parameters-v2` corridor (`--corridor`), the design `crop` is replaced by the motif's [content box](#raster-corridor-v2-automatic-crop-and-trim) and `trim` by the corridor's non-exact axes. The result reports the effective `crop` and `trim`; the definition has the trimmed size.
 - `python -m tools.puzzle_production.current_tools raster --input DEFINITION --mode mono|color --output-dir NEW` checks a current raster independently of how it was made.
   - The full written proof is checked in a fresh verifier process and compared with the final matrix. When stalled, difficulty stays null; there is no qualified offer and no false success.
   - The paired profile only runs with explicit `--profile paired`. The method defaults to the current 0.4.
@@ -219,6 +220,27 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 - **`area`:** in mono, luminance `< threshold` (0..255). In color, nearest RGB by squared Euclidean distance to the palette including empty; ties go to empty, then the lexicographic ID. In color the threshold has no effect but is still stored explicitly.
 - **`contour`:** FIND_EDGES on cell luminance, inner values `> threshold`, and the outermost row/column always empty (Pillow would otherwise keep source values there). Selected contour cells become mono `ink` or the nearest color. 1D contours are therefore empty; `area` still works.
 - **Final values** are only IDs, no intermediate colors. Clues derive from complete length/color runs.
+
+### Raster corridor v2: automatic crop and trim
+
+[#1054](https://github.com/venomenon328/picross/issues/1054). `picross-raster-parameters-v2` approves a size range instead of up to eight exact v1 imports:
+
+```json
+{"format": "picross-raster-parameters-v2",
+ "constraints": {"width": {"kind": "approximate", "target": 20, "minimum": 18, "maximum": 22},
+                 "height": {"kind": "open", "target": null, "minimum": 12, "maximum": 30},
+                 "foreground_colors": {"kind": "exact", "target": 1, "minimum": null, "maximum": null}},
+ "mode": "mono", "methods": ["area"], "source_crop": null,
+ "derivation": {"cell_edits": true, "protected_features": ["Henkelöffnung"]}}
+```
+
+- **Constraints** have the v1 form. The foreground color constraint must admit the mode (mono 1, color 2..8). `methods` is a non-empty subset of `area`/`contour`. `source_crop` is `null` (whole motif) or a pixel rectangle that limits the content search.
+- **Content box:** `images.content_box` is the smallest source rectangle with every pixel whose alpha reaches `alpha_below` and whose color, composited on the background, differs from it by more than 16 in one channel. It is derived from the motif bytes alone.
+- **Import coverage:** a design is covered when mode and method match, its width and height satisfy the constraints *including* the minimum, its palette size satisfies the color constraint, its `crop` is the content box and its `trim` lists exactly the non-exact axes. `fit` is free; `contain` plus trimming gives tight rasters for any aspect ratio.
+- **Trim:** the optional design key `trim` (`["width"]`, `["height"]` or both, in that order) removes empty outer columns/rows after rasterizing, only in the current path. `rasterize` itself never trims, so v1 designs and RP-3 bundles replay byte for byte; `import-image` refuses `trim`.
+- **End raster:** exact axes must match. A non-exact axis keeps only its maximum: the minimum binds the import, so trimming may go below it without a new approval. The frame rule therefore always holds on trimmed axes; an empty edge on an exact axis stays an H-01 finding.
+- **Derivations:** `fixed` may crop empty, unprotected outer lines on non-exact axes; no crop permission list exists in v2. Fixed RP-3 plans (`fixed_raster`) keep v1.
+- **Remote step 3:** with a v2 option the worker derives `crop` and `trim` itself; the request design's values for both are ignored, and the result reports the effective ones.
 
 ### Identity, evidence and the P1 boundary
 

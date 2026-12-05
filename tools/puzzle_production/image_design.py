@@ -15,10 +15,21 @@ def rgb(value: object) -> tuple[int, int, int]:
     return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
 
 
+TRIM_AXES = ("width", "height")
+
+
 def validate_design(value: object) -> dict:
+    # Optional "trim" (#1054): axes whose empty outer lines the current path removes
+    # after rasterizing. Designs without it keep their exact former meaning.
+    optional = {"trim"} if isinstance(value, dict) and "trim" in value else set()
     d = exact_keys(value, {"format", "source_id", "origin", "rights", "briefing",
                            "working_mode", "width", "height", "crop", "fit",
-                           "background", "alpha_below", "mode", "palette", "variants"})
+                           "background", "alpha_below", "mode", "palette", "variants"} | optional)
+    if optional:
+        trim = d["trim"]
+        if not (isinstance(trim, list) and trim and trim == [a for a in TRIM_AXES if a in trim]
+                and len(set(trim)) == len(trim)):
+            raise InvalidInput("trim must list width and/or height once, in that order")
     if d["format"] != "picross-image-design-v1":
         raise InvalidInput("Unsupported image design version")
     if not isinstance(d["source_id"], str) or not ID.fullmatch(d["source_id"]):

@@ -69,15 +69,11 @@ def step3(req, job, root, scratch):
     require(variant['id'] not in {r['id'] for r in job['rasters']}, 'Candidate ID already occupied')
     used = job['budgets']['used']['raster_candidates']
     require(max(used, len(job['rasters'])) < job['budgets']['limits']['raster_candidates'], 'Candidate budget exhausted')
-    options_list = job['parameters']['approved']
-    parameters = {'width': design['width'], 'height': design['height'], 'mode': design['mode'],
-                  'foreground_colors': len(design['palette']), 'method': variant['method'],
-                  'fit': design['fit'], 'actual_crop': design['crop']}
-    require(any(parameters in p['imports'] if 'imports' in p else
-                (p['mode'] == design['mode'] and all(p['size_constraint'] != 'exact' or p[k] == design[k]
-                 for k in ('width', 'height')) and (p['foreground_color_constraint'] != 'exact' or
-                 p['foreground_colors'] == parameters['foreground_colors'])) for p in options_list),
-            'Design outside the approved motif parameters')
+    # A v2 corridor derives crop and trim from the motif bytes (#1054).
+    normal, _, _ = images.normalize_bytes(io.read(root, motif['file']['file'], 32 * current.LIMIT),
+                                          max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
+                                          max_pixels=images.MAX_PIXELS)
+    design = current_tools.covered_design(normal, design, job['parameters']['approved'])
     design_file = scratch / 'design.json'
     design_file.write_bytes(current.encoded(design))
     output = scratch / 'candidates'
@@ -107,6 +103,7 @@ def step3(req, job, root, scratch):
     current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
                    'files': files}, output / candidate['id'], root)
     return {'raster': candidate['id'], 'certified': candidate['certified'], 'files': {k: row[k] for k in candidate['files']},
+            'crop': result['crop'], 'trim': result['trim'],
             'next': 'Inspect the published raster, proof and preview before making a visual judgment.'}
 
 

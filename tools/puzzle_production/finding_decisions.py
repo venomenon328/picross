@@ -43,7 +43,7 @@ def validate_parameters(parameters):
         require(isinstance(values,list) and len(values)<=8, 'Invalid parameters')
         for value in values:
             require(isinstance(value,dict), 'Invalid parameter object')
-            if value.get('format') == raster_parameters.FORMAT:
+            if value.get('format') in raster_parameters.FORMATS:
                 raster_parameters.validate(value)
             else:
                 keys = {'width','height','foreground_colors','size_constraint','foreground_color_constraint'}
@@ -63,8 +63,8 @@ def matching_modes(parameters, definition, colours):
     modes = set()
     for option in parameters:
         if 'constraints' in option:
-            if all(raster_parameters.accepts(option['constraints'][key], v) for key, v in actual.items()):
-                modes.add(option['imports'][0]['mode'])
+            if all(raster_parameters.accepts_final(option, key, v) for key, v in actual.items()):
+                modes.add(raster_parameters.corridor_mode(option))
         elif (all(option['size_constraint'] != 'exact' or option[axis] == actual[axis] for axis in ('width', 'height'))
               and (option['foreground_color_constraint'] != 'exact' or option['foreground_colors'] == colours)):
             modes.add(option['mode'])

@@ -156,7 +156,7 @@ class Input:
                     'Selected raster differs from approved parameters')
             candidate = review['components']['raster']['id']
             for option in review['parameters']:
-                if option.get('format') == raster_parameters.FORMAT and self.entry['mode'] in matching_modes(
+                if option.get('format') in raster_parameters.FORMATS and self.entry['mode'] in matching_modes(
                         [option], self.definition, len(self.definition['palette'])):
                     actual = {axis: self.definition[axis] for axis in ('width', 'height')}
                     raster_parameters.result(option, {**actual, 'mode': self.entry['mode']}, self.definition['solution'], empty=0)

@@ -156,16 +156,16 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
         draft['state'] = 'raster_review'
         return {**result, 'candidate': row['id'], 'proof_status': certified['status'], 'certified': certified['certified']}
     options = job['parameters']['approved']
-    require(len(options) == 1 and options[0].get('format') == params.FORMAT, 'Explicit derivation corridor required')
+    require(len(options) == 1 and options[0].get('format') in params.FORMATS, 'Explicit derivation corridor required')
     option = params.validate(options[0])
-    require(mode == option['imports'][0]['mode'], 'Raster mode differs from approved corridor')
+    require(mode == params.corridor_mode(option), 'Raster mode differs from approved corridor')
     mask = protected(job, row, definition, change, option)
     matrix = definition['solution']
     final_budget = None
     crop = None
     if op == 'fixed':
         rectangle = change['crop']
-        changed = params.edit_rectangle(matrix, mask['cells'], rectangle, change['edits'], option['derivation'],
+        changed = params.edit_rectangle(matrix, mask['cells'], rectangle, change['edits'], params.permissions(option),
                       change['max_changes'], {p['id'] for p in definition['palette']}, empty=0)
         if changed == matrix:
             return {**result, 'status': 'no-op'}

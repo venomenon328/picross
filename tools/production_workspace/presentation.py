@@ -241,8 +241,8 @@ class Record:
             ap.require(canonical_bytes(r['parameters']) == canonical_bytes(approved or proposed or None),
                        'Parameter im Record widersprechen dem gebundenen Handoff.')
             for parameter in (approved or []) + (proposed if isinstance(proposed, list) else []):
-                if isinstance(parameter, dict) and parameter.get('format') == 'picross-raster-parameters-v1':
-                    from tools.puzzle_production import raster_parameters
+                from tools.puzzle_production import raster_parameters
+                if raster_parameters.is_corridor(parameter):
                     raster_parameters.validate(parameter)
             brief_name = ap.relative(h['brief'])
             try:
