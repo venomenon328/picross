@@ -1,10 +1,12 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1054",
-  "package": "MODEL-CATALOG-6.2",
-  "modules": [],
-  "purpose": "MODEL_SELECTION-Katalog auf GPT-6.2 Astra/Sol (Stand 05.12.2026) mit offizieller Einordnung, relativen Kosten und Verfügbarkeit; getrennte Startpunkte für Entwicklung und für die Rätselproduktion (Wahl des Eigentümers). Regelpaket 0.3.3.",
-  "omitted": "Reine Doku im Regelpaket; keine Werkzeug-, CI- oder Spieländerung, daher keine Module und kein Player. Nicht gepinnt (keine Datei unter docs/production, AGENTS.md, PW_B_CONTRACT oder PW_IMPORT).",
+  "package": "PROD-SPEED-C-FIX-1",
+  "modules": [
+    "tools.pw.workspace"
+  ],
+  "purpose": "Korrekturaufträge aus dem PW werden wieder zuverlässig ausgeführt: Die gemeinsame Arbeitskarte benennt den Korrekturauftrag (Grundlage auch ein nicht gewähltes Angebot, neue Originalbytes, Budget, Wunsch vor Briefing, keine Beendigung ohne neue Bytes); die PW-Prompts für Codex und den ChatGPT-Bildeingang verlangen ausdrücklich neue Originalbytes. Anlass: Köttbullar-Korrektur endete ohne neue Bilder. Routenbudgets 2/3/5 bewusst um 100 erhöht. Launcher neu gebaut.",
+  "omitted": "Keine Werkzeuglogik geändert; Bildeingang, Builder und Budgets prüfen wie bisher. Keine nativen Module.",
   "test_changes": [],
   "core_change": null,
   "evidence": {

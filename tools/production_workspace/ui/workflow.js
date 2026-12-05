@@ -366,7 +366,7 @@ const PW = (()=>{
    lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung zur Entscheidung vorlegen.`);
   }else if(action==='rework'){
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
-   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nKorrigierten Stand veröffentlichen und zur fälligen Entscheidung vorlegen.`);
+   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nDiese Variante mit neuen Originalbytes nach dem Änderungswunsch korrigieren, den korrigierten Stand veröffentlichen und zur fälligen Entscheidung vorlegen.`);
    if(cards){
     const base=route.target;
     for(const row of cards[base].findings){

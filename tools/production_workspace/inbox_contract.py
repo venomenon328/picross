@@ -33,7 +33,8 @@ def producer_prompt(root_id, binding, reference):
         goal = (f"Bewerte {subject} {binding['target']} an den unveränderten Originalbytes neu; "
                 "liefere das Urteil ohne neue Bildbytes.")
     elif intent == 'correction':
-        goal = (f"Korrigiere {subject} {binding['target']} gemäß dem gebundenen Änderungswunsch. "
+        goal = (f"Korrigiere {subject} {binding['target']} gemäß dem gebundenen Änderungswunsch "
+                "(„Gewünschte Korrektur“ in der Auftragsbindung) mit neuen Originalbytes. "
                 "Lege die korrigierte Fassung zur fälligen Wahl vor.")
     else:
         goal = {
