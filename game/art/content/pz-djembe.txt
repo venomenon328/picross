@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag für Picross
+changes: Unveränderte PNG-Originalbytes.
+source: Native Bildgenerierung in Codex aus dem Motivbriefing Djembé, ohne externe Bildreferenz.
+usage_basis: Für diesen Auftrag erzeugte Ausgabe. Nutzungsgrundlage sind die anwendbaren OpenAI-Bedingungen zur Ausgabe.

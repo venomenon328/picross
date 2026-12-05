@@ -113,7 +113,7 @@ For an existing full local checkout, [`publish_connector.py`](../../tools/publis
 
 ## Publication diagnostics
 
-**Approved target, implementation pending:** [PW-PUBLISH-A / #1051](https://github.com/venomenon328/picross/issues/1051#pw-publish-a). This section defines the diagnostic result, not a new publication or recovery permission. The supported publication paths and their guards above stay binding.
+**Package A contract:** [PW-PUBLISH-A / #1051](https://github.com/venomenon328/picross/issues/1051#pw-publish-a). This section defines the diagnostic result, not a new publication or recovery permission. The supported publication paths and their guards above stay binding.
 
 A new publisher failure carries one closed, versioned and size-bounded public projection. Derive context from the trusted call; classify external process text privately into fixed codes and explanations.
 
@@ -128,6 +128,8 @@ A new publisher failure carries one closed, versioned and size-bounded public pr
 Never expose raw or merely shortened stderr, headers, credentials, Git configuration, private paths, journals or ownership proofs. Unknown, multiline or invalidly encoded provider text stays private too. Missing evidence is not reconstructed from a generic error, a missing success print or today's ref state.
 
 Additional diagnostic reads are bounded and read-only; their failure must not mask the original failure or change its handling. In A, preserve existing exception/catch behavior, retry and waiting paths, claims, journals, checkpoints, mutations and budgets. In particular, a generic ref refusal must not become a `RefConflict` merely to improve its label. Diagnostic metadata grants no write permission. Remote attempt binding and the later recovery target belong to [PW-REMOTE](PW_REMOTE.md#approved-publication-failure-handling).
+
+The Git push path uses `pw-publication-diagnostic/v1` from `tools/publication_diagnostic.py`. The two ref observations (`before`, `after`) reuse the existing independent reads; no additional network calls or mutation decisions are made for diagnosis. `dispatch=begun` establishes entry into the Git process call, not receipt by the server; `response=success|failure` is the process response, not independent publication confirmation. `none` means no process response established. The exact ref operations, expected and intended SHAs (null for absence/deletion), observations and fixed failure codes form the only public data. Unknown or invalid provider bytes yield no invented reason. No provider identifier is projected in this version. The separate API-commit transport is unchanged.
 
 ## Checks
 

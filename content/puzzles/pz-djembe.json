@@ -1,0 +1,209 @@
+{
+  "added": {
+    "added_at": "2026-12-05T17:59:15Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-05T17:59:15Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 794323,
+      "file": "game/art/backgrounds/pz-djembe.png",
+      "sha256": "77006c9dcae35aa35cd24e6d86f5b06957c839f02b9e0c3ac32178e4eacc4fd6"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 2566,
+    "file": "game/data/content/pz-djembe.json",
+    "sha256": "c77b40ffc9d6a7afbd41d92efb373f1385101d2be42cc0fbe8467c04fc2326c3"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "af12d71a3b6e48fad90872978a5c0e77220c7fb9c0d91b0b0754bd32590c0bca",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 280,
+      "profiles_hash": "73b32a3a707c165c7119848d0a09cf6c5b7bb00fd044b5ebedd58555f8564dc9",
+      "r4": null,
+      "reason": null,
+      "result_hash": "d44b5b9794d118ce4015b912ebdd50aeee2a52f3235608a927939b7fdbe7ead4",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 280,
+        "clue_length_histogram": {
+          "1": 13,
+          "11": 1,
+          "13": 2,
+          "2": 28,
+          "3": 4,
+          "4": 4,
+          "5": 7,
+          "6": 5,
+          "7": 6,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 272,
+        "height": 20,
+        "mandatory_gaps": 38,
+        "short_blocks": 41,
+        "total_clue_length": 250,
+        "total_clues": 71,
+        "width": 14
+      },
+      "trace_hash": "9e75a669c688130adec843838a7758b204d9464079b618136b85d02c677eba31",
+      "wave_count": 11
+    },
+    "logic_binding": {
+      "matrix_hash": "00f22ea7657d539a4b3d7d9d7915bf2a771fcaedcdd57cbea1994bcf17080079"
+    },
+    "rating": {
+      "analysis_result_hash": "d44b5b9794d118ce4015b912ebdd50aeee2a52f3235608a927939b7fdbe7ead4",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "8693e309e7cc7484c2e807b5cc47660d519199bf26dbc15a464cac2c0b420638",
+      "result": {
+        "analysis_result_hash": "d44b5b9794d118ce4015b912ebdd50aeee2a52f3235608a927939b7fdbe7ead4",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              591,
+              832
+            ],
+            "distance_upper": [
+              241,
+              832
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "nearest_distance": [
+              241,
+              832
+            ],
+            "upper": [
+              2,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              7,
+              13
+            ],
+            "workload": [
+              11,
+              64
+            ]
+          },
+          "level": 2,
+          "level_without_workload": 2,
+          "score": [
+            1423,
+            832
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              7,
+              13
+            ],
+            "raw_workload": [
+              11,
+              64
+            ],
+            "spans": 150,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            20,
+            13
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2566,
+        "definition_id": "pz-djembe",
+        "engine_logic_hash": "30baef261cadc999bea7c66968145e35593593cf9aa46ea6b9d704c974d059a1",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "c77b40ffc9d6a7afbd41d92efb373f1385101d2be42cc0fbe8467c04fc2326c3"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-djembe",
+  "mode": "mono",
+  "name": "Djembé",
+  "reveal": {
+    "asset": {
+      "bytes": 1986550,
+      "file": "game/art/content/pz-djembe.png",
+      "sha256": "b098bd80a79e8984f777b9c5e82e0e23f6bd67c9cb2bd822b41bc26a0ca7b8e6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 14792,
+            "file": "game/art/catalog/pz-djembe-ui100.png",
+            "sha256": "583151af113206c655ba306fa251873a2d8480eb7d2e590ecbcdb4d0a3dd89f6"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 21737,
+            "file": "game/art/catalog/pz-djembe-ui125.png",
+            "sha256": "80793cb644a27a0b0925ed87183a542667bbc1690bc36d328486808d3535b9c1"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-djembe",
+  "visible": true
+}

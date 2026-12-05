@@ -17,10 +17,13 @@ try:
     from .puzzle_production import writer_wait
     from .ci_growth import forbidden, SHA
     from .work_refs import CLEAN_MAIN, REPOSITORY
+    from . import publication_diagnostic as diagnostics, work_refs
 except ImportError:
     from puzzle_production import writer_wait
     from ci_growth import forbidden, SHA
     from work_refs import CLEAN_MAIN, REPOSITORY
+    import publication_diagnostic as diagnostics
+    import work_refs
 
 GITHUB_REMOTE = 'https://github.com/' + REPOSITORY + '.git'
 REMOTE = GITHUB_REMOTE
@@ -67,7 +70,56 @@ def check_push_url(command, env, destination=None):
         if separator and (destination or GITHUB_REMOTE).encode().startswith(prefix):
             raise ValueError('Git push destination may be rewritten; inspect matching pushInsteadOf configuration')
 
+def diagnostic_repository(asset_origin=None):
+    if asset_origin is None:
+        return REPOSITORY if REMOTE == GITHUB_REMOTE else None
+    return asset_origin.repository if asset_origin == work_refs.EXTERNAL_ASSETS else None
+
+
+def publication_scope(specs, *, asset_origin=None):
+    return diagnostics.scope(diagnostics.new(diagnostic_repository(asset_origin), specs))
+
+
+def push_context(args, asset_origin):
+    # Derive only from the actual checked lease/refspec arguments.
+    if 'push' not in args or '--' not in args or not all(isinstance(arg, str) for arg in args):
+        return None
+    index = args.index('--')
+    repo = diagnostic_repository(asset_origin)
+    remote = GITHUB_REMOTE if asset_origin is None else 'https://github.com/' + str(repo) + '.git'
+    if repo is None or args[index + 1:index + 2] != (remote,):
+        return None
+    leases = {}
+    for arg in args[:index]:
+        if arg.startswith('--force-with-lease='):
+            ref, sep, expected = arg.removeprefix('--force-with-lease=').partition(':')
+            if not sep or ref in leases:
+                return None
+            leases[ref] = expected or None
+    rows = []
+    for arg in args[index + 2:]:
+        target, sep, ref = arg.partition(':')
+        if not sep or ref not in leases:
+            return None
+        rows.append((ref, leases.pop(ref), target or None))
+    if leases or not 1 <= len(rows) <= 2 or len(rows) == 2 and '--atomic' not in args[:index]:
+        return None
+    return diagnostics.new(repo, rows)
+
+
 def git(root, *args, data=None, asset_origin=None):
+    value = push_context(args, asset_origin)
+    if value is None:
+        return _git(root, *args, data=data, asset_origin=asset_origin)
+    active = diagnostics.active()
+    if (active is not None and active['repository'] == value['repository']
+            and diagnostics.specs(active) == diagnostics.specs(value)):
+        return _git(root, *args, data=data, asset_origin=asset_origin, diagnostic=active)
+    with diagnostics.scope(value):
+        return _git(root, *args, data=data, asset_origin=asset_origin, diagnostic=value)
+
+
+def _git(root, *args, data=None, asset_origin=None, diagnostic=None):
     command = ['git', '--no-replace-objects', '--no-lazy-fetch', '-C', str(root)]
     token = _remote_token.get()
     remote, https_url = REMOTE, GITHUB_REMOTE
@@ -79,7 +131,8 @@ def git(root, *args, data=None, asset_origin=None):
         token = work_refs.asset_credential(asset_origin)
     if (asset_origin is None and not token) or remote not in args:
         try:
-            return processes.check_output([*command, *args], input=data, timeout=writer_wait.io_timeout(180),
+            return diagnostics.dispatch(diagnostic, processes.check_output, [*command, *args], input=data,
+                                        timeout=writer_wait.io_timeout(180),
                                            stderr=subprocess.PIPE if 'push' in args else None)
         except subprocess.TimeoutExpired:
             writer_wait.io_timeout()
@@ -115,7 +168,8 @@ def git(root, *args, data=None, asset_origin=None):
         env[f'GIT_CONFIG_KEY_{idx}'] = key
         env[f'GIT_CONFIG_VALUE_{idx}'] = value
     try:
-        return processes.check_output([*command, *args], input=data, env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(180))
+        return diagnostics.dispatch(diagnostic, processes.check_output, [*command, *args], input=data,
+                                    env=env, stderr=subprocess.PIPE, timeout=writer_wait.io_timeout(180))
     except subprocess.CalledProcessError as exc:
         # Git, helpers and remote hooks may return sensitive text. Classify it
         # locally and only report the operation and a fixed recovery message.
@@ -206,6 +260,11 @@ def remote_refs(root, *patterns, asset_origin=None):
 
 
 def remote_head(root, ref, *, asset_origin=None):
+    return diagnostics.readback(diagnostic_repository(asset_origin), ref,
+                                lambda: _remote_head(root, ref, asset_origin=asset_origin))
+
+
+def _remote_head(root, ref, *, asset_origin=None):
     raw = remote_refs(root, ref, asset_origin=asset_origin).decode().splitlines()
     if not raw:
         return None
@@ -216,6 +275,13 @@ def remote_head(root, ref, *, asset_origin=None):
 
 
 def publish(root, branch, head, expected, *, api=False):
+    if api:
+        return _publish(root, branch, head, expected, api=True)
+    with publication_scope([('refs/heads/' + branch, expected, head)]):
+        return _publish(root, branch, head, expected)
+
+
+def _publish(root, branch, head, expected, *, api=False):
     ref = 'refs/heads/' + branch
     git(root, 'check-ref-format', ref)
     if branch == 'main' or branch.startswith('-'):
@@ -274,6 +340,13 @@ def publish(root, branch, head, expected, *, api=False):
 
 
 def publish_completion(root, job, work, expected, product, main, *, previous_product=None):
+    refs = [('refs/heads/content/pw/' + job, expected, work),
+            ('refs/heads/content/integrate-' + job, previous_product, product)]
+    with publication_scope(refs):
+        return _publish_completion(root, job, work, expected, product, main, previous_product=previous_product)
+
+
+def _publish_completion(root, job, work, expected, product, main, *, previous_product=None):
     """Both refs become visible together, including after a lost push response."""
     from .puzzle_production.current_authoring import path
     path(job)
@@ -312,7 +385,14 @@ def main():
     parser.add_argument('--api', action='store_true')
     args = parser.parse_args()
     head = git('.', 'rev-parse', '--verify', '--end-of-options', args.head + '^{commit}').decode().strip()
-    print(publish(Path.cwd(), args.branch, head, None if args.expected == 'new' else args.expected, api=args.api))
+    try:
+        print(publish(Path.cwd(), args.branch, head, None if args.expected == 'new' else args.expected, api=args.api))
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        value = diagnostics.failure(exc)
+        if value is None:
+            raise
+        print(diagnostics.encoded(value), flush=True)
+        parser.exit(1, 'Git publication failed; check the bound diagnostic and readback.\n')
 
 
 if __name__ == '__main__':

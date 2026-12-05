@@ -431,6 +431,11 @@ def owned_release(row, job):
 
 
 def delete_ref(root, ref, expected):
+    with transport.publication_scope([(ref, expected, None)]):
+        return _delete_ref(root, ref, expected)
+
+
+def _delete_ref(root, ref, expected):
     if transport.remote_head(root, ref) == expected:
         transport.git(root, 'push', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
                       '--force-with-lease=' + ref + ':' + expected, '--', transport.REMOTE, ':' + ref)
@@ -1227,6 +1232,11 @@ def _finish(root, job, expected, confirmed, repository, auth, binding):
 def delete_asset_tag(root, tagref, anchor, origin):
     if origin is None:
         return delete_ref(root, tagref, anchor)
+    with transport.publication_scope([(tagref, anchor, None)], asset_origin=origin):
+        return _delete_asset_tag(root, tagref, anchor, origin)
+
+
+def _delete_asset_tag(root, tagref, anchor, origin):
     require(tagref.startswith('refs/tags/work-prod-') and anchor == origin.anchor,
             'Invalid asset tag retirement')
     if asset_head(root, tagref, origin) == anchor:
@@ -1417,7 +1427,11 @@ def main():
             execute = {'publish': push_job, 'resume': resume, 'retire': finish}[operation]
             print(execute(root, args.job, expected, **options))
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
-        detail = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        diagnostic = transport.diagnostics.failure(exc)
+        if diagnostic is not None:
+            print(transport.diagnostics.encoded(diagnostic), flush=True)
+        detail = ('Git publication failed; check the bound diagnostic' if diagnostic is not None
+                  else str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
         binding = f'Expected work commit {args.expected}.'
         state = ('Only read operations attempted.' if diagnose else
                  'If a write was attempted, check the work ref, tag and release before retrying in the same context.')

@@ -303,7 +303,7 @@ Unknown values are `null`. Never pass a raw dump, credentials or private journal
 
 ## Approved publication failure handling
 
-**Approved target, implementation pending:** [PW-PUBLISH / #1051](https://github.com/venomenon328/picross/issues/1051). The issue owns acceptance, package scope and delivery evidence. The operational resume rules above remain binding until the corresponding package is implemented and verified. A specification approval or document merge alone neither restarts a production nor removes a request.
+**Package A contract; B and C remain approved targets pending implementation:** [PW-PUBLISH / #1051](https://github.com/venomenon328/picross/issues/1051). The issue owns acceptance, package scope and delivery evidence. The operational resume rules above remain binding until the corresponding package is implemented and verified. A specification approval or document merge alone neither restarts a production nor removes a request.
 
 ### A: bound diagnosis
 
@@ -312,6 +312,8 @@ Use the shared [publication diagnostic projection](GIT_PUBLICATION.md#publicatio
 The read-only `request-status` accepts a diagnosis only from that confirmed job and attempt. Missing, contradictory, foreign or obsolete evidence supplies no current failure cause. Old runs without the structured evidence remain readable with their actual limitations. A publication-phase marker proves only phase entry.
 
 Package A adds this transport and status visibility. It does not change claim/journal handling, automatic retries, checkpoint eligibility, source checks or request removal. It cannot retroactively recover the precise reason of an old generic push refusal.
+
+A failed Git publication in the bound worker or inspection acknowledgment emits `PW-Publication-Failure: ` with a closed `pw-remote-publication-failure/v1` envelope, the last actually emitted execution phase binding, and the shared projection. Status exposes `publication_diagnostic.state=reported` only for the unique current bound failed job/step, with the matching phase and exact request ref, commit, domain digest, execution and run/attempt. Missing markers are `not_reported`; contradictory, malformed, obsolete or unbound evidence is `unverified`, without a reason. The diagnostic is evidence about the failed operation, not about the effect of the whole request. Neither it nor a new ref observation relaxes checkpoint or ownership requirements.
 
 ### B: proven unpublished continuation
 
