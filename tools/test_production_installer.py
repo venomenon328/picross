@@ -1031,6 +1031,40 @@ class AppReleaseTests(unittest.TestCase):
                 build_windows.verify_no_production_writers({'tools.work_refs'}, app)
         self.assertEqual(build_windows.frozen_excludes(PG), build_windows.FROZEN_EXCLUDES)
 
+    def test_writer_module_imports_are_fingerprinted(self):
+        """A tools module imported at module level by a frozen PW writer must be a selected input (#1052 drift).
+
+        Function-level imports serve worker-only paths and stay outside the frozen graph.
+        """
+        import ast
+        from tools.app_products import PW
+        tools = Path(__file__).resolve().parent
+        missing = []
+
+        def module_level(tree):
+            pending = list(tree.body)
+            while pending:
+                node = pending.pop()
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                    continue
+                yield node
+                pending.extend(ast.iter_child_nodes(node))
+        for module in sorted(payload.PW_WRITER_MODULES):
+            source = tools / (module.split('.', 1)[1] + '.py')
+            for node in module_level(ast.parse(source.read_text(encoding='utf-8'))):
+                names = []
+                if isinstance(node, ast.ImportFrom) and node.level == 1:
+                    names = [node.module] if node.module else [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and node.module.startswith('tools.'):
+                    names = [node.module.split('.')[1]]
+                elif isinstance(node, ast.Import):
+                    names = [a.name for a in node.names if (tools / (a.name + '.py')).is_file()]
+                for name in names:
+                    top = name.split('.')[0]
+                    if (tools / (top + '.py')).is_file() and not payload.selected(f'tools/{top}.py', app=PW):
+                        missing.append(f'{module} -> tools/{top}.py')
+        self.assertEqual(missing, [])
+
     def test_unknown_inputs_and_actual_collector_drift_are_errors(self):
         from tools.production_workspace import build_windows
         self.assertEqual(build_windows.FROZEN_EXCLUDES, ('tools.puzzle_production.za1_fixtures', 'tests'))
