@@ -25,6 +25,50 @@ static func pick(viewport: Viewport, point: Vector2, down: bool, shift: bool = f
 	event.ctrl_pressed = down
 	viewport.push_input(event, true)
 
+static func lost_pick_release(t: SceneTree, app: Control, filled: Vector2, undo_point: Vector2) -> void:
+	var b: Control = app.board
+	var s: Session = app.session
+	var first := Ruler.point(b, Vector2i(1, 2))
+	var last := Ruler.point(b, Vector2i(3, 2))
+	var before := s.player.cells.duplicate()
+	var expected := before.duplicate()
+	for x in range(1, 4):
+		expected[2 * s.player.width + x] = b.active_color
+	var cursor := s.player.cursor
+	var allowance := s.remaining_help("reveal")
+	var picks: Array[int] = []
+	b.color_picked.connect(func(id: int) -> void: picks.append(id))
+
+	pick(t.root, filled, true)
+	for button: MouseButton in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		var mask := MOUSE_BUTTON_MASK_LEFT | (1 << (button - 1))
+		Ruler.button(t, first, true, button, mask)
+		t.check(b.pick_owned and b.ruler_button == MOUSE_BUTTON_NONE and not s.gesture.active, "SK-A held pickup consumes another pointer Down")
+		Ruler.button(t, first, false, button, MOUSE_BUTTON_MASK_LEFT)
+	t.mouse_motion(undo_point, true)
+	t.check(b.pick_owned and not s.gesture.active, "SK-A held pickup consumes motion after Ctrl up")
+	pick(t.root, undo_point, false)
+	t.check(not b.pick_owned and s.player.cursor == cursor, "SK-A pickup release over Undo has no action")
+
+	for start: Vector2 in [filled, first]:
+		picks.clear()
+		pick(t.root, start, true)
+		var expected_picks: Array[int] = []
+		if start == filled:
+			expected_picks.append(b.active_color)
+		t.check(b.pick_owned and picks == expected_picks, "SK-A valid or invalid pickup owns Down before lost Up")
+		# The next event is a new left Down. No release or zero-mask motion arrived.
+		t.mouse_button(first, true)
+		t.check(not b.pick_owned and s.gesture.active, "SK-A first fresh Down after lost pickup release starts the stroke")
+		t.mouse_motion(last, true)
+		t.mouse_button(last, false)
+		t.mouse_button(undo_point, false)
+		t.check(s.player.cursor == cursor + 1 and s.player.history.size() == cursor + 1 and s.player.cells == expected, "SK-A fresh drag commits exactly its cells once, including after a stray Up over Undo")
+		t.check(picks == expected_picks and s.remaining_help("reveal") == allowance and b.ruler_button == MOUSE_BUTTON_NONE, "SK-A pickup recovery adds no pick, help or ruler action")
+		t.mouse_button(undo_point, true)
+		t.mouse_button(undo_point, false)
+		t.check(s.player.cursor == cursor and s.player.cells == before, "SK-A fresh Undo click works after the drag releases GUI focus")
+
 static func run(t: SceneTree) -> void:
 	var profile := Ruler.CountingProfile.new()
 	var identity := Session.new_uuid()
@@ -104,6 +148,7 @@ static func run(t: SceneTree) -> void:
 	t.mouse_motion(end, false)
 	t.check(not b.pick_owned and s.player.cursor == 1, "SK-A missing release mask ends the pickup")
 	pick(t.root, end, false)
+	lost_pick_release(t, app, a, undo_point)
 	var saved := profile._store.load_slot(s.definition)
 	t.check(saved.status == "loaded" and app.recent_id() == s.definition.id, "SK-A history saved and recent puzzle resolves")
 	var best: int = s.best_stars

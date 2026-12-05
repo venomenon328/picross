@@ -296,11 +296,16 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if pick_owned and event is InputEventMouse:
-		pick_owned = (int(event.button_mask) & POINTER_BUTTONS) != 0
-		# Let Up clear the GUI mouse focus acquired by the board on Down.
-		if event is InputEventMouseMotion or event.is_pressed():
-			get_viewport().set_input_as_handled()
-		return
+		var mask: int = int(event.button_mask) & POINTER_BUTTONS
+		# A new left Down with no other button held can follow an undelivered Up.
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and mask == MOUSE_BUTTON_MASK_LEFT:
+			pick_owned = false
+		else:
+			pick_owned = mask != 0
+			# Let Up clear the GUI mouse focus acquired by the board on Down.
+			if event is InputEventMouseMotion or event.is_pressed():
+				get_viewport().set_input_as_handled()
+			return
 	if reveal_held and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		reveal_held = false
 	if reveal_held and event is InputEventMouseMotion and not (int(event.button_mask) & MOUSE_BUTTON_MASK_LEFT):
