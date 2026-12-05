@@ -4,7 +4,7 @@ Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon32
 
 ## Befugnis und Bindung
 
-- Nur der tatsächliche Auftrag und echte Erklärungen des Eigentümers entscheiden. Empfehlung, Klick, Kopieren, Schweigen oder Korrekturwunsch sind keine Wahl. Eine Wahl bindet Kandidaten-ID und unveränderte Bytes.
+- Nur der tatsächliche Auftrag und echte Erklärungen des Eigentümers entscheiden. Empfehlung, Klick, Kopieren oder Schweigen sind keine Wahl, ein Korrekturwunsch wählt keine künftigen Bytes vorab. Eine Wahl bindet Kandidaten-ID und unveränderte Bytes.
 - Ausführungsweg laut Auftrag, dort nur diese Abschnitte:
   - ChatGPT, Schritt 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), „Call and bindings“ und der Schrittabschnitt.
   - ChatGPT-Bildeingang: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07.
@@ -27,7 +27,8 @@ Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon32
 
 ## Korrektur und Budget
 
-- Mangelhafte Einzelkandidaten vor der Vorlage gezielt korrigieren oder neu erzeugen; nach der Vorlage nur die gewählte Darstellung.
+- Mangelhafte Einzelkandidaten vor der Vorlage gezielt korrigieren oder neu erzeugen. Nach der Vorlage keine eigenmächtigen Korrekturen.
+- **Korrekturauftrag** („Korrigieren“ im PW): Er benennt die Korrekturgrundlage, auch ein nicht gewähltes oder blockiertes Angebot, und den Änderungswunsch. Ausführen: mit neuen Originalbytes nach dem Wunsch genau diese Variante ersetzen, sichten, veröffentlichen (`image_corrections` +1) und zur Wahl vorlegen. Der Wunsch geht dem bisherigen Briefing vor. Nur bei Konflikt mit festen Vorgaben oder geschützten Merkmalen vorher rückfragen; nie ohne neue Bytes mit Verweis auf das Briefing beenden.
 - Nach zwei erfolglosen Bildkorrekturrunden Ursache und geänderten Plan vorlegen. Budgets zählen kumulativ über Namen, Ordner und Wiederaufnahme.
 - Bei geänderten Bytes nur Abhängiges neu prüfen ([Änderungstabelle](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)).
 - Nach der tatsächlichen Wahl ausgeschiedene eigene Alternativen samt exklusiver Hilfsdateien entfernen. Unklare Eigentums- oder Referenzbindung sperrt nur diese Löschung.
