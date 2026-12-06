@@ -949,6 +949,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:30:17Z"
     },
+    "pz-sepak-takraw": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "dd20f87c-f07e-4e43-86c2-081f26d90c2d",
+        "payload_sha256": "be5cb51421547c086744efc95bfecdd6424588e939f55d0fe8802579e53c6caf"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:30:33Z"
+    },
     "pz-shiitake": {
       "chapter_id": "ostasien",
       "last_operation": {
