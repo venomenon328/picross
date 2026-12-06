@@ -1,0 +1,204 @@
+{
+  "added": {
+    "added_at": "2026-12-06T17:29:14Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T17:29:14Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 777125,
+      "file": "game/art/backgrounds/pz-duduk.png",
+      "sha256": "e29adb7e10e056553f61455cf5a77a7236709b66db5fe9177c9fc3b955c8fdb7"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 1678,
+    "file": "game/data/content/pz-duduk.json",
+    "sha256": "b8e3018288c25febcd29ac330c0363d2b6a709f7ebaa6ddfaf4136ba0b4a2229"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5e26a6f43ac59cb09cb13eaed4c6926657f94f82a9c45cfa493440b98c304d1c",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 21,
+      "profiles_hash": "66c37715695148f4bd821477aeed8d3cd37fcde0e42e4328d327a0cac3183a48",
+      "r4": {
+        "baseline": {
+          "bytes": 4565,
+          "sha256": "f7a3d49aed3d30ba71fe2528e8d08ede39b0cfa047dca316b76ca975eb95e654"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "stalled",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": "linienübergreifend / besonders hoher logischer Anspruch",
+        "necessity": "required",
+        "proof": {
+          "bytes": 17477,
+          "sha256": "025d6f405779042df06ce46a70c3847858e25218db2c9a6386dff2ef92c69243"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": true
+      },
+      "reason": null,
+      "result_hash": "96315122da9fd986840549dd3e4fff652b8d525166992185d7ad603c4dbfc191",
+      "status": "stalled",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 200,
+        "clue_length_histogram": {
+          "1": 12,
+          "10": 1,
+          "2": 3,
+          "3": 12,
+          "4": 7,
+          "5": 3,
+          "7": 1,
+          "8": 1
+        },
+        "colors": 1,
+        "geometric_slack": 267,
+        "height": 20,
+        "mandatory_gaps": 11,
+        "short_blocks": 15,
+        "total_clue_length": 122,
+        "total_clues": 40,
+        "width": 10
+      },
+      "trace_hash": "646bbe54895045ee972cc26e647e68671cb2142443851fd3dd5975d45c32046f",
+      "wave_count": 2
+    },
+    "logic_binding": {
+      "matrix_hash": "46ce3c3d2f8832573ef2475975a7a1306207f0b919256f65a38b9272e07575e3"
+    },
+    "rating": {
+      "analysis_result_hash": "96315122da9fd986840549dd3e4fff652b8d525166992185d7ad603c4dbfc191",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "e95f8b30e44ea9fbc1b37af28166bf711da9afeab95fb32c443ce667d12ad468",
+      "result": {
+        "analysis_result_hash": "96315122da9fd986840549dd3e4fff652b8d525166992185d7ad603c4dbfc191",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1,
+              2
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              9,
+              2
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            9,
+            2
+          ],
+          "signals": {
+            "line_profiles_are_prefix": true,
+            "r4_required": true,
+            "search_and_workload": "fixed_anchor_not_full_pair_measurement"
+          },
+          "without_workload": [
+            9,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Required R4 uses a fixed anchor; line profiles are prefixes, not complete pair measurements.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "line_prefix",
+        "reason": "required_r4",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 1678,
+        "definition_id": "pz-duduk",
+        "engine_logic_hash": "1a797702281f13fc0c04dd60b28f291ef3604db726ff73061ff8f3a8b833858c",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "b8e3018288c25febcd29ac330c0363d2b6a709f7ebaa6ddfaf4136ba0b4a2229"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-duduk",
+  "mode": "mono",
+  "name": "Duduk",
+  "reveal": {
+    "asset": {
+      "bytes": 563872,
+      "file": "game/art/content/pz-duduk.png",
+      "sha256": "b421b1e01a6898035f5aac54d7d82e5757c20007f81dca758407f9b2567c1935"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 4487,
+            "file": "game/art/catalog/pz-duduk-ui100.png",
+            "sha256": "40d52353468764b79ad3940dd4f513ac0c760c51dc9491f9c1a861ac4728f3ba"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 56
+        },
+        {
+          "asset": {
+            "bytes": 6253,
+            "file": "game/art/catalog/pz-duduk-ui125.png",
+            "sha256": "29c6b381c14031494fcacb6c55010e0005fe967df7fc363d51d3f0aece372ee8"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 70
+        }
+      ],
+      "source_height": 1774,
+      "source_width": 887
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-duduk",
+  "visible": true
+}

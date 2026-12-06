@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Bytegleiches PNG-Original. Separate vollflächige HP-W2-Skalierung auf 2304 × 768 unter dem gebundenen Profil.
+source: Native Bildgenerierung aus dem Duduk-Kontextbriefing. Keine fremde Bildvorlage.
+usage_basis: Beauftragte Veröffentlichung der im Auftrag neu erzeugten Ausgaben gemäß OpenAI-Nutzungsbedingungen (Ownership of content): https://openai.com/policies/eu-terms-of-use/
