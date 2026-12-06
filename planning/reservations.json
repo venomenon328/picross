@@ -884,6 +884,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:03Z"
     },
+    "pz-quipu": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "ee09ef47-eab8-4a6a-8c0f-cb9f776b9fd1",
+        "payload_sha256": "44a5e38cd479aae2819cdde82f3c1034a622854564525537200db44eb74823cd"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:29:32Z"
+    },
     "pz-reisterrassen": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
