@@ -47,12 +47,18 @@
     },
     "150bca6e-e5cb-44f4-8f48-6611a7c42904": {
       "created_at": "2026-12-05T13:53:34Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "7c7860d1-1b13-4a46-8543-28f80ffb973e",
+        "payload_sha256": "37a8e3890b2dd3f7f3d70ceb49873d89ea5a1f575dbf00146962b38253014511"
+      },
       "name": "David Lynch",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-05T13:53:34Z"
+      "resolution": {
+        "candidate_id": "idee-david-lynch",
+        "integration_commit": "375972ef621b24f18509f24f7641f9116b63a158"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-06T00:50:20Z"
     },
     "1fa3d69f-c48d-4dd4-95d7-89b343a57768": {
       "created_at": "2026-12-03T14:42:21Z",
