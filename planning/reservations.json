@@ -351,6 +351,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:40Z"
     },
+    "pz-banjo": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "a6f7607b-8247-49a3-970b-fa163c35359b",
+        "payload_sha256": "415c1e52ff904a0a106fc47851e7e8ebfde348f47a048e768f4888d9399a01ba"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:23:44Z"
+    },
     "pz-baobaballee": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
