@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Repository-Betreibers)
+changes: Native PNG-Originalbytes unverändert. Separate proportionale HP-W2-Ableitung auf 2304 × 768.
+source: Bildfunktion in Codex, für das Kontextbriefing zum Raster 24 × 25 erzeugt, ohne externe Referenzdatei. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Für die beauftragte Veröffentlichung erzeugter OpenAI-Output nach den OpenAI-Nutzungsbedingungen.

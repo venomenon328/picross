@@ -1,0 +1,216 @@
+{
+  "added": {
+    "added_at": "2026-12-06T19:38:58Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T19:38:58Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1333151,
+      "file": "game/art/backgrounds/pz-carrom.png",
+      "sha256": "13c278e91abf3463b14604c59da39afed6400231405ac148a4968f333d6af9af"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 6358,
+    "file": "game/data/content/pz-carrom.json",
+    "sha256": "24fe00309c25f033d3ee22b838cfbc9519b9113fb450c404f9c72fd116db8aa1"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "91a56f16cd7978e568124ad9368ed852dbae5cf155a24be493a84b25b311fa82",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 600,
+      "profiles_hash": "98b87a043f9209622409eb25e6f5243247dbc65149c12c404caf0862003d5b7f",
+      "r4": null,
+      "reason": null,
+      "result_hash": "4c24eeb9b3f47c0a6bb1bc36681f0f5b04072fc470bd01a494fc9a4d1c65cd33",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 600,
+        "clue_length_histogram": {
+          "1": 76,
+          "10": 2,
+          "11": 2,
+          "12": 1,
+          "13": 2,
+          "16": 1,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "2": 87,
+          "3": 3,
+          "4": 16,
+          "5": 3,
+          "6": 2,
+          "7": 2,
+          "8": 4,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 471,
+        "height": 25,
+        "mandatory_gaps": 157,
+        "short_blocks": 163,
+        "total_clue_length": 572,
+        "total_clues": 206,
+        "width": 24
+      },
+      "trace_hash": "5caaf20e070367336b64d663cb356580c528c15118854da6ac49b68a025c090d",
+      "wave_count": 39
+    },
+    "logic_binding": {
+      "matrix_hash": "af99c17727a83089dc243b78a28476f5d4044325134b506544296b20ea5c14de"
+    },
+    "rating": {
+      "analysis_result_hash": "4c24eeb9b3f47c0a6bb1bc36681f0f5b04072fc470bd01a494fc9a4d1c65cd33",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "e3df253ddaa4e76a331b7b0df862e6f98e479f85a389cfee2c85f8c1274d1123",
+      "result": {
+        "analysis_result_hash": "4c24eeb9b3f47c0a6bb1bc36681f0f5b04072fc470bd01a494fc9a4d1c65cd33",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1421,
+              2340
+            ],
+            "distance_upper": [
+              919,
+              2340
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              919,
+              2340
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              43,
+              20
+            ],
+            "search": [
+              565,
+              468
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            8441,
+            2340
+          ],
+          "signals": {
+            "context": [
+              3,
+              5
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 8,
+            "narrow_waves": 19,
+            "peak_search": [
+              112,
+              117
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 342,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            1964,
+            585
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 6358,
+        "definition_id": "pz-carrom",
+        "engine_logic_hash": "04e78eec464ece6c7f7279af78fb8035117cccc431bad5be2db4ac994781ba19",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 8,
+        "sha256": "24fe00309c25f033d3ee22b838cfbc9519b9113fb450c404f9c72fd116db8aa1"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-carrom",
+  "mode": "mono",
+  "name": "Carrom",
+  "reveal": {
+    "asset": {
+      "bytes": 2734747,
+      "file": "game/art/content/pz-carrom.png",
+      "sha256": "cac05000ccabf23084921bd1510d0aa565f4e4480c6a56868d8723b9cfe60c74"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24004,
+            "file": "game/art/catalog/pz-carrom-ui100.png",
+            "sha256": "dc6b568e6f880a4df93ae848fdeb5a1f5db6e8509346524a82c3e76062843ce0"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 35909,
+            "file": "game/art/catalog/pz-carrom-ui125.png",
+            "sha256": "d431422d276fb3eb158a793d308372ea72714cede313a6117029de8e6d931222"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-carrom",
+  "visible": true
+}
