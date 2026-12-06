@@ -1,0 +1,215 @@
+{
+  "added": {
+    "added_at": "2026-12-06T20:48:36Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T20:48:36Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 407837,
+      "file": "game/art/backgrounds/pz-jurte.png",
+      "sha256": "25bc3756038ac8fce8ff0f9cfd5f23972dbd07136fdf4177f64a30b32dee1dc6"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 3289,
+    "file": "game/data/content/pz-jurte.json",
+    "sha256": "3c79c3a72bf60876986eb02af1f9b0ff2606b655a1ceb9691403e599d3738cb2"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "f2b920faf66da20dbd699d1e847c4d9117054ec5df60b7c022c8215ccc8a3dee",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 322,
+      "profiles_hash": "6d9551110646e7247922cb13585cb805fe52e40d59e055d09f28ae4618cd5c5a",
+      "r4": null,
+      "reason": null,
+      "result_hash": "1c0bc367a0dc1efb0937aa3b3a253c73bc6df340fc9452f95c8bc68276623ddb",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 322,
+        "clue_length_histogram": {
+          "1": 52,
+          "11": 2,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "19": 1,
+          "2": 11,
+          "21": 2,
+          "3": 3,
+          "4": 6,
+          "5": 10,
+          "6": 3,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 220,
+        "height": 14,
+        "mandatory_gaps": 62,
+        "short_blocks": 63,
+        "total_clue_length": 362,
+        "total_clues": 99,
+        "width": 23
+      },
+      "trace_hash": "437c18c1ae8d8c3820e3cd1052354adcb82692f107b095800442271edb629061",
+      "wave_count": 13
+    },
+    "logic_binding": {
+      "matrix_hash": "540b105b128e6704475222871f5b29ab75eba6f622162fe1b7065330a0a77b43"
+    },
+    "rating": {
+      "analysis_result_hash": "1c0bc367a0dc1efb0937aa3b3a253c73bc6df340fc9452f95c8bc68276623ddb",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "565d905a3bd136280ff37788f0f7ada0625a2089f7d650794428b720ee60721f",
+      "result": {
+        "analysis_result_hash": "1c0bc367a0dc1efb0937aa3b3a253c73bc6df340fc9452f95c8bc68276623ddb",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              3029,
+              7040
+            ],
+            "distance_upper": [
+              4011,
+              7040
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "nearest_distance": [
+              3029,
+              7040
+            ],
+            "upper": [
+              2,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              27,
+              88
+            ],
+            "workload": [
+              79,
+              640
+            ]
+          },
+          "level": 2,
+          "level_without_workload": 2,
+          "score": [
+            10069,
+            7040
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              27,
+              88
+            ],
+            "raw_workload": [
+              79,
+              640
+            ],
+            "spans": 119,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            115,
+            88
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3289,
+        "definition_id": "pz-jurte",
+        "engine_logic_hash": "698d0da6dbc8914923b7fb1a71c7500059933e320267619b3e2904c02881a01c",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "3c79c3a72bf60876986eb02af1f9b0ff2606b655a1ceb9691403e599d3738cb2"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-jurte",
+  "mode": "mono",
+  "name": "Jurte",
+  "reveal": {
+    "asset": {
+      "bytes": 2313228,
+      "file": "game/art/content/pz-jurte.png",
+      "sha256": "aaa58452bf32ff4ab8baccfab4a52790041fd975645b6a5fa41cbc75a07b0dec"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25288,
+            "file": "game/art/catalog/pz-jurte-ui100.png",
+            "sha256": "bf1e2b747289b88248ea7037d176138e2589ec43488bed1e57b29f94b9be0aed"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 37819,
+            "file": "game/art/catalog/pz-jurte-ui125.png",
+            "sha256": "6dba143b12240e0d09789a8821979f09d57fe44e32518ac3e1dd74eb22df2e7a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-jurte",
+  "visible": true
+}

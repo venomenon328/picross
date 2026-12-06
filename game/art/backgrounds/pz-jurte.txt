@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, ausgeführt durch Codex
+changes: Originalbytes unverändert. Fertige PNG proportional mit HG31 aus dem ganzen Original abgeleitet.
+source: Native OpenAI-Bildgenerierung aus eigenem Steppenbriefing ohne fremde Bildvorlagen
+usage_basis: Für diesen Picross-Produktionsauftrag neu generierter Output zur Nutzung im Projekt
