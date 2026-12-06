@@ -1,0 +1,4 @@
+author: KI-generiert (OpenAI ImageGen in Codex)
+changes: Bytegleiches PNG aus der Generierung.
+source: Native ImageGen-Generierung aus dem Jeepney-Textbriefing ohne Bildanlage oder Fremdassets.
+usage_basis: Für diesen Picross-Auftrag neu generierte Illustration; Veröffentlichung der Auswahlbilder ausdrücklich beauftragt.
