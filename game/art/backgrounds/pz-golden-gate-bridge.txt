@@ -1,0 +1,4 @@
+author: Mit OpenAI ImageGen im Auftrag erzeugt
+changes: Original-PNG unverändert. Separate Ganzbildskalierung mit HG31 auf 2304 × 768.
+source: Native OpenAI-ImageGen-Ausgabe zum Kontextbriefing, ohne Referenzanlage oder übernommene Fremdassets.
+usage_basis: Neu erzeugte Bildausgabe für die beauftragte Rätselproduktion und Auswahlveröffentlichung. Nutzungsgrundlage: OpenAI-Vertragsbedingungen zur Ausgabe, soweit gesetzlich zulässig (https://openai.com/policies/eu-terms-of-use/).

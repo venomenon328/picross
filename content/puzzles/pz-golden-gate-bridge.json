@@ -1,0 +1,207 @@
+{
+  "added": {
+    "added_at": "2026-12-06T18:28:58Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T18:28:58Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 432265,
+      "file": "game/art/backgrounds/pz-golden-gate-bridge.png",
+      "sha256": "a7b220113bccb4b5d08504404c2b9860e2149727390c21be233ea45a931ac908"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 4662,
+    "file": "game/data/content/pz-golden-gate-bridge.json",
+    "sha256": "1c05621b3c0b87ea6cc68fa5c36f3013ff24c3021a6b9e056eae1648d99cf841"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "802f2a342607ee75c636d5986723b76a18f3405e9ef9a26f0bf45ac529e0ea46",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 576,
+      "profiles_hash": "6a3c112d8efe790c9813e1ea664cadc3be4b4ae45febe55b6e0c26ecb956bd3c",
+      "r4": null,
+      "reason": null,
+      "result_hash": "03eda0f4b7231e0cda9f98f511f268ad235713058879bac4e44ddd4d949cf025",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 576,
+        "clue_length_histogram": {
+          "1": 63,
+          "16": 4,
+          "2": 42,
+          "3": 9,
+          "32": 1,
+          "4": 11,
+          "6": 1,
+          "7": 2
+        },
+        "colors": 1,
+        "geometric_slack": 733,
+        "height": 18,
+        "mandatory_gaps": 85,
+        "short_blocks": 105,
+        "total_clue_length": 334,
+        "total_clues": 133,
+        "width": 32
+      },
+      "trace_hash": "dae3168886a156b344ce6ea5af8e1a3fa29c3f6c985c16493662ed9d5254c4de",
+      "wave_count": 48
+    },
+    "logic_binding": {
+      "matrix_hash": "3a9dc30e039b36be18350335e74f9779c8e50ede5dfed6bc0c04694bc6e5b3f5"
+    },
+    "rating": {
+      "analysis_result_hash": "03eda0f4b7231e0cda9f98f511f268ad235713058879bac4e44ddd4d949cf025",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "98fae16d0e306e658f36f952ca3a486a9d2de404a563b7c7df9dd887bde236d6",
+      "result": {
+        "analysis_result_hash": "03eda0f4b7231e0cda9f98f511f268ad235713058879bac4e44ddd4d949cf025",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              30248,
+              46593
+            ],
+            "distance_upper": [
+              16345,
+              46593
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              16345,
+              46593
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              203,
+              93
+            ],
+            "search": [
+              7313,
+              6012
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            170027,
+            46593
+          ],
+          "signals": {
+            "context": [
+              68,
+              93
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 5,
+            "narrow_waves": 28,
+            "peak_search": [
+              2905,
+              3006
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 219,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            633515,
+            186372
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 4662,
+        "definition_id": "pz-golden-gate-bridge",
+        "engine_logic_hash": "c291d48922097cfdbc275a3874608dd2c47a809ad1359108ee0583a28b9585ee",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "1c05621b3c0b87ea6cc68fa5c36f3013ff24c3021a6b9e056eae1648d99cf841"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-golden-gate-bridge",
+  "mode": "mono",
+  "name": "Golden Gate Bridge",
+  "reveal": {
+    "asset": {
+      "bytes": 1575596,
+      "file": "game/art/content/pz-golden-gate-bridge.png",
+      "sha256": "c3c8c879b0e7f5df4fac8450bfb312fb2c6122c23a44b4967c69303eee6a68fb"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16293,
+            "file": "game/art/catalog/pz-golden-gate-bridge-ui100.png",
+            "sha256": "4db3cf0a59392c1a9deacd23b37a6ba791ef8b2b1acce0e73e4434438e4755c9"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 23013,
+            "file": "game/art/catalog/pz-golden-gate-bridge-ui125.png",
+            "sha256": "83c12825b3a33fbd9205487ccfe8b7a97e0dd3ed7504e9ca4492103982ecc6bb"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-golden-gate-bridge",
+  "visible": true
+}
