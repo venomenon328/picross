@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, ausgeführt durch Codex
+changes: Generiertes PNG-Original unverändert übernommen
+source: Textbriefing Jurte und native OpenAI-Bildgenerierung ohne fremde Bildvorlagen
+usage_basis: Für diesen Picross-Produktionsauftrag neu generierter Output zur Nutzung im Projekt
