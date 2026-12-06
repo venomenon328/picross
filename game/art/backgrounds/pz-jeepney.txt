@@ -1,0 +1,4 @@
+author: KI-generiert (OpenAI ImageGen in Codex)
+changes: Original bytegleich gespeichert. Fertige Ableitung aus der gesamten Leinwand nach HG31 skaliert.
+source: Für das Kontextbriefing neu erzeugtes natives PNG ohne Bildanlage oder Fremdmaterial.
+usage_basis: Für diesen Picross-Auftrag neu generiert. Veröffentlichung der Auswahlbilder beauftragt.
