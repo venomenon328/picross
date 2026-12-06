@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Nutzers
+changes: Unveränderte Original-PNG. Fertige Ableitung aus der gesamten Leinwand nach dem gebundenen HG31-Profil.
+source: In Codex mit nativem OpenAI ImageGen aus Text für diesen Auftrag erzeugt.
+usage_basis: Für diesen Auftrag erzeugte Ausgabe nach den OpenAI-Nutzungsbedingungen für Europa, Abschnitt Inhalt: https://openai.com/de-DE/policies/eu-terms-of-use/
