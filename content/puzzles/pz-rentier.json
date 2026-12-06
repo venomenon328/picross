@@ -1,0 +1,213 @@
+{
+  "added": {
+    "added_at": "2026-12-06T01:14:28Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T01:14:28Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1269864,
+      "file": "game/art/backgrounds/pz-rentier.png",
+      "sha256": "5c9363bcd248fd7188f80ed3f18d80db265e7bad6dbebbb5de20c4166aae93ef"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 3719,
+    "file": "game/data/content/pz-rentier.json",
+    "sha256": "21b560ac60438f6c000fc7abdcfceb8d250be709d99eaef9cb0e3f07c10e9432"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3d39fde1e1df3b65db41e9f75624ea92d529fb041c9a3813a771ea2004302b08",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 506,
+      "profiles_hash": "202a5cd5739c3453a178720c00f6da9faec7ef9458bdcba43350d8ac8abf39e5",
+      "r4": null,
+      "reason": null,
+      "result_hash": "753f3cd1d3678f83017feede9bdebcc377ac95748daae79234ed81953fa90eb7",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 506,
+        "clue_length_histogram": {
+          "1": 35,
+          "12": 2,
+          "13": 2,
+          "14": 1,
+          "15": 1,
+          "16": 3,
+          "2": 17,
+          "3": 10,
+          "4": 11,
+          "5": 6,
+          "6": 4,
+          "7": 5,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 573,
+        "height": 22,
+        "mandatory_gaps": 55,
+        "short_blocks": 52,
+        "total_clue_length": 384,
+        "total_clues": 100,
+        "width": 23
+      },
+      "trace_hash": "cb2e20bcd1d1059ef6f7b173e199627ec90bb1c247d512beb9d5bf2a05cbbe8d",
+      "wave_count": 32
+    },
+    "logic_binding": {
+      "matrix_hash": "5212c28da5d9eb26c1d502d211d958d7d6923aef6c9ec8dfde8b55662902b796"
+    },
+    "rating": {
+      "analysis_result_hash": "753f3cd1d3678f83017feede9bdebcc377ac95748daae79234ed81953fa90eb7",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "c20616772895198472b6f74be5f27fd48b62355ecdb7a31df6551249b88eba08",
+      "result": {
+        "analysis_result_hash": "753f3cd1d3678f83017feede9bdebcc377ac95748daae79234ed81953fa90eb7",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              57949,
+              100980
+            ],
+            "distance_upper": [
+              43031,
+              100980
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              43031,
+              100980
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              277,
+              132
+            ],
+            "search": [
+              11249,
+              9180
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            360889,
+            100980
+          ],
+          "signals": {
+            "context": [
+              13,
+              33
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 6,
+            "narrow_waves": 14,
+            "peak_search": [
+              4477,
+              4590
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 256,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            83911,
+            25245
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3719,
+        "definition_id": "pz-rentier",
+        "engine_logic_hash": "8f91e399607f8d5c98a21b7820b1a10353b1aa61d943c6e0b5a41efaa9d87973",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "21b560ac60438f6c000fc7abdcfceb8d250be709d99eaef9cb0e3f07c10e9432"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-rentier",
+  "mode": "mono",
+  "name": "Rentier",
+  "reveal": {
+    "asset": {
+      "bytes": 1384503,
+      "file": "game/art/content/pz-rentier.png",
+      "sha256": "dec88414ed10bf91e8f0642fae5a82a5805bba8e30b29a4be2ab9a7c1c3b368d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19424,
+            "file": "game/art/catalog/pz-rentier-ui100.png",
+            "sha256": "0302cf0e455660c1e1c5b29ffd32255ff07bd4239992e97fc834676a8789e69e"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 123
+        },
+        {
+          "asset": {
+            "bytes": 27962,
+            "file": "game/art/catalog/pz-rentier-ui125.png",
+            "sha256": "8b20cadf1d5481104401e918fc42d22310982e8cd8ff49e3ca7d1c7193fff2bd"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 154
+        }
+      ],
+      "source_height": 1199,
+      "source_width": 1312
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-rentier",
+  "visible": true
+}
