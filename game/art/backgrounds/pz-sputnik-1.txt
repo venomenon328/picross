@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen in Codex
+changes: Original-PNG unverändert. Fertige Ableitung proportional mit dem gebundenen HG31-Profil.
+source: Native Bildgenerierung aus dem projektbezogenen Kontextbriefing, ohne Referenzbild.
+usage_basis: Projektbezogene Bildgenerierung aus dem beauftragten Textbriefing.
