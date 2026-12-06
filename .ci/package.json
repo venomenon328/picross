@@ -1,11 +1,11 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-MOTIF-70",
+  "package": "PLAN-WEB-MOTIF-130",
   "modules": [
     "tools.plan_web.data"
   ],
-  "purpose": "Sechs ausdrücklich benannte Ideen und zwei tatsächlich realisierte Motive entfernen, sechs offene Vorschläge redaktionell übernehmen und 70 neue Motive für schwach vertretene Kapitel-Kategorie-Größe-Typ-Kombinationen mit gebundener Beurteilung ergänzen.",
+  "purpose": "Sechs ausdrücklich benannte Ideen und zwei tatsächlich realisierte Motive entfernen, sechs offene Vorschläge redaktionell übernehmen, zunächst 70 und anschließend 60 weitere geografische Motive für unbesetzte oder schwach vertretene Kapitel-Kategorie-Größe-Typ-Kombinationen ergänzen; zweite Ergänzung ohne Fantasy und Science Fiction & Alienwelten.",
   "omitted": "Keine Änderung an Generator, Schreibdienst, Spiel, Produktionsdaten oder Technik; keine nativen oder weiteren Werkzeugmodule. Vorschlagsabschluss erst nach freigegebenem Merge durch PLAN-WEB-G. Keine Schwierigkeitsschätzung oder endgültige Kapitelbelegung.",
   "test_changes": [],
   "core_change": null,
