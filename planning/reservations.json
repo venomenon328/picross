@@ -585,6 +585,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:45:54Z"
     },
+    "pz-fussball": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "8163cb08-d530-4768-aa1b-ec230c9d41b1",
+        "payload_sha256": "ff15a846a05bf148561935d7aa97417ed8120b9751a5ccc1b916dd68fe0934ef"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:25:57Z"
+    },
     "pz-geysir": {
       "chapter_id": "nordeuropa",
       "last_operation": {
