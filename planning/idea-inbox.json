@@ -2,12 +2,18 @@
   "entries": {
     "08f6c8dd-b1d2-4f48-b195-8582b1858dc7": {
       "created_at": "2026-12-05T15:24:36Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "4193bcf6-609a-40c4-96be-781d0bfa2c18",
+        "payload_sha256": "6d2ccb04d20efc910f2862c5f8ec51726faab77abc517b195c2bb4a9bdbdeb71"
+      },
       "name": "Mary Wollstonecraft",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-05T15:24:36Z"
+      "resolution": {
+        "candidate_id": "idee-mary-wollstonecraft",
+        "integration_commit": "375972ef621b24f18509f24f7641f9116b63a158"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-06T00:50:11Z"
     },
     "0a6388e3-e0e0-42c6-ab59-53223ce9cfeb": {
       "created_at": "2026-12-05T15:23:12Z",
