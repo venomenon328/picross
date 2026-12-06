@@ -1,0 +1,4 @@
+author: Codex mit OpenAI ImageGen im Auftrag für Picross
+changes: ImageGen-Original bytegleich gespeichert. Technische PNG-Ableitung mit dem gebundenen HG31-Profil.
+source: Eigenständig generierte Kontextzeichnung aus dem Kontextbriefing, ohne übernommene Fremdvorlage.
+usage_basis: Für Picross beauftragter generierter Output.
