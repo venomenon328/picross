@@ -30,6 +30,21 @@
       },
       "text": "Raster überarbeiten, Schwanz verbessern, Leerzeilen entfernen"
     },
+    "2db8c9da-1f47-4953-9e92-f7885a72261a": {
+      "create_payload_sha256": "c578af69d554cf4b59154c5a7c387839ad5e68a947b020ed42bc70fef07eacb1",
+      "created_at": "2026-12-06T23:39:15Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "2db8c9da-1f47-4953-9e92-f7885a72261a",
+        "payload_sha256": "c578af69d554cf4b59154c5a7c387839ad5e68a947b020ed42bc70fef07eacb1"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-b180c25084a34b019f35ad2244f03c24",
+        "kind": "puzzle"
+      },
+      "text": "Evtl. braune Pixel an Haaren und Anzug entfernen"
+    },
     "2dcaf7ff-6bd8-463b-b3ec-657af9376453": {
       "create_payload_sha256": "9647efba0e85fa06f0a67991e21a08805b2de18b60864d24a242ad4f6b313ce9",
       "created_at": "2026-12-03T18:35:27Z",
