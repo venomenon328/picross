@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag
+changes: Beige-braune Sauce unter den Fleischbällchen und Petersilienfetzen auf Fleischbällchen und Püree. Byteidentisches natives PNG-Ergebnis.
+source: Native OpenAI-Bildbearbeitung in Codex am gebundenen eigenen Reveal-Original, ohne Fremdmaterial.
+usage_basis: Beauftragte Veröffentlichung der Bearbeitung des eigenen, in diesem Job erzeugten Ausgangsbilds.
