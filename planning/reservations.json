@@ -598,6 +598,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:25:57Z"
     },
+    "pz-gangesgavial": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "b2e64ef7-f51f-470a-a02b-2f702e8a2b00",
+        "payload_sha256": "98fe4ec359998664a84e3aca501aabfb39fc401f907586a1c1af7be4be00f296"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:26:12Z"
+    },
     "pz-geysir": {
       "chapter_id": "nordeuropa",
       "last_operation": {
