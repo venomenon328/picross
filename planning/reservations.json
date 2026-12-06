@@ -403,6 +403,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:52:20Z"
     },
+    "pz-carrom": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "c0ed6a94-356d-41d6-ba57-4956cfdeaf15",
+        "payload_sha256": "9cb4991343d857af14fa51f0ee92d02d2a558bf6c9e374cdc4231e25997c29fd"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:24:17Z"
+    },
     "pz-d2d41fd0fc604172a7586f7f41c55320": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
