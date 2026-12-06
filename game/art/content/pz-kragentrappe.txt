@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen in Codex
+changes: Native PNG-Ausgabe unverändert übernommen.
+source: Für dieses Rätsel aus dem Textbriefing in Codex erzeugt, ohne fremde Bilddateien als Eingabe.
+usage_basis: OpenAI-Bedingungen zur Nutzung generierter Ausgaben, soweit anwendbar (https://openai.com/policies/eu-terms-of-use/).
