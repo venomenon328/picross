@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Native Korrekturfassung der Freistellung, unverändert übernommen.
+source: Native Bildgenerierung in Codex für Quipu, ohne externe Bildvorlage.
+usage_basis: Für diesen Auftrag erzeugte KI-Ausgabe zur Verwendung im Picross-Projekt gemäß den für die Nutzung geltenden OpenAI-Bedingungen.

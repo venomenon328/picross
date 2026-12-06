@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Gezielte zeichnerische Neugenerierung. Native PNG-Datei unverändert übernommen und vollständige Leinwand mit HG31 abgeleitet.
+source: Native Erzeugung in Codex für Quipu aus einem Textbriefing, ohne externe Bildvorlage.
+usage_basis: Für diesen Auftrag erzeugte KI-Ausgabe zur Verwendung im Picross-Projekt gemäß den für die Nutzung geltenden OpenAI-Bedingungen.
