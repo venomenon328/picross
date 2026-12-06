@@ -270,6 +270,21 @@
       },
       "text": "Leerzeilen entfernen"
     },
+    "f4eef432-d7f7-4ed1-be94-ac962548ca54": {
+      "create_payload_sha256": "b1a406f7ab52c7ca5678d06d3cf633004800803d3e5c148a89f7d75a31ab8c20",
+      "created_at": "2026-12-06T23:39:51Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "f4eef432-d7f7-4ed1-be94-ac962548ca54",
+        "payload_sha256": "b1a406f7ab52c7ca5678d06d3cf633004800803d3e5c148a89f7d75a31ab8c20"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-22969714393847e697e8169a8b688efd",
+        "kind": "puzzle"
+      },
+      "text": "Passt nicht zum Kapitelkonzept, vmtl. raus"
+    },
     "f8c31cf9-2f1e-4d0c-937a-9a38e609133d": {
       "create_payload_sha256": "de194aeb63f34a0c7583726469d7ca7a08611f1ed137569f13e7ef2b561092fc",
       "created_at": "2026-12-03T18:36:10Z",
