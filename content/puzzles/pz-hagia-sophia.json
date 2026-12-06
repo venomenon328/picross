@@ -1,0 +1,216 @@
+{
+  "added": {
+    "added_at": "2026-12-06T21:54:52Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T21:54:52Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 316028,
+      "file": "game/art/backgrounds/pz-hagia-sophia.png",
+      "sha256": "94d7a23b47e7c277fa67cd5aab7567c8df9efb94d1f63dba149991ae32b4b9e4"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 17759,
+    "file": "game/data/content/pz-hagia-sophia.json",
+    "sha256": "9272cda5e1cd876d4b87a1cf5748f2643bd4782965a0e3aaca8d48e8b0c5f7b4"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "9165378e1fac86eb8bc0b64458a86a33ccb78e5ead261dccd91d03651af27837",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 1189,
+      "profiles_hash": "4e342fd1829615cd502dd66b1c69de7e75b0357ad65f1d7e2a754fc9aac47be6",
+      "r4": null,
+      "reason": null,
+      "result_hash": "8014b6ac61aaaee88d08a8fabe5da7a1f762961e464aa8540fc5a7742c11195b",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 547,
+        "cells": 1189,
+        "clue_length_histogram": {
+          "1": 291,
+          "10": 2,
+          "11": 3,
+          "12": 3,
+          "13": 1,
+          "15": 2,
+          "16": 1,
+          "19": 3,
+          "2": 140,
+          "3": 97,
+          "4": 52,
+          "41": 1,
+          "5": 14,
+          "6": 8,
+          "7": 15,
+          "8": 2,
+          "9": 7
+        },
+        "colors": 4,
+        "geometric_slack": 735,
+        "height": 29,
+        "mandatory_gaps": 25,
+        "short_blocks": 431,
+        "total_clue_length": 1618,
+        "total_clues": 642,
+        "width": 41
+      },
+      "trace_hash": "48ad0c670c4721b23cbafd116a5035447d4faa1362f46fc3f39edf0b3356d7e4",
+      "wave_count": 16
+    },
+    "logic_binding": {
+      "matrix_hash": "0f096a5650f906a694a832c22fd2993434b7c6c8cf1e6798df9a7daecf0b996e"
+    },
+    "rating": {
+      "analysis_result_hash": "8014b6ac61aaaee88d08a8fabe5da7a1f762961e464aa8540fc5a7742c11195b",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "bf6cd5f80f7763f27d8af042f1f86776841d1004fc84e8b09086f2b765899ef7",
+      "result": {
+        "analysis_result_hash": "8014b6ac61aaaee88d08a8fabe5da7a1f762961e464aa8540fc5a7742c11195b",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              15,
+              22
+            ],
+            "distance_upper": [
+              7,
+              22
+            ],
+            "lower": [
+              2,
+              1
+            ],
+            "nearest_distance": [
+              7,
+              22
+            ],
+            "upper": [
+              3,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              24,
+              11
+            ],
+            "search": [
+              1,
+              4
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 3,
+          "level_without_workload": 3,
+          "score": [
+            59,
+            22
+          ],
+          "signals": {
+            "context": [
+              8,
+              11
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              1,
+              4
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 583,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            107,
+            44
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 17759,
+        "definition_id": "pz-hagia-sophia",
+        "engine_logic_hash": "ec3c7f0eaf65e678bc73b651c162dce9f38e7d116541e77d4caff262e1ac170c",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "9272cda5e1cd876d4b87a1cf5748f2643bd4782965a0e3aaca8d48e8b0c5f7b4"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-hagia-sophia",
+  "mode": "color",
+  "name": "Hagia Sophia",
+  "reveal": {
+    "asset": {
+      "bytes": 2769542,
+      "file": "game/art/content/pz-hagia-sophia.png",
+      "sha256": "7244086ea1d5a7092bd1690cd2cd2d0a668c93b513c79076540a317ceec955b2"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 32642,
+            "file": "game/art/catalog/pz-hagia-sophia-ui100.png",
+            "sha256": "27a592c6cf834f0b522d155e24bd59654eb513a5a884291a4fc5b95891f1d962"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 48390,
+            "file": "game/art/catalog/pz-hagia-sophia-ui125.png",
+            "sha256": "ad9f1d382b6d762b7fd1a934adc62660213b688d37bb36e848004e6ee6bfe9a3"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-hagia-sophia",
+  "visible": true
+}
