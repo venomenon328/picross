@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen in Codex
+changes: PNG-Original unverändert übernommen.
+source: Native Bildgenerierung in Codex aus dem Textbriefing zu Sputnik 1, ohne Referenzbild.
+usage_basis: Projektbezogene Bildgenerierung aus dem beauftragten Textbriefing.

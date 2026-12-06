@@ -1,0 +1,210 @@
+{
+  "added": {
+    "added_at": "2026-12-06T18:27:21Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T18:27:21Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 690286,
+      "file": "game/art/backgrounds/pz-sputnik-1.png",
+      "sha256": "afa0fd80d01a982ffbd294823918ec966b32065cf2c2f8d8e1d541d8431214c1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "technik-erfindungen",
+  "definition": {
+    "bytes": 3042,
+    "file": "game/data/content/pz-sputnik-1.json",
+    "sha256": "01df879d7dcd7d026ea18a4b81278b191979f72be06acc04b30c130ffd329657"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c80d742ce3922b6c440312b75000d3bbb34456c93973557ee79e603eb579b8d6",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 352,
+      "profiles_hash": "d18441cb8f04c68a66f0b59894fa14a2aea88426e4fd4fb1d9b6ff7e47db7dae",
+      "r4": null,
+      "reason": null,
+      "result_hash": "d32fa80096ecb6d6311e81694274a1c9dbaaad897bc3a6edf8e929c4a812609f",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 352,
+        "clue_length_histogram": {
+          "1": 23,
+          "12": 1,
+          "13": 1,
+          "17": 1,
+          "2": 38,
+          "3": 3,
+          "4": 6,
+          "5": 5,
+          "6": 2,
+          "8": 4,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 405,
+        "height": 16,
+        "mandatory_gaps": 47,
+        "short_blocks": 61,
+        "total_clue_length": 252,
+        "total_clues": 85,
+        "width": 22
+      },
+      "trace_hash": "1362e1344a3ee57bcb6ca2c87669c9827649fea0e0ca6c0c467100576ff674d6",
+      "wave_count": 40
+    },
+    "logic_binding": {
+      "matrix_hash": "f901b90f998c47904da25022b8848c765144682267e0b4d88daa3e9ca1504b04"
+    },
+    "rating": {
+      "analysis_result_hash": "d32fa80096ecb6d6311e81694274a1c9dbaaad897bc3a6edf8e929c4a812609f",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "1520fc8f944c8a75fb06d769692dc064e95fd093a07888a883b3fd160f868719",
+      "result": {
+        "analysis_result_hash": "d32fa80096ecb6d6311e81694274a1c9dbaaad897bc3a6edf8e929c4a812609f",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              28979,
+              56592
+            ],
+            "distance_upper": [
+              27613,
+              56592
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              27613,
+              56592
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              229,
+              108
+            ],
+            "search": [
+              631,
+              524
+            ],
+            "workload": [
+              3,
+              16
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            198755,
+            56592
+          ],
+          "signals": {
+            "context": [
+              13,
+              27
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 7,
+            "narrow_waves": 18,
+            "peak_search": [
+              125,
+              131
+            ],
+            "raw_workload": [
+              3,
+              16
+            ],
+            "spans": 160,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            11759,
+            3537
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3042,
+        "definition_id": "pz-sputnik-1",
+        "engine_logic_hash": "b374e698a4d81dbec9968e59d02e394b49220bbc202a13882c4132738f43e74b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "01df879d7dcd7d026ea18a4b81278b191979f72be06acc04b30c130ffd329657"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-sputnik-1",
+  "mode": "mono",
+  "name": "Sputnik 1",
+  "reveal": {
+    "asset": {
+      "bytes": 1503809,
+      "file": "game/art/content/pz-sputnik-1.png",
+      "sha256": "510eb4213410732e4b6fa49fa3d9af11153ab45a375ca96970db8d60d2510c33"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 12117,
+            "file": "game/art/catalog/pz-sputnik-1-ui100.png",
+            "sha256": "a9044a4d398429dfd4da2b40495375c8dbe514723b71ab4525686c05277a3c18"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 17115,
+            "file": "game/art/catalog/pz-sputnik-1-ui125.png",
+            "sha256": "d35583071fecfa61dddc07c579eca96726d08c097a9ce669ca30f52515220026"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-sputnik-1",
+  "visible": true
+}
