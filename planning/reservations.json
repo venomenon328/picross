@@ -637,6 +637,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:26:23Z"
     },
+    "pz-hagia-sophia": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "b12b47ed-71af-4498-b5c5-b8b1515c7728",
+        "payload_sha256": "3f88eb7b7f1ffd5f41dcdb02b652a65f81cd799b63ff2bf319169403520d3918"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:26:37Z"
+    },
     "pz-halo-halo": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
