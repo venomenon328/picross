@@ -793,6 +793,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:31Z"
     },
+    "pz-meteora": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "9f72e67c-109f-48b4-b90b-ac866bed2f98",
+        "payload_sha256": "83ca3bc8d323731c06e56b55f2aef8461d707e289dd6dfb3c80df07ddc8e7b8b"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:28:42Z"
+    },
     "pz-moai": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
