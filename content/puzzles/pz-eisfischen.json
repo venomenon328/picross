@@ -1,0 +1,207 @@
+{
+  "added": {
+    "added_at": "2026-12-06T20:24:30Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T20:24:30Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 964083,
+      "file": "game/art/backgrounds/pz-eisfischen.png",
+      "sha256": "73e00f542118d92a2d83b113131ec79759313655072d5e95016546870776bf8b"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 5638,
+    "file": "game/data/content/pz-eisfischen.json",
+    "sha256": "bd70c894ba3247ec654ae99661c3d56c0d82d8a27823a6811ff37e367c5d8584"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "b43b02095431804bdfbdd3bed4f3630bbd6450d7c6a704796a040a249d7a1e7e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 594,
+      "profiles_hash": "421c7931ea8d4c9ea31afd232fd9002d403107f154f1ce21c6ac3cb33ec80b6f",
+      "r4": null,
+      "reason": null,
+      "result_hash": "1b59bcc9cfb1ec325f36468db4f92a7f729f936e10d0c7da0011d47e87e124ff",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 117,
+        "cells": 594,
+        "clue_length_histogram": {
+          "1": 48,
+          "10": 6,
+          "11": 3,
+          "12": 1,
+          "17": 1,
+          "2": 52,
+          "24": 1,
+          "3": 21,
+          "4": 10,
+          "5": 6,
+          "6": 7,
+          "7": 9,
+          "8": 1,
+          "9": 2
+        },
+        "colors": 5,
+        "geometric_slack": 624,
+        "height": 22,
+        "mandatory_gaps": 2,
+        "short_blocks": 100,
+        "total_clue_length": 562,
+        "total_clues": 168,
+        "width": 27
+      },
+      "trace_hash": "8e091699196b584ec8a3080af3f848215e0eacacc28644dab48030a5e5f525bf",
+      "wave_count": 11
+    },
+    "logic_binding": {
+      "matrix_hash": "769ced81622bfc323c0071de7f8a54857d7f5d022b4ba157966863de03224ad1"
+    },
+    "rating": {
+      "analysis_result_hash": "1b59bcc9cfb1ec325f36468db4f92a7f729f936e10d0c7da0011d47e87e124ff",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "c58c44b634a342124282ea9bbed91f2278c1babe56d12ab53ae10b5f2278226d",
+      "result": {
+        "analysis_result_hash": "1b59bcc9cfb1ec325f36468db4f92a7f729f936e10d0c7da0011d47e87e124ff",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              1879,
+              3444
+            ],
+            "lower": null,
+            "nearest_distance": [
+              1879,
+              3444
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              176,
+              861
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            1565,
+            3444
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              176,
+              861
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 213,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            1565,
+            3444
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5638,
+        "definition_id": "pz-eisfischen",
+        "engine_logic_hash": "9b2686d495e62da0bdbd2cd3846a7193b6711d7dc8de0ae16da91b0da5f2b720",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 4,
+        "sha256": "bd70c894ba3247ec654ae99661c3d56c0d82d8a27823a6811ff37e367c5d8584"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-eisfischen",
+  "mode": "color",
+  "name": "Eisfischen",
+  "reveal": {
+    "asset": {
+      "bytes": 1651587,
+      "file": "game/art/content/pz-eisfischen.png",
+      "sha256": "0b4f670f0fbe162744945719fe725ef4044790d76b8dd767357a8c1e13a93844"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22684,
+            "file": "game/art/catalog/pz-eisfischen-ui100.png",
+            "sha256": "0e753e8fe247227b275e7e1ce7598cb06a175e8a5978bf8fc421025fac697f6f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 33338,
+            "file": "game/art/catalog/pz-eisfischen-ui125.png",
+            "sha256": "9e4b53105bfda154ad9fe43eab1d0f58083d8d5eec0976fbcb3205c1a2a9da14"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-eisfischen",
+  "visible": true
+}
