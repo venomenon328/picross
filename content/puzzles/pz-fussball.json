@@ -1,0 +1,208 @@
+{
+  "added": {
+    "added_at": "2026-12-06T15:58:47Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T15:58:47Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 502235,
+      "file": "game/art/backgrounds/pz-fussball.png",
+      "sha256": "deb583db1c455c64c74f19c8942040582e6e84029376c6ea8dff9c8e2fc40118"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 3970,
+    "file": "game/data/content/pz-fussball.json",
+    "sha256": "c0c25e9db040fb17b248ab1ab411575ce9f852dcb082e95425af9a894fb90ac2"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "57b527a92ca13422d4ea1aa85233a793970009a1ca43b416c38f5ca53d74e8c8",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 21,
+      "profiles_hash": "40d150922048934f8e9dfe88e0f8ab44cd9652c06ae5e0ada9d1f3e25ed56c3e",
+      "r4": {
+        "baseline": {
+          "bytes": 8538,
+          "sha256": "b63481e7017b890fedc556f4a2cc094c81e1d11792e978d9116c1d04f884d77d"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "stalled",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": "linienübergreifend / besonders hoher logischer Anspruch",
+        "necessity": "required",
+        "proof": {
+          "bytes": 42504,
+          "sha256": "aaca4ccaece99af90f544843a14b7b8ba9417f67b5ed8e45db5bfd228117fcf7"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": true
+      },
+      "reason": null,
+      "result_hash": "7c38dbed4815f147e7a168ff8affe6d91bd15a4f4193380002b83e9240da2650",
+      "status": "stalled",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 462,
+        "clue_length_histogram": {
+          "1": 43,
+          "11": 1,
+          "13": 1,
+          "14": 1,
+          "2": 24,
+          "3": 18,
+          "4": 7,
+          "5": 4,
+          "6": 1,
+          "7": 7,
+          "8": 6,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 500,
+        "height": 22,
+        "mandatory_gaps": 72,
+        "short_blocks": 67,
+        "total_clue_length": 352,
+        "total_clues": 115,
+        "width": 21
+      },
+      "trace_hash": "3733008f0c50a57597e4990b65dee515f87eb6021aef68bf1cd2ce118c1ebd24",
+      "wave_count": 2
+    },
+    "logic_binding": {
+      "matrix_hash": "09b17d276af89b27d910ee8d3dcde6ef8bbfe58a61d5067aadc3dbec5977868f"
+    },
+    "rating": {
+      "analysis_result_hash": "7c38dbed4815f147e7a168ff8affe6d91bd15a4f4193380002b83e9240da2650",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "02439fad72bf4381995c8100d79aadcce19c07b86f417bf87db3fc559275e26d",
+      "result": {
+        "analysis_result_hash": "7c38dbed4815f147e7a168ff8affe6d91bd15a4f4193380002b83e9240da2650",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1,
+              2
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              9,
+              2
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            9,
+            2
+          ],
+          "signals": {
+            "line_profiles_are_prefix": true,
+            "r4_required": true,
+            "search_and_workload": "fixed_anchor_not_full_pair_measurement"
+          },
+          "without_workload": [
+            9,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Required R4 uses a fixed anchor; line profiles are prefixes, not complete pair measurements.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "line_prefix",
+        "reason": "required_r4",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3970,
+        "definition_id": "pz-fussball",
+        "engine_logic_hash": "29085cfd162099c1879a857eb792f871ff56a1a6e2f80564f5e98b41a3fae095",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c0c25e9db040fb17b248ab1ab411575ce9f852dcb082e95425af9a894fb90ac2"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-fussball",
+  "mode": "mono",
+  "name": "Fußball",
+  "reveal": {
+    "asset": {
+      "bytes": 2122472,
+      "file": "game/art/content/pz-fussball.png",
+      "sha256": "bca23653fbdcd2ad6933fac436163b5a2d12ec29122637a614128f6271a899a7"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20997,
+            "file": "game/art/catalog/pz-fussball-ui100.png",
+            "sha256": "5b8f8b61b9c91c293e5debf454c84744de79993b6eec7557cbf8745c9389229b"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 31482,
+            "file": "game/art/catalog/pz-fussball-ui125.png",
+            "sha256": "a375e06e5139ae4d34e5722057d22ae74b7404b5bbab72e6310426a94271767e"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-fussball",
+  "visible": true
+}

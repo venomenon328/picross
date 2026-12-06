@@ -1,0 +1,4 @@
+author: Codex / OpenAI ImageGen
+changes: Unveränderte Originaldatei aus der Bildgenerierung.
+source: Native OpenAI-Bildgenerierung aus dem Motivtext; keine Fremdvorlage oder fremden Bilddateien.
+usage_basis: Im beauftragten Picross-Produktionslauf als Original für dieses Spiel erzeugt.
