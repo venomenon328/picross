@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Repository-Betreibers)
+changes: Unveränderte generierte PNG-Originalbytes.
+source: Native Bildfunktion in Codex, aus Motivbriefing; keine externe Referenzdatei. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Für die beauftragte Veröffentlichung erzeugter OpenAI-Output; Output-Nutzungsgrundlage nach OpenAI-Nutzungsbedingungen.
