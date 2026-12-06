@@ -165,6 +165,133 @@ assert code == 0 and not calls, (code, calls)
         fixtures.git(paths['store'], 'config', 'user.email', 'local@example.invalid')
         return paths, open_job
 
+    def pending_unpublished(self):
+        self.managed()
+        job = 'pz-current'
+        self.fixture.raster_ready()
+        head = pub.push_job(self.root, job, None)
+        pub.resume(self.root, job, head)
+        self.fixture.job['selected']['raster'] = 'raster-a'
+        fixtures.decide(self.fixture.job, 'raster')
+        self.fixture.job['state'] = 'background_review'
+        self.fixture.publish()
+        with patch.object(pub, 'production_writer', side_effect=InterruptedError), self.assertRaises(InterruptedError):
+            pub.push_job(self.root, job, head)
+        return job, head, pub.workspace.gitdir(self.root)
+
+    def test_abort_unpublished_keeps_draft_index_originals_and_receipt(self):
+        from tests.puzzle_production.current_fixtures import fingerprints
+
+        job, head, state = self.pending_unpublished()
+        journal = state / pub.JOURNAL
+        receipt = state / 'pw-local-last-publish.json'
+        before = (fingerprints(self.root), (state / 'index').read_bytes(), receipt.read_bytes(), deepcopy(self.release))
+        raw = journal.read_bytes()
+        self.assertIsNone(json.loads(raw)['target'])
+        self.api_calls.clear()
+        with patch.object(sys, 'argv', ['work_publish', 'abort-publish', job,
+                '--expected', head, '--workspace', str(self.root), '--check']), patch('sys.stdout', new_callable=StringIO) as out:
+            pub.main()
+        self.assertEqual(json.loads(out.getvalue())['status'], 'abortable')
+        self.assertEqual(journal.read_bytes(), raw)
+        self.assertEqual(pub.abort_publish(self.root, job, head)['status'], 'aborted')
+        self.assertTrue(all(method == 'GET' for _, method in self.api_calls))
+        self.assertFalse(journal.exists())
+        self.assertEqual((fingerprints(self.root), (state / 'index').read_bytes(),
+                          receipt.read_bytes(), self.release), before)
+        self.assertEqual(pub.workspace.git(self.root, 'rev-parse', 'HEAD'), head)
+        self.assertEqual(guard.remote_head(self.root, 'refs/heads/content/pw/' + job), head)
+        with self.assertRaisesRegex(ValueError, 'No pending PW-LOCAL publication'):
+            pub.abort_publish(self.root, job, head)
+        self.assertNotEqual(pub.push_job(self.root, job, head), head)
+
+    def test_abort_unpublished_keeps_journal_on_local_or_remote_conflicts(self):
+        from tools.puzzle_production.authoring_builder import writer
+
+        job, head, state = self.pending_unpublished()
+        journal = state / pub.JOURNAL
+        raw = journal.read_bytes()
+        name = current.path(job)
+        record = self.root / name
+        draft = record.read_bytes()
+
+        def rejected(message):
+            before = journal.read_bytes()
+            with self.assertRaisesRegex(ValueError, message):
+                pub.abort_publish(self.root, job, head)
+            self.assertEqual(journal.read_bytes(), before)
+
+        for field, value in (('target', head), ('confirmed', True), ('path', str(self.root.parent))):
+            journal.write_bytes(current.encoded({**json.loads(raw), field: value}))
+            rejected('candidate or confirmation|bound worktree')
+        journal.write_bytes(raw)
+        record.write_bytes(draft + b' ')
+        rejected('Local draft or authoring index changed')
+        record.write_bytes(draft)
+        fixtures.git(self.root, 'add', '--sparse', '--', name)
+        alternate = self.fixture.work / 'alternate-index'
+        with patch.dict(os.environ, {'GIT_INDEX_FILE': str(alternate)}):
+            rejected('Git worktree or index points outside')
+        rejected('Unsecured staged path')
+        fixtures.git(self.root, 'restore', '--staged', '--', name)
+        self.assertEqual(record.read_bytes(), draft)
+        fixtures.git(self.root, 'update-ref', '--no-deref', 'HEAD', self.main, head)
+        rejected('Job HEAD differs')
+        fixtures.git(self.root, 'update-ref', '--no-deref', 'HEAD', head, self.main)
+
+        work_ref = 'refs/heads/content/pw/' + job
+        fixtures.git(self.remote, 'update-ref', work_ref, self.main, head)
+        rejected('Remote work ref differs')
+        fixtures.git(self.remote, 'update-ref', work_ref, head, self.main)
+        claim_ref = 'refs/heads/' + pub.job_branch(job)
+        fixtures.git(self.remote, 'update-ref', claim_ref, head)
+        rejected('remote publication claim is active')
+        fixtures.git(self.remote, 'update-ref', '-d', claim_ref, head)
+        claim = state / pub.asset_journal_name(job)
+        claim.write_bytes(b'{}')
+        rejected('Private publication claim or asset journal remains')
+        claim.unlink()
+
+        assets = self.release['assets']
+        self.assertTrue(assets)
+        self.release['assets'] = assets[1:]
+        rejected('missing a bound asset')
+        self.release['assets'] = [*assets, {'id': 1000, 'name': 'original-starter', 'size': 0, 'state': 'starter'}]
+        rejected('extra, incomplete or changed asset')
+        self.release['assets'] = assets
+
+        def move_ref_during_inventory(*args):
+            count = inventory(*args)
+            fixtures.git(self.remote, 'update-ref', work_ref, self.main, head)
+            return count
+
+        from tools import production_worktree_publish as follow
+        inventory = follow.check_release_inventory
+        with patch.object(follow, 'check_release_inventory', move_ref_during_inventory):
+            rejected('Remote work ref differs')
+        fixtures.git(self.remote, 'update-ref', work_ref, head, self.main)
+        with writer(state.parent.parent / ('authoring-job-' + job + '.lock')):
+            with patch.object(writer_wait, 'LIMIT', 0), self.assertRaises(writer_wait.BusyTimeout):
+                pub.abort_publish(self.root, job, head)
+        self.assertEqual(journal.read_bytes(), raw)
+        self.assertEqual(record.read_bytes(), draft)
+
+    def test_abort_unpublished_reads_past_a_full_release_asset_page(self):
+        from tools.production_worktree_publish import check_release_inventory
+
+        tag = 'work-prod-pz-current'
+        refs = [{'asset': {'asset_id': i}, 'sha256': f'{i:064x}', 'bytes': 1} for i in range(1, 101)]
+        assets = [{'id': ref['asset']['asset_id'], 'name': 'original-' + ref['sha256'], 'size': 1,
+                   'state': 'uploaded', 'label': 'picross-original:' + tag} for ref in refs]
+        extra = {'id': 101, 'name': 'original-starter', 'size': 0, 'state': 'starter'}
+        published = {'assets': [{'file': ref} for ref in refs], 'target': None, 'rasters': []}
+        with patch.object(pub, 'asset_api', side_effect=[assets, [extra]]) as read:
+            with self.assertRaisesRegex(ValueError, 'extra, incomplete or changed asset'):
+                check_release_inventory(None, 11, tag, published)
+            self.assertEqual(read.call_args.args, (None, 'releases/11/assets?per_page=100&page=2'))
+        with patch.object(pub, 'asset_api', side_effect=[assets, []]):
+            self.assertEqual(check_release_inventory(None, 11, tag, published), 100)
+
     def test_shared_sparse_job_publish_recovery_and_completion(self):
         from tools import production_git_workspace as space, production_worktree_publish as follow
         from tools.puzzle_production import catalog_integration as integration, target_adapter
@@ -683,6 +810,9 @@ except BuildError:
             return result
         if path.startswith('releases?'):
             return [deepcopy(self.release)] if self.release else []
+        if path.startswith('releases/11/assets?') and method == 'GET':
+            page = int(path.rsplit('=', 1)[1])
+            return deepcopy(self.release['assets'][100*(page-1):100*page])
         if path == 'releases' and method == 'POST':
             self.assertEqual(value['make_latest'],'false')
             fixtures.git(self.remote,'update-ref','refs/tags/' + value['tag_name'],value['target_commitish'])

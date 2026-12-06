@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from . import publish_git as transport, production_git_workspace as workspace
-from .production_worktree_publish import Publication, JOURNAL, previous_operation
+from .production_worktree_publish import Publication, JOURNAL, abort_unpublished, previous_operation
 from .app_products import PRODUCTS
 from . import production_remote_reader as pr_reader, work_refs
 from .puzzle_production import current_authoring as current, current_delivery, catalog_io as io, github_rest, work_assets
@@ -1320,6 +1320,14 @@ def resume(root, job, expected, *, repository=REPO, auth='env', token=None):
         return _resume(io.external(root), job, expected, repository, auth)
 
 
+def abort_publish(root, job, expected, *, check_only=False, repository=REPO, auth='env', token=None):
+    """Clear only an unpublished local journal for an existing work commit."""
+    root = io.external(root)
+    with publisher_auth(auth, token), authoring_writer(root, [job]):
+        repository_check(repository)
+        return abort_unpublished(root, job, expected, check_only=check_only)
+
+
 def _resume(root, job, expected, repository, auth):
     observed = observe(root, 'resume', job, expected, repository, auth)
     require(expected and transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected,
@@ -1397,9 +1405,10 @@ def hydrate(root, job, expected, recheck):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['preflight', *OPERATIONS])
+    parser.add_argument('operation', choices=['preflight', *OPERATIONS, 'abort-publish'])
     parser.add_argument('job')
     parser.add_argument('--for', dest='planned', choices=OPERATIONS, help='Operation to diagnose with preflight')
+    parser.add_argument('--check', action='store_true', help='Verify abort-publish while retaining the journal')
     parser.add_argument('--repository', default=REPO, help='Expected publisher repository')
     parser.add_argument('--auth', choices=AUTH_SOURCES, default='env',
                         help='Use the selected token source for REST, Git and original reads')
@@ -1410,6 +1419,8 @@ def main():
     if diagnose != (args.planned is not None):
         parser.error('--for is required with preflight and only with preflight')
     operation = args.planned if diagnose else args.operation
+    if args.check and operation != 'abort-publish':
+        parser.error('--check is only for abort-publish')
     expected = None if args.expected == 'new' else args.expected
     if expected is None and operation != 'publish' or expected is not None and not transport.SHA.fullmatch(expected):
         parser.error('use --expected with a full commit SHA (new only for first publication)')
@@ -1424,6 +1435,9 @@ def main():
         if diagnose:
             result = preflight(root, operation, args.job, expected, **options)
             print(json.dumps(result, sort_keys=True))
+        elif operation == 'abort-publish':
+            result = abort_publish(root, args.job, expected, check_only=args.check, **options)
+            print(json.dumps(result, sort_keys=True))
         else:
             execute = {'publish': push_job, 'resume': resume, 'retire': finish}[operation]
             print(execute(root, args.job, expected, **options))
@@ -1434,8 +1448,12 @@ def main():
         detail = ('Git publication failed; check the bound diagnostic' if diagnostic is not None
                   else str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
         binding = f'Expected work commit {args.expected}.'
-        state = ('Only read operations attempted.' if diagnose else
-                 'If a write was attempted, check the work ref, tag and release before retrying in the same context.')
+        if diagnose or args.check:
+            state = 'Only read operations attempted.'
+        elif operation == 'abort-publish':
+            state = 'Check the local publication journal before retrying.'
+        else:
+            state = 'If a write was attempted, check the work ref, tag and release before retrying in the same context.'
         parser.exit(1, f'{args.operation} ({operation}) {args.job}: {detail}. {binding} {state}\n')
 
 

@@ -97,6 +97,19 @@ Locking:
 - Local hydration rechecks the bound sources before taking them over.
 - Remotely, the job claim protects publication, for legacy also the catalog lease. Ownership proof, acquisition order, deadline and resume are in the [writer inventory](PRODUCTION_ISOLATION.md#5-schreibbereiche-nach-dem-assetumstieg).
 
+### Abort an unpublished local update
+
+From the trusted tools checkout, bind the job worktree and its full published predecessor SHA:
+
+```text
+python -B -m tools.work_publish abort-publish ID --workspace JOB --expected WORK_SHA --check
+python -B -m tools.work_publish abort-publish ID --workspace JOB --expected WORK_SHA
+```
+
+The first command reports whether the update can be aborted. The second repeats the checks and removes only the pending local publication journal. Both hold the job writer lock. They require a journal with a null target and false confirmation, detached HEAD and Git index at the predecessor, and the bound local draft, authoring index and original bytes. The work ref and release tag must still match the published predecessor. The complete paginated release inventory must match the predecessor's assets and their expected metadata. A private claim, asset journal or active remote claim blocks the abort.
+
+The draft, original files, candidate checks and last successful publication receipt stay available for editing and for a new publication against the same work SHA. First publications, journals with a candidate, and ambiguous or partially published updates require their original recovery path.
+
 ## 5. Integration, existing work and lifecycle
 
 [Authoring integration](../production/authoring/PUZZLE_AUTHORING_STEP_5.md) takes only selected final product data into the clean integration worktree. The work branch with its alternatives is still never merged into main. Completion and retirement check the delivery actually bound; the local store grants no integration, merge or deletion authority.

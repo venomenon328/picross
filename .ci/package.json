@@ -1,1 +1,17 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-baklava","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-baklava","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/859",
+  "package": "PW-LOCAL-ABORT",
+  "modules": ["tools.pw.publication"],
+  "purpose": "Abort an unpublished local update only after verifying the journal, the published predecessor and release, and the preserved worktree under the job lock.",
+  "omitted": "Synthetic Git and release fixtures exercise the mutation. The production case is checked read-only. App, remote dispatch and puzzle behavior are outside this change.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Keep small Git-backed regressions for safe journal removal and fail-closed local, release, ref and concurrency checks."
+    }
+  ],
+  "core_change": null,
+  "evidence": {"mode": "none", "purpose": null, "expires": null}
+}
