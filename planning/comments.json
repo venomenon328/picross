@@ -225,6 +225,21 @@
       },
       "text": "Raster anpassen: Leerzeile entfernen"
     },
+    "bc5acce5-825e-463d-b3ca-c486e881a517": {
+      "create_payload_sha256": "b542f2eda0a4fab80cc88e91d1069334553bf02396ccf455145bfa098dd42aae",
+      "created_at": "2026-12-06T23:33:26Z",
+      "deleted_at": null,
+      "last_operation": {
+        "id": "bc5acce5-825e-463d-b3ca-c486e881a517",
+        "payload_sha256": "b542f2eda0a4fab80cc88e91d1069334553bf02396ccf455145bfa098dd42aae"
+      },
+      "revision": 1,
+      "subject": {
+        "id": "pz-banh-mi",
+        "kind": "puzzle"
+      },
+      "text": "Leerzeilen entfernen"
+    },
     "edd09e26-e7f8-471b-b8b5-7dccd07ca6df": {
       "create_payload_sha256": "91bf365b38ea1f6d98d48709e314fc90e7f5ab505cd87eabb8fbc398e552c256",
       "created_at": "2026-12-03T18:38:03Z",
