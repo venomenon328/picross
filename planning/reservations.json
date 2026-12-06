@@ -507,6 +507,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:24:50Z"
     },
+    "pz-duduk": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "19775c2d-d000-41ad-aeb1-461f6c793e36",
+        "payload_sha256": "2e090c0906dc1f59c70a48da79a855f8813313f29c4eee492f146a7c762843dc"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:25:02Z"
+    },
     "pz-durian": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
