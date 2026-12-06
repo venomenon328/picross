@@ -923,6 +923,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:29:52Z"
     },
+    "pz-rialtobruecke": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "18337d46-a3d6-4535-a63a-3ec4165fbdfc",
+        "payload_sha256": "d71c7f108cf60bf1d2b8842fb2d2b1684c2a069f81a694641c04f6c54f0b721a"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:30:00Z"
+    },
     "pz-shiitake": {
       "chapter_id": "ostasien",
       "last_operation": {
