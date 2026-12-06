@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Codex-Auftrag
+changes: Unveränderte PNG-Originalbytes.
+source: Native Bildgenerierung im Rentier-Auftrag, reveal-b; ohne externe Bildvorlage.
+usage_basis: Für das Picross-Projekt beauftragte Neugenerierung aus dem Textbriefing.
