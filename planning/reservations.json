@@ -260,6 +260,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:48:22Z"
     },
+    "pz-ada-lovelace": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "3f2733e5-c402-4127-99f8-75f9a3dc82d2",
+        "payload_sha256": "f09cbc75af0bb582af101d125b15f08c8353de96ca2212bd8bf96701d855d1d0"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:23:09Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
