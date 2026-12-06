@@ -273,6 +273,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:23:09Z"
     },
+    "pz-albert-einstein": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "6a727a11-a9e0-462c-9a89-b5776752b5aa",
+        "payload_sha256": "b62896ca4412b28ba2a5835541cb7b3618a8a688a29d912cf7ff80e3892caed8"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:23:20Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
