@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, eingesetzt durch Codex
+changes: Unveränderte PNG-Originalbytes.
+source: Native Bildgenerierung in Codex ohne externe Bildvorlage.
+usage_basis: Für diesen Picross-Auftrag neu generierte Illustration aus dem bereitgestellten Textbriefing.
