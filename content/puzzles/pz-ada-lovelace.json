@@ -1,0 +1,223 @@
+{
+  "added": {
+    "added_at": "2026-12-06T18:17:41Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T18:17:41Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 899110,
+      "file": "game/art/backgrounds/pz-ada-lovelace.png",
+      "sha256": "115d9779254d662eb0d933d53da617e2c718f493c4f27f11c0cd186961c24690"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 7023,
+    "file": "game/data/content/pz-ada-lovelace.json",
+    "sha256": "ed8299a54cb974767ce653d2f0f2c7fdc1a264b2500da724bfb3d0c6ff189d31"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "03a1f7a33a59254f980d29e75a2c889ec1c13033152503443c8d91285d010528",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 1107,
+      "profiles_hash": "a44c995ececd308cd278e86c3b98e4c784c5d32dd367ed3c24038b57aa9a1d34",
+      "r4": null,
+      "reason": null,
+      "result_hash": "4cf9032b28f6de41a0d49ef5a4c1709bfffd5a02003e3cd7d3099a9a541776de",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 1107,
+        "clue_length_histogram": {
+          "1": 23,
+          "10": 7,
+          "11": 7,
+          "12": 10,
+          "13": 6,
+          "14": 4,
+          "15": 3,
+          "16": 1,
+          "17": 3,
+          "19": 2,
+          "2": 41,
+          "20": 1,
+          "21": 1,
+          "22": 1,
+          "23": 1,
+          "25": 1,
+          "27": 4,
+          "3": 26,
+          "4": 12,
+          "5": 7,
+          "6": 8,
+          "7": 6,
+          "8": 6,
+          "9": 4
+        },
+        "colors": 1,
+        "geometric_slack": 887,
+        "height": 41,
+        "mandatory_gaps": 117,
+        "short_blocks": 64,
+        "total_clue_length": 1210,
+        "total_clues": 185,
+        "width": 27
+      },
+      "trace_hash": "a5be89b53f07d451a4ffd807f0ecee2bc25f3a1fdf8759f2ee2faf749fad08da",
+      "wave_count": 66
+    },
+    "logic_binding": {
+      "matrix_hash": "c732559b8d397a6604f8849d83e8539d2898b36ecd5f574f589e9da1296347e8"
+    },
+    "rating": {
+      "analysis_result_hash": "4cf9032b28f6de41a0d49ef5a4c1709bfffd5a02003e3cd7d3099a9a541776de",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "969761a9a65a97c0ef61ef54f10fbb634b563de51b4cbd0e1ad4c6510fe3a154",
+      "result": {
+        "analysis_result_hash": "4cf9032b28f6de41a0d49ef5a4c1709bfffd5a02003e3cd7d3099a9a541776de",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              116535,
+              199804
+            ],
+            "distance_upper": [
+              83269,
+              199804
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              83269,
+              199804
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              93,
+              44
+            ],
+            "search": [
+              22153,
+              18164
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            715947,
+            199804
+          ],
+          "signals": {
+            "context": [
+              5,
+              11
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 5,
+            "narrow_waves": 32,
+            "peak_search": [
+              4403,
+              4541
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 475,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            166499,
+            49951
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 7023,
+        "definition_id": "pz-ada-lovelace",
+        "engine_logic_hash": "61a30b0d16bea21cd37db5db13d0647a8ac16c535ef01ef486d206d8c2760c56",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "ed8299a54cb974767ce653d2f0f2c7fdc1a264b2500da724bfb3d0c6ff189d31"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-ada-lovelace",
+  "mode": "mono",
+  "name": "Ada Lovelace",
+  "reveal": {
+    "asset": {
+      "bytes": 2276507,
+      "file": "game/art/content/pz-ada-lovelace.png",
+      "sha256": "37bf429fe13f7eeea71ca406e12aecc25f51a13d99122323d07cac8bb1bd05a6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 21628,
+            "file": "game/art/catalog/pz-ada-lovelace-ui100.png",
+            "sha256": "3f19783bb41feeef3571d6acc16fbad493791991750244f12414057ed123efd1"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 32264,
+            "file": "game/art/catalog/pz-ada-lovelace-ui125.png",
+            "sha256": "c5c28c559eba5bd87258961a7d94f8dbc9e11e5444971ac2fc2d54de0a6353d5"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-ada-lovelace",
+  "visible": true
+}

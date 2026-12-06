@@ -1,0 +1,4 @@
+author: KI-Illustration mit OpenAI ImageGen, erstellt im Auftrag für Picross
+changes: Neue Büstenkomposition mit violetter Seide und goldener Rosette.
+source: https://collection.sciencemuseumgroup.org.uk/objects/co67823/portrait-of-ada-countess-of-lovelace | https://commons.wikimedia.org/w/index.php?title=File:Ada_lovelace.png&oldid=1005359626
+usage_basis: Für Picross beauftragter generierter Output. Die historische Vorlage ist gemeinfrei und die verwendete Reproduktion auf Wikimedia Commons als PD-Art ausgewiesen.
