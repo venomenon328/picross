@@ -494,6 +494,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:44:26Z"
     },
+    "pz-djembe": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "5dfdfa75-6304-4f16-a012-7e32220531bd",
+        "payload_sha256": "aea1f991b958fba9b992e3a64a8b970f24715c92f64195082e046b46657d62ba"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:24:50Z"
+    },
     "pz-durian": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
