@@ -166,12 +166,18 @@
     },
     "810f0259-415e-41fa-80a0-609e2a564289": {
       "created_at": "2026-12-05T13:53:00Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "66bb43b5-fb09-41f2-bd11-cf729a7d8520",
+        "payload_sha256": "e655f44ab11f19dffda4b0c12d15e664de9043e8973d179db83d4998536ab9b5"
+      },
       "name": "Smartphone",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-05T13:53:00Z"
+      "resolution": {
+        "candidate_id": "idee-smartphone",
+        "integration_commit": "375972ef621b24f18509f24f7641f9116b63a158"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-06T00:50:29Z"
     },
     "849f8dd3-8e85-46d6-a32c-b23c30f3f1b6": {
       "created_at": "2026-12-03T14:51:54Z",
