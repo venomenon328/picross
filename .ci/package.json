@@ -1,17 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1054",
-  "package": "PROD-SPEED-C-FIX-1",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-MOTIF-70",
   "modules": [
-    "tools.pw.workspace"
+    "tools.plan_web.data"
   ],
-  "purpose": "Korrekturaufträge aus dem PW werden wieder zuverlässig ausgeführt: Die gemeinsame Arbeitskarte benennt den Korrekturauftrag (Grundlage auch ein nicht gewähltes Angebot, neue Originalbytes, Budget, Wunsch vor Briefing, keine Beendigung ohne neue Bytes); die PW-Prompts für Codex und den ChatGPT-Bildeingang verlangen ausdrücklich neue Originalbytes. Anlass: Köttbullar-Korrektur endete ohne neue Bilder. Routenbudgets 2/3/5 bewusst um 100 erhöht. Launcher neu gebaut.",
-  "omitted": "Keine Werkzeuglogik geändert; Bildeingang, Builder und Budgets prüfen wie bisher. Keine nativen Module.",
+  "purpose": "Sechs ausdrücklich benannte Ideen und zwei tatsächlich realisierte Motive entfernen, sechs offene Vorschläge redaktionell übernehmen und 70 neue Motive für schwach vertretene Kapitel-Kategorie-Größe-Typ-Kombinationen mit gebundener Beurteilung ergänzen.",
+  "omitted": "Keine Änderung an Generator, Schreibdienst, Spiel, Produktionsdaten oder Technik; keine nativen oder weiteren Werkzeugmodule. Vorschlagsabschluss erst nach freigegebenem Merge durch PLAN-WEB-G. Keine Schwierigkeitsschätzung oder endgültige Kapitelbelegung.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Vollständige redaktionelle Vorschau am Produkthead zur Sichtung der Ideen und Kapitelbeurteilungen vor Merge",
+    "expires": "2026-12-10",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
