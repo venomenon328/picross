@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, eingesetzt durch Codex
+changes: Original-PNG unverändert. Separate vollständige proportionale PNG-Ableitung mit dem gebundenen HG31-Profil.
+source: Native Bildgenerierung in Codex aus dem Kontextbriefing ohne externe Bildvorlage.
+usage_basis: Neu für dieses Picross-Rätsel erzeugte Hintergrundillustration.

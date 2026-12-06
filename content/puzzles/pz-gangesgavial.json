@@ -1,0 +1,205 @@
+{
+  "added": {
+    "added_at": "2026-12-06T15:21:02Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T15:21:02Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 510178,
+      "file": "game/art/backgrounds/pz-gangesgavial.png",
+      "sha256": "c5e65f417b225e5c4de23476a2d4842573c7b7be87364ee66606022f57073dc8"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "wasserwelt",
+  "definition": {
+    "bytes": 2825,
+    "file": "game/data/content/pz-gangesgavial.json",
+    "sha256": "2ea00f6db302d137c7916324e6e7c8c89bff4356af27212f7521948d8c5222fb"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "affa1a87b78837b66de4349e5bd6d3a673af77e8b12cd25d2819f7ee6c486280",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 448,
+      "profiles_hash": "8f85d09ae8f3ba0dd3869cb0ec9c38e9414a28697dea232ccdbb96e017f7ae0e",
+      "r4": null,
+      "reason": null,
+      "result_hash": "5ba073ffc79bb92b0baaa2573432e9deeb95d6d5956fe7da442c4384a9e5bbe6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 448,
+        "clue_length_histogram": {
+          "1": 12,
+          "10": 1,
+          "14": 1,
+          "17": 2,
+          "18": 2,
+          "2": 13,
+          "3": 14,
+          "4": 7,
+          "5": 8,
+          "6": 3,
+          "7": 2,
+          "8": 1
+        },
+        "colors": 1,
+        "geometric_slack": 593,
+        "height": 14,
+        "mandatory_gaps": 21,
+        "short_blocks": 25,
+        "total_clue_length": 282,
+        "total_clues": 66,
+        "width": 32
+      },
+      "trace_hash": "57a8725c47239825d17d12770547c12736c1a41602dd262716859d2b4e5b3c94",
+      "wave_count": 34
+    },
+    "logic_binding": {
+      "matrix_hash": "8393cad5be6a7cfc6133bf333b9b480548ce05179b188a8af033e9d0b2968bd3"
+    },
+    "rating": {
+      "analysis_result_hash": "5ba073ffc79bb92b0baaa2573432e9deeb95d6d5956fe7da442c4384a9e5bbe6",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "55a9408ae127d38e32e44c04a7207df0a67fad0d4b1cc89ed070cb6478d9aa17",
+      "result": {
+        "analysis_result_hash": "5ba073ffc79bb92b0baaa2573432e9deeb95d6d5956fe7da442c4384a9e5bbe6",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              2052163,
+              3637920
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              2052163,
+              3637920
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              161,
+              52
+            ],
+            "search": [
+              17129,
+              13992
+            ],
+            "workload": [
+              39,
+              160
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            16603843,
+            3637920
+          ],
+          "signals": {
+            "context": [
+              5,
+              13
+            ],
+            "fluent": false,
+            "highest_family": "E3",
+            "longest_narrow_run": 9,
+            "narrow_waves": 16,
+            "peak_search": [
+              13631,
+              13992
+            ],
+            "raw_workload": [
+              39,
+              160
+            ],
+            "spans": 196,
+            "workload_ceiling": 5,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            785855,
+            181896
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2825,
+        "definition_id": "pz-gangesgavial",
+        "engine_logic_hash": "19f3c99dfac0c73fd79f220c9e38f184203f70d5ae11189758a86d80f8434c90",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "2ea00f6db302d137c7916324e6e7c8c89bff4356af27212f7521948d8c5222fb"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-gangesgavial",
+  "mode": "mono",
+  "name": "Gangesgavial",
+  "reveal": {
+    "asset": {
+      "bytes": 1414689,
+      "file": "game/art/content/pz-gangesgavial.png",
+      "sha256": "973bf839480228aa12c90212cfa2e884a9a748c3858e20c95cec137b30d41eda"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 26072,
+            "file": "game/art/catalog/pz-gangesgavial-ui100.png",
+            "sha256": "7882ffe3833c2e1cf05eecf11cf1b63f1e15246e9ad1d4e6c99714c8cf5c0e00"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 38781,
+            "file": "game/art/catalog/pz-gangesgavial-ui125.png",
+            "sha256": "720a31f2a7f9cd648879c84d902d4482ab19f1054d8589ad3123027d24372dc8"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-gangesgavial",
+  "visible": true
+}
