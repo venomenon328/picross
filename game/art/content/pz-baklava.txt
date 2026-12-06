@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Unveränderte PNG-Originaldatei der Generierung
+source: Native Bildgenerierung aus dem beschriebenen Baklava-Motiv ohne Bildvorlage
+usage_basis: Für dieses Projekt beauftragter Originaloutput. Maßgebliche Output-Rechte nach Abschnitt Content der OpenAI-Nutzungsbedingungen (https://openai.com/policies/eu-terms-of-use/#content).

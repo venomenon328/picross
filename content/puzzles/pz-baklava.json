@@ -1,0 +1,203 @@
+{
+  "added": {
+    "added_at": "2026-12-06T11:39:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T11:39:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 787605,
+      "file": "game/art/backgrounds/pz-baklava.png",
+      "sha256": "80480a3ee7b6a4be885d1474523d0ffab8d978db09c9caf1045c5391b987f34f"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 3064,
+    "file": "game/data/content/pz-baklava.json",
+    "sha256": "d5498dfedf71b770d7edde9eea6d56783d7191808b5e5fbbf3794c2d677405c7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "461698e42616fd981e28bb695300ed53fcabfa1127b6e37d389ecb233e2fe93f",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 234,
+      "profiles_hash": "f29e7e629fc2dfb9d07e0c913535d9f7ad6fc89df56845259fcc34fbd04bfd57",
+      "r4": null,
+      "reason": null,
+      "result_hash": "a67115e2170f48e60f0b9372a4c3226475166a8175e9a53754611ef3adbd7f2c",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 64,
+        "cells": 234,
+        "clue_length_histogram": {
+          "1": 39,
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "2": 21,
+          "3": 11,
+          "4": 8,
+          "5": 8,
+          "8": 3,
+          "9": 1
+        },
+        "colors": 3,
+        "geometric_slack": 216,
+        "height": 13,
+        "mandatory_gaps": 0,
+        "short_blocks": 60,
+        "total_clue_length": 252,
+        "total_clues": 94,
+        "width": 18
+      },
+      "trace_hash": "fab5016ca91f31439ac8ba0eacde1142c1515e2f448e49a14b3cc1db6e6f9910",
+      "wave_count": 11
+    },
+    "logic_binding": {
+      "matrix_hash": "f76477a734b6a59e230b20ef8efb6d42dbd1c5c2693c9ff20dbe164c8bcfbcb4"
+    },
+    "rating": {
+      "analysis_result_hash": "a67115e2170f48e60f0b9372a4c3226475166a8175e9a53754611ef3adbd7f2c",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "d2d3f366277fc49e0472a9d68a3720a6b8c27e792f5caa786aef34e531644e88",
+      "result": {
+        "analysis_result_hash": "a67115e2170f48e60f0b9372a4c3226475166a8175e9a53754611ef3adbd7f2c",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              3,
+              8
+            ],
+            "lower": null,
+            "nearest_distance": [
+              3,
+              8
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              3,
+              8
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            5,
+            8
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              3,
+              8
+            ],
+            "raw_workload": [
+              13,
+              128
+            ],
+            "spans": 105,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            5,
+            8
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3064,
+        "definition_id": "pz-baklava",
+        "engine_logic_hash": "1839a9d87f0d9c125a97961f6a365925253335861ad4028a1209525ab01cb2e3",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "d5498dfedf71b770d7edde9eea6d56783d7191808b5e5fbbf3794c2d677405c7"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-baklava",
+  "mode": "color",
+  "name": "Baklava",
+  "reveal": {
+    "asset": {
+      "bytes": 2029475,
+      "file": "game/art/content/pz-baklava.png",
+      "sha256": "69f5c2433018411cb33d4c1ef4aebfc5f11bb0184a876b01331d50f25d059ebd"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22602,
+            "file": "game/art/catalog/pz-baklava-ui100.png",
+            "sha256": "c8400a20b3da5215409db3e33090161889558c8cc09aaab14f1ec4493f4cd14f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 33325,
+            "file": "game/art/catalog/pz-baklava-ui125.png",
+            "sha256": "aff1cbc60d3fcc0efb65f8179cca40ed2d3139abaccf4f711b5f163880dda09a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-baklava",
+  "visible": true
+}
