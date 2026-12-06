@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Unveränderte Originaldatei.
+source: OpenAI ImageGen, eigener Meteora-Bildauftrag
+usage_basis: Für diesen Auftrag nativ erzeugtes Original ohne eingebundene Fremdvorlage.

@@ -1,0 +1,4 @@
+author: Codex mit ImageGen
+changes: Originalbytes unverändert. Separate HG31-Ableitung der ganzen Leinwand.
+source: Für Meteora nativ erzeugtes transparentes ImageGen-Original.
+usage_basis: Auftragsbezogene Neuschöpfung. Keine eingebundenen Fremdvorlagen oder Fremdassets.
