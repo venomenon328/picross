@@ -1,0 +1,4 @@
+author: Codex / OpenAI ImageGen
+changes: Vollständige Neuzeichnung der jeweiligen Szene. Original-PNG unverändert, fertige PNG mit dem gebundenen HG31-Profil abgeleitet.
+source: Native OpenAI-Bildgenerierung aus dem Kontextbriefing ohne fremde Bilddateien.
+usage_basis: Im beauftragten Picross-Produktionslauf als Original für dieses Spiel erzeugt.
