@@ -136,12 +136,18 @@
     },
     "6ccdc271-4df4-4276-b609-95c11bd378d8": {
       "created_at": "2026-12-05T13:53:59Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "b6de8ab4-45f1-4212-931d-3d9b786cc09d",
+        "payload_sha256": "023e887cc1b039e15c09d52ac1e53f733051a54eb0724f73d5b96f251c97ebbc"
+      },
       "name": "Seegurke",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-05T13:53:59Z"
+      "resolution": {
+        "candidate_id": "idee-seegurke",
+        "integration_commit": "375972ef621b24f18509f24f7641f9116b63a158"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-06T00:50:24Z"
     },
     "74af7008-3ccc-4762-be95-33eaf80528d3": {
       "created_at": "2026-12-03T16:07:14Z",
