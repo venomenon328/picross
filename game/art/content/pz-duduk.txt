@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Unveränderte PNG-Originalbytes.
+source: Native OpenAI-Bildgenerierung aus dem Duduk-Textbriefing; keine fremde Bildvorlage.
+usage_basis: Beauftragte Veröffentlichung der im Auftrag neu erzeugten Ausgaben gemäß OpenAI-Nutzungsbedingungen (Ownership of content): https://openai.com/policies/eu-terms-of-use/
