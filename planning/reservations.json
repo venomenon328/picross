@@ -715,6 +715,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:27:43Z"
     },
+    "pz-koettbullar": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "fd72b1bc-fa16-4b32-8a37-1c55a2e66a6f",
+        "payload_sha256": "8cc8252358534b98e882e621a00a6e796f49b0b26d048f4e79f7ed6be5ad6f9a"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:28:04Z"
+    },
     "pz-kranich": {
       "chapter_id": "ostasien",
       "last_operation": {
