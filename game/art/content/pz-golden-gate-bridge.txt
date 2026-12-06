@@ -1,0 +1,4 @@
+author: Mit OpenAI ImageGen im Auftrag erzeugt
+changes: Unveränderte Original-PNG-Datei mit Alpha
+source: Native OpenAI-ImageGen-Ausgabe zum Textbriefing, ohne Referenzanlage oder übernommene Fremdassets
+usage_basis: Neu erzeugte Bildausgabe für die beauftragte Rätselproduktion und Auswahlveröffentlichung. Nutzungsgrundlage: OpenAI-Vertragsbedingungen zur Ausgabe, soweit gesetzlich zulässig (https://openai.com/policies/eu-terms-of-use/).
