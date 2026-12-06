@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen durch Codex
+changes: Unveränderte Original-PNG-Datei aus der nativen Bildgenerierung.
+source: Native Bildgenerierung aus dem Eisfischen-Textbriefing ohne fremde Bilddatei.
+usage_basis: Für diesen Projektauftrag neu generierter Output mit Nutzungsgrundlage nach den OpenAI-Nutzungsbedingungen.

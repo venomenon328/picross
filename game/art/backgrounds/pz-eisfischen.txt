@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen durch Codex
+changes: Bytegleiches Original. Fertiges PNG durch proportionale HP-W2-Ableitung der vollständigen Leinwand auf 2304 × 768.
+source: Native Bildgenerierung für das Winterumfeld dieses Rätsels aus Text, ohne fremde Bilddatei.
+usage_basis: Für diesen Projektauftrag neu generierter Output mit Nutzungsgrundlage nach den OpenAI-Nutzungsbedingungen.
