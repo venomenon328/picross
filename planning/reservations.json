@@ -546,6 +546,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:48:41Z"
     },
+    "pz-eisfischen": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "a95af894-2b43-492d-9966-5b5102804780",
+        "payload_sha256": "60312fd1e07f495b99b3fcdc6ae4b050c0351503cd06728b2c35a7d7d368cd53"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:25:23Z"
+    },
     "pz-f68e79ef419a4322b68d06817b39330d": {
       "chapter_id": "ostasien",
       "last_operation": {
