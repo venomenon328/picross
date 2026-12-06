@@ -377,6 +377,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-borschtsch": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "9fe737eb-9f72-4779-9cf2-a56bd4c7f44e",
+        "payload_sha256": "0ce2c9c4dc47df603cb9104080b510b3b1d83c17d1ecd2e3b488dc7dd4e612c6"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:24:01Z"
+    },
     "pz-c71563f1b8c940de998afdd62f09": {
       "chapter_id": "mittelamerika-karibik",
       "last_operation": {
