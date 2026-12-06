@@ -936,6 +936,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:30:00Z"
     },
+    "pz-schnabeltier": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "4fd117d2-5325-49dd-9096-8a125c7e1298",
+        "payload_sha256": "c9c928ccc187f3f32753d15ede0095b7c5afe034a433fc5264082a8ab738366c"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:30:17Z"
+    },
     "pz-shiitake": {
       "chapter_id": "ostasien",
       "last_operation": {
