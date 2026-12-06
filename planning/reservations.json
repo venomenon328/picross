@@ -689,6 +689,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:47:22Z"
     },
+    "pz-jurte": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "1044777a-742a-469e-9fd3-3ef5b84bb2a7",
+        "payload_sha256": "4d08a1ba52c630e687e291dead09c28990457c583374943c3cf4e94454a52aff"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:27:22Z"
+    },
     "pz-kranich": {
       "chapter_id": "ostasien",
       "last_operation": {
