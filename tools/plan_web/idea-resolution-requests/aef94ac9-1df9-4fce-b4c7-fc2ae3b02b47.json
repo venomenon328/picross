@@ -1,0 +1,61 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "aef94ac9-1df9-4fce-b4c7-fc2ae3b02b47",
+  "observed_data_head": "2cdd57f8d1051b122efb86f4334a0f7dd7b63f29",
+  "decisions": [
+    {
+      "entry_id": "08f6c8dd-b1d2-4f48-b195-8582b1858dc7",
+      "expected_revision": 1,
+      "operation_id": "4193bcf6-609a-40c4-96be-781d0bfa2c18",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-mary-wollstonecraft"
+      }
+    },
+    {
+      "entry_id": "0a6388e3-e0e0-42c6-ab59-53223ce9cfeb",
+      "expected_revision": 1,
+      "operation_id": "6d76cc33-118e-4be6-8721-8430c639ba65",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-mark-twain"
+      }
+    },
+    {
+      "entry_id": "150bca6e-e5cb-44f4-8f48-6611a7c42904",
+      "expected_revision": 1,
+      "operation_id": "7c7860d1-1b13-4a46-8543-28f80ffb973e",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-david-lynch"
+      }
+    },
+    {
+      "entry_id": "6ccdc271-4df4-4276-b609-95c11bd378d8",
+      "expected_revision": 1,
+      "operation_id": "b6de8ab4-45f1-4212-931d-3d9b786cc09d",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-seegurke"
+      }
+    },
+    {
+      "entry_id": "810f0259-415e-41fa-80a0-609e2a564289",
+      "expected_revision": 1,
+      "operation_id": "66bb43b5-fb09-41f2-bd11-cf729a7d8520",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-smartphone"
+      }
+    },
+    {
+      "entry_id": "9aa6c95e-88e3-466f-8870-edb5f47832de",
+      "expected_revision": 1,
+      "operation_id": "2add1183-8d35-4ae5-9d15-b0e564ced5fb",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-aleksis-kivi"
+      }
+    }
+  ]
+}
