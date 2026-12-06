@@ -1040,6 +1040,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:53:00Z"
     },
+    "pz-zimtschnecke": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "98c8794b-50bb-4752-8e69-b6019628db37",
+        "payload_sha256": "87895b8434e56c7764da6c7266077cb4b95652f1d58cfa09e4ef9a4696a21001"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:31:03Z"
+    },
     "pz-zitrone": {
       "chapter_id": "suedeuropa",
       "last_operation": {
