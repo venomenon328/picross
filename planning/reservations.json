@@ -910,6 +910,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:31Z"
     },
+    "pz-rentier": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "e6b104d7-50d1-438a-a72f-98249a897318",
+        "payload_sha256": "0f7772dd39c92e0b5b4e35eaa435ec875eae6fbbba3bd1ce3372615b20ab4b57"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:29:52Z"
+    },
     "pz-shiitake": {
       "chapter_id": "ostasien",
       "last_operation": {
