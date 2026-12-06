@@ -1,0 +1,211 @@
+{
+  "added": {
+    "added_at": "2026-12-06T22:56:05Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T22:56:05Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 435680,
+      "file": "game/art/backgrounds/pz-kaethe-kollwitz.png",
+      "sha256": "92f1beda2e1f91ea644999609e2c54f328cd70b593547343375eab5b01817d64"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 7978,
+    "file": "game/data/content/pz-kaethe-kollwitz.json",
+    "sha256": "d5d98cc06b875de4959475eef9660387e1f775617d7a5d254d7947a52e66aa6f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3423c690f8cbea7dcecd58fdd87b4654f3dec7c85f4fee28c8e71a44c485b9c5",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 129,
+      "profiles_hash": "6d1db7699f61aff9804e843db3329d404b2e149c53b42c3888211c8a6a6eeab5",
+      "r4": {
+        "baseline": {
+          "bytes": 25962,
+          "sha256": "bdb1fa52b3f2f58de972ed5e43b818b6eb8ee47157e750c351e8eb7bb5a463a3"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "stalled",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": "linienübergreifend / besonders hoher logischer Anspruch",
+        "necessity": "required",
+        "proof": {
+          "bytes": 104940,
+          "sha256": "8be16983d37ab1ce5e5af8e4049cb8c20540d508640a812612c4243fb7daba94"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": true
+      },
+      "reason": null,
+      "result_hash": "43e28a5603746f351f0de1ca68a7a94e0cb649f24ad34aaf4339e7d87caedd4f",
+      "status": "stalled",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 1189,
+        "clue_length_histogram": {
+          "1": 43,
+          "10": 4,
+          "11": 7,
+          "12": 6,
+          "13": 2,
+          "14": 2,
+          "15": 1,
+          "2": 32,
+          "3": 26,
+          "4": 17,
+          "5": 19,
+          "6": 29,
+          "7": 15,
+          "8": 8,
+          "9": 9
+        },
+        "colors": 1,
+        "geometric_slack": 1198,
+        "height": 41,
+        "mandatory_gaps": 150,
+        "short_blocks": 75,
+        "total_clue_length": 1030,
+        "total_clues": 220,
+        "width": 29
+      },
+      "trace_hash": "948d8aa7f94a4984576ad5d48b964886b5a86abb680f92ddc4685cf84313859e",
+      "wave_count": 18
+    },
+    "logic_binding": {
+      "matrix_hash": "d7db2ec0974c3c6929ccb1e624ee0c5fddae344b95fb8370d8a38b2eddc8f867"
+    },
+    "rating": {
+      "analysis_result_hash": "43e28a5603746f351f0de1ca68a7a94e0cb649f24ad34aaf4339e7d87caedd4f",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "1569e7f268c57b7b4a0095ea9c32d223a06ab8f59d6b35dd15e76986acae669e",
+      "result": {
+        "analysis_result_hash": "43e28a5603746f351f0de1ca68a7a94e0cb649f24ad34aaf4339e7d87caedd4f",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1,
+              2
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              9,
+              2
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            9,
+            2
+          ],
+          "signals": {
+            "line_profiles_are_prefix": true,
+            "r4_required": true,
+            "search_and_workload": "fixed_anchor_not_full_pair_measurement"
+          },
+          "without_workload": [
+            9,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Required R4 uses a fixed anchor; line profiles are prefixes, not complete pair measurements.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "line_prefix",
+        "reason": "required_r4",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 7978,
+        "definition_id": "pz-kaethe-kollwitz",
+        "engine_logic_hash": "6e5d653aad0d8631a65d76e8330fbabf09f0103ffb04b81bb737be35fe46facd",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "d5d98cc06b875de4959475eef9660387e1f775617d7a5d254d7947a52e66aa6f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-kaethe-kollwitz",
+  "mode": "mono",
+  "name": "Käthe Kollwitz",
+  "reveal": {
+    "asset": {
+      "bytes": 2897057,
+      "file": "game/art/content/pz-kaethe-kollwitz.png",
+      "sha256": "259a02d1edcfe62de396c257fd0de14ca8923bbc9ad995d459ea425dd1fb5eee"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20480,
+            "file": "game/art/catalog/pz-kaethe-kollwitz-ui100.png",
+            "sha256": "d36b108cf9b5ac58cc8df17016f37010be5f61110ebfc41bb751b32d7fa09818"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 30327,
+            "file": "game/art/catalog/pz-kaethe-kollwitz-ui125.png",
+            "sha256": "184712b2b3765d826ccde03416a7d6fde210d9da3bb41c3db14e9c11b4a99bd8"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kaethe-kollwitz",
+  "visible": true
+}
