@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag
+changes: Original bytegleich gespeichert. Fertige PNG durch profilgebundene Skalierung der gesamten Leinwand.
+source: Native OpenAI-ImageGen-Erzeugung in Codex aus dem Kontextbriefing ohne Fremdmaterial.
+usage_basis: Im Auftrag für diesen Produktionsjob erzeugte und zur Veröffentlichung beauftragte Kontextzeichnung.

@@ -1,0 +1,203 @@
+{
+  "added": {
+    "added_at": "2026-12-06T01:04:52Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-06T01:04:52Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1132726,
+      "file": "game/art/backgrounds/pz-koettbullar.png",
+      "sha256": "db9357d626cfbf586b392e52caa7e65e4e262464bb42ca704ce5d42ccf4fd188"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 5243,
+    "file": "game/data/content/pz-koettbullar.json",
+    "sha256": "201a37a3aec9709781d6169d27d7816a9405bed97d4efac42a9cf86235afd915"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "4704603aa0ec351ff65a3dc0a999c556de910bb9cec8e827489b35c9b7b0e611",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 306,
+      "profiles_hash": "383a91b3407d84e07546fb8de42a30d1c1d488947dddcec478e200bd9b39fb96",
+      "r4": null,
+      "reason": null,
+      "result_hash": "e4cb5cdf6a1acbdbf72a32859516eafabee2a4a745c28add74a24b53df990c0b",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 141,
+        "cells": 306,
+        "clue_length_histogram": {
+          "1": 62,
+          "10": 2,
+          "11": 2,
+          "2": 45,
+          "3": 23,
+          "4": 20,
+          "5": 10,
+          "6": 7,
+          "8": 4,
+          "9": 1
+        },
+        "colors": 6,
+        "geometric_slack": 136,
+        "height": 17,
+        "mandatory_gaps": 0,
+        "short_blocks": 107,
+        "total_clue_length": 476,
+        "total_clues": 176,
+        "width": 18
+      },
+      "trace_hash": "a05b29f86135301bba4fcaa52004c1af3ac1a51f2dd81087b847a258d9155ea5",
+      "wave_count": 8
+    },
+    "logic_binding": {
+      "matrix_hash": "5fae84603d173a7d7063035a6e153f4989841f0c6c23b50a9daad0d2fa9ca930"
+    },
+    "rating": {
+      "analysis_result_hash": "e4cb5cdf6a1acbdbf72a32859516eafabee2a4a745c28add74a24b53df990c0b",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "1f982d6bde103cd8f0e75fa3108aa086d781a314b0fc169b1469876e31877b97",
+      "result": {
+        "analysis_result_hash": "e4cb5cdf6a1acbdbf72a32859516eafabee2a4a745c28add74a24b53df990c0b",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              9,
+              14
+            ],
+            "lower": null,
+            "nearest_distance": [
+              9,
+              14
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              3,
+              28
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            5,
+            14
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              3,
+              28
+            ],
+            "raw_workload": [
+              99,
+              640
+            ],
+            "spans": 139,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            5,
+            14
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5243,
+        "definition_id": "pz-koettbullar",
+        "engine_logic_hash": "d348ce3c7232c7dd809e2ec837ddcea9c73301f5d7a2e4c1e2bce74abc46e1a8",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "201a37a3aec9709781d6169d27d7816a9405bed97d4efac42a9cf86235afd915"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-koettbullar",
+  "mode": "color",
+  "name": "Köttbullar",
+  "reveal": {
+    "asset": {
+      "bytes": 2130327,
+      "file": "game/art/content/pz-koettbullar.png",
+      "sha256": "14e8023881078a982760bfb0316f3afce728ca419a47b1bcdb7ff4754e3bf37e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 31015,
+            "file": "game/art/catalog/pz-koettbullar-ui100.png",
+            "sha256": "54456016043f180ee669d94ec037b9e7f31db6597158fcb1a944371afb1e729f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 45816,
+            "file": "game/art/catalog/pz-koettbullar-ui125.png",
+            "sha256": "82c9406d7be8505341f71a58e54120de4bd8aed9b9e4191599579f9a2711df20"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-koettbullar",
+  "visible": true
+}
