@@ -1,0 +1,4 @@
+author: KI-generierte Eigenproduktion mit Codex und OpenAI ImageGen
+changes: Unveränderte generierte PNG-Originalbytes. Fertige Ausgabe über das HG31-Profil abgeleitet.
+source: Textliches Kontextbriefing für dieses Rätsel. Keine Fremdbilddateien verwendet.
+usage_basis: Für das beauftragte Picross-Rätsel neu erzeugter Output.

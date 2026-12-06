@@ -1,0 +1,4 @@
+author: KI-generierte Eigenproduktion mit Codex und OpenAI ImageGen
+changes: Unveränderte generierte PNG-Originalbytes.
+source: Textliches Motivbriefing; als kunsthistorischer Vergleich die Selbstbildnisse im Käthe Kollwitz Museum Köln.
+usage_basis: Für das beauftragte Picross-Rätsel neu erzeugter Output. Keine übernommenen Fremdbilddateien.
