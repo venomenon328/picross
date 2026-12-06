@@ -728,6 +728,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:28:04Z"
     },
+    "pz-kragentrappe": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "2be8c695-d476-4d38-8c6a-276643aa95f3",
+        "payload_sha256": "cec6ae757c5c989fac23b99f601e89a4b49e3fe026aa5ac3f92342120b6d52bf"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:28:20Z"
+    },
     "pz-kranich": {
       "chapter_id": "ostasien",
       "last_operation": {
