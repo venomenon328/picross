@@ -624,6 +624,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:46:25Z"
     },
+    "pz-golden-gate-bridge": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "3f3abc1f-f293-4718-b839-2e4d45a457dc",
+        "payload_sha256": "20dae84c130bc27218839003e3a72f7664e7ec9d65825ddf56ac375b71bf05d6"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:26:23Z"
+    },
     "pz-halo-halo": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
