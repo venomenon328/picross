@@ -572,6 +572,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:52:44Z"
     },
+    "pz-falafel": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "7a093b7b-e690-4565-bda4-abc789dfaca8",
+        "payload_sha256": "29c59b176c001139abeb65ee521ab99fd0eaf1ec6291d285f29a4d91a241f70b"
+      },
+      "report_context": {
+        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
+        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-06T23:36:13Z"
+    },
     "pz-fuji": {
       "chapter_id": "ostasien",
       "last_operation": {
