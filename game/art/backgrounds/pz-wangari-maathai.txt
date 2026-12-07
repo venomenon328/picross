@@ -1,0 +1,4 @@
+author: Picross-Produktion (Codex / ImageGen)
+changes: Unverändertes ImageGen-Original; fertige Fassung proportional nach HG31 auf 2304 × 768 skaliert.
+source: Für dieses Rätsel erzeugte eigenständige ImageGen-Zeichnung
+usage_basis: Eigenproduktion zur Nutzung und Veröffentlichung im Picross-Projekt

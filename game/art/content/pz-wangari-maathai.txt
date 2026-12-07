@@ -1,0 +1,4 @@
+author: Picross-Produktion (Codex/ImageGen), nach einer Aufnahme von Fredrick Onyango
+changes: Zeichnung mit diagonal betonter Schulterlinie, indigofarbener Kleidung und neuer Kragenranke. Umgebung und weitere Personen entfernt.
+source: https://commons.wikimedia.org/wiki/File:Wangari_Maathai_in_Nairobi.jpg
+usage_basis: Für Picross erzeugte Illustration nach der Aufnahme unter Creative Commons Attribution 2.0 Generic, https://creativecommons.org/licenses/by/2.0/
