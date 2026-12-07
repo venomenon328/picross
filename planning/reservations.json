@@ -819,6 +819,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:27:43Z"
     },
+    "pz-koenigsprotea": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "627e5499-0566-4f30-824b-e9944374649c",
+        "payload_sha256": "09ac618f167a79a29a4a198aa5a6509f3672e56b109515cbe28a1b66862394a2"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:43:48Z"
+    },
     "pz-koettbullar": {
       "chapter_id": "nordeuropa",
       "last_operation": {
