@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert)
+changes: Unverändertes PNG-Original; fertige Ableitung durch das festgelegte HG31-Profil.
+source: Auftragsbezogene native Bildgenerierung aus Motivtext, ohne Eingangsbild
+usage_basis: Nutzungsgrundlage für den nativen Output nach den anwendbaren OpenAI-Bedingungen (https://openai.com/policies/eu-terms-of-use/).
