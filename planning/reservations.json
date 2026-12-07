@@ -390,6 +390,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:51Z"
     },
+    "pz-baseballhandschuh": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "a6754d31-f227-450a-a337-642443723374",
+        "payload_sha256": "28a6fd7bc61a9cd9f5f94c2aec71b72d74180df284621d3d1f9cd4cea7f5b528"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:40:13Z"
+    },
     "pz-borschtsch": {
       "chapter_id": "osteuropa",
       "last_operation": {
