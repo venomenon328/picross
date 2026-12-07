@@ -767,6 +767,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:47:22Z"
     },
+    "pz-jeepney": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "90e96374-2a6b-40c9-8cf8-e9ac57532910",
+        "payload_sha256": "0b02cbc8abf095db167f11fcac8d1556ca61be1b039d5f2a6764f3912a8316da"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:42:45Z"
+    },
     "pz-jurte": {
       "chapter_id": "west-zentralasien",
       "last_operation": {
