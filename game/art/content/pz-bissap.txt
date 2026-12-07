@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Unverändertes PNG-Original
+source: Native Codex-Bildgenerierung aus dem Motivbriefing; https://openai.com/policies/eu-terms-of-use/
+usage_basis: OpenAI-Nutzungsbedingungen, Abschnitt Inhalte und Output, sowie Veröffentlichungsauftrag des Projekteigentümers
