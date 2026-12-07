@@ -195,11 +195,15 @@ oder `denkbar` beurteilten Kapitel vorgemerkt werden. Höchstens eine
 Vormerkung je Rätsel, unabhängig von mehreren Eignungen. Änderung zeigt
 bisheriges und neues Kapitel, bevor bewusst gespeichert wird.
 
-In anderen passenden/denkbaren Kapiteln bleibt das Rätsel sichtbar, mit
-explizitem Text **Bereits für … vorgemerkt**. Farbe oder Tooltip allein
-genügen nicht. Gültige Vormerkung nur im gewählten Kapitel zählen;
-Eignungspools, globale eindeutige Rätselzahl und offizielle Ideen bleiben
-davon unabhängig. Keine endgültige Kampagnenbelegung.
+In other suitable chapters, the puzzle remains in the normal suitability pool
+with explicit text **Bereits für … vorgemerkt**; color or a tooltip alone is
+insufficient. Count a valid reservation only in its selected chapter. Suitability,
+the unique inventory and official ideas remain distinct from reservations;
+a reservation is not a final campaign assignment. The approved
+[chapter presentation contract](PLAN_WEB_CHAPTERS.md) owns the shared reservation
+basis for cards/distributions and the optional read-only filter for puzzles
+without a reservation. That filter changes only the specified campaign pools,
+not this service's state, validity, permissions or mutation semantics.
 
 Speichererfolg erst nach bestätigter dauerhafter Datenbranchänderung.
 Antwortverlust ist kein Erfolg. Details, Kapitel-/Bestandslisten und Zähler

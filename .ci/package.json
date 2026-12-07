@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-salakot","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-salakot","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1092",
+  "package": "PLAN-WEB-I-A",
+  "modules": [],
+  "purpose": "Record the approved chapter overview, illustrations and unreserved-pool filter; prepare implementation without product changes.",
+  "omitted": "Documentation-only preparation. No generator, data, writes, game, image production or runtime checks are claimed. Implementation selects tools.plan_web.generator, tools.plan_web.data and tools.plan_web.writes per issue #1092.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
