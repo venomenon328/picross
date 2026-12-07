@@ -884,6 +884,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:15Z"
     },
+    "pz-lucha-libre": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "f970ad13-2912-4f99-9a52-ae9fa21ed95e",
+        "payload_sha256": "a02d40b7cd6ae745b8784fa45adc600d971bef8a0c3e01e0d2c81c308fa443bb"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:44:02Z"
+    },
     "pz-macaron": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
