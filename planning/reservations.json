@@ -403,6 +403,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:40:13Z"
     },
+    "pz-bissap": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "593a03d7-3df7-4a51-8209-763707ffa6d5",
+        "payload_sha256": "101a00c741d392a014d1147986162510ef2571a60184776534d57aef5a32f237"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:40:29Z"
+    },
     "pz-borschtsch": {
       "chapter_id": "osteuropa",
       "last_operation": {
