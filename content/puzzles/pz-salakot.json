@@ -1,0 +1,208 @@
+{
+  "added": {
+    "added_at": "2026-12-07T12:19:20Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T12:19:20Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1071665,
+      "file": "game/art/backgrounds/pz-salakot.png",
+      "sha256": "d64f1837dc24d33f6a0738aa10caf246760a279073d440dd35e6ccd99cc9a806"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 2126,
+    "file": "game/data/content/pz-salakot.json",
+    "sha256": "3ee17a10dca668c5ae949c17c52c4952531fa90b8d836b2b397b7f0348f149b5"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3e387fa9e26f787ebb6f179b206fec9ca848df3d431c44eb64c8ba99ad23a065",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 210,
+      "profiles_hash": "991523595586c2ffa9db65bd6316a539803d0fc76cdeaef280275584fb207fd7",
+      "r4": null,
+      "reason": null,
+      "result_hash": "f5ca4368306562ded873e2d133549cdb1283425f49a4c8247b8a8745911461e6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 210,
+        "clue_length_histogram": {
+          "1": 17,
+          "10": 1,
+          "15": 1,
+          "2": 21,
+          "21": 1,
+          "3": 14,
+          "4": 1,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 216,
+        "height": 10,
+        "mandatory_gaps": 28,
+        "short_blocks": 38,
+        "total_clue_length": 176,
+        "total_clues": 59,
+        "width": 21
+      },
+      "trace_hash": "e8066d48a06bc3e0f5162542a509fb305b683904962b2cce261f87dacb6a9a45",
+      "wave_count": 22
+    },
+    "logic_binding": {
+      "matrix_hash": "e4f2987c3c8fa85670df69e63e3c1582e2b036f6da34c56fee2f826b87c161bb"
+    },
+    "rating": {
+      "analysis_result_hash": "f5ca4368306562ded873e2d133549cdb1283425f49a4c8247b8a8745911461e6",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "6fdd2d9c06f1ea61f6bf44ae1f25d1576721c9830231d98fb5c68c5d8de2b36a",
+      "result": {
+        "analysis_result_hash": "f5ca4368306562ded873e2d133549cdb1283425f49a4c8247b8a8745911461e6",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              4959,
+              17600
+            ],
+            "distance_upper": [
+              12641,
+              17600
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              4959,
+              17600
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              209,
+              100
+            ],
+            "search": [
+              381,
+              352
+            ],
+            "workload": [
+              7,
+              64
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            57759,
+            17600
+          ],
+          "signals": {
+            "context": [
+              9,
+              25
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 3,
+            "narrow_waves": 7,
+            "peak_search": [
+              19,
+              22
+            ],
+            "raw_workload": [
+              7,
+              64
+            ],
+            "spans": 110,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            27917,
+            8800
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2126,
+        "definition_id": "pz-salakot",
+        "engine_logic_hash": "f320d56705506da04353b3daebd34ff5fdfe115473442e33c748c48f21996704",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "3ee17a10dca668c5ae949c17c52c4952531fa90b8d836b2b397b7f0348f149b5"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-salakot",
+  "mode": "mono",
+  "name": "Salakot",
+  "reveal": {
+    "asset": {
+      "bytes": 1526137,
+      "file": "game/art/content/pz-salakot.png",
+      "sha256": "0a9a58fe67b0558634655fcec866844eb3cbdf26b0b82429dd08a2174fd6ead4"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 29034,
+            "file": "game/art/catalog/pz-salakot-ui100.png",
+            "sha256": "990d9b3adb91047460d2e9d34ee37b19fd0f1eca571685672f44b3389d977b21"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 202
+        },
+        {
+          "asset": {
+            "bytes": 43284,
+            "file": "game/art/catalog/pz-salakot-ui125.png",
+            "sha256": "17d26af1b1a0d4334b6fb55c3d1ed35f9d57f4b581217e4e2d9b36924dead248"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 252
+        }
+      ],
+      "source_height": 935,
+      "source_width": 1681
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-salakot",
+  "visible": true
+}
