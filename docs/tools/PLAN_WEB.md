@@ -152,8 +152,8 @@ Anmerkungsentwurf bleiben erhalten. Die Vergrößerung verwendet dieselbe
 statische URL. Ein Ladefehler wird im Detail angezeigt. Für `none` erscheint
 „Kein Hintergrund“, für `standard` „Kein individuelles Hintergrundbild (Standard)“.
 
-Neue Berichte verwenden `picross-plan-web-report-v4`. Das bisherige Bundleformat
-bleibt gültig. Jede Rätselzeile erhält zusätzlich genau
+Das mit `picross-plan-web-report-v4` eingeführte Hintergrundformat gilt auch in
+neuen Berichten. Jede Rätselzeile enthält genau
 `background: {status, file, width, height}`. Bei `selected` verweist
 `file` auf `backgrounds/<id>.png`, mit 2304 × 576 oder 2304 × 768 laut PNG.
 Bei `none` und `standard` sind diese drei Werte `null`. Ideen enthalten
@@ -165,9 +165,11 @@ geprüft, mit der bestehenden 32-MiB-Einzelgrenze und den
 Der Bericht enthält exakt die referenzierten Originale. ZIP, Manifest,
 Aktivierer und statische Allowlist verwenden dieselben relativen Pfade.
 Fehlende oder ungültige `selected`-Quellen stoppen den Build.
-Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. v1/v2/v3
-bleiben lesbar. Für neue Liveberichte zuerst die
-[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-plan-web-h-b)
+Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. Neue Berichte
+verwenden `picross-plan-web-report-v5` mit [Kapitelillustrationen](PLAN_WEB_CHAPTERS.md#chapter-06--asset-and-rollout-boundary).
+Das Bundleformat bleibt gültig und v1 bis v4 bleiben lesbar. Vor dem ersten
+illustrierten Livebericht die
+[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-plan-web-i-a)
 durchführen.
 
 Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
@@ -332,7 +334,7 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
   Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
   als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
-  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v4-Snapshot
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v5-Snapshot
   Dienst, Aktivierer und Proxy wie in der Betriebsanleitung aktualisieren.
   Bereits ausgelieferte Snapshots bleiben unter ihren URLs lesbar.
 - GitHub-Environment `plan-web` für `main` konfigurieren. Dort
@@ -352,7 +354,8 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Hosting braucht
   `index.html` bei Verzeichnisaufrufen, `text/javascript` für `.mjs` und
   `application/json` für `.json` und `image/png` für die explizit erlaubten
-  Rätsel-PNGs unter `images/`, `grids/` und `backgrounds/`. Das Wurzel-`index.html` mit
+  Rätsel-PNGs unter `images/`, `grids/` und `backgrounds/` sowie Kapitel-PNGs
+  unter `chapter-images/`. Das Wurzel-`index.html` mit
   `Cache-Control: no-cache` ausliefern. `snapshots/` kann wegen
   unveränderlicher URLs mit langem Cache ausgeliefert werden.
   Verzeichnisauflistung und Dateien mit Dot-Präfix bleiben gesperrt.

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -52,8 +53,26 @@ def metadata(commit, kind, base):
     return result
 
 
+def chapter_images(source, chapters):
+    parent = source / "tools/plan_web"
+    folder = parent / publication.CHAPTER_IMAGE_DIR
+    expected = publication.chapter_image_names(chapters)
+    model.require(folder.is_dir() and not folder.is_symlink(),
+                  "Quellordner der Kapitelbilder fehlt oder ist verknüpft")
+    files = {path.relative_to(parent).as_posix(): path for path in folder.iterdir()}
+    model.require(files.keys() == expected, "Kapitelbilder fehlen oder enthalten fremde Dateien")
+    images = {}
+    for name, path in files.items():
+        info = path.lstat()
+        model.require(stat.S_ISREG(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 1024
+                      and 0 < info.st_size <= publication.CHAPTER_IMAGE_LIMIT, f"Ungültige Kapitelbildquelle: {name}")
+        images[name] = path.read_bytes()
+    return images
+
+
 def build(source, destination, snapshot):
     data, images = model.compile_data(source)
+    images.update(chapter_images(source, data["chapters"]))
     destination.mkdir()
     for path in sorted(publication.STATIC - {"report.json"}):
         shutil.copyfile(source / "tools/plan_web/site" / path, destination / path)

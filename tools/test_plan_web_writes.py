@@ -376,7 +376,7 @@ class WriteTest(unittest.TestCase):
         (self.folder / "manifest.json").unlink()
         (self.folder / "manifest.json").write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
 
-    def test_active_v3_and_v4_share_state_projections(self):
+    def test_active_v3_v4_and_v5_share_state_projections(self):
         fixture = publication_tests.PublicationTest()
         fixture.work, fixture.root, fixture.marker = self.work, self.runtime.root, self.runtime.marker
         admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
@@ -388,10 +388,10 @@ class WriteTest(unittest.TestCase):
                 comments.write(self.service, dict(operation_id=identifiers[index],
                     report_context=self.report, subject=dict(kind="puzzle", id="pz-tasse"), text="Probe"))
         version_projections = {}
-        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT,
+        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT,
                                        publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT), 2):
             archive = fixture.fixture(run, version=version,
-                                      status="selected" if version == publication.REPORT_FORMAT else "none")
+                                      status="selected" if version != publication.V3_REPORT_FORMAT else "none")
             self.identifier = fixture.publish(archive)
             self.folder = self.runtime.root / "snapshots" / self.identifier
             if version not in publication.WRITABLE_REPORT_FORMATS:
@@ -410,14 +410,17 @@ class WriteTest(unittest.TestCase):
                         self.assertEqual([(row["created_at"], row["comment_id"]) for row in payload["comments"]],
                                          [(earlier, identifiers[1]), (later, identifiers[0]), (later, identifiers[2])])
                     responses[projection] = payload
-                if version == publication.REPORT_FORMAT:
-                    self.assertTrue((self.folder / "backgrounds/pz-tasse.png").is_file())
-                    (self.folder / "backgrounds/pz-tasse.png").write_bytes(b"damaged")
+                if version in (publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT):
+                    image = self.folder / ("chapter-images/nord.png" if version == publication.REPORT_FORMAT
+                                           else "backgrounds/pz-tasse.png")
+                    self.assertTrue(image.is_file())
+                    image.write_bytes(b"damaged")
                     status, payload, _ = self.request(port, "state", projection="expanded-v2")
                     self.assertEqual((status, payload["error"]["code"]), (503, "report_unavailable"))
             version_projections[version] = responses
         self.assertEqual(version_projections[publication.V3_REPORT_FORMAT],
-                         version_projections[publication.REPORT_FORMAT])
+                         version_projections[publication.V4_REPORT_FORMAT])
+        self.assertEqual(version_projections[publication.V4_REPORT_FORMAT], version_projections[publication.REPORT_FORMAT])
 
     def request(self, port, path, body=None, *, method=None, cookie="", csrf="", origin=None, raw=None, projection=None):
         headers = {"Content-Type": "application/json", "X-Plan-Web-Request": "1", "Cookie": cookie,

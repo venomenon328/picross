@@ -15,15 +15,22 @@ from tools.plan_web import model, publication, raster
 from tools.plan_web.__main__ import build
 
 
-def background_png(height, *, color=6, width=2304):
+def background_png(height, *, color=6, width=2304, transparent_edge=False):
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
     channels = {0: 1, 2: 3, 6: 4}[color]
-    rows = (b"\x00" + bytes([160]) * (width * channels)) * height
+    pixels = bytes([160]) * (width * channels)
+    if transparent_edge:
+        pixels = b"\x00" * channels + pixels[channels:]
+    rows = (b"\x00" + pixels) * height
     return (b"\x89PNG\r\n\x1a\n"
             + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def chapter_png():
+    return background_png(publication.CHAPTER_IMAGE_SIZE, width=publication.CHAPTER_IMAGE_SIZE, transparent_edge=True)
 
 
 class EditorialTest(unittest.TestCase):
@@ -141,7 +148,7 @@ class PublicationTest(unittest.TestCase):
         images = {"images/pz-tasse.png": b"synthetic", "grids/pz-tasse.png": grid}
         data = {"candidates": [], "puzzles": [{"assessment": {"status": "unreviewed", "note": None, "matches": []}, "id": "pz-tasse", "preview": "images/pz-tasse.png",
                              "grid": "grids/pz-tasse.png", "difficulty": "L2", "width": 1, "height": 1}]}
-        if version == publication.REPORT_FORMAT:
+        if version in (publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT):
             background = {"status": status, "file": None, "width": None, "height": None}
             if status == "selected":
                 path = "backgrounds/pz-tasse.png"
@@ -153,7 +160,10 @@ class PublicationTest(unittest.TestCase):
             del images["grids/pz-tasse.png"]
         source = self.work / f"report-{run}"
         if version == publication.REPORT_FORMAT:
-            with patch("tools.plan_web.model.compile_data", return_value=(data, images)):
+            data["chapters"] = [{"id": name, "name": name.title()} for name in ("nord", "sued")]
+            illustrations = {name: chapter_png() for name in publication.chapter_image_names(data["chapters"])}
+            with (patch("tools.plan_web.model.compile_data", return_value=(data, images)),
+                  patch("tools.plan_web.__main__.chapter_images", return_value=illustrations)):
                 build(Path(__file__).resolve().parents[1], source, snapshot)
         else:
             source.mkdir()
@@ -203,7 +213,8 @@ class PublicationTest(unittest.TestCase):
 
     def test_historical_formats_and_closed_assessments(self):
         for run, version in enumerate((publication.LEGACY_REPORT_FORMAT, publication.V2_REPORT_FORMAT,
-                                       publication.V3_REPORT_FORMAT, publication.REPORT_FORMAT), 1):
+                                       publication.V3_REPORT_FORMAT, publication.V4_REPORT_FORMAT,
+                                       publication.REPORT_FORMAT), 1):
             with self.subTest(version=version):
                 source = self.root / str(run)
                 publication.extract(self.fixture(run, version=version), source)
@@ -222,6 +233,42 @@ class PublicationTest(unittest.TestCase):
         manifest = source / publication.MANIFEST
         manifest.unlink()
         manifest.write_bytes(publication.encode(publication.manifest_for(source, report["snapshot"])))
+
+    def test_chapter_images_are_bound_by_id_and_format(self):
+        source = self.root / "illustrated"
+        publication.extract(self.fixture(1), source)
+        path = source / "report.json"
+        report = publication.decode(path.read_bytes())
+        image = source / "chapter-images/nord.png"
+        original = image.read_bytes()
+        for variant in ("missing", "foreign", "rgb", "changed"):
+            with self.subTest(variant=variant):
+                if variant == "missing":
+                    image.unlink()
+                elif variant == "foreign":
+                    image.rename(image.with_name("west.png"))
+                else:
+                    image.write_bytes(background_png(256, width=256, color=2) if variant == "rgb"
+                                      else background_png(256, width=256))
+                if variant != "changed":
+                    self.rebind(source, report)
+                with self.assertRaisesRegex(ValueError, "Kapitelbilder|Kapitel-PNG|Dateibindung"):
+                    publication.validate(source)
+                if variant == "foreign":
+                    image.with_name("west.png").unlink()
+                image.write_bytes(original)
+                self.rebind(source, report)
+        report["chapters"].append(report["chapters"][0])
+        path.write_bytes(publication.encode(report))
+        self.rebind(source, report)
+        with self.assertRaisesRegex(ValueError, "Doppelte Kapitel-ID"):
+            publication.validate(source)
+        report["chapters"].pop()
+        report["format"] = publication.V4_REPORT_FORMAT
+        path.write_bytes(publication.encode(report))
+        self.rebind(source, report)
+        with self.assertRaisesRegex(ValueError, "Kapitelbilder benötigen v5"):
+            publication.validate(source)
 
     def test_background_format_paths_framing_and_binding(self):
         for run, (status, height) in enumerate((("selected", 576), ("selected", 768),
@@ -278,7 +325,9 @@ class PublicationTest(unittest.TestCase):
 
     def test_background_archive_requires_regular_entries(self):
         for number, name, mode in ((1, "backgrounds/../pz-tasse.png", stat.S_IFREG),
-                                   (2, "backgrounds/pz-tasse.png", stat.S_IFLNK)):
+                                   (2, "backgrounds/pz-tasse.png", stat.S_IFLNK),
+                                   (3, "chapter-images/../nord.png", stat.S_IFREG),
+                                   (4, "chapter-images/nord.png", stat.S_IFLNK)):
             archive = self.work / f"invalid-{number}.zip"
             entry = ZipInfo(name)
             entry.create_system = 3
@@ -316,10 +365,11 @@ class PublicationTest(unittest.TestCase):
         finally:
             os.umask(previous_umask)
         target = self.root / "snapshots" / identifier
-        for name in ("images", "grids", "backgrounds"):
+        for name in ("images", "grids", "backgrounds", "chapter-images"):
             with self.subTest(directory=name):
                 self.assertEqual((target / name).stat().st_mode & 0o777, 0o755)
-                self.assertEqual((target / name / "pz-tasse.png").stat().st_mode & 0o777, 0o644)
+                for image in (target / name).iterdir():
+                    self.assertEqual(image.stat().st_mode & 0o777, 0o644)
         self.assertEqual(publication.active_identifier(self.root / "index.html"), identifier)
         publication.validate(target)
         self.assertFalse(list(self.root.glob(".plan-web-*")))

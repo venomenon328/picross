@@ -1,4 +1,4 @@
-import { byName, chapterPools, commentDate, puzzleMedia, reportSelection, groupRows, levels, matches,
+import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, groupRows, levels, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -20,6 +20,7 @@ const comments = new CommentState();
 const commentDrafts = new Map();
 let commentIntent, commentWriting = false, commentFeedback = "";
 let projection = "expanded-v2", initialState = true;
+let reservationsLoading = true;
 let page = 1, searchUsed = false, refreshInFlight;
 const ideaStatus = { open: "Offen", accepted: "Übernommen", duplicate: "Doppelung", rejected: "Abgelehnt" };
 
@@ -251,13 +252,56 @@ function entries(rows, ordering = "name") {
   return list;
 }
 
-function showList(title, source) {
+function showList(title, source, emptyMessage) {
   const rows = source();
-  showDialog(title, [element("p", { class: "muted" }, `${number.format(rows.length)} Motive`), entries(rows)], () => showList(title, source));
+  const body = rows === null ? [empty(reservationsStatus())] : [
+    element("p", { class: "muted" }, `${number.format(rows.length)} Motive`),
+    rows.length ? entries(rows) : empty(emptyMessage?.()),
+  ];
+  showDialog(title, body, () => showList(title, source, emptyMessage));
 }
 
-function groupCharts(chapter, source) {
-  const rows = source();
+function reservationsStatus() {
+  if (live?.stale) return "Dieser Bericht ist veraltet.";
+  return reservationsLoading ? "Vormerkungen werden geladen …" : "Vormerkungen nicht verfügbar";
+}
+
+function currentReservations(chapter) {
+  return chapterReservations(chapter.id, data.puzzles, live?.rows);
+}
+
+function emptyReservations(chapter) {
+  return currentReservations(chapter)?.needsReview ? "Keine gültigen Vormerkungen" : "Noch keine Rätsel vorgemerkt";
+}
+
+function reviewNotice() {
+  return button("Prüfbedürftige Vormerkungen ansehen", "quiet", () => {
+    dialogOpener = find("#orphans button") ?? dialogOpener;
+    dialog.close();
+  });
+}
+
+function showReservedList(chapter, label, predicate = () => true) {
+  showList(`${chapter.name} · ${label}`, () => currentReservations(chapter)?.rows.filter(predicate) ?? null,
+    () => currentReservations(chapter)?.rows.length ? undefined : emptyReservations(chapter));
+}
+
+function groupCharts(chapter) {
+  const reservation = currentReservations(chapter);
+  const title = `${chapter.name} · Verteilungen der vorgemerkten Rätsel`;
+  const body = [element("p", {}, chapter.scope)];
+  const redraw = () => groupCharts(chapter);
+  if (!reservation) {
+    showDialog(title, [...body, empty(reservationsStatus())], redraw);
+    return;
+  }
+  const { rows, needsReview } = reservation;
+  body.push(element("p", { class: "muted" }, `${number.format(rows.length)} vorgemerkte Rätsel`));
+  if (needsReview) body.push(reviewNotice());
+  if (!rows.length) {
+    showDialog(title, [...body, empty(emptyReservations(chapter))], redraw);
+    return;
+  }
   const blocks = element("section", { class: "chart-group" });
   const groups = [
     ["Kategorie", (row) => row.category, categoryNames],
@@ -271,27 +315,60 @@ function groupCharts(chapter, source) {
     const bars = heading === "Kategorie" ? [...labels].filter(([key]) => counts.has(key)) : [...labels];
     for (const [key, label] of bars) {
       const group = counts.get(key) || [];
-      const bar = button(element("span", {}, label), "bar-row", () => showList(`${chapter.name} · ${label}`, () => source().filter(row => keyFor(row) === key)));
+      const bar = button(element("span", {}, label), "bar-row",
+        () => showReservedList(chapter, label, row => keyFor(row) === key));
       bar.append(element("meter", { min: "0", max: rows.length, value: group.length, "aria-hidden": "true" }), element("span", {}, String(group.length)));
       blocks.append(bar);
     }
   }
-  showDialog(`${chapter.name} · Verteilungen`, [element("p", {}, chapter.scope), element("p", { class: "muted" }, `${rows.length} fertige Rätsel im gefilterten Eignungspool`),
-    rows.length ? blocks : empty()], () => groupCharts(chapter, source));
+  showDialog(title, [...body, blocks], redraw);
 }
 
-function chapterCard(chapter, pools) {
+function chapterCard(chapter, puzzles, ideas, total) {
+  const action = (label, className, key, open) => {
+    const control = button(label, className, open);
+    control.dataset.chapterAction = `${chapter.id}:${key}`;
+    return control;
+  };
+  const unreserved = find("#unreserved-filter");
+  const pools = chapterPools(chapter.id, puzzles, ideas, live?.rows, unreserved.checked);
   const currentPools = () => {
     const { puzzles, ideas } = currentSelection();
-    return chapterPools(chapter.id, puzzles, ideas, data.puzzles, live?.rows);
+    return chapterPools(chapter.id, puzzles, ideas, live?.rows, unreserved.checked);
   };
-  const currentReady = () => {
-    const { passend, denkbar } = currentPools();
-    return [...passend, ...denkbar];
-  };
-  const ready = [...pools.passend, ...pools.denkbar];
-  const heading = element("h3", {}, button(chapter.name, "chapter-title",
-    () => groupCharts(chapter, currentReady)));
+  const heading = element("h3", {}, action(chapter.name, "chapter-title", "title", () => groupCharts(chapter)));
+  const reservation = currentReservations(chapter);
+  const main = element("div", { class: "chapter-main" });
+  const progress = element("div", { class: "chapter-progress" });
+  if (reservation) {
+    const count = reservation.rows.length;
+    const summary = action(element("strong", {}, `${number.format(count)} / ${number.format(total)}`),
+      "count-button reservation-count", "reserved", () => showReservedList(chapter, "Vorgemerkte Rätsel"));
+    summary.append("Rätsel vorgemerkt");
+    main.append(summary);
+    const { gap, fill } = chapterProgress(count, total);
+    const message = gap > 0 ? `Noch ${number.format(gap)} bis zum Planziel` : gap === 0
+      ? "Planziel erreicht" : `${number.format(-gap)} über dem Planziel`;
+    progress.append(element("progress", { value: fill, max: total, "aria-label": "Planziel" }),
+      element("p", {}, message));
+  } else {
+    main.append(element("p", { class: "muted" }, reservationsStatus()));
+    progress.append(element("p", {}, `Planziel: ${number.format(total)} Rätsel`));
+  }
+  if (data.format === "picross-plan-web-report-v5") {
+    main.append(element("img", { class: "chapter-art", src: `./chapter-images/${chapter.id}.png`, alt: "",
+      width: 96, height: 96 }));
+  }
+  const distribution = element("div", { class: "distribution", "aria-label": "Schwierigkeit vorgemerkter Rätsel" });
+  const grouped = groupRows(reservation?.rows ?? [], row => row.difficulty);
+  for (const level of levels) {
+    const count = reservation ? grouped.get(level)?.length ?? 0 : "–";
+    const control = action(`${level} · ${count}`, "", level,
+      () => showReservedList(chapter, level, row => row.difficulty === level));
+    control.disabled = !reservation;
+    distribution.append(control);
+  }
+  const distributionLink = action("Verteilungen ansehen", "link-button", "charts", () => groupCharts(chapter));
   const counts = element("div", { class: "chapter-metrics" });
   for (const [key, label, title] of [
     ["passend", "Passend", "Passende fertige Rätsel"],
@@ -299,23 +376,17 @@ function chapterCard(chapter, pools) {
     ["supply", "Motivideen", "Unproduzierte Motivideen"],
   ]) {
     const rows = pools[key];
-    const count = button(element("strong", {}, String(rows.length)), "count-button", () => showList(`${chapter.name} · ${title}`, () => currentPools()[key]));
-    count.append(label);
+    const count = action(element("strong", {}, rows === null ? "–" : number.format(rows.length)), "count-button",
+      key, () => showList(`${chapter.name} · ${title}`, () => currentPools()[key]));
+    count.append(rows === null ? `${label} · nicht verfügbar` : label);
+    count.disabled = rows === null;
     counts.append(count);
   }
-  const distribution = element("div", { class: "distribution", "aria-label": "Schwierigkeit fertiger Rätsel" });
-  const grouped = groupRows(ready, (row) => row.difficulty);
-  for (const key of levels) {
-    const rows = grouped.get(key) || [];
-    distribution.append(button(`${key} · ${rows.length}`, "", () => showList(`${chapter.name} · ${key}`, () => currentReady().filter(row => row.difficulty === key))));
+  if (reservation?.needsReview) {
+    progress.append(element("p", { class: "chapter-attention" }, reservation.rows.length
+      ? "Vormerkungen prüfen" : "Keine gültigen Vormerkungen · bitte prüfen"));
   }
-  const total = data.targets.regular + data.targets.master;
-  const gap = Math.max(0, total - pools.reserved.length);
-  const foot = element("div", { class: "chapter-foot" },
-    live?.rows ? button(`Vorgemerkt: ${pools.reserved.length}`, "link-button", () => showList(`${chapter.name} · Vorgemerkte fertige Rätsel`, () => chapterPools(chapter.id, [], [], data.puzzles, live?.rows).reserved.filter(matchesCommentFilter))) : element("span", {}, "Vormerkungen offen"),
-    live?.rows ? element("span", { class: "muted" }, `${gap} bis zum Planziel`) : "",
-    button("Verteilungen", "link-button", () => groupCharts(chapter, currentReady)));
-  return element("article", { class: "chapter" }, heading, counts, distribution, foot);
+  return element("article", { class: "chapter" }, heading, main, progress, distribution, distributionLink, counts);
 }
 
 function campaign(puzzles, ideas, filter) {
@@ -327,7 +398,7 @@ function campaign(puzzles, ideas, filter) {
     const group = chapters.filter((chapter) => chapter.kind === kind);
     if (!group.length) continue;
     const grid = element("div", { class: "chapter-grid" });
-    for (const chapter of group) grid.append(chapterCard(chapter, chapterPools(chapter.id, puzzles, ideas, data.puzzles, live?.rows)));
+    for (const chapter of group) grid.append(chapterCard(chapter, puzzles, ideas, total));
     root.append(element("section", { class: "chapter-section" },
       element("div", { class: "section-head" }, element("h2", {}, title),
         element("p", { class: "muted" }, `Plan je Kapitel · ca. ${total} Rätsel (${targets.regular} regulär, ${targets.master} Meister)`)), grid));
@@ -377,11 +448,6 @@ function matrix(rows) {
   return element("div", { class: "table-scroll", tabindex: "0" }, table);
 }
 
-function matchesCommentFilter(row) {
-  const toggle = find("#comment-filter");
-  return !toggle.checked || toggle.disabled || comments.groups.has(row.id);
-}
-
 function currentSelection(filter = Object.fromEntries(new FormData(form))) {
   return reportSelection(data, filter, live?.stale ? null : comments.groups);
 }
@@ -389,6 +455,10 @@ function currentSelection(filter = Object.fromEntries(new FormData(form))) {
 function render() {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "kampagne";
+  const inCampaign = view === "kampagne";
+  const unreserved = find("#unreserved-filter");
+  find("#chapter-filters").hidden = !inCampaign;
+  if (!inCampaign) unreserved.checked = false;
   const toggle = find("#comment-filter");
   toggle.disabled = !comments.groups || live?.stale;
   const filter = Object.fromEntries(new FormData(form));
@@ -424,10 +494,16 @@ function render() {
   find("#summary").replaceChildren(...stats.map(([value, name]) =>
     element("div", { class: "stat" }, element("strong", {}, number.format(value)), name)));
   const rows = inIdeas ? ideas : puzzles;
-  find("#view-body").replaceChildren(view === "kampagne" ? campaign(puzzles, ideas, filter) : listView(rows, view));
+  const focused = document.activeElement?.dataset.chapterAction;
+  find("#view-body").replaceChildren(inCampaign ? campaign(puzzles, ideas, filter) : listView(rows, view));
+  if (focused && inCampaign) focusChapterAction(focused)?.focus({ preventScroll: true });
   const matrixBody = find("#matrix-body");
   if (inIdeas) matrixBody.replaceChildren();
   else matrixBody.replaceChildren(matrix(puzzles));
+}
+
+function focusChapterAction(key) {
+  return key && find(`[data-chapter-action="${CSS.escape(key)}"]:not(:disabled)`);
 }
 
 function metadata() {
@@ -458,7 +534,9 @@ async function start() {
     const response = await fetch("./report.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
-    if (data.format !== "picross-plan-web-report-v4") throw new Error("Unbekanntes Berichtsformat");
+    if (!["picross-plan-web-report-v4", "picross-plan-web-report-v5"].includes(data.format)) {
+      throw new Error("Unbekanntes Berichtsformat");
+    }
     categoryNames = new Map(data.categories.map(({ id, name }) => [id, name]));
     chapterNames = new Map(data.chapters.map(({ id, name }) => [id, name]));
     allRows = new Map([...data.puzzles, ...data.candidates].map((row) => [row.id, row]));
@@ -467,7 +545,11 @@ async function start() {
     selectOptions("status", Object.entries(statusNames));
     form.addEventListener("submit", (event) => event.preventDefault());
     form.addEventListener("input", render);
-    form.addEventListener("reset", () => setTimeout(render, 0));
+    form.addEventListener("reset", () => {
+      find("#unreserved-filter").checked = false;
+      setTimeout(render, 0);
+    });
+    find("#unreserved-filter").addEventListener("change", render);
     window.addEventListener("hashchange", render);
     find("#close-detail").addEventListener("click", () => dialog.close());
     find("#back-detail").addEventListener("click", () => {
@@ -497,7 +579,9 @@ async function start() {
       historyInDialog.length = 0;
       currentDialog = null;
       if (dialogOpener?.isConnected) dialogOpener.focus();
-      else (Array.from(document.querySelectorAll(".entry-title")).find(b => b.textContent === dialogOpener?.textContent) || find(".tabs [aria-current]"))?.focus();
+      else (focusChapterAction(dialogOpener?.dataset.chapterAction) ||
+        Array.from(document.querySelectorAll(".entry-title")).find(b => b.textContent === dialogOpener?.textContent) ||
+        find(".tabs [aria-current]"))?.focus();
     });
     metadata();
     render();
@@ -603,6 +687,7 @@ function applyState(sequence, ticket, value) {
   inbox.accept(ticket, value);
   renderInbox();
   if (sequence !== live.sequence) return;
+  reservationsLoading = false;
   if (!Array.isArray(value.reservations) || !value.observed_at) {
     if (value.report?.snapshot_id !== live.context.snapshot_id ||
         value.report?.manifest_sha256 !== live.context.manifest_sha256) live.stale = true;
@@ -624,6 +709,10 @@ async function refreshState(afterConflict = false) {
   const ticket = inbox.begin();
   if (!live || live.stale) return readIdeas(ticket);
   const sequence = live.begin(), commentTicket = comments.begin();
+  if (!live.rows && !reservationsLoading) {
+    reservationsLoading = true;
+    updateOperations("Vormerkungen werden geladen …");
+  }
   const first = initialState;
   initialState = false;
   try {
@@ -645,6 +734,7 @@ async function refreshState(afterConflict = false) {
   } catch (error) {
     if (projection === "expanded-v2") comments.unavailable(commentTicket, "Anmerkungen nicht verfügbar.");
     if (sequence !== live.sequence) return;
+    reservationsLoading = false;
     live.rows = null;
     updateOperations("Aktuelle Vormerkungen nicht verfügbar.");
     if (["report_unavailable", "report_incompatible"].includes(error.code)) {
@@ -789,7 +879,8 @@ function editor(id, row) {
       intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;
       if (["editing_required", "csrf_rejected"].includes(error.code)) await refreshSession();
       if (error.code === "report_conflict") { live.stale = true; live.rows = null; }
-      if (writeStateUnavailable(error)) {
+      if (error.code !== "rate_limited" && writeStateUnavailable(error)) {
+        reservationsLoading = false;
         live.rows = null;
         updateOperations("Aktuelle Vormerkungen nicht verfügbar. Bitte Planungsdaten aktualisieren.");
       }
@@ -817,6 +908,7 @@ function editor(id, row) {
 async function startOperations() {
   const base = data.snapshot.baseUrl && new URL(data.snapshot.baseUrl);
   if (!base || base.origin !== location.origin) {
+    reservationsLoading = false;
     comments.unavailable(comments.begin(), "In der statischen Vorschau sind Anmerkungen nicht verfügbar.");
     inbox.unavailable(inbox.begin(), "Vorschläge nicht verfügbar.");
     renderInbox();
@@ -924,6 +1016,7 @@ async function startOperations() {
     if (!id) throw new Error();
     live = new LiveState({ snapshot_id: id, manifest_sha256: hash });
   } catch {
+    reservationsLoading = false;
     comments.unavailable(comments.begin(), "Berichtskontext nicht verfügbar.");
     updateOperations("Berichtskontext nicht verfügbar.");
   }

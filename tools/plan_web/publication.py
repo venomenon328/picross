@@ -22,14 +22,20 @@ FORMAT = "picross-plan-web-bundle-v1"
 LEGACY_REPORT_FORMAT = "picross-plan-web-report-v1"
 V2_REPORT_FORMAT = "picross-plan-web-report-v2"
 V3_REPORT_FORMAT = "picross-plan-web-report-v3"
-REPORT_FORMAT = "picross-plan-web-report-v4"
-WRITABLE_REPORT_FORMATS = frozenset({V3_REPORT_FORMAT, REPORT_FORMAT})
+V4_REPORT_FORMAT = "picross-plan-web-report-v4"
+REPORT_FORMAT = "picross-plan-web-report-v5"
+WRITABLE_REPORT_FORMATS = frozenset({V3_REPORT_FORMAT, V4_REPORT_FORMAT, REPORT_FORMAT})
 REPORT_FORMATS = WRITABLE_REPORT_FORMATS | {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT}
 SHA = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SNAPSHOT = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})")
 STATIC = {"index.html", "style.css", "app.mjs", "report.mjs", "report.json"}
 IMAGE = re.compile(r"(?:images|grids|backgrounds)/pz-[a-z0-9][a-z0-9-]{0,59}\.png")
+CHAPTER_IMAGE_DIR = "chapter-images"
+CHAPTER_ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+CHAPTER_IMAGE = re.compile(r"chapter-images/[a-z][a-z0-9-]{0,63}\.png")
+CHAPTER_IMAGE_LIMIT = 1024**2
+CHAPTER_IMAGE_SIZE = 256
 MANIFEST = "manifest.json"
 GRID_CELL_PIXELS = 8
 BACKGROUND_LIMIT = 32 * 1024**2
@@ -73,13 +79,27 @@ def manifest_for(source, snapshot):
 
 def background_png(stream, name):
     """Check HG31 framing and hash the same bytes in one pass, without decoding pixels."""
-    message = f"Ungültiges Hintergrund-PNG: {name}"
+    def profile(width, height, depth, color, interlace):
+        return ((width, height) in BACKGROUND_SIZES and depth in PNG_DEPTHS.get(color, ())
+                and interlace in (0, 1) and (height == 576 or (depth, color) == (8, 6)))
+
+    return checked_png(stream, f"Ungültiges Hintergrund-PNG: {name}", BACKGROUND_LIMIT, profile)
+
+
+def chapter_png(stream, name):
+    def profile(width, height, depth, color, interlace):
+        return (width, height, depth, color, interlace) == (CHAPTER_IMAGE_SIZE, CHAPTER_IMAGE_SIZE, 8, 6, 0)
+
+    return checked_png(stream, f"Ungültiges Kapitel-PNG: {name}", CHAPTER_IMAGE_LIMIT, profile)[1]
+
+
+def checked_png(stream, message, limit, profile):
     digest = hashlib.sha256()
     size = 0
 
     def read(length):
         nonlocal size
-        require(size + length <= BACKGROUND_LIMIT, message)
+        require(size + length <= limit, message)
         data = stream.read(length)
         require(len(data) == length, message)
         size += length
@@ -89,9 +109,7 @@ def background_png(stream, name):
     require(read(16) == b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR", message)
     header = read(13)
     width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", header)
-    require((width, height) in BACKGROUND_SIZES and depth in PNG_DEPTHS.get(color, ())
-            and compression == filtering == 0 and interlace in (0, 1)
-            and (height == 576 or (depth, color) == (8, 6)), message)
+    require(compression == filtering == 0 and profile(width, height, depth, color, interlace), message)
     require(read(4) == struct.pack(">I", zlib.crc32(header, zlib.crc32(b"IHDR"))), message)
     palette = 0
     transparency = False
@@ -130,8 +148,31 @@ def background_png(stream, name):
     return (width, height), {"bytes": size, "sha256": digest.hexdigest()}
 
 
-def background_resources(report, names):
+def chapter_image_names(chapters):
+    require(isinstance(chapters, list) and chapters, "Kapitel für Illustrationen fehlen")
+    names = set()
+    for chapter in chapters:
+        identifier = chapter.get("id") if isinstance(chapter, dict) else None
+        require(isinstance(identifier, str) and len(identifier) <= 64 and CHAPTER_ID.fullmatch(identifier),
+                "Ungültige Kapitel-ID für Illustration")
+        name = f"{CHAPTER_IMAGE_DIR}/{identifier}.png"
+        require(name not in names, f"Doppelte Kapitel-ID für Illustration: {identifier}")
+        names.add(name)
+    return names
+
+
+def chapter_resources(report, names):
+    resources = {name for name in names if CHAPTER_IMAGE.fullmatch(name)}
     if report["format"] != REPORT_FORMAT:
+        require(not resources, "Kapitelbilder benötigen v5")
+    else:
+        require(resources == chapter_image_names(report.get("chapters")),
+                "Kapitelbilder sind nicht vollständig an den Bericht gebunden")
+    return resources
+
+
+def background_resources(report, names):
+    if report["format"] not in (V4_REPORT_FORMAT, REPORT_FORMAT):
         require(not any(name.startswith("backgrounds/") for name in names), "Hintergründe benötigen v4")
         return {}
     require(all("background" not in row for row in report["candidates"]), "Ideen haben keine Hintergrundressource")
@@ -167,7 +208,8 @@ def validate(source, *, with_report=False):
     manifest = decode(manifest_bytes)
     require(manifest.keys() == {"format", "snapshot", "files"} and manifest["format"] == FORMAT, "Unbekanntes Paketformat")
     names = set(manifest["files"])
-    require(STATIC <= names and all(name in STATIC or IMAGE.fullmatch(name) for name in names), "Paketdateien stimmen nicht")
+    require(STATIC <= names and all(name in STATIC or IMAGE.fullmatch(name) or CHAPTER_IMAGE.fullmatch(name)
+                                   for name in names), "Paketdateien stimmen nicht")
     actual = set()
     directories = {name.split("/")[0] for name in names if "/" in name}
     for path in source.rglob("*"):
@@ -186,6 +228,7 @@ def validate(source, *, with_report=False):
     require(report["format"] in REPORT_FORMATS and report["snapshot"] == snapshot,
             "Bericht und Manifest stammen aus unterschiedlichen Läufen")
     backgrounds = background_resources(report, names)
+    illustrations = chapter_resources(report, names)
     for name in names:
         ref, path = manifest["files"][name], source / name
         if name == "report.json":
@@ -194,6 +237,9 @@ def validate(source, *, with_report=False):
             with path.open("rb") as stream:
                 size, actual_ref = background_png(stream, name)
             require(size == backgrounds[name], f"Hintergrundmaße stimmen nicht: {name}")
+        elif name in illustrations:
+            with path.open("rb") as stream:
+                actual_ref = chapter_png(stream, name)
         else:
             actual_ref = {"bytes": path.stat().st_size, "sha256": sha256(path)}
         require(ref == actual_ref, f"Dateibindung: {name}")
@@ -225,7 +271,7 @@ def validate(source, *, with_report=False):
         with (source / grid).open("rb") as stream:
             require(stream.read(len(expected_header)) == expected_header, f"Ungültiges Raster-PNG: {identifier}")
         previews.extend((preview, grid))
-    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC - backgrounds.keys(),
+    require(len(previews) == len(set(previews)) and set(previews) == names - STATIC - backgrounds.keys() - illustrations,
             "Vorschaubilder sind nicht vollständig an den Bericht gebunden")
     if with_report:
         return snapshot, report, hashlib.sha256(manifest_bytes).hexdigest()
@@ -236,7 +282,8 @@ def extract(archive, destination):
     with ZipFile(archive) as source:
         entries = source.infolist()
         names = [entry.filename for entry in entries]
-        require(len(names) == len(set(names)) and all(name in STATIC or name == MANIFEST or IMAGE.fullmatch(name) for name in names),
+        require(len(names) == len(set(names)) and all(name in STATIC or name == MANIFEST or IMAGE.fullmatch(name)
+                                                    or CHAPTER_IMAGE.fullmatch(name) for name in names),
                 "Unerwartete Archiveinträge")
         require(all(stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG)
                     and not entry.external_attr & 0x10 for entry in entries), "Keine reguläre Archivdatei")
@@ -250,6 +297,8 @@ def extract(archive, destination):
             target.parent.chmod(0o755)
             require(not entry.filename.startswith("backgrounds/") or 0 < entry.file_size <= BACKGROUND_LIMIT,
                     f"Ungültige Hintergrundgröße: {entry.filename}")
+            require(not CHAPTER_IMAGE.fullmatch(entry.filename) or 0 < entry.file_size <= CHAPTER_IMAGE_LIMIT,
+                    f"Ungültige Kapitelbildgröße: {entry.filename}")
             with source.open(entry) as stream, target.open("xb") as output:
                 shutil.copyfileobj(stream, output)
             target.chmod(0o644)

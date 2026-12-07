@@ -49,6 +49,8 @@ class PlanWebData(unittest.TestCase):
             'chapters': [{'id': 'test', 'name': 'Region', 'kind': 'geographic', 'scope': 'Testgebiet'}],
         }
         self.write(model.PLAN, self.chapters)
+        self.illustration = 'tools/plan_web/chapter-images/test.png'
+        self.write(self.illustration, publication_tests.chapter_png())
         self.write('tools/plan_web/puzzles.json', {})
         header = ('# Ideen\n\n## Test\n\n<!-- category: test -->\n\n'
                   '| ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |\n'
@@ -96,10 +98,29 @@ class PlanWebData(unittest.TestCase):
         target = self.run_data('without-upload')
         report = publication.decode((target / 'plan-web-data/report.json').read_bytes())
         self.assertEqual(report['snapshot']['commit'], self.source)
+        image = target / 'plan-web-data/chapter-images/test.png'
+        self.assertEqual(image.read_bytes(), publication_tests.chapter_png())
         self.assertEqual({row['id']: row['assessment']['status'] for row in report['candidates']},
                          {'idee-neu': 'unreviewed', 'idee-alt': 'stale',
                           'idee-offen': 'unresolved', 'idee-ohne': 'no_fit'})
         self.assertFalse((target / ci.PLAN_WEB_REVIEW_FILE).exists())
+
+    def test_illustration_comes_from_the_bound_commit(self):
+        chapter_basis = model.chapter_data(model.read_plan(self.root))
+        changed = publication_tests.background_png(256, width=256)
+        self.write(self.illustration, changed)
+        updated = self.commit('change illustration only')
+        (self.root / self.illustration).unlink()
+        missing = self.commit('remove required illustration')
+        self.write(self.illustration, b'uncommitted')
+        self.assertEqual(model.chapter_data(model.read_plan(self.root)), chapter_basis)
+        for label, checkout, expected in (('old', self.source, publication_tests.chapter_png()),
+                                          ('new', updated, changed)):
+            image = self.run_data(label, tested=checkout) / 'plan-web-data/chapter-images/test.png'
+            self.assertEqual(image.read_bytes(), expected)
+        with redirect_stdout(StringIO()) as output, self.assertRaisesRegex(ValueError, 'plan-web-data failed'):
+            self.run_data('without-illustration', tested=missing)
+        self.assertIn('Kapitelbild', output.getvalue())
 
     def test_report_backgrounds_use_only_the_bound_record_and_commit(self):
         identifier = 'pz-tasse'

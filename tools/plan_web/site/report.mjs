@@ -69,14 +69,36 @@ export function reportSelection(data, filter, commentGroups) {
   };
 }
 
-export function chapterPools(chapter, puzzles, ideas, fullInventory, reservations) {
-  const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
+export function chapterReservations(chapter, fullInventory, reservations) {
+  if (!reservations) return null;
+  const rows = new Map();
+  for (const row of fullInventory) {
+    const reservation = reservations.get(row.id);
+    if (row.visible && reservation?.validity === "valid" && reservation.chapter_id === chapter) {
+      rows.set(row.id, row);
+    }
+  }
   return {
-    passend: puzzles.filter((row) => strength(row) === "passend"),
-    denkbar: puzzles.filter((row) => strength(row) === "denkbar"),
+    rows: [...rows.values()],
+    needsReview: [...reservations.values()].some(entry =>
+      entry.validity === "needs_review" && entry.chapter_id === chapter),
+  };
+}
+
+export function chapterProgress(count, target) {
+  return { gap: target - count, fill: Math.min(count, target) };
+}
+
+export function chapterPools(chapter, puzzles, ideas, reservations, unreserved = false) {
+  const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
+  const eligible = !unreserved ? puzzles : reservations ? puzzles.filter(row => {
+    const entry = reservations.get(row.id);
+    return !entry || entry.validity === "cleared";
+  }) : null;
+  return {
+    passend: eligible?.filter((row) => strength(row) === "passend") ?? null,
+    denkbar: eligible?.filter((row) => strength(row) === "denkbar") ?? null,
     supply: ideas.filter((row) => !row.produced && strength(row)),
-    reserved: fullInventory.filter((row) =>
-      reservations?.get(row.id)?.validity === "valid" && reservations.get(row.id).chapter_id === chapter),
   };
 }
 

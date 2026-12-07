@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -52,18 +52,18 @@ assert.deepEqual(filterRows([puzzle], { difficulty: "L5" }), []);
 
 assert.deepEqual([20, 21, 30, 31].map((width) => sizeClass({ width, height: 10 })), ["small", "medium", "medium", "large"]);
 const reservations = new Map([["p1", {chapter_id: "nord", validity: "valid"}], ["p2", {chapter_id: "nord", validity: "needs_review"}]]);
-const north = chapterPools("nord", selection, [idea, made], puzzles, reservations);
-const south = chapterPools("sued", selection, [idea, made], puzzles, reservations);
+const north = chapterPools("nord", selection, [idea, made], reservations);
+const south = chapterPools("sued", selection, [idea, made], reservations);
 assert.deepEqual(north.passend, [puzzle]);
 assert.deepEqual(south.denkbar, [puzzle]);
-assert.deepEqual(north.reserved, [puzzle]);
-assert.equal(south.reserved.length, 0);
+assert.deepEqual(chapterReservations("nord", puzzles, reservations), {rows: [puzzle], needsReview: true});
+assert.deepEqual(chapterReservations("sued", puzzles, reservations), {rows: [], needsReview: false});
+assert.equal(chapterReservations("nord", puzzles, null), null);
 assert.deepEqual(north.supply, [idea]);
 assert.deepEqual(south.supply, [idea]);
 assert.equal(groupRows(selection, (row) => row.category).get("essen").length, 1);
 
-// Keep a full source for restored chapter views. After a confirmed deletion or a
-// new comment in another tab, both chart groups and drill-downs use the current pool.
+// Comment updates affect the suitability pool and its lists independently of reservations.
 const secondPuzzle = { ...puzzle, id: "p4" };
 const fixture = { puzzles: [puzzle, secondPuzzle, hidden, stale], candidates: [idea, made] };
 const commentFilter = { commented: "on", visibility: "visible", status: "assessed", chapter: "nord" };
@@ -71,7 +71,7 @@ let commentGroups = new Map([[puzzle.id, [row]], [hidden.id, [row]], [idea.id, [
 const current = () => reportSelection(fixture, commentFilter, commentGroups);
 const currentNorth = () => {
   const { puzzles: visible, ideas } = current();
-  return chapterPools("nord", visible, ideas, fixture.puzzles, reservations);
+  return chapterPools("nord", visible, ideas, reservations);
 };
 const currentLevel = () => currentNorth().passend.filter(p => p.difficulty === "L3");
 assert.deepEqual(currentLevel(), [puzzle]);
@@ -80,12 +80,50 @@ commentGroups = new Map([[secondPuzzle.id, [row]]]);
 assert.deepEqual(currentNorth().passend, [secondPuzzle]);
 assert.deepEqual(currentLevel(), [secondPuzzle]);
 assert.deepEqual(currentNorth().supply, []);
-assert.deepEqual(currentNorth().reserved, [puzzle]);
+assert.deepEqual(chapterReservations("nord", fixture.puzzles, reservations).rows, [puzzle]);
 commentGroups = new Map();
 assert.deepEqual(currentLevel(), []);
 commentGroups = null; // Disabled filter while unavailable: no stale filtered pool.
 assert.deepEqual(currentLevel(), [puzzle, secondPuzzle]);
-assert.deepEqual(currentNorth().reserved, [puzzle]);
+assert.deepEqual(chapterReservations("nord", fixture.puzzles, reservations).rows, [puzzle]);
+
+const inventory = Array.from({length: 10}, (_, i) => ({
+  ...puzzle, id: `eligible-${i}`, difficulty: i === 4 ? "L4" : "L3",
+}));
+const bookmark = (chapter_id, validity = "valid") => ({chapter_id, validity});
+const bookmarks = new Map([
+  ...inventory.slice(0, 5).map(({id}) => [id, bookmark("nord")]),
+  [inventory[5].id, bookmark("sued")],
+  [inventory[6].id, bookmark("nord", "needs_review")],
+  [inventory[7].id, bookmark(null, "cleared")],
+  [hidden.id, bookmark("nord")],
+]);
+const full = [...inventory, hidden, inventory[0]];
+const northRows = () => chapterReservations("nord", full, bookmarks).rows;
+const restoredLevel = () => northRows().filter(row => row.difficulty === "L4");
+assert.equal(chapterPools("nord", inventory, [], bookmarks).passend.length, 10);
+assert.equal(northRows().length, 5);
+assert.deepEqual(restoredLevel(), [inventory[4]]);
+const onlyCommented = reportSelection({puzzles: inventory, candidates: [idea]},
+  {commented: "on", difficulty: "L3"}, new Map([[inventory[0].id, [row]], [idea.id, [row]]]));
+assert.deepEqual(onlyCommented.puzzles, [inventory[0]]);
+assert.deepEqual(chapterPools("nord", onlyCommented.puzzles, onlyCommented.ideas, bookmarks, true),
+  {passend: [], denkbar: [], supply: [idea]});
+assert.equal(groupRows(onlyCommented.puzzles, row => row.category).get("essen").length, 1);
+assert.equal(northRows().length, 5);
+assert.deepEqual(chapterPools("nord", inventory, [idea], bookmarks, true).passend, inventory.slice(7));
+assert.deepEqual(chapterPools("sued", inventory, [idea], bookmarks, true).denkbar, inventory.slice(7));
+assert.deepEqual(chapterPools("nord", inventory, [idea], null, true), {passend: null, denkbar: null, supply: [idea]});
+assert.equal(chapterPools("nord", inventory, [idea], null).passend.length, 10);
+bookmarks.set(inventory[4].id, bookmark("sued"));
+assert.deepEqual(restoredLevel(), []);
+assert.equal(northRows().length, 4);
+assert.deepEqual(chapterReservations("sued", full, bookmarks).rows, inventory.slice(4, 6));
+bookmarks.set(inventory[4].id, bookmark(null, "cleared"));
+assert.deepEqual(chapterPools("sued", inventory, [], bookmarks, true).denkbar, [inventory[4], ...inventory.slice(7)]);
+assert.deepEqual(chapterProgress(0, 30), {gap: 30, fill: 0});
+assert.deepEqual(chapterProgress(30, 30), {gap: 0, fill: 30});
+assert.deepEqual(chapterProgress(32, 30), {gap: -2, fill: 30});
 
 const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
 assert.equal(unconfirmed, true);

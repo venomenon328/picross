@@ -160,8 +160,8 @@ Betriebsauftrag autorisiert erst dessen Anwendung:
 4. Nach bestätigter Übernahme ist ausschließlich der Datenbranch aktuell.
    Der Berichtsbau und der normale Dienststart führen keine Migration aus.
 
-C führte `picross-plan-web-report-v3` ein. Neue Berichte verwenden seit H-B
-`picross-plan-web-report-v4`. Die fachlichen
+C führte `picross-plan-web-report-v3` ein. Neue Berichte verwenden
+`picross-plan-web-report-v5`. Die fachlichen
 Quellbeurteilungen behalten ihr bisheriges `preferred`-Feld ausschließlich
 zur expliziten Altübernahme; neue redaktionelle Pflege setzt es nicht mehr.
 Der Generator übernimmt es seit v3 **nicht** in die ausgegebenen Beurteilungen und
@@ -173,14 +173,16 @@ Altwerte vollständig. Andere Beurteilungsfehler bleiben Berichtsbaufehler.
 Die Browseraggregation verwendet einen eigenen Betriebsdatenzustand statt
 mutierter Beurteilungen. v4 ergänzt gegenüber v3 ausschließlich die
 [Hintergrundressource pro Rätsel](PLAN_WEB.md#rätseldetail-und-hintergrund-plan-web-h-b).
+v5 ergänzt die manifestgebundenen Kapitelbilder gemäß
+[Kapitelvertrag](PLAN_WEB_CHAPTERS.md#chapter-06--asset-and-rollout-boundary).
 Die API-Basis wird ohne neues Feld aus dem vorhandenen `snapshot.baseUrl`
 und `api/v1/` abgeleitet. Ist baseUrl null oder ihre Origin nicht die der
 angezeigten Seite, bleibt die Vorschau statisch und sendet keine API-Anfrage.
 Ein vollständiger isolierter Diensttest stellt einen passenden aktiven
 Testbericht am gebundenen Produkt-Head bereit, ohne ihn live zu publizieren.
-Manifestprüfung und Aktivierer unterstützen v1 bis v4. v1 und v2 bleiben
+Manifestprüfung und Aktivierer unterstützen v1 bis v5. v1 und v2 bleiben
 statische Altsnapshots. Der Dienst akzeptiert ausschließlich einen
-manifestvalidierten aktiven v3- oder v4-Bericht als Schreibkontext.
+manifestvalidierten aktiven v3-, v4- oder v5-Bericht als Schreibkontext.
 Beim Wechsel von oder zu einem dieser schreibfähigen Formate muss der
 gemeinsame Pending-Marker vorhanden, gültig und leer sein. Snapshotkennung
 und Manifesthash binden den Kontext weiterhin. Neue Writes mit altem Kontext
