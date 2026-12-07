@@ -1092,6 +1092,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:44:36Z"
     },
+    "pz-salakot": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "a997d84e-7309-4045-9107-d95d48b3a2d1",
+        "payload_sha256": "2b49f075c7b174b3fda6941bc8192df3b0b630bd521a7bf7134666419f0de3d2"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:44:50Z"
+    },
     "pz-schnabeltier": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
