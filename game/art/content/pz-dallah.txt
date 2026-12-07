@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI ImageGen), erstellt mit Codex
+changes: Unveränderte Originaldatei.
+source: Native Bildgenerierung in Codex für pz-dallah
+usage_basis: Für diesen Picross-Produktionsauftrag neu generierter Output ohne fremde Vorlagen oder Assets.
