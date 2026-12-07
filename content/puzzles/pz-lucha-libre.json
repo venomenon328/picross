@@ -1,0 +1,206 @@
+{
+  "added": {
+    "added_at": "2026-12-07T09:56:46Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T09:56:46Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 677772,
+      "file": "game/art/backgrounds/pz-lucha-libre.png",
+      "sha256": "6c0cd6640361fbc580e4f7f0370dd7b2f0c25f6651c5628cf6253ee8933a5b86"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 5196,
+    "file": "game/data/content/pz-lucha-libre.json",
+    "sha256": "1a5b4039640bef1b0672703e6d5b14a4f1ce7bed5beadb065ba00da1b932f483"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "d9e5b138d967f9fed333c13f973230f09ef85d4b7cf2f32d18077de9ffaa5b45",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 374,
+      "profiles_hash": "663078d4c9e48d222629ec9a5633b357b7c3bada3de6e6a8f72f357e2fefb8d6",
+      "r4": null,
+      "reason": null,
+      "result_hash": "73a72d8308a0fa91c2f4a632201048006fd793b22704cc3e8bfa928c64423c37",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 107,
+        "cells": 374,
+        "clue_length_histogram": {
+          "1": 71,
+          "11": 1,
+          "12": 1,
+          "13": 2,
+          "17": 1,
+          "2": 31,
+          "3": 27,
+          "4": 14,
+          "5": 13,
+          "6": 2,
+          "7": 6,
+          "8": 2,
+          "9": 3
+        },
+        "colors": 2,
+        "geometric_slack": 222,
+        "height": 22,
+        "mandatory_gaps": 28,
+        "short_blocks": 102,
+        "total_clue_length": 498,
+        "total_clues": 174,
+        "width": 17
+      },
+      "trace_hash": "b4f7f678966331d3933b563de3e3558ebdc5ceeaaeeb938f09f3a150da4e6d0e",
+      "wave_count": 10
+    },
+    "logic_binding": {
+      "matrix_hash": "efdedb186ad90d442e9d43528c0b2b9bafff1b1af0d8a0ce134c9f4acd4b8b0c"
+    },
+    "rating": {
+      "analysis_result_hash": "73a72d8308a0fa91c2f4a632201048006fd793b22704cc3e8bfa928c64423c37",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "a7be032c886dd494e0560048e938a0a0eb2e4de72ae1f322f8c8621e4251c5d3",
+      "result": {
+        "analysis_result_hash": "73a72d8308a0fa91c2f4a632201048006fd793b22704cc3e8bfa928c64423c37",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              261,
+              532
+            ],
+            "lower": null,
+            "nearest_distance": [
+              261,
+              532
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              69,
+              266
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            271,
+            532
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              69,
+              266
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 216,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            271,
+            532
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5196,
+        "definition_id": "pz-lucha-libre",
+        "engine_logic_hash": "8887ed6ae7837c3520dc58a33648f14f6228f927cdd3f16ab41d82d9072de0c2",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "1a5b4039640bef1b0672703e6d5b14a4f1ce7bed5beadb065ba00da1b932f483"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-lucha-libre",
+  "mode": "color",
+  "name": "Lucha Libre",
+  "reveal": {
+    "asset": {
+      "bytes": 1757434,
+      "file": "game/art/content/pz-lucha-libre.png",
+      "sha256": "9892997226a29bf3978ec1b245dcfaf5528f85a0463a35923ada590d2bb68861"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19249,
+            "file": "game/art/catalog/pz-lucha-libre-ui100.png",
+            "sha256": "87b1956420ceba8df3ab41281a55fd2bdcf60243623fbb1b42d859ffe53f3612"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 28495,
+            "file": "game/art/catalog/pz-lucha-libre-ui125.png",
+            "sha256": "1f748dddfffa00067ac4bf3c8001f6d68ad41607f100abebe30b4c5d18eec4ae"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-lucha-libre",
+  "visible": true
+}

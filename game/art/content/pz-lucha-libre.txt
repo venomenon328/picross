@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex
+changes: Generierte Originaldatei unverändert übernommen.
+source: Auftragsbriefing Lucha Libre; native Bildgenerierung ohne fremde Bildvorlage.
+usage_basis: Für diesen Picross-Produktionsauftrag als eigenständige Illustration nativ erzeugt und zur Veröffentlichung beauftragt.

@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex
+changes: Originalbytes unverändert. Gesonderte technische Ableitung im Profil picross-background-png2304x768-v1.
+source: Kontextbriefing für pz-lucha-libre und sw1-2-sym, native Bildgenerierung ohne fremde Bildvorlagen.
+usage_basis: Eigenständig für diesen Picross-Produktionsauftrag erzeugt und zur Veröffentlichung beauftragt.
