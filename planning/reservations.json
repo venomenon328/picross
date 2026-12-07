@@ -507,6 +507,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:38Z"
     },
+    "pz-dattel": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "63f3cfeb-2d0e-423e-91f4-c7b5fa95a861",
+        "payload_sha256": "2da38b59f47aede95dab803e90e24bb6cd1fe135c674cae2525d7e810b3136de"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:40:56Z"
+    },
     "pz-dbbebc72556d4f0c9a37ab69275480e9": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
