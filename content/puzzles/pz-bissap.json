@@ -1,0 +1,205 @@
+{
+  "added": {
+    "added_at": "2026-12-07T13:51:33Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T13:51:33Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 663521,
+      "file": "game/art/backgrounds/pz-bissap.png",
+      "sha256": "0e52e8e93276fc64b7b231155943be2213977c66b2942149048a89a7a6f3b205"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 4380,
+    "file": "game/data/content/pz-bissap.json",
+    "sha256": "ab58dcf960056de6538176405b5a987c45180596bb3dda5b4273441ad2698823"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a865672fc266efa8667bdc03d8a69c07d611bb743b4322e02cd2b5299f0f0f1d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 294,
+      "profiles_hash": "b06777c6f1e0c869360722ef311b133cf308751ff6fb8cab301e610ebc543b15",
+      "r4": null,
+      "reason": null,
+      "result_hash": "acb0fe91f9150442d423308a313fc4f77ec399e84cb034dd02e4b34e00700c33",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 109,
+        "cells": 294,
+        "clue_length_histogram": {
+          "1": 76,
+          "10": 1,
+          "11": 4,
+          "12": 1,
+          "14": 1,
+          "2": 16,
+          "3": 16,
+          "4": 9,
+          "5": 8,
+          "6": 6,
+          "7": 6,
+          "8": 1
+        },
+        "colors": 3,
+        "geometric_slack": 189,
+        "height": 21,
+        "mandatory_gaps": 1,
+        "short_blocks": 92,
+        "total_clue_length": 398,
+        "total_clues": 145,
+        "width": 14
+      },
+      "trace_hash": "75ba84b95f7a168f196adb198b7c9b38b62abe0995055351bffa2545f24efb07",
+      "wave_count": 7
+    },
+    "logic_binding": {
+      "matrix_hash": "c0b7653b7057732651a7c546e08b306e3ccee41487101630e45ec9c4cbab4e03"
+    },
+    "rating": {
+      "analysis_result_hash": "acb0fe91f9150442d423308a313fc4f77ec399e84cb034dd02e4b34e00700c33",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "45f31d1979b91ab98f9c15dc1dfbb45e69184c89e12bd96ddda674660681bb73",
+      "result": {
+        "analysis_result_hash": "acb0fe91f9150442d423308a313fc4f77ec399e84cb034dd02e4b34e00700c33",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              57,
+              80
+            ],
+            "lower": null,
+            "nearest_distance": [
+              57,
+              80
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              3,
+              80
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            23,
+            80
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              3,
+              80
+            ],
+            "raw_workload": [
+              21,
+              160
+            ],
+            "spans": 124,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            23,
+            80
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 4380,
+        "definition_id": "pz-bissap",
+        "engine_logic_hash": "75c5b1d3988f0a154c74976eba641c31e6687e3e18089ed934f9f41e5469743f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "ab58dcf960056de6538176405b5a987c45180596bb3dda5b4273441ad2698823"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-bissap",
+  "mode": "color",
+  "name": "Bissap",
+  "reveal": {
+    "asset": {
+      "bytes": 1482157,
+      "file": "game/art/content/pz-bissap.png",
+      "sha256": "5bc16eedc43083141b074cf8e466a02bb1132bb54aeb8b58395fca114152c665"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 12915,
+            "file": "game/art/catalog/pz-bissap-ui100.png",
+            "sha256": "455d5012aeb3bd06df82068aa86c1c651813953277df8c0483199a957657e945"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 18971,
+            "file": "game/art/catalog/pz-bissap-ui125.png",
+            "sha256": "182a5d79a42933b4002671b0d43be600f232ae63164fb3ee45a8b5f98b93817a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-bissap",
+  "visible": true
+}
