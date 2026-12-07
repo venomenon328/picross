@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Unveränderte PNG-Originalbytes.
+source: Native Bildgenerierung in Codex aus dem Textbriefing, ohne Bildvorlage. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Auftragsbezogen erzeugter OpenAI-Output zur beauftragten Veröffentlichung. Rechte am Output nach den anwendbaren OpenAI-Nutzungsbedingungen.

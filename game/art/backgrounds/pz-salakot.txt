@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Original-PNG unverändert. Fertige PNG separat proportional mit dem gebundenen HP-W2-Profil aus der vollständigen Leinwand abgeleitet.
+source: Native Bildgenerierung in Codex aus dem Kontextbriefing ohne fremde Bildvorlage. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Auftragsbezogen erzeugter und zur beauftragten Veröffentlichung bestimmter OpenAI-Output. Rechte am Output nach den anwendbaren OpenAI-Nutzungsbedingungen.
