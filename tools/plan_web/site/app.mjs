@@ -1,4 +1,4 @@
-import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, groupRows, levels, matches,
+import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -330,11 +330,10 @@ function chapterCard(chapter, puzzles, ideas, total) {
     control.dataset.chapterAction = `${chapter.id}:${key}`;
     return control;
   };
-  const unreserved = find("#unreserved-filter");
-  const pools = chapterPools(chapter.id, puzzles, ideas, live?.rows, unreserved.checked);
+  const pools = chapterPools(chapter.id, puzzles, ideas);
   const currentPools = () => {
     const { puzzles, ideas } = currentSelection();
-    return chapterPools(chapter.id, puzzles, ideas, live?.rows, unreserved.checked);
+    return chapterPools(chapter.id, puzzles, ideas);
   };
   const heading = element("h3", {}, action(chapter.name, "chapter-title", "title", () => groupCharts(chapter)));
   const reservation = currentReservations(chapter);
@@ -407,6 +406,7 @@ function campaign(puzzles, ideas, filter) {
 }
 
 function listView(rows, view) {
+  if (rows === null) return empty(reservationsStatus());
   const select = element("select");
   const orders = [["name", "Name"], ["size", "Zellzahl"]];
   if (view === "bestand") orders.push(["level", "Schwierigkeit"]);
@@ -425,6 +425,7 @@ function listView(rows, view) {
 }
 
 function matrix(rows) {
+  if (rows === null) return empty(reservationsStatus());
   if (!rows.length) return empty();
   const table = element("table", { "aria-label": "Kategorie × Schwierigkeit, gefilterte Treffer" });
   const columns = element("tr", {}, element("th", { scope: "col" }, "Kategorie"));
@@ -438,7 +439,8 @@ function matrix(rows) {
     for (const level of levels) {
       const list = byLevel.get(level) || [];
       const label = `${name} · ${level}`;
-      const contents = list.length ? button(String(list.length), "cell", () => showList(label, () => currentSelection().puzzles.filter(row => row.category === category && row.difficulty === level))) : "0";
+      const contents = list.length ? button(String(list.length), "cell", () => showList(label, () =>
+        currentSelection().puzzles?.filter(row => row.category === category && row.difficulty === level) ?? null)) : "0";
       if (list.length) contents.setAttribute("aria-label", `${label}: ${list.length} Treffer`);
       tr.append(element("td", {}, contents));
     }
@@ -449,21 +451,21 @@ function matrix(rows) {
 }
 
 function currentSelection(filter = Object.fromEntries(new FormData(form))) {
-  return reportSelection(data, filter, live?.stale ? null : comments.groups);
+  return reportSelection(data, filter, live?.stale ? null : comments.groups, live?.rows);
 }
 
 function render() {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "kampagne";
   const inCampaign = view === "kampagne";
-  const unreserved = find("#unreserved-filter");
-  find("#chapter-filters").hidden = !inCampaign;
-  if (!inCampaign) unreserved.checked = false;
+  const inIdeas = view === "motivideen";
+  find("#chapter-filter-scope").hidden = !inCampaign;
+  find("#unreserved-option").hidden = inIdeas;
+  find("#unreserved-filter").disabled = inIdeas;
   const toggle = find("#comment-filter");
   toggle.disabled = !comments.groups || live?.stale;
   const filter = Object.fromEntries(new FormData(form));
   const { puzzles, ideas } = currentSelection(filter);
-  const inIdeas = view === "motivideen";
   find("#suggestions").hidden = !inIdeas;
   find("#visibility").hidden = inIdeas;
   find("#difficulty").hidden = inIdeas;
@@ -472,27 +474,27 @@ function render() {
     ? tab.setAttribute("aria-current", "page") : tab.removeAttribute("aria-current"));
   find("#view-title").textContent = views[view];
   const targets = data.targets;
-  const eligible = puzzles.filter((row) => matches(row).length);
-  const missing = (rows) => rows.filter((row) => ["unreviewed", "unresolved", "stale"].includes(row.assessment.status)).length;
+  const puzzleStats = puzzleFilterStats(puzzles);
   const availableIdeas = ideas.filter((row) => !row.produced);
   const stats = view === "kampagne" ? [
-    [puzzles.length, "Registrierte Rätsel im Filter"],
-    [eligible.length, "Davon kapitelgeeignet"],
+    [puzzleStats?.total, "Registrierte Rätsel im Filter"],
+    [puzzleStats?.chapterEligible, "Davon kapitelgeeignet"],
     [availableIdeas.length, "Unproduzierte Ideen im Filter"],
     [(targets.regular + targets.master) * data.chapters.length, "Rätsel im Kampagnenplan"],
   ] : inIdeas ? [
     [ideas.length, "Offizielle Ideen im Filter"],
     [availableIdeas.length, "Unproduziert"],
     [ideas.length - availableIdeas.length, "Mit Rätsel verknüpft"],
-    [missing(ideas), "Beurteilung offen"],
+    [openAssessmentCount(ideas), "Beurteilung offen"],
   ] : [
-    [puzzles.length, "Registrierte Rätsel im Filter"],
-    [eligible.length, "Mit möglichen Kapiteln"],
-    [puzzles.filter((row) => row.difficulty).length, "Mit Schwierigkeitsstufe"],
-    [missing(puzzles), "Beurteilung offen"],
+    [puzzleStats?.total, "Registrierte Rätsel im Filter"],
+    [puzzleStats?.chapterEligible, "Mit möglichen Kapiteln"],
+    [puzzleStats?.withDifficulty, "Mit Schwierigkeitsstufe"],
+    [puzzleStats?.openAssessments, "Beurteilung offen"],
   ];
   find("#summary").replaceChildren(...stats.map(([value, name]) =>
-    element("div", { class: "stat" }, element("strong", {}, number.format(value)), name)));
+    element("div", { class: "stat" }, element("strong", {}, value === undefined ? "–" : number.format(value)),
+      value === undefined ? `${name} · nicht verfügbar` : name)));
   const rows = inIdeas ? ideas : puzzles;
   const focused = document.activeElement?.dataset.chapterAction;
   find("#view-body").replaceChildren(inCampaign ? campaign(puzzles, ideas, filter) : listView(rows, view));
@@ -544,13 +546,9 @@ async function start() {
     selectOptions("category", categoryNames);
     selectOptions("status", Object.entries(statusNames));
     form.addEventListener("submit", (event) => event.preventDefault());
-    form.addEventListener("input", render);
-    form.addEventListener("reset", () => {
-      find("#unreserved-filter").checked = false;
-      setTimeout(render, 0);
-    });
-    find("#unreserved-filter").addEventListener("change", render);
-    window.addEventListener("hashchange", render);
+    form.addEventListener("input", renderCurrentView);
+    form.addEventListener("reset", () => setTimeout(renderCurrentView, 0));
+    window.addEventListener("hashchange", renderCurrentView);
     find("#close-detail").addEventListener("click", () => dialog.close());
     find("#back-detail").addEventListener("click", () => {
       const previous = historyInDialog.pop();
@@ -629,6 +627,10 @@ function updateOperations(message) {
       orphans.append(button("Vormerkung prüfen · " + row.puzzle_id, "quiet", draw));
     }
   }
+  renderCurrentView();
+}
+
+function renderCurrentView() {
   render();
   redrawDialog();
 }

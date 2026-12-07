@@ -201,11 +201,11 @@ In other suitable chapters, the puzzle remains in the normal suitability pool
 with explicit text **Bereits für … vorgemerkt**; color or a tooltip alone is
 insufficient. Count a valid reservation only in its selected chapter. Suitability,
 the unique inventory and official ideas remain distinct from reservations;
-a reservation is not a final campaign assignment. The approved
-[chapter presentation contract](PLAN_WEB_CHAPTERS.md) owns the shared reservation
-basis for cards/distributions and the optional read-only filter for puzzles
-without a reservation. That filter changes only the specified campaign pools,
-not this service's state, validity, permissions or mutation semantics.
+a reservation is not a final campaign assignment. The
+[chapter presentation contract](PLAN_WEB_CHAPTERS.md) owns the reservation basis
+for cards and distributions. Its [unreserved puzzle filter](PLAN_WEB_CHAPTERS.md#chapter-03--unreserved-puzzle-filter)
+uses the current compatible read state for the shared selection in Kampagne
+and Bestand. The service keeps the same state, validity and mutation semantics.
 
 Speichererfolg erst nach bestätigter dauerhafter Datenbranchänderung.
 Antwortverlust ist kein Erfolg. Details, Kapitel-/Bestandslisten und Zähler

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -52,8 +52,8 @@ assert.deepEqual(filterRows([puzzle], { difficulty: "L5" }), []);
 
 assert.deepEqual([20, 21, 30, 31].map((width) => sizeClass({ width, height: 10 })), ["small", "medium", "medium", "large"]);
 const reservations = new Map([["p1", {chapter_id: "nord", validity: "valid"}], ["p2", {chapter_id: "nord", validity: "needs_review"}]]);
-const north = chapterPools("nord", selection, [idea, made], reservations);
-const south = chapterPools("sued", selection, [idea, made], reservations);
+const north = chapterPools("nord", selection, [idea, made]);
+const south = chapterPools("sued", selection, [idea, made]);
 assert.deepEqual(north.passend, [puzzle]);
 assert.deepEqual(south.denkbar, [puzzle]);
 assert.deepEqual(chapterReservations("nord", puzzles, reservations), {rows: [puzzle], needsReview: true});
@@ -71,7 +71,7 @@ let commentGroups = new Map([[puzzle.id, [row]], [hidden.id, [row]], [idea.id, [
 const current = () => reportSelection(fixture, commentFilter, commentGroups);
 const currentNorth = () => {
   const { puzzles: visible, ideas } = current();
-  return chapterPools("nord", visible, ideas, reservations);
+  return chapterPools("nord", visible, ideas);
 };
 const currentLevel = () => currentNorth().passend.filter(p => p.difficulty === "L3");
 assert.deepEqual(currentLevel(), [puzzle]);
@@ -101,26 +101,49 @@ const bookmarks = new Map([
 const full = [...inventory, hidden, inventory[0]];
 const northRows = () => chapterReservations("nord", full, bookmarks).rows;
 const restoredLevel = () => northRows().filter(row => row.difficulty === "L4");
-assert.equal(chapterPools("nord", inventory, [], bookmarks).passend.length, 10);
 assert.equal(northRows().length, 5);
 assert.deepEqual(restoredLevel(), [inventory[4]]);
-const onlyCommented = reportSelection({puzzles: inventory, candidates: [idea]},
-  {commented: "on", difficulty: "L3"}, new Map([[inventory[0].id, [row]], [idea.id, [row]]]));
-assert.deepEqual(onlyCommented.puzzles, [inventory[0]]);
-assert.deepEqual(chapterPools("nord", onlyCommented.puzzles, onlyCommented.ideas, bookmarks, true),
-  {passend: [], denkbar: [], supply: [idea]});
-assert.equal(groupRows(onlyCommented.puzzles, row => row.category).get("essen").length, 1);
+const reportInventory = { puzzles: inventory, candidates: [idea] };
+let currentBookmarks = bookmarks;
+const unreserved = { unreserved: "on" };
+const currentUnreserved = () => reportSelection(reportInventory, unreserved, null, currentBookmarks);
+const pool = chapter => {
+  const { puzzles: visible, ideas } = currentUnreserved();
+  return chapterPools(chapter, visible, ideas);
+};
+const matrixCell = () => groupRows(currentUnreserved().puzzles, row => row.difficulty).get("L3");
+assert.deepEqual(currentUnreserved().puzzles, inventory.slice(7));
+assert.deepEqual(puzzleFilterStats(currentUnreserved().puzzles),
+  {total: 3, chapterEligible: 3, withDifficulty: 3, openAssessments: 0});
+assert.deepEqual(matrixCell(), inventory.slice(7));
+assert.deepEqual(pool("nord"), {passend: inventory.slice(7), denkbar: [], supply: [idea]});
+assert.deepEqual(pool("sued").denkbar, inventory.slice(7));
+
+const combinedFilters = { ...unreserved, ...commentFilter, category: "essen", difficulty: "L3", search: "ratsel" };
+const combinedComments = new Map([inventory[0], inventory[7], idea].map(({id}) => [id, [row]]));
+const combined = reportSelection(reportInventory, combinedFilters, combinedComments, bookmarks);
+assert.deepEqual(combined, { puzzles: [inventory[7]], ideas: [idea] });
+assert.equal(puzzleFilterStats(combined.puzzles).total, 1);
 assert.equal(northRows().length, 5);
-assert.deepEqual(chapterPools("nord", inventory, [idea], bookmarks, true).passend, inventory.slice(7));
-assert.deepEqual(chapterPools("sued", inventory, [idea], bookmarks, true).denkbar, inventory.slice(7));
-assert.deepEqual(chapterPools("nord", inventory, [idea], null, true), {passend: null, denkbar: null, supply: [idea]});
-assert.equal(chapterPools("nord", inventory, [idea], null).passend.length, 10);
+
+currentBookmarks = null;
+assert.equal(currentUnreserved().puzzles, null);
+assert.equal(puzzleFilterStats(currentUnreserved().puzzles), null);
+assert.deepEqual(pool("nord"), {passend: null, denkbar: null, supply: [idea]});
+assert.deepEqual(reportSelection(reportInventory, {}, null, currentBookmarks).puzzles, inventory);
+
+currentBookmarks = new Map(bookmarks).set(inventory[8].id, bookmark("sued"));
+assert.deepEqual(matrixCell(), [inventory[7], inventory[9]]);
+assert.deepEqual(pool("nord").passend, [inventory[7], inventory[9]]);
+assert.deepEqual(pool("sued").denkbar, [inventory[7], inventory[9]]);
+currentBookmarks = new Map(currentBookmarks).set(inventory[8].id, bookmark(null, "cleared"));
+assert.deepEqual(matrixCell(), inventory.slice(7));
+assert.deepEqual(pool("sued").denkbar, inventory.slice(7));
+
 bookmarks.set(inventory[4].id, bookmark("sued"));
 assert.deepEqual(restoredLevel(), []);
 assert.equal(northRows().length, 4);
 assert.deepEqual(chapterReservations("sued", full, bookmarks).rows, inventory.slice(4, 6));
-bookmarks.set(inventory[4].id, bookmark(null, "cleared"));
-assert.deepEqual(chapterPools("sued", inventory, [], bookmarks, true).denkbar, [inventory[4], ...inventory.slice(7)]);
 assert.deepEqual(chapterProgress(0, 30), {gap: 30, fill: 0});
 assert.deepEqual(chapterProgress(30, 30), {gap: 0, fill: 30});
 assert.deepEqual(chapterProgress(32, 30), {gap: -2, fill: 30});
