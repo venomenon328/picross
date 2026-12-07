@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Repository-Eigentümers
+changes: Unveränderte Originaldatei. Separate deterministische PNG-Ableitung im Profil picross-background-png2304x768-v1.
+source: Native Bildgenerierung aus dem Kontextbriefing ohne fremde Bilddateien.
+usage_basis: Beauftragte Eigengenerierung und Nutzung des erzeugten Outputs für diese Rätselproduktion.

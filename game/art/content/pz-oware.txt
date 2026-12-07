@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Repository-Eigentümers
+changes: Unveränderte Originaldatei.
+source: Native Bildgenerierung aus dem Oware-Textbriefing ohne fremde Bilddateien.
+usage_basis: Für diese Rätselproduktion beauftragte Eigengenerierung mit OpenAI ImageGen; Nutzung des erzeugten Outputs im Auftrag.
