@@ -21,7 +21,7 @@ Alle Befehle verwenden denselben privaten Konfigurationspfad. Unter systemd beis
 
 1. **A01 im isolierten Testrepository.** Konfiguration, separates Veröffentlichungsziel und synthetischen Quellstand für das Testrepository binden. Dort mit den folgenden Initialisierungsschritten einen ausschließlich synthetischen Datenbranch vorbereiten. Anschließend `python3 -m server.plan_web --config /etc/plan-web/test.json provider-probe --isolated-repository OWNER/TESTREPO` ausführen. Die Probe schreibt zwei konkurrierende synthetische Eingänge auf demselben erwarteten Head. Sie prüft genau einen Gewinner, Parent, Dateibytes und unveränderten Main-Head. Resultat, verwendete Berechtigungen und tatsächliche Regeln gesondert dokumentieren. Eine unklare Providerantwort vor weiterer Probe lesend klären.
 2. **A02 im beauftragten Betrieb.** Quellcommit auf Main, beide Beurteilungsquellen, vorhandene Daten und gewünschten Einstieg frisch feststellen. Einen neuen abgeschirmten Zielbereich vorbereiten. Den identischen Aktivierer des Produktcommits außerhalb des Webroots installieren. `PLAN_WEB_PENDING_FILE` in dessen serverseitiger Startumgebung auf `<state>/pending.json` setzen, alternativ `--marker` bei direktem Aufruf. Der Default ist `<root-Elternordner>/.plan-web-state/pending.json`. Der Pfad muss mit dem Dienst übereinstimmen und außerhalb ausgelieferter Verzeichnisse liegen.
-3. Für eine neue Installation den privaten Zustandsordner mit Modus 0700 anlegen, `init-security` und `init-marker` einmalig mit dem CLI-Präfix ausführen. Die Befehle erwarten abwesende Zieldateien. Den manuell gebauten v4-Mainbericht im abgeschirmten Ziel mit dem Aktivierer laden. Merker und gemeinsamer Lock müssen bereits erreichbar sein.
+3. Für eine neue Installation den privaten Zustandsordner mit Modus 0700 anlegen, `init-security` und `init-marker` einmalig mit dem CLI-Präfix ausführen. Die Befehle erwarten abwesende Zieldateien. Den manuell gebauten Mainbericht im abgeschirmten Ziel mit dem Aktivierer laden. Merker und gemeinsamer Lock müssen bereits erreichbar sein.
 4. `python3 -m server.plan_web --config /etc/plan-web/config.json migrate --main MAIN_SHA` zeigt den vollständigen Leseplan. Alle gesetzten Kandidatenwerte und ungeklärten Rätselwerte einzeln entscheiden. Nur nach bestätigtem Plan, gesicherter Ausgangslage und Betriebsfreigabe denselben Befehl um `--apply` ergänzen. Der Initialisierer prüft beide Dokumente am vorbereiteten parentlosen Commit und legt die Ref bedingt an. Bei Unterbrechung denselben Befehl auf derselben Quelle wiederholen.
 5. Dienst starten, [Nginx-Include](../../tools/plan_web/nginx-planning.conf) im TLS-Server für den Planungspfad laden. Für abweichenden Basisordner URL in Vorlage, Bericht und Dienst gemeinsam anpassen. `nginx -t`, danach Reload. Unter der tatsächlichen öffentlichen URL statischen Einstieg und Ressourcen, anonymen Rohideeneingang samt Quittung, verweigerte anonyme sowie freigeschaltete Vormerkung, Logout und Ausfallzustand prüfen. Eigens freigegebene Probeeinträge verwenden. Erst nach dokumentierter Prüfung für Besucher freigeben.
 
@@ -92,6 +92,29 @@ Den v3-Bericht anschließend am neuen Main-Commit über den normalen manuellen
 Workflow mit höherer Laufkennung und derselben Markerprüfung aktivieren.
 v3/v4-kompatibler Dienst, Aktivierer und Betriebsdaten bleiben dabei installiert.
 Der Einstieg wird nur durch eine reguläre Aktivierung fortgeschrieben.
+
+## Aktualisierung auf PLAN-WEB-I-A
+
+I-A-L01 gehört zum gesonderten Betreiberauftrag vor dem ersten v5-Snapshot.
+
+1. Kennung, Quellcommit und Manifesthash des aktiven Snapshots sowie die
+   installierte Dienst-, Aktivierer- und Proxyfassung erfassen. Offene
+   Operationen mit dem bestehenden Recoveryverfahren klären.
+2. Den neuen Dienst und Aktivierer einschließlich
+   `tools/plan_web/publication.py` aus demselben freigegebenen Produktcommit
+   installieren. Den vorhandenen Snapshot und die API unter `/planung/api/v1/`
+   mit diesem Reader prüfen. Der Datenbranch braucht keine Migration.
+3. Die [Nginx-Referenz](../../tools/plan_web/nginx-planning.conf) übernimmt den
+   zusätzlichen Kapitelbildpfad. Bei Caddy den statischen Matcher im
+   Planungs-Handler um
+   `^/planung/snapshots/[1-9][0-9]*-[1-9][0-9]*-[0-9a-f]{40}/chapter-images/[a-z][a-z0-9-]{0,63}[.]png$`
+   ergänzen. Dieselbe Auslieferung für `image/png` mit
+   `Cache-Control: public, max-age=31536000, immutable` verwenden. Die
+   Konfiguration prüfen und laden, bevor ein v5-Snapshot aktiviert wird.
+4. Den v5-Bericht zunächst isoliert mit Manifest, Schreibmerker und realer
+   Planungspfadstruktur prüfen. Nach Livefreigabe den gebundenen Snapshot
+   regulär aktivieren. Am tatsächlichen Ziel Einstieg, Manifest, Kapitelbilder,
+   404 für unbekannte Ressourcen und lesenden State mit passendem Kontext prüfen.
 
 ## Wiederaufnahme und Abschaltung
 
