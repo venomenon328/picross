@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI ImageGen in Codex)
+changes: Unveränderte PNG-Ausgabe der nativen Bildgenerierung.
+source: Aus dem beauftragten Textbriefing für pz-riesenweta erzeugt, ohne Fremdbilddatei.
+usage_basis: Beauftragte Nutzung der eigens erzeugten Ausgabe gemäß OpenAI-Nutzungsbedingungen zur Ausgabe, https://openai.com/policies/eu-terms-of-use/

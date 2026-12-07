@@ -1,0 +1,4 @@
+author: KI-generierte Graphitzeichnung (OpenAI ImageGen in Codex)
+changes: Unverändertes PNG-Original. Fertige Ableitung aus der gesamten Leinwand nach HG31.
+source: Für diesen Auftrag aus dem Kontextbriefing erzeugt, ohne Fremdbilddatei.
+usage_basis: Beauftragte Nutzung der eigens erzeugten Ausgabe gemäß OpenAI-Nutzungsbedingungen zur Ausgabe, https://openai.com/policies/eu-terms-of-use/
