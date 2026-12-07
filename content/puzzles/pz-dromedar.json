@@ -1,0 +1,217 @@
+{
+  "added": {
+    "added_at": "2026-12-07T11:03:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T11:03:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 341963,
+      "file": "game/art/backgrounds/pz-dromedar.png",
+      "sha256": "da4f10f40e96b2e8941ee39c0f43cd607ee5c2a449b68444f84cac7e56857937"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 3718,
+    "file": "game/data/content/pz-dromedar.json",
+    "sha256": "611d84049908ab4fb0e62df828aeff615a3992608d29237e65af0ff0c98c97b6"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "be6fa49dba1044b6d14476fa7886dd18d0b0c86ec82573aa86e93ac9ffc22611",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 588,
+      "profiles_hash": "2dafbbb683b35048635f82c758813f9696b09ead7165ed0d9a5875536e95831d",
+      "r4": null,
+      "reason": null,
+      "result_hash": "a23a84b2989eae2e97c8ae8985ffd4cff79f8c751f938eaa2adf7b20c0cea437",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 588,
+        "clue_length_histogram": {
+          "1": 9,
+          "10": 4,
+          "11": 3,
+          "13": 3,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "2": 26,
+          "21": 3,
+          "3": 11,
+          "4": 11,
+          "5": 3,
+          "6": 4,
+          "7": 3,
+          "8": 4,
+          "9": 3
+        },
+        "colors": 1,
+        "geometric_slack": 621,
+        "height": 21,
+        "mandatory_gaps": 43,
+        "short_blocks": 35,
+        "total_clue_length": 512,
+        "total_clues": 92,
+        "width": 28
+      },
+      "trace_hash": "08e6371302c1779ab95bfc6ff3e9c52b80aec1a5c1ce7e9382d676b64c1a8c9c",
+      "wave_count": 24
+    },
+    "logic_binding": {
+      "matrix_hash": "ce3255b1b6f271ec6cde8a3084b7153e3740d4998a196aad9ceb3c619b11e7f4"
+    },
+    "rating": {
+      "analysis_result_hash": "a23a84b2989eae2e97c8ae8985ffd4cff79f8c751f938eaa2adf7b20c0cea437",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "3e880994d1892e5d8ba70435a1789b40dabcefe97212a317ce10ee65b2cf61d1",
+      "result": {
+        "analysis_result_hash": "a23a84b2989eae2e97c8ae8985ffd4cff79f8c751f938eaa2adf7b20c0cea437",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              16205,
+              132728
+            ],
+            "distance_upper": [
+              116523,
+              132728
+            ],
+            "lower": [
+              2,
+              1
+            ],
+            "nearest_distance": [
+              16205,
+              132728
+            ],
+            "upper": [
+              3,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              115751,
+              132728
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 3,
+          "level_without_workload": 2,
+          "score": [
+            281661,
+            132728
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 2,
+            "narrow_waves": 2,
+            "peak_search": [
+              12395,
+              16591
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 295,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            248479,
+            132728
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3718,
+        "definition_id": "pz-dromedar",
+        "engine_logic_hash": "17bfb7d84363bdcf81ef6b3749707104ddfa99aaea9f646d8dd928c346901ba9",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "611d84049908ab4fb0e62df828aeff615a3992608d29237e65af0ff0c98c97b6"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-dromedar",
+  "mode": "mono",
+  "name": "Dromedar",
+  "reveal": {
+    "asset": {
+      "bytes": 1976374,
+      "file": "game/art/content/pz-dromedar.png",
+      "sha256": "b356ea4db94bb236f2fded59d89ff31506cb48c801e716bd49617d7e522035fb"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20271,
+            "file": "game/art/catalog/pz-dromedar-ui100.png",
+            "sha256": "5e4fb5c7473a3028e82e13a98fe8cddd00b578c1475963ba4613ea86518d0507"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 29216,
+            "file": "game/art/catalog/pz-dromedar-ui125.png",
+            "sha256": "13cdff526e627320e3bb0e6d37569b5e76d75f30c12679966b845c0e0aadb62d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-dromedar",
+  "visible": true
+}
