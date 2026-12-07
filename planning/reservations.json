@@ -299,6 +299,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:28Z"
     },
+    "pz-axolotl": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "96d3c7e7-458d-41ad-89dd-464efdcd7169",
+        "payload_sha256": "a4ef21becffbb0af9aeaf2229ff8f3b6a874b8529bfeb682df77f5adae8d0cdc"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:39:55Z"
+    },
     "pz-b180c25084a34b019f35ad2244f03c24": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
