@@ -1079,6 +1079,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:30:00Z"
     },
+    "pz-riesenweta": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "6aa5d724-f601-41f7-953a-24abc25b693c",
+        "payload_sha256": "f7a80d887c20baeba45a0a0640f2486a8c78e1d6d7e58f3e1f784095fc5d60e2"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:44:36Z"
+    },
     "pz-schnabeltier": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
