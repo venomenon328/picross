@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Native PNG-Ausgabe unverändert übernommen.
+source: Native OpenAI-Bildgenerierung aus dem Motivbriefing ohne Bildvorlage. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Für dieses Projekt erzeugter Output gemäß den OpenAI-Nutzungsbedingungen (Rechte am Output).

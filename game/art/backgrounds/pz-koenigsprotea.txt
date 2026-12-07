@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Native PNG-Ausgabe unverändert. Separate proportionale Ableitung nach HG31.
+source: Native OpenAI-Bildgenerierung ohne Bildvorlage aus dem Kontextbriefing. https://openai.com/policies/eu-terms-of-use/
+usage_basis: Für dieses Projekt erzeugter Output gemäß den OpenAI-Nutzungsbedingungen (Rechte am Output).
