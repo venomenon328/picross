@@ -1,0 +1,210 @@
+{
+  "added": {
+    "added_at": "2026-12-07T11:28:48Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T11:28:48Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 775117,
+      "file": "game/art/backgrounds/pz-riesenweta.png",
+      "sha256": "28386326eeeee16643e57696e2ab03846838999c0fca1403140c480de60ff384"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "insekten-kleine-tiere",
+  "definition": {
+    "bytes": 4167,
+    "file": "game/data/content/pz-riesenweta.json",
+    "sha256": "246b72cd5bd9466eaf4ae16e44f296f5f9367aa84e0cdec00eb06fe9356de460"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5f428daeac4f575d290c926d3eb0e70abd438e15e96d6d23e8ebe52e400e4242",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 113,
+      "profiles_hash": "2405b33379195da3b575a175ad1964160069d191bf21f258fba989f6cc0433d4",
+      "r4": {
+        "baseline": {
+          "bytes": 13676,
+          "sha256": "98c931705a467c2bf703a0ea1d5fb2d95de3f65004fb3aaf4c5b477775106183"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "stalled",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": "linienübergreifend / besonders hoher logischer Anspruch",
+        "necessity": "required",
+        "proof": {
+          "bytes": 45406,
+          "sha256": "b1694003ca6d473196e373b6960acc990dff76c2482b7dc3526bda0c3d747cef"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": true
+      },
+      "reason": null,
+      "result_hash": "109c08e0eaa25b0359432c2983781fbd384655d70d181e3dcbfcddf69562fa66",
+      "status": "stalled",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 475,
+        "clue_length_histogram": {
+          "1": 39,
+          "10": 2,
+          "11": 1,
+          "12": 2,
+          "14": 1,
+          "15": 1,
+          "2": 48,
+          "23": 1,
+          "3": 15,
+          "4": 1,
+          "5": 4,
+          "6": 5,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 514,
+        "height": 19,
+        "mandatory_gaps": 78,
+        "short_blocks": 87,
+        "total_clue_length": 358,
+        "total_clues": 122,
+        "width": 25
+      },
+      "trace_hash": "73f30d8e28e105fddcdaaf6448bc17e07d11ba35da2da178d98d693ccf0ec638",
+      "wave_count": 9
+    },
+    "logic_binding": {
+      "matrix_hash": "b6fd7f8528c5eabb5de491699dd48f5a617e43e54ca9fe00379ad7fc8739ed0b"
+    },
+    "rating": {
+      "analysis_result_hash": "109c08e0eaa25b0359432c2983781fbd384655d70d181e3dcbfcddf69562fa66",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "d2c7d63de5b7077a289944b4c006c188fe6c97d71c2345c304422b2b602e46d5",
+      "result": {
+        "analysis_result_hash": "109c08e0eaa25b0359432c2983781fbd384655d70d181e3dcbfcddf69562fa66",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1,
+              2
+            ],
+            "distance_upper": null,
+            "lower": [
+              4,
+              1
+            ],
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": null
+          },
+          "contributions": {
+            "demand": [
+              9,
+              2
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 5,
+          "level_without_workload": 5,
+          "score": [
+            9,
+            2
+          ],
+          "signals": {
+            "line_profiles_are_prefix": true,
+            "r4_required": true,
+            "search_and_workload": "fixed_anchor_not_full_pair_measurement"
+          },
+          "without_workload": [
+            9,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Required R4 uses a fixed anchor; line profiles are prefixes, not complete pair measurements.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "line_prefix",
+        "reason": "required_r4",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 4167,
+        "definition_id": "pz-riesenweta",
+        "engine_logic_hash": "4638a1a37f787800149bfff9ec0002b4c23a95a25dbe44111ebcb8df83994008",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 10,
+        "sha256": "246b72cd5bd9466eaf4ae16e44f296f5f9367aa84e0cdec00eb06fe9356de460"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-riesenweta",
+  "mode": "mono",
+  "name": "Riesenweta",
+  "reveal": {
+    "asset": {
+      "bytes": 1164996,
+      "file": "game/art/content/pz-riesenweta.png",
+      "sha256": "d86123eecd152ad65e65676623a5c359d6e59af03dc95fb7d1fc507002c4ebff"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19044,
+            "file": "game/art/catalog/pz-riesenweta-ui100.png",
+            "sha256": "89f38d76aafacaf513acc974b30888f408177f0a9910a834465962ca48ce45a6"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 27022,
+            "file": "game/art/catalog/pz-riesenweta-ui125.png",
+            "sha256": "13616941c7efb17b02640133129877cbd3453024a9cbe372737df8245ebc4891"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-riesenweta",
+  "visible": true
+}
