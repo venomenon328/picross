@@ -49,6 +49,8 @@
           <form id="filters">
             <label>Motiv suchen<input name="search" type="search" placeholder="Name, ID oder Motivhinweis"></label>
             <label class="checkbox-filter"><input id="comment-filter" type="checkbox" name="commented" disabled> Mit Anmerkungen</label>
+            <label class="checkbox-filter" id="unreserved-option"><input id="unreserved-filter" name="unreserved" type="checkbox"> Nur noch nicht vorgemerkte Rätsel</label>
+            <p id="chapter-filter-scope" class="muted" hidden>Vormerkungszahlen, Fortschritt und Verteilungen zeigen alle gültigen Vormerkungen unabhängig von den Filtern.</p>
             <label>Kategorie<select name="category"><option value="">Alle Kategorien</option></select></label>
             <label>Variante<select name="mode"><option value="">Alle Varianten</option><option value="mono">Monochrom</option><option value="color">Farbig</option></select></label>
             <label>Größenklasse<select name="size"><option value="">Alle Größen</option><option value="small">Bis 20 Zellen</option><option value="medium">21–30 Zellen</option><option value="large">Über 30 Zellen</option></select></label>
@@ -84,10 +86,6 @@
           </section>
         </aside>
         <div class="workspace">
-          <div id="chapter-filters" hidden>
-            <p id="chapter-filter-scope" class="muted">Filter für passende und denkbare Rätsel sowie Motivideen. Vormerkungen werden vollständig angezeigt.</p>
-            <label><input id="unreserved-filter" type="checkbox" aria-describedby="chapter-filter-scope"> Nur noch nicht vorgemerkte Rätsel</label>
-          </div>
           <div id="view-body"></div>
           <details class="matrix" id="matrix">
             <summary>Verteilung nach Kategorie und Schwierigkeit</summary>

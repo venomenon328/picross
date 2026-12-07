@@ -7,9 +7,8 @@ Vormerkungen, Rohideen und ihre getrennten Betriebsdaten. Der freigegebene
 [F-Anmerkungsvertrag](PLAN_WEB_COMMENTS.md) besitzt die
 öffentliche Kommentierung offizieller Objekte.
 Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
-The approved [chapter overview](PLAN_WEB_CHAPTERS.md) owns the reservation-focused
-cards, chapter illustrations and unreserved-pool filter; delivery is tracked in
-[PLAN-WEB-I-A](https://github.com/venomenon328/picross/issues/1092#plan-web-i-a).
+The [chapter overview](PLAN_WEB_CHAPTERS.md) owns the reservation-focused cards,
+chapter illustrations and the shared unreserved puzzle filter.
 
 ## Lieferstand und freigegebene Folgepakete
 
@@ -176,12 +175,13 @@ Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
 **Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
 
 Inventory filters combine. Width and height use the fixed orientation
-(columns × rows). The inventory matrix uses the same content filters and
-aggregates category × difficulty; ideas follow the presentation contract above.
-The [chapter overview](PLAN_WEB_CHAPTERS.md#chapter-01--shared-reservation-basis)
-owns the approved basis of chapter counts, distributions and their lists,
-including the separate unreserved suitability filter. Its implementation state
-belongs to the linked package; this specification alone delivers no new UI.
+(columns × rows). The inventory list, puzzle filter statistics and
+category × difficulty matrix with its cell lists use the shared filtered
+inventory in the applicable views. This includes the
+[unreserved puzzle filter](PLAN_WEB_CHAPTERS.md#chapter-03--unreserved-puzzle-filter)
+in Kampagne and Bestand. Ideas follow the presentation contract above.
+The [chapter reservation basis](PLAN_WEB_CHAPTERS.md#chapter-01--shared-reservation-basis)
+governs reservation counts, distributions and their lists independently.
 
 Global inventory counts use each puzzle ID once; chapter suitability may overlap.
 The planning target refers to separate reservations of visible completed puzzles.

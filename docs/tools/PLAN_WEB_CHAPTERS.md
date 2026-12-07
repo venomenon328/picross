@@ -1,10 +1,9 @@
 # PLAN-WEB chapter overview
 
 Scope: presentation and read-only selection in the planning website's **Kampagne**
-view. [PLAN-WEB](PLAN_WEB.md) owns report sources and publication;
-[PLAN-WEB-WRITES](PLAN_WEB_WRITES.md) owns reservation state and mutation.
-[PLAN-WEB-I-A / #1092](https://github.com/venomenon328/picross/issues/1092#plan-web-i-a)
-owns delivery and checks for this contract.
+view and the shared unreserved puzzle filter. [PLAN-WEB](PLAN_WEB.md) owns
+report sources and publication. [PLAN-WEB-WRITES](PLAN_WEB_WRITES.md) owns
+reservation state and mutation.
 
 ## CHAPTER-01 · Shared reservation basis
 
@@ -24,15 +23,14 @@ set or its lists. The chapter filter still chooses which chapter cards are shown
 An absent, loading, failed, unconfirmed or incompatible live state is not an
 empty set. Never infer current reservations from retired snapshot preferences.
 
-Passend and Denkbar retain their suitability meanings and normal content
-filters. A puzzle may occur in multiple suitability pools, including when
-reserved elsewhere. Motivideen retain their own applicable filters and never
-enter reservation, difficulty or master totals. The global inventory summary
-and category-by-difficulty matrix keep their existing inventory basis.
+Passend and Denkbar apply chapter suitability to the shared filtered inventory.
+A puzzle may occur in multiple suitability pools, including when reserved
+elsewhere and the unreserved filter is off. Motivideen retain their own
+applicable filters and never enter reservation, difficulty or master totals.
 
 Explain the distinction once near the relevant filters, for example:
-**„Filter für passende und denkbare Rätsel sowie Motivideen.
-Vormerkungen werden vollständig angezeigt.“**
+**„Vormerkungszahlen, Fortschritt und Verteilungen zeigen alle gültigen
+Vormerkungen unabhängig von den Filtern.“**
 Do not rely only on a footer, tooltip or color.
 
 ## CHAPTER-02 · Card hierarchy and navigation
@@ -71,41 +69,34 @@ multiple actions into a competing whole-card click target.
 The existing chapter array order remains the display order. No new chapter
 sort selector or automatic reordering belongs to this change.
 
-## CHAPTER-03 · Unreserved suitability filter
+<a id="chapter-03--unreserved-suitability-filter"></a>
 
-Add **„Nur noch nicht vorgemerkte Rätsel“**, initially off, at the chapter
-overview with its suitability-pool scope apparent. It is a public read-only
-filter and does not require editing permission.
+## CHAPTER-03 · Unreserved puzzle filter
 
-It affects only the campaign's Passend/Denkbar counts and their lists, combined
-with the normal content filters. It does not affect ideas, the complete reserved
-set, the target, reservation distributions, global inventory statistics or the
-inventory matrix. It is neither shown nor applied in Bestand or Motivideen.
-Leaving Kampagne or resetting filters turns this option off.
+**„Nur noch nicht vorgemerkte Rätsel“** is a regular checkbox in the filter form
+in Kampagne and Bestand. It starts off, combines with the other puzzle filters
+and needs no editing permission. Kampagne and Bestand share the setting.
+Motivideen hides and ignores the checkbox. Returning restores the choice unless
+the user resets the filters, which clears it in every view.
 
-Evaluate it only against a successfully read, report-compatible current state:
+Apply it once to the integrated puzzles. Campaign Passend/Denkbar counts and
+lists, the inventory list and sorting, puzzle filter statistics and the
+category-by-difficulty matrix with its cell lists all use the same selection.
+Count each puzzle only once in the inventory, even if it suits multiple chapters.
+The full chapter reservation basis, planning targets and ideas are independent.
 
-| Reservation state for an otherwise suitable puzzle | Included when enabled |
+| Reservation in compatible current state | Included when enabled |
 | --- | --- |
 | No reservation entry | Yes |
 | `validity=cleared` | Yes |
-| `validity=valid`, in this or another chapter | No |
-| `validity=needs_review` | No; it remains a reservation requiring attention |
-| Current state unavailable | Unknown; do not produce a filtered count or result list |
+| `validity=valid`, in any chapter | No |
+| `validity=needs_review` | No |
 
-In particular, `validity != valid` is not the eligibility rule.
-A failed state read is not proof that entries are absent.
-
-If state becomes unavailable while enabled, retain the checked choice and
-identify Passend/Denkbar as unavailable; show neither zero nor unfiltered
-replacement results. Allow the user to switch the option off to read the
-static suitability pools. Reapply the same enabled choice after a fresh valid
-state. Motivideen and other static content remain usable.
-
-After a confirmed reservation, remove the puzzle from all applicable pools
-under this filter. After a confirmed clearing, include it again where the
-normal filters and suitability match. Filtering itself performs no mutation,
-additional GitHub read, report rebuild or model call.
+A missing, loading, failed, unconfirmed or incompatible current state makes
+the filtered puzzle results unavailable, including counts, statistics and open
+lists. Keep the choice checked. Turning it off restores static puzzle results.
+A fresh compatible state reapplies the same choice. Filtering makes no API
+request.
 
 ## CHAPTER-04 · State and refresh
 
@@ -127,11 +118,11 @@ A definitively rejected write follows the existing error/refresh contract;
 its rejection alone does not invalidate a previously valid compatible read
 state. An authorization error is not an unconfirmed mutation.
 
-Update source and destination chapter counts, difficulty and distribution
-subsets and the optional unreserved pools together after confirmed set/move/
-clear operations. Preserve the existing protection against delayed reads
-overwriting a newer accepted state. Returning from a detail or re-opening a
-distribution must resolve the current source again.
+After confirmed set, move or clear operations or a fresh compatible read,
+update the chapter reservation aggregates and the shared filtered inventory.
+Preserve the protection against delayed reads overwriting a newer accepted
+state. Returning from a detail or re-opening a list resolves the current
+selection or reservation subset again.
 
 ## CHAPTER-05 · Illustrations
 
@@ -201,12 +192,7 @@ checks belong to the implementation package.
 ## CHAPTER-07 · Scope and acceptance ownership
 
 [PLAN-WEB-I-A](https://github.com/venomenon328/picross/issues/1092#plan-web-i-a)
-owns acceptance I-A-C01–C09, implementation tests I-A-T01–T04, the later live
-gate I-A-L01 and the work-branch/PR binding. The package includes the unreserved
-filter (proposal A). Chapter sorting (proposal B) is excluded.
-
-This contract changes the chapter overview, its dependent dialogs and the
-needed illustration delivery. It does not change campaign assignments, game
-progress, editorial assessments, authentication, mutation concurrency, other
-view layouts or the Godot catalog. A source or documentation check proves no
-new UI behavior.
+owns the chapter overview and illustration delivery.
+[PLAN-WEB-I-FILTER](https://github.com/venomenon328/picross/issues/1095#plan-web-i-filter)
+owns the shared filter across Kampagne and Bestand and supersedes the
+campaign-only part of I-A-C04. The existing chapter order remains binding.

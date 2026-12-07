@@ -68,9 +68,7 @@ h3 { font-size: 1rem; line-height: 1.25; }
 .muted, small { color: var(--muted); }
 .section-head p, .list-head p, .meta { font-size: .83rem; }
 .workspace { container-type: inline-size; }
-#chapter-filters { display: grid; gap: .35rem; margin-bottom: 1.05rem; font-size: .85rem; }
-#chapter-filters label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; }
-#chapter-filters input { width: 1rem; height: 1rem; margin: 0; }
+#chapter-filter-scope { font-size: .8rem; }
 .chapter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 @container (min-width: 30rem) {
   .chapter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -180,7 +178,7 @@ meter { width: 100%; accent-color: var(--teal); }
 @media (max-width: 720px) {
   .report-grid { grid-template-columns: 1fr; }
   #filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  #filters > label:first-child, #filters > .checkbox-filter { grid-column: 1/-1; }
+  #filters > label:first-child, #filters > .checkbox-filter, #chapter-filter-scope { grid-column: 1/-1; }
   .top-inner { min-height: 4rem; }
   .brand { white-space: normal; gap: .43rem; font-size: .9rem; }
   .brand > span:last-child { padding-left: .43rem; }

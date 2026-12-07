@@ -61,11 +61,31 @@ export function filterRows(rows, filter, { ideas = false } = {}) {
 }
 
 // Recompute the visible selection from the full report, never a previously filtered subset.
-export function reportSelection(data, filter, commentGroups) {
+export function reportSelection(data, filter, commentGroups, reservations = null) {
   const acceptsComment = row => !filter.commented || !commentGroups || commentGroups.has(row.id);
+  const acceptsReservation = row => {
+    if (!filter.unreserved) return true;
+    const entry = reservations.get(row.id);
+    return !entry || entry.validity === "cleared";
+  };
   return {
-    puzzles: filterRows(data.puzzles, filter).filter(acceptsComment),
+    puzzles: filter.unreserved && !reservations ? null
+      : filterRows(data.puzzles, filter).filter(acceptsComment).filter(acceptsReservation),
     ideas: filterRows(data.candidates, filter, { ideas: true }).filter(acceptsComment),
+  };
+}
+
+export function openAssessmentCount(rows) {
+  return rows.filter(row => ["unreviewed", "unresolved", "stale"].includes(row.assessment.status)).length;
+}
+
+export function puzzleFilterStats(puzzles) {
+  if (puzzles === null) return null;
+  return {
+    total: puzzles.length,
+    chapterEligible: puzzles.filter(row => matches(row).length).length,
+    withDifficulty: puzzles.filter(row => row.difficulty).length,
+    openAssessments: openAssessmentCount(puzzles),
   };
 }
 
@@ -89,15 +109,11 @@ export function chapterProgress(count, target) {
   return { gap: target - count, fill: Math.min(count, target) };
 }
 
-export function chapterPools(chapter, puzzles, ideas, reservations, unreserved = false) {
+export function chapterPools(chapter, puzzles, ideas) {
   const strength = (row) => matches(row).find((item) => item.chapter === chapter)?.strength;
-  const eligible = !unreserved ? puzzles : reservations ? puzzles.filter(row => {
-    const entry = reservations.get(row.id);
-    return !entry || entry.validity === "cleared";
-  }) : null;
   return {
-    passend: eligible?.filter((row) => strength(row) === "passend") ?? null,
-    denkbar: eligible?.filter((row) => strength(row) === "denkbar") ?? null,
+    passend: puzzles?.filter((row) => strength(row) === "passend") ?? null,
+    denkbar: puzzles?.filter((row) => strength(row) === "denkbar") ?? null,
     supply: ideas.filter((row) => !row.produced && strength(row)),
   };
 }
