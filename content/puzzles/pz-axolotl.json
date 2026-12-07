@@ -1,0 +1,204 @@
+{
+  "added": {
+    "added_at": "2026-12-07T18:40:36Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T18:40:36Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 389084,
+      "file": "game/art/backgrounds/pz-axolotl.png",
+      "sha256": "5f62e2d6a5f14b7be0f52f819669931d47557b9b8268acc417d5e72ca30b3347"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "wasserwelt",
+  "definition": {
+    "bytes": 3522,
+    "file": "game/data/content/pz-axolotl.json",
+    "sha256": "ee5b6a5a981055a0902fc31757a47fb4232fe538ded123b2036c408ef1b6df7a"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "320e415495293153aad39abcb780fd38cf3d1a3a5e5702a03f385c1cc7e25e95",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 286,
+      "profiles_hash": "76cbe478c14df99baf48be61963d7ff6daf5cc733ab5517d6738f181582063ae",
+      "r4": null,
+      "reason": null,
+      "result_hash": "3755b76dfbd5c5bc6f8c8338c11dd1e45a4c5b861965df3a573feae529e2aade",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 56,
+        "cells": 286,
+        "clue_length_histogram": {
+          "1": 36,
+          "10": 1,
+          "11": 2,
+          "13": 1,
+          "14": 1,
+          "2": 28,
+          "3": 17,
+          "4": 9,
+          "5": 6,
+          "6": 2,
+          "7": 6
+        },
+        "colors": 3,
+        "geometric_slack": 234,
+        "height": 11,
+        "mandatory_gaps": 16,
+        "short_blocks": 64,
+        "total_clue_length": 322,
+        "total_clues": 109,
+        "width": 26
+      },
+      "trace_hash": "5a7a0fe2b41c563dd6658854ac264b6dbc4e58ca2f1ea0772409cedd70191ff3",
+      "wave_count": 12
+    },
+    "logic_binding": {
+      "matrix_hash": "a1db1e4de8afd65ec42bacd029976773288d06e6aaa2930390ae09e635b49d05"
+    },
+    "rating": {
+      "analysis_result_hash": "3755b76dfbd5c5bc6f8c8338c11dd1e45a4c5b861965df3a573feae529e2aade",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "428a4ed53ad6906deda05b23fd3be08ce71f5ff0ec5f3cf099c595f8bbf48910",
+      "result": {
+        "analysis_result_hash": "3755b76dfbd5c5bc6f8c8338c11dd1e45a4c5b861965df3a573feae529e2aade",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              1,
+              2
+            ],
+            "lower": null,
+            "nearest_distance": [
+              1,
+              2
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              1,
+              4
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            1,
+            2
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              1,
+              4
+            ],
+            "raw_workload": [
+              59,
+              320
+            ],
+            "spans": 158,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            1,
+            2
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3522,
+        "definition_id": "pz-axolotl",
+        "engine_logic_hash": "386bd9a4f08884b2cd3825fc8f545e3817941b111623ee5cdcb9afcc2e9778cf",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "ee5b6a5a981055a0902fc31757a47fb4232fe538ded123b2036c408ef1b6df7a"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-axolotl",
+  "mode": "color",
+  "name": "Axolotl",
+  "reveal": {
+    "asset": {
+      "bytes": 1632340,
+      "file": "game/art/content/pz-axolotl.png",
+      "sha256": "13e8eacb921ff02c59650bb4aadb68c26e12a0a34c43cd8cb52c4df474bcff6b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 32550,
+            "file": "game/art/catalog/pz-axolotl-ui100.png",
+            "sha256": "e648c419f2a566375384069841e59653938a209fd343570f6c341549fa7d80fb"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 219
+        },
+        {
+          "asset": {
+            "bytes": 48331,
+            "file": "game/art/catalog/pz-axolotl-ui125.png",
+            "sha256": "7c402a2857e82c37c51f1a591b7ea6b4e4c8985558bf3be6192406031de46c4a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 274
+        }
+      ],
+      "source_height": 897,
+      "source_width": 1752
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-axolotl",
+  "visible": true
+}
