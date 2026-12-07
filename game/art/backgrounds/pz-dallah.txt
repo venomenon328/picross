@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt mit Codex
+changes: Originalbytes unverändert. Separate proportionale HG31-Ableitung der vollständigen Leinwand.
+source: Native ImageGen-Erzeugung für pz-dallah, Schritt 4
+usage_basis: Neu für diesen Picross-Produktionsauftrag erzeugt, ohne fremde Vorlagen oder Assets.
