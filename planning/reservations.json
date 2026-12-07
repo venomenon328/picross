@@ -507,6 +507,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:38Z"
     },
+    "pz-dallah": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "6494e72d-e7cb-4467-919a-526c5b9d06bb",
+        "payload_sha256": "196114cfbc9e1e949a479a1d6b1a373a4175bad63e44da4042aa678e93b3018c"
+      },
+      "report_context": {
+        "manifest_sha256": "c78713961392c1eb64e01f9b80a3c47886a938b1cc2c5ea6b99faf5736550205",
+        "snapshot_id": "19-1-89f920c8dd5ec874c18bcca4c7ca38e14fa7dc4f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-07T23:43:12Z"
+    },
     "pz-dattel": {
       "chapter_id": "nordafrika",
       "last_operation": {
