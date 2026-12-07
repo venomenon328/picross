@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen durch Codex
+changes: Generierte PNG-Originalbytes unverändert übernommen.
+source: Auftragsbezogene Neugenerierung aus dem Axolotl-Briefing ohne Fremdbild oder Bildvorlage.
+usage_basis: Für die beauftragte Rätselproduktion aus dem textlichen Motivbriefing erzeugt. Output gemäß OpenAI-Nutzungsbedingungen.

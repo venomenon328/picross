@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI ImageGen durch Codex
+changes: ImageGen-Originalbytes unverändert übernommen. Fertige PNG nach Profil proportional von 2172 × 724 auf 2304 × 768 abgeleitet.
+source: Auftragsbezogene Neugenerierung aus dem Axolotl-Kontextbriefing ohne Fremdbild oder Bildvorlage.
+usage_basis: Für die beauftragte Rätselproduktion erzeugt. Output gemäß OpenAI-Nutzungsbedingungen.
