@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex (KI-generiert)
+changes: ImageGen-Original bytegleich übernommen. Fertige PNG aus der ganzen Leinwand mit picross-background-png2304x768-v1 abgeleitet.
+source: Für diesen Picross-Auftrag in Codex aus Text erzeugt, ohne fremde Bildvorlagen.
+usage_basis: Auftragsgenerierter Output zur Veröffentlichung für Picross. OpenAI-Nutzungsbedingungen, Abschnitt Inhalte, https://openai.com/policies/eu-terms-of-use/.

@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex (KI-generiert)
+changes: Datei unverändert übernommen.
+source: Native Bildgenerierung für den Picross-Auftrag Dattel in Codex, rein textbasiert.
+usage_basis: Auftragsgenerierter Output zur Veröffentlichung für Picross. Nutzungsgrundlage: OpenAI-Nutzungsbedingungen, Abschnitt Inhalte, https://openai.com/policies/eu-terms-of-use/.
