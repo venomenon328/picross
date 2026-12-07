@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag mit Codex
+changes: Unveränderte Originalbytes
+source: Native Codex-Bildgenerierung aus dem textlichen Motivbriefing
+usage_basis: Für diesen Auftrag nativ KI-erzeugtes Original ohne Fremdvorlage. Ausgabenutzung nach den OpenAI-Nutzungsbedingungen.

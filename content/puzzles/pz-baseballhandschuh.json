@@ -1,0 +1,209 @@
+{
+  "added": {
+    "added_at": "2026-12-07T10:08:15Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-07T10:08:15Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 924948,
+      "file": "game/art/backgrounds/pz-baseballhandschuh.png",
+      "sha256": "bf25648129139fc68c51fb2a8c39d6ba441af58963aa1632d7c34d3918263536"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 9558,
+    "file": "game/data/content/pz-baseballhandschuh.json",
+    "sha256": "731cc8246e76c481b06d386747714f582ae1e73075652104fec73f4fae014aaa"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "10cda9aee37ad252b10e6501df1ea7a8ebc3fef789c9e2dd479858790639892a",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 729,
+      "profiles_hash": "9710bbcebb03958943a6e995b212f14c9e9f30a7d653282dd7886a8631a9f571",
+      "r4": null,
+      "reason": null,
+      "result_hash": "875392ccc8083aec6549a1c1c5c8943825c99c6df7eff0c6570bff3a6eed587f",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 260,
+        "cells": 729,
+        "clue_length_histogram": {
+          "1": 132,
+          "10": 9,
+          "11": 5,
+          "12": 1,
+          "14": 1,
+          "15": 1,
+          "17": 1,
+          "19": 1,
+          "2": 43,
+          "3": 43,
+          "4": 34,
+          "5": 28,
+          "6": 9,
+          "7": 4,
+          "8": 7,
+          "9": 7
+        },
+        "colors": 4,
+        "geometric_slack": 400,
+        "height": 27,
+        "mandatory_gaps": 12,
+        "short_blocks": 175,
+        "total_clue_length": 1046,
+        "total_clues": 326,
+        "width": 27
+      },
+      "trace_hash": "d8b0e0e69ad5657ba5a1eb4d1eb6a17e35729ebcdbf5ad49ae304f07609ff29a",
+      "wave_count": 11
+    },
+    "logic_binding": {
+      "matrix_hash": "bce3bc26ce63ac8a97afeda43abff4112fa8d60fca741745ba8e0d22971d8811"
+    },
+    "rating": {
+      "analysis_result_hash": "875392ccc8083aec6549a1c1c5c8943825c99c6df7eff0c6570bff3a6eed587f",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "9e8ad1cf8e9146b596218c2a20e4aa099c9d7af49e0d9541cfa00f74ad3be0c3",
+      "result": {
+        "analysis_result_hash": "875392ccc8083aec6549a1c1c5c8943825c99c6df7eff0c6570bff3a6eed587f",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              4281,
+              6380
+            ],
+            "lower": null,
+            "nearest_distance": [
+              4281,
+              6380
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              126,
+              1595
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            2099,
+            6380
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              126,
+              1595
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 382,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            2099,
+            6380
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 9558,
+        "definition_id": "pz-baseballhandschuh",
+        "engine_logic_hash": "775367de8c5353d48a7701763e49e78e25eb9827dfb7bb1742db6331a57ae32f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "731cc8246e76c481b06d386747714f582ae1e73075652104fec73f4fae014aaa"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-baseballhandschuh",
+  "mode": "color",
+  "name": "Baseballhandschuh",
+  "reveal": {
+    "asset": {
+      "bytes": 2409688,
+      "file": "game/art/content/pz-baseballhandschuh.png",
+      "sha256": "f41081c8be6b87d6bc79f2ae7b490e2d9fde4cb8de2edb33e5181509d351035d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25989,
+            "file": "game/art/catalog/pz-baseballhandschuh-ui100.png",
+            "sha256": "63a55687b5165250e2f6178c63730e4d0326b561f58ca6d93057bdf6c81ce225"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 38198,
+            "file": "game/art/catalog/pz-baseballhandschuh-ui125.png",
+            "sha256": "3239288a08383c8b17ec804b484f97775eaa549a4dd366dbad77f6c5d2a34b09"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-baseballhandschuh",
+  "visible": true
+}

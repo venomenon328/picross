@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag mit Codex
+changes: Unveränderte Originalbytes. Gesonderte technische HP-W2-Ableitung der ganzen Leinwand.
+source: Native Codex-ImageGen-Erzeugung aus dem Kontextbriefing zum gewählten Raster.
+usage_basis: Auftragsbezogen nativ KI-erzeugtes Original ohne Fremdvorlage. Ausgabenutzung nach den OpenAI-Nutzungsbedingungen.
