@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: ImageGen-Original bytegleich übernommen. Separate proportionale Ableitung über current_tools background im gebundenen HG31-Profil.
+source: Native Bildgenerierung auf Grundlage des Samowar-Kontextbriefings für Picross.
+usage_basis: Für diesen Auftrag neu erzeugter OpenAI-Output. Nutzungsgrundlage sind die anwendbaren OpenAI-Bedingungen zur Ausgabe.

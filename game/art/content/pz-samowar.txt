@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Original-PNG unverändert übernommen.
+source: Native Bildgenerierung auf Grundlage des Motivbriefings für Picross.
+usage_basis: Für diesen Auftrag neu erzeugter OpenAI-Output. Nutzungsgrundlage sind die anwendbaren OpenAI-Bedingungen zur Ausgabe.
