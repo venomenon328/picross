@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Unverändertes PNG-Original. Fertigfassung aus proportionaler HP-W2-Skalierung der vollständigen Leinwand auf 2304 × 768 Pixel.
+source: Native Codex-ImageGen-Bilderstellung aus dem Kontextbriefing; https://openai.com/policies/eu-terms-of-use/
+usage_basis: OpenAI-Nutzungsbedingungen, Abschnitt Inhalte und Output, sowie Veröffentlichungsauftrag des Projekteigentümers.
