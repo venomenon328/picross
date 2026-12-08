@@ -348,6 +348,24 @@ class Service:
             return {"plan": key, "id": identifier, **result, "expires_seconds": 600}
         return self.start(action, payload, complete=complete)
 
+    def raster_offer(self, body):
+        """PE-PFLEGE-C: certified raster suggestions from the current or the imported reveal."""
+        self.purge()
+        exact_keys(body, {"id", "snapshot", "upload"})
+        identifier = body["id"]
+        require(isinstance(identifier, str) and identifier in self.details and
+                self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
+        upload = body["upload"]
+        if upload is not None:
+            require(upload in self.uploads and self.uploads[upload]["kind"] == "reveal", "Import fehlt/abgelaufen.")
+            upload = self.uploads[upload]["file"]
+        definition = self.details[identifier]["definition_sha256"]
+        def complete(result, work):
+            require(result["definition_sha256"] == definition, "Raster hat sich geändert. Neu laden.")
+            return result
+        return self.start("raster_offer", {"id": identifier, "snapshot": body["snapshot"], "upload": upload},
+                          complete=complete)
+
     def apply(self, body):
         self.idle(); self.purge()
         exact_keys(body, {"plan", "id"})
@@ -568,6 +586,7 @@ class Handler(BaseHTTPRequestHandler):
                 if upload: result = s.upload(upload[1], upload[2], raw)
                 elif route == "detail": result = s.detail(body)
                 elif route == "plan": result = s.plan(body)
+                elif route == "raster/offer": result = s.raster_offer(body)
                 elif route == "apply": result = s.apply(body)
                 elif route == "recover":
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")

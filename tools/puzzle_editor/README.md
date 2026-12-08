@@ -123,6 +123,12 @@ Profilwahl. Unvollständige Logiknachweise sind gesperrt. Die Vorschau nennt die
 wirklich betroffenen Dateien und warnt bei neuer Revision vor dem nächsten
 Spielstandneustart genau dieser ID. Kein Zugriff auf echte Spielerprofile.
 
+„Rastervorschläge aus dem Abschlussbild“ rastert ohne KI das aktuelle oder ein
+neu importiertes PNG-Abschlussbild mit der bisherigen Palette in Größen rund um
+das aktuelle Raster, auch von Einzelzellen bereinigt. Angeboten werden nur
+eindeutig lösbare neue Raster; ein Klick setzt den Rastertext, „Bisheriges Raster“
+nimmt ihn zurück. Gespeichert wird erst über Prüfen und Übernehmen.
+
 Erst „Diesen Plan ausdrücklich übernehmen“ schreibt. Danach werden nur die geänderten Ergebnisse frisch
 zurückgelesen. No-op erhält Bytes/mtimes. Stale Quellen, geänderte
 Imports, fremde Locks/Journale und abgelaufene Pläne stoppen vor Mutation.

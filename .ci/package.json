@@ -1,25 +1,25 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1115",
-  "package": "PE-PFLEGE-B",
+  "package": "PE-PFLEGE-C",
   "modules": [
     "production.catalog",
     "tools.ci",
     "tools.editor",
     "tools.updates"
   ],
-  "purpose": "Eigener PE-Bestand und Veröffentlichen ohne manuelles Git: flacher Git-Speicher mit Arbeitsstand im PE-Zustand, Pflegeliste mit Request, Importbytes und Pfadhashes, Aktualisieren durch erneutes Anwenden auf main mit Konfliktprüfung, Verwerfen samt abhängiger Einträge, Commit über die Git Data API mit exakt gleichen lokalen Blob-/Baumhashes, PR, CI-Warten, gebundener Squash-Merge, Neuversuch bei Überschneidung, fortsetzbarer Zustand. Startfenster ohne Checkoutwahl, Bestandsleiste im Editor, Anmeldung gh/env.",
-  "omitted": "Kein Live-Lauf gegen GitHub in CI: die API wird synthetisch nachgebildet und mergt in ein lokales Bare-Origin. Der erste echte Lauf erfolgt mit der Bedienprobe des Eigentümers am produktiven PE. production.solver/images/adapter: Writer, Solver und Bildwege unverändert; editor_change übernimmt nur eine vorhandene Kategorie-ID beim erneuten Anwenden. Kein frozen MSI-Bau im PR; tools.updates prüft Payload und Produktbindung.",
+  "purpose": "Rastervorschläge ohne KI im PE: der deterministische Sweep aus #1054/#1105 rastert das aktuelle oder ein neu importiertes PNG-Abschlussbild mit der unveränderten Palette in Größen rund um das aktuelle Raster, mit bereinigten Varianten. Angeboten werden nur neue Raster mit unabhängig verifiziertem vollständigem Deduktionsnachweis; ein Klick setzt den Rastertext, Prüfen und Übernehmen laufen über den normalen Rasterplan. Neue Route raster/offer, Worker-Aktion, Vorschlagskarten im Editor.",
+  "omitted": "production.solver/images/adapter: Solver, Sweep und Rasterwege werden unverändert wiederverwendet; nur die Testzuordnung von raster_sweep und current_tools nennt zusätzlich catalog. Kein frozen MSI-Bau im PR; tools.updates prüft Payload und Produktbindung. Die Bedienprobe erfolgt am produktiven PE.",
   "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_editor_raster_offer.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Vorschläge aus dem aktuellen Abschlussbild sind neu, beweisbar, schreiben nichts und bestehen den regulären Rasterplan; ein importiertes PNG ist die Quelle und liefert das erwartete Motivraster; veralteter Katalog lehnt ab; Farbkorridor und Palettenabbildung."
+    },
     {
       "path": "tools/test_pe_stock.py",
       "disposition": "change-scoped",
-      "reason": "Regression: Einrichtung aus Bare-Origin, erneutes Anwenden auf neuem main, fremde Änderung blockiert, Konflikt bei main-Änderung am selben Record, Verwerfen samt abhängiger Einträge, Baum enthält nur eigene Pfade und CI-Plan, vollständige Veröffentlichung mit Neuversuch nach Überschneidung, CI-Fehler mit Fortsetzung, Bezeichnungen."
-    },
-    {
-      "path": "tools/test_puzzle_editor.py",
-      "disposition": "change-scoped",
-      "reason": "Einstellungen enthalten jetzt die Anmeldung auth (Standard gh)."
+      "reason": "HTTP-Test mit echtem Worker ruft raster/offer gebunden an das Detail auf, ohne die Pflegeliste zu verändern."
     }
   ],
   "core_change": null,

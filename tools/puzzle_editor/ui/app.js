@@ -5,7 +5,7 @@ let token = location.hash.slice(1) || sessionStorage.getItem('pe-session') || ''
 history.replaceState(null, '', '/');
 if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
-const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null;
+const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null, revealSuffix = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 function controls(value) {
   busy = value; document.body.classList.toggle('busy', value);
@@ -164,6 +164,7 @@ async function select(id) {
   $('background').value = result.detail.runtime.background.status;
   $('background-note').textContent = $('background').value === 'legacy' ? 'Bisherige Kategoriezeichnung. Eine erste ausdrückliche Standardzuordnung ist eine eigene Entscheidung.' : '';
   $('raster').value = result.raster.text; $('profile').value = 'line';
+  clearOffer();
   $('reveal-file').value = ''; $('background-file').value = ''; $('reveal-info').textContent = ''; $('background-info').textContent = '';
   $('palette').replaceChildren();
   const empty = document.createElement('span'); empty.className = 'swatch'; empty.textContent = '0 · leer'; $('palette').append(empty);
@@ -212,6 +213,7 @@ async function upload(kind, file) {
   if (!file.size || file.size > 32 * 1024 * 1024) throw new Error('Datei muss 1 Byte bis 32 MiB groß sein.');
   const result = await job('upload/' + kind + '/' + suffix, file, suffix === 'png' ? 'image/png' : 'image/svg+xml');
   imports[kind] = result.upload; importAssets[kind]=result.asset; mark();
+  if (kind === 'reveal') { revealSuffix = suffix; clearOffer(); }
   await showPictures(kind, [result.asset]);
   $(kind + '-info').textContent = file.name + ' · ' + result.bytes + ' Bytes · geprüft, noch nicht übernommen';
   if (kind === 'background') $('background').value = 'selected';
@@ -290,7 +292,7 @@ function preview(result) {
 }
 const filterList = () => { $('list').scrollTop=0; renderList(); };
 $('search').oninput = filterList; $('filter').onchange = filterList; $('visibility').onchange = filterList; $('sort').onchange = filterList;
-$('form').addEventListener('input', event => { if(event.target.id === 'zoom') { grid(); return; } mark(); if (event.target.id === 'raster') grid(); });
+$('form').addEventListener('input', event => { if(event.target.id === 'zoom') { grid(); return; } mark(); if (event.target.id === 'raster') { grid(); markOffer(); } });
 $('form').addEventListener('change', event => { if(event.target.id === 'zoom') return; mark(); if (event.target.id === 'category' || event.target.id === 'background') perform(backgroundPreview); });
 $('form').onsubmit = event => { event.preventDefault(); perform(async () => preview(await job('plan', request()))); };
 for (const kind of ['reveal', 'background']) {
@@ -328,7 +330,7 @@ $('apply').onclick = () => perform(async () => {
     $('background').value=current.detail.runtime.background.status;
     current.pictures={...current.pictures,...shownPictures};
   }
-  clean(); renderList();
+  clearOffer(); clean(); renderList();
   const state = await api('status'); renderStock(state.stock);
   message(state.stock ? 'Gespeichert. Die Änderung steht in der Liste unveröffentlichter Änderungen.' : 'Writer bestätigt: ' + result.status + '. Aktuellen Bestand neu gelesen. Git / Build / Veröffentlichung bleiben extern.');
 });
@@ -455,3 +457,46 @@ $('stock-publish').onclick = () => perform(async () => {
   if (!confirm(count + (count === 1 ? ' Änderung' : ' Änderungen') + ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.')) return;
   await stockTask('stock/publish', {auth: $('stock-auth').value}, 'Veröffentlicht und gemergt. Die Änderungen sind auf main.');
 });
+
+/* PE-PFLEGE-C: certified raster suggestions from the reveal image, without a model. */
+let offers = [];
+function clearOffer() {
+  offers = []; $('offer-list').replaceChildren(); $('offer-reset').hidden = true;
+}
+function markOffer() {
+  const text = $('raster').value;
+  [...$('offer-list').children].forEach((card, index) => card.classList.toggle('active', offers[index]?.text === text));
+  $('offer-reset').hidden = !current || text === current.raster.text;
+}
+function thumbnail(text) {
+  const matrix = text.split('\n').map(line => line.split(' ').map(Number));
+  const colors = new Map(current.raster.palette.map(c => [c.id, '#' + c.color]));
+  const cell = Math.max(2, Math.floor(240 / Math.max(matrix[0].length, matrix.length)));
+  const canvas = document.createElement('canvas');
+  canvas.width = matrix[0].length * cell; canvas.height = matrix.length * cell;
+  const ctx = canvas.getContext('2d');
+  matrix.forEach((row, y) => row.forEach((value, x) => { ctx.fillStyle = colors.get(value) || '#faf6ec'; ctx.fillRect(x * cell, y * cell, cell, cell); }));
+  return canvas;
+}
+function takeOffer(index) {
+  $('raster').value = offers[index].text; mark(); grid(); markOffer();
+  message('Vorschlag „' + offers[index].label + '“ eingesetzt. Mit „Prüfen“ wird er bewiesen und bewertet; erst „Übernehmen“ speichert ihn.');
+}
+$('offer-run').onclick = () => perform(async () => {
+  if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
+  if (imports.reveal && revealSuffix !== 'png') throw new Error('Rastervorschläge brauchen ein PNG-Abschlussbild. Das importierte SVG kann nicht gerastert werden.');
+  const result = await job('raster/offer', {id: current.detail.id, snapshot: current.snapshot, upload: imports.reveal || null});
+  offers = result.candidates; $('offer-list').replaceChildren();
+  offers.forEach((offer, index) => {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'offer-card'; card.setAttribute('role', 'listitem');
+    const caption = document.createElement('span'); caption.textContent = offer.label;
+    card.append(thumbnail(offer.text), caption); card.onclick = () => takeOffer(index);
+    $('offer-list').append(card);
+  });
+  markOffer();
+  const source = result.source === 'import' ? 'dem neuen Abschlussbild' : 'dem aktuellen Abschlussbild';
+  message(offers.length ? offers.length + ' geprüfte Vorschläge aus ' + source + ' (' + result.seconds + ' s). Einen anklicken, um ihn einzusetzen.'
+    : 'Kein eindeutig lösbarer neuer Vorschlag aus ' + source + ' gefunden. Das Raster bleibt unverändert.');
+});
+$('offer-reset').onclick = () => { $('raster').value = current.raster.text; mark(); grid(); markOffer(); message('Bisheriges Raster wiederhergestellt.'); };
+
