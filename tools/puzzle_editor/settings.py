@@ -2,7 +2,8 @@
 from contextlib import contextmanager
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+import re
 import threading
 import uuid
 
@@ -10,6 +11,18 @@ from tools.puzzle_production import catalog_io as io
 from tools.puzzle_production.authoring_package import require
 
 _lock = threading.RLock()
+DEFAULT_CODEX_WORK_ROOT = r"E:\Zeuch\Coding\picross_codex"
+
+
+def valid_work_root(value):
+    if (not isinstance(value, str) or not 1 <= len(value) <= 1024 or
+            value != value.strip() or re.search(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]", value)):
+        return False
+    path = PureWindowsPath(value)
+    drive_root = re.fullmatch(r"[A-Za-z]:", path.drive)
+    unc_root = re.fullmatch(r'\\\\[^\\/:*?"<>|]+\\[^\\/:*?"<>|]+', path.drive)
+    return (path.is_absolute() and bool(drive_root or unc_root and not path.drive.startswith("\\\\.\\")) and
+            not re.search(r'[<>:"|?*]', value[2:] if drive_root else value))
 
 
 class Settings:
@@ -19,9 +32,11 @@ class Settings:
     def read(self):
         raw = io.read(self.directory, "config.json", 4096, missing=True)
         value = io.json_bytes(raw, 4096) if raw else {"checkout": "", "port": 0}
-        require(isinstance(value, dict) and {"checkout", "port"} <= set(value) <= {"checkout", "port", "theme", "auth"}, "Invalid editor settings")
+        require(isinstance(value, dict) and {"checkout", "port"} <= set(value) <= {"checkout", "port", "theme", "auth", "codex_work_root"}, "Invalid editor settings")
         value.setdefault("theme", "light")
         value.setdefault("auth", "gh")
+        value.setdefault("codex_work_root", DEFAULT_CODEX_WORK_ROOT)
+        require(valid_work_root(value["codex_work_root"]), "Ungültiger lokaler Arbeitsordner für Codex.")
         require(value["auth"] in ("gh", "env"), "Invalid editor settings values")
         require(isinstance(value["checkout"], str) and type(value["port"]) is int and 0 <= value["port"] <= 65535
                 and value["theme"] in ("light", "dark"), "Invalid editor settings values")
@@ -45,15 +60,18 @@ class Settings:
                     else: fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
     def update(self, **changes):
-        require(set(changes) <= {"theme", "checkout", "port", "auth"}, "Unknown editor setting")
+        require(set(changes) <= {"theme", "checkout", "port", "auth", "codex_work_root"}, "Unknown editor setting")
         with self.locked():
             value = {**self.read(), **changes}
             require(value["theme"] in ("light", "dark") and value["auth"] in ("gh", "env") and isinstance(value["checkout"], str)
                     and type(value["port"]) is int and 0 <= value["port"] <= 65535, "Invalid editor setting")
+            require(valid_work_root(value["codex_work_root"]), "Ungültiger lokaler Arbeitsordner für Codex.")
+            raw = (json.dumps(value, ensure_ascii=False)+"\n").encode("utf-8")
+            require(len(raw) <= 4096, "Programmeinstellungen überschreiten die Bytegrenze.")
             temporary = io.safe(self.directory, ".settings-"+uuid.uuid4().hex+".tmp")
             try:
                 with temporary.open("xb") as stream:
-                    stream.write((json.dumps(value, ensure_ascii=False)+"\n").encode()); stream.flush(); os.fsync(stream.fileno())
+                    stream.write(raw); stream.flush(); os.fsync(stream.fileno())
                 os.replace(temporary, io.safe(self.directory, "config.json"))
             finally: temporary.unlink(missing_ok=True)
             return value

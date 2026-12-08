@@ -65,6 +65,7 @@ function options(select, categories, first) {
 async function load() {
   const selected = current?.detail.id, filter = $('filter').value, scroll = $('list').scrollTop;
   const settings = await api('settings'); setTheme(settings.theme);
+  $('codex-work-root').value = settings.codex_work_root;
   const status = await api('status');
   $('checkout').textContent = status.checkout; $('origin').textContent = status.origin;
   $('recovery').hidden = !status.recovery_required;
@@ -501,6 +502,17 @@ $('offer-run').onclick = () => perform(async () => {
 $('offer-reset').onclick = () => { $('raster').value = current.raster.text; mark(); grid(); markOffer(); message('Bisheriges Raster wiederhergestellt.'); };
 
 /* PE-PFLEGE-D: lean maintenance prompt; the result comes back through the normal imports. */
+$('codex-work-root-save').onclick = async () => {
+  const field = $('codex-work-root'), button = $('codex-work-root-save');
+  button.disabled = true; field.disabled = true;
+  try {
+    const result = await api('settings', {codex_work_root: field.value});
+    field.value = result.codex_work_root;
+    $('ai-text').hidden = true; $('ai-note').textContent = '';
+    message('Lokaler Arbeitsordner gespeichert.');
+  } catch(error) { message(error.message, true); }
+  finally { field.disabled = false; button.disabled = busy; }
+};
 $('ai-build').onclick = async () => {
   try {
     if (!current) throw new Error('Zuerst ein Rätsel auswählen.');

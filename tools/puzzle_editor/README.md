@@ -133,6 +133,9 @@ nimmt ihn zurück. Gespeichert wird erst über Prüfen und Übernehmen.
 oder Raster einen schlanken Prompt mit main-Stand, Dateilinks, Wunsch und Bildnorm
 und kopiert ihn. Das Ergebnis kommt über die normalen Importe zurück (Bild ablegen,
 Rastercodeblock einfügen); es gibt keinen neuen Produktionsdurchlauf.
+Im KI-Auftragsbereich „Lokaler Arbeitsordner für Codex“ bei Bedarf ändern und
+speichern. Bildaufträge verwenden den gespeicherten Ordner; Ablage und Dateinamen
+bestimmt allein [§18.1](../../docs/tools/PUZZLE_EDITOR.md#181-pe-image-files).
 
 Erst „Diesen Plan ausdrücklich übernehmen“ schreibt. Danach werden nur die geänderten Ergebnisse frisch
 zurückgelesen. No-op erhält Bytes/mtimes. Stale Quellen, geänderte

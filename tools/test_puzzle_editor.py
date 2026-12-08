@@ -8,6 +8,7 @@ import time
 import unittest
 
 from tools.puzzle_editor.server import Service, API, HTTP, Handler
+from tools.puzzle_editor.settings import DEFAULT_CODEX_WORK_ROOT
 from tools.puzzle_production.contract import write_json
 
 
@@ -175,15 +176,66 @@ class EditorHTTPTests(unittest.TestCase):
 
     def test_theme_persists_across_new_port_without_worker_or_content_write(self):
         before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.rglob("*") if p.is_file()}
-        self.service.settings.update(checkout=str(self.root), port=12345)
-        self.assertEqual(self.call(API+"settings", {"theme": "dark"})[0], 200)
+        config = self.service.settings.directory/"config.json"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        write_json(config, {"checkout": str(self.root), "port": 12345, "auth": "env"})
+        self.assertEqual(json.loads(self.call(API+"settings")[1]), {"theme": "light", "codex_work_root": DEFAULT_CODEX_WORK_ROOT})
+        work_root = r"D:\Mein Codex\Bilder"
+        self.assertEqual(self.call(API+"settings", {"codex_work_root": work_root})[0], 200)
+        self.assertEqual(json.loads(self.call(API+"settings", {"theme": "dark"})[1]),
+                         {"theme": "dark", "codex_work_root": work_root})
         self.assertIsNone(self.service.job)
+        self.service.settings.update(port=12346)
         self.service.close()
         self.service = Service(self.root, temporary=self.home, state=self.home/"settings")
         self.service.bind()
-        self.assertEqual(json.loads(self.call(API+"settings")[1])["theme"], "dark")
-        self.assertEqual(self.service.settings.read(), {"checkout": str(self.root), "port": 12345, "theme": "dark", "auth": "gh"})
+        self.assertEqual(json.loads(self.call(API+"settings")[1]), {"theme": "dark", "codex_work_root": work_root})
+        self.assertEqual(self.service.settings.read(), {"checkout": str(self.root), "port": 12346, "theme": "dark",
+                                                       "auth": "env", "codex_work_root": work_root})
         self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in before})
+
+    def test_work_root_validation_and_serialized_byte_limit(self):
+        self.service.settings.update(checkout="x" * 1500)
+        config = self.service.settings.directory/"config.json"
+        for root in (None, 42, "", "relative", r"C:relative", r"\root", r"\\server", " C:\\x",
+                     "C:\\x ", "C:\\x\nz", "C:\\x\x85z", "C:\\" + "x" * 1022, "C:\\" + "界" * 1021):
+            before = config.read_bytes()
+            self.assertGreaterEqual(self.call(API+"settings", {"theme": "dark", "codex_work_root": root})[0], 400, root)
+            self.assertEqual(config.read_bytes(), before)
+        for body in ({}, {"checkout": "other"}, {"theme": "invalid", "codex_work_root": r"D:\Images"}):
+            before = config.read_bytes()
+            self.assertGreaterEqual(self.call(API+"settings", body)[0], 400)
+            self.assertEqual(config.read_bytes(), before)
+        for root in (r"\\server\share\Codex Bilder", "C:\\" + "x" * 1021):
+            self.assertEqual(self.call(API+"settings", {"theme": "dark", "codex_work_root": root})[0], 200)
+            self.assertEqual(self.service.settings.read()["codex_work_root"], root)
+        self.assertIsNone(self.service.job)
+        self.assertIsNone(self.service.worker)
+
+    def test_image_prompt_reads_saved_root_and_preserves_local_warning(self):
+        from datetime import datetime, timezone
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.test_pe_prompts import SHOWN
+        root = r"\\server\share\Bilder"
+        self.service.settings.update(codex_work_root=root)
+        self.service.details["pz-1"] = {"snapshot": "shown"}
+        commit = "a" * 40
+        self.service.stock = SimpleNamespace(state=lambda: {"base": commit}, entries=lambda: [{"id": "pz-1"}])
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        body = {"id": "pz-1", "snapshot": "shown", "target": "reveal", "wish": "Mehr Kontrast", "puzzle": SHOWN}
+        with patch("tools.puzzle_editor.prompts.datetime") as clock:
+            clock.now.return_value = datetime(2026, 12, 8, 21, 0, 5, tzinfo=timezone.utc)
+            status, raw, _ = self.call(API+"prompt", body)
+        self.assertEqual(status, 200, raw)
+        result = json.loads(raw)
+        self.assertTrue(result["local"])
+        self.assertEqual(result["commit"], commit)
+        self.assertIn(root + r"\pe\pz-1\pz-1_reveal_20261208T210005Z.png", result["text"])
+        self.assertGreaterEqual(self.call(API+"prompt", {**body, "codex_work_root": r"D:\other"})[0], 400)
+        self.assertIsNone(self.service.job)
+        self.assertIsNone(self.service.worker)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
     def test_worker_failure_exposes_phase_and_actual_v7_without_private_path(self):
         listing = json.loads(self.call(API+"catalog")[1])
