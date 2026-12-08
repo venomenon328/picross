@@ -1,0 +1,206 @@
+{
+  "added": {
+    "added_at": "2026-12-08T14:07:02Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T14:07:02Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 804033,
+      "file": "game/art/backgrounds/pz-heiltrank.png",
+      "sha256": "a11ff01a66b7cf00bf592a3d710f4649ccea59c994fb0e03902cd157bd0426ef"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 2483,
+    "file": "game/data/content/pz-heiltrank.json",
+    "sha256": "894ba0cfb7cd0abb7b3f44d2d5471238ecd76849f6bccbb3edd34b2ea7387073"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ab71855e4bd9908dc2270588441b1e31791cab3e56189383f0c195947a9cfd4b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 300,
+      "profiles_hash": "93e2cb622f2cec0f122af9bad3b2c184ea986f43ecfce1a1915137978a9a6871",
+      "r4": null,
+      "reason": null,
+      "result_hash": "b596e73a9e685eab4360632535d69914456325445d4b86153a24c7ff876501e3",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 24,
+        "cells": 300,
+        "clue_length_histogram": {
+          "1": 10,
+          "10": 9,
+          "11": 2,
+          "12": 1,
+          "13": 3,
+          "15": 5,
+          "2": 4,
+          "3": 7,
+          "5": 7,
+          "6": 5,
+          "7": 3,
+          "8": 2,
+          "9": 3
+        },
+        "colors": 3,
+        "geometric_slack": 192,
+        "height": 20,
+        "mandatory_gaps": 2,
+        "short_blocks": 14,
+        "total_clue_length": 406,
+        "total_clues": 61,
+        "width": 15
+      },
+      "trace_hash": "ea3b90284952b1edf7ce5f478ea10de3c5e243f05e7dc18f8df811fb3ba1aba6",
+      "wave_count": 6
+    },
+    "logic_binding": {
+      "matrix_hash": "b97862bd761755a2d7488b804f821b4a4f2b86b8da9b346f08b8c553b43c4a52"
+    },
+    "rating": {
+      "analysis_result_hash": "b596e73a9e685eab4360632535d69914456325445d4b86153a24c7ff876501e3",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "f09e8f2e1d15e121fce041df98c9081dff99e2c839101a676526417f0a5b6d63",
+      "result": {
+        "analysis_result_hash": "b596e73a9e685eab4360632535d69914456325445d4b86153a24c7ff876501e3",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": null,
+            "distance_upper": [
+              3,
+              4
+            ],
+            "lower": null,
+            "nearest_distance": [
+              3,
+              4
+            ],
+            "upper": [
+              1,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              4
+            ],
+            "search": [
+              0,
+              1
+            ],
+            "workload": [
+              0,
+              1
+            ]
+          },
+          "level": 1,
+          "level_without_workload": 1,
+          "score": [
+            1,
+            4
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              0,
+              1
+            ],
+            "raw_workload": [
+              21,
+              320
+            ],
+            "spans": 82,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
+          },
+          "without_workload": [
+            1,
+            4
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2483,
+        "definition_id": "pz-heiltrank",
+        "engine_logic_hash": "4cc36dde8b511b2c615e3645222b0da53faac6cd3acb3e7bbff1ce28eb7c1bb3",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "894ba0cfb7cd0abb7b3f44d2d5471238ecd76849f6bccbb3edd34b2ea7387073"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-heiltrank",
+  "mode": "color",
+  "name": "Heiltrank",
+  "reveal": {
+    "asset": {
+      "bytes": 1413198,
+      "file": "game/art/content/pz-heiltrank.png",
+      "sha256": "a9b018e31edb789f277a2df49c922030e7695260f9fecb066f66893b94b484d0"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16416,
+            "file": "game/art/catalog/pz-heiltrank-ui100.png",
+            "sha256": "67e948a6236666dec91a285a348e9c1b068bfcc695e52a6d5272f91be37ce28e"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 123
+        },
+        {
+          "asset": {
+            "bytes": 24050,
+            "file": "game/art/catalog/pz-heiltrank-ui125.png",
+            "sha256": "a431941def394547060de481f18b324bcb2b246f85835f338f61fb89f879e03f"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 154
+        }
+      ],
+      "source_height": 1199,
+      "source_width": 1312
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-heiltrank",
+  "visible": true
+}
