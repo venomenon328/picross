@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI Image Generation im Produktionsauftrag für Picross
+changes: Unveränderte Originaldatei. Proportionale Ableitung der vollständigen Leinwand nach HG31 als gesonderte Datei.
+source: Nativ generiertes Original für Orbitalstadt ohne fremde Bildvorlage
+usage_basis: Eigene Bilderzeugung aus dem beauftragten Kontextbriefing zur Verwendung im Picross-Projekt

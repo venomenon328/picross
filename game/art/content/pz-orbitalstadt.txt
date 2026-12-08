@@ -1,0 +1,4 @@
+author: Generiert mit OpenAI Image Generation im Produktionsauftrag für Picross
+changes: Unveränderte Originaldatei
+source: Nativ generiertes Original für Orbitalstadt ohne fremde Bildvorlage
+usage_basis: Eigene Bilderzeugung aus dem beauftragten Textmotiv zur Verwendung im Picross-Projekt
