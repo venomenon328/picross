@@ -1040,6 +1040,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:59Z"
     },
+    "pz-obwarzanek": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "5daac0d1-db32-4480-84f1-29ec356f1869",
+        "payload_sha256": "56054a7e69a3a52b872a7d1f7b155650660f59e30f91d54063f2cfd26696deb3"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:16:44Z"
+    },
     "pz-onigiri": {
       "chapter_id": "ostasien",
       "last_operation": {
