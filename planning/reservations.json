@@ -1300,6 +1300,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:52:35Z"
     },
+    "pz-tove-jansson": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "bf58602f-cbe7-4931-8be7-135fde9f4b12",
+        "payload_sha256": "ba65a12ad2dfa9bfeb7597c7795d030d3d949e72303389fc7469b21eb536d36b"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:17:38Z"
+    },
     "pz-venezianische-maske": {
       "chapter_id": "suedeuropa",
       "last_operation": {
