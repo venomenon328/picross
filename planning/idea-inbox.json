@@ -237,6 +237,15 @@
       "status": "accepted",
       "updated_at": "2026-12-06T00:50:33Z"
     },
+    "aedfcda2-2f69-4373-9ec8-74168f04f939": {
+      "created_at": "2026-12-08T18:37:59Z",
+      "last_operation": null,
+      "name": "Kürbislaterne",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-08T18:37:59Z"
+    },
     "f71a3bc7-1b38-436a-8507-a108507bf97a": {
       "created_at": "2026-12-03T11:54:47Z",
       "last_operation": {
