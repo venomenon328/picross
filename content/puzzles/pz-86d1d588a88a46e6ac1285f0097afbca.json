@@ -20,131 +20,123 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 12801,
+    "bytes": 9796,
     "file": "game/data/content/cau_vang_001.json",
-    "sha256": "3c31e1c59b314962e90ecc63fe0bbb43e576ec9a178bbcc6bd6ca11a8c7a6322"
+    "sha256": "acf80c8a97e2b732001af7b23c31845421716531b98730ba754c87da713e2016"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "3b1fcbf910a4286b5a0c674ccf70f96f2808c0b0e89b408fc5de10f27c4b8ba6",
+      "analysis_hash": "4b00803323ca55565e45297cf782b8e06f39b48bbd6354690f946477f4a11344",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "line_fixpoint_confirmed": true,
-      "new_singletons": 800,
-      "profiles_hash": "61696079b6a8f8719b0836ef2147c5b8e5ce1e4d1c26238f8a61283e2b3294b1",
+      "new_singletons": 740,
+      "profiles_hash": "c84c4be69b878d925cb5ff5c441e20df40dc8396a40bcbe26b13f4079565b26e",
       "r4": null,
       "reason": null,
-      "result_hash": "ddc506e1646c81deefb5f4242f810d8558c377374b512be6e272107e1ae339ff",
+      "result_hash": "3e2a6fd5e1740d623a73ba7c6c19332b17727a225b3ee60b29ca78ffa28d9442",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 390,
-        "cells": 800,
+        "adjacent_color_changes": 251,
+        "cells": 740,
         "clue_length_histogram": {
-          "1": 256,
-          "11": 1,
-          "12": 2,
-          "13": 1,
-          "14": 1,
-          "19": 1,
-          "2": 105,
-          "24": 1,
-          "3": 50,
-          "4": 21,
-          "5": 14,
-          "6": 3,
-          "8": 2,
-          "9": 1
+          "1": 91,
+          "10": 2,
+          "2": 111,
+          "21": 1,
+          "25": 1,
+          "3": 48,
+          "4": 32,
+          "5": 21,
+          "6": 12,
+          "7": 7,
+          "8": 5,
+          "9": 3
         },
         "colors": 5,
-        "geometric_slack": 672,
+        "geometric_slack": 510,
         "height": 20,
-        "mandatory_gaps": 10,
-        "short_blocks": 361,
-        "total_clue_length": 918,
-        "total_clues": 459,
-        "width": 40
+        "mandatory_gaps": 26,
+        "short_blocks": 202,
+        "total_clue_length": 944,
+        "total_clues": 334,
+        "width": 37
       },
-      "trace_hash": "8c3f487f388919e2f1b58481fafedb4a5a6d405785eec3e00ddf6ff456c9d780",
-      "wave_count": 24
+      "trace_hash": "725432ae66e2bc151fa87e12181d05f6fd003e6e9a7b31ba2e2fa72322ada203",
+      "wave_count": 14
     },
     "logic_binding": {
-      "matrix_hash": "e34418208f992e1e482e131302e5ed58719cce6b68e3e28e9fbdc88f7fe098f2"
+      "matrix_hash": "3df0beb3ebd6c38cac2c1b9503b11640e05bd572caa9a186e0a2b26066364005"
     },
     "rating": {
-      "analysis_result_hash": "ddc506e1646c81deefb5f4242f810d8558c377374b512be6e272107e1ae339ff",
+      "analysis_result_hash": "3e2a6fd5e1740d623a73ba7c6c19332b17727a225b3ee60b29ca78ffa28d9442",
       "format": "picross-catalog-sd2-rating-v1",
       "method": "picross-difficulty-0.4",
       "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "a2552f5649ae86f7465bff2175d14c15e5cf41de551b21d7a2867e0548323999",
+      "rating_hash": "0f54cd67465800380c3400bc9ae32283c0f6abb6711b1a9165793492c9f72949",
       "result": {
-        "analysis_result_hash": "ddc506e1646c81deefb5f4242f810d8558c377374b512be6e272107e1ae339ff",
+        "analysis_result_hash": "3e2a6fd5e1740d623a73ba7c6c19332b17727a225b3ee60b29ca78ffa28d9442",
         "assessment": {
           "boundaries": {
-            "distance_lower": [
-              66383,
-              135000
-            ],
+            "distance_lower": null,
             "distance_upper": [
-              68617,
-              135000
+              97,
+              196
             ],
-            "lower": [
-              3,
-              1
-            ],
+            "lower": null,
             "nearest_distance": [
-              66383,
-              135000
+              97,
+              196
             ],
             "upper": [
-              4,
+              1,
               1
             ]
           },
           "contributions": {
             "demand": [
-              235,
-              108
-            ],
-            "search": [
-              5329,
-              5000
-            ],
-            "workload": [
               1,
               4
+            ],
+            "search": [
+              25,
+              98
+            ],
+            "workload": [
+              0,
+              1
             ]
           },
-          "level": 4,
-          "level_without_workload": 4,
+          "level": 1,
+          "level_without_workload": 1,
           "score": [
-            471383,
-            135000
+            99,
+            196
           ],
           "signals": {
             "context": [
-              19,
-              27
+              0,
+              1
             ],
-            "fluent": false,
-            "highest_family": "E2",
-            "longest_narrow_run": 2,
-            "narrow_waves": 2,
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
             "peak_search": [
-              588,
-              625
+              25,
+              98
             ],
             "raw_workload": [
               1,
               4
             ],
-            "spans": 452,
-            "workload_ceiling": 4,
-            "workload_guard": "none"
+            "spans": 349,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
           },
           "without_workload": [
-            437633,
-            135000
+            99,
+            196
           ]
         },
         "confidence": "medium",
@@ -158,16 +150,16 @@
         "status": "rated"
       },
       "source": {
-        "bytes": 12801,
+        "bytes": 9796,
         "definition_id": "pz-86d1d588a88a46e6ac1285f0097afbca",
-        "engine_logic_hash": "37554bcfc1bea9d7eb5676149d0d7d16952d3f26fc4d35cedec25f4fbbf4aceb",
+        "engine_logic_hash": "680eac58873d41f6412005e9307d4a2fe28cb9a87b86ae9fa7518094b159877b",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "3c31e1c59b314962e90ecc63fe0bbb43e576ec9a178bbcc6bd6ca11a8c7a6322"
+        "runtime_revision": 2,
+        "sha256": "acf80c8a97e2b732001af7b23c31845421716531b98730ba754c87da713e2016"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
