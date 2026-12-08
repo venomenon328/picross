@@ -1,0 +1,213 @@
+{
+  "added": {
+    "added_at": "2026-12-08T15:38:28Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T15:38:28Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 353588,
+      "file": "game/art/backgrounds/pz-tove-jansson.png",
+      "sha256": "6fd266b5141709d89f9d5d1cdd8cc8f28596eb81f1a9310f2a485eb7295b6ba2"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 5297,
+    "file": "game/data/content/pz-tove-jansson.json",
+    "sha256": "2d43781b5132981dcac873cc0b6dd9dd09b7ae093fb62e10865228b3b6a9626b"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "54088000a54a103d2e7a7b683b31184e1e99a8e9e8b6809afaf65409fc025e60",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 800,
+      "profiles_hash": "31a85851e442301bf4146f6d225a1d9006f25d7873e6db932e26a8d672fddb86",
+      "r4": null,
+      "reason": null,
+      "result_hash": "f1a84d030cd6a101314003e4ca763ab94ba254a977d6c9d84f0d9ae1691e7724",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 800,
+        "clue_length_histogram": {
+          "1": 16,
+          "10": 3,
+          "11": 2,
+          "12": 4,
+          "13": 5,
+          "14": 1,
+          "2": 32,
+          "3": 19,
+          "4": 16,
+          "5": 15,
+          "6": 4,
+          "7": 11,
+          "8": 8,
+          "9": 4
+        },
+        "colors": 1,
+        "geometric_slack": 861,
+        "height": 32,
+        "mandatory_gaps": 83,
+        "short_blocks": 48,
+        "total_clue_length": 656,
+        "total_clues": 140,
+        "width": 25
+      },
+      "trace_hash": "8b859174dab3f4eed28fc4caf29d2bdd0ea8e28d654828dd3bd3c9a9f32fa36c",
+      "wave_count": 78
+    },
+    "logic_binding": {
+      "matrix_hash": "c066afaaa66e2f121800e68b8dba267e8391ebfe44a6aae3cae1f51194eb8e8d"
+    },
+    "rating": {
+      "analysis_result_hash": "f1a84d030cd6a101314003e4ca763ab94ba254a977d6c9d84f0d9ae1691e7724",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "610fd9fd01fdcd1642e72acbdfb6ad9f0e84f81bc0608a6585c89e97290a9cae",
+      "result": {
+        "analysis_result_hash": "f1a84d030cd6a101314003e4ca763ab94ba254a977d6c9d84f0d9ae1691e7724",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              2986,
+              5025
+            ],
+            "distance_upper": [
+              2039,
+              5025
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              2039,
+              5025
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              127,
+              60
+            ],
+            "search": [
+              12337,
+              10050
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            18061,
+            5025
+          ],
+          "signals": {
+            "context": [
+              7,
+              15
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 10,
+            "narrow_waves": 51,
+            "peak_search": [
+              19649,
+              20100
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 378,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            67219,
+            20100
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5297,
+        "definition_id": "pz-tove-jansson",
+        "engine_logic_hash": "f477e2a08eb115916c6da32a5df253b19c9113206e30af4d751ccb219be77d6e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "2d43781b5132981dcac873cc0b6dd9dd09b7ae093fb62e10865228b3b6a9626b"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-tove-jansson",
+  "mode": "mono",
+  "name": "Tove Jansson",
+  "reveal": {
+    "asset": {
+      "bytes": 2164480,
+      "file": "game/art/content/pz-tove-jansson.png",
+      "sha256": "98ad025bd46b34b0b42ea0a3cc4671ebf51d41bb4ac01854e8c0c9d38a94c6e0"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19317,
+            "file": "game/art/catalog/pz-tove-jansson-ui100.png",
+            "sha256": "3389cf4d4c1a33ad7d99388bd1148aca3e0a84b35a98ab7034e886c00fb3aa60"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 103
+        },
+        {
+          "asset": {
+            "bytes": 28425,
+            "file": "game/art/catalog/pz-tove-jansson-ui125.png",
+            "sha256": "8a36400c82b89f7013c2fe1b39ffcb371b84f7d1bb908274247cf43e13f1aeac"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 128
+        }
+      ],
+      "source_height": 1312,
+      "source_width": 1199
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-tove-jansson",
+  "visible": true
+}

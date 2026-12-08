@@ -1,0 +1,4 @@
+author: KI-generierte Zeichnung mit OpenAI ImageGen im Projektauftrag
+changes: Original-PNG unverändert. Separate proportionale HP-W2-Ableitung auf 2304 × 768.
+source: Natives ImageGen, aus Textbriefing für diesen Produktionsauftrag ganzflächig neu erzeugt.
+usage_basis: Projektauftrag und anwendbare OpenAI-Bedingungen. Freigabe zur Veröffentlichung als Arbeitsangebot im PW.

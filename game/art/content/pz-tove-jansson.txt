@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen im Projektauftrag
+changes: Unveränderte PNG-Originaldatei aus der Bildgenerierung.
+source: Textbriefing Tove Jansson; natives ImageGen, ohne geladene Bildvorlage.
+usage_basis: Für diesen Projektauftrag erzeugter Output gemäß den anwendbaren OpenAI-Bedingungen; Freigabe zur Veröffentlichung als Arbeitsangebot im PW durch den Auftrag.
