@@ -1079,6 +1079,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:50:19Z"
     },
+    "pz-orbitalstadt": {
+      "chapter_id": "science-fiction-alienwelten",
+      "last_operation": {
+        "id": "59ab27c2-e932-466f-a508-ae8fbd183b8c",
+        "payload_sha256": "73657256a7dec1771c2fb3b081ff199e6012b8e2b500a2ba012b7af190a24e75"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:17:08Z"
+    },
     "pz-oware": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
