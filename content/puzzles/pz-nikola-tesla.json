@@ -1,0 +1,217 @@
+{
+  "added": {
+    "added_at": "2026-12-08T09:18:45Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T09:18:45Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 855182,
+      "file": "game/art/backgrounds/pz-nikola-tesla.png",
+      "sha256": "e877fe42abcc206cc49a1a54a118284e7a11bbc35178d66cb5e7cb18f576c393"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 5653,
+    "file": "game/data/content/pz-nikola-tesla.json",
+    "sha256": "7bc1ee65b5c623604afc188399f18fb2832d4931bd701780829cd64122353b7e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "16a65e15c30a4afcf6ea7761c8d61061691882f58b8453e83e18c887f342969b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 924,
+      "profiles_hash": "0d3cdde9db6e066b9d3e182770b3017e93a399137b3575165bb18e02fe5bcbef",
+      "r4": null,
+      "reason": null,
+      "result_hash": "2e799d168a60e1489f919791847c94c573a250e413eac8b7520c228c12a27fa6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 924,
+        "clue_length_histogram": {
+          "1": 26,
+          "10": 4,
+          "11": 4,
+          "12": 3,
+          "13": 4,
+          "15": 1,
+          "16": 2,
+          "18": 1,
+          "19": 1,
+          "2": 24,
+          "23": 1,
+          "3": 19,
+          "4": 16,
+          "5": 7,
+          "6": 7,
+          "7": 8,
+          "8": 7,
+          "9": 9
+        },
+        "colors": 1,
+        "geometric_slack": 1021,
+        "height": 33,
+        "mandatory_gaps": 83,
+        "short_blocks": 50,
+        "total_clue_length": 744,
+        "total_clues": 144,
+        "width": 28
+      },
+      "trace_hash": "01c54d6a991307c191104bfec7e1f80ce8694e8508d4ede8c3f87b854202ba3a",
+      "wave_count": 52
+    },
+    "logic_binding": {
+      "matrix_hash": "41eaf464096f8bdbb4e02f8a6690173befbef7f3e1ce3299f920da068cf15c37"
+    },
+    "rating": {
+      "analysis_result_hash": "2e799d168a60e1489f919791847c94c573a250e413eac8b7520c228c12a27fa6",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "89bb7433f4cb7bd2ad5d27db4376de82c373b699dbc8be3118e9978c8d65121b",
+      "result": {
+        "analysis_result_hash": "2e799d168a60e1489f919791847c94c573a250e413eac8b7520c228c12a27fa6",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              348011,
+              594580
+            ],
+            "distance_upper": [
+              246569,
+              594580
+            ],
+            "lower": [
+              3,
+              1
+            ],
+            "nearest_distance": [
+              246569,
+              594580
+            ],
+            "upper": [
+              4,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              263,
+              124
+            ],
+            "search": [
+              23291,
+              19180
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 4,
+          "level_without_workload": 4,
+          "score": [
+            2131751,
+            594580
+          ],
+          "signals": {
+            "context": [
+              15,
+              31
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 5,
+            "narrow_waves": 24,
+            "peak_search": [
+              4624,
+              4795
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 392,
+            "workload_ceiling": 4,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            991553,
+            297290
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 5653,
+        "definition_id": "pz-nikola-tesla",
+        "engine_logic_hash": "434262aa40fd952036b7c161554a7340a7bf5e4fdabd2725c0a4c4c675731a20",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "7bc1ee65b5c623604afc188399f18fb2832d4931bd701780829cd64122353b7e"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-nikola-tesla",
+  "mode": "mono",
+  "name": "Nikola Tesla",
+  "reveal": {
+    "asset": {
+      "bytes": 1405429,
+      "file": "game/art/content/pz-nikola-tesla.png",
+      "sha256": "b3a11f7b569efd481ff8564ae8264a45f2f9a7302837b1f3f4b980c003a193d9"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 14778,
+            "file": "game/art/catalog/pz-nikola-tesla-ui100.png",
+            "sha256": "e2f774dcf62949bf52b4f31ad3110d40b837708a2c9d953b569b8051e8c3d6e9"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 21339,
+            "file": "game/art/catalog/pz-nikola-tesla-ui125.png",
+            "sha256": "e583cd6d5f8c89f0437062e2a1bab182a47f2820f50e4344e40a26f332ade592"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-nikola-tesla",
+  "visible": true
+}
