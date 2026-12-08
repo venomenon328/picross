@@ -1,0 +1,4 @@
+author: Auftragsbezogen mit OpenAI ImageGen in Codex erzeugte Kontextzeichnung
+changes: ImageGen-Originalbytes unverändert; fertige PNG über das vereinbarte HG31-Profil aus der gesamten Leinwand abgeleitet.
+source: Eigenständige native Bildgenerierung aus dem beauftragten Kontextbriefing; ohne externe Bildreferenz.
+usage_basis: Auftragsbezogen neu erzeugter OpenAI-Output. Rechtezuordnung nach den OpenAI-Bedingungen. Veröffentlichung zur Rätselauswahl im Auftrag des Repository-Eigentümers.
