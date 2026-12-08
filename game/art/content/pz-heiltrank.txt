@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag für picross
+changes: Unveränderte Originalbytes der nativen Ausgabe.
+source: Native Bildgenerierung in Codex aus dem Auftragsbriefing ohne fremde Bildvorlage.
+usage_basis: Für diesen Auftrag erzeugte Ausgabe aus OpenAI ImageGen gemäß den anwendbaren OpenAI-Bedingungen zur Ausgabe.

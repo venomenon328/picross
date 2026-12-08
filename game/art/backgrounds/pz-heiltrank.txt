@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag für picross
+changes: Originalbytes unverändert. Fertige PNG proportional aus der vollen Leinwand nach dem gebundenen HG31-Profil abgeleitet.
+source: Native Bildgenerierung aus dem Auftragsbriefing ohne fremde Bildvorlage.
+usage_basis: Für picross erzeugte Ausgabe nach den anwendbaren OpenAI-Bedingungen zur Ausgabe.
