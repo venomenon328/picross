@@ -280,7 +280,7 @@ async function checkReceiptCompletion() {
       setExecutor('Codex');
       const prompt=get('orderText').value;
       assert.match(prompt,new RegExp('unveränderte Angebot '+(reveal?'reveal':'motif')+'/existing'));
-      assert.match(prompt,/Ausführung mit Codex/);
+      assert.match(prompt,/Weg: lokal nach docs\/tools\/PRODUCTION_GIT_WORKSPACE/);
       assert.doesNotMatch(prompt,/Kelch erhalten|Ungesendeter Korrekturwunsch|Breite:|Höhe:|Ich wähle|Ich gebe|Endabnahme|Squash-Merge/);
       assert.equal(get('assessmentDraftNotice').hidden,false);
       await get('copyOrder').onclick();

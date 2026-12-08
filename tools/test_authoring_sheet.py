@@ -45,7 +45,7 @@ const personal={workroot:'E:/synthetic',merge:true,executors:{1:'Codex',2:'ChatG
 const correction={action:'rework',selection:'v',kind:'reveal',feedback:'Kontur erhalten.\nNur den Zweig verkürzen.'};
 let text=P.prompt(v,correction,personal);
 assert.equal(P.promptStep(v,correction),1);assert.match(text,/Authoring 0.8.0, Schritt 1/);
-assert.match(text,/Ausführung mit Codex/);assert.ok(text.includes(correction.feedback));
+assert.match(text,/Weg: lokal nach docs\/tools\/PRODUCTION_GIT_WORKSPACE\.md/);assert.ok(text.includes(correction.feedback));
 assert.ok(text.includes('/blob/'+sha+'/'+v.record.file));assert.match(text,/reveal\/v/);
 assert.doesNotMatch(text,/Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge|PW_REMOTE/);
 assert.throws(()=>P.prompt(v,{...correction,selection:'v-other'},personal),/Korrekturgrundlage/);
@@ -61,7 +61,7 @@ for(const executor of P.executors){
   {brief:'',notes:'',parameters:'',context:'',feedback:'',reference:'',grid:[]});
  text=P.prompt(v,assessment,opts);
  assert.equal(P.promptStep(v,assessment),2);assert.match(text,/unveränderte Angebot motif\/m neu sichten und bewerten/);
- assert.ok(text.includes('Ausführung mit '+executor));
+ assert.ok(text.includes(executor==='Codex'?'Weg: lokal':'Weg: gebundener Bildauftrag'));
  assert.doesNotMatch(text,/NICHT SENDEN|Breite:|Höhe:|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge|Korrekturgrundlage/);
  assert.equal(JSON.stringify(assessment),draft);
  assert.throws(()=>P.prompt(v,{...assessment,selection:'v',kind:'reveal'},opts),/offenes Reveal- oder Motivangebot/);
@@ -138,13 +138,13 @@ function both(value,intent,phase,remote=phase>=3){
   P.prompt(value,intent,{...opts,executors:{[phase]:executor}}));
  assert.equal(P.promptStep(value,intent),phase);
  assert.match(chat,new RegExp('Authoring 0.8.0, Schritt '+phase));
- assert.match(chat,/Ausführung mit ChatGPT/);
+ assert.match(chat,/^Weg: (gebundener|Bestands)/m);
  assert.doesNotMatch(chat,/Codex|E:\/synthetic|localhost|vorherige Unterhaltung|Requestref/);
  assert.equal(chat.includes('docs/tools/PW_REMOTE.md'),remote);
- assert.match(codex,/Ausführung mit Codex.*docs\/tools\/PRODUCTION_GIT_WORKSPACE\.md/);
+ assert.match(codex,/Weg: lokal nach docs\/tools\/PRODUCTION_GIT_WORKSPACE\.md/);
  assert.doesNotMatch(codex,/PW_REMOTE|ChatGPT|Requestref/);
  assert.match(codex,/Lokale Codex-Arbeitswurzel: E:\/synthetic/);
- const facts=text=>text.split('\n\n').filter(line=>!/^Ausführung mit |^Lokale Codex-Arbeitswurzel:/.test(line));
+ const facts=text=>text.split('\n\n').filter(line=>!/^Weg: |^Lokale Codex-Arbeitswurzel:/.test(line));
  assert.deepEqual(facts(chat),facts(codex),'executor choice preserves the exact decisions and inputs');
  assert.doesNotMatch(P.prompt(value,intent,{workroot:'  ',executors:{[phase]:'Codex'}}),/Lokale Codex-Arbeitswurzel/);
  return chat;
@@ -218,7 +218,7 @@ const first = build(grid);
 assert.ok(first.includes(base.notes));
 assert.match(first,/Breite: exakt 28 Zellen.*Höhe: exakt 19 Zellen/s);
 assert.match(first,/ungefähr 4 Vordergrundfarben/);
-assert.match(first,/Abschlussbilder als reveal_review.*zur Auswahl/);
+assert.match(first,/Abschlussbilder als reveal_review veröffentlichen \(Wahl im PW\)/);
 assert.doesNotMatch(first,/Monochrom|monochrom|ohne Leerfelder/);
 assert.match(build({...grid,sizeAccuracy:'approx',colorAccuracy:'exact'}),/Breite: ungefähr 28 Zellen.*Höhe: ungefähr 19 Zellen.*exakt 4/s);
 assert.match(build({mode:'mono'}),/Rastermodus: monochrom\./);
@@ -385,7 +385,8 @@ for(const intent of [selected,{selection:'none'}]){
  const before=JSON.stringify(v), text=P.prompt(v,intent,{});
  const draft=P.prompt(v,intent,{merge:false});
  for(const order of [text,draft]){
-  assert.match(order,/AGENTS.md.*Pflichtquellen für Authoring 0.8.0, Schritt 5/);
+  assert.match(order,/AGENTS.md.*Authoring 0.8.0, Schritt 5/);
+  assert.doesNotMatch(order,/ChatGPT|Codex|vorlegen/,'no executor name and no chat presentation');
   assert.doesNotMatch(order,/Copilot|Reviewer|Zweitreview|Proof|Endmatrix|PR-Diff|RI-ONE|tools\./);
  }
  assert.match(text,/Schritt 5/);assert.match(text,/Ich erteile die Endabnahme/);assert.match(text,/Integration/);

@@ -1,6 +1,6 @@
 # Schritt 3: Rasterangebote
 
-**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
+**Version 0.8.0 · Dokumentrevision 15 · 08.12.2026 · RASTER-CLEAN-C**
 
 Einstieg: [Arbeitskarte 3](../cards/SCHRITT_3.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zuständig:
@@ -8,11 +8,11 @@ normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zust�
 Sichtung, §6 bei konkreter Ausnahme. Farbe: operative §§8.4–8.5;
 §§8.1–8.3.1 nur bei einer konkreten historischen Referenzfrage.
 
-Vor dem Rasterangebot je endgültiger Revision Proof, Endmatrix, Difficulty, benutzte Farbpaare, Rand und gegebenenfalls Crop prüfen. Q-R01–04 und Q-H01–03 an den tatsächlichen Ansichten beurteilen. Die Mindestgröße des Revealbilds ergibt sich aus seinen gebundenen Maßen und dem neuen Raster. Gültige unabhängige Proof- und Difficulty-Nachweise für dieselbe Definition übernehmen. Ein fehlendes Zell-/Hinweisurteil erfordert die echte Ansicht dieser Revision.
+Vor dem Rasterangebot je endgültiger Revision Proof, Endmatrix, Difficulty, benutzte Farbpaare, Rand und gegebenenfalls Crop prüfen. Q-R01–04 und Q-H01–03 für das tatsächlich gewählte Raster vor `select` an den tatsächlichen Ansichten beurteilen (§4.5). Die Mindestgröße des Revealbilds ergibt sich aus seinen gebundenen Maßen und dem neuen Raster. Gültige unabhängige Proof- und Difficulty-Nachweise für dieselbe Definition übernehmen. Ein fehlendes Zell-/Hinweisurteil erfordert die echte Ansicht dieser Revision.
 
 ## 4. Rasterproduktion und technische Pflichtprüfung
 
-Wenn ChatGPT die gebundenen Motiv- oder Rasterbytes fehlen, öffnet der Akteur sie über den [Remote-Originalabruf](../../tools/PW_REMOTE.md#reviewing-originals-in-chatgpt). Die Sichtung des publizierten Rasters und seiner Zell-/Hinweisansicht gehört vor die Angebotsqualifikation.
+Wenn ChatGPT die gebundenen Motiv- oder Rasterbytes fehlen, öffnet der Akteur sie über den [Remote-Originalabruf](../../tools/PW_REMOTE.md#reviewing-originals-in-chatgpt). Die Sichtung des gewählten publizierten Rasters und seiner Zell-/Hinweisansicht gehört vor seine Qualifikation und `select`.
 
 Rasterprüfung hat einen eigenen Gegenstand. Hintergründe liefern keine Zellwerte
 und werden nicht durch Solvererfolg freigegeben. Für 0.8.0 ist vollständig
@@ -31,16 +31,18 @@ die eigene Hintergrundbereitschaft voraus. Keine vorgezogenen Hintergrundblocker
    Crop und Seitenverhältnis beachten, nicht stillschweigend strecken.
 3. Mit einem v2-Korridor ist der [Raster-Sweep](../../../tools/puzzle_production/README.md#raster-sweep-1054)
    der Standardweg ([#1054](https://github.com/venomenon328/picross/issues/1054)).
-   Er bewertet alle zulässigen Importe deterministisch und nimmt nur die besten
-   unterschiedlichen Größen auf (Standard 3). Gesichtete, aber nicht aufgenommene
-   Importe zählen nicht als Kandidaten. Einen weiteren Sweep oder Einzelimport nur
+   Er bewertet alle zulässigen Importe deterministisch (farbig `majority`, bei
+   `cell_edits: true` zusätzlich bereinigte Varianten) und nimmt die besten je
+   Größe auf (`count` 1–8, Standard 6, [#1105](https://github.com/venomenon328/picross/issues/1105)).
+   Nur unabhängig zertifizierte Zeilen werden aufgenommen. Gesichtete, aber nicht
+   aufgenommene Importe zählen nicht als Kandidaten. Einen weiteren Sweep oder Einzelimport nur
    für ein konkret benanntes unerfülltes Kriterium und eine neue motivisch
    zulässige Hypothese ausführen, etwa eine andere Palette; ein anderer
    Größenbereich braucht eine neue Korridorfreigabe. Mit einem v1-Korridor mit
    dem aussichtsreichsten begründeten Einzelimport beginnen und weitere nur nach
    derselben Regel erzeugen. Ein vollständig geeigneter qualifizierter Kandidat
-   genügt. Die bestehende Obergrenze bleibt höchstens sechs aufgenommene
-   Rasterkandidaten pro Runde; alle bisherigen zählen kumulativ. Neue Namen,
+   genügt. Höchstens acht aufgenommene Rasterkandidaten pro Runde; alle
+   bisherigen zählen kumulativ gegen `raster_candidates`. Neue Namen,
    Ordner oder Wiederaufnahme setzen weder Gesamt-/Such-/Reparaturbudgets noch
    den freigegebenen Korridor zurück.
 4. Vor teurer Qualifikation preisgünstige Ausschlüsse und Duplikate erkennen:
@@ -263,59 +265,52 @@ bleiben gültig; Korrektur/Wiederaufnahme erteilen keine neue End- oder Mergefre
 
 ### 4.5 Geprüfte Raster zur menschlichen Auswahl
 
-Ein vollständig geeigneter, technisch und redaktionell qualifizierter Kandidat
-genügt. Bereits vorhandene sinnvoll unterschiedliche qualifizierte Alternativen
-dürfen mit kurzer Empfehlung angeboten werden. Keine Zwei-/Dreierquote und keine
-Erzeugung weiterer Varianten allein für eine Angebotszahl. Jedes qualifizierte
-Angebot erfüllt Korridor und §§4–5 vollständig. Es benötigt eigene technische
-Prüfung, visuelle Bewertung, Bildkonsistenz und gebundene Schwierigkeit.
-Zulässige Ausnahmen und redaktionelle Abweichungen folgen Qualität §6.
-Gleiche Matrizen unter anderer ID oder anderem Solverprofil sind keine
-zusätzlichen Angebote. Empfehlung ist keine Wahl.
+Ablauf seit [#1105](https://github.com/venomenon328/picross/issues/1105): erst
+visuelle Wahl unter zertifizierten Rastern, dann vollständige Urteile für genau
+das gewählte Raster.
 
-Nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung) sonst überzeugende
-Kandidaten mit offenem Rand- oder ungefährem Maßproblem auch neben einem
-qualifizierten Angebot zeigen. Das qualifizierte Raster bleibt unabhängig
-wählbar. Bei null qualifizierten Kandidaten zwei bis drei möglichst
-unterschiedliche beste brauchbare bereits vorliegende Entwürfe zeigen, sofern
-vorhanden. Bei nur einem diesen zeigen. Ohne brauchbaren Entwurf den Nichtfund
-und den konkreten nächsten Korrekturschritt nennen. Sichtung setzt weder eine
-neue Erzeugungsquote noch höhere Budgets voraus.
+1. **Angebot.** Angeboten wird nur ein Raster mit vollständigem, unabhängig
+   geprüftem Deduktionsproof (`certified`), aktueller Difficulty, Motiv- und
+   Korridorbindung, ohne technische Lücke und mit ausschließlich wirksamen oder
+   annehmbaren Befunden. Gestaute, abgebrochene, nicht zertifizierte oder in
+   ihrer Lösbarkeit unsichere Raster werden nie angeboten, auch nicht als
+   Alternative oder Sichtungsentwurf neben einem Angebot.
+2. **Vorlage.** Alle aktuellen zertifizierten Angebote auf einem Kontaktbogen
+   (Motiv und Raster mit Gitter) mit stabiler ID, Maßen, Modus, Istfarbzahl,
+   Schwierigkeit, Einzelzellenzahl und kurzer Empfehlung. Keine Mindest- oder
+   Höchstzahl an Angeboten, keine Erzeugung allein für eine Angebotszahl. Gleiche
+   Matrizen unter anderer ID oder anderem Profil sind kein weiteres Angebot.
+   Empfehlung ist keine Wahl; keine automatische Wahl nach Reihenfolge oder
+   Dateinamen. Redaktionelle Einzelurteile sind vor der Wahl nicht nötig.
+3. **Nach der Wahl.** Für genau das gewählte Raster `preview` und Zell-/
+   Hinweisansicht öffnen, Q-R01–Q-R04 und Q-H01–Q-H03 per `assessment`
+   veröffentlichen, dann `select` mit eventuellen Befundannahmen nach §4.6.
+   `select` verlangt die vollständige Qualifikation. Ist ein Urteil `nicht
+   erfüllt` und nicht annehmbar, den Befund mit Korrekturvorschlag vorlegen statt
+   zu wählen. Zulässige Ausnahmen und redaktionelle Abweichungen folgen Qualität §6.
+4. **Ohne Angebot.** Nach den Reparaturwegen aus §4.4 Nichtfund, Ursache und
+   konkreten nächsten Schritt nennen; `raster_review` bzw. `blocked` mit Grund.
+   Ein Entwurf darf nur als Diagnose nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung)
+   mit dem Status `Sichtungsentwurf – nicht integrationsbereit` erscheinen: stabile
+   ID und Revision, tatsächliches Raster und Reveal, Prüfergebnisse, Lücken und
+   Handlungsoptionen. Bei einem Randbefund die verletzte Randbedingung, betroffene
+   Kanten und den Korrektur- oder `frame`-Ausnahmeweg zeigen; bei einer
+   Maßabweichung zusätzlich Ansichten und Maße vor und nach dem Beschnitt, die
+   verletzte Grenze und den konkreten Vorschlag zur Parameteränderung (Beispiel:
+   Ziel ungefähr 20, Minimum 18, Endbreite 17 nach drei leeren Außenspalten;
+   Minimum 17 zur Entscheidung stellen). Folgeprüfungen nach §4.4 benennen.
+   Keine unqualifizierte Auswahl im Record publizieren.
 
-Jeder `Sichtungsentwurf – nicht integrationsbereit` nennt stabile ID und Revision,
-verlinkt tatsächliches Raster und Reveal und zeigt Prüfergebnisse, Lücken und
-Handlungsoptionen. Bei einem Randbefund die verletzte Randbedingung samt
-betroffenen Kanten und den zulässigen Korrektur- oder `frame`-Ausnahmeweg zeigen.
-Bei einer Maßabweichung zusätzlich tatsächliche Ansichten und Maße vor und nach
-dem Beschnitt, entfernte Außenseiten, verletzte Grenze und den konkreten Vorschlag
-zur Parameteränderung zeigen. Beispiel für die Breite: Ziel ungefähr 20,
-freigegebenes Minimum 18, Startbreite 20, Endbreite 17 nach drei erlaubten leeren
-Außenspalten links. Minimum 17 bei unverändertem Ziel und unveränderter
-Obergrenze ausdrücklich zur Entscheidung stellen. Folgeprüfungen nach §4.4
-benennen.
-
-Der Entwurf bleibt unqualifiziert und dient der Sichtung oder Korrektur.
-Ohne qualifiziertes Angebot `raster_review` beziehungsweise `blocked` mit
-Grund führen. Fehlender oder negativer Deduktionsproof und ungeklärte Rechte
-bleiben Blocker. Wenn der aktuelle technische Weg einen Befund oder die
-Maßabweichung nicht gültig in der Werkstatt abbildet, die tatsächlichen Ansichten
-und den Befund im bestehenden Sichtungsbericht vorlegen und die technische
-Grenze benennen. Keine unqualifizierte Auswahl im Record publizieren.
-
-Jedes Angebot erhält stabile Kennung, Unterschiede, Maße/Modus/Istfarbzahl,
-Schwierigkeit und echte Rasteransicht. Ein gemeinsamer aktueller Record bindet
-alle tatsächlich angebotenen Raster samt aktuellen Definitionen, Proofs,
-Bewertungen und Sichturteilen. Kein Einzelpaket/ZIP pro Angebot. Auswahl bindet
-die konkreten Inhaltsbytes nach [PW-B](../../tools/PW_B_CONTRACT.md).
-Für monochrome Angebote im aktuellen PW-B-Record ein Label mit Maßen, dem
-Modus „Monochrom“ und sichtbaren Motivmerkmalen formulieren, beispielsweise
-„19 × 13 · Monochrom · Aussparung und drei Bögen“. Konkrete Rasterfarbnamen und
-RGB-Angaben bleiben aus dem Label. Die Vorschau nach [PW-B](../../tools/PW_B_CONTRACT.md#raster-preview-and-binding)
+Ein gemeinsamer aktueller Record bindet alle Angebote samt Definitionen, Proofs,
+Bewertungen und Sichturteilen; kein Einzelpaket/ZIP pro Angebot. Die Auswahl
+bindet die konkreten Inhaltsbytes nach [PW-B](../../tools/PW_B_CONTRACT.md).
+Label: `B × H · Monochrom|Farbig · sichtbare Motivmerkmale`, beispielsweise
+„19 × 13 · Monochrom · Aussparung und drei Bögen“, ohne Rasterfarbnamen oder
+RGB. Die Vorschau nach [PW-B](../../tools/PW_B_CONTRACT.md#raster-preview-and-binding)
 zeigt belegte Zellen schwarz und Leerzellen transparent. Ein gebundenes älteres
-Label bei beauftragter Korrektur redaktionell im aktuellen Record fortschreiben.
-Schritt 4 beginnt erst mit der tatsächlichen qualifizierten Rasterwahl.
-Ungewählte Angebote danach entfernen, sobald sie keine aktuelle Nutzung mehr
-haben. Keine automatische Auswahl nach Reihenfolge oder Dateinamen.
+Label bei beauftragter Korrektur im aktuellen Record fortschreiben. Schritt 4
+beginnt erst mit der tatsächlichen qualifizierten Rasterwahl. Ungewählte Angebote
+danach entfernen, sobald sie keine aktuelle Nutzung mehr haben.
 
 ### 4.6 PW-FIND · Annahme und Rasterwahl
 

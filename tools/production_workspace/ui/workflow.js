@@ -63,15 +63,15 @@ const PW = (()=>{
  function executionOrder(route,action,opts){
   const n=route.step;
   if(opts.executors[n]==='Codex'){
-   const lines=['Ausführung mit Codex. Nutze den lokalen Produktionsweg nach docs/tools/PRODUCTION_GIT_WORKSPACE.md.'];
+   const lines=['Weg: lokal nach docs/tools/PRODUCTION_GIT_WORKSPACE.md.'];
    if(opts.workroot.trim())lines.push(`Lokale Codex-Arbeitswurzel: ${opts.workroot.trim()}.`);
    return lines;
   }
-  let entry='Nutze den gebundenen Einstieg in docs/tools/PW_REMOTE.md.';
+  let entry='gebundener Einstieg in docs/tools/PW_REMOTE.md.';
   if(action==='background_change')
-   entry='Nutze den gezielten Bestands- und Revisionsweg nach Authoring Schritt 5 §9.';
-  else if(route.inbox||n<3)entry='Nutze den gebundenen Bildauftrag nach docs/tools/PW_IMPORT.md.';
-  return [`Ausführung mit ChatGPT. ${entry}`];
+   entry='Bestands- und Revisionsweg nach Authoring Schritt 5 §9.';
+  else if(route.inbox||n<3)entry='gebundener Bildauftrag nach docs/tools/PW_IMPORT.md.';
+  return [`Weg: ${entry}`];
  }
  function pendingBackground(value){
   return value?.facts.state==='background_review'&&value.facts.originals?.record?.assets?.some(
@@ -313,7 +313,7 @@ const PW = (()=>{
    const dimensions=d=>`${d.width} × ${d.height}`;
    return [
     `Schritt 3: Für ${identity} genehmige ich die konkrete Parameter-/Korridorneufreigabe der Alternative ${crop.parameter+1} (bisheriger SHA-256 ${crop.parameters_sha256}): ${cropChanges(crop).join(', ')}. Alle übrigen Werte dieser Alternative und die übrigen Alternativen bleiben gültig. Der belegte Zuschnitt führt von ${dimensions(crop.before)} auf ${dimensions(crop.after)} Zellen.`,
-    `Ich beabsichtige die Rasterwahl ${decision.target} und die Fortsetzung in Schritt 4 nach erfolgreicher Qualifikation mit dieser neuen Parameterbindung. Andernfalls den offenen Befund in Schritt 3 vorlegen.`
+    `Ich beabsichtige die Rasterwahl ${decision.target} und die Fortsetzung in Schritt 4 nach erfolgreicher Qualifikation mit dieser neuen Parameterbindung. Andernfalls den offenen Befund in Schritt 3 melden.`
    ];
   }
   if(decision.kind!=='frame'||!card.diagnostics?.frame||card.diagnostics.frame.exception)
@@ -322,7 +322,7 @@ const PW = (()=>{
   if(!reason)throw Error('Bitte die technische frame-Ausnahme begründen.');
   return [
    `Schritt 3: Für ${identity} erkläre ich ausdrücklich eine technische frame-Ausnahme für den festgestellten H-01-Randbefund. Begründung: ${reason}`,
-   'Die Ausnahme binden und den aktuellen Prüfstand mit Randbefund und Ausnahmebeleg veröffentlichen und vorlegen.'
+   'Die Ausnahme binden und den aktuellen Prüfstand mit Randbefund und Ausnahmebeleg veröffentlichen (Entscheidung im PW).'
   ];
  }
  function prompt(value,intent={},personal={}){
@@ -336,7 +336,7 @@ const PW = (()=>{
   if(value&&value.facts.authoring_version!=='0.8.0')throw Error('Dieser historische Stand gehört nicht zum neuen 0.8-Produktionsweg.');
   const remote=value?.source_url?.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/tree\/([a-f0-9]{40})$/);
   if(value&&(!remote||value.commit!==remote[2]))throw Error('Remote-Sicherung nicht bestätigt. Arbeitsstand zuerst mit dem PW-B-Publisher sichern, dann Quellen aktualisieren.');
-  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · Ziel: main. Verbindlich: AGENTS.md im aktuellen main und die dort gerouteten Pflichtquellen für Authoring 0.8.0, Schritt ${n}. Einstieg: Arbeitskarte docs/production/cards/SCHRITT_${n}.md.`];
+  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/SCHRITT_${n}.md für Authoring 0.8.0, Schritt ${n}.`];
   if(value){
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
@@ -365,10 +365,10 @@ const PW = (()=>{
   }else if(action==='background_change'){
    if(value?.facts.state!=='registered')throw Error('Eine spätere Hintergrundrevision braucht einen tatsächlich registrierten Stand.');
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Hintergrundänderung beschreiben.');
-   lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung zur Entscheidung vorlegen.`);
+   lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung veröffentlichen (Entscheidung im PW).`);
   }else if(action==='rework'){
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
-   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nDiese Variante mit neuen Originalbytes nach dem Änderungswunsch korrigieren, den korrigierten Stand veröffentlichen und zur fälligen Entscheidung vorlegen.`);
+   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nDiese Variante mit neuen Originalbytes nach dem Änderungswunsch korrigieren und veröffentlichen (Entscheidung im PW).`);
    if(cards){
     const base=route.target;
     for(const row of cards[base].findings){
@@ -380,15 +380,15 @@ const PW = (()=>{
   }else if(action==='assessment'){
    lines.push(`Ausschließlich das vorhandene unveränderte Angebot ${route.role}/${route.target} neu sichten und bewerten; die Bewertung am Arbeitsstand veröffentlichen.`);
   }else if(action==='resume'){
-   if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen und zur Auswahl vorlegen.');
+   if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
    else if(n===5)lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
-   else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen und zur Wahl vorlegen.');
+   else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen (Wahl im PW).');
    else lines.push(`Die noch offene Arbeit in Schritt ${n} am gebundenen Stand fortsetzen und sichern; bestehende gültige Angebote und Entscheidungen erhalten.`);
   }else if(!value||value.facts.state==='brief_ready'){
-   lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen und zur Auswahl vorlegen.');
+   lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlage und Parameterkorridor als motif_review veröffentlichen und zur Wahl vorlegen.`);
+   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlage und Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
   }else if(value.facts.state==='motif_review'){
    if(cards){
     const proposed=parameterOptions(value.facts.published?.proposed);
@@ -396,14 +396,14 @@ const PW = (()=>{
     if(selected?.kind!=='motif')throw Error('Bitte die Motivvorlage wählen.');
     const choice=intent.parameter===undefined&&proposed.length===1?proposed[0]:proposed.find(({index})=>index===intent.parameter);
     if(!choice)throw Error('Bitte eine vollständige Parameteralternative wählen.');
-    const sweep=choice.option.format==='picross-raster-parameters-v2'?' Rasterkandidaten per Raster-Sweep im freigegebenen Größenbereich erzeugen.':'';
-    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei.${sweep} Zertifizierte Rasterkandidaten (unabhängig nachgewiesen eindeutig lösbar) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.`);
-   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Zertifizierte Rasterkandidaten (unabhängig nachgewiesen eindeutig lösbar) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.');
+    const sweep=choice.option.format==='picross-raster-parameters-v2'?' per Raster-Sweep':'';
+    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. Rasterkandidaten${sweep} erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`);
+   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Rasterkandidaten erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.');
   }else if(order===3){
-   lines.push('Schritt 3: Die bereits freigegebene Rasterproduktion einschließlich nötiger zulässiger Iterationen bis zu zertifizierten Rasterangeboten fortsetzen; veröffentlichen und zur Wahl vorlegen.');
+   lines.push('Schritt 3: Die freigegebene Rasterproduktion bis zu zertifizierten Rasterangeboten fortsetzen und veröffentlichen (Wahl im PW).');
   }else if(order===4){
    if(!selected||selected.kind!=='raster')throw Error('Bitte ein zertifiziertes Rasterangebot wählen.');
-   lines.push(`Schritt 4: Ich wähle das zertifizierte Rasterangebot ${selected.id}. Fehlende Urteile Q-R01–Q-H03 für genau dieses Raster zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil den Befund vorlegen statt zu wählen. Danach qualifizierte Hintergrundangebote mit Originalen, fertiger Ableitung und Urteilen als background_review veröffentlichen und zur Wahl vorlegen.`);
+   lines.push(`Schritt 4: Ich wähle Rasterangebot ${selected.id}. Fehlende Urteile zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil stattdessen den Befund melden. Danach qualifizierte Hintergrundangebote als background_review veröffentlichen (Wahl im PW).`);
   }else{
    const final=finalAssets(value,intent);
    if(value.facts.state==='background_review'){

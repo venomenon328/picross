@@ -636,9 +636,9 @@ assert.match(combined,/Minimum 18 → 17/);
 assert.match(combined,/20 × 3 auf 17 × 3 Zellen/);
 assert.match(combined,/beabsichtige die Rasterwahl b/);
 assert.match(combined,/mit dieser neuen Parameterbindung/);
-assert.doesNotMatch(combined,/Ich wähle das zertifizierte Rasterangebot b/);
+assert.doesNotMatch(combined,/Ich wähle Rasterangebot b/);
 assert.equal(PW.choiceReady(value,'b',intent),false);
-assert.match(PW.prompt(value,{kind:'raster',selection:'a'}),/Ich wähle das zertifizierte Rasterangebot a/);
+assert.match(PW.prompt(value,{kind:'raster',selection:'a'}),/Ich wähle Rasterangebot a/);
 assert.throws(()=>PW.prompt(value,{kind:'raster',selection:'b'}),/zertifiziertes Rasterangebot/);
 // #1105: a certified raster without judgments is choosable; an uncertified one never.
 const pending = {missing:['Prüfung fehlt: Q-R01'],findings:[],choosable:true};
