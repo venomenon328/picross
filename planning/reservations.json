@@ -962,6 +962,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:31Z"
     },
+    "pz-mate": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "b5f23cd7-c8f0-49aa-8670-4b31d2b6a3ad",
+        "payload_sha256": "175b0f19ca56ddacd597d881f8345b12fbe7af0fa345f51a2782213fffc0dfc7"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:16:00Z"
+    },
     "pz-meteora": {
       "chapter_id": "suedeuropa",
       "last_operation": {
