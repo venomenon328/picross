@@ -767,6 +767,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:46:58Z"
     },
+    "pz-heiltrank": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "811b9954-7949-4666-b6b1-f2090bfe2fbf",
+        "payload_sha256": "c50cfdec4f8d963e04d4c69c87e4e9f68e6ed24b7292dcae5e27ebe9da01b8d8"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:15:32Z"
+    },
     "pz-heissluftballon": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
