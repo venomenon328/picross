@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung, ausgeführt mit Codex
+changes: Originalbytes unverändert. Separate profilgebundene HP-W2-Ableitung der ganzen Leinwand.
+source: Native Bildgenerierung auf Grundlage des Kontextbriefings, ohne externe Vorlage.
+usage_basis: Im Auftrag für dieses Rätsel erzeugt.
