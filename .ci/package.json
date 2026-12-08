@@ -1,1 +1,22 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-andenkondor","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-andenkondor","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-BESTAND-20261208",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "11 neu registrierte Rätsel nach Sichtung ihrer Katalogansichten und gespeicherten Lösungen beurteilen; 11 realisierte offizielle Ideen entfernen, alle bestehenden Motiv- und Kapitelbindungen sowie Bestandsquellen und offene Eingänge prüfen. Vollständigen gebundenen PLAN-WEB-Bericht, Manifest, Referenzen und Datenmodulregressionen prüfen.",
+  "omitted": "Buildfreier redaktioneller Datendiff. Keine Produkt-, Produktions-, Generator-, Dienst-, Raster-, CI-Code- oder Hostingänderung; keine weiteren Module und keine neuen Dauertests. Inbox ohne offene Eingänge, daher keine Abschlussdatei oder Betriebsdatenmutation.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "review",
+    "purpose": "Vollständige redaktionelle Vorschau der Bestandsanalyse zur Prüfung durch den Auftraggeber",
+    "expires": "2026-12-11",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
+  }
+}
