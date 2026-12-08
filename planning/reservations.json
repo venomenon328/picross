@@ -988,6 +988,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:28:42Z"
     },
+    "pz-mimic": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "767d6a96-e22a-4d2d-a4b1-4dc2a046bce8",
+        "payload_sha256": "afeb983b254ae390c5274ead65694812c07580ef3fa9418bb8eb1a1a400505f8"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:16:26Z"
+    },
     "pz-moai": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
