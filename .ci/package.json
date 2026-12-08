@@ -1,25 +1,24 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1115",
-  "package": "PE-PFLEGE-C",
+  "package": "PE-PFLEGE-D",
   "modules": [
-    "production.catalog",
     "tools.ci",
     "tools.editor",
     "tools.updates"
   ],
-  "purpose": "Rastervorschläge ohne KI im PE: der deterministische Sweep aus #1054/#1105 rastert das aktuelle oder ein neu importiertes PNG-Abschlussbild mit der unveränderten Palette in Größen rund um das aktuelle Raster, mit bereinigten Varianten. Angeboten werden nur neue Raster mit unabhängig verifiziertem vollständigem Deduktionsnachweis; ein Klick setzt den Rastertext, Prüfen und Übernehmen laufen über den normalen Rasterplan. Neue Route raster/offer, Worker-Aktion, Vorschlagskarten im Editor.",
-  "omitted": "production.solver/images/adapter: Solver, Sweep und Rasterwege werden unverändert wiederverwendet; nur die Testzuordnung von raster_sweep und current_tools nennt zusätzlich catalog. Kein frozen MSI-Bau im PR; tools.updates prüft Payload und Produktbindung. Die Bedienprobe erfolgt am produktiven PE.",
+  "purpose": "KI-Aufträge im PE: schlanker Prompt für ChatGPT oder Codex zu Abschlussbild, Hintergrund oder Raster mit Rätsel, main-Stand des Bestands samt Dateilinks, Wunsch und Link auf die zuständige Bildnorm; beim Raster Palette und angezeigter Rastertext mit festem Antwortformat. Rückweg über die normalen PE-Importe, kein Produktionsdatensatz. Route prompt, Bereich im Editor mit Kopieren und Hinweis auf unveröffentlichte Änderungen.",
+  "omitted": "production.*: kein Produktions-, Solver- oder Bildcode geändert; der Prompt prüft Rastertext mit dem vorhandenen Editorparser. Keine Drive-Ablage: der Rückweg ist der vorhandene Bildimport. Kein frozen MSI-Bau im PR; tools.updates prüft Payload und Produktbindung.",
   "test_changes": [
     {
-      "path": "tests/puzzle_production/test_editor_raster_offer.py",
+      "path": "tools/test_pe_prompts.py",
       "disposition": "change-scoped",
-      "reason": "Regression: Vorschläge aus dem aktuellen Abschlussbild sind neu, beweisbar, schreiben nichts und bestehen den regulären Rasterplan; ein importiertes PNG ist die Quelle und liefert das erwartete Motivraster; veralteter Katalog lehnt ab; Farbkorridor und Palettenabbildung."
+      "reason": "Regression: angezeigte Rätseldaten werden geprüft und normalisiert; jedes Ziel nennt Rätsel, Commit, Norm, Dateilinks, Wunsch und Rückweg; Raster mit Palette und Codeblock; Pflichtangaben."
     },
     {
       "path": "tools/test_pe_stock.py",
       "disposition": "change-scoped",
-      "reason": "HTTP-Test mit echtem Worker ruft raster/offer gebunden an das Detail auf, ohne die Pflegeliste zu verändern."
+      "reason": "HTTP-Test ruft prompt gebunden an das Detail auf und erwartet den main-Stand des Bestands."
     }
   ],
   "core_change": null,

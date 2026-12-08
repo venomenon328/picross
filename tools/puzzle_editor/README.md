@@ -129,6 +129,11 @@ das aktuelle Raster, auch von Einzelzellen bereinigt. Angeboten werden nur
 eindeutig lösbare neue Raster; ein Klick setzt den Rastertext, „Bisheriges Raster“
 nimmt ihn zurück. Gespeichert wird erst über Prüfen und Übernehmen.
 
+„KI-Auftrag für ChatGPT oder Codex“ erstellt für Abschlussbild, Hintergrund
+oder Raster einen schlanken Prompt mit main-Stand, Dateilinks, Wunsch und Bildnorm
+und kopiert ihn. Das Ergebnis kommt über die normalen Importe zurück (Bild ablegen,
+Rastercodeblock einfügen); es gibt keinen neuen Produktionsdurchlauf.
+
 Erst „Diesen Plan ausdrücklich übernehmen“ schreibt. Danach werden nur die geänderten Ergebnisse frisch
 zurückgelesen. No-op erhält Bytes/mtimes. Stale Quellen, geänderte
 Imports, fremde Locks/Journale und abgelaufene Pläne stoppen vor Mutation.
