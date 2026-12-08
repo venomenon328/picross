@@ -22,6 +22,10 @@ def git(cwd, *args, data=None):
                           capture_output=True, input=data).stdout.decode().strip()
 
 
+IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+
 class FakeGitHub:
     """Just enough Git Data, pulls and checks API; merges into the bare origin."""
 
@@ -51,7 +55,7 @@ class FakeGitHub:
             tree = s.text("write-tree", env=env); index.unlink()
             return {"sha": tree}
         if path == "git/commits":
-            sha = s.text("commit-tree", value["tree"], "-p", value["parents"][0], "-m", value["message"])
+            sha = s.text("commit-tree", value["tree"], "-p", value["parents"][0], "-m", value["message"], env=IDENT)
             # GitHub stores the message as given; git adds a final newline.
             return {"sha": sha}
         if path.startswith("git/ref/heads/"):
@@ -79,7 +83,7 @@ class FakeGitHub:
             tree = s.text("rev-parse", value["sha"] + "^{tree}")
             main = s.text("ls-remote", "--", str(self.origin), "refs/heads/main").split()[0]
             s.fetch(main)
-            squash = s.text("commit-tree", tree, "-p", main, "-m", value["commit_title"])
+            squash = s.text("commit-tree", tree, "-p", main, "-m", value["commit_title"], env=IDENT)
             s.git("push", "--", str(self.origin), squash + ":refs/heads/main")
             pr.update(merged=True, merge_commit_sha=squash, state="closed"); return {}
         if path.startswith("pulls/"):
