@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Native PNG-Datei unverändert übernommen.
+source: Native Bildgenerierung aus dem Mate-Textbriefing. Keine fremden Bildvorlagen.
+usage_basis: Für dieses Projekt aus dem beauftragten Textbriefing erzeugter Output. Nutzung im Projekt nach den anwendbaren OpenAI-Nutzungsbedingungen.
