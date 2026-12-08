@@ -89,6 +89,15 @@
       "status": "rejected",
       "updated_at": "2026-12-03T18:25:45Z"
     },
+    "4fc07c27-8b20-422e-8c32-5ae5c523139e": {
+      "created_at": "2026-12-08T18:27:59Z",
+      "last_operation": null,
+      "name": "Schneekugel",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-08T18:27:59Z"
+    },
     "5e3b2d18-e493-4d34-bdf1-d3506fb1af6c": {
       "created_at": "2026-12-03T14:36:32Z",
       "last_operation": {
