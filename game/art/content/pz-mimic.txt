@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen in Codex
+changes: Generierte PNG-Originalbytes unverändert übernommen.
+source: Native OpenAI-Bildgenerierung aus dem Mimic-Textbriefing vom 08.12.2026.
+usage_basis: Auftragsbezogen neu erzeugter OpenAI-Output. Rechtezuordnung nach den geltenden OpenAI-Bedingungen. Veröffentlichung zur Rätselauswahl im Auftrag des Repository-Eigentümers.
