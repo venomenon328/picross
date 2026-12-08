@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in ChatGPT (KI-generiert für diesen Auftrag)
+changes: Generierte PNG-Originalbytes unverändert übernommen.
+source: Native Bildgenerierung aus der textlichen Motivvorgabe für Lusekofte.
+usage_basis: Auftragsbezogen generierte Ausgabe gemäß OpenAI-Nutzungsbedingungen, Abschnitt „Eigentum an Inhalten“ (https://openai.com/policies/eu-terms-of-use/).

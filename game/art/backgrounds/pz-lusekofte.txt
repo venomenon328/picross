@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in ChatGPT (KI-generiert für diesen Auftrag)
+changes: Generierte Original-PNG unverändert übernommen. Vorbereitete PNG proportional aus der vollständigen Leinwand im gebundenen HG31-Profil abgeleitet.
+source: Native ImageGen-Ausgabe aus dem auftragsbezogenen Kontextbriefing.
+usage_basis: Auftragsbezogen generierte Ausgabe gemäß OpenAI-Nutzungsbedingungen, Abschnitt „Eigentum an Inhalten“ (https://openai.com/policies/eu-terms-of-use/).
