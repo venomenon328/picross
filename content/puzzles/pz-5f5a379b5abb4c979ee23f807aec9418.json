@@ -20,27 +20,27 @@
   },
   "category_id": "landschaften-natur",
   "definition": {
-    "bytes": 8302,
+    "bytes": 7888,
     "file": "game/data/content/chocolate_hills_001.json",
-    "sha256": "460a11ea9cfc6e0a5b84afe324683496e25489664cbb3cc60085f6db4058bffc"
+    "sha256": "aa0096a1d1c7b86927e0aedb9b6df00eee5a6541343d3cd860cda48f1bbf69bf"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "00fb6dae695dfd0d0bbcfe9698b91a63714e40c4faf4008d9a3bb6f1fa9da6b6",
+      "analysis_hash": "c09b01fac226ac9af373ff2e3e7fbc21b57089e75d450df2d2dd6d0e0f8af194",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "line_fixpoint_confirmed": true,
-      "new_singletons": 576,
-      "profiles_hash": "50bcd1ca4836ec2af61cd1b51ff746faa3e5ed0c19c4a00e43e584810ee234cf",
+      "new_singletons": 468,
+      "profiles_hash": "746dcf74a374ad04984dc05f6b8f60caba411261265545c550b4a2c8d048ec11",
       "r4": null,
       "reason": null,
-      "result_hash": "1545024484b34ec5f126c279506463e99450873c22b33ba98ac4adf62e19c6d8",
+      "result_hash": "8c0939ae7d4b9bc4a578c844cd9588ec8911a105cf819b9741fd4587039e4379",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 234,
-        "cells": 576,
+        "adjacent_color_changes": 228,
+        "cells": 468,
         "clue_length_histogram": {
-          "1": 132,
+          "1": 123,
           "10": 1,
           "11": 2,
           "12": 2,
@@ -49,102 +49,96 @@
           "20": 1,
           "3": 34,
           "31": 1,
-          "4": 27,
+          "4": 28,
           "5": 23,
           "6": 9,
-          "7": 5,
-          "8": 5
+          "7": 4,
+          "8": 6
         },
         "colors": 4,
-        "geometric_slack": 360,
-        "height": 16,
-        "mandatory_gaps": 2,
-        "short_blocks": 174,
-        "total_clue_length": 790,
-        "total_clues": 285,
+        "geometric_slack": 149,
+        "height": 13,
+        "mandatory_gaps": 1,
+        "short_blocks": 165,
+        "total_clue_length": 786,
+        "total_clues": 277,
         "width": 36
       },
-      "trace_hash": "d7bbdc7ed730517275d02c6b74675d81f52f84757cd9ff167a11a5b130ccd5e9",
-      "wave_count": 14
+      "trace_hash": "4a9ba9ad9242f667d0707ecfe0f0791d3a89087d4d1578741f9be5e28a3bc7d1",
+      "wave_count": 8
     },
     "logic_binding": {
-      "matrix_hash": "da0c97eb2ac1915cdd1690dbdb300e6982531dc65e9b13eb855930fdbe653a07"
+      "matrix_hash": "2f924eab0b8c5cf54c6720692b8460034a96bd91cf1ece5f418c341c3a33546d"
     },
     "rating": {
-      "analysis_result_hash": "1545024484b34ec5f126c279506463e99450873c22b33ba98ac4adf62e19c6d8",
+      "analysis_result_hash": "8c0939ae7d4b9bc4a578c844cd9588ec8911a105cf819b9741fd4587039e4379",
       "format": "picross-catalog-sd2-rating-v1",
       "method": "picross-difficulty-0.4",
       "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "5e063a2d20b50d2c6b01f0fa46aa8003856c3fe6a28f7816f8cdebb4fde0a9aa",
+      "rating_hash": "a206fb17a1530f6b57e067ed1f9da9a8768f965efc4cd0e1686c522b456c42d0",
       "result": {
-        "analysis_result_hash": "1545024484b34ec5f126c279506463e99450873c22b33ba98ac4adf62e19c6d8",
+        "analysis_result_hash": "8c0939ae7d4b9bc4a578c844cd9588ec8911a105cf819b9741fd4587039e4379",
         "assessment": {
           "boundaries": {
-            "distance_lower": [
-              197,
-              672
-            ],
+            "distance_lower": null,
             "distance_upper": [
-              475,
-              672
+              61,
+              84
             ],
-            "lower": [
-              3,
-              1
-            ],
+            "lower": null,
             "nearest_distance": [
-              197,
-              672
+              61,
+              84
             ],
             "upper": [
-              4,
+              1,
               1
             ]
           },
           "contributions": {
             "demand": [
-              61,
-              28
-            ],
-            "search": [
-              83,
-              96
-            ],
-            "workload": [
               1,
               4
+            ],
+            "search": [
+              1,
+              42
+            ],
+            "workload": [
+              0,
+              1
             ]
           },
-          "level": 4,
-          "level_without_workload": 4,
+          "level": 1,
+          "level_without_workload": 1,
           "score": [
-            2213,
-            672
+            23,
+            84
           ],
           "signals": {
             "context": [
-              5,
-              7
+              0,
+              1
             ],
-            "fluent": false,
-            "highest_family": "E2",
-            "longest_narrow_run": 1,
-            "narrow_waves": 1,
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
             "peak_search": [
-              77,
-              96
+              1,
+              42
             ],
             "raw_workload": [
               1,
               4
             ],
-            "spans": 285,
-            "workload_ceiling": 4,
-            "workload_guard": "none"
+            "spans": 218,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
           },
           "without_workload": [
-            2045,
-            672
+            23,
+            84
           ]
         },
         "confidence": "medium",
@@ -158,16 +152,16 @@
         "status": "rated"
       },
       "source": {
-        "bytes": 8305,
+        "bytes": 7888,
         "definition_id": "pz-5f5a379b5abb4c979ee23f807aec9418",
-        "engine_logic_hash": "09d427c606f741ea1f0d0f516ebc5362a714752ba16723ae79590637c25dacb1",
+        "engine_logic_hash": "9520f8dbf8abb098cbd14b6b4dbae122174fab30f966dca1e66b969b18770b90",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "83ea57f0bcb928e123a5afb4a8b9bd9bd70b1197a3ae4979e036dc2b88abaad7"
+        "runtime_revision": 2,
+        "sha256": "aa0096a1d1c7b86927e0aedb9b6df00eee5a6541343d3cd860cda48f1bbf69bf"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-5f5a379b5abb4c979ee23f807aec9418",

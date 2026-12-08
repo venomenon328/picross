@@ -14,140 +14,155 @@
   },
   "background": {
     "asset": {
-      "bytes": 626536,
+      "bytes": 1082881,
       "file": "game/art/backgrounds/pz-9a79befc7a834e2d9d5896a477328962.png",
-      "sha256": "b22e1880241f51bd7a33607c67e9c7c1dd338f0157c1e9f4ed48b9bb76cc7f49"
+      "sha256": "c842e93f3f04eb8ea8659a38ae14abb3f33fdf8b922ac4949b849d0818daba31"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "voegel",
   "definition": {
-    "bytes": 9513,
+    "bytes": 5715,
     "file": "game/data/content/buntspecht_001.json",
-    "sha256": "1f222523cd4bdff6bfc5440922f61788b529a25a28f90689b6c9c64f3012fef3"
+    "sha256": "6d9e00d739514952764be3361c36c12fa378797b3adb60a6f765e353b4fe9641"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "503f4f68dfaafc3fec510f454b24a02a01dfb8f7eb48859baf1358ee5393e98f",
+      "analysis_hash": "838560bb2c66136db0782c9207733b75a8a959bc7dce285f3eca27a8b8396846",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "line_fixpoint_confirmed": true,
-      "new_singletons": 805,
-      "profiles_hash": "e0dacf669efd0ddf3015766594cac04a482febdfadd99e48bc87d12344cb65bf",
-      "r4": null,
+      "new_singletons": 627,
+      "profiles_hash": "c9f16180787e54a929b01178a8a1fb6e253931a96319e7e0b865b7559e6b0be5",
+      "r4": {
+        "baseline": {
+          "bytes": 105365,
+          "sha256": "4156c8389d19b0e50b5ab8acfb0078d7954d288b12e3afc2f4ada70631a7c698"
+        },
+        "baseline_profile_hash": "f63ee6c88e6baa9f6a22f386ae532482d7ffb7b9a2237867f0d7cd9960ab608f",
+        "baseline_status": "solved",
+        "baseline_verified": true,
+        "instrumentation": "separate_R4_evidence_not_synchronous_waves",
+        "label": null,
+        "necessity": "not_required",
+        "proof": {
+          "bytes": 119512,
+          "sha256": "c65efc0d347cde818e876e0e4fbd2b7a491b1c0cecabe6def1bd4dbfc2850dcd"
+        },
+        "proof_profile_hash": "9dfe08bdb9738dc64d778149490cc3dd43815aee68900291d2e84a3f9ef55727",
+        "proof_status": "solved",
+        "proof_verified": true,
+        "required": false
+      },
       "reason": null,
-      "result_hash": "eb1827f2d82b87eff206cf2d21acf0d34df81daefcc9788681a5324ba50232c8",
+      "result_hash": "e9f3ad4fc2b997422be5eec0bdd13385d7456efb7c2109151c2f275ebda2c979",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 253,
-        "cells": 805,
+        "adjacent_color_changes": 114,
+        "cells": 627,
         "clue_length_histogram": {
-          "1": 172,
+          "1": 36,
+          "10": 2,
           "11": 1,
           "12": 1,
-          "13": 1,
           "15": 1,
-          "2": 58,
-          "3": 18,
-          "34": 4,
-          "4": 19,
+          "16": 1,
+          "17": 2,
+          "2": 38,
+          "3": 22,
+          "33": 4,
+          "4": 15,
           "5": 18,
-          "6": 11,
-          "7": 5,
-          "8": 5,
-          "9": 2
+          "6": 21,
+          "7": 1,
+          "8": 3,
+          "9": 1
         },
         "colors": 4,
-        "geometric_slack": 748,
-        "height": 35,
-        "mandatory_gaps": 8,
-        "short_blocks": 230,
-        "total_clue_length": 854,
-        "total_clues": 316,
-        "width": 23
+        "geometric_slack": 519,
+        "height": 33,
+        "mandatory_gaps": 1,
+        "short_blocks": 74,
+        "total_clue_length": 734,
+        "total_clues": 167,
+        "width": 19
       },
-      "trace_hash": "9d18c55df9940a6eae62bd9cf6fc3d22c9fafdecb1cd6a0b9dc28ffa013fb19b",
-      "wave_count": 37
+      "trace_hash": "9edddfa9f46818e896a9c953b471fd753a5a7a88a7c5d4148aa61163db39c191",
+      "wave_count": 13
     },
     "logic_binding": {
-      "matrix_hash": "b02b2f43871c478bae8f46d761087ae63e955b144369c41713609980c0195afd"
+      "matrix_hash": "f08cee3a7c35447ef8cfedf1c1257e40da176ba78e8bf20f3c914d6b8e153f83"
     },
     "rating": {
-      "analysis_result_hash": "eb1827f2d82b87eff206cf2d21acf0d34df81daefcc9788681a5324ba50232c8",
+      "analysis_result_hash": "e9f3ad4fc2b997422be5eec0bdd13385d7456efb7c2109151c2f275ebda2c979",
       "format": "picross-catalog-sd2-rating-v1",
       "method": "picross-difficulty-0.4",
       "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "9983f6d616e72411f4dc1cba123bc49b9c22a142153fecca8825dcca5173d6d6",
+      "rating_hash": "2737cc76b989ab83c897833b2cf6fa2df3fb0208e72785e1fdd612ead8fd70d9",
       "result": {
-        "analysis_result_hash": "eb1827f2d82b87eff206cf2d21acf0d34df81daefcc9788681a5324ba50232c8",
+        "analysis_result_hash": "e9f3ad4fc2b997422be5eec0bdd13385d7456efb7c2109151c2f275ebda2c979",
         "assessment": {
           "boundaries": {
-            "distance_lower": [
-              547423,
-              921060
-            ],
+            "distance_lower": null,
             "distance_upper": [
-              373637,
-              921060
+              203,
+              342
             ],
-            "lower": [
-              3,
-              1
-            ],
+            "lower": null,
             "nearest_distance": [
-              373637,
-              921060
+              203,
+              342
             ],
             "upper": [
-              4,
+              1,
               1
             ]
           },
           "contributions": {
             "demand": [
-              2605,
-              1204
-            ],
-            "search": [
-              3613,
-              3060
-            ],
-            "workload": [
               1,
               4
+            ],
+            "search": [
+              107,
+              684
+            ],
+            "workload": [
+              0,
+              1
             ]
           },
-          "level": 4,
-          "level_without_workload": 4,
+          "level": 1,
+          "level_without_workload": 1,
           "score": [
-            3310603,
-            921060
+            139,
+            342
           ],
           "signals": {
             "context": [
-              197,
-              301
+              0,
+              1
             ],
-            "fluent": false,
-            "highest_family": "E2",
-            "longest_narrow_run": 5,
-            "narrow_waves": 15,
+            "fluent": true,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
             "peak_search": [
-              712,
-              765
+              107,
+              684
             ],
             "raw_workload": [
-              1,
-              4
+              15,
+              64
             ],
-            "spans": 303,
-            "workload_ceiling": 4,
-            "workload_guard": "none"
+            "spans": 190,
+            "workload_ceiling": 3,
+            "workload_guard": "fluent"
           },
           "without_workload": [
-            1540169,
-            460530
+            139,
+            342
           ]
         },
         "confidence": "medium",
@@ -161,16 +176,16 @@
         "status": "rated"
       },
       "source": {
-        "bytes": 9513,
+        "bytes": 5715,
         "definition_id": "pz-9a79befc7a834e2d9d5896a477328962",
-        "engine_logic_hash": "5a2eb23c07ac96a148575716f03c807a23c08d205eb0cbf78664a1e947811242",
+        "engine_logic_hash": "9459b5def2142e068515e2f7abd5d470117adf9d09888c0430a1d911ab8840e3",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "1f222523cd4bdff6bfc5440922f61788b529a25a28f90689b6c9c64f3012fef3"
+        "runtime_revision": 2,
+        "sha256": "6d9e00d739514952764be3361c36c12fa378797b3adb60a6f765e353b4fe9641"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-9a79befc7a834e2d9d5896a477328962",
