@@ -18,6 +18,7 @@ Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon32
 
 - Jedes fällige Kriterium erhält ein Einzelurteil `erfüllt`, `Warnung`, `nicht erfüllt` oder `nicht geprüft` mit Begründung, Methode und Prüfer. Vor einem harten Gate sind `Warnung` und `nicht geprüft` kein Nachweis. Score, Solvererfolg oder Hash ersetzen kein Sichturteil.
 - Gespeicherte Originale direkt ansehen. Keine Buchmontage, kein Probespiel, kein Spielstart. Gültige Urteile und Nachweise unveränderter Inhalte wiederverwenden.
+- **Vorlegen** heißt: im Record veröffentlichen; der Eigentümer sieht und wählt im PW. Bilder und Raster nicht im Chat ausgeben.
 
 ## Befunde (PW-FIND)
 
@@ -28,11 +29,11 @@ Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon32
 ## Korrektur und Budget
 
 - Mangelhafte Einzelkandidaten vor der Vorlage gezielt korrigieren oder neu erzeugen. Nach der Vorlage keine eigenmächtigen Korrekturen.
-- **Korrekturauftrag** („Korrigieren“ im PW): Er benennt die Korrekturgrundlage, auch ein nicht gewähltes oder blockiertes Angebot, und den Änderungswunsch. Ausführen: mit neuen Originalbytes nach dem Wunsch genau diese Variante ersetzen, sichten, veröffentlichen (`image_corrections` +1) und zur Wahl vorlegen. Der Wunsch geht dem bisherigen Briefing vor. Nur bei Konflikt mit festen Vorgaben oder geschützten Merkmalen vorher rückfragen; nie ohne neue Bytes mit Verweis auf das Briefing beenden.
-- Nach zwei erfolglosen Bildkorrekturrunden Ursache und geänderten Plan vorlegen. Budgets zählen kumulativ über Namen, Ordner und Wiederaufnahme.
+- **Korrekturauftrag** („Korrigieren“ im PW): Er benennt die Korrekturgrundlage, auch ein nicht gewähltes oder blockiertes Angebot, und den Änderungswunsch. Ausführen: mit neuen Originalbytes nach dem Wunsch genau diese Variante ersetzen, sichten und veröffentlichen (`image_corrections` +1). Der Wunsch geht dem bisherigen Briefing vor. Nur bei Konflikt mit festen Vorgaben oder geschützten Merkmalen vorher rückfragen; nie ohne neue Bytes mit Verweis auf das Briefing beenden.
+- Nach zwei erfolglosen Bildkorrekturrunden Ursache und geänderten Plan melden. Budgets zählen kumulativ über Namen, Ordner und Wiederaufnahme.
 - Bei geänderten Bytes nur Abhängiges neu prüfen ([Änderungstabelle](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)).
 - Nach der tatsächlichen Wahl ausgeschiedene eigene Alternativen samt exklusiver Hilfsdateien entfernen. Unklare Eigentums- oder Referenzbindung sperrt nur diese Löschung.
 
 ## Übergabe im Chat
 
-Erreichte Phase und Zustand, feste Quelle (Arbeitscommit), ausgeführte Prüfungen, tatsächliche Abweichungen, offene Entscheidungen, Befunde und Blocker, nächster Schritt; echte Bild- und Dateilinks, stabile Angebots-IDs. Keine Entwicklungs-HANDOFF-JSON.
+Knapp: Phase und Zustand, Arbeitscommit, tatsächliche Abweichungen, offene Entscheidungen, Befunde und Blocker, nächster Schritt, Angebots-IDs mit kurzer Empfehlung. Record-Daten nicht wiederholen; keine HANDOFF-JSON.

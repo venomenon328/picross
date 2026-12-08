@@ -34,14 +34,13 @@ def producer_prompt(root_id, binding, reference):
                 "liefere das Urteil ohne neue Bildbytes.")
     elif intent == 'correction':
         goal = (f"Korrigiere {subject} {binding['target']} gemäß dem gebundenen Änderungswunsch "
-                "(„Gewünschte Korrektur“ in der Auftragsbindung) mit neuen Originalbytes. "
-                "Lege die korrigierte Fassung zur fälligen Wahl vor.")
+                "(„Gewünschte Korrektur“ in der Auftragsbindung) mit neuen Originalbytes.")
     else:
         goal = {
-            'reveal': 'Erzeuge und sichte die Abschlussbilder; lege das qualifizierte Angebot zur Wahl vor.',
+            'reveal': 'Erzeuge und sichte die Abschlussbilder.',
             'motif': ('Erzeuge und sichte die Motivvorlage mit geschützten Merkmalen und genau einem '
-                      'vollständigen Korridorvorschlag picross-raster-parameters-v2; lege sie zur Freigabe vor.'),
-            'background': 'Erzeuge und sichte die Hintergrundoriginale für das anschließende qualifizierte Angebot.',
+                      'vollständigen Korridorvorschlag picross-raster-parameters-v2.'),
+            'background': 'Erzeuge und sichte die Hintergrundoriginale.',
         }[role]
     projected = {key: binding[key] for key in ('request_id', 'puzzle_id', 'phase', 'intent', 'source')}
     if source['work_head'] is None:
@@ -49,9 +48,9 @@ def producer_prompt(root_id, binding, reference):
     for key in ('target', 'brief', 'choice', 'declarations'):
         if binding[key]:
             projected[key] = binding[key]
-    lines = [f'Repository: {REPOSITORY} · ChatGPT · Authoring, Schritt {step}.',
-             f'Lies {rules}/AGENTS.md, die dort geroutete Arbeitskarte {rules}/docs/production/cards/SCHRITT_{step}.md '
-             f'samt Bildnorm sowie {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
+    lines = [f'Repository: {REPOSITORY}. Lies {rules}/AGENTS.md und die Arbeitskarte '
+             f'{rules}/docs/production/cards/SCHRITT_{step}.md für Authoring 0.8.0, Schritt {step}. '
+             f'Weg: Bildeingang nach {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
     if source['work_head'] is not None:
         lines.append(f"Produktionsdatensatz: https://github.com/{REPOSITORY}/blob/{source['work_head']}/"
                      f'content/authoring/{job}/current/record.json')
@@ -59,7 +58,7 @@ def producer_prompt(root_id, binding, reference):
         lines.append('Binde den leeren Erstdraft über current_authoring.new_draft() am angegebenen Programmstand, bevor du Bildangebote ergänzt.')
     lines.append(goal)
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
-    lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; PW prüft und veröffentlicht.')
+    lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; das PW prüft, veröffentlicht und zeigt sie zur Wahl.')
     lines.append('Auftragsbindung: ' + json.dumps(projected, ensure_ascii=False))
     lines.append('Drive-Eingang: ' + json.dumps({'root_id': root_id, 'child': job}, ensure_ascii=False))
     if reference:
@@ -68,7 +67,7 @@ def producer_prompt(root_id, binding, reference):
         lines.append('Nach bestätigtem Import am veröffentlichten Nachfolger über '
                      f'{rules}/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt fortsetzen: aufbereiten, '
                      'Original und fertige Ausgabe tatsächlich sichten, Bewertung sichern und das '
-                     'qualifizierte Hintergrundangebot zur Wahl vorlegen.')
+                     'qualifizierte Hintergrundangebot veröffentlichen (Wahl im PW).')
     return '\n\n'.join(lines)
 
 

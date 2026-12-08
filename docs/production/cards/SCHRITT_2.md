@@ -33,8 +33,8 @@ Eine Motivvorlage aus genau dem gewählten Abschlussbild und ein Parameterkorrid
 - Eine Vorlage für die empfohlene Konfiguration; weitere nur für konkrete offene Darstellungsfragen.
 - Freier Grund transparent oder einheitlich in der späteren Hintergrundfarbe des Rasterdesigns (Toleranz 16), sonst scheitert der Autozuschnitt.
 - Nach [MV-02](../images/MOTIF.md#mv-02-darstellbarkeit) für das Raster zeichnen: einheitliche Flächen, harte Kanten, jedes Merkmal bei der Mindestbreite mindestens eine Zelle breit.
-- **Rastervorschau** ([#1105](https://github.com/venomenon328/picross/issues/1105)) nach der Veröffentlichung, vor der Vorlage: ChatGPT `inspect` mit Rolle `motif-raster` und Motiv-ID ([PW_REMOTE](../../tools/PW_REMOTE.md)), Codex `current_tools motif-preview`. Sie zeigt Ziel- und Mindestbreite mit Einzelzellen und Anteil unter einer Zelle. Fehlt ein geschütztes Merkmal oder liegt der Anteil bei der Mindestbreite über etwa 5 %: Vorlage vereinfachen oder Korridor vergrößern. Kein Rasterangebot.
-- Abschlussbild, Vorlage und Vorschau nebeneinander vorlegen; Zusammenfassungen, Auslassungen und Verluste benennen.
+- **Rastervorschau** ([#1105](https://github.com/venomenon328/picross/issues/1105)) nach der Veröffentlichung, vor der Übergabe: ChatGPT `inspect` mit Rolle `motif-raster` und Motiv-ID ([PW_REMOTE](../../tools/PW_REMOTE.md)), Codex `current_tools motif-preview`. Sie zeigt Ziel- und Mindestbreite mit Einzelzellen und Anteil unter einer Zelle. Fehlt ein geschütztes Merkmal oder liegt der Anteil bei der Mindestbreite über etwa 5 %: Vorlage vereinfachen oder Korridor vergrößern. Kein Rasterangebot.
+- Abschlussbild, Vorlage und Vorschau vergleichen; Zusammenfassungen, Auslassungen und Verluste in den Urteilen benennen.
 
 | ID | Prüfen |
 | --- | --- |

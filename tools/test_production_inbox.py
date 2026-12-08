@@ -489,7 +489,7 @@ class InboxTests(unittest.TestCase):
                 self.assertEqual(projected['target'], target)
                 self.assertEqual(projected['brief'], order['brief'])
                 self.assertIn('Korrigiere', order['prompt'])
-                self.assertIn('zur fälligen Wahl', order['prompt'])
+                self.assertIn('zeigt sie zur Wahl', order['prompt'])
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
                 self.assertEqual(projected['choice'], order['choice'])
@@ -499,7 +499,7 @@ class InboxTests(unittest.TestCase):
                 self.assertIn('Nach bestätigtem Import am veröffentlichten Nachfolger', order['prompt'])
                 self.assertIn('/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt', order['prompt'])
                 self.assertIn('Original und fertige Ausgabe tatsächlich sichten', order['prompt'])
-                self.assertIn('qualifizierte Hintergrundangebot zur Wahl', order['prompt'])
+                self.assertIn('qualifizierte Hintergrundangebot veröffentlichen (Wahl im PW)', order['prompt'])
             body['expected'] = order['request_id']
 
     def test_only_exact_native_attachment_can_enter_first_reveal(self):

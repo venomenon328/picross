@@ -4,7 +4,7 @@ Lesen: [gemeinsame Regeln](GEMEINSAM.md), diese Karte und die Bildnorm [RASTER](
 
 ## Ziel
 
-Zertifizierte Raster aus der freigegebenen Motivvorlage per Kontaktbogen zur Wahl vorlegen ([#1105](https://github.com/venomenon328/picross/issues/1105)). Nach der Wahl erhält genau das gewählte Raster die vollständigen Urteile, dann `select`. Endzustand mit Angeboten `raster_review` (zur Wahl) bzw. `raster_ready` (gewähltes Raster vollständig beurteilt), ohne Angebot `raster_review` mit Blocker im Record.
+Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffentlichen ([#1105](https://github.com/venomenon328/picross/issues/1105)). Nach der Wahl erhält genau das gewählte Raster die vollständigen Urteile, dann `select`. Endzustand mit Angeboten `raster_review` (zur Wahl) bzw. `raster_ready` (gewähltes Raster vollständig beurteilt), ohne Angebot `raster_review` mit Blocker im Record.
 
 **Harte Regel:** Angeboten wird nur ein Raster mit vollständigem, unabhängig geprüftem Deduktionsproof (`certified`). Gestaute, abgebrochene oder unsichere Raster werden nie angeboten, auch nicht als Alternative.
 
@@ -17,8 +17,8 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage per Kontaktbogen zur Wah
    - **Farbig:** Palette aus den Farbrollen der Motivvorlage.
    - **Nur v1-Korridor:** Einzelimport `design`, je Versuch ein Kandidat; Ablauf sonst gleich.
 2. **Kontaktbogen sichten** (Motiv und alle Raster mit Gitter): offensichtlich unbrauchbare Kandidaten aussortieren, Labels per `label` setzen (`B × H · Monochrom|Farbig · sichtbare Merkmale`, ohne Farbnamen/RGB). Vor der Wahl sind keine Einzelurteile nötig.
-3. **Zur Wahl vorlegen:** Kontaktbogen, je Angebot ID, Maße, Istfarbzahl, Schwierigkeit, Einzelzellen und eine kurze Empfehlung. Das PW zeigt zertifizierte Angebote mit „Urteile folgen nach der Wahl“.
-4. **Nach der Wahl, nur für das gewählte Raster:** `preview` und `cells-clues` öffnen, Q-R01–Q-H03 per `assessment` veröffentlichen (`ready: true`), dann `select` mit eventuellen Befundannahmen. Ist ein Urteil `nicht erfüllt`, den Befund vorlegen statt zu wählen. Codex: Zell-/Hinweisansicht per Remote-`inspect` `cells-clues`; fehlt sie, Q-H01/Q-H02 `nicht geprüft`.
+3. **Wahl im PW:** Das PW zeigt die veröffentlichten Angebote, zertifizierte mit „Urteile folgen nach der Wahl“. Im Chat nur IDs und kurze Empfehlung.
+4. **Nach der Wahl, nur für das gewählte Raster:** `preview` und `cells-clues` öffnen, Q-R01–Q-H03 per `assessment` veröffentlichen (`ready: true`), dann `select` mit eventuellen Befundannahmen. Ist ein Urteil `nicht erfüllt`, den Befund melden statt zu wählen. Codex: Zell-/Hinweisansicht per Remote-`inspect` `cells-clues`; fehlt sie, Q-H01/Q-H02 `nicht geprüft`.
 5. **Ohne zertifizierten Kandidaten:** `stalled` bei tragfähigem, bestätigtem Linienfixpunkt: `profile_check` mit `paired`; belegtes `multiple`: direkt nach §4.4; danach gezielt `diagnosis`, `fixed` oder `repair`. Vorher [Schritt 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) und [FIXED_RASTER](../FIXED_RASTER.md) bzw. [RP-5](../../../tools/puzzle_production/README.md#rp-5-motif-protected-repair) lesen, bei Paarlogik [PAIRED_LINES](../PAIRED_LINES.md). Erfolglos: Nichtfund, Ursache und nächsten Schritt melden; Entwürfe höchstens als Diagnose nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung), nie als Angebot.
 6. **Weitere Runden:** Ein weiterer Sweep braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`. Höchstens acht aufgenommene Kandidaten je Runde; `raster_candidates` zählt kumulativ (Standard neuer Aufträge 16).
 
@@ -44,4 +44,4 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage per Kontaktbogen zur Wah
 
 ## Übergabe
 
-Vor der Wahl `raster_review` mit Kontaktbogen und Angebotsdaten, danach Urteile, `select`, `raster_ready`. Vor dem Angebot den Record frisch mit dem Reader prüfen (Remote-Ergebnis ist so gebaut, Codex per Builder). Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.
+Vor der Wahl `raster_review` mit veröffentlichten Angeboten, danach Urteile, `select`, `raster_ready`. Vor dem Angebot den Record frisch mit dem Reader prüfen (Remote-Ergebnis ist so gebaut, Codex per Builder). Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.

@@ -17,7 +17,7 @@ Drei qualifizierte Kontextzeichnungen (Original und fertige Ableitung) zur Wahl,
    - Codex: `current_tools background`.
    - Die fertige PNG öffnen und erneut urteilen; beide Sichtungen in den Record (ChatGPT: `step4.input.assessment`).
 6. Bei Normverstoß Format oder Komposition im laufenden Auftrag korrigieren, innerhalb des Bildkorrekturbudgets. Formatheilung nur nach Bildnorm.
-7. Jede fertige PNG einzeln als Auswahlbild vorlegen; Original erreichbar halten. Zulässige offene Befunde mit der Wahl zur Entscheidung stellen.
+7. Jede fertige PNG einzeln als Auswahlangebot veröffentlichen; Original erreichbar halten. Zulässige offene Befunde mit der Wahl zur Entscheidung stellen.
 
 ## Unabdingbar (nicht annehmbar)
 

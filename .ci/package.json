@@ -5,9 +5,25 @@
   "modules": [
     "tools.pw.workspace"
   ],
-  "purpose": "Gepinntes Regelbündel zu RASTER-CLEAN A/B: Karte 3 und Authoring Schritt 3 §4.1/§4.5 (Kontaktbogenwahl unter ausschließlich zertifizierten Rastern, vollständige Urteile nur für das gewählte Raster vor select, keine Sichtungsentwürfe als Alternative, Sweep count 6 von 1–8, majority und bereinigte Varianten, höchstens acht Kandidaten je Runde), Karte 2 und Schritt 2 §2.4 (Rastervorschau motif-raster in Ziel- und Mindestbreite, Detailregel), Bildnormen MOTIF MV-02 (einheitliche Flächen, harte Kanten, Merkmale mindestens eine Zelle bei Mindestbreite) und RASTER RS-02 (kein Dithering, bereinigte Variante empfehlen), Qualität §5 und Beispiel S-02, Karte 4 (Urteile vor select). Routenbudget in check_docs für Schritt 2/3 bewusst angehoben (Kern docs). pw.workspace prüft Auftragstexte und Kartenverweise des PW.",
-  "omitted": "Keine Werkzeuglogik geändert; Rasterung, Sweep, Wahl und Vorschau sind in RASTER-CLEAN-A/B geprüft. Bestehende konkrete Stil- und Kompositionsvorgaben der Bildnormen bleiben unverändert erhalten und werden nur ergänzt. Keine nativen Module und kein Player. Offene PW-Aufträge müssen nach dem Merge neu gebunden werden.",
-  "test_changes": [],
+  "purpose": "Gepinntes Regelbündel zu RASTER-CLEAN A/B: Karte 3 und Authoring Schritt 3 §4.1/§4.5 (Wahl im PW unter ausschließlich zertifizierten Rastern, vollständige Urteile nur für das gewählte Raster vor select, keine Sichtungsentwürfe als Alternative, Sweep count 6 von 1–8, majority und bereinigte Varianten, höchstens acht Kandidaten je Runde), Karte 2 und Schritt 2 §2.4 (Rastervorschau motif-raster in Ziel- und Mindestbreite, Detailregel), Bildnormen MOTIF MV-02 (einheitliche Flächen, harte Kanten, Merkmale mindestens eine Zelle bei Mindestbreite) und RASTER RS-02 (kein Dithering, bereinigte Variante empfehlen), Qualität §5 und Beispiel S-02, Karte 4 (Urteile vor select). Eigentümerwunsch: Vorlegen heißt im Record veröffentlichen, keine Bildausgabe im Chat (GEMEINSAM, knappe Übergabe). PW-Auftrags- und Bildeingangsprompts ohne Redundanz: eine Kopfzeile, Weg statt Ausführer, Wahl im PW statt vorlegen, gekürzte Schritt-3/4-Texte; Launcher neu gebaut (pw.workspace). Routenbudget in check_docs für Schritt 2/3 bewusst angehoben (Kern docs).",
+  "omitted": "Keine Werkzeuglogik geändert außer Prompttexten; Rasterung, Sweep, Wahl und Vorschau sind in RASTER-CLEAN-A/B geprüft. Bestehende konkrete Stil- und Kompositionsvorgaben der Bildnormen bleiben unverändert erhalten und werden nur ergänzt. Keine nativen Module und kein Player. Offene PW-Aufträge müssen nach dem Merge neu gebunden werden.",
+  "test_changes": [
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Prompttexte: Weg-Zeile statt Ausführername, Kopfzeile mit AGENTS.md und Karte, Schlussauftrag ohne Ausführernamen und ohne vorlegen, Schritt 1 mit Wahl im PW."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Schritt-4-Auftrag mit gekürztem Wahltext."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Hintergrund-Bildeingang: Angebot veröffentlichen, Wahl im PW."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",
