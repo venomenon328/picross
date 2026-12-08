@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 128752,
+      "bytes": 580009,
       "file": "game/art/backgrounds/pz-fuji.png",
-      "sha256": "a6d183d48dd0b171c1047ead3a8d3e81b9fcc4e3e09d756ce387ec7a21d73173"
+      "sha256": "6e42da3d875a0e1e28b9b532d5f9ddf39dd288c23f089733214b54524b6d694a"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "landschaften-natur",

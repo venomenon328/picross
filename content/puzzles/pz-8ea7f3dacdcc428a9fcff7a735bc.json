@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 605531,
+      "bytes": 805751,
       "file": "game/art/backgrounds/pz-8ea7f3dacdcc428a9fcff7a735bc.png",
-      "sha256": "8a9dafa8efd9453e967f4a1274964165142ba17d83a4488bf38281b3ef9212dd"
+      "sha256": "7ec061801d5f5c0a27952739d69d1556f14e69d05d67f21317fb8246641736a0"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "blumen-pflanzen",
