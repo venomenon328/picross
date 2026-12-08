@@ -314,8 +314,9 @@ Fehler sind `{format:"picross-pe-error-v1",error:<Text>}` mit 400 (Eingabe),
 403 (Sitzung/Ursprung), 404 (Route), 409 (belegt/stale beziehungsweise
 Fach-/Zustandskonflikt einer Operation) oder 413 (Länge).
 JSON-Erfolgsantworten haben `format:"picross-pe-api-v1"` und die unten benannten
-Felder; die Einstellungen antworten ausschließlich mit `{theme}`. Bild-/statische
-GETs liefern ihre jeweiligen Originalressourcen. Ein asynchrones Fachergebnis
+Felder; Settings-Antworten folgen der Form ohne `format` in
+[§11.2](#112-geschlossene-routen-und-formen). Bild-/statische GETs liefern ihre
+jeweiligen Originalressourcen. Ein asynchrones Fachergebnis
 steht im `result` des Jobstatus und hat die jeweilige unten genannte Form.
 
 Ein OS-Lock pro kanonischem Checkout verhindert zweite Editorinstanzen auch
