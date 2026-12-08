@@ -180,38 +180,38 @@
   "name": "Hamburger",
   "reveal": {
     "asset": {
-      "bytes": 2183606,
+      "bytes": 3592091,
       "file": "game/art/content/hamburger_001.png",
-      "sha256": "5260b0701ae62bb130cdd09c876ec5b5a83d956c65cc9e5546fb393251939517"
+      "sha256": "aedc3cf877f4ac0547a61f592a078d6d13c4fd4cec945fd7980510506de26a92"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 26569,
+            "bytes": 29266,
             "file": "game/art/catalog/pz-b3368aea28ac4a11bf09e0dc9c48-ui100.png",
-            "sha256": "b1de0be470338c9759e8424a8d2c262f793beff67c0334840cd528c5ec773e4b"
+            "sha256": "760f52591685c8e5e9569c24df63d0be0377072b4684c9d71f41ac60fc209123"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 112
+          "width": 168
         },
         {
           "asset": {
-            "bytes": 40090,
+            "bytes": 43642,
             "file": "game/art/catalog/pz-b3368aea28ac4a11bf09e0dc9c48-ui125.png",
-            "sha256": "c4a3bd2b7ba9b862cb9e8fb9768c2202ec83c5219ddba05b02bfeee38cdc7cb9"
+            "sha256": "2762251353d3fcef75f10448fa10a6a151313d67a12b76b7da71cd7ac15e4f2c"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 140
+          "width": 210
         }
       ],
-      "source_height": 1254,
-      "source_width": 1254
+      "source_height": 1024,
+      "source_width": 1536
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "hamburger_001",
   "visible": true

@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 682046,
+      "bytes": 437504,
       "file": "game/art/backgrounds/pz-9be288b9b5104da88fc8464184647ae7.png",
-      "sha256": "e32d2aafc6f22afc22758260146cfc815ef1f6c5b12d73ea8210e390b15e88f1"
+      "sha256": "4407f338072370bbc353ca0bf61eaddbbeb7bdeff0d810990a9f185f7b6b9918"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "technik-erfindungen",
