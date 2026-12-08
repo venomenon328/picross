@@ -332,13 +332,14 @@ Alle Objekte geschlossen. Kennungen sind serververgebene 32-stellige Hexwerte,
 Puzzle-IDs müssen im aktuellen validierten Katalog vorkommen. Ein Plan bleibt
 höchstens zehn Minuten gültig, Uploads höchstens 15 Minuten, höchstens zwei
 Uploads und ein Plan gleichzeitig. Jeder neue Upload/Plan entwertet alte Pläne.
-Kein frei übergebener Datei-/Checkoutpfad und keine Kommando-API.
+No caller-supplied content file/checkout path or command API.
+`codex_work_root` is only a prompt parameter (§13.4).
 
 | Methode/Route | Exakter Eingang / Ergebnisfelder zusätzlich zu format |
 | --- | --- |
 | GET `status` | Kein Body; `checkout,origin,stopping,recovery_required,job`. job null oder `{id,operation,state,stage,elapsed_seconds,result,error}`, state running/done/error. Status führt keine Vollprüfung aus. |
-| GET `settings` | Kein Body; exakt `{theme}` ohne `format`; `theme=light` oder `dark`. Kein Fachworker oder Katalogzugriff. |
-| POST `settings` | Exakt `{theme}` mit `light` oder `dark`; Ergebnis exakt `{theme}` ohne `format`. Aktualisiert nur die Programmeinstellung gemäß §13.4. |
+| GET `settings` | No body; exactly `{theme,codex_work_root}`, no `format`. Values per §13.4; no worker or catalog access. |
+| POST `settings` | Nonempty subset of `{theme,codex_work_root}`; unknown keys rejected. Validate all supplied values before one atomic update; return the same closed pair as GET. |
 | GET `catalog` | Kein Body; `snapshot,categories,entries,runtime_format,migration_required`. Die Katalogansicht liest aktuelle Indizes; snapshot bindet deren Bytes und Runtime. Keine Bild-/Paketprüfung in Suche/Filter. Ein inkompatibler Stand erlaubt keine Mutation; der Editor bietet keine Migration. |
 | POST `detail` | `{id,snapshot}`; startet Job. Ergebnis exakt `detail,raster,snapshot,definition_sha256,source_migration_required,pictures`; gezielte Ansichten gemäß §13. `pictures={reveal:[asset-id],background:[asset-id],paper:asset-id}` mit null bis zwei Hintergrundbildern. Keine Vollbestandsprüfung. |
 | GET `image/<asset-id>` | Tokenheader, kein Body. Nur im Detail/Upload freigegebene aktuelle Datei; Ref-Hash/Bytes und Pfadsicherheit beim Abruf erneut prüfen. Originalbytes, kein Encoding. |
@@ -575,12 +576,21 @@ Kategoriezeichnung/eigenes Bild/keine Zeichnung und proportionales Reveal.
 Uploads erscheinen vor dem Speichern; Originalbytes bleiben unverändert.
 Dark Mode verändert den Papierkontext und die Motivfarben nicht.
 
-`config.json` außerhalb des Inhaltscheckouts enthält `checkout,port,theme`;
-theme ist `light` oder `dark`, Altformen ohne theme lesen als light. Gemeinsames
-serialisiertes, atomares Aktualisieren erhält die jeweils anderen Werte.
-GET/POST `settings` lesen beziehungsweise ändern ausschließlich theme, ohne
-Fachworker, Inhaltsdirty-Flag oder Katalogzugriff. Portwechsel und Neustart
-verwenden dieselbe Programmeinstellung.
+`config.json` outside the content checkout contains `checkout,port,theme,auth`
+and `codex_work_root`. `theme` is `light` (also when absent) or `dark`; `auth`
+follows §16. Missing `codex_work_root` reads as `E:\Zeuch\Coding\picross_codex`.
+The root is a literal absolute Windows directory path (drive-rooted or UNC),
+1–1024 characters, without surrounding whitespace or C0/C1 controls; null and
+relative paths are invalid. No variable or tilde expansion. The serialized
+configuration stays within the existing 4096-byte limit.
+
+The KI-Auftrag area exposes “Lokaler Arbeitsordner für Codex” with explicit save.
+This program preference is independent of the content stock, checkout and PW.
+Serialized atomic updates preserve all other preferences; invalid input writes
+nothing. Restart, port changes and the existing update path preserve the value.
+Settings and prompt creation neither access/create the output directory nor
+start a worker or mark content dirty. Image prompts use the saved value (§18);
+`POST prompt` gains no caller-supplied path field.
 
 Die begrenzten Zugriffs-, Konflikt-, Recovery-, Metadaten- und Einstellungstests
 prüfen diesen Vertrag mit synthetischen Daten. Historische Messbudgets und
@@ -752,17 +762,31 @@ Code: `tools/puzzle_production/editor_raster_offer.py`.
 
 ## 18. PE-PFLEGE-D · KI-Aufträge für ChatGPT oder Codex
 
-Entscheidung in [#1115](https://github.com/venomenon328/picross/issues/1115):
-Wo eine KI nötig ist, erstellt der PE einen schlanken Prompt; es gibt keinen
-Wiedereinstieg in die Produktion und keinen Produktionsdatensatz. Code:
-`tools/puzzle_editor/prompts.py`.
+Scope: short maintenance prompts, without a production run or record.
+Decisions: [#1115](https://github.com/venomenon328/picross/issues/1115) and
+[PE-PFLEGE-D2](https://github.com/venomenon328/picross/issues/1126); delivery status stays there.
+Code: `tools/puzzle_editor/prompts.py`.
 
-| Gegenstand | Verbindliches Verhalten |
+| Subject | Contract |
 | --- | --- |
-| Inhalt | Ziel (Abschlussbild, Hintergrund oder Raster), Rätselname, ID, Kategorie, Rastergröße, main-Stand des Bestands mit Dateilinks auf genau diesen Commit, Wunsch des Eigentümers und Link auf die zuständige Bildnorm (REVEAL, BACKGROUND oder RASTER). Normen werden verlinkt, nicht wiederholt. |
-| Raster | Palette und angezeigter Rastertext stehen im Prompt; die Antwort ist genau ein Codeblock im PE-Rasterformat. |
-| Rückweg | Bild herunterladen und im PE beim Abschlussbild beziehungsweise Hintergrund ablegen; Rastercodeblock in den Rastertext einfügen. Danach regulär prüfen und übernehmen (§13), im Bestand speichern und veröffentlichen (§16). |
-| Hinweis | Hat das Rätsel unveröffentlichte Einträge, warnt der PE, dass die Dateilinks den main-Stand zeigen. |
+| Context | Target (reveal, background or raster), puzzle name, stable ID, category, grid size, bound main stock commit, asset links, owner's wish and the applicable REVEAL/BACKGROUND/RASTER norm link. Assets and existing image norm links remain bound to the stock commit; norms are linked, not copied. |
+| Image output | Read `codex_work_root` from program settings. Each reveal/background prompt supplies that root and the concrete absolute final file path, using UTC at prompt creation for its filename. Add only [§18.1](#181-pe-image-files) as the mandatory storage source, with an explicit instruction to read that subsection. Link it on current main, independently of the stock commit, which may predate D2. Do not copy its rules or add the full PE/development/production manuals as required reading. |
+| Raster | Include the palette and displayed raster text; return exactly one code block in the PE raster format. No image output parameters or storage source. |
+| Return | Images follow §18.1, then the owner drops the file into the appropriate PE image input. Paste raster code into the raster input. Use normal check/apply (§13) and stock publication (§16). |
+| Local changes | Warn when the puzzle has unpublished entries: asset links show the bound main stock version. |
+
+### 18.1 PE image files
+
+Scope: final files from PE reveal/background prompts. The linked image norm
+owns artwork and PNG requirements; this subsection owns naming and delivery.
+
+| Item | Rule |
+| --- | --- |
+| Filename | `<id>_<target>_<timestamp>.png`: use the unchanged stable puzzle ID, target `reveal` or `background`, and the prompt's UTC timestamp `YYYYMMDDTHHMMSSZ`. Never derive the ID from the display name. |
+| Codex | Save under `<work_root>\pe\<id>\` at the absolute path supplied in the prompt; create directories as needed. If the configured root is unavailable, report the path conflict and stop. No silent fallback. Return the actual full absolute file path. |
+| Collision | Never replace an existing file. Before `.png`, append the next free suffix `_02`, `_03`, …, including when repeating the same prompt. |
+| Codex temporary work | Use an owned, unique subdirectory below the work root; final files go to the Codex location above. Cleanup covers only the execution's own temporary files. |
+| ChatGPT | Provide one downloadable PNG using the same filename convention. Do not claim that it was written to the user's local Windows path. |
 
 ## Katalogprofile für Abschlussbilder
 
