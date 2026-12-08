@@ -20,25 +20,25 @@
   },
   "category_id": "mythen-fantasie",
   "definition": {
-    "bytes": 1565,
+    "bytes": 1540,
     "file": "game/data/content/ankh_001.json",
-    "sha256": "4313e75f67f9644c98986a2c2298b4400ab0ab27a9a7005a32254be99a2116fb"
+    "sha256": "bae9cfbd83535ecf0475de8964db496ef4ab2b48308a19a1f1c517b6ab9eb60d"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "20e84f03802b75704f1488be56355d3f0b7b77070a3397b9899333bdbd217a2b",
+      "analysis_hash": "e58fbfe91918dd7a3d332eac46b0bf8e793a78d6a6b6b4bbc7c7110303c9040f",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "line_fixpoint_confirmed": true,
-      "new_singletons": 150,
-      "profiles_hash": "99039a6c7421e7eee591cd0ec414c53fcde1001126b95291d4879aa2a044e1bd",
+      "new_singletons": 140,
+      "profiles_hash": "21048757732ca8ed7e4166e5dbe4b13bb4b258ebe152cb6e24432a7600edb5df",
       "r4": null,
       "reason": null,
-      "result_hash": "42c2dd14ef6591d2b8a51a2fcc5b9e9d73f5095fd56d82c1d21aa6acf0dddf38",
+      "result_hash": "b095c038a65dc21d299a12dd61f4109ba1b7593a36f5439ce9d47c51bf1d7234",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 150,
+        "cells": 140,
         "clue_length_histogram": {
           "1": 18,
           "10": 1,
@@ -48,45 +48,45 @@
           "9": 2
         },
         "colors": 1,
-        "geometric_slack": 194,
-        "height": 15,
+        "geometric_slack": 174,
+        "height": 14,
         "mandatory_gaps": 14,
         "short_blocks": 27,
         "total_clue_length": 92,
         "total_clues": 38,
         "width": 10
       },
-      "trace_hash": "e7f045a45d72b1a99c29d2a8c86285baae00bb5c364e53d509d54607e30adf97",
+      "trace_hash": "e54217a1e90e96148f5b0263f47e2dbcd9b827187f0ab49c370cbd78ba60bda3",
       "wave_count": 11
     },
     "logic_binding": {
-      "matrix_hash": "2531d817a94c93639fa52f52ad89a32b09ce20a1a76e1fbbff3ff86f8a83d4a9"
+      "matrix_hash": "8721b24bcf98d690ededdc8687990079e5631c3707dcbbafd344bf63668f61aa"
     },
     "rating": {
-      "analysis_result_hash": "42c2dd14ef6591d2b8a51a2fcc5b9e9d73f5095fd56d82c1d21aa6acf0dddf38",
+      "analysis_result_hash": "b095c038a65dc21d299a12dd61f4109ba1b7593a36f5439ce9d47c51bf1d7234",
       "format": "picross-catalog-sd2-rating-v1",
       "method": "picross-difficulty-0.4",
       "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "bdd01107df3b2d334b3971494392df4d89aad8de8ab3fdb77d42bf1e2df0e2a3",
+      "rating_hash": "6ad4b2f5273595aa4547b233fd4c12d8a16478c2339770294d86d507d271d94b",
       "result": {
-        "analysis_result_hash": "42c2dd14ef6591d2b8a51a2fcc5b9e9d73f5095fd56d82c1d21aa6acf0dddf38",
+        "analysis_result_hash": "b095c038a65dc21d299a12dd61f4109ba1b7593a36f5439ce9d47c51bf1d7234",
         "assessment": {
           "boundaries": {
             "distance_lower": [
-              17951,
-              25536
+              179111,
+              255360
             ],
             "distance_upper": [
-              7585,
-              25536
+              76249,
+              255360
             ],
             "lower": [
               2,
               1
             ],
             "nearest_distance": [
-              7585,
-              25536
+              76249,
+              255360
             ],
             "upper": [
               3,
@@ -103,15 +103,15 @@
               42
             ],
             "workload": [
-              1,
-              64
+              9,
+              640
             ]
           },
           "level": 3,
           "level_without_workload": 3,
           "score": [
-            69023,
-            25536
+            689831,
+            255360
           ],
           "signals": {
             "context": [
@@ -127,10 +127,10 @@
               42
             ],
             "raw_workload": [
-              1,
-              64
+              9,
+              640
             ],
-            "spans": 50,
+            "spans": 49,
             "workload_ceiling": 3,
             "workload_guard": "none"
           },
@@ -150,16 +150,16 @@
         "status": "rated"
       },
       "source": {
-        "bytes": 1565,
+        "bytes": 1540,
         "definition_id": "pz-b6f94e528b48444985d0561cb48a5bc7",
-        "engine_logic_hash": "34db92df19a9c0724c54d41d6c62b6ff6baf1d28d0783e7fdb27bd94f721f1c2",
+        "engine_logic_hash": "8383b59f095a844529219981e8cb4e8a2a5f8a4d604f0c230694615063981fad",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "4313e75f67f9644c98986a2c2298b4400ab0ab27a9a7005a32254be99a2116fb"
+        "runtime_revision": 2,
+        "sha256": "bae9cfbd83535ecf0475de8964db496ef4ab2b48308a19a1f1c517b6ab9eb60d"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
