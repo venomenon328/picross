@@ -1,0 +1,210 @@
+{
+  "added": {
+    "added_at": "2026-12-08T13:15:44Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T13:15:44Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 492229,
+      "file": "game/art/backgrounds/pz-orbitalstadt.png",
+      "sha256": "e7729e66259630211db410dc4f6b9d855099881f8c3966b9f4696159a7d4ac92"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "technik-erfindungen",
+  "definition": {
+    "bytes": 6340,
+    "file": "game/data/content/pz-orbitalstadt.json",
+    "sha256": "21ce122b99e673da5dd37482894d81d1ca08e616e6e729ee5e435582b744be43"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "75c6065eada56586d582d4f22bd725d2bf7509f22c139c9664cbba3be9baa9fc",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 620,
+      "profiles_hash": "c9eb94bede4f1a5ee6ae22a70fa5d305e1fd05d393df9dd08dd4f85140c71691",
+      "r4": null,
+      "reason": null,
+      "result_hash": "0c4d239327ebe981591e0409810c468b896cc8808d33ee0a7032ef79d38c7172",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 134,
+        "cells": 620,
+        "clue_length_histogram": {
+          "1": 31,
+          "10": 2,
+          "11": 1,
+          "2": 46,
+          "3": 41,
+          "4": 40,
+          "5": 14,
+          "6": 7,
+          "7": 7,
+          "8": 5,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 553,
+        "height": 20,
+        "mandatory_gaps": 13,
+        "short_blocks": 77,
+        "total_clue_length": 674,
+        "total_clues": 198,
+        "width": 31
+      },
+      "trace_hash": "bf5c26a71c45c191914c7ae6a47ac227262f35e5091128b1666d3d24e6f9d75d",
+      "wave_count": 15
+    },
+    "logic_binding": {
+      "matrix_hash": "873fb2df374b6c54b72aad65f8b993c26b31e8c87212e6946a25db1586ebf00f"
+    },
+    "rating": {
+      "analysis_result_hash": "0c4d239327ebe981591e0409810c468b896cc8808d33ee0a7032ef79d38c7172",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "9defa3f798941bc16030a2afd602d5837938e02b7179be42d7c19215dfcd968c",
+      "result": {
+        "analysis_result_hash": "0c4d239327ebe981591e0409810c468b896cc8808d33ee0a7032ef79d38c7172",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              3631,
+              5600
+            ],
+            "distance_upper": [
+              1969,
+              5600
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "nearest_distance": [
+              1969,
+              5600
+            ],
+            "upper": [
+              2,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              2231,
+              5600
+            ],
+            "workload": [
+              1,
+              4
+            ]
+          },
+          "level": 2,
+          "level_without_workload": 2,
+          "score": [
+            9231,
+            5600
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              2231,
+              5600
+            ],
+            "raw_workload": [
+              1,
+              4
+            ],
+            "spans": 341,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            7831,
+            5600
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 6340,
+        "definition_id": "pz-orbitalstadt",
+        "engine_logic_hash": "0bc50ea819d5fb0de38275e07f64c57a9b5af9c30462593df01d14427e763607",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "21ce122b99e673da5dd37482894d81d1ca08e616e6e729ee5e435582b744be43"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-orbitalstadt",
+  "mode": "color",
+  "name": "Orbitalstadt",
+  "reveal": {
+    "asset": {
+      "bytes": 2820357,
+      "file": "game/art/content/pz-orbitalstadt.png",
+      "sha256": "ac12d11b7a4545a1247034ed74001307aa722a909e628cb79601963119375924"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 38531,
+            "file": "game/art/catalog/pz-orbitalstadt-ui100.png",
+            "sha256": "632bd1fcb7b4d0be9ae4976b35b661378c3a10fb93976bc5308955fd344d50cb"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 57423,
+            "file": "game/art/catalog/pz-orbitalstadt-ui125.png",
+            "sha256": "9c755b5c40d1e6087464cabc58028291a0c4791ad569205f3e44b0a0d7dfcb51"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-orbitalstadt",
+  "visible": true
+}
