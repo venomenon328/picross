@@ -323,7 +323,7 @@ def publish(stock, replay_entry, report, auth):
                 tree, changes = local_tree(stock, main, plan)
                 check_changes(stock, changes)
                 title = "PE-Pflege: " + (summaries[0] if len(summaries) == 1 else str(len(summaries)) + " Änderungen")
-                op = {"format": OPERATION, "step": "commit", "base": main, "tree": tree, "branch": "pe/pflege-" + stamp,
+                op = {"format": OPERATION, "step": "commit", "base": main, "tree": tree, "branch": "pe/pflege-%s-v%d" % (stamp, attempt),
                       "title": title[:120], "summaries": summaries, "entries": [r["name"] for r in rows],
                       "commit": None, "pr": None, "merge": None, "attempt": attempt}
                 save(stock, op)
