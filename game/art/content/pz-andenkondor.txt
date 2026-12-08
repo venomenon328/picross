@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Unveränderte PNG-Originalbytes.
+source: Für Andenkondor unmittelbar mit nativer Bildgenerierung aus dem Textbriefing erzeugt, ohne Bildvorlage.
+usage_basis: Beauftragte projektbezogene Verwendung des neu generierten Outputs auf Grundlage der OpenAI-Nutzungsbedingungen (https://openai.com/policies/eu-terms-of-use/).
