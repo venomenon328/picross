@@ -1,6 +1,6 @@
 # Redaktioneller Qualitätsvertrag für neue Rätsel
 
-**Vertrag 1.0 · Dokumentrevision 21 · 01.12.2026 · HG-INK / [#955](https://github.com/venomenon328/picross/issues/955)**
+**Vertrag 1.0 · Dokumentrevision 22 · 08.12.2026 · RASTER-CLEAN-C / [#1105](https://github.com/venomenon328/picross/issues/1105)**
 
 ## 1. Geltung und Zuständigkeit
 
@@ -169,18 +169,19 @@ ungeprüft vorzuziehen. Weniger Angebote senken keines dieser Gates.
 
 Nach der vorgesehenen bedarfsweisen Varianten-/Profil-/Reparatursuche innerhalb
 der [Authoringbudgets §§4.1–4.4](authoring/PUZZLE_AUTHORING_STEP_3.md) MUSS die KI bei
-null vollständig qualifizierten Kandidaten die **zwei bis drei möglichst
+null zertifizierten Rasterangeboten die **zwei bis drei möglichst
 unterschiedlichen besten vorliegenden brauchbaren Entwürfe** zur menschlichen
 Ansicht zeigen, sofern vorhanden. Bei nur einem diesen zeigen. Weitere aktuelle Entwürfe bleiben im
 Record erreichbar, soweit der technische Weg sie dort gültig abbildet. Gleiche
 Matrizen mit anderem Namen oder Profil zählen nicht als Unterschied. Keine künstliche Quote,
 Budgetausweitung oder zusätzliche Erzeugung allein für diese Sichtungszahl.
-Ein geeigneter vollständig qualifizierter Kandidat A bleibt nach Authoring
-§4.5 direkt wählbar. Ein bereits vorhandener, sonst überzeugender Kandidat B
-mit lediglich offenem Randbefund oder Unterschreitung des ungefähren Korridors
-nach motivtreuem leerem Außenbeschnitt erscheint zusätzlich als diagnostischer
-Entwurf. Bs Befund sperrt A nicht. Sind keine brauchbaren tatsächlichen Entwürfe
-vorhanden, diesen Umstand und den konkreten Korrekturschritt melden.
+Rasterangebote setzen nach Authoring §4.5 einen vollständigen, unabhängig
+geprüften Proof voraus; ein nicht zertifiziertes oder in seiner Lösbarkeit
+unsicheres Raster erscheint nie als Angebot oder Alternative, nur als Diagnose
+bei null Angeboten. Ein zertifizierter Kandidat mit annehmbarem Rand- oder
+Redaktionsbefund ist ein Angebot mit Befund, kein Entwurf. Sind keine brauchbaren
+tatsächlichen Entwürfe vorhanden, diesen Umstand und den konkreten
+Korrekturschritt melden.
 
 Jede Sichtungsansicht MUSS unmittelbar enthalten:
 
@@ -206,12 +207,10 @@ als bereits übernehmbar erscheinen.
 Die Sichtung erfolgt mit echten Links im bestehenden Sichtungsbericht und,
 soweit technisch unterstützt, in der vorhandenen Produktionsansicht.
 Der Bericht nennt eine fehlende Abbildung im aktuellen technischen Weg.
-Qualifizierte Rasterangebote bleiben vollständig gebundenen Kandidaten nach
-Authoring §4.5 vorbehalten. Bei null solchen Angeboten ist die Liste
-qualifizierter Angebote leer und der Stand bleibt je nach Lage
-`raster_review` beziehungsweise `blocked` mit Ursache. Ein qualifizierter
-Kandidat kann `raster_ready` begründen, während ein mitgezeigter
-Vergleichsentwurf weiter unqualifiziert bleibt. Eine nach §6 zulässig
+Rasterangebote bleiben zertifizierten, vollständig gebundenen Kandidaten nach
+Authoring §4.5 vorbehalten. Bei null solchen Angeboten ist die Angebotsliste
+leer und der Stand bleibt je nach Lage `raster_review` beziehungsweise
+`blocked` mit Ursache. Eine nach §6 zulässig
 angenommene redaktionelle Abweichung kann erst nach vollständiger technischer
 Prüfung im gültigen Auswahlweg erscheinen.
 
@@ -360,7 +359,7 @@ Generation; neue Produktion folgt der fünfstufigen Authoringroute.
 | Fall / endlicher Eingang | Entscheidung und überprüfbarer Ausgang |
 | --- | --- |
 | S-01 · Vollständig qualifiziert: `S-A/r01`, Raster `A../AA./BBB`, transparentes Boot mit gleicher Perspektive; alle fälligen H-01–H-06 und Q-Kriterien als belegt erfüllt gesetzt, allein menschliche Endabnahme/Integrationsauftrag noch offen. | Ein gebundenes Angebot in `Raster-Optionen`, `content_ready`; keine automatische Auswahl/Endabnahme. Erst tatsächliche Auswahl plus externe Endfreigabe/Integrationsauftrag erlauben Auftrag 4. Ein Angebot genügt, keine Quote. |
-| S-02 · Nur redaktioneller Mangel: `S-B/r01`, dasselbe Raster als eigenständiger synthetischer Fall; technische Voraussetzungen vollständig gesetzt, unwichtiges Zierdetail fehlt (Q-M01/Q-R01 `nicht erfüllt`), Identitätskern und freigegebene Invarianten erhalten. | Zunächst Sichtungsentwurf mit echten Ansichten im Produktionsfall, leere Rasteroptionsliste. Korrektur: Detail motivtreu ergänzen und abhängige Prüfungen erneuern. Alternativ nimmt der Eigentümer ausdrücklich genau dieses Detaildefizit an; §6-Bindungen außen ergänzen, negativen Befund erhalten. Erst bei vollständigen aktuellen technischen Belegen/zulässiger Paketbindung darf der Kandidat als Angebot erscheinen; Endabnahme bleibt ein eigener tatsächlicher Schritt. |
+| S-02 · Nur redaktioneller Mangel: `S-B/r01`, dasselbe Raster als eigenständiger synthetischer Fall; technische Voraussetzungen vollständig gesetzt, unwichtiges Zierdetail fehlt (Q-M01/Q-R01 `nicht erfüllt`), Identitätskern und freigegebene Invarianten erhalten. | Zertifiziert, daher Angebot mit sichtbarem Befund (Authoring §4.5); kein `select` ohne Lösung des Befunds. Korrektur: Detail motivtreu ergänzen und abhängige Prüfungen erneuern. Alternativ nimmt der Eigentümer ausdrücklich genau dieses Detaildefizit an; §6-Bindungen außen ergänzen, negativen Befund erhalten. Endabnahme bleibt ein eigener tatsächlicher Schritt. |
 | S-03 · Technischer Blocker: `S-C/r01`, Raster `A../AA./BBB`, Bild-/Motivqualität positiv gesetzt, vollständiger unabhängiger Proof H-02 fehlt (`nicht geprüft`). | Nur Diagnose-Sichtung, `Sichtungsentwurf – nicht integrationsbereit`, keine Rasteroption und kein `content_ready`, auch bei ausdrücklichem Gefallen. Nächster Schritt ist vollständiger Deduktions-/Prüfnachweis; eine Qualitätsausnahme heilt den fehlenden Proof nicht. Unklare Rechte H-03 hätten dieselbe Sperrwirkung. |
 | S-04 · Null-Treffer nach begrenzter Suche: vier Kandidaten, zwei Reparaturrunden ohne vollständig qualifiziertes Ergebnis als beendet gesetzt. `S-D/r01: A../AA./BBB` mit fehlendem Proof; `S-E/r02: ..A/.AA/BBB` mit sichtbarer Perspektivabweichung Q-R01 und fehlender aktueller Motivfreigabe H-04; `S-F/r03: AA./A../BBB` mit überladener Kleinstform Q-R02 und offenem H-06. Vierter Kandidat ist identisch mit S-D. | Drei verschiedene beste brauchbare Entwürfe mit Status, technischen Lücken, Defiziten und Korrekturmöglichkeiten zeigen; Duplikat und Entstehungswege im Protokoll. `Raster-Optionen=[]`, kein `content_ready`, keine Budgeterhöhung. Behebung: D nachweisen, E motivtreu korrigieren beziehungsweise neue Motivfreigabe einholen, F vereinfachen/neu prüfen und Bewertung binden. Bei nur einem vorhandenen brauchbaren Entwurf genau diesen zeigen; bei keinem den konkreten Nichtfund melden. |
 

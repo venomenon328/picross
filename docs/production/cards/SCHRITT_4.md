@@ -8,7 +8,7 @@ Drei qualifizierte Kontextzeichnungen (Original und fertige Ableitung) zur Wahl,
 
 ## Ablauf
 
-1. Voraussetzung: tatsächliche Wahl eines qualifizierten Rasters.
+1. Voraussetzung: tatsächliche Wahl eines qualifizierten Rasters. Wurde ein zertifiziertes Angebot ohne Urteile gewählt, zuerst [Karte 3, Punkt 4](SCHRITT_3.md#ablauf): Urteile per `assessment`, dann `select`.
 2. Kontextbriefing mit Maßen und Seitenverhältnis des gewählten Rasters (HG-07) schreiben.
 3. Drei inhaltlich **und** in der Raumnutzung unterschiedliche echte Originale erzeugen (HG-09). Format exakt 3:1 (Breite = 3 × Höhe), Profil `picross-background-png2304x768-v1`. Nur eine dokumentierte Eigentümervorgabe ändert die Zahl; fehlende Bilder sind kein `none`.
 4. Originale speichern, Maße aus den Bytes lesen, urteilen.

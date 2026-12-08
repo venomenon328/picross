@@ -1,31 +1,13 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1105",
-  "package": "RASTER-CLEAN-B",
+  "package": "RASTER-CLEAN-C",
   "modules": [
-    "production.adapter",
-    "tools.pw.remote",
     "tools.pw.workspace"
   ],
-  "purpose": "Wahl zertifizierter Raster vor den redaktionellen Urteilen: Kandidatenkarte choosable (qualifiziert oder unabhängig zertifiziert, ohne technische Lücke, Befunde wirksam oder wählbar; adapter), PW-Angebotsfilter, Wahlprüfung, Hinweistext und Auftragstexte (zuerst assessment für das gewählte Raster, dann select; pw.workspace, Launcher neu gebaut). Schritt-2-Vorschau des Motivs in Zielbreite und Mindestbreite mit Einzelzellen und Feinanteil unter einer Zelle: lokal current_tools motif-preview (adapter), remote Delivery-Rolle motif-raster an der v2-Korridorbindung des Records (pw.remote).",
-  "omitted": "production.images/solver/catalog: Rasterverfahren, Solver, Verifier und Katalog unverändert; die Vorschau ruft nur rasterize auf. Das select-Gate verlangt weiter die volle Qualifikation; kein nicht zertifiziertes oder gestautes Raster wird je angeboten. tools.ci: keine neue Testdatei. Gepinnte Produktionsregeln (Karten, Authoring, Qualität) folgen gebündelt in RASTER-CLEAN-C. Der echte Actions-Lauf der Rolle motif-raster wird in der ersten Remote-Produktion geprüft.",
-  "test_changes": [
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Regression: gestaute Karte nie wählbar, zertifizierte Karte ohne Urteile wählbar aber nicht qualifiziert, ohne veröffentlichte Fakten nicht wählbar; Motivvorschau mit Ziel- und Mindestbreite, Motivfarben, Feinanteil einer dünnen Linie und Ablehnung ohne v2-Korridor."
-    },
-    {
-      "path": "tools/test_production_workspace.py",
-      "disposition": "change-scoped",
-      "reason": "Regression: Angebotsfilter lässt nur zertifizierte oder vollständige Karten zu, choosable gilt nur für Raster, nicht wählbare Befunde sperren; Wahlprüfung und Auftragstexte (assessment vor select) im JS."
-    },
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Regression: motif-raster bindet Motiv und v2-Korridor des Records, rendert ein PNG und verweigert ohne v2-Korridor."
-    }
-  ],
+  "purpose": "Gepinntes Regelbündel zu RASTER-CLEAN A/B: Karte 3 und Authoring Schritt 3 §4.1/§4.5 (Kontaktbogenwahl unter ausschließlich zertifizierten Rastern, vollständige Urteile nur für das gewählte Raster vor select, keine Sichtungsentwürfe als Alternative, Sweep count 6 von 1–8, majority und bereinigte Varianten, höchstens acht Kandidaten je Runde), Karte 2 und Schritt 2 §2.4 (Rastervorschau motif-raster in Ziel- und Mindestbreite, Detailregel), Bildnormen MOTIF MV-02 (einheitliche Flächen, harte Kanten, Merkmale mindestens eine Zelle bei Mindestbreite) und RASTER RS-02 (kein Dithering, bereinigte Variante empfehlen), Qualität §5 und Beispiel S-02, Karte 4 (Urteile vor select). Routenbudget in check_docs für Schritt 2/3 bewusst angehoben (Kern docs). pw.workspace prüft Auftragstexte und Kartenverweise des PW.",
+  "omitted": "Keine Werkzeuglogik geändert; Rasterung, Sweep, Wahl und Vorschau sind in RASTER-CLEAN-A/B geprüft. Bestehende konkrete Stil- und Kompositionsvorgaben der Bildnormen bleiben unverändert erhalten und werden nur ergänzt. Keine nativen Module und kein Player. Offene PW-Aufträge müssen nach dem Merge neu gebunden werden.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",

@@ -19,6 +19,8 @@ Parameterwahl und Freigabe: [Schritt 2](../authoring/PUZZLE_AUTHORING_STEP_2.md)
 
 - MUSS: Details für die gewählte Rastergröße bewusst zusammenfassen oder auslassen; tragfähige Hauptformen, kräftige Binnenformen, nutzbaren Freiraum und passende Detaildichte erhalten.
 - DARF NICHT: entscheidende Merkmale nur als Haarlinien, Pixelrauschen oder dekorative Flächenfüllung darstellen.
+- MUSS: Farbflächen einheitlich mit harten Kanten anlegen: keine Verläufe, Schattierung, Textur, Konturlinien dünner als eine Zelle oder Kantenglättung zwischen Farbflächen. Jede Farbe der Vorlage ist eine Palettenfarbe des späteren Rasters.
+- MUSS: jedes zu erhaltende Merkmal bei der Mindestbreite des Korridors mindestens eine Zelle breit anlegen; feinere Details zusammenfassen oder weglassen. Beleg ist die Rastervorschau nach [Karte 2](../cards/SCHRITT_2.md#motivvorlage).
 - DARF: motivgerechte Vereinfachungen; ein charakteristischer Henkel benötigt weiterhin seinen Innenraum.
 - EMPFEHLUNG: ungeeignete Detaildichte durch begründete Größe, erlaubten Ausschnitt oder Modus lösen. Änderungen bleiben innerhalb des freigegebenen Parameterkorridors oder benötigen die Entscheidung nach Schritt 2.
 

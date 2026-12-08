@@ -4,45 +4,23 @@ Lesen: [gemeinsame Regeln](GEMEINSAM.md), diese Karte und die Bildnorm [RASTER](
 
 ## Ziel
 
-Mindestens ein vollständig qualifiziertes Raster aus der freigegebenen Motivvorlage zur Rasterwahl; vorhandene unterschiedliche qualifizierte Alternativen dürfen dazu. Endzustand `raster_ready`, sonst `raster_review` mit Blocker im Record.
+Zertifizierte Raster aus der freigegebenen Motivvorlage per Kontaktbogen zur Wahl vorlegen ([#1105](https://github.com/venomenon328/picross/issues/1105)). Nach der Wahl erhält genau das gewählte Raster die vollständigen Urteile, dann `select`. Endzustand mit Angeboten `raster_review` (zur Wahl) bzw. `raster_ready` (gewähltes Raster vollständig beurteilt), ohne Angebot `raster_review` mit Blocker im Record.
+
+**Harte Regel:** Angeboten wird nur ein Raster mit vollständigem, unabhängig geprüftem Deduktionsproof (`certified`). Gestaute, abgebrochene oder unsichere Raster werden nie angeboten, auch nicht als Alternative.
 
 ## Ablauf
 
 0. **Freigabe binden:** Fehlt die Motiv- und Korridorfreigabe im Record, zuerst `step3.input.choice`.
-1. **Sweep statt Einzelimporte.** Mit genau einem freigegebenen v2-Korridor erzeugt ein Sweep die Kandidaten deterministisch:
-   - alle zulässigen Importgrößen (höchstens 240, gleichmäßig ausgedünnt);
-   - Inhaltszuschnitt und Randbeschnitt;
-   - billige Filter, Lösen, Rang nach Motivtreue;
-   - volle Zertifizierung der besten.
-
-   Aufrufe:
-   - **ChatGPT:** `step3.input.sweep` mit
-     - `motif_sha256`;
-     - `template` (`source_id, origin, rights, briefing, working_mode, background, alpha_below, palette`; Mono nur `ink`; `background` = Grund der Motivvorlage);
-     - `profile` `line`, `count` 3, `prefix` `sw1` (nächster Lauf `sw2`).
-
-     Mit `pw-remote-v2` die Ansichten per `delivery` mitbestellen: je `sw1-1..3` `preview` und `cells-clues`. Motiv und Reveal per `inspect`. Details: [PW_REMOTE · Step 3](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
-   - **Codex:** `python -m tools.puzzle_production.current_tools sweep …` erzeugt Kandidatenordner, `sweep.json` und den Kontaktbogen `sweep.png`. Übernahme per Builder-Request ([Tool-Anleitung](../../../tools/puzzle_production/README.md#raster-sweep-1054)). Die Zell-/Hinweisansicht per Remote-`inspect` mit Rolle `cells-clues`; fehlt sie, Q-H01/Q-H02 `nicht geprüft`.
+1. **Sweep statt Einzelimporte** (genau ein freigegebener v2-Korridor): alle zulässigen Importgrößen, farbig `majority`, bei `cell_edits: true` auch bereinigte Varianten, Zuschnitt, Filter, Lösen, Rang nach Motivtreue, volle Zertifizierung; Unzertifiziertes verwirft das Werkzeug.
+   - **ChatGPT:** `step3.input.sweep` mit `motif_sha256`, `template` (`source_id, origin, rights, briefing, working_mode, background, alpha_below, palette`; Mono nur `ink`; `background` = Grund der Motivvorlage), `profile` `line`, `count` 6 (1–8), `prefix` `sw1` (nächster Lauf `sw2`). Mit `pw-remote-v2` per `delivery` nur `sweep-sheet` für `sw1-1` mitbestellen. Details: [PW_REMOTE · Step 3](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
+   - **Codex:** `python -m tools.puzzle_production.current_tools sweep … --count 6` erzeugt Kandidatenordner, `sweep.json` und den Kontaktbogen `sweep.png`. Übernahme per Builder-Request ([Tool-Anleitung](../../../tools/puzzle_production/README.md#raster-sweep-1054)).
    - **Farbig:** Palette aus den Farbrollen der Motivvorlage.
-   - **Nur v1-Korridor:** Einzelimport `design`, je Versuch ein Kandidat.
-2. **Sichten** je aufgenommenem Kandidaten:
-   - das Raster klein, ohne Glättung vergrößert und mit Gitter, neben Motivvorlage und Abschlussbild;
-   - die Zell-/Hinweisansicht für Q-H01/Q-H02.
-3. **Urteilen** per `assessment` (`review`, `observations`, `ready`). Das automatische Label per `label` ersetzen: `B × H · Monochrom|Farbig · sichtbare Merkmale`, ohne Farbnamen/RGB.
-4. **Verbessern:**
-   - Kleine Kontur- oder Flächenmängel und störende Linien auch an gelösten Kandidaten vor der Vorlage beheben. Gute Kandidaten nicht unnötig ändern.
-   - Ohne qualifizierten Kandidaten zuerst die Ursache trennen:
-     - `stalled` bei visuell tragfähigem, bestätigtem Linienfixpunkt: `profile_check` mit `paired`;
-     - belegtes `multiple`: direkt nach §4.4;
-     - danach gezielt `diagnosis`, `fixed` oder `repair`.
-   - Vor diesen Operationen [Schritt 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) und [FIXED_RASTER](../FIXED_RASTER.md) bzw. den [RP-5-Abschnitt](../../../tools/puzzle_production/README.md#rp-5-motif-protected-repair) lesen, bei Paarlogik [PAIRED_LINES](../PAIRED_LINES.md).
-   - Ein weiterer Sweep oder Import braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`.
-   - Höchstens sechs aufgenommene Kandidaten je Runde, kumulativ.
-5. **Angebot:**
-   - Qualifizierte Kandidaten mit kurzer Empfehlung vorlegen.
-   - Einen sonst überzeugenden Kandidaten mit offenem Randbefund daneben als Sichtungsentwurf zeigen.
-   - Ohne qualifizierten Kandidaten zwei bis drei beste Entwürfe als `Sichtungsentwurf – nicht integrationsbereit` zeigen. Für beides vorher [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung) lesen.
-   - Die Wahl erfolgt per `select`, zusammen mit eventuellen Befundannahmen.
+   - **Nur v1-Korridor:** Einzelimport `design`, je Versuch ein Kandidat; Ablauf sonst gleich.
+2. **Kontaktbogen sichten** (Motiv und alle Raster mit Gitter): offensichtlich unbrauchbare Kandidaten aussortieren, Labels per `label` setzen (`B × H · Monochrom|Farbig · sichtbare Merkmale`, ohne Farbnamen/RGB). Vor der Wahl sind keine Einzelurteile nötig.
+3. **Zur Wahl vorlegen:** Kontaktbogen, je Angebot ID, Maße, Istfarbzahl, Schwierigkeit, Einzelzellen und eine kurze Empfehlung. Das PW zeigt zertifizierte Angebote mit „Urteile folgen nach der Wahl“.
+4. **Nach der Wahl, nur für das gewählte Raster:** `preview` und `cells-clues` öffnen, Q-R01–Q-H03 per `assessment` veröffentlichen (`ready: true`), dann `select` mit eventuellen Befundannahmen. Ist ein Urteil `nicht erfüllt`, den Befund vorlegen statt zu wählen. Codex: Zell-/Hinweisansicht per Remote-`inspect` `cells-clues`; fehlt sie, Q-H01/Q-H02 `nicht geprüft`.
+5. **Ohne zertifizierten Kandidaten:** `stalled` bei tragfähigem, bestätigtem Linienfixpunkt: `profile_check` mit `paired`; belegtes `multiple`: direkt nach §4.4; danach gezielt `diagnosis`, `fixed` oder `repair`. Vorher [Schritt 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) und [FIXED_RASTER](../FIXED_RASTER.md) bzw. [RP-5](../../../tools/puzzle_production/README.md#rp-5-motif-protected-repair) lesen, bei Paarlogik [PAIRED_LINES](../PAIRED_LINES.md). Erfolglos: Nichtfund, Ursache und nächsten Schritt melden; Entwürfe höchstens als Diagnose nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung), nie als Angebot.
+6. **Weitere Runden:** Ein weiterer Sweep braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`. Höchstens acht aufgenommene Kandidaten je Runde; `raster_candidates` zählt kumulativ (Standard neuer Aufträge 16).
 
 ## Harte Kriterien (Werkzeug prüft, Akteur bestätigt)
 
@@ -52,7 +30,7 @@ Mindestens ein vollständig qualifiziertes Raster aus der freigegebenen Motivvor
 - Randregel (H-01): mindestens eine belegte Zelle links oder rechts und eine oben oder unten. Auf beschnittenen Achsen immer erfüllt. Auf festen Achsen deckt nur eine ausdrücklich erteilte `exception` `frame` einen Verstoß.
 - Farbtrennung: Ein negatives Farbpaar (Oklab-Regel) ist ein Befund. Nur eine ausdrückliche `exception` `palette:a:b` deckt ihn; dann [Qualität §8.4–8.5](../PUZZLE_QUALITY.md#84-verbindliche-berechnung-und-randwerte) lesen.
 
-## Urteile je Kandidat
+## Urteile für das gewählte Raster
 
 | ID | Prüfen |
 | --- | --- |
@@ -66,4 +44,4 @@ Mindestens ein vollständig qualifiziertes Raster aus der freigegebenen Motivvor
 
 ## Übergabe
 
-`raster_ready` mit Angebots-IDs, Maßen, Modus, Istfarbzahl, Schwierigkeit und echten Rasteransichten. Vor dem Angebot den aktuellen Record frisch mit dem Reader prüfen; das Remote-Ergebnis ist bereits so gebaut, Codex baut per Builder. Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.
+Vor der Wahl `raster_review` mit Kontaktbogen und Angebotsdaten, danach Urteile, `select`, `raster_ready`. Vor dem Angebot den Record frisch mit dem Reader prüfen (Remote-Ergebnis ist so gebaut, Codex per Builder). Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.

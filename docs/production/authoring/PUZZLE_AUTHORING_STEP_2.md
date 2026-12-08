@@ -1,6 +1,6 @@
 # Schritt 2: Motivvorlage
 
-**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
+**Version 0.8.0 · Dokumentrevision 15 · 08.12.2026 · RASTER-CLEAN-C**
 
 Einstieg: [Arbeitskarte 2](../cards/SCHRITT_2.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen.
@@ -60,8 +60,13 @@ Dies verlangt nicht mehrere tatsächliche Abstraktionsbilder.
 
 4. Danach standardmäßig eine begründete Abstraktion aus den gespeicherten Bytes
    für die empfohlene Konfiguration erstellen. Weitere Varianten nur für konkrete
-   offene Darstellungs-/Detailfragen, nicht zur Erfüllung einer Quote. Reveal und
-   Motivvorlage nebeneinander vorlegen; Verluste und Parameterkorridor benennen.
+   offene Darstellungs-/Detailfragen, nicht zur Erfüllung einer Quote. Die
+   Vorlage nach [MV-02](../images/MOTIF.md#mv-02-darstellbarkeit) für die
+   Mindestbreite des Korridors zeichnen und mit der Rastervorschau
+   (`motif-raster`, [#1105](https://github.com/venomenon328/picross/issues/1105))
+   in Ziel- und Mindestbreite belegen; sie ist kein Rasterangebot und zertifiziert
+   nichts. Reveal, Motivvorlage und Vorschau nebeneinander vorlegen; Verluste und
+   Parameterkorridor benennen.
 5. Vor Rasterproduktion echte Freigabe der Motivdatei samt Revision/Hash,
    Revealbezug, Invarianten und zulässigen Maß-/Modus-/Cropvarianten abwarten.
    Bildfreigabe ersetzt keine Motivfreigabe; Schweigen ist keine Entscheidung.

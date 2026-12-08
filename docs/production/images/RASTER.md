@@ -22,6 +22,8 @@ Import, harte Logik-/Formatregeln und Korrekturbudgets: [Schritt 3](../authoring
 - DARF: motivisch begründete Einzelzellen, beispielsweise ein Auge.
 - DARF NICHT: eine wichtige Öffnung für leichteren Solvererfolg schließen oder zufällige Zusatzpixel, Randpixel, Rahmen oder eine neue Farbe als Logikanker hinzufügen.
 - DARF NICHT: freie Zellen dekorativ auffüllen oder störendes Kleinstflächenrauschen als Detailreichtum ausgeben.
+- DARF NICHT: Kanten durch Einzelzellen einer dritten Farbe oder Treppenmuster aus Zwischenfarben glätten (Dithering). Klare einheitliche Farbflächen mit harten Kanten sind das Ziel.
+- EMPFEHLUNG: bei gleichwertiger Motivtreue die bereinigte Variante (weniger Einzelzellen) empfehlen.
 
 ## RS-03 Flächennutzung
 
