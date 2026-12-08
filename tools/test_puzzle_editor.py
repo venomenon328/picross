@@ -182,7 +182,7 @@ class EditorHTTPTests(unittest.TestCase):
         self.service = Service(self.root, temporary=self.home, state=self.home/"settings")
         self.service.bind()
         self.assertEqual(json.loads(self.call(API+"settings")[1])["theme"], "dark")
-        self.assertEqual(self.service.settings.read(), {"checkout": str(self.root), "port": 12345, "theme": "dark"})
+        self.assertEqual(self.service.settings.read(), {"checkout": str(self.root), "port": 12345, "theme": "dark", "auth": "gh"})
         self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in before})
 
     def test_worker_failure_exposes_phase_and_actual_v7_without_private_path(self):

@@ -15,6 +15,25 @@ alle PE-Instanzen geordnet beenden, auch mit anderem Checkout/Zustandsordner.
 Ein laufender oder unklarer Zustand sperrt MSI; es gibt keinen Hardkill.
 Checkout, Port, Theme, Inhaltsdateien, portable Ordner und PW bleiben erhalten.
 
+### Eigener PE-Bestand und Veröffentlichen
+
+Der PE arbeitet mit einem eigenen Bestand unter
+`%LOCALAPPDATA%/PicrossPuzzleEditor/bestand` ([§16](../../docs/tools/PUZZLE_EDITOR.md#16-pe-pflege-b--eigener-bestand-und-veröffentlichen)).
+Der erste Start lädt einmalig den aktuellen main-Stand (Git im Suchpfad nötig,
+etwa 1 GB, einige Minuten). Danach:
+
+- **Speichern** übernimmt eine geprüfte Änderung in den Bestand und in die Liste
+  unveröffentlichter Änderungen oben im Editor.
+- **Aktualisieren** holt den neuesten main-Stand und wendet offene Änderungen
+  erneut an. Ohne offene Änderungen geschieht das beim Öffnen automatisch.
+- **Änderungen veröffentlichen** legt einen PR an, wartet auf die CI und mergt.
+  Anmeldung wie im PW: GitHub CLI (`gh auth login`) oder Umgebungstoken.
+- **Verwerfen** an einer Änderung entfernt sie samt späterer Änderungen an
+  denselben Dateien und baut den Bestand neu auf.
+
+Ein Konflikt (dasselbe Rätsel wurde inzwischen auf main geändert) wird an der
+Änderung angezeigt; sie muss verworfen und neu erstellt werden.
+
 Alternativ das portable Diagnose-ZIP vollständig in einen eigenen Programmordner entpacken und
 `Picross-Bestandseditor.exe` doppelt anklicken. Kein Administrator, Pythonsetup,
 Gitdownload oder Internet zur Bedienung erforderlich. EXE und `_internal` gemeinsam
@@ -28,7 +47,7 @@ Tab schließen beendet den Dienst nicht. Beenden wartet laufende Fachoperationen
 ab; dabei weder Task-Manager-Kill noch Löschen von Journal-/Lockdateien verwenden.
 Für einen Checkoutwechsel zuerst Browseränderungen übernehmen/verwerfen,
 geordnet beenden und mit der neuen Ordnerwahl starten. Kein Import von Pythoncode
-oder UI aus dem Datencheckout. Git und Inhaltsveröffentlichung bleiben extern; App-Updates verwenden ausschließlich den getrennten signierten PE-Kanal.
+oder UI aus dem Datencheckout. App-Updates verwenden ausschließlich den getrennten signierten PE-Kanal.
 
 Entwicklerfallback mit CPython 3.13.14 x64, Pillow 12.3.0 und Tcl/Tk 8.6.15 aus
 dem vertrauenswürdigen Programmcheckout:
@@ -38,7 +57,8 @@ python -m tools.puzzle_editor
 python -m tools.puzzle_editor --root E:\Test\picross --state E:\Test\pe-state --port 0
 ```
 
-`--root` belegt die sichtbare Auswahl vor; gestartet wird erst per Button.
+Ohne `--root` startet der eigene PE-Bestand. `--root` ist der Entwicklermodus
+mit gewähltem Checkout, ohne Bestandsliste und ohne Veröffentlichen; gestartet wird erst per Button.
 Der separate Zustandsordner enthält `config.json` mit letztem Pfad/Port und Hell/Dunkel-Auswahl; eigene Updateentscheidungen und temporäre Übergaben stehen getrennt in `.updates/`.
 Standard: `%LOCALAPPDATA%/PicrossPuzzleEditor`. Keine Bilder, Inhalte oder Saves
 in Einstellungen/Browserstorage. Temporäre Importe und Pläne außerhalb des

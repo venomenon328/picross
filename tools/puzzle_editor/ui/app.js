@@ -5,12 +5,13 @@ let token = location.hash.slice(1) || sessionStorage.getItem('pe-session') || ''
 history.replaceState(null, '', '/');
 if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
-const pictureCache=new Map(); let importAssets={}, shownPictures={};
+const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 function controls(value) {
   busy = value; document.body.classList.toggle('busy', value);
-  for (const button of document.querySelectorAll('button')) button.disabled = (value && !['stop','theme'].includes(button.id)) || (!!listing?.migration_required && ['check','apply','categories'].includes(button.id));
+  for (const button of document.querySelectorAll('button')) button.disabled = (value && !['stop','theme'].includes(button.id)) || (!!listing?.migration_required && ['check','apply','categories'].includes(button.id)) || (button.id === 'stock-publish' && !stockState?.entries.length);
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value;
+  $('stock-auth').disabled = value;
 }
 async function api(route, body, binaryType) {
   const headers = {'X-PE-Session': token};
@@ -67,6 +68,7 @@ async function load() {
   const status = await api('status');
   $('checkout').textContent = status.checkout; $('origin').textContent = status.origin;
   $('recovery').hidden = !status.recovery_required;
+  renderStock(status.stock);
   if (status.recovery_required) { message('Recovery erforderlich. Noch keine neue Bearbeitung möglich.', true); return; }
   listing = await api('catalog');
   options($('filter'), listing.categories, 'Alle Kategorien');
@@ -327,7 +329,8 @@ $('apply').onclick = () => perform(async () => {
     current.pictures={...current.pictures,...shownPictures};
   }
   clean(); renderList();
-  message('Writer bestätigt: ' + result.status + '. Aktuellen Bestand neu gelesen. Git / Build / Veröffentlichung bleiben extern.');
+  const state = await api('status'); renderStock(state.stock);
+  message(state.stock ? 'Gespeichert. Die Änderung steht in der Liste unveröffentlichter Änderungen.' : 'Writer bestätigt: ' + result.status + '. Aktuellen Bestand neu gelesen. Git / Build / Veröffentlichung bleiben extern.');
 });
 $('reload').onclick = () => perform(async () => { if (await leave()) await load(); });
 $('recover').onclick = () => perform(async () => { if (confirm('Bestehendes Journal prüfen und ausschließlich den gebundenen gültigen Altstand wiederherstellen?')) { await job('recover', {confirmed: true}); clean(); await load(); } });
@@ -366,7 +369,14 @@ window.addEventListener('hashchange', () => {
   if ((dirty || plan) && !confirm('Neue Editorsitzung öffnen und ungespeicherte Änderungen verwerfen?')) return;
   token = fresh; sessionStorage.setItem('pe-session', token); clean(); perform(load);
 });
-perform(load);
+perform(async () => {
+  await load();
+  // Without unpublished changes the own stock follows main automatically.
+  if (stockState && !stockState.entries.length && !stockState.publication) {
+    try { await job('stock/update', {}); await load(); message('Bestand auf dem aktuellen main-Stand.'); }
+    catch (error) { message('Aktualisieren nicht möglich: ' + error.message + ' Bearbeiten bleibt möglich.', true); }
+  }
+});
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -399,3 +409,49 @@ function compose() {
   target.classList.toggle('category',pictures.length===2);
   for(const original of pictures) {const img=document.createElement('img');img.src=original.src;img.alt='';target.append(img);}
 }
+
+function renderStock(stock) {
+  stockState = stock;
+  $('stock').hidden = !stock;
+  if (!stock) return;
+  $('footer').textContent = 'Speichern übernimmt die Änderung in den eigenen PE-Bestand. „Änderungen veröffentlichen“ bringt alle gespeicherten Änderungen per PR und Merge ins Spiel.';
+  $('stock-base').textContent = 'Stand main ' + stock.base.slice(0, 7);
+  $('stock-auth').value = stock.auth;
+  const count = stock.entries.length;
+  $('stock-title').textContent = count ? count + (count === 1 ? ' unveröffentlichte Änderung' : ' unveröffentlichte Änderungen') : 'PE-Bestand · alles veröffentlicht';
+  $('stock-summary').textContent = count ? 'Änderungen anzeigen' : 'Keine unveröffentlichten Änderungen';
+  $('stock-publish').disabled = busy || !count;
+  const list = $('stock-entries'); list.replaceChildren();
+  stock.entries.forEach((row, index) => {
+    const item = document.createElement('li'), text = document.createElement('span'), drop = document.createElement('button');
+    const open = index >= stock.applied;
+    text.textContent = row.summary + (open ? ' · nicht angewendet (Konflikt)' : '');
+    item.classList.toggle('conflict', open);
+    drop.type = 'button'; drop.textContent = 'Verwerfen';
+    drop.onclick = () => perform(async () => {
+      if (!confirm('Änderung „' + row.summary + '“ endgültig verwerfen? Spätere Änderungen an denselben Dateien werden mit verworfen. Der Bestand wird ohne sie neu aufgebaut.')) return;
+      if (!await leave()) return;
+      await job('stock/drop', {name: row.name}); await load(); message('Änderung verworfen.');
+    });
+    item.append(text, drop); list.append(item);
+  });
+  if (stock.publication) $('stock-last').textContent = 'Unterbrochene Veröffentlichung' + (stock.publication.pr ? ' · PR #' + stock.publication.pr : '') + '. „Änderungen veröffentlichen“ setzt sie fort.';
+  else if (stock.last) {
+    $('stock-last').replaceChildren(document.createTextNode('Zuletzt veröffentlicht: '));
+    const link = document.createElement('a'); link.href = 'https://github.com/venomenon328/picross/pull/' + stock.last.pr; link.target = '_blank'; link.rel = 'noopener';
+    link.textContent = 'PR #' + stock.last.pr; $('stock-last').append(link, document.createTextNode(' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
+  } else $('stock-last').textContent = '';
+}
+async function stockTask(route, body, done) {
+  if (!await leave()) return;
+  try { await job(route, body); }
+  catch (error) { try { await load(); } catch {} throw error; }
+  await load(); message(done);
+}
+$('stock-update').onclick = () => perform(() => stockTask('stock/update', {}, 'Bestand auf dem aktuellen main-Stand. Unveröffentlichte Änderungen wurden erneut angewendet.'));
+$('stock-publish').onclick = () => perform(async () => {
+  const count = stockState?.entries.length || 0;
+  if (!count) return;
+  if (!confirm(count + (count === 1 ? ' Änderung' : ' Änderungen') + ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.')) return;
+  await stockTask('stock/publish', {auth: $('stock-auth').value}, 'Veröffentlicht und gemergt. Die Änderungen sind auf main.');
+});

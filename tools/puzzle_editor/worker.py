@@ -38,6 +38,9 @@ def run(root, work, action, body, state=None):
             result = change.apply(root, prepared["value"])
             state["plan"] = None
             return result
+        if action == "replay":
+            from .stock import replay
+            return replay(root, io.external(body["folder"]), work, body["entry"])
         require(action == "plan", "Unsupported editor action")
         require(state is not None, "Editor planning requires its local prepared-input session")
         state["plan"] = None
@@ -51,7 +54,9 @@ def run(root, work, action, body, state=None):
                            expected=body["catalog_snapshot"], expected_definition=body.get("definition_sha256"))
         state["plan"] = {"value": plan, "work": work, "created": time.monotonic()}
         return {"plan_hash": plan["plan_hash"], "kind": plan["action"], "files": sorted(plan["changes"]), "before": plan["before"],
-                "after": plan["after"], "quality": plan["quality"], "logic_changed": plan["quality"] is not None}
+                "after": plan["after"], "quality": plan["quality"], "logic_changed": plan["quality"] is not None,
+                "hashes": {path: {side: None if pair[side] is None else io.checksum(base64.b64decode(pair[side]))
+                                  for side in ("old", "new")} for path, pair in plan["changes"].items()}}
 
 
 def main(path, state=None):

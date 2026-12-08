@@ -42,22 +42,27 @@ def load_ui():
 
 
 class Window:
-    def __init__(self, state, initial=None, port=0):
+    def __init__(self, state, initial=None, port=0, stock=None):
         load_ui()
         self.state, self.service, self.closing = io.external(state), None, False
+        self.stock, self.preparing, self.prepared, self.prepare_error, self.prepare_status = stock, False, False, None, ""
+        if stock is not None: initial = str(stock.data)
         self.stop_failed = False
         self.window = tk.Tk(); self.window.title("Picross · Bestandseditor " + VERSION)
         if sys.platform == "win32":
             self.window.iconbitmap(str(PE.source / PE.icon_resource))
         self.window.geometry("760x490"); self.window.minsize(700, 450)
-        self.path, self.port, self.status = tk.StringVar(value=initial or ""), tk.StringVar(value=str(port)), tk.StringVar(value="Vorhandenes lokales Picross-Checkout bewusst auswählen.")
+        self.path, self.port, self.status = tk.StringVar(value=initial or ""), tk.StringVar(value=str(port)), tk.StringVar(
+            value="Editor starten. Der eigene PE-Bestand wird beim ersten Start eingerichtet." if stock else "Vorhandenes lokales Picross-Checkout bewusst auswählen.")
         frame = ttk.Frame(self.window, padding=24); frame.pack(fill="both", expand=True)
         launcher_heading(frame, ttk)
-        ttk.Label(frame, text="Lokale Dateien pflegen · Git und Veröffentlichung bleiben extern").pack(anchor="w", pady=(5, 18))
-        ttk.Label(frame, text="Ausgewähltes bestehendes Checkout").pack(anchor="w")
+        ttk.Label(frame, text="Integrierte Rätsel pflegen und direkt ins Spiel übernehmen" if stock else
+                  "Entwicklermodus · gewähltes Checkout · keine Veröffentlichung").pack(anchor="w", pady=(5, 18))
+        ttk.Label(frame, text="Eigener PE-Bestand" if stock else "Ausgewähltes bestehendes Checkout").pack(anchor="w")
         row = ttk.Frame(frame); row.pack(fill="x", pady=6)
         self.entry = ttk.Entry(row, textvariable=self.path); self.entry.pack(side="left", fill="x", expand=True)
-        self.choose = ttk.Button(row, text="Ordner wählen…", command=self.select); self.choose.pack(side="right", padx=(8, 0))
+        self.choose = ttk.Button(row, text="Ordner wählen…", command=self.select)
+        if stock is None: self.choose.pack(side="right", padx=(8, 0))
         line = ttk.Frame(frame); line.pack(fill="x", pady=8)
         ttk.Label(line, text="Port (0 = freier Port)").pack(side="left")
         self.port_entry = ttk.Entry(line, textvariable=self.port, width=8); self.port_entry.pack(side="left", padx=8)
@@ -119,7 +124,9 @@ class Window:
         self.browser_button.configure(state="normal" if self.service and not blocked else "disabled")
         self.skip_button.configure(state="normal" if self.updates.waiting and not self.updates.handoff and not self.closing else "disabled")
         for control in (self.entry, self.choose, self.port_entry):
-            control.configure(state="disabled" if self.service or self.closing or self.updates.handoff else "normal")
+            control.configure(state="disabled" if self.service or self.closing or self.updates.handoff or getattr(self, "preparing", False) else "normal")
+        if getattr(self, "stock", None) is not None: self.entry.configure(state="readonly")
+        if getattr(self, "preparing", False): self.start_button.configure(state="disabled")
         for button in self.update_buttons:
             button.configure(state="disabled" if self.updates.handoff or self.closing else "normal")
 
@@ -137,15 +144,26 @@ class Window:
         if value: self.path.set(value)
 
     def start(self):
-        if self.service or self.closing or (getattr(self, "updates", None) and self.updates.waiting): return
+        if self.service or self.closing or getattr(self, "preparing", False) or (getattr(self, "updates", None) and self.updates.waiting): return
+        if getattr(self, "stock", None) is not None and not self.stock.exists():
+            if getattr(self, "updates", None): self.updates.skip()
+            self.preparing, self.prepare_error = True, None
+            self.refresh_update_controls()
+            def prepare():
+                try: self.stock.setup(report=lambda text: setattr(self, "prepare_status", text))
+                except Exception as exc: self.prepare_error = str(exc)
+                finally: self.preparing, self.prepared = False, True
+            threading.Thread(target=prepare, name="PE-stock-setup", daemon=True).start()
+            return
         try:
             value = self.port.get()
             if not value.isdecimal() or not 0 <= int(value) <= 65535: raise ValueError("Port muss zwischen 0 und 65535 liegen.")
             root = io.external(self.path.get())
-            if self.state.is_relative_to(root) or root.is_relative_to(self.state):
+            own = getattr(self, "stock", None) is not None and root == self.stock.data
+            if self.state.is_relative_to(root) or (root.is_relative_to(self.state) and not own):
                 raise ValueError("Einstellungen müssen außerhalb des Inhaltscheckouts liegen.")
             if getattr(self, "updates", None): self.updates.skip()  # First manual start ends this startup attempt.
-            self.service = Service(root, state=self.state)
+            self.service = Service(root, state=self.state, stock=self.stock)
             try: self.service.bind(int(value))
             except OSError:
                 if not int(value) or not messagebox.askyesno("Port belegt", "Dieser Port ist nicht verfügbar. Einen freien abweichenden Port wählen?", parent=self.window): raise
@@ -203,6 +221,13 @@ class Window:
                     return
                 self.window.destroy(); destroyed = True; return
             if self.stop_failed: return
+            if getattr(self, "preparing", False): self.status.set("PE-Bestand einrichten · " + self.prepare_status)
+            if getattr(self, "prepared", False):
+                self.prepared = False; self.refresh_update_controls()
+                if self.prepare_error:
+                    self.status.set("Einrichtung fehlgeschlagen: " + self.prepare_error)
+                    messagebox.showerror("PE-Bestand nicht eingerichtet", self.prepare_error, parent=self.window)
+                else: self.start()
             if self.service and self.service.stopping and not self.closing: self.close(confirmed=True)
             if self.service and not self.closing:
                 state = self.service.status()
@@ -236,8 +261,11 @@ def _main():
     state = io.external(args.state)
     config = Settings(state).read()
     from .app_updates import restored_selection
-    selection = restored_selection(args.root or config.get("checkout"), args.port if args.port is not None else config.get("port", 0))
-    window = Window(state, selection["checkout"], selection["port"])
+    from .stock import Stock
+    stock = None if args.root else Stock(state)
+    selection = restored_selection(args.root or (str(stock.data) if stock else config.get("checkout")),
+                                   args.port if args.port is not None else config.get("port", 0))
+    window = Window(state, selection["checkout"], selection["port"], stock=stock)
     error = None
     try:
         window.window.mainloop()

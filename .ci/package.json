@@ -1,1 +1,31 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-lusekofte","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-lusekofte","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1115",
+  "package": "PE-PFLEGE-B",
+  "modules": [
+    "production.catalog",
+    "tools.ci",
+    "tools.editor",
+    "tools.updates"
+  ],
+  "purpose": "Eigener PE-Bestand und Veröffentlichen ohne manuelles Git: flacher Git-Speicher mit Arbeitsstand im PE-Zustand, Pflegeliste mit Request, Importbytes und Pfadhashes, Aktualisieren durch erneutes Anwenden auf main mit Konfliktprüfung, Verwerfen samt abhängiger Einträge, Commit über die Git Data API mit exakt gleichen lokalen Blob-/Baumhashes, PR, CI-Warten, gebundener Squash-Merge, Neuversuch bei Überschneidung, fortsetzbarer Zustand. Startfenster ohne Checkoutwahl, Bestandsleiste im Editor, Anmeldung gh/env.",
+  "omitted": "Kein Live-Lauf gegen GitHub in CI: die API wird synthetisch nachgebildet und mergt in ein lokales Bare-Origin. Der erste echte Lauf erfolgt mit der Bedienprobe des Eigentümers am produktiven PE. production.solver/images/adapter: Writer, Solver und Bildwege unverändert; editor_change übernimmt nur eine vorhandene Kategorie-ID beim erneuten Anwenden. Kein frozen MSI-Bau im PR; tools.updates prüft Payload und Produktbindung.",
+  "test_changes": [
+    {
+      "path": "tools/test_pe_stock.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Einrichtung aus Bare-Origin, erneutes Anwenden auf neuem main, fremde Änderung blockiert, Konflikt bei main-Änderung am selben Record, Verwerfen samt abhängiger Einträge, Baum enthält nur eigene Pfade und CI-Plan, vollständige Veröffentlichung mit Neuversuch nach Überschneidung, CI-Fehler mit Fortsetzung, Bezeichnungen."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Einstellungen enthalten jetzt die Anmeldung auth (Standard gh)."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
