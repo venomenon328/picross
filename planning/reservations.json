@@ -286,6 +286,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:23:20Z"
     },
+    "pz-andenkondor": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "e439ef6b-fe42-4b12-a4ee-6d91e2baa212",
+        "payload_sha256": "722951c016e665ffd66ab2e918825c3ba731ddce079d71ebc29d096796da59bc"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:15:07Z"
+    },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
