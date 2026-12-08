@@ -1,30 +1,29 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1105",
-  "package": "RASTER-CLEAN-A",
+  "package": "RASTER-CLEAN-B",
   "modules": [
-    "production.images",
     "production.adapter",
     "tools.pw.remote",
     "tools.pw.workspace"
   ],
-  "purpose": "Rasterverfahren majority (images, Designvertrag, v2-Deckung durch area), Sweep mit bereinigten Varianten, Matrix-Duplikaten, Angebotsreihenfolge je Größe, Ausschluss nicht zertifizierter gelöster Zeilen und Kontaktbogen (adapter), Remote-Zählgrenze 8, Antwortfelder und Delivery-Rolle sweep-sheet mit Pillow-Gate im Ergebnisjob (pw.remote), Budgetstandard neuer Aufträge 16/3/4 und neu gebauter Launcher (pw.workspace).",
-  "omitted": "production.solver/catalog: Solver, Verifier, SD2 und Katalog bleiben unverändert; der Sweep ruft sie nur auf. tools.ci: keine neue Testdatei oder Gruppenzuordnung. Keine nativen Module und kein Player. Gepinnte Produktionsregeln (Karten, Authoring, Qualität) folgen gebündelt in RASTER-CLEAN-C. Vorher/Nachher-Messung am realen Orbitalstadt- und Wisent-Motiv einmalig lokal (PR), kein dauerhafter Benchmark; der echte Actions-Lauf der Rolle sweep-sheet wird in der ersten Remote-Produktion geprüft.",
+  "purpose": "Wahl zertifizierter Raster vor den redaktionellen Urteilen: Kandidatenkarte choosable (qualifiziert oder unabhängig zertifiziert, ohne technische Lücke, Befunde wirksam oder wählbar; adapter), PW-Angebotsfilter, Wahlprüfung, Hinweistext und Auftragstexte (zuerst assessment für das gewählte Raster, dann select; pw.workspace, Launcher neu gebaut). Schritt-2-Vorschau des Motivs in Zielbreite und Mindestbreite mit Einzelzellen und Feinanteil unter einer Zelle: lokal current_tools motif-preview (adapter), remote Delivery-Rolle motif-raster an der v2-Korridorbindung des Records (pw.remote).",
+  "omitted": "production.images/solver/catalog: Rasterverfahren, Solver, Verifier und Katalog unverändert; die Vorschau ruft nur rasterize auf. Das select-Gate verlangt weiter die volle Qualifikation; kein nicht zertifiziertes oder gestautes Raster wird je angeboten. tools.ci: keine neue Testdatei. Gepinnte Produktionsregeln (Karten, Authoring, Qualität) folgen gebündelt in RASTER-CLEAN-C. Der echte Actions-Lauf der Rolle motif-raster wird in der ersten Remote-Produktion geprüft.",
   "test_changes": [
-    {
-      "path": "tests/puzzle_production/test_images.py",
-      "disposition": "change-scoped",
-      "reason": "Regression: majority vergibt an einer Zweifarbkante keine dritte Palettenfarbe (area schon), Transparenz und Gleichstand ergeben Leer, Mono-Schwelle, unbekannte Methode abgelehnt."
-    },
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Regression: Bereinigung (Löcher, Einzelzellen, Randkerben bleiben), Deckung von majority durch area, keine bereinigten Varianten ohne cell_edits, nicht zertifizierte gelöste Zeilen werden nie aufgenommen; Sweep-Test auf originalgetreu/bereinigt je Größe angepasst."
+      "reason": "Regression: gestaute Karte nie wählbar, zertifizierte Karte ohne Urteile wählbar aber nicht qualifiziert, ohne veröffentlichte Fakten nicht wählbar; Motivvorschau mit Ziel- und Mindestbreite, Motivfarben, Feinanteil einer dünnen Linie und Ablehnung ohne v2-Korridor."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Angebotsfilter lässt nur zertifizierte oder vollständige Karten zu, choosable gilt nur für Raster, nicht wählbare Befunde sperren; Wahlprüfung und Auftragstexte (assessment vor select) im JS."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Regression: Zählgrenze 8, sweep-sheet bindet Motiv und alle Zeilen des Präfixes, rendert ein PNG und verweigert geänderte Definitionen."
+      "reason": "Regression: motif-raster bindet Motiv und v2-Korridor des Records, rendert ein PNG und verweigert ohne v2-Korridor."
     }
   ],
   "core_change": null,

@@ -147,6 +147,17 @@ def sweep_sheet(motif, members, read):
     return stream.getvalue()
 
 
+def motif_raster(motif, corridor):
+    """#1105: the step-2 preview of the motif at the corridor target and minimum size."""
+    from io import BytesIO
+    from .puzzle_production import images, raster_sweep
+    normal, _, _ = images.normalize_bytes(motif, max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
+                                          max_pixels=images.MAX_PIXELS)
+    stream = BytesIO()
+    raster_sweep.motif_preview(normal, corridor)[0].save(stream, format='PNG')
+    return stream.getvalue()
+
+
 def stage(req, record, ctx, output, read, recheck, *, transport=None):
     """Only selected references are materialized. Never infer a visual decision."""
     specs, missing = delivery.resolve_sources(req, record)
@@ -189,6 +200,8 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
                     data = prepared.read_bytes()
             elif spec['derive'] == 'sweep-sheet':
                 data = sweep_sheet(data, spec['members'], read)
+            elif spec['derive'] == 'motif-raster':
+                data = motif_raster(data, spec['corridor'])
             elif spec['derive'] == 'cells-clues':
                 if renderer is None:
                     from .production_remote_view import open_renderer

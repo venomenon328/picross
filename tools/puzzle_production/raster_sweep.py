@@ -354,6 +354,91 @@ def caption(identifier, definition, label_text):
             f"{kind + ' · ' if kind else ''}{len(definition['palette'])} F · {stray} Einzelz.")
 
 
+def border_color(normalized):
+    """White when the motif has transparency (that is its background), else the most frequent border color."""
+    from collections import Counter
+    if normalized.getchannel('A').getextrema()[0] < 128:
+        return (255, 255, 255)
+    w, h = normalized.size
+    points = {(x, y) for x in range(w) for y in (0, h - 1)} | {(x, y) for y in range(h) for x in (0, w - 1)}
+    votes = Counter(normalized.getpixel(xy)[:3] for xy in points)
+    return votes.most_common(1)[0][0]
+
+
+def motif_palette(normalized, background, count):
+    """The ``count`` most frequent opaque colors that differ clearly from the background and each other."""
+    small = normalized.copy()
+    small.thumbnail((256, 256))
+    colors = sorted(((n, c) for n, c in small.getcolors(256 * 256) if c[3] >= 128), reverse=True)
+    picked = []
+    for _, color in colors:
+        rgb = color[:3]
+        if all(sum((a - b) ** 2 for a, b in zip(rgb, other)) > 48 ** 2 for other in [background, *picked]):
+            picked.append(rgb)
+        if len(picked) == count:
+            break
+    return [{'id': f'c{i + 1}', 'rgb': '#%02x%02x%02x' % rgb} for i, rgb in enumerate(picked)]
+
+
+def fine_share(normalized, box, columns, design):
+    """Share of motif foreground thinner than one cell at ``columns`` cells per content width (#1105)."""
+    from PIL import ImageFilter
+    scale = 8 * columns / (box[2] - box[0])  # 8 px per cell
+    size = (max(1, round((box[2] - box[0]) * scale)), max(1, round((box[3] - box[1]) * scale)))
+    masks = images.class_masks(normalized.crop(tuple(box)), design, 128)
+    foreground = images.ImageChops.invert(masks[0]).resize(size, images.Image.Resampling.BOX).point(lambda v: 255 if v >= 128 else 0)
+    opened = foreground.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))
+    total = foreground.histogram()[255]
+    lost = images.ImageChops.subtract(foreground, opened).histogram()[255]
+    return lost / total if total else 0.0
+
+
+def motif_preview(normalized, corridor):
+    """#1105, step 2: the motif rasterized at the target and minimum corridor size, before approval.
+
+    No certification and no record change: a fast view of how much detail survives.
+    Returns (image, rows) with one row per shown size.
+    """
+    corridor = validate(corridor)
+    require(corridor['format'] == FORMAT_V2, 'The motif preview needs a picross-raster-parameters-v2 corridor')
+    background = border_color(normalized)
+    color = corridor['constraints']['foreground_colors']
+    count = 1 if corridor['mode'] == 'mono' else color['target'] or color['maximum'] or 4
+    palette = ([{'id': 'ink', 'rgb': '#202020'}] if corridor['mode'] == 'mono' else
+               motif_palette(normalized, background, min(8, count)))
+    require(palette and (corridor['mode'] == 'mono' or len(palette) >= 2), 'The motif has too few distinct colors')
+    template = {'background': '#%02x%02x%02x' % background, 'alpha_below': 128, 'mode': corridor['mode'], 'palette': palette}
+    box = images.content_box(normalized, template['background'], 128, corridor['source_crop'])
+    trim = trim_axes(corridor)
+    width = corridor['constraints']['width']
+    # The target (else the maximum) and the minimum: where detail is scarcest.
+    first = min(50, width['target'] or width['maximum'] or width['minimum'] or 20)
+    columns = [first] + ([width['minimum']] if width['kind'] != 'exact' and width['minimum']
+                         and width['minimum'] < first else [])
+    rows, entries = [], []
+    threshold = otsu(normalized, template, box)
+    for w in columns:
+        h = min(50, max(1, round(w * (box[3] - box[1]) / (box[2] - box[0]))))
+        if corridor['constraints']['height']['kind'] == 'exact':
+            h = corridor['constraints']['height']['target']
+        design = {**template, 'width': w, 'height': h, 'crop': box, 'fit': 'contain'}
+        method = 'majority' if corridor['mode'] == 'color' else 'area'
+        raw = images.rasterize(normalized, design, {'id': 'preview', 'method': method, 'threshold': threshold})
+        matrix = images.trim_empty(raw, trim) if trim else raw
+        share = fine_share(normalized, box, w, design)
+        used = used_foreground(matrix, 'empty')
+        mapping = {'empty': 0, **{p['id']: i + 1 for i, p in enumerate(palette)}}
+        definition = {'width': len(matrix[0]), 'height': len(matrix),
+                      'palette': [{'id': mapping[p['id']], 'color': p['rgb'][1:]} for p in palette if p['id'] in used],
+                      'solution': [[mapping[v] for v in line] for line in matrix]}
+        stray = specks(matrix)
+        rows.append({'width': definition['width'], 'height': definition['height'], 'colors': len(used),
+                     'specks': stray, 'fine_share': round(share, 4)})
+        entries.append((definition, f"{definition['width']} x {definition['height']} · {len(used)} F\n"
+                                    f"{stray} Einzelz. · {round(share * 100)} % unter 1 Zelle"))
+    return render_sheet(normalized.crop(tuple(box)), entries), rows
+
+
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
         existing_candidate=None, taken=(), sheet=None):
     """Screen, rank and certify. Writes one current result directory per chosen candidate.

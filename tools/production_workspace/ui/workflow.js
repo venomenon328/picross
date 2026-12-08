@@ -241,7 +241,9 @@ const PW = (()=>{
  function choiceReady(value,target,intent){
   const card=value?.facts.candidates?.[target];
   if(!card)return !value?.facts.candidates;
-  return !card.missing.length&&card.findings.every(row=>
+  // #1105: a certified raster is choosable before its editorial judgments.
+  const complete='choosable' in card?card.choosable:!card.missing.length;
+  return complete&&card.findings.every(row=>
    row.eligible&&(intent.findings?.[row.binding]?.accepted??(row.decision?.action==='accept')));
  }
  function findingOrders(value,intent){
@@ -395,13 +397,13 @@ const PW = (()=>{
     const choice=intent.parameter===undefined&&proposed.length===1?proposed[0]:proposed.find(({index})=>index===intent.parameter);
     if(!choice)throw Error('Bitte eine vollständige Parameteralternative wählen.');
     const sweep=choice.option.format==='picross-raster-parameters-v2'?' Rasterkandidaten per Raster-Sweep im freigegebenen Größenbereich erzeugen.':'';
-    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei.${sweep} Qualifizierte Rasterangebote veröffentlichen und zur Wahl vorlegen.`);
-   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Qualifizierte Rasterangebote als raster_ready vorlegen.');
+    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei.${sweep} Zertifizierte Rasterkandidaten (unabhängig verifizierter Proof) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.`);
+   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Zertifizierte Rasterkandidaten (unabhängig verifizierter Proof) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.');
   }else if(order===3){
-   lines.push('Schritt 3: Die bereits freigegebene Rasterproduktion einschließlich nötiger zulässiger Iterationen bis zu qualifizierten Rasterangeboten fortsetzen; veröffentlichen und zur Wahl vorlegen.');
+   lines.push('Schritt 3: Die bereits freigegebene Rasterproduktion einschließlich nötiger zulässiger Iterationen bis zu zertifizierten Rasterangeboten fortsetzen; veröffentlichen und zur Wahl vorlegen.');
   }else if(order===4){
-   if(!selected||selected.kind!=='raster')throw Error('Bitte ein qualifiziertes Rasterangebot wählen.');
-   lines.push(`Schritt 4: Ich wähle das qualifizierte Rasterangebot ${selected.id}. Qualifizierte Hintergrundangebote mit Originalen, fertiger Ableitung und Urteilen als background_review veröffentlichen und zur Wahl vorlegen.`);
+   if(!selected||selected.kind!=='raster')throw Error('Bitte ein zertifiziertes Rasterangebot wählen.');
+   lines.push(`Schritt 4: Ich wähle das zertifizierte Rasterangebot ${selected.id}. Fehlende Urteile Q-R01–Q-H03 für genau dieses Raster zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil den Befund vorlegen statt zu wählen. Danach qualifizierte Hintergrundangebote mit Originalen, fertiger Ableitung und Urteilen als background_review veröffentlichen und zur Wahl vorlegen.`);
   }else{
    const final=finalAssets(value,intent);
    if(value.facts.state==='background_review'){

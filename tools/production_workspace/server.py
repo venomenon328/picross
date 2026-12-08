@@ -23,6 +23,16 @@ from .instance import PROTOCOL, mac
 UI = Path(__file__).parent / 'ui'
 
 
+def offer_ready(offer, card):
+    """#1105: a certified, technically complete raster is choosable before its editorial
+    judgments; every other offer still needs a complete card. Findings must stay eligible."""
+    if offer['kind'] == 'raster' and 'choosable' in card:
+        ready = card['choosable'] is True
+    else:
+        ready = not card.get('missing')
+    return ready and all(row['eligible'] for row in card.get('findings', []))
+
+
 class Service:
     def __init__(self, repository):
         self.repository, self.secret = repository, secrets.token_urlsafe(32)
@@ -270,10 +280,7 @@ class Service:
             if 'qualified' in cards.get(asset['id'], {}) else asset
             for asset in projection['assets'] if asset['id'] not in hidden
         ]
-        offers = [offer for offer in projection['offers']
-                  if not cards.get(offer['id'], {}).get('missing') and all(
-                      row['eligible']
-                      for row in cards.get(offer['id'], {}).get('findings', []))]
+        offers = [offer for offer in projection['offers'] if offer_ready(offer, cards.get(offer['id'], {}))]
         return {**projection, 'assets': assets, 'offers': offers, 'facts': facts,
                 'source': job['source'], 'commit': job['commit'],
                 'source_url': job.get('source_url'), 'branch': job['ref'],

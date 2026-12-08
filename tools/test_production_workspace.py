@@ -19,7 +19,7 @@ from tests.puzzle_production.current_fixtures import checkout
 from tools.production_workspace import presentation as p
 from tools.production_workspace.projector import project
 from tools.production_workspace.repository import configure, Repository
-from tools.production_workspace.server import Handler, Service, Server
+from tools.production_workspace.server import Handler, Service, Server, offer_ready
 from tools.production_workspace.sources import Archive, GitSource, LocalSource, INDEX, git
 from tools.puzzle_production import authoring_builder as builder, catalog_io as io
 from tools.puzzle_production.contract import InvalidInput
@@ -600,6 +600,17 @@ class WorkspaceTests(unittest.TestCase):
         finally:
             server.shutdown(); server.server_close(); thread.join()
 
+    def test_offer_filter_admits_only_certified_or_complete_cards(self):
+        """#1105: never offer an uncertified raster; judgments may follow the choice."""
+        raster, motif = {'id': 'a', 'kind': 'raster'}, {'id': 'm', 'kind': 'motif'}
+        pending = {'missing': ['Prüfung fehlt: Q-R01'], 'findings': [], 'choosable': True}
+        self.assertTrue(offer_ready(raster, pending))
+        self.assertFalse(offer_ready(raster, {**pending, 'choosable': False}))
+        self.assertFalse(offer_ready(raster, {**pending, 'findings': [{'eligible': False}]}))
+        self.assertFalse(offer_ready(motif, pending), 'choosable applies to raster offers only')
+        self.assertTrue(offer_ready(motif, {'missing': [], 'findings': [{'eligible': True}]}))
+        self.assertFalse(offer_ready(raster, {'missing': ['Kein Proof'], 'findings': []}))
+
     def test_diagnostic_prompt_keeps_selection_and_declared_exceptions_distinct(self):
         module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
         script = r"""
@@ -625,10 +636,15 @@ assert.match(combined,/Minimum 18 → 17/);
 assert.match(combined,/20 × 3 auf 17 × 3 Zellen/);
 assert.match(combined,/beabsichtige die Rasterwahl b/);
 assert.match(combined,/mit dieser neuen Parameterbindung/);
-assert.doesNotMatch(combined,/Ich wähle das qualifizierte Rasterangebot b/);
+assert.doesNotMatch(combined,/Ich wähle das zertifizierte Rasterangebot b/);
 assert.equal(PW.choiceReady(value,'b',intent),false);
-assert.match(PW.prompt(value,{kind:'raster',selection:'a'}),/Ich wähle das qualifizierte Rasterangebot a/);
-assert.throws(()=>PW.prompt(value,{kind:'raster',selection:'b'}),/qualifiziertes Rasterangebot/);
+assert.match(PW.prompt(value,{kind:'raster',selection:'a'}),/Ich wähle das zertifizierte Rasterangebot a/);
+assert.throws(()=>PW.prompt(value,{kind:'raster',selection:'b'}),/zertifiziertes Rasterangebot/);
+// #1105: a certified raster without judgments is choosable; an uncertified one never.
+const pending = {missing:['Prüfung fehlt: Q-R01'],findings:[],choosable:true};
+assert.equal(PW.choiceReady({...value,facts:{...value.facts,candidates:{a:pending}}},'a',{}),true);
+assert.equal(PW.choiceReady({...value,facts:{...value.facts,candidates:{a:{...pending,choosable:false}}}},'a',{}),false);
+assert.match(PW.prompt(value,{kind:'raster',selection:'a'}),/zuerst per assessment veröffentlichen, dann select/);
 assert.throws(()=>PW.prompt(value,{...intent,diagnosis:{...diagnosis,sha:params}}),/aktuellen Rasterbefund/);
 assert.throws(()=>PW.prompt(value,{...intent,diagnosis:{...diagnosis,parameters:sha}}),/veraltet/);
 const frame = {...intent,diagnosis:{...diagnosis,kind:'frame'}};
