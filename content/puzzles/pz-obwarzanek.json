@@ -1,0 +1,209 @@
+{
+  "added": {
+    "added_at": "2026-12-08T12:11:39Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T12:11:39Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 319328,
+      "file": "game/art/backgrounds/pz-obwarzanek.png",
+      "sha256": "b9ad20cfe77b79ca3d1db9c202b43da30f310e5328f369a072962190e86b5a6c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 2278,
+    "file": "game/data/content/pz-obwarzanek.json",
+    "sha256": "6723e16f3f597f48540872fd4ceb34e1b81d517b4a2a9fd83803a549d7759c16"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "76d4ebcdd5c6922bdf1454a6f5198c0ac1e5bb7223a331935f968cb3286bccd3",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 240,
+      "profiles_hash": "2404929cab922dd6aa13398ed4bd3b21b1dea3253c55a4dc67deb32735eef7ea",
+      "r4": null,
+      "reason": null,
+      "result_hash": "7f685fbcb7f7dbe44006f4b677f1ef5452f86a08ad719724d155cd09f9a05812",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 240,
+        "clue_length_histogram": {
+          "1": 8,
+          "13": 2,
+          "2": 9,
+          "3": 6,
+          "4": 10,
+          "5": 15,
+          "6": 5,
+          "7": 4,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 181,
+        "height": 16,
+        "mandatory_gaps": 31,
+        "short_blocks": 17,
+        "total_clue_length": 268,
+        "total_clues": 62,
+        "width": 15
+      },
+      "trace_hash": "f51305110235231e15dd41a93f75bff8d4b2ceb27bcc88c62790da3dfae84aa8",
+      "wave_count": 16
+    },
+    "logic_binding": {
+      "matrix_hash": "1722bf07a344d56fa6dbac6a554d70ca8b2a1b55204db2740be1ececeb2b4877"
+    },
+    "rating": {
+      "analysis_result_hash": "7f685fbcb7f7dbe44006f4b677f1ef5452f86a08ad719724d155cd09f9a05812",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "2241ce70fe3d01d686bdfd968437c563600c4f0eeaecbf39c454ef6a022afbe0",
+      "result": {
+        "analysis_result_hash": "7f685fbcb7f7dbe44006f4b677f1ef5452f86a08ad719724d155cd09f9a05812",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1033,
+              1240
+            ],
+            "distance_upper": [
+              207,
+              1240
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "nearest_distance": [
+              207,
+              1240
+            ],
+            "upper": [
+              2,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              157,
+              248
+            ],
+            "workload": [
+              1,
+              5
+            ]
+          },
+          "level": 2,
+          "level_without_workload": 2,
+          "score": [
+            2273,
+            1240
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              157,
+              248
+            ],
+            "raw_workload": [
+              1,
+              5
+            ],
+            "spans": 168,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            405,
+            248
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 2278,
+        "definition_id": "pz-obwarzanek",
+        "engine_logic_hash": "58dcb1bcc7d20fbce495b93305c179b1f5df65372b298f6c8e658c75e32428e7",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "6723e16f3f597f48540872fd4ceb34e1b81d517b4a2a9fd83803a549d7759c16"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-obwarzanek",
+  "mode": "mono",
+  "name": "Obwarzanek",
+  "reveal": {
+    "asset": {
+      "bytes": 2407349,
+      "file": "game/art/content/pz-obwarzanek.png",
+      "sha256": "474b86da82abd30e6d7733d59e5a722f8263dd6015bc594a3c1e6113a820f5fd"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24622,
+            "file": "game/art/catalog/pz-obwarzanek-ui100.png",
+            "sha256": "bb30b9390213965c6d9a3ce0a54c70f22f9d29b513c74ad93c0b7165312a249c"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 36434,
+            "file": "game/art/catalog/pz-obwarzanek-ui125.png",
+            "sha256": "d80759a039460697644f1e2b9ed6804b5065b9a45fb61f7ead15b1456bc3e567"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-obwarzanek",
+  "visible": true
+}
