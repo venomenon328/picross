@@ -1,11 +1,24 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1126",
-  "package": "PE-PFLEGE-D2-SPEC",
-  "modules": [],
-  "purpose": "Freigegebene Spezifikation und Umsetzungsvorbereitung für die standardisierte Ablage von PE-KI-Bildern; nur PE-Vertrag, Bedienhinweis und Paketplan.",
-  "omitted": "Buildfreier Dokumentdiff ohne Produktcode oder Tests: keine Zusatzmodule. Das Umsetzungspaket in #1126 wählt später tools.editor; weder KI-Ausführung noch lokale Dateiablage sind hier geprüft.",
-  "test_changes": [],
+  "package": "PE-PFLEGE-D2",
+  "modules": [
+    "tools.editor"
+  ],
+  "purpose": "PE-Programmeinstellung, Settings-API, Eingabefeld und standardisierte Ausgabeparameter für beide KI-Bildaufträge gemäß #1126.",
+  "omitted": "Keine weiteren Module oder Chromium: Raster, Bestand, Produktions- und Updatewege bleiben unverändert. Tatsächliche KI-Ausführung, Dateiablage, Kollision und unerreichbare Wurzel sind Gegenstand der empfohlenen späteren lokalen Probe, nicht automatisierter Promptprüfung.",
+  "test_changes": [
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Altconfig, unabhängige Updates, HTTP-Formen und Bytebudget, Neustart/Portwechsel, gespeicherter Pfad und lokaler Hinweis ohne Worker oder Inhaltswrite."
+    },
+    {
+      "path": "tools/test_pe_prompts.py",
+      "disposition": "change-scoped",
+      "reason": "Beide Bildziele mit kontrollierter UTC-Zeit und gebundenen Bildquellen, unabhängige Ablageregel und unveränderter Rasterprompt."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

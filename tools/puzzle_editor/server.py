@@ -377,7 +377,8 @@ class Service:
         local = self.stock is not None and any(row["id"] == identifier for row in self.stock.entries())
         puzzle = prompts.shown(identifier, body["puzzle"])
         return {"format": "picross-pe-prompt-v1", "commit": commit, "local": local,
-                "text": prompts.build(body["target"], puzzle, commit, body["wish"])}
+                "text": prompts.build(body["target"], puzzle, commit, body["wish"],
+                                      codex_work_root=self.settings.read()["codex_work_root"])}
 
     def apply(self, body):
         self.idle(); self.purge()
@@ -561,7 +562,9 @@ class Handler(BaseHTTPRequestHandler):
             route = self.path[len(API):]
             if self.command == "GET":
                 if route == "status": return self.reply(200, s.status())
-                if route == "settings": return self.reply(200, {"theme": s.settings.read()["theme"]})
+                if route == "settings":
+                    value = s.settings.read()
+                    return self.reply(200, {key: value[key] for key in ("theme", "codex_work_root")})
                 if route == "catalog": return self.reply(200, catalog(s.root))
                 if re.fullmatch(r"standard/[a-z][a-z0-9-]{0,63}", route):
                     with s.lock:
@@ -594,8 +597,10 @@ class Handler(BaseHTTPRequestHandler):
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.stop(); return self.reply(200, {"format": FORMAT, "stopping": True})
                 if route == "settings":
-                    exact_keys(body, {"theme"})
-                    return self.reply(200, {"theme": s.settings.update(**body)["theme"]})
+                    require(isinstance(body, dict) and body and set(body) <= {"theme", "codex_work_root"},
+                            "Ungültige Programmeinstellungen.")
+                    value = s.settings.update(**body)
+                    return self.reply(200, {key: value[key] for key in ("theme", "codex_work_root")})
                 s.idle()
                 if upload: result = s.upload(upload[1], upload[2], raw)
                 elif route == "detail": result = s.detail(body)
