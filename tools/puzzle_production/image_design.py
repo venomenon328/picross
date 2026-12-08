@@ -7,6 +7,9 @@ MAX_AXIS = 8192
 MAX_VARIANTS = 8
 ID = re.compile(r"[a-z][a-z0-9_-]{0,31}\Z")
 RGB = re.compile(r"#[0-9a-fA-F]{6}\Z")
+# majority (#1105): dominant pixel class per cell. It never invents a color that the
+# cell does not contain, unlike the mean color of area at two-color edges.
+METHODS = ("area", "majority", "contour")
 
 
 def rgb(value: object) -> tuple[int, int, int]:
@@ -78,8 +81,8 @@ def validate_design(value: object) -> dict:
         if not isinstance(v["id"], str) or not ID.fullmatch(v["id"]) or v["id"] in seen:
             raise InvalidInput("Invalid/duplicate variant ID")
         seen.add(v["id"])
-        if v["method"] not in ("area", "contour"):
-            raise InvalidInput("Only area and contour variants are supported")
+        if v["method"] not in METHODS:
+            raise InvalidInput("Only area, majority and contour variants are supported")
         integer(v["threshold"], 0, 255, "threshold")
     # Palette input order is not a semantic or tie-breaking distinction.
     return {**d, "palette": sorted(palette, key=lambda e: e["id"])}

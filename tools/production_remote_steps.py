@@ -96,8 +96,8 @@ def sweep(req, job, root, scratch):
     current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
                    'files': files}, output, root)
     return {'sweep': {k: v for k, v in summary.items() if k != 'candidates'},
-            'rasters': [{k: c[k] for k in ('id', 'label', 'width', 'height', 'method', 'threshold', 'score',
-                                           'status', 'certified')} for c in summary['candidates']],
+            'rasters': [{k: c[k] for k in ('id', 'label', 'width', 'height', 'method', 'threshold', 'clean', 'specks',
+                                           'colors', 'score', 'status', 'certified')} for c in summary['candidates']],
             'next': 'Inspect the published rasters, proofs and previews before making visual judgments.'}
 
 

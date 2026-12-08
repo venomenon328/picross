@@ -185,7 +185,7 @@ def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='
 
 
 @io.bounded
-def sweep(source, corridor, template, output, *, puzzle_id, name, count=3, prefix='sw1', profile='line'):
+def sweep(source, corridor, template, output, *, puzzle_id, name, count=6, prefix='sw1', profile='line'):
     """#1054: local raster sweep. Writes candidate results like ``image``, plus sweep.json and sweep.png."""
     from . import images, raster_sweep
     source=io.external(source);output=io.external(output)
@@ -210,7 +210,7 @@ def main(argv=None):
     sw=sub.add_parser('sweep',help='#1054 raster sweep inside an approved v2 corridor')
     for flag in ('--input','--corridor','--template','--output-dir'):sw.add_argument(flag,required=True,type=Path)
     sw.add_argument('--puzzle-id',required=True);sw.add_argument('--name',required=True)
-    sw.add_argument('--count',type=int,default=3);sw.add_argument('--prefix',default='sw1')
+    sw.add_argument('--count',type=int,default=6);sw.add_argument('--prefix',default='sw1')
     sw.add_argument('--profile',choices=('line','paired'),default='line')
     bg=sub.add_parser('background');bg.add_argument('--input',required=True,type=Path);bg.add_argument('--output',required=True,type=Path)
     bg.add_argument('--profile-id',default='picross-background-png2304x768-v1')

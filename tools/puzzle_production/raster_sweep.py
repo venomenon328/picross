@@ -1,11 +1,15 @@
-"""PROD-SPEED-B (#1054): deterministic raster sweep inside an approved v2 corridor.
+"""PROD-SPEED-B (#1054), RASTER-CLEAN-A (#1105): deterministic raster sweep in an approved v2 corridor.
 
 The sweep rasterizes every admissible import (size, method, threshold) of one motif,
-drops cheap failures, screens the rest with a small line-solver budget, ranks them
-by motif fidelity and certifies only the best few with the regular current path.
+optionally adds deterministically cleaned variants (small same-color areas and inner
+holes merged into their dominant neighbor), drops cheap failures, screens the rest
+with a small line-solver budget, ranks them by motif fidelity and certifies only the
+best few with the regular current path: per size a faithful and a cleaned variant.
 No model, no search over cells: repair (RP-5) stays an explicit actor operation.
 """
 import math
+import shutil
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 from time import monotonic
@@ -25,8 +29,10 @@ SOLVE_SECONDS = 5
 SOLVE_LINES = 50_000
 SUBSAMPLE = 4
 DISTANCE_WEIGHT = 0.005
-MAX_COUNT = 6
+MAX_COUNT = 8
+DEFAULT_COUNT = 6
 CONTOUR_THRESHOLDS = (32, 64)
+CLEAN_LEVELS = (1, 2)
 RANK = {'solved': 0, 'stalled': 1, 'aborted': 2}
 
 
@@ -89,19 +95,78 @@ def variants(corridor, threshold):
     result = []
     for method in corridor['methods']:
         if method == 'contour':
-            values = CONTOUR_THRESHOLDS
+            result.extend(('contour', t) for t in CONTOUR_THRESHOLDS)
         elif corridor['mode'] == 'mono':
-            values = sorted({min(254, max(1, threshold + d)) for d in (-32, 0, 32)})
+            result.extend(('area', t) for t in sorted({min(254, max(1, threshold + d)) for d in (-32, 0, 32)}))
         else:
-            values = (128,)  # The color area path ignores the threshold.
-        result.extend((method, t) for t in values)
+            # #1105: the dominant class per cell; the mean color of area invents a third
+            # palette color at two-color edges. The threshold is unused in color.
+            result.append(('majority', 128))
     return result
 
 
-def fidelity(normalized, design, variant, matrix):
-    """Share of agreeing non-empty subpixels at SUBSAMPLE resolution (padding-free)."""
-    fine = images.rasterize(normalized, {**design, 'width': design['width'] * SUBSAMPLE,
-                                         'height': design['height'] * SUBSAMPLE}, variant)
+def clean_levels(corridor):
+    """Cleaned variants change cells, so they need approved cell edits (#1105)."""
+    return (0, *CLEAN_LEVELS) if corridor['derivation']['cell_edits'] else (0,)
+
+
+def components(matrix):
+    """4-connected same-value areas in row-major discovery order: (value, cells)."""
+    h, w = len(matrix), len(matrix[0])
+    seen = [[False] * w for _ in range(h)]
+    found = []
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x]:
+                continue
+            value, stack, cells = matrix[y][x], [(y, x)], []
+            seen[y][x] = True
+            while stack:
+                a, b = stack.pop()
+                cells.append((a, b))
+                for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if 0 <= c < h and 0 <= d < w and not seen[c][d] and matrix[c][d] == value:
+                        seen[c][d] = True
+                        stack.append((c, d))
+            found.append((value, sorted(cells)))
+    return found
+
+
+def specks(matrix, empty='empty'):
+    """Foreground areas of exactly one cell (a measure of stray cells)."""
+    return sum(1 for value, cells in components(matrix) if value != empty and len(cells) == 1)
+
+
+def clean(matrix, level):
+    """Merge areas of at most ``level`` cells into their most frequent 4-neighbor value.
+
+    Foreground areas merge anywhere; empty areas only as inner holes (not touching the
+    raster edge). Smallest areas first, then position; ties prefer a foreground value,
+    then the smaller ID. Deterministic and never adds a new value.
+    """
+    if not level:
+        return matrix
+    h, w = len(matrix), len(matrix[0])
+    result = [row[:] for row in matrix]
+    small = sorted(((v, c) for v, c in components(matrix) if len(c) <= level), key=lambda t: (len(t[1]), t[1][0]))
+    for value, cells in small:
+        if value == 'empty' and any(y in (0, h - 1) or x in (0, w - 1) for y, x in cells):
+            continue
+        if any(result[y][x] != value for y, x in cells):
+            continue
+        inside = set(cells)
+        around = Counter(result[c][d] for a, b in cells for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1))
+                         if 0 <= c < h and 0 <= d < w and (c, d) not in inside)
+        if not around or value in around:
+            continue  # An earlier merge joined this area to a larger one.
+        target = min(around, key=lambda v: (-around[v], v == 'empty', v))
+        for y, x in cells:
+            result[y][x] = target
+    return result
+
+
+def fidelity(fine, matrix):
+    """Share of agreeing non-empty subpixels of a SUBSAMPLE raster (padding-free)."""
     agree = union = 0
     for y, row in enumerate(fine):
         cells = matrix[y // SUBSAMPLE]
@@ -133,7 +198,7 @@ def palette_negative(design, used):
 
 
 def screen(normalized, template, corridor, *, deadline):
-    """All admissible imports, filtered and solved with a small budget, best first."""
+    """All admissible imports and cleaned variants, filtered and solved with a small budget, best first."""
     box = images.content_box(normalized, template['background'], template['alpha_below'], corridor['source_crop'])
     trim = trim_axes(corridor)
     threshold = otsu(normalized, template, box)
@@ -141,6 +206,16 @@ def screen(normalized, template, corridor, *, deadline):
     if len(combos) > MAX_RASTERS:
         step = len(combos) / MAX_RASTERS
         combos = [combos[math.floor(i * step)] for i in range(MAX_RASTERS)]
+    levels = clean_levels(corridor)
+    source, masks = normalized.crop(tuple(box)), {}
+
+    def raster(design, method, value):
+        if method != 'majority':
+            return images.rasterize(normalized, design, {'id': 'sweep', 'method': method, 'threshold': value})
+        if value not in masks:  # One pixel classification serves every size.
+            masks[value] = images.class_masks(source, design, value)
+        return images.majority(masks[value], design)
+
     filtered, seen, ranked = {}, set(), []
     skip = lambda reason: filtered.__setitem__(reason, filtered.get(reason, 0) + 1)
     for w, h, method, value in combos:
@@ -153,73 +228,130 @@ def screen(normalized, template, corridor, *, deadline):
         variant = {'id': 'sweep', 'method': method, 'threshold': value}
         design['variants'] = [variant]
         require(covers_import(corridor, design, method), 'Sweep import outside the v2 corridor')
-        raw = images.rasterize(normalized, design, variant)
-        matrix = images.trim_empty(raw, trim) if trim else raw
-        used = used_foreground(matrix, 'empty')
-        counts = (1,) if corridor['mode'] == 'mono' else range(2, 9)
-        if len(used) not in counts or not accepts(corridor['constraints']['foreground_colors'], len(used)):
-            skip('colors')
-            continue
-        key = (len(matrix[0]), len(matrix), tuple(map(tuple, matrix)))
-        if key in seen:
-            skip('duplicate')
-            continue
-        seen.add(key)
-        numeric = [[0 if v == 'empty' else 1 for v in row] for row in matrix]
-        if frame_failures(frame_edges(numeric)):
-            skip('frame')
-            continue
-        if corridor['mode'] == 'color' and palette_negative(design, used):
-            skip('palette')
-            continue
-        actual = {**design, 'width': len(matrix[0]), 'height': len(matrix),
-                  'palette': [p for p in design['palette'] if p['id'] in used]}
-        puzzle = validate_logic(images.logic_from_matrix(matrix, actual))
-        status = solver.solve(puzzle, Budget(SOLVE_SECONDS, SOLVE_LINES))['status']
-        if status not in RANK:
-            skip(status)
-            continue
-        score = fidelity(normalized, design, variant, raw)
-        ranked.append({'width': actual['width'], 'height': actual['height'], 'import': [w, h], 'method': method,
-                       'threshold': value, 'status': status, 'score': round(score, 6),
-                       'rank_value': round(score - DISTANCE_WEIGHT * distance(corridor, actual['width'], actual['height']), 6),
-                       'design': design, 'actual': actual, 'matrix': matrix})
-    ranked.sort(key=lambda r: (RANK[r['status']], -r['rank_value'], r['width'], r['height'], r['method'], r['threshold']))
+        raw, fine = raster(design, method, value), None
+        for level in levels:
+            cleaned = clean(raw, level)
+            matrix = images.trim_empty(cleaned, trim) if trim else cleaned
+            used = used_foreground(matrix, 'empty')
+            counts = (1,) if corridor['mode'] == 'mono' else range(2, 9)
+            if len(used) not in counts or not accepts(corridor['constraints']['foreground_colors'], len(used)):
+                skip('colors')
+                continue
+            key = (len(matrix[0]), len(matrix), tuple(map(tuple, matrix)))
+            if key in seen:
+                skip('duplicate')
+                continue
+            seen.add(key)
+            numeric = [[0 if v == 'empty' else 1 for v in row] for row in matrix]
+            if frame_failures(frame_edges(numeric)):
+                skip('frame')
+                continue
+            if corridor['mode'] == 'color' and palette_negative(design, used):
+                skip('palette')
+                continue
+            actual = {**design, 'width': len(matrix[0]), 'height': len(matrix),
+                      'palette': [p for p in design['palette'] if p['id'] in used]}
+            puzzle = validate_logic(images.logic_from_matrix(matrix, actual))
+            status = solver.solve(puzzle, Budget(SOLVE_SECONDS, SOLVE_LINES))['status']
+            if status not in RANK:
+                skip(status)
+                continue
+            if fine is None:
+                fine = raster({**design, 'width': w * SUBSAMPLE, 'height': h * SUBSAMPLE}, method, value)
+            score = fidelity(fine, cleaned)
+            ranked.append({'width': actual['width'], 'height': actual['height'], 'import': [w, h], 'method': method,
+                           'threshold': value, 'clean': level, 'specks': specks(matrix), 'status': status,
+                           'score': round(score, 6),
+                           'rank_value': round(score - DISTANCE_WEIGHT * distance(corridor, actual['width'], actual['height']), 6),
+                           'design': design, 'actual': actual, 'matrix': matrix})
+    ranked.sort(key=lambda r: (RANK[r['status']], -r['rank_value'], r['width'], r['height'], r['method'],
+                               r['threshold'], r['clean']))
     return {'box': box, 'trim': trim, 'otsu': threshold, 'screened': len(combos), 'filtered': filtered,
-            'solved': sum(r['status'] == 'solved' for r in ranked), 'ranked': ranked}
+            'solved': sum(r['status'] == 'solved' for r in ranked), 'ranked': ranked, 'levels': levels}
+
+
+def choose(ranked):
+    """Offer order: sizes by their best row, each with its best row per clean level.
+
+    The caller takes the first ``count``. Only solved rows are offered; without any,
+    the best stalled row is the single draft for profile_check or repair.
+    """
+    solved = [r for r in ranked if r['status'] == 'solved']
+    if not solved:
+        return ranked[:1]
+    groups = {}
+    for row in solved:
+        group = groups.setdefault((row['width'], row['height']), {})
+        group.setdefault(row['clean'], row)
+    # Groups and their rows keep rank order, because rows were inserted best first.
+    return [row for group in groups.values() for row in group.values()]
 
 
 def label(row, rank):
     mode = 'Monochrom' if row['design']['mode'] == 'mono' else 'Farbig'
-    return f"{row['width']} × {row['height']} · {mode} · Sweep {rank}"
+    kind = f"bereinigt {row['clean']}" if row['clean'] else 'originalgetreu'
+    return f"{row['width']} × {row['height']} · {mode} · Sweep {rank} · {kind}"
 
 
-def contact_sheet(normalized, box, rows, path, cell=12, height=240):
-    """One PNG: the cropped motif, then each chosen raster with grid and label (local review aid)."""
+def render_sheet(motif, entries, *, max_width=1600):
+    """#1105: one PNG for a visual choice: the motif, then each raster with grid and caption.
+
+    ``motif`` is an RGBA image or None; ``entries`` are (current definition, caption).
+    One image replaces a preview per candidate, so a chat review stays cheap.
+    """
     from PIL import ImageDraw
     Image = images.Image
-    motif = normalized.crop(tuple(box))
-    motif = motif.resize((max(1, round(motif.width * height / motif.height)), height), Image.Resampling.LANCZOS)
-    backdrop = Image.new('RGBA', motif.size, (255, 255, 255, 255))
-    tiles = [(Image.alpha_composite(backdrop, motif).convert('RGB'), 'Motiv')]
-    for row, text in rows:
-        colors = {'empty': (255, 255, 255), **{p['id']: images.rgb(p['rgb']) for p in row['actual']['palette']}}
-        w, h = row['actual']['width'], row['actual']['height']
+    largest = max([max(d['width'], d['height']) for d, _ in entries] + [1])
+    cell = 12 if largest <= 25 else 9 if largest <= 35 else 7
+    tiles = []
+    if motif is not None:
+        height = max(120, min(320, largest * cell))
+        motif = motif.resize((max(1, round(motif.width * height / motif.height)), height), Image.Resampling.LANCZOS)
+        tiles.append((Image.alpha_composite(Image.new('RGBA', motif.size, (255, 255, 255, 255)), motif).convert('RGB'),
+                      'Motivvorlage'))
+    for definition, caption in entries:
+        colors = {0: (255, 255, 255), **{p['id']: tuple(bytes.fromhex(p['color'])) for p in definition['palette']}}
+        w, h = definition['width'], definition['height']
         tile = Image.new('RGB', (w * cell + 1, h * cell + 1), (200, 200, 200))
         draw = ImageDraw.Draw(tile)
-        for y, line in enumerate(row['matrix']):
+        for y, line in enumerate(definition['solution']):
             for x, value in enumerate(line):
                 draw.rectangle((x * cell + 1, y * cell + 1, (x + 1) * cell - 1, (y + 1) * cell - 1), fill=colors[value])
-        tiles.append((tile, text))
-    gap, caption = 16, 18
-    sheet = Image.new('RGB', (sum(t.width for t, _ in tiles) + gap * (len(tiles) + 1),
-                              max(t.height for t, _ in tiles) + caption + 2 * gap), (255, 255, 255))
-    draw, x = ImageDraw.Draw(sheet), gap
-    for tile, text in tiles:
-        sheet.paste(tile, (x, gap))
-        draw.text((x, gap + tile.height + 4), text, fill=(0, 0, 0))
-        x += tile.width + gap
-    sheet.save(path, format='PNG')
+        for k in range(0, max(w, h) + 1, 5):  # Five-cell guides, as on paper.
+            if k <= w:
+                draw.line((k * cell, 0, k * cell, h * cell), fill=(120, 120, 120))
+            if k <= h:
+                draw.line((0, k * cell, w * cell, k * cell), fill=(120, 120, 120))
+        tiles.append((tile, caption))
+    gap, caption_height = 14, 30
+    rows, row, width = [], [], gap
+    for tile in tiles:
+        if row and width + tile[0].width + gap > max_width:
+            rows.append(row)
+            row, width = [], gap
+        row.append(tile)
+        width += tile[0].width + gap
+    rows.append(row)
+    total = (max(sum(t.width for t, _ in r) + gap * (len(r) + 1) for r in rows),
+             sum(max(t.height for t, _ in r) + caption_height + gap for r in rows) + gap)
+    result = Image.new('RGB', total, (255, 255, 255))
+    draw, y = ImageDraw.Draw(result), gap
+    for r in rows:
+        x = gap
+        for tile, text in r:
+            result.paste(tile, (x, y))
+            draw.multiline_text((x, y + tile.height + 3), text, fill=(0, 0, 0), spacing=2)
+            x += tile.width + gap
+        y += max(t.height for t, _ in r) + caption_height + gap
+    return result
+
+
+def caption(identifier, definition, label_text):
+    """Two short lines: ID and size, then variant, color count and stray cells."""
+    kind = label_text.rsplit(' · ', 1)[-1] if 'Sweep' in label_text else ''
+    stray = specks(definition['solution'], empty=0)
+    return (f"{identifier} · {definition['width']} x {definition['height']}\n"
+            f"{kind + ' · ' if kind else ''}{len(definition['palette'])} F · {stray} Einzelz.")
 
 
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
@@ -239,14 +371,11 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
     screening = screen(normalized, template, corridor, deadline=started + SCREEN_SECONDS)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    candidates, duplicates, rank, chosen = [], [], 0, []
-    for row in screening['ranked']:
-        # Solved rows come first. Only without any solved one does the best stalled draft enter.
-        if len(candidates) == count or row['status'] != 'solved' and candidates:
+    candidates, duplicates, uncertified, chosen = [], [], 0, []
+    for row in choose(screening['ranked']):
+        if len(candidates) == count:
             break
-        if any((c['width'], c['height']) == (row['width'], row['height']) for c in candidates):
-            continue
-        identifier = f'{prefix}-{rank + 1}'
+        identifier = f'{prefix}-{len(candidates) + 1}'
         require(identifier not in taken, 'Sweep candidate ID already occupied: ' + identifier)
         logic = images.logic_from_matrix(row['matrix'], row['actual'])
         definition, _ = authoring_inspection.definition({'puzzle_id': puzzle_id}, row['actual'], row['matrix'], logic,
@@ -256,20 +385,26 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
             duplicates.append(duplicate)
             continue
         result = current_tools.raster(definition, output / identifier, mode=corridor['mode'], profile=profile)
-        rank += 1
+        if row['status'] == 'solved' and not result['certified']:
+            # #1105: an offer always has an independently verified complete proof.
+            shutil.rmtree(output / identifier)
+            uncertified += 1
+            continue
+        rank = len(candidates) + 1
         candidates.append({'id': identifier, 'label': label(row, rank), 'width': row['width'], 'height': row['height'],
                            'import': row['import'], 'method': row['method'], 'threshold': row['threshold'],
+                           'clean': row['clean'], 'specks': row['specks'], 'colors': len(row['actual']['palette']),
                            'score': row['score'], 'screen_status': row['status'], **result})
-        chosen.append((row, f"{identifier}  {row['width']}x{row['height']}  {result['status']}"))
-        if row['status'] != 'solved':
-            break
+        chosen.append((definition, caption(identifier, definition, candidates[-1]['label'])))
     if sheet is not None and chosen:
-        contact_sheet(normalized, screening['box'], chosen, sheet)
+        motif = normalized.crop(tuple(screening['box']))
+        render_sheet(motif, chosen).save(sheet, format='PNG')
     summary = {'format': FORMAT, 'status': 'produced' if candidates else 'none', 'crop': screening['box'],
                'trim': screening['trim'], 'otsu': screening['otsu'], 'screened': screening['screened'],
                'filtered': screening['filtered'], 'solved': screening['solved'],
-               'duplicates': duplicates, 'seconds': round(monotonic() - started, 3),
-               'ranking': [{k: r[k] for k in ('width', 'height', 'import', 'method', 'threshold', 'status', 'score')}
+               'duplicates': duplicates, 'uncertified': uncertified, 'seconds': round(monotonic() - started, 3),
+               'ranking': [{k: r[k] for k in ('width', 'height', 'import', 'method', 'threshold', 'clean', 'specks',
+                                              'status', 'score')}
                            for r in screening['ranked'][:12]],
                'candidates': candidates}
     return summary

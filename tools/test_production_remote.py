@@ -823,7 +823,7 @@ class RemoteTests(unittest.TestCase):
         template = {'source_id': 'motif', 'origin': 'fixture', 'rights': 'fixture', 'briefing': 'synthetic',
                     'working_mode': 'faithful', 'background': '#ffffff', 'alpha_below': 1, 'palette': palette}
         sweep = {'motif_sha256': motif['sha256'], 'template': template, 'profile': 'line', 'count': 2, 'prefix': 'sw1'}
-        for invalid in ({'prefix': 'sw-1'}, {'count': 7}, {'profile': 'any'}, {'template': {}}):
+        for invalid in ({'prefix': 'sw-1'}, {'count': 9}, {'profile': 'any'}, {'template': {}}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 remote.request(self.req('step3', first, {'sweep': {**sweep, **invalid}}))
         req = self.req('step3', first, {'sweep': sweep})
@@ -851,6 +851,30 @@ class RemoteTests(unittest.TestCase):
             r for r in record['rasters'] if r['id'] != 'sw1-2']})
         self.assertEqual([r['candidate'] for r in rows], ['sw1-1'])
         self.assertEqual([m['candidate'] for m in missing], ['sw1-2'])
+        # #1105: one contact sheet binds the selected motif and every row of the sweep prefix.
+        sheet = dict(delivered, delivery=[{'role': 'sweep-sheet', 'candidate': 'sw1-1'}])
+        self.assertEqual(delivery.result_selection(sheet), {'sw1-1'})
+        (spec,), missing = delivery.resolve_sources(sheet, record)
+        self.assertEqual(missing, [])
+        self.assertEqual((spec['derive'], spec['file']), ('sweep-sheet', 'sw1-1--sweep-sheet.png'))
+        self.assertEqual({k: spec['source'][k] for k in ('file', 'sha256')}, {k: motif[k] for k in ('file', 'sha256')})
+        self.assertIn('asset', spec['source'])
+        self.assertEqual([m['candidate'] for m in spec['members']], produced)
+        self.assertTrue(all(m['definition'] == next(r['definition'] for r in record['rasters'] if r['id'] == m['candidate'])
+                            for m in spec['members']))
+        from PIL import Image
+        from tools import production_remote_inspect as inspect
+        read_original = lambda r: self.fixture.assets[r['asset']['asset_id']]
+        staged = f.work / 'sweep-sheet'
+        read = self.req('inspect', result['work'], {'items': sheet['delivery']}, format=delivery.WIRE_V2)
+        info = inspect.stage(read, record, delivery.context(read, 'b' * 40, 42, 1, 40, 1), staged, read_original,
+                             lambda: None)
+        self.assertEqual(info['original_count'], 1)
+        with Image.open(staged / 'sw1-1--sweep-sheet.png') as image:
+            self.assertEqual(image.format, 'PNG')
+            self.assertGreater(image.width, 100)
+        with self.assertRaisesRegex(ValueError, 'Different original'):
+            inspect.sweep_sheet(read_original(spec['source']), spec['members'], lambda ref: read_original(ref) + b'x')
         v1 = structured_parameters()
         f.job['parameters'] = {'proposed': [v1], 'approved': [v1]}
         with self.assertRaisesRegex(ValueError, 'exactly one approved v2 corridor'):
