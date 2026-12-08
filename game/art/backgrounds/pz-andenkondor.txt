@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Unveränderte PNG-Originalbytes. Separate deterministische HG31-Ableitung der ganzen Leinwand auf 2304 × 768 Pixel.
+source: Für dieses Rätsel unmittelbar mit der nativen Bildgenerierung aus dem Anden-Kontextbriefing erzeugt, ohne Bildvorlage.
+usage_basis: Beauftragte projektbezogene Verwendung des neu generierten Outputs auf Grundlage der OpenAI-Nutzungsbedingungen (https://openai.com/policies/eu-terms-of-use/).
