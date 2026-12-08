@@ -59,6 +59,9 @@ def view(root):
     return MetadataView(root).document()
 
 
+FIELDS = puzzle_record.METADATA
+
+
 def _operations(value, *, expanded=False, catalog=None):
     require(isinstance(value, list) and len(value) <= MAX_OPERATIONS,
             "Metadata operations must be a list of at most 10000 entries")
@@ -68,8 +71,8 @@ def _operations(value, *, expanded=False, catalog=None):
         require(isinstance(item, dict) and isinstance(item.get("op"), str), "Invalid metadata operation")
         op = item["op"]
         if op == "set_metadata":
-            require({"op", "id"} < set(item) <= {"op", "id", "name", "category_id"},
-                    "set_metadata needs an ID and name and/or category_id")
+            require({"op", "id"} < set(item) <= {"op", "id", *FIELDS},
+                    "set_metadata needs an ID and name, category_id and/or visible")
         elif op == "category_create":
             exact_keys(item, {"op", "name", "id"} if expanded else {"op", "name"})
             if not expanded:
@@ -96,7 +99,7 @@ def _edit(before, catalog, operations, *, validate_registry):
         op, identifier = item["op"], item["id"]
         if op == "set_metadata":
             require(identifier in rows, "Unknown puzzle ID: " + identifier)
-            for key in ("name", "category_id"):
+            for key in FIELDS:
                 if key in item:
                     rows[identifier][key] = item[key]
         elif op == "category_create":
@@ -123,7 +126,7 @@ def _edit(before, catalog, operations, *, validate_registry):
 
 
 def _state(runtime):
-    return {"metadata":[{k:row[k] for k in ("id","name","category_id")} for row in runtime["entries"]]}
+    return {"metadata":[{k:row[k] for k in ("id",*FIELDS)} for row in runtime["entries"]]}
 
 
 def _validate_metadata(value,cats):
@@ -131,6 +134,7 @@ def _validate_metadata(value,cats):
     for row in value["metadata"]:
         registry.validate_name(row["name"])
         categories.lookup(cats,row["category_id"])
+        require(type(row["visible"]) is bool, "Visibility must be a boolean")
 
 
 PLAN_FORMAT = "picross-puzzle-metadata-plan-v1"
@@ -160,7 +164,7 @@ def plan(root, operations, *, _snapshot=None):
         key = row["id"]
         record = puzzle_record.load(root,key,category_catalog=cats,read=read)
         require(puzzle_record.runtime_row(record) == row, "Selected metadata projection differs")
-        record.update(name=updated["name"],category_id=updated["category_id"])
+        record.update({k:updated[k] for k in FIELDS})
         new[puzzle_record.path(key)] = puzzle_record.encode(record)
         row.update(updated)
         changes.append({"kind":"puzzle","id":key,"before":old,"after":updated})

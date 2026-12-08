@@ -14,6 +14,8 @@ DIRECTORY = "content/puzzles"
 LIMIT = 128 * 1024
 FIELDS = {"format", "id", "save_slot", "visible", "mode", "name", "category_id",
           "definition", "added", "reveal", "background", "difficulty"}
+# Current metadata the editor may change; visible only filters the game catalog.
+METADATA = ("name", "category_id", "visible")
 
 
 def path(identifier):

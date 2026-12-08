@@ -67,6 +67,28 @@ class EditorChangeTests(unittest.TestCase):
             self.assertEqual(edit.apply(self.root, noop)['status'], 'noop')
             self.assertEqual(before, self.snapshot())
 
+    def test_visibility_toggle_writes_only_record_and_runtime(self):
+        identifier, record_path = self.entry['id'], puzzle_record.path(self.entry['id'])
+        before = self.snapshot()
+        plan = edit.plan(self.root, self.request(metadata={'visible': False}))
+        self.assertEqual(plan['action'], 'metadata')
+        self.assertEqual(set(plan['changes']), {record_path, registry.RUNTIME})
+        self.assertIsNone(plan['quality'])
+        edit.apply(self.root, plan)
+        record = puzzle_record.load(self.root, identifier, category_catalog=None)
+        self.assertIs(record['visible'], False)
+        row = next(r for r in json.loads((self.root/registry.RUNTIME).read_text('utf8'))['entries'] if r['id'] == identifier)
+        self.assertIs(row['visible'], False)
+        self.assertIs(next(r for r in edit.listing(self.root)['entries'] if r['id'] == identifier)['visible'], False)
+        after = self.snapshot()
+        self.assertEqual({k for k in after if after[k][0] != before.get(k, (None,))[0]}, {record_path, registry.RUNTIME})
+        self.assertEqual(record['definition'], puzzle_record.load(self.root, identifier, category_catalog=None)['definition'])
+        self.assertFalse(edit.plan(self.root, self.request(metadata={'visible': False}))['changes'])
+        with self.assertRaisesRegex(ValueError, 'boolean'):
+            edit.plan(self.root, self.request(metadata={'visible': 'no'}))
+        edit.apply(self.root, edit.plan(self.root, self.request(metadata={'visible': True})))
+        self.assertEqual({k: v[0] for k, v in self.snapshot().items()}, {k: v[0] for k, v in before.items()})
+
     def test_relevant_same_mtime_change_rejects_and_releases_own_lock(self):
         plan = self.metadata_plan()
         path = self.root/registry.RUNTIME

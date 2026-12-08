@@ -124,7 +124,7 @@ def validate_metadata_journal(root,journal,*,journal_temps=()):
     new_rows, new_records = states["new"]
     require(all(old_rows[k] == new_rows[k] for k in ids-selected), "Foreign metadata row change")
     for key in selected:
-        require(all(old_records[key][k] == v for k,v in new_records[key].items() if k not in ("name","category_id")),
+        require(all(old_records[key][k] == v for k,v in new_records[key].items() if k not in puzzle_record.METADATA),
                 "Metadata changed another field")
     return sides
 

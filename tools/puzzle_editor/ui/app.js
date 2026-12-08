@@ -83,7 +83,7 @@ function renderList(rebuild = true) {
   const cats = new Map(listing.categories.map(cat => [cat.id, cat.name]));
   if (rebuild) {
     const query = $('search').value.toLocaleLowerCase('de');
-    visibleRows = listing.entries.filter(row => row.name.toLocaleLowerCase('de').includes(query) && (!$('filter').value || row.category_id === $('filter').value));
+    visibleRows = listing.entries.filter(row => row.name.toLocaleLowerCase('de').includes(query) && (!$('filter').value || row.category_id === $('filter').value) && (!$('visibility').value || row.visible === ($('visibility').value === 'shown')));
     const collator = new Intl.Collator('de', {sensitivity: 'base', numeric: true});
     visibleRows.sort((a,b) => {
       const category = $('sort').value === 'category' ? collator.compare(cats.get(a.category_id), cats.get(b.category_id)) : 0;
@@ -105,7 +105,8 @@ function renderList(rebuild = true) {
     item.classList.toggle('active',current?.detail.id === row.id); item.classList.toggle('focused',focusId === row.id);
     item.style.top = i*ROW_HEIGHT+'px';
     const title = document.createElement('strong'); title.textContent = row.name;
-    const category = document.createElement('small'); category.textContent = cats.get(row.category_id);
+    const category = document.createElement('small'); category.textContent = cats.get(row.category_id) + (row.visible ? '' : ' · ausgeblendet');
+    item.classList.toggle('hidden-puzzle', !row.visible);
     item.append(title,category);
     item.onclick = () => { focusId=row.id; list.focus(); perform(async () => { if(await leave()) await select(row.id); }); };
     space.append(item);
@@ -157,6 +158,7 @@ async function select(id) {
   const row = result.detail.metadata;
   $('title').textContent = row.name; $('name').value = row.name;
   options($('category'), listing.categories); $('category').value = row.category_id;
+  $('visible').checked = row.visible;
   $('background').value = result.detail.runtime.background.status;
   $('background-note').textContent = $('background').value === 'legacy' ? 'Bisherige Kategoriezeichnung. Eine erste ausdrückliche Standardzuordnung ist eine eigene Entscheidung.' : '';
   $('raster').value = result.raster.text; $('profile').value = 'line';
@@ -218,6 +220,7 @@ function request() {
   const metadata = {};
   if ($('name').value !== old.name) metadata.name = $('name').value;
   if ($('category').value !== old.category_id) metadata.category_id = $('category').value;
+  if ($('visible').checked !== old.visible) metadata.visible = $('visible').checked;
   const bg = $('background').value;
   const backgroundChanged = bg !== current.detail.runtime.background.status || !!imports.background;
   if (backgroundChanged && bg === 'legacy') throw new Error('Für Rückkehr die ausdrückliche Standardpräferenz wählen.');
@@ -252,9 +255,11 @@ function preview(result) {
   table.append(header);
   const row = (label, before, after) => { const tr = document.createElement('tr'); for (const text of [label, before ?? '—', after ?? '—']) { const td = document.createElement('td'); td.textContent = String(text); tr.append(td); } table.append(tr); };
   const category = id => listing.categories.find(item => item.id === id)?.name || id;
+  const shown = value => value === undefined ? undefined : value ? 'Sichtbar' : 'Ausgeblendet';
   const metadata = (before, after) => {
     if (before?.name !== after?.name) row('Name', before?.name, after?.name);
     if (before?.category_id !== after?.category_id) row('Kategorie', category(before?.category_id), category(after?.category_id));
+    if (before?.visible !== after?.visible) row('Im Spielkatalog', shown(before?.visible), shown(after?.visible));
   };
   const background = value => ({legacy: 'Standard (ohne eigene Zuordnung)', standard: 'Standard der Kategorie', selected: 'Eigenes Bild', none: 'Kein Hintergrund'}[value]);
   if (result.kind === 'metadata') {
@@ -282,7 +287,7 @@ function preview(result) {
   message('Echter Plan erfolgreich geprüft. Übernehmen ist ein eigener Schritt (zehn Minuten gültig).');
 }
 const filterList = () => { $('list').scrollTop=0; renderList(); };
-$('search').oninput = filterList; $('filter').onchange = filterList; $('sort').onchange = filterList;
+$('search').oninput = filterList; $('filter').onchange = filterList; $('visibility').onchange = filterList; $('sort').onchange = filterList;
 $('form').addEventListener('input', event => { if(event.target.id === 'zoom') { grid(); return; } mark(); if (event.target.id === 'raster') grid(); });
 $('form').addEventListener('change', event => { if(event.target.id === 'zoom') return; mark(); if (event.target.id === 'category' || event.target.id === 'background') perform(backgroundPreview); });
 $('form').onsubmit = event => { event.preventDefault(); perform(async () => preview(await job('plan', request()))); };
@@ -308,10 +313,11 @@ $('apply').onclick = () => perform(async () => {
     const metadata=listing.entries.find(row=>row.id===current.detail.id);
     current.detail.metadata=metadata;
     if(result.runtime) current.detail.runtime=result.runtime;
-    else Object.assign(current.detail.runtime,{name:metadata.name,category_id:metadata.category_id});
+    else Object.assign(current.detail.runtime,{name:metadata.name,category_id:metadata.category_id,visible:metadata.visible});
     current.snapshot=listing.snapshot;
     $('title').textContent=metadata.name; $('name').value=metadata.name;
     options($('category'),listing.categories); $('category').value=metadata.category_id;
+    $('visible').checked=metadata.visible;
     if(prepared.kind==='raster') {
       const def=prepared.after.definition;
       current.raster={...current.raster,...def,text:def.solution.map(row=>row.join(' ')).join('\n')};
