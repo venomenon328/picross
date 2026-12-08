@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex
+changes: Unveränderte Originalbytes der Bildgenerierung.
+source: Native OpenAI-Bildgenerierung in Codex aus dem beauftragten Textbriefing, ohne übernommene Fremdbilddateien.
+usage_basis: Für dieses Projekt beauftragter generierter Output gemäß den anwendbaren OpenAI-Bedingungen zur Zuordnung von Output an den Nutzer (https://openai.com/policies/eu-terms-of-use/).
