@@ -1,0 +1,207 @@
+{
+  "added": {
+    "added_at": "2026-12-08T13:44:27Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T13:44:27Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1145166,
+      "file": "game/art/backgrounds/pz-stari-most.png",
+      "sha256": "f3c7244724502450267f76faabaceda352c837ec217b3721a0ddff2222e8048e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 1798,
+    "file": "game/data/content/pz-stari-most.json",
+    "sha256": "37c6c5af3a11dafa0afe48464063940304c2ee3d67af0d5885f1281aa9b33985"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "14a665c54680924aab6395d069907904a7c88bbef489cf4ff56b6a6893bdc309",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 234,
+      "profiles_hash": "b9118de131f9f48cdadfaf79695ad7fa570860ee81ba4190c7ad0d4fb71e2942",
+      "r4": null,
+      "reason": null,
+      "result_hash": "d9a7e1a75bb37f4b6854a03c95c085fb5331037a7c862df1c7c0fcb02a25de68",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 234,
+        "clue_length_histogram": {
+          "12": 1,
+          "2": 9,
+          "3": 6,
+          "4": 4,
+          "5": 6,
+          "6": 11,
+          "7": 4,
+          "8": 1
+        },
+        "colors": 1,
+        "geometric_slack": 265,
+        "height": 9,
+        "mandatory_gaps": 7,
+        "short_blocks": 9,
+        "total_clue_length": 196,
+        "total_clues": 42,
+        "width": 26
+      },
+      "trace_hash": "d2496ab880c443c1f42d43b4864ccb5dbf4c2428c67920135f7544c2cd823791",
+      "wave_count": 17
+    },
+    "logic_binding": {
+      "matrix_hash": "47693b1dde05a692c4775fb77ce374e60b15bde360c64fb0a96c29ec93152c4c"
+    },
+    "rating": {
+      "analysis_result_hash": "d9a7e1a75bb37f4b6854a03c95c085fb5331037a7c862df1c7c0fcb02a25de68",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "effd5f4a4ca04d2865a128883936130690f8bbded6314fda3fcce7db282c3977",
+      "result": {
+        "analysis_result_hash": "d9a7e1a75bb37f4b6854a03c95c085fb5331037a7c862df1c7c0fcb02a25de68",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              98053,
+              425600
+            ],
+            "distance_upper": [
+              327547,
+              425600
+            ],
+            "lower": [
+              2,
+              1
+            ],
+            "nearest_distance": [
+              98053,
+              425600
+            ],
+            "upper": [
+              3,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              1,
+              1
+            ],
+            "search": [
+              120107,
+              106400
+            ],
+            "workload": [
+              13,
+              128
+            ]
+          },
+          "level": 3,
+          "level_without_workload": 3,
+          "score": [
+            949253,
+            425600
+          ],
+          "signals": {
+            "context": [
+              0,
+              1
+            ],
+            "fluent": false,
+            "highest_family": "E1",
+            "longest_narrow_run": 3,
+            "narrow_waves": 7,
+            "peak_search": [
+              3026,
+              3325
+            ],
+            "raw_workload": [
+              13,
+              128
+            ],
+            "spans": 105,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            226507,
+            106400
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 1798,
+        "definition_id": "pz-stari-most",
+        "engine_logic_hash": "944ccc0a22ffff7f42460bddee1e9b23acee6c56302e999ffc3f8a7083cfe5a2",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "37c6c5af3a11dafa0afe48464063940304c2ee3d67af0d5885f1281aa9b33985"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-stari-most",
+  "mode": "mono",
+  "name": "Stari Most",
+  "reveal": {
+    "asset": {
+      "bytes": 1284339,
+      "file": "game/art/content/pz-stari-most.png",
+      "sha256": "c5253f38877503154a165e470ebfe348db968daacdf033742f753e23f149185a"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24917,
+            "file": "game/art/catalog/pz-stari-most-ui100.png",
+            "sha256": "a079237f375600dc0626de25d5d8ed9552519c04e3159e8dc1c7b9ee73976952"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 37494,
+            "file": "game/art/catalog/pz-stari-most-ui125.png",
+            "sha256": "98852b468c527705b75d10ba9a344e57029bafb1a1da8cac6462a434cdab4f5c"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-stari-most",
+  "visible": true
+}

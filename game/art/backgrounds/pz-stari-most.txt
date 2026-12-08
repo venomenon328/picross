@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung in Codex
+changes: Unveränderte Originalbytes. Separat proportional auf das Profil picross-background-png2304x768-v1 abgeleitet.
+source: Native Bildgenerierung aus dem beauftragten Kontextbriefing ohne fremde Bilddateien.
+usage_basis: Für dieses Projekt beauftragter generierter Output gemäß den anwendbaren OpenAI-Bedingungen zur Zuordnung von Output an den Nutzer (https://openai.com/policies/eu-terms-of-use/).
