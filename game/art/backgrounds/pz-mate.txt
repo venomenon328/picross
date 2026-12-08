@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Originaldatei bytegleich übernommen. Die getrennte PNG-Ausgabe ist die proportionale Ableitung nach HG31.
+source: Native PNG-Generierung aus dem für pz-mate erstellten Kontextbriefing ohne fremde Bildvorlagen.
+usage_basis: Für dieses Projekt beauftragter Output zur Projektnutzung nach den anwendbaren OpenAI-Nutzungsbedingungen.
