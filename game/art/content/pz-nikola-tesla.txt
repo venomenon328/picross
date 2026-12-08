@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen im Auftrag des Repository-Eigentümers
+changes: Eigenständige farbige 2D-Illustration als Brustbild mit transparentem Außenbereich. Pose, Licht und Farben variieren.
+source: https://commons.wikimedia.org/wiki/File:Tesla_circa_1890.jpeg
+usage_basis: Für diesen Auftrag erzeugte Ausgabe nach den für den Dienst geltenden OpenAI-Bedingungen. Historische Fotovorlage gemeinfrei.

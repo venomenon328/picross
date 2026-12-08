@@ -1,0 +1,4 @@
+author: KI-generierte Kontextzeichnung mit OpenAI ImageGen im Auftrag des Repository-Eigentümers
+changes: Originalbytes unverändert. Separate Spiel-PNG per proportionaler Ganzbildskalierung im HG31-Profil.
+source: Eigenständiges OpenAI-ImageGen-Original für pz-nikola-tesla ohne Fremdvorlage
+usage_basis: Für diesen Auftrag erzeugte Ausgabe nach den für den Dienst geltenden OpenAI-Bedingungen.
