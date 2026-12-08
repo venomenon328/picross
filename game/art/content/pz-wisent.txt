@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Unveränderte PNG-Ausgabe
+source: Native OpenAI-Bildgenerierung aus dem Wisent-Briefing ohne Fremdbild; https://openai.com/policies/eu-terms-of-use/
+usage_basis: Auftragsbezogene eigene Generierung; Nutzungsgrundlage ist die Output-Regelung der anwendbaren OpenAI-Nutzungsbedingungen.

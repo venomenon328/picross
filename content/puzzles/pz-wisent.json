@@ -1,0 +1,218 @@
+{
+  "added": {
+    "added_at": "2026-12-08T13:53:33Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-08T13:53:33Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 793680,
+      "file": "game/art/backgrounds/pz-wisent.png",
+      "sha256": "e1c0c546bfc224aede01bb6cde003719063f1b33a34717bd9b7fa121fdb2cfe5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 3059,
+    "file": "game/data/content/pz-wisent.json",
+    "sha256": "ed061b12e5b4273ff5e4ac3340d7bd94032142a64c75378c915bb0a24fbeaf6e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "e0908ad0d095d81b583907463d9e86e737961ba6cd13e62aa5d6ad4a106138f9",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "line_fixpoint_confirmed": true,
+      "new_singletons": 475,
+      "profiles_hash": "2a54d303a36f40f4ea623c358f5b0221f6aec3fd1edef7af38a299ddcf82ab68",
+      "r4": null,
+      "reason": null,
+      "result_hash": "def04660e54a70fe016d060dab17616c45257dc09b09eb8caef1d16bcc373959",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 475,
+        "clue_length_histogram": {
+          "1": 9,
+          "10": 3,
+          "11": 2,
+          "13": 1,
+          "14": 3,
+          "15": 1,
+          "18": 2,
+          "19": 4,
+          "2": 22,
+          "21": 1,
+          "22": 1,
+          "24": 3,
+          "3": 3,
+          "4": 2,
+          "5": 4,
+          "6": 3,
+          "7": 2,
+          "8": 3,
+          "9": 5
+        },
+        "colors": 1,
+        "geometric_slack": 380,
+        "height": 19,
+        "mandatory_gaps": 30,
+        "short_blocks": 31,
+        "total_clue_length": 540,
+        "total_clues": 74,
+        "width": 25
+      },
+      "trace_hash": "e17d12e1fc9e3e1ae2506ff38f12da7ac1d1f09683cf73b39fd3eaa7e8edaa08",
+      "wave_count": 11
+    },
+    "logic_binding": {
+      "matrix_hash": "bc5f2ccf97ac624fe5d505ee487388b6f0e07debed3b34fd7c2d68583e95834f"
+    },
+    "rating": {
+      "analysis_result_hash": "def04660e54a70fe016d060dab17616c45257dc09b09eb8caef1d16bcc373959",
+      "format": "picross-catalog-sd2-rating-v1",
+      "method": "picross-difficulty-0.4",
+      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+      "rating_hash": "44e353f3e26abb447c8f9046c27b9cddde4b5bada2a43cf9007891d59b08a904",
+      "result": {
+        "analysis_result_hash": "def04660e54a70fe016d060dab17616c45257dc09b09eb8caef1d16bcc373959",
+        "assessment": {
+          "boundaries": {
+            "distance_lower": [
+              1573613,
+              2944128
+            ],
+            "distance_upper": [
+              1370515,
+              2944128
+            ],
+            "lower": [
+              2,
+              1
+            ],
+            "nearest_distance": [
+              1370515,
+              2944128
+            ],
+            "upper": [
+              3,
+              1
+            ]
+          },
+          "contributions": {
+            "demand": [
+              91,
+              44
+            ],
+            "search": [
+              632,
+              2091
+            ],
+            "workload": [
+              21,
+              128
+            ]
+          },
+          "level": 3,
+          "level_without_workload": 3,
+          "score": [
+            7461869,
+            2944128
+          ],
+          "signals": {
+            "context": [
+              3,
+              11
+            ],
+            "fluent": false,
+            "highest_family": "E2",
+            "longest_narrow_run": 0,
+            "narrow_waves": 0,
+            "peak_search": [
+              632,
+              2091
+            ],
+            "raw_workload": [
+              21,
+              128
+            ],
+            "spans": 145,
+            "workload_ceiling": 3,
+            "workload_guard": "none"
+          },
+          "without_workload": [
+            218089,
+            92004
+          ]
+        },
+        "confidence": "medium",
+        "estimated_minutes": null,
+        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
+        "format": "picross-sd2-rating-v1",
+        "method": "picross-difficulty-0.4",
+        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
+        "profile_scope": "complete_line",
+        "reason": "complete_line",
+        "status": "rated"
+      },
+      "source": {
+        "bytes": 3059,
+        "definition_id": "pz-wisent",
+        "engine_logic_hash": "47489fe198bc2e7235d4e94e36e9e7d282d55c2e8a8eaf53bfe3c401fd5b48f7",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ed061b12e5b4273ff5e4ac3340d7bd94032142a64c75378c915bb0a24fbeaf6e"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-wisent",
+  "mode": "mono",
+  "name": "Wisent",
+  "reveal": {
+    "asset": {
+      "bytes": 2342563,
+      "file": "game/art/content/pz-wisent.png",
+      "sha256": "13808c953fd2e3be2008162e2d41786dab8d30579071188c6ee5ab3d8921d2f5"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23409,
+            "file": "game/art/catalog/pz-wisent-ui100.png",
+            "sha256": "3298822ae80e2399a17b1fcc922be05105d7eedae9fcd67aa831abed36a6b39d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 34490,
+            "file": "game/art/catalog/pz-wisent-ui125.png",
+            "sha256": "1e33f4a51fa1e58dd914e3367568a4f51d07e4b2028b319e857625d71f16bf13"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-wisent",
+  "visible": true
+}
