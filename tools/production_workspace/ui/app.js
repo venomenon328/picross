@@ -740,7 +740,8 @@ function rasterDiagnosis(parent,value,asset,card){
    (kind==='frame'?$('frameReason'):$('copyOrder')).focus();
   };parent.append(option);
  };
- if(!card.qualified)parent.append(node('p','Sichtungsentwurf – nicht integrationsbereit','validation'));
+ if(!card.qualified)parent.append(card.choosable?node('p','Zertifiziert eindeutig lösbar · Urteile folgen nach der Wahl','hint'):
+  node('p','Sichtungsentwurf – nicht integrationsbereit','validation'));
  if(frame){
   const detail=node('details',undefined,'finding');
   detail.append(node('summary','H-01 · Randregel: nicht erfüllt'),

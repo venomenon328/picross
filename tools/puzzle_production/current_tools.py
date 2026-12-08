@@ -205,6 +205,19 @@ def sweep(source, corridor, template, output, *, puzzle_id, name, count=6, prefi
     return summary
 
 
+@io.bounded
+def motif_preview(source, corridor, output):
+    """#1105, step 2: PNG of the motif at the corridor target and minimum size. No certification."""
+    from . import images, raster_sweep
+    source=io.external(source);output=io.external(output)
+    raw=io.read(source.parent,source.name,32*current.LIMIT);images.versions()
+    require(not output.exists(),'Current preview output already exists')
+    normal,_,_=images.normalize_bytes(raw,max_bytes=images.MAX_BYTES,max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)
+    sheet,rows=raster_sweep.motif_preview(normal,corridor)
+    output.parent.mkdir(parents=True,exist_ok=True);sheet.save(output,format='PNG')
+    return {'status':'produced','preview':str(output),'sizes':rows}
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     sw=sub.add_parser('sweep',help='#1054 raster sweep inside an approved v2 corridor')
@@ -212,6 +225,8 @@ def main(argv=None):
     sw.add_argument('--puzzle-id',required=True);sw.add_argument('--name',required=True)
     sw.add_argument('--count',type=int,default=6);sw.add_argument('--prefix',default='sw1')
     sw.add_argument('--profile',choices=('line','paired'),default='line')
+    mp=sub.add_parser('motif-preview',help='#1105 step-2 motif raster preview at corridor target and minimum')
+    for flag in ('--input','--corridor','--output'):mp.add_argument(flag,required=True,type=Path)
     bg=sub.add_parser('background');bg.add_argument('--input',required=True,type=Path);bg.add_argument('--output',required=True,type=Path)
     bg.add_argument('--profile-id',default='picross-background-png2304x768-v1')
     for command in ('raster','image'):
@@ -228,6 +243,9 @@ def main(argv=None):
             load=lambda p:io.json_bytes(io.read(p.absolute().parent,p.name,current.LIMIT),current.LIMIT)
             result=sweep(args.input,load(args.corridor),load(args.template),args.output_dir,puzzle_id=args.puzzle_id,
                          name=args.name,count=args.count,prefix=args.prefix,profile=args.profile)
+        elif args.command=='motif-preview':
+            path=args.corridor.absolute()
+            result=motif_preview(args.input,io.json_bytes(io.read(path.parent,path.name,current.LIMIT),current.LIMIT),args.output)
         elif args.command=='background': result=current.prepare_background(args.input,args.output,profile_id=args.profile_id)
         elif args.command=='raster':
             raw=io.read(args.input.absolute().parent,args.input.name,2*current.LIMIT)

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from tests.puzzle_production.current_fixtures import brief_job, checkout, make, json_file
 from tools.puzzle_production import current_authoring as current, current_content as content, catalog_io as io
 from tools.puzzle_production import authoring_builder, catalog_integration, integration_input
+from tools.puzzle_production import current_qualification as qualification
 from tools.production_workspace import presentation, projector
 from tools.production_workspace.sources import LocalSource
 from tools import work_refs
@@ -451,7 +452,22 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.publish()
         stalled_card = self.read_diagnostics()[stalled['id']]
         self.assertFalse(stalled_card['qualified'])
+        self.assertFalse(stalled_card['choosable'], '#1105: never choosable without a certified proof')
         self.assertIn('Vollständiger Logiknachweis fehlt', stalled_card['missing'])
+        self.assertTrue(self.read_diagnostics()['raster-frame']['choosable'])
+        reviewed = deepcopy(self.job)
+        self.job['rasters'][2]['review'] = {}
+        self.publish()
+        self.assertFalse(self.read_diagnostics()['raster-frame']['choosable'],
+                         'without the published technical facts the certification is unknown')
+        with qualification.operation():
+            qualification._published(self.job)  # As the PW server reads a published record.
+            pending = self.read_diagnostics()['raster-frame']
+        self.assertEqual((pending['qualified'], pending['choosable']), (False, True),
+                         '#1105: a certified raster is choosable before its editorial judgments')
+        self.assertIn('Prüfung fehlt: Q-R01', pending['missing'])
+        self.job = reviewed
+        self.publish()
         self.assertIsNotNone(stalled_card['diagnostics']['frame']['exception'])
         for missing in ('proof', 'difficulty'):
             self.job = deepcopy(original)
@@ -1136,6 +1152,16 @@ with writer(Path(sys.argv[1])):
                                     name='Synthetic',count=2,prefix='sw1')
         self.assertTrue(summary['candidates'] and all(c['certified'] and c['method']=='majority' and c['clean']==0
                                                       for c in summary['candidates']))
+        # Step-2 preview: target and minimum width, the motif's own two colors, a measured detail loss.
+        result=current_tools.motif_preview(source,corridor,self.work/'preview.png')
+        self.assertEqual([r['width'] for r in result['sizes']],[12,10])
+        self.assertTrue(all(r['colors']==2 and 0<=r['fine_share']<0.2 for r in result['sizes']))
+        with Image.open(self.work/'preview.png') as image:self.assertGreater(image.width,300)
+        thin=Image.new('RGBA',(120,80),(255,255,255,255));ImageDraw.Draw(thin).line((0,40,119,40),fill=(0,0,0,255),width=2)
+        self.assertGreater(raster_sweep.fine_share(thin,(0,0,120,80),12,{'background':'#ffffff','alpha_below':128,'mode':'mono'}),0.9,
+                           'a line thinner than one cell is reported as lost detail')
+        with self.assertRaisesRegex(Exception,'v2 corridor|Expected exactly these keys'):
+            raster_sweep.motif_preview(thin,{**corridor,'format':'picross-raster-parameters-v1'})
 
     def test_color_one_rejected_in_parameters_draft_producer_and_checked(self):
         from tools.puzzle_production import current_rating, current_tools

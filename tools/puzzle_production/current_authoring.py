@@ -420,6 +420,19 @@ class Checked:
         card = self.candidates[target]
         return not card['missing'] and all(findings.effective(row) for row in card['findings'])
 
+    def choosable(self, target):
+        """#1105: a raster the owner may choose before its editorial judgments exist.
+
+        Only a technically complete raster with an independently certified proof
+        qualifies; its judgments follow for exactly the chosen one before select.
+        """
+        if self.qualified(target):
+            return True
+        card = self.candidates[target]
+        certified = self.rasters.get(target, {}).get('diagnostics', {}).get('qualification', {}).get('certified') is True
+        return (certified and not card['technical'] and
+                all(findings.effective(r) or findings.eligible(r) for r in card['findings']))
+
     def offerable(self, target):
         card = self.candidates[target]
         return not card['missing'] and all(findings.effective(r) or findings.eligible(r) for r in card['findings'])
@@ -463,10 +476,11 @@ class Checked:
     def candidate(self, item, missing, *, required):
         role = item.get('role', 'raster')
         rows = [r for r in self.job['findings'] if r['target'] == item['id']]
+        technical = list(missing)
         for key in sorted(CRITERIA[role]):
             if item['review'].get(key, {}).get('result', 'nicht geprüft') == 'nicht geprüft':
                 missing.append('Prüfung fehlt: ' + key)
-        self.candidates[item['id']] = {'missing': missing, 'findings': rows}
+        self.candidates[item['id']] = {'missing': missing, 'technical': technical, 'findings': rows}
         if required:
             ap.require(self.qualified(item['id']), 'Selected candidate is blocked: ' + item['id'] + ' ' + ', '.join(missing))
 
@@ -1079,6 +1093,7 @@ def detail(source, commit, value):
                     finding_view['hidden_assets'].append(before_ids[key])
             finding_view['candidates'][key].update({
                 'qualified': checked.qualified(key),
+                'choosable': checked.choosable(key),
                 'diagnostics': diagnostics,
                 'definition_sha256': candidate['definition']['sha256'],
                 'revision': end['definition']['revision'],

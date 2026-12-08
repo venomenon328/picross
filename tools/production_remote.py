@@ -952,7 +952,7 @@ def main():
                     handoff = result.get('deliver', False)
                     if handoff:
                         cells = any(i['role'] == 'cells-clues' for i in req['delivery'])
-                        sheet = any(i['role'] == 'sweep-sheet' for i in req['delivery'])
+                        sheet = any(i['role'] in ('sweep-sheet', 'motif-raster') for i in req['delivery'])
                         values = {'deliver': 'true', 'cells': str(cells).lower(), 'images': str(sheet).lower()}
                         if cells:
                             from .production_remote_view import cache_key

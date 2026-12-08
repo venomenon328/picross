@@ -875,6 +875,20 @@ class RemoteTests(unittest.TestCase):
             self.assertGreater(image.width, 100)
         with self.assertRaisesRegex(ValueError, 'Different original'):
             inspect.sweep_sheet(read_original(spec['source']), spec['members'], lambda ref: read_original(ref) + b'x')
+        # #1105, step 2: a read-only motif raster preview bound to the record's v2 corridor.
+        motif_id = next(a['id'] for a in record['assets'] if a['role'] == 'motif')
+        preview = self.req('inspect', result['work'], {'items': [{'role': 'motif-raster', 'candidate': motif_id}]},
+                           format=delivery.WIRE_V2)
+        (spec,), missing = delivery.resolve_sources(preview, record)
+        self.assertEqual((spec['derive'], spec['file'], missing), ('motif-raster', motif_id + '--motif-raster.png', []))
+        self.assertEqual(spec['corridor'], record['parameters']['approved'][0])
+        staged = f.work / 'motif-raster'
+        inspect.stage(preview, record, delivery.context(preview, 'b' * 40, 42, 1, 40, 1), staged, read_original,
+                      lambda: None)
+        with Image.open(staged / spec['file']) as image:
+            self.assertEqual(image.format, 'PNG')
+        with self.assertRaisesRegex(ValueError, 'v2 corridor'):
+            delivery.resolve_sources(preview, {**record, 'parameters': {'proposed': [], 'approved': []}})
         v1 = structured_parameters()
         f.job['parameters'] = {'proposed': [v1], 'approved': [v1]}
         with self.assertRaisesRegex(ValueError, 'exactly one approved v2 corridor'):

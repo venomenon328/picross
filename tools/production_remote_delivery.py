@@ -50,6 +50,8 @@ ASSETS = {'reveal', 'motif', 'background'}
 # sweep-sheet (#1105): one contact sheet of the motif and every raster of the candidate's sweep prefix.
 RASTERS = {'definition', 'preview', 'proof', 'difficulty', 'cells-clues', 'sweep-sheet', 'crop-before', 'crop-preview',
            'crop-protection'}
+# motif-raster (#1105, step 2): the motif rasterized at the corridor target and minimum, before approval.
+PREVIEWS = {'motif-raster'}
 PRODUCT = {'product-definition', 'product-reveal', 'product-background'}
 FORMAT = 'pw-remote-delivery-v1'
 FORMAT_V2 = 'pw-remote-delivery-v2'
@@ -67,7 +69,7 @@ def manifest_format(req, record, ctx=None):
 
 def selectors(req):
     items = exact_keys(req['input'], {'items'})['items'] if req['operation'] in READS else req['delivery']
-    roles = PRODUCT if req['operation'] == 'inspect-product' else ASSETS | RASTERS | {'prepared'}
+    roles = PRODUCT if req['operation'] == 'inspect-product' else ASSETS | RASTERS | PREVIEWS | {'prepared'}
     multi = req.get('format') == WIRE_V2
     require(isinstance(items, list) and 0 < len(items) <= (300 if multi else len(roles)),
             'Explicit delivery roles required')
@@ -82,7 +84,8 @@ def selectors(req):
         require(isinstance(role, str) and role in roles and key not in seen, 'Unknown or duplicate delivery role')
         seen.add(key)
         if not multi:
-            group = 'raster' if role in RASTERS else 'background' if role == 'prepared' else role
+            group = ('raster' if role in RASTERS else 'background' if role == 'prepared'
+                     else 'motif' if role in PREVIEWS else role)
             require(groups.setdefault(group, candidate) == candidate, 'Different candidates in one view')
     return items
 
@@ -159,7 +162,7 @@ def resolve_sources(req, record):
     rows, missing = [], []
     for item in selectors(req):
         role, candidate = item['role'], item['candidate']
-        profile = derive = members = None
+        profile = derive = members = corridor = None
         if role in PRODUCT:
             require(record['state'] == 'registered' and record['integration']['commit'] == req['product'],
                     'Different integration commit')
@@ -203,12 +206,18 @@ def resolve_sources(req, record):
             else:
                 ref = raster[role]
         else:
-            kind = 'background' if role == 'prepared' else role
+            kind = 'background' if role == 'prepared' else 'motif' if role in PREVIEWS else role
             asset = next((a for a in record['assets'] if a['role'] == kind and a['id'] == candidate), None)
             require(asset and record['selected'][kind] in (None, candidate), 'Different image role or choice')
             require(asset['rights'], 'Original has no recorded usage basis')
             ref = asset['file']
             profile = asset.get('profile')
+            if role == 'motif-raster':
+                from .puzzle_production.raster_parameters import FORMAT_V2 as CORRIDOR
+                options = [p for p in record['parameters']['approved'] or record['parameters']['proposed']
+                           if p.get('format') == CORRIDOR]
+                require(options, 'A motif preview needs a proposed or approved v2 corridor')
+                corridor, derive = options[0], 'motif-raster'
             if role == 'prepared':
                 require(record['format'] in ('picross-authoring-current-v3', 'picross-authoring-current-v4') and profile, 'Bound background profile required')
                 if asset['prepared']:
@@ -235,7 +244,8 @@ def resolve_sources(req, record):
         require(suffix in allowed, 'Unexpected delivery media type')
         name = (candidate + '--' if req.get('format') == WIRE_V2 else '') + role + suffix
         rows.append({**item, 'file': name, 'source': ref, 'derive': derive, 'profile': profile,
-                     **({'members': members} if members is not None else {})})
+                     **({'members': members} if members is not None else {}),
+                     **({'corridor': corridor} if corridor is not None else {})})
     return rows, missing
 
 
