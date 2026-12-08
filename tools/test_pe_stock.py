@@ -256,6 +256,11 @@ class StockTests(unittest.TestCase):
         try:
             snapshot = call(API+"catalog")["snapshot"]
             detail = job("detail", {"id": self.pid, "snapshot": snapshot})
+            # PE-PFLEGE-C: suggestions come from the worker, bound to the shown detail.
+            offers = job("raster/offer", {"id": self.pid, "snapshot": detail["snapshot"], "upload": None})
+            self.assertEqual(offers["definition_sha256"], detail["definition_sha256"])
+            self.assertTrue(offers["candidates"])
+            self.assertEqual(len(call(API+"status")["stock"]["entries"]), 0)
             plan = job("plan", {"snapshot": detail["snapshot"], "id": self.pid, "metadata": {"visible": False},
                                 "text": None, "profile": None, "reveal": None, "background": None})
             self.assertNotIn("hashes", plan)

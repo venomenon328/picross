@@ -38,6 +38,15 @@ def run(root, work, action, body, state=None):
             result = change.apply(root, prepared["value"])
             state["plan"] = None
             return result
+        if action == "raster_offer":
+            from tools.puzzle_production import editor_raster_offer
+            reveal = None
+            if body["upload"] is not None:
+                row = next((row for row in (state or {}).get("uploads", {}).values() if row["file"] == body["upload"]), None)
+                require(row is not None and time.monotonic()-row["created"] <= 900, "Prepared input no longer available")
+                require(row["suffix"] == "png", "Rastervorschläge brauchen ein PNG-Abschlussbild")
+                reveal = row["raw"]
+            return editor_raster_offer.offer(root, body["id"], body["snapshot"], reveal)
         if action == "replay":
             from .stock import replay
             return replay(root, io.external(body["folder"]), work, body["entry"])

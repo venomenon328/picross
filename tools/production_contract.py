@@ -45,6 +45,7 @@ MODULES = {'solver': ('test_analysis',
              'test_current_integration',
              'test_current_authoring'),
  'catalog': ('test_editor_change',
+             'test_editor_raster_offer',
              'test_registration_budgets',
              'test_current_consumers',
              'test_current_completion')}
@@ -167,6 +168,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tests/puzzle_production/test_difficulty_rating.py': ('solver',),
  'tests/puzzle_production/test_edited_import_adapter.py': ('images', 'adapter'),
  'tests/puzzle_production/test_editor_change.py': ('catalog',),
+ 'tests/puzzle_production/test_editor_raster_offer.py': ('catalog',),
  'tests/puzzle_production/test_fixed_raster.py': ('images',),
  'tests/puzzle_production/test_fixed_raster_adapter.py': ('adapter',),
  'tests/puzzle_production/test_images.py': ('images',),
@@ -250,6 +252,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/editor_image_input.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/editor_image_source.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/editor_raster.py': ('solver', 'images', 'adapter', 'catalog'),
+ 'tools/puzzle_production/editor_raster_offer.py': ('catalog',),
  'tools/puzzle_production/fixed_raster.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/image_cli.py': ('solver', 'images'),
  'tools/puzzle_production/image_design.py': ('solver', 'images', 'adapter', 'catalog'),
@@ -273,7 +276,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/quality.py': ('solver', 'images', 'adapter'),
  'tools/puzzle_production/raster_cli.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/raster_parameters.py': ('solver', 'images', 'adapter', 'catalog'),
- 'tools/puzzle_production/raster_sweep.py': ('adapter',),
+ 'tools/puzzle_production/raster_sweep.py': ('adapter', 'catalog'),
  'tools/puzzle_production/repair.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/reveal_source.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/sd2_analysis.py': ('solver', 'images', 'adapter', 'catalog'),
@@ -298,7 +301,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/current_authoring.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/current_qualification.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/finding_decisions.py': ('solver', 'images', 'adapter', 'catalog'),
- 'tools/puzzle_production/current_tools.py': ('adapter',),
+ 'tools/puzzle_production/current_tools.py': ('adapter', 'catalog'),
  'tests/puzzle_production/test_current_authoring.py': ('adapter',)}
 
 DATA_GROUPS = {
