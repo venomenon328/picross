@@ -245,13 +245,17 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 
 ### Raster sweep (#1054)
 
-`raster_sweep.run` replaces sequential single imports inside one approved v2 corridor. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.
+`raster_sweep.run` replaces sequential single imports inside one approved v2 corridor; #1105 added `majority`, cleaned variants and the contact sheet. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.
 
-1. **Imports:** for each method and each admissible width, the height follows the content-box aspect ratio (floor and ceiling, and vice versa per height); exact axes stay fixed. If the ratio lies outside the range, the nearest height per width is used. Mono thresholds are the Otsu threshold of the composited content box ±32 (middle of a flat optimum); color `area` uses one value; `contour` uses 32 and 64. At most 240 imports, evenly subsampled.
-2. **Cheap filters:** color count against mode and constraint, exact duplicates, the frame rule (only exact axes can fail) and negative palette pairs (color).
-3. **Screening:** the line solver with 5 s and 50000 line evaluations per import, 300 s in total; `solved`, `stalled` and `aborted` stay ranked, others are filtered.
-4. **Rank:** solved before stalled before aborted, then motif fidelity minus 0.005 per cell of distance to the target size, then size, method and threshold. Fidelity is the share of agreeing non-empty subpixels at 4× resolution, so padding never counts.
-5. **Certification:** the best distinct end sizes go through `current_tools.raster` (fresh verifier process, SD2 difficulty) up to `count`. Without any solved import, the best stalled one is added as a draft for `profile_check`/`repair`. Record duplicates are skipped. No cell search: RP-5 stays an explicit actor operation.
+1. **Imports:** for each method and each admissible width, the height follows the content-box aspect ratio (floor and ceiling, and vice versa per height); exact axes stay fixed. If the ratio lies outside the range, the nearest height per width is used. Mono `area` uses the Otsu threshold of the composited content box ±32 (middle of a flat optimum); color uses `majority` (below); `contour` uses 32 and 64. At most 240 imports, evenly subsampled.
+2. **Cleaned variants:** with `derivation.cell_edits: true`, each raw raster also yields `clean` levels 1 and 2. A level merges every same-value area of at most that many cells into its most frequent 4-neighbor value: foreground anywhere, empty only as an inner hole (not touching the raster edge). Smallest areas first, ties prefer foreground, then the smaller ID. Trimming follows the cleanup.
+3. **Cheap filters:** color count against mode and constraint, exact duplicate matrices, the frame rule (only exact axes can fail) and negative palette pairs (color).
+4. **Screening:** the line solver with 5 s and 50000 line evaluations per raster, 300 s in total; `solved`, `stalled` and `aborted` stay ranked, others are filtered.
+5. **Rank:** solved before stalled before aborted, then motif fidelity minus 0.005 per cell of distance to the target size, then size, method, threshold and level. Fidelity is the share of agreeing non-empty subpixels against the same import at 4× resolution, so padding never counts.
+6. **Offer order and certification:** sizes in the order of their best solved row; per size its best row of each level. The first `count` (1–8, standard 6) go through `current_tools.raster` (fresh verifier process, SD2 difficulty). A solved row that fails certification is removed and counted as `uncertified`. Without any solved row, the best stalled one is added as a draft for `profile_check`/`repair`; it is no offer. Record duplicates are skipped. No cell search: RP-5 stays an explicit actor operation.
+7. **Contact sheet:** `render_sheet` draws the motif and each raster with a five-cell grid and a caption (ID, size, variant, color count, single-cell foreground areas). Locally it is `sweep.png`; remotely the delivery role `sweep-sheet`.
+
+**`majority` method (#1105).** Each source pixel is one class: empty below `alpha_below`, otherwise mono `ink` below the luminance threshold, or the RGB-nearest of background (empty) and palette. A cell takes the class with the largest area share (BOX); ties go to empty, then palette order. Unlike `area`, whose mean color at a two-color edge often lies nearest to a third palette color, it never assigns a color the cell does not contain. A v2 corridor that approves `area` also covers `majority`. `area` and `contour` keep their exact replay.
 
 ### Identity, evidence and the P1 boundary
 

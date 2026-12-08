@@ -17,7 +17,7 @@ IMPORT_KEYS = {'width', 'height', 'mode', 'foreground_colors', 'method', 'fit', 
 V2_KEYS = {'format', 'constraints', 'mode', 'methods', 'source_crop', 'derivation'}
 SIDES = ('left', 'top', 'right', 'bottom')
 AXIS_SIDES = {'width': ('left', 'right'), 'height': ('top', 'bottom')}
-METHODS = ('area', 'contour')
+METHODS = ('area', 'contour')  # approval vocabulary; area also covers majority (#1105)
 
 
 def is_corridor(value):
@@ -57,7 +57,10 @@ def covers_import(p, design, method):
     The caller sets ``design['crop']`` to the motif content box (``images.auto_design``).
     """
     require(p['format'] == FORMAT_V2, 'Import coverage by size range requires v2')
-    return (design['mode'] == p['mode'] and method in p['methods'] and
+    # #1105: an approved area method also covers majority; both assign cells by area,
+    # and the corridor approves sizes, mode and colors, not the assignment rule.
+    approved = method in p['methods'] or method == 'majority' and 'area' in p['methods']
+    return (design['mode'] == p['mode'] and approved and
             all(accepts(p['constraints'][axis], design[axis]) for axis in AXIS_SIDES) and
             accepts(p['constraints']['foreground_colors'], len(design['palette'])) and
             list(design.get('trim', [])) == trim_axes(p))

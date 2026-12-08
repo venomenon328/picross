@@ -74,7 +74,7 @@ def validate_sweep(sweep):
     s = exact_keys(sweep, {'motif_sha256', 'template', 'profile', 'count', 'prefix'})
     sha(s['motif_sha256'])
     require(s['profile'] in ('line', 'paired'), 'Unknown proof profile')
-    integer(s['count'], 1, 6, 'sweep count')
+    integer(s['count'], 1, 8, 'sweep count')
     require(isinstance(s['prefix'], str) and re.fullmatch(r'[a-z][a-z0-9_]{0,23}', s['prefix']),
             'Sweep prefix must be a short lowercase ID without hyphen')
     require(isinstance(s['template'], dict) and set(s['template']) == SWEEP_TEMPLATE, 'Invalid sweep template')
@@ -952,7 +952,8 @@ def main():
                     handoff = result.get('deliver', False)
                     if handoff:
                         cells = any(i['role'] == 'cells-clues' for i in req['delivery'])
-                        values = {'deliver': 'true', 'cells': str(cells).lower()}
+                        sheet = any(i['role'] == 'sweep-sheet' for i in req['delivery'])
+                        values = {'deliver': 'true', 'cells': str(cells).lower(), 'images': str(sheet).lower()}
                         if cells:
                             from .production_remote_view import cache_key
                             values['editor_key'] = cache_key(req['repository'])

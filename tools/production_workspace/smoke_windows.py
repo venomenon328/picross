@@ -275,7 +275,7 @@ def raster_fixture(repo, root, *, authoring=False):
                            'file': reference, 'rights': rights, 'review': review, 'profile': profile, 'prepared': prepared})
         parameters = {'width': 3, 'height': 3, 'mode': 'mono', 'foreground_colors': 1,
                       'size_constraint': 'exact', 'foreground_color_constraint': 'exact'}
-        limits = {'raster_candidates': 6, 'repair_rounds': 2, 'image_corrections': 2}
+        limits = {'raster_candidates': 16, 'repair_rounds': 3, 'image_corrections': 4}
         record = {'format': current.FORMAT, 'puzzle_id': identifier, 'revision': 'current',
                   'source_commit': base, 'operation': 'production', 'target': None,
                   'title': definition['reveal']['name'] if rasters else identifier,

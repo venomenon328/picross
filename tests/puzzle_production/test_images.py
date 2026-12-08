@@ -407,6 +407,32 @@ class ImageTests(unittest.TestCase):
         d["palette"].reverse()
         self.assertEqual(validate_design(d)["palette"][0]["id"],"black")
 
+    def test_majority_never_invents_an_edge_color(self):
+        """#1105: area averages a navy/white edge into violet; majority keeps the dominant class."""
+        d = self.small_design(2, 1, "color")
+        d.update(crop=[0, 0, 8, 4], fit="exact", background="#ffffff",
+                 palette=[{"id": "navy", "rgb": "#34326a"}, {"id": "violet", "rgb": "#985eb1"}])
+        d = validate_design(d)
+        image = Image.new("RGBA", (8, 4), (255, 255, 255, 255))
+        for y in range(4):
+            for x in range(8):
+                if x < 3:
+                    image.putpixel((x, y), (52, 50, 106, 255))
+                elif x >= 4:
+                    image.putpixel((x, y), (152, 94, 177, 255))
+        majority = {"id": "m", "method": "majority", "threshold": 128}
+        self.assertEqual(rasterize(image, d, {"id": "a", "method": "area", "threshold": 128}), [["violet", "violet"]])
+        self.assertEqual(rasterize(image, validate_design({**d, "variants": [majority]}), majority), [["navy", "violet"]])
+        # Transparent pixels are empty whatever their RGB; ties go to empty; contain pads with empty.
+        image.paste((52, 50, 106, 0), (0, 0, 2, 4))
+        self.assertEqual(rasterize(image, d, majority), [["empty", "violet"]])
+        mono = validate_design({**self.small_design(3, 1), "crop": [0, 0, 8, 4], "fit": "contain", "variants": [majority]})
+        ink = Image.new("RGBA", (8, 4), (255, 255, 255, 255))
+        ink.paste((0, 0, 0, 255), (0, 0, 5, 4))
+        self.assertEqual(rasterize(ink, mono, majority), [["ink", "empty", "empty"]])
+        with self.assertRaisesRegex(InvalidInput, "area, majority and contour"):
+            validate_design({**d, "variants": [{"id": "x", "method": "nearest", "threshold": 1}]})
+
     def test_real_large_color_file_import_and_written_proof(self):
         d = self.small_design(100,100,"color")
         colors=[(20+i*25,5+i*20,10+i*15) for i in range(8)]

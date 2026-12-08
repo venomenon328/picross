@@ -64,6 +64,58 @@ def normalize(path: Path) -> tuple[Image.Image, dict, bytes]:
     return normalize_bytes(original, max_bytes=MAX_BYTES, max_axis=MAX_AXIS,
                            max_pixels=MAX_PIXELS)
 
+def _target(size: tuple[int, int], design: dict) -> tuple[int, int]:
+    w, h = design["width"], design["height"]
+    if design["fit"] == "contain":
+        # Integer geometry, centered padding. No stretch or hidden crop.
+        if size[0] * h > size[1] * w:
+            return (w, max(1, size[1] * w // size[0]))
+        return (max(1, size[0] * h // size[1]), h)
+    return (w, h)
+
+
+def class_masks(source: Image.Image, design: dict, threshold: int) -> list[Image.Image]:
+    """#1105: one full-resolution L mask (0/255) per class, in the order empty, *palette.
+
+    Each source pixel belongs to exactly one class: empty below ``alpha_below``,
+    otherwise mono ink below the luminance ``threshold``, or the nearest color among
+    background (empty) and palette in RGB.
+    """
+    background = rgb(design["background"])
+    composed = Image.alpha_composite(Image.new("RGBA", source.size, (*background, 255)), source).convert("RGB")
+    opaque = source.getchannel("A").point(lambda a: 255 if a >= design["alpha_below"] else 0)
+    if design["mode"] == "mono":
+        ink = composed.convert("L").point(lambda v: 255 if v < threshold else 0)
+        foreground = [ImageChops.multiply(ink, opaque)]
+    else:
+        colors = [background] + [rgb(e["rgb"]) for e in design["palette"]]
+        palette = Image.new("P", (1, 1))
+        # Unused entries repeat the background, so they can only map to empty.
+        palette.putpalette([c for color in colors + [background] * (256 - len(colors)) for c in color])
+        index = composed.quantize(palette=palette, dither=Image.Dither.NONE)
+        index = Image.frombytes("L", index.size, index.tobytes())
+        foreground = [ImageChops.multiply(index.point(lambda v, k=k: 255 if v == k else 0), opaque)
+                      for k in range(1, len(colors))]
+    empty = ImageChops.invert(foreground[0])
+    for mask in foreground[1:]:
+        empty = ImageChops.subtract(empty, mask)
+    return [empty, *foreground]
+
+
+def majority(masks: list[Image.Image], design: dict) -> list[list[str]]:
+    """Dominant class per cell. Ties go to the earlier class (empty, then palette order)."""
+    w, h = design["width"], design["height"]
+    target = _target(masks[0].size, design)
+    offset = ((w - target[0]) // 2, (h - target[1]) // 2)
+    shares = [list(m.resize(target, Image.Resampling.BOX).tobytes()) for m in masks]
+    names = ["empty"] + [e["id"] for e in design["palette"]]
+    result = [["empty"] * w for _ in range(h)]
+    for i in range(target[0] * target[1]):
+        best = max(range(len(names)), key=lambda k: (shares[k][i], -k))
+        result[offset[1] + i // target[0]][offset[0] + i % target[0]] = names[best]
+    return result
+
+
 def rasterize(normalized: Image.Image, design: dict, variant: dict) -> list[list[str]]:
     l, t, r, b = design["crop"]
     if r > normalized.width or b > normalized.height:
@@ -72,14 +124,9 @@ def rasterize(normalized: Image.Image, design: dict, variant: dict) -> list[list
     if design["fit"] == "exact" and (r - l) * h != (b - t) * w:
         raise InvalidInput("Crop and target aspect ratios differ; choose explicit contain or adjust crop")
     image = normalized.crop((l, t, r, b))
-    if design["fit"] == "contain":
-        # Integer geometry, centered padding. No stretch or hidden crop.
-        if image.width * h > image.height * w:
-            target = (w, max(1, image.height * w // image.width))
-        else:
-            target = (max(1, image.width * h // image.height), h)
-    else:
-        target = (w, h)
+    if variant["method"] == "majority":
+        return majority(class_masks(image, design, variant["threshold"]), design)
+    target = _target(image.size, design)
     background = Image.new("RGBA", image.size, (*rgb(design["background"]), 255))
     composed = Image.alpha_composite(background, image).convert("RGB").resize(target, Image.Resampling.BOX)
     alpha = image.getchannel("A").resize(target, Image.Resampling.BOX)

@@ -129,6 +129,24 @@ def collect(req, ctx, record, release, result):
     return files
 
 
+def sweep_sheet(motif, members, read):
+    """#1105: the motif and each bound sweep raster in one PNG for a visual choice."""
+    from io import BytesIO
+    from .puzzle_production import images, raster_sweep
+    normal, _, _ = images.normalize_bytes(motif, max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
+                                          max_pixels=images.MAX_PIXELS)
+    entries = []
+    for member in members:
+        ref = member['definition']
+        raw = read(ref)
+        require(len(raw) == ref['bytes'] and io.checksum(raw) == ref['sha256'], 'Different original')
+        definition = io.json_bytes(raw, 2 * current.LIMIT)
+        entries.append((definition, raster_sweep.caption(member['candidate'], definition, member['label'])))
+    stream = BytesIO()
+    raster_sweep.render_sheet(normal, entries).save(stream, format='PNG')
+    return stream.getvalue()
+
+
 def stage(req, record, ctx, output, read, recheck, *, transport=None):
     """Only selected references are materialized. Never infer a visual decision."""
     specs, missing = delivery.resolve_sources(req, record)
@@ -169,6 +187,8 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
                     original.write_bytes(data)
                     current.prepare_background(original, prepared, profile_id=spec['profile'])
                     data = prepared.read_bytes()
+            elif spec['derive'] == 'sweep-sheet':
+                data = sweep_sheet(data, spec['members'], read)
             elif spec['derive'] == 'cells-clues':
                 if renderer is None:
                     from .production_remote_view import open_renderer

@@ -1067,7 +1067,12 @@ with writer(Path(sys.argv[1])):
         self.assertEqual(summary['otsu'],raster_sweep.otsu(normal,template,summary['crop']))
         self.assertTrue(60<=summary['otsu']<=230,'two-tone motif thresholds between both tones')
         self.assertEqual(len(summary['candidates']),3)
-        self.assertEqual(len({(c['width'],c['height']) for c in summary['candidates']}),3)
+        # #1105: per size a faithful row first, then its distinct cleaned variants.
+        self.assertEqual(summary['candidates'][0]['clean'],0)
+        self.assertTrue(all(c['label'].endswith('originalgetreu' if c['clean']==0 else f"bereinigt {c['clean']}")
+                            for c in summary['candidates']))
+        matrices=[json.loads((self.work/'sweep-a'/c['id']/'definition.json').read_bytes())['solution'] for c in summary['candidates']]
+        self.assertEqual(len({json.dumps(m) for m in matrices}),3)
         for candidate in summary['candidates']:
             raw=(self.work/'sweep-a'/candidate['id']/'definition.json').read_bytes()
             self.assertEqual(raw,(self.work/'sweep-b'/candidate['id']/'definition.json').read_bytes())
@@ -1086,6 +1091,51 @@ with writer(Path(sys.argv[1])):
         with self.assertRaisesRegex(InvalidInput,'Invalid sweep count or prefix'):
             current_tools.sweep(source,corridor,template,self.work/'sweep-bad',puzzle_id='pz-current',name='Synthetic',prefix='s-1')
         self.assertFalse(any(p.name.startswith('.current-') for p in self.work.iterdir()))
+
+    def test_sweep_cleanup_offers_and_corridor_coverage(self):
+        """#1105: cleanup merges small areas only, offers stay certified, area covers majority."""
+        from unittest import mock
+        from PIL import Image, ImageDraw
+        from tools.puzzle_production import current_tools, raster_parameters, raster_sweep
+        e,a,b='empty','a','b'
+        matrix=[[a,a,a,e,e],
+                [a,e,a,e,b],
+                [a,a,a,e,e],
+                [b,a,a,e,a]]
+        self.assertEqual(raster_sweep.specks(matrix),3)
+        cleaned=raster_sweep.clean(matrix,1)
+        self.assertEqual(cleaned,[[a,a,a,e,e],[a,a,a,e,e],[a,a,a,e,e],[a,a,a,e,e]],
+                         'inner hole filled, single cells merged, edge notches kept')
+        self.assertEqual(raster_sweep.clean(matrix,0),matrix)
+        self.assertEqual(raster_sweep.clean(cleaned,2),cleaned)
+        self.assertEqual(raster_sweep.specks(cleaned),0)
+        corridor={'format':'picross-raster-parameters-v2',
+                  'constraints':{'width':{'kind':'approximate','target':12,'minimum':10,'maximum':14},
+                                 'height':{'kind':'open','target':None,'minimum':6,'maximum':14},
+                                 'foreground_colors':{'kind':'exact','target':2,'minimum':None,'maximum':None}},
+                  'mode':'color','methods':['area'],'source_crop':None,'derivation':{'cell_edits':False,'protected_features':[]}}
+        design={'mode':'color','width':12,'height':8,'palette':[{'id':'a','rgb':'#aa2222'},{'id':'b','rgb':'#2222aa'}],
+                'trim':['width','height']}
+        self.assertTrue(raster_parameters.covers_import(corridor,design,'majority'))
+        self.assertFalse(raster_parameters.covers_import({**corridor,'methods':['contour']},design,'majority'))
+        self.assertEqual(raster_sweep.clean_levels(corridor),(0,))
+        self.assertEqual(raster_sweep.variants(corridor,100),[('majority',128)])
+        pixels=Image.new('RGBA',(120,80),(0,0,0,0));draw=ImageDraw.Draw(pixels)
+        draw.rectangle((0,0,70,79),fill=(170,34,34,255));draw.rectangle((50,20,119,60),fill=(34,34,170,255))
+        source=self.work/'clean-motif.png';pixels.save(source,format='PNG')
+        template={'source_id':'test-only','origin':'synthetic','rights':'synthetic','briefing':'synthetic',
+                  'working_mode':'faithful','background':'#ffffff','alpha_below':128,'palette':design['palette']}
+        real=current_tools.raster
+        with mock.patch.object(current_tools,'raster',lambda *args,**kwargs:{**real(*args,**kwargs),'certified':False}):
+            summary=current_tools.sweep(source,corridor,template,self.work/'never-offered',puzzle_id='pz-current',
+                                        name='Synthetic',count=2,prefix='sw1')
+        self.assertEqual((summary['candidates'],summary['status']),([],'none'))
+        self.assertGreater(summary['uncertified'],0)
+        self.assertEqual([p.name for p in (self.work/'never-offered').iterdir()],['sweep.json'])
+        summary=current_tools.sweep(source,corridor,template,self.work/'majority',puzzle_id='pz-current',
+                                    name='Synthetic',count=2,prefix='sw1')
+        self.assertTrue(summary['candidates'] and all(c['certified'] and c['method']=='majority' and c['clean']==0
+                                                      for c in summary['candidates']))
 
     def test_color_one_rejected_in_parameters_draft_producer_and_checked(self):
         from tools.puzzle_production import current_rating, current_tools

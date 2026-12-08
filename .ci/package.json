@@ -1,1 +1,36 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-nikola-tesla","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-nikola-tesla","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1105",
+  "package": "RASTER-CLEAN-A",
+  "modules": [
+    "production.images",
+    "production.adapter",
+    "tools.pw.remote",
+    "tools.pw.workspace"
+  ],
+  "purpose": "Rasterverfahren majority (images, Designvertrag, v2-Deckung durch area), Sweep mit bereinigten Varianten, Matrix-Duplikaten, Angebotsreihenfolge je Größe, Ausschluss nicht zertifizierter gelöster Zeilen und Kontaktbogen (adapter), Remote-Zählgrenze 8, Antwortfelder und Delivery-Rolle sweep-sheet mit Pillow-Gate im Ergebnisjob (pw.remote), Budgetstandard neuer Aufträge 16/3/4 und neu gebauter Launcher (pw.workspace).",
+  "omitted": "production.solver/catalog: Solver, Verifier, SD2 und Katalog bleiben unverändert; der Sweep ruft sie nur auf. tools.ci: keine neue Testdatei oder Gruppenzuordnung. Keine nativen Module und kein Player. Gepinnte Produktionsregeln (Karten, Authoring, Qualität) folgen gebündelt in RASTER-CLEAN-C. Vorher/Nachher-Messung am realen Orbitalstadt- und Wisent-Motiv einmalig lokal (PR), kein dauerhafter Benchmark; der echte Actions-Lauf der Rolle sweep-sheet wird in der ersten Remote-Produktion geprüft.",
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_images.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: majority vergibt an einer Zweifarbkante keine dritte Palettenfarbe (area schon), Transparenz und Gleichstand ergeben Leer, Mono-Schwelle, unbekannte Methode abgelehnt."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Bereinigung (Löcher, Einzelzellen, Randkerben bleiben), Deckung von majority durch area, keine bereinigten Varianten ohne cell_edits, nicht zertifizierte gelöste Zeilen werden nie aufgenommen; Sweep-Test auf originalgetreu/bereinigt je Größe angepasst."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Regression: Zählgrenze 8, sweep-sheet bindet Motiv und alle Zeilen des Präfixes, rendert ein PNG und verweigert geänderte Definitionen."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

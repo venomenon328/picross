@@ -47,7 +47,9 @@ def parse(raw):
 READS = ('inspect', 'inspect-product')
 REPOSITORIES = {'venomenon328/picross': 1381196633, 'venomenon328/picross-remote-test': 1470169013}
 ASSETS = {'reveal', 'motif', 'background'}
-RASTERS = {'definition', 'preview', 'proof', 'difficulty', 'cells-clues', 'crop-before', 'crop-preview', 'crop-protection'}
+# sweep-sheet (#1105): one contact sheet of the motif and every raster of the candidate's sweep prefix.
+RASTERS = {'definition', 'preview', 'proof', 'difficulty', 'cells-clues', 'sweep-sheet', 'crop-before', 'crop-preview',
+           'crop-protection'}
 PRODUCT = {'product-definition', 'product-reveal', 'product-background'}
 FORMAT = 'pw-remote-delivery-v1'
 FORMAT_V2 = 'pw-remote-delivery-v2'
@@ -157,7 +159,7 @@ def resolve_sources(req, record):
     rows, missing = [], []
     for item in selectors(req):
         role, candidate = item['role'], item['candidate']
-        profile = derive = None
+        profile = derive = members = None
         if role in PRODUCT:
             require(record['state'] == 'registered' and record['integration']['commit'] == req['product'],
                     'Different integration commit')
@@ -191,6 +193,13 @@ def resolve_sources(req, record):
                 ref = (raster.get('crop_diagnosis') or {}).get(role.removeprefix('crop-'))
             elif role == 'cells-clues':
                 ref, derive = raster['definition'], 'cells-clues'
+            elif role == 'sweep-sheet':
+                prefix = candidate.rsplit('-', 1)[0]
+                motif = next((a for a in record['assets'] if a['role'] == 'motif' and a['id'] == record['selected']['motif']), None)
+                require('-' in candidate and motif is not None, 'A sweep sheet needs a sweep raster and the selected motif')
+                ref, derive = motif['file'], 'sweep-sheet'
+                members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
+                           for r in record['rasters'] if r['id'].rsplit('-', 1)[0] == prefix]
             else:
                 ref = raster[role]
         else:
@@ -225,7 +234,8 @@ def resolve_sources(req, record):
             allowed = {'.png', '.jpg', '.jpeg', '.webp', '.svg'}
         require(suffix in allowed, 'Unexpected delivery media type')
         name = (candidate + '--' if req.get('format') == WIRE_V2 else '') + role + suffix
-        rows.append({**item, 'file': name, 'source': ref, 'derive': derive, 'profile': profile})
+        rows.append({**item, 'file': name, 'source': ref, 'derive': derive, 'profile': profile,
+                     **({'members': members} if members is not None else {})})
     return rows, missing
 
 

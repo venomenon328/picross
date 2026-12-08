@@ -373,7 +373,7 @@ class Inbox:
         else:
             require(head is None and phase == 'reveal' and intent == 'offer' and not body['selection'], 'Neue unbenutzte Produktions-ID erforderlich.')
             source_hash = None
-            limits = {'raster_candidates': 6, 'repair_rounds': 2, 'image_corrections': 2}
+            limits = {'raster_candidates': 16, 'repair_rounds': 3, 'image_corrections': 4}
         brief_length = len(brief)
         if body['jid']:
             brief_length += len(record['brief']) + (2 if brief else 0)

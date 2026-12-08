@@ -167,6 +167,7 @@ jobs:
       deliver: ${{ steps.work.outputs.deliver }}
       continuation: ${{ steps.work.outputs.continuation }}
       editor_key: ${{ steps.work.outputs.editor_key }}
+      images: ${{ steps.work.outputs.images }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -308,7 +309,7 @@ jobs:
           PW_EDITOR_CACHE: ${{ needs.worker.outputs.editor_key != '' && format('{0}/pw-editor.zip', runner.temp) || '' }}
         run: |
           python=python3
-          if [ -n "$PW_EDITOR_CACHE" ]; then
+          if [ -n "$PW_EDITOR_CACHE" ] || [ "${{ needs.worker.outputs.images }}" = true ]; then
             env -u PW_ASSET_TOKEN -u GH_TOKEN python3 -m venv "$RUNNER_TEMP/pw-read"
             env -u PW_ASSET_TOKEN -u GH_TOKEN "$RUNNER_TEMP/pw-read/bin/pip" install --only-binary=:all: -r tools/puzzle_production/requirements-image.txt
             python="$RUNNER_TEMP/pw-read/bin/python"
