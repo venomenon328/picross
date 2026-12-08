@@ -98,6 +98,15 @@
       "status": "rejected",
       "updated_at": "2026-12-03T18:25:45Z"
     },
+    "3a339635-ebd8-422b-bb66-bcb2abab714a": {
+      "created_at": "2026-12-08T18:46:08Z",
+      "last_operation": null,
+      "name": "Kuchen",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-08T18:46:08Z"
+    },
     "4fc07c27-8b20-422e-8c32-5ae5c523139e": {
       "created_at": "2026-12-08T18:27:59Z",
       "last_operation": null,
