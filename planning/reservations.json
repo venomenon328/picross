@@ -1352,6 +1352,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:45:08Z"
     },
+    "pz-wisent": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "a7473a4d-72cc-4cd1-8f53-be67f7381b5f",
+        "payload_sha256": "75547b23788f369bedadd031fdf1640edf5fb81b56ac59e5ef0f1e5d5ec32079"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:17:51Z"
+    },
     "pz-zimtschnecke": {
       "chapter_id": "nordeuropa",
       "last_operation": {
