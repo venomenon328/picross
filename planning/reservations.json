@@ -1040,6 +1040,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:59Z"
     },
+    "pz-nikola-tesla": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "a70bfa79-1e2f-4ad3-93f0-1ff0611313cd",
+        "payload_sha256": "77ed8ff467e107c148e6b085652c0474e7a2c8bc0bcd2cb7c41602036e241cda"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:16:57Z"
+    },
     "pz-obwarzanek": {
       "chapter_id": "osteuropa",
       "last_operation": {
