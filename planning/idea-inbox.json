@@ -267,6 +267,15 @@
       "revision": 2,
       "status": "duplicate",
       "updated_at": "2026-12-03T19:58:45Z"
+    },
+    "fd5aa83c-054f-45c7-9646-e4300a06a9fd": {
+      "created_at": "2026-12-08T18:37:28Z",
+      "last_operation": null,
+      "name": "Matcha Tee mit Besen",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-08T18:37:28Z"
     }
   },
   "format": "picross-plan-web-idea-inbox-v1"
