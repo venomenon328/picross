@@ -39,14 +39,48 @@ def pending(root):
     return check(root)
 
 
+def summary(request, after):
+    """Short German label of one applied change for the queue, PR and CI plan."""
+    if request["id"] is None:
+        operation = request["metadata"][0]
+        labels = {"category_create": "Kategorie angelegt", "category_rename": "Kategorie umbenannt",
+                  "category_delete": "Kategorie gelöscht"}
+        rows = [c for c in after if c["kind"] == "category"]
+        name = next(((c["after"] or c["before"])["name"] for c in rows), operation.get("name", ""))
+        return labels[operation["op"]] + ": " + name
+    parts = []
+    metadata = request["metadata"] or {}
+    for key, label in (("name", "Name"), ("category_id", "Kategorie")):
+        if key in metadata: parts.append(label)
+    if "visible" in metadata: parts.append("eingeblendet" if metadata["visible"] else "ausgeblendet")
+    for key, label in (("text", "Raster"), ("reveal", "Abschlussbild"), ("background", "Hintergrund")):
+        if request[key] is not None: parts.append(label)
+    if isinstance(after, dict):
+        name = after["metadata"]["name"]
+    else:  # Pure metadata plans list their puzzle/category rows.
+        name = next(c["after"]["name"] for c in after if c["kind"] == "puzzle" and c["id"] == request["id"])
+    return name + ": " + ", ".join(parts)
+
+
+def replayable(request, after):
+    """The request as it must be replayed: a new category keeps its generated ID."""
+    request = json.loads(json.dumps(request))
+    if request["id"] is None and request["metadata"][0]["op"] == "category_create":
+        created = [c for c in after if c["kind"] == "category" and c["before"] is None]
+        require(len(created) == 1, "Neue Kategorie nicht eindeutig.")
+        request["metadata"][0]["id"] = created[0]["id"]
+    return request
+
+
 def catalog(root):
     from tools.puzzle_production.editor_change import listing
     return listing(root)
 
 
 class Service:
-    def __init__(self, root, *, temporary=None, state=None):
+    def __init__(self, root, *, temporary=None, state=None, stock=None):
         self.root = io.external(root)
+        self.stock = stock
         from .settings import Settings
         self.settings = Settings(state)
         require(not self.settings.directory.is_relative_to(self.root), "Programmeinstellungen müssen außerhalb des Checkouts liegen.")
@@ -91,7 +125,19 @@ class Service:
                 if job["state"] == "running": job["elapsed_seconds"] = round(time.monotonic()-self.job["started"], 1)
             running = bool(self.thread and self.thread.is_alive())
             return {"format": FORMAT, "checkout": str(self.root), "origin": self.origin,
-                    "stopping": self.stopping, "recovery_required": False if running else pending(self.root), "job": job}
+                    "stopping": self.stopping, "recovery_required": False if running else pending(self.root), "job": job,
+                    "stock": None if running else self.stock_status()}
+
+    def stock_status(self):
+        if self.stock is None: return None
+        from . import publication
+        state = self.stock.state()
+        rows = self.stock.entries()
+        op = publication.load(self.stock)
+        return {"base": state["base"], "applied": state["applied"],
+                "entries": [{"name": r["name"], "id": r["id"], "summary": r["summary"]} for r in rows],
+                "publication": None if op is None else {k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                "last": publication.last(self.stock), "auth": self.settings.read()["auth"]}
 
     def idle(self):
         require(not self.stopping, "Editor wird beendet.")
@@ -257,6 +303,11 @@ class Service:
 
     def plan(self, body):
         self.idle(); self.purge(); self.invalidate()
+        if self.stock is not None:
+            from . import publication
+            require(self.stock.state()["applied"] == len(self.stock.entries()),
+                    "Eine Änderung passt nicht zum aktuellen main-Stand. Zuerst verwerfen.")
+            require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
         exact_keys(body, {"snapshot", "id", "metadata", "text", "profile", "reveal", "background"})
         identifier = body["id"]
         if identifier is None:
@@ -288,7 +339,12 @@ class Service:
             plan_hash = result["plan_hash"]
             self.plans[key] = {"work": str(work), "kind": result["kind"], "id": identifier,
                                "expires": time.monotonic()+600, "plan_hash": plan_hash,
-                               "uploads": selected}
+                               "uploads": selected, "hashes": result.pop("hashes"),
+                               # Bound before any write, so recording cannot fail after apply.
+                               "request": replayable(request, result["after"]), "summary": summary(request, result["after"]),
+                               # Bytes are bound now: an expiring upload must not split stock and queue later.
+                               "imports": {self.uploads[k]["kind"]: (self.uploads[k]["file"].rsplit(".", 1)[1],
+                                           io.read(self.work, self.uploads[k]["file"], 32*1024*1024)) for k in selected}}
             return {"plan": key, "id": identifier, **result, "expires_seconds": 600}
         return self.start(action, payload, complete=complete)
 
@@ -300,12 +356,94 @@ class Service:
         require(row["id"] == body["id"], "Ziel-ID stimmt nicht mit dem Plan überein.")
         work = io.external(row["work"])
         def complete(result, ignored):
+            if self.stock is not None and result["status"] == "updated":
+                self.record(row)
             for identifier, previous in self.details.items():
                 previous["snapshot"] = result["catalog"]["snapshot"]
                 if identifier == row["id"] and result.get("definition_sha256"):
                     previous["definition_sha256"] = result["definition_sha256"]
             return result
         return self.start("apply", {"kind": row["kind"], "plan_hash": row["plan_hash"]}, work=work, complete=complete)
+
+    def record(self, row):
+        """Keep the applied change as a replayable maintenance entry of the own stock."""
+        self.stock.record(row["request"], dict(row["imports"]), row["hashes"], row["summary"])
+
+    def task(self, name, function):
+        """A long own operation (update/publish). Content writes still run in the worker."""
+        self.idle(); self.purge(); self.invalidate()
+        require(self.stock is not None, "Nur mit eigenem PE-Bestand verfügbar.")
+        require(not pending(self.root), "Recovery erforderlich.")
+        jid = secrets.token_hex(16)
+        self.job = {"id": jid, "operation": name, "state": "running", "stage": name+" gestartet",
+                    "started": time.monotonic(), "result": None, "error": None}
+        def report(text):
+            with self.lock: self.job["stage"] = str(text)[:512]
+        def execute():
+            result, error = None, None
+            try:
+                result = function(report)
+                result = {**(result or {}), "catalog": catalog(self.root)}
+            except Exception as exc:
+                error = str(exc)[:2048]
+            finally:
+                with self.lock:
+                    self.details = {}
+                    self.job.update(state="error" if error else "done", stage="Fehlgeschlagen" if error else "Abgeschlossen",
+                                    result=result, error=error, elapsed_seconds=round(time.monotonic()-self.job["started"], 1))
+                    self.thread = None
+        self.thread = threading.Thread(target=execute, name="PE-stock")
+        self.thread.start()
+        return {"format": FORMAT, "job": jid}
+
+    def call_worker(self, action, body):
+        jid = secrets.token_hex(16)
+        jobdir = self.work/("job-"+jid)
+        work = jobdir/"work"; work.mkdir(parents=True)
+        (jobdir/"job.json").write_bytes(encoded({"root": str(self.root), "work": str(work), "action": action, "body": body}))
+        try:
+            self.start_worker()
+            self.worker.stdin.write(str(jobdir/"job.json")+"\n"); self.worker.stdin.flush()
+            while not (jobdir/"result.json").exists():
+                require(self.worker.poll() is None, "Fachprozess fehlgeschlagen. Neu starten; ggf. Recovery prüfen.")
+                time.sleep(.05)
+            value = io.json_bytes(io.read(jobdir, "result.json", 48*1024*1024), 48*1024*1024)
+        finally:
+            for child in jobdir.rglob("*"): io.safe(jobdir, child.relative_to(jobdir).as_posix())
+            shutil.rmtree(jobdir, ignore_errors=True)
+        if value["error"]:
+            from .stock import Conflict
+            raise (Conflict if value["error"].startswith("Konflikt") else ValueError)(value["error"])
+        return value["result"]
+
+    def replay_entry(self, name):
+        return self.call_worker("replay", {"folder": str(self.stock.queue/name), "entry": self.stock.entry(name)})
+
+    def update_stock(self):
+        from . import publication
+        return self.task("Bestand aktualisieren", lambda report: {"main": publication.update(self.stock, self.replay_entry, report)})
+
+    def publish(self, body):
+        exact_keys(body, {"auth"})
+        require(body["auth"] in ("gh", "env"), "Unbekannte Anmeldung.")
+        self.settings.update(auth=body["auth"])
+        from . import publication
+        return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
+
+    def drop(self, body):
+        exact_keys(body, {"name"})
+        from . import publication
+        require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
+        def run(report):
+            rows, state = self.stock.entries(), self.stock.state()
+            names = self.stock.dependents(body["name"])
+            if any(row["name"] in names for row in rows[:state["applied"]]):
+                # The changes are in the stock: return to its base first, then replay the rest.
+                report("Bestand zurücksetzen …")
+                self.stock.reset(state["base"])
+            for name in names: self.stock.drop(name)
+            return {"main": publication.update(self.stock, self.replay_entry, report), "dropped": len(names)}
+        return self.task("Änderung verwerfen", run)
 
     def stop(self):
         with self.lock: self.stopping = True
@@ -417,6 +555,9 @@ class Handler(BaseHTTPRequestHandler):
             body = None if upload else io.json_bytes(raw, 256*1024)
             status = 409
             with s.lock:
+                if route == "stock/update": return self.reply(202, s.update_stock())
+                if route == "stock/publish": return self.reply(202, s.publish(body))
+                if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "stop":
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.stop(); return self.reply(200, {"format": FORMAT, "stopping": True})

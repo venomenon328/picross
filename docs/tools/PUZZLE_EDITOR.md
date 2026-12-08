@@ -36,12 +36,13 @@ bereits registrierte Rätsel. Name, Kategorie, Abschlussbild und tatsächlich
 wirksamer Hintergrund sind unmittelbar sichtbar und änderbar. Die Autorenansicht
 darf alle Motivnamen und Bilder zeigen; die Spoilergrenze des Spiels bleibt erhalten.
 Speichern übernimmt gültige Änderungen direkt in den lokalen Inhaltsbestand und
-seine Laufzeitprojektion. Git, Build und Veröffentlichung erfolgen außerhalb des
-Editors. Für Bearbeiten, Prüfen und Speichern ist kein KI-Zwischenschritt nötig.
+seine Laufzeitprojektion. Seit PE-PFLEGE-B ist das der eigene PE-Bestand; die
+Veröffentlichung per PR und Merge löst der PE selbst aus (§16). Für Bearbeiten,
+Prüfen, Speichern und Veröffentlichen ist kein KI-Zwischenschritt nötig.
 
 | Bereich | Verbindliches Verhalten |
 | --- | --- |
-| Einstieg | Bequemer Start unter Windows; lokaler Backendprozess und Browseroberfläche. Der gewählte Checkout ist eindeutig sichtbar. Kein gehosteter Dienst oder GitHub-Zugang erforderlich. |
+| Einstieg | Bequemer Start unter Windows; lokaler Backendprozess und Browseroberfläche. Der eigene PE-Bestand (§16) ist eindeutig sichtbar. Kein gehosteter Dienst; GitHub-Zugang nur zum Aktualisieren und Veröffentlichen. |
 | Auswahl | Durchsuchbare, virtualisierte Liste mit Name und Kategorie, eigener Scrollfläche und rein visueller Sortierung. Keine technischen Keys oder vorab geladenen Bilder in den Zeilen. |
 | Metadaten | Motivname und genau eine Kategorie direkt bearbeiten. Stabile IDs dienen der Zuordnung und sind keine gewöhnlichen Eingabefelder. |
 | Sichtbarkeit | Rätsel im Spielkatalog aus- und wieder einblenden (§7.2). |
@@ -52,7 +53,8 @@ Editors. Für Bearbeiten, Prüfen und Speichern ist kein KI-Zwischenschritt nöt
 | Speichern | Explizites Speichern und Verwerfen, erkennbare ungespeicherte Änderungen, konkrete Fehler. Zusammengehörige Änderungen werden konsistent übernommen. |
 
 Keine Neuanlage oder Duplikation von Rätseln, keine Rätsellöschung, Bildgenerierung,
-Bildbearbeitung, Git-Automatik, Veröffentlichung, Onlinekonten oder Mehrbenutzerlösung.
+Bildbearbeitung, Onlinekonten oder Mehrbenutzerlösung. Git-Zugriff gibt es nur im
+festen Umfang von §16.
 Die Inhaltsverwaltung bekommt keine zweite dauerhaft unabhängig bearbeitbare
 Datenkopie in Browserstorage oder einer Datenbank. Eine schlichte Arbeitsoberfläche
 genügt; der Editor übernimmt keine verpflichtende Buchinszenierung des Spiels.
@@ -709,6 +711,29 @@ nur über seine private Startumgebung; Theme bleibt aus unveränderter Konfigura
 Technische Kandidatenprüfung, unabhängiges Review, persönliche Windows-/
 Bedienprobe und Betriebsfreigabe werden in #691 getrennt nachgewiesen.
 Dieser Vertrag allein autorisiert keine Erstpublikation oder Updateinstallation.
+
+## 16. PE-PFLEGE-B · eigener Bestand und Veröffentlichen
+
+Entscheidung in [#1115](https://github.com/venomenon328/picross/issues/1115):
+Der PE arbeitet mit einem eigenen Bestand und integriert gespeicherte Änderungen
+ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
+
+| Gegenstand | Verbindliches Verhalten |
+| --- | --- |
+| Bestand | `--state/bestand`: flacher Git-Speicher `objects.git` (nur main, Tiefe 1, öffentlicher Abruf ohne Anmeldung) und abgekoppelter Arbeitsstand `daten`. `stock.json` bindet den main-Stand und die Zahl angewendeter Einträge. Einrichtung beim ersten Start; eine abgebrochene Einrichtung wird nur mit eigener Markierung neu begonnen. `--root` bleibt Entwicklermodus ohne Bestand. |
+| Pflegeliste | Jede übernommene Änderung wird als Eintrag gespeichert: Editorrequest, importierte Bildbytes und SHA-256 alt/neu der eigenen Pfade (ohne `categories.json` und Runtime). Eine neue Kategorie behält ihre erzeugte ID. |
+| Eigene Änderungen | Der Arbeitsstand darf vom gebundenen main nur um die Pfade angewendeter Einträge mit genau deren Endhash abweichen; jede fremde Abweichung blockiert. Nur dann darf der PE ihn verwerfen und neu setzen. |
+| Aktualisieren | main abrufen, Arbeitsstand auf main setzen und alle Einträge der Reihe nach über den Editorwriter neu planen und anwenden. Ein Eintrag gilt nur, wenn seine Altbytes auf main unverändert sind und der neue Plan exakt dieselben eigenen Pfade und Neubytes ergibt; sonst Konflikt. Ohne offene Einträge aktualisiert der PE beim Öffnen automatisch. |
+| Konflikt und Verwerfen | Ein Konflikt hält die Anwendung an; Bearbeiten ist bis zur Klärung gesperrt. Verwerfen entfernt den Eintrag und alle späteren Einträge mit gemeinsamen Pfaden und baut den Bestand neu auf. |
+| Veröffentlichen | Aktualisieren, dann genau ein Commit mit dem frischen main als einzigem Elternteil über die GitHub Git Data API: Blob- und Baumhashes werden lokal berechnet und müssen GitHubs Ergebnis exakt entsprechen; der Commit wird zurückgelesen, der Branch `pe/pflege-<UTC>` nur neu angelegt. Die Änderungsmenge ist auf Pfade der Pflegeliste, die beiden Indexdateien und `.ci/package.json` begrenzt, alles unter `content/`, `game/data/` oder `game/art/`. |
+| CI-Plan und PR | `development-ci-plan/v1` mit #1115, ohne Module (Player-Build und Pflichtprüfungen laufen). Der PR listet die Änderungen. |
+| Merge | Erst wenn alle Prüfläufe des Heads abgeschlossen und unauffällig sind und `ci-required` erfolgreich ist: Squash-Merge gebunden an den Head-SHA, Merge zurückgelesen. Meldet GitHub den PR als nicht mergebar (main hat sich überschnitten), schließt der PE seinen PR, löscht seinen Branch und versucht es höchstens dreimal auf neuem main. Ein CI-Fehler stoppt mit offenem PR; erneutes Veröffentlichen setzt fort. |
+| Abschluss | Eigene Pfade im Mergecommit mit den Bestandsbytes vergleichen, Bestand auf main setzen, Pflegeliste leeren, eigenen Branch löschen. Der Zustand `veroeffentlichung.json` macht jeden Schritt nach Neustart fortsetzbar. |
+| Anmeldung | Wie im PW wählbar: aktive GitHub-CLI-Anmeldung (Standard) oder Umgebungstoken; gespeichert als `auth` in `config.json`. Der Token verlässt den PE-Prozess nur in der GitHub-Anfrage. |
+
+Die Merge-Freigabe ist die ausdrückliche Bedienhandlung „Änderungen
+veröffentlichen“ des Eigentümers. Die persönliche Bedienprobe erfolgt am
+produktiven PE.
 
 ## Katalogprofile für Abschlussbilder
 

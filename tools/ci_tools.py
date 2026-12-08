@@ -45,6 +45,7 @@ TOOL_GROUPS = {
     ), images=True),
     'tools.editor': ToolGroup((
         'test_puzzle_editor.py',
+        'test_pe_stock.py',
     ), images=True),
     'tools.updates': ToolGroup((
         'test_production_installer.py',

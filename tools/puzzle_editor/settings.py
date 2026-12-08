@@ -19,8 +19,10 @@ class Settings:
     def read(self):
         raw = io.read(self.directory, "config.json", 4096, missing=True)
         value = io.json_bytes(raw, 4096) if raw else {"checkout": "", "port": 0}
-        require(isinstance(value, dict) and set(value) in ({"checkout", "port"}, {"checkout", "port", "theme"}), "Invalid editor settings")
+        require(isinstance(value, dict) and {"checkout", "port"} <= set(value) <= {"checkout", "port", "theme", "auth"}, "Invalid editor settings")
         value.setdefault("theme", "light")
+        value.setdefault("auth", "gh")
+        require(value["auth"] in ("gh", "env"), "Invalid editor settings values")
         require(isinstance(value["checkout"], str) and type(value["port"]) is int and 0 <= value["port"] <= 65535
                 and value["theme"] in ("light", "dark"), "Invalid editor settings values")
         return value
@@ -43,10 +45,10 @@ class Settings:
                     else: fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
     def update(self, **changes):
-        require(set(changes) <= {"theme", "checkout", "port"}, "Unknown editor setting")
+        require(set(changes) <= {"theme", "checkout", "port", "auth"}, "Unknown editor setting")
         with self.locked():
             value = {**self.read(), **changes}
-            require(value["theme"] in ("light", "dark") and isinstance(value["checkout"], str)
+            require(value["theme"] in ("light", "dark") and value["auth"] in ("gh", "env") and isinstance(value["checkout"], str)
                     and type(value["port"]) is int and 0 <= value["port"] <= 65535, "Invalid editor setting")
             temporary = io.safe(self.directory, ".settings-"+uuid.uuid4().hex+".tmp")
             try:

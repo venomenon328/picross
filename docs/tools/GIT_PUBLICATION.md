@@ -11,6 +11,7 @@ Scope: how work, integration and review sources reach GitHub. Authority and bran
 | Existing work branch via git | `python -m tools.publish_git BRANCH --expected SHA` |
 | Single API commit on an existing work branch | `python -m tools.publish_git BRANCH --expected SHA --api` (git/`gh` access) |
 | PW production worktrees and resume | [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md) |
+| PE maintenance (own stock, one commit on fresh main) | [PE §16](PUZZLE_EDITOR.md#16-pe-pflege-b--eigener-bestand-und-veröffentlichen): Git Data API like the direct connector, with locally computed blob and tree hashes that must match exactly |
 
 - **Local publishers:** they share the [object check](../../tools/publish_git.py) and the [file classification](../../tools/ci_growth.py), which defines the forbidden file classes for every path. They check all outgoing commits including side lines and need a full local git database; it may be shared by several worktrees.
 - **Direct connector:** checks its **single new commit** against full remote trees, diffs and an explicit parent binding. No local checkout is required.
