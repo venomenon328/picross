@@ -146,7 +146,7 @@ def detail(root, identifier, expected=None):
     entry = puzzle_record.entry(record)
     raw = inputs.read(record["definition"]["file"],2*1024*1024)
     definition = io.json_bytes(raw,2*1024*1024)
-    result = {"id":identifier,"entry":entry,"metadata":{k:record[k] for k in ("id","name","category_id")},
+    result = {"id":identifier,"entry":entry,"metadata":{k:record[k] for k in ("id",*metadata.FIELDS)},
               "reveal":{"file":row["reveal"]},"background":deepcopy(row["background"]),"runtime":row}
     names = {record["reveal"]["asset"]["file"]:record["reveal"]["asset"]["sha256"]}
     if record["background"]["asset"]:
@@ -162,7 +162,7 @@ def detail(root, identifier, expected=None):
 def _summary(record,row):
     if record is None:
         return None
-    return {"entry":puzzle_record.entry(record),"metadata":{k:record[k] for k in ("id","name","category_id")},
+    return {"entry":puzzle_record.entry(record),"metadata":{k:record[k] for k in ("id",*metadata.FIELDS)},
             "runtime":deepcopy(row),"reveal":row["reveal"],"background":deepcopy(row["background"])}
 
 
@@ -198,7 +198,7 @@ def plan(root, request, *, uploads=None, work=None, expected=None, expected_defi
     meta = {e["id"]: e for e in target["metadata"]}
     for item in target_runtime["entries"]:
         key = item["id"]
-        if any(item[k] != meta[key][k] for k in ("name","category_id")):
+        if any(item[k] != meta[key][k] for k in metadata.FIELDS):
             updated = proposed if key == identifier else selected(inputs,cats,runtime,key)[0]
             updated.update(meta[key])
             item.update(meta[key])
@@ -439,7 +439,7 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
         puzzle_record.validate(record,key,definition_raw,category_catalog=cats)
         require(puzzle_record.runtime_row(old) == old_row and puzzle_record.runtime_row(record) == row,
                 "Editor projection differs")
-        fields = {"name","category_id"}
+        fields = set(metadata.FIELDS)
         if key == identifier:
             require(puzzle_record.entry(old) == value["entry"],"Foreign selected entry")
             if action in ("images","raster"):

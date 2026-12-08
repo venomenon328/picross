@@ -44,6 +44,7 @@ Editors. Für Bearbeiten, Prüfen und Speichern ist kein KI-Zwischenschritt nöt
 | Einstieg | Bequemer Start unter Windows; lokaler Backendprozess und Browseroberfläche. Der gewählte Checkout ist eindeutig sichtbar. Kein gehosteter Dienst oder GitHub-Zugang erforderlich. |
 | Auswahl | Durchsuchbare, virtualisierte Liste mit Name und Kategorie, eigener Scrollfläche und rein visueller Sortierung. Keine technischen Keys oder vorab geladenen Bilder in den Zeilen. |
 | Metadaten | Motivname und genau eine Kategorie direkt bearbeiten. Stabile IDs dienen der Zuordnung und sind keine gewöhnlichen Eingabefelder. |
+| Sichtbarkeit | Rätsel im Spielkatalog aus- und wieder einblenden (§7.2). |
 | Kategorien | Anlegen, Anzeigenamen ändern, zuweisen. Löschen nur leer oder zusammen mit ausdrücklicher Neuzuordnung sämtlicher betroffener Rätsel. Keine Sortierungsverwaltung. |
 | Bilder | Abschlussbild und Hintergrund ansehen, vorbereitete Datei auswählen oder hineinziehen, prüfen und unverändert importieren. |
 | Hintergrund | Standard, eigenes Bild oder ausdrücklich kein Hintergrund. Auch erstmals bei einem bestehenden Legacyrätsel zuweisen und später zu Standard zurückkehren. |
@@ -196,6 +197,10 @@ Liste und Detail verwenden die Zugriffsgrenzen aus §13.1. Der Editor prüft die
 ## 7. Metadatenpflege
 
 Eine Namens- oder Kategorieänderung gilt für die ausdrücklich ausgewählte ID. Bei Kategorienlöschung mit Neuzuordnung bestimmt die Runtime alle betroffenen IDs. Der Plan bindet ihre Records und Definitionen. Die Schreibmenge besteht aus den geänderten Records, bei Kategorienpflege gegebenenfalls dem Kategorienkatalog und der abgeleiteten Runtime. Identische Pläne schreiben keine Dateien. Konflikt und Recovery folgen [SD-Catalog](../difficulty/SD_CATALOG.md#aktuelle-katalogjournale). Eine Datums-, Bild- oder Bewertungsänderung erfordert die jeweilige fachliche Operation.
+
+### 7.2 Sichtbarkeit
+
+Entscheidung in [#1115](https://github.com/venomenon328/picross/issues/1115) (PE-PFLEGE-A). `visible` ist ein Metadatenfeld wie Name und Kategorie. Ausgeblendete Rätsel erscheinen nicht im Spielkatalog; die Runtime filtert bereits über `visible`. Spielstände, Raster, Bilder, Bewertung, Datum und Revisionen bleiben unverändert, kein Solverlauf. Der Plan schreibt nur Record und Runtime; Wiedereinblenden ist dieselbe Operation. Ein final in die Kampagne integriertes Rätsel wird fachlich nicht ausgeblendet; eine technische Sperre besteht nicht. Löschen bleibt ausgeschlossen.
 
 ## 8. Bildpflege
 
@@ -448,7 +453,7 @@ Der allgemeine CLI-Einstieg ist `python -m tools.puzzle_production.editor_cli`.
 verwenden jeweils `--target-root`. Die versionierte Requestform heißt
 `picross-editor-request-v2`, mit exakt `format,id,metadata,text,profile,reveal,
 background,imports`. `metadata` ist bei einer ID die optionale Name/Kategorie-
-Änderung mit `name` und/oder `category_id`, sonst eine Liste der unten definierten
+Änderung mit mindestens einem von `name`, `category_id`, `visible` (Boolean), sonst eine Liste der unten definierten
 Kategorien-/Metadatenoperationen. Alle Requestfelder sind vorhanden; nicht
 verwendete Einzeländerungen sind null. `text` ist optionaler Rastertext,
 `profile` bei Rasteränderung `line` oder `paired`, sonst auch null; Reveal ist
@@ -468,7 +473,7 @@ Token und sitzungseigenen bereits geprüften Uploadschlüsseln.
 
 | Metadatenoperation | Exakte zulässige Requestfelder und Wirkung |
 | --- | --- |
-| `set_metadata` | `op,id` und mindestens eines von `name,category_id`; verändert die genannten Metadaten einer vorhandenen Rätsel-ID. |
+| `set_metadata` | `op,id` und mindestens eines von `name,category_id,visible`; verändert die genannten Metadaten einer vorhandenen Rätsel-ID. |
 | `category_create` | `op,name`; erzeugt eine stabile ID `cat-` plus UUID-Hex und hängt die Kategorie nach der höchsten vorhandenen `order` an. Die separate Metadaten-Fach-API ergänzt diese erzeugte `id` in ihrem gespeicherten Plan. |
 | `category_rename` | `op,id,name`; ändert nur den Anzeigenamen einer vorhandenen Kategorie. |
 | `category_delete` | `op,id` und optional `reassign_to`; eine belegte Kategorie verlangt die vollständige Neuzuordnung auf eine andere vorhandene Kategorie. Ohne Belegung darf `reassign_to` fehlen oder null sein. |
