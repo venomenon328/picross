@@ -923,6 +923,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:44:02Z"
     },
+    "pz-lusekofte": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "6da689cd-71aa-4448-b8cf-9a955d34b019",
+        "payload_sha256": "0423ada0949d7f8fc17d85e404a87a3546b5e9938c04ce79349114799dd39c8d"
+      },
+      "report_context": {
+        "manifest_sha256": "ff0fb14fd27b6de13702e40dd70180b3f3d51a59152fe8c4476107709f41942f",
+        "snapshot_id": "20-1-c7b80b07d51539831517f8aa4c8ae8aef579684f"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-08T16:15:48Z"
+    },
     "pz-macaron": {
       "chapter_id": "west-mitteleuropa",
       "last_operation": {
