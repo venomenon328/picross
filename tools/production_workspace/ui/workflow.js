@@ -397,8 +397,8 @@ const PW = (()=>{
     const choice=intent.parameter===undefined&&proposed.length===1?proposed[0]:proposed.find(({index})=>index===intent.parameter);
     if(!choice)throw Error('Bitte eine vollständige Parameteralternative wählen.');
     const sweep=choice.option.format==='picross-raster-parameters-v2'?' Rasterkandidaten per Raster-Sweep im freigegebenen Größenbereich erzeugen.':'';
-    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei.${sweep} Zertifizierte Rasterkandidaten (unabhängig verifizierter Proof) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.`);
-   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Zertifizierte Rasterkandidaten (unabhängig verifizierter Proof) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.');
+    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei.${sweep} Zertifizierte Rasterkandidaten (unabhängig nachgewiesen eindeutig lösbar) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.`);
+   }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Zertifizierte Rasterkandidaten (unabhängig nachgewiesen eindeutig lösbar) veröffentlichen, per Kontaktbogen sichten und zur Wahl vorlegen; die vollständigen Urteile folgen für das gewählte Raster.');
   }else if(order===3){
    lines.push('Schritt 3: Die bereits freigegebene Rasterproduktion einschließlich nötiger zulässiger Iterationen bis zu zertifizierten Rasterangeboten fortsetzen; veröffentlichen und zur Wahl vorlegen.');
   }else if(order===4){
