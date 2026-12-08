@@ -45,6 +45,15 @@
       "status": "accepted",
       "updated_at": "2026-12-03T18:25:07Z"
     },
+    "10c60e57-a8aa-47c1-ba28-df4f1e1ae00d": {
+      "created_at": "2026-12-08T18:29:00Z",
+      "last_operation": null,
+      "name": "Lebkuchenhaus",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-08T18:29:00Z"
+    },
     "150bca6e-e5cb-44f4-8f48-6611a7c42904": {
       "created_at": "2026-12-05T13:53:34Z",
       "last_operation": {
