@@ -366,6 +366,19 @@ class Service:
         return self.start("raster_offer", {"id": identifier, "snapshot": body["snapshot"], "upload": upload},
                           complete=complete)
 
+    def prompt(self, body):
+        """PE-PFLEGE-D: a lean ChatGPT/Codex prompt for the shown puzzle; nothing is written."""
+        from . import prompts
+        exact_keys(body, {"id", "snapshot", "target", "wish", "puzzle"})
+        identifier = body["id"]
+        require(isinstance(identifier, str) and identifier in self.details and
+                self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
+        commit = self.stock.state()["base"] if self.stock is not None else None
+        local = self.stock is not None and any(row["id"] == identifier for row in self.stock.entries())
+        puzzle = prompts.shown(identifier, body["puzzle"])
+        return {"format": "picross-pe-prompt-v1", "commit": commit, "local": local,
+                "text": prompts.build(body["target"], puzzle, commit, body["wish"])}
+
     def apply(self, body):
         self.idle(); self.purge()
         exact_keys(body, {"plan", "id"})
@@ -576,6 +589,7 @@ class Handler(BaseHTTPRequestHandler):
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
+                if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.stop(); return self.reply(200, {"format": FORMAT, "stopping": True})

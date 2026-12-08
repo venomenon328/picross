@@ -261,6 +261,13 @@ class StockTests(unittest.TestCase):
             self.assertEqual(offers["definition_sha256"], detail["definition_sha256"])
             self.assertTrue(offers["candidates"])
             self.assertEqual(len(call(API+"status")["stock"]["entries"]), 0)
+            # PE-PFLEGE-D: the prompt names the stock's main commit and writes nothing.
+            shown = {"name": "Neu", "category": "Vögel", "reveal": detail["detail"]["runtime"]["reveal"], "background": None,
+                     "palette": detail["raster"]["palette"], "raster": detail["raster"]["text"]}
+            prompt = call(API+"prompt", {"id": self.pid, "snapshot": detail["snapshot"], "target": "raster",
+                                         "wish": "Weniger Einzelzellen", "puzzle": shown})
+            self.assertIn(self.stock.state()["base"], prompt["text"])
+            self.assertIs(prompt["local"], False)
             plan = job("plan", {"snapshot": detail["snapshot"], "id": self.pid, "metadata": {"visible": False},
                                 "text": None, "profile": None, "reveal": None, "background": None})
             self.assertNotIn("hashes", plan)

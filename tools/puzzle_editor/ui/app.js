@@ -164,7 +164,7 @@ async function select(id) {
   $('background').value = result.detail.runtime.background.status;
   $('background-note').textContent = $('background').value === 'legacy' ? 'Bisherige Kategoriezeichnung. Eine erste ausdrückliche Standardzuordnung ist eine eigene Entscheidung.' : '';
   $('raster').value = result.raster.text; $('profile').value = 'line';
-  clearOffer();
+  clearOffer(); $('ai-text').hidden = true; $('ai-note').textContent = '';
   $('reveal-file').value = ''; $('background-file').value = ''; $('reveal-info').textContent = ''; $('background-info').textContent = '';
   $('palette').replaceChildren();
   const empty = document.createElement('span'); empty.className = 'swatch'; empty.textContent = '0 · leer'; $('palette').append(empty);
@@ -499,4 +499,21 @@ $('offer-run').onclick = () => perform(async () => {
     : 'Kein eindeutig lösbarer neuer Vorschlag aus ' + source + ' gefunden. Das Raster bleibt unverändert.');
 });
 $('offer-reset').onclick = () => { $('raster').value = current.raster.text; mark(); grid(); markOffer(); message('Bisheriges Raster wiederhergestellt.'); };
+
+/* PE-PFLEGE-D: lean maintenance prompt; the result comes back through the normal imports. */
+$('ai-build').onclick = async () => {
+  try {
+    if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
+    const row = current.detail.runtime, background = row.background.status === 'selected' ? row.background.asset.file : null;
+    const puzzle = {name: current.detail.metadata.name, category: listing.categories.find(c => c.id === current.detail.metadata.category_id)?.name || current.detail.metadata.category_id,
+      reveal: row.reveal, background, palette: current.raster.palette.map(c => ({id: c.id, color: c.color})), raster: $('raster').value};
+    const result = await api('prompt', {id: current.detail.id, snapshot: current.snapshot, target: $('ai-target').value, wish: $('ai-wish').value, puzzle});
+    $('ai-text').value = result.text; $('ai-text').hidden = false;
+    let copied = true;
+    try { await navigator.clipboard.writeText(result.text); } catch { copied = false; $('ai-text').select(); }
+    $('ai-note').textContent = (copied ? 'Prompt kopiert. ' : 'Prompt markiert; mit Strg+C kopieren. ') +
+      (result.local ? 'Achtung: Dieses Rätsel hat unveröffentlichte Änderungen; die Dateilinks zeigen den Stand auf main.' : '');
+    message(copied ? 'Prompt in die Zwischenablage kopiert.' : 'Prompt erstellt.');
+  } catch (error) { message(error.message, true); }
+};
 

@@ -346,6 +346,7 @@ Kein frei übergebener Datei-/Checkoutpfad und keine Kommando-API.
 | POST `upload/<reveal|background>/<png|svg>` | Rohbytes, Hintergrund nur png. Startet Prüfjob; Ergebnis exakt `upload,asset,sha256,bytes` mit opaker Import- und Vorschaukennung; keine Clientdateinamen/Pfade. Vor Vorschau vorhandene Bildprüfer aufrufen; keine unvalidierten SVG ausliefern. |
 | POST `plan` | `{snapshot,id,metadata,text,profile,reveal,background}`. Bei `id=null` genau eine `category_create`-, `category_rename`- oder `category_delete`-Operation in metadata; alle übrigen Fachfelder null. Sonst metadata null oder die aktuelle ID-Änderung, text null oder Rasterstring, profile line/paired, reveal null oder `{upload}`, background null oder `{status,upload}`. Kein authority-/provenance-Feld. |
 | POST `raster/offer` | `{id,snapshot,upload}`; gebunden an das angezeigte Detail, upload null oder die opake Kennung eines geprüften PNG-Abschlussbildimports. Startet Job; Ergebnis `picross-pe-raster-offer-v1` mit `definition_sha256` des angezeigten Rasters, `source` current/import und `candidates` (Rastertext, Maße, Bereinigungsstufe, Farben, Einzelzellen, Beschriftung). Schreibt nichts; siehe §17. |
+| POST `prompt` | `{id,snapshot,target,wish,puzzle}`; synchron, gebunden an das angezeigte Detail. target reveal/background/raster, puzzle exakt `name,category,reveal,background,palette,raster` wie angezeigt (Rastertext geprüft). Ergebnis `picross-pe-prompt-v1` mit `text`, `commit` (Bestandsstand oder null) und `local` (unveröffentlichte Einträge dieses Rätsels). Schreibt nichts; siehe §18. |
 | POST `apply` | `{plan,id}`; gebundener vorbereiteter Plan, ID null ausschließlich bei Kategorienaktion. Frische relevante Altbyte-/Planhashprüfung gemäß §13; Ergebnis tatsächliche Writerquittung. |
 | POST `recover` | `{confirmed:true}`; gezielte Pending-Prüfung und bei vorhandenem Journal gemeinsames `content_registry.recover`. Ohne Journal/Staging bestätigter No-op ohne Vollbestandsprüfung. Keine freien Restore-/Löschpfade. |
 | POST `discard` | `{confirmed:true}`; eigene Pläne/Uploads verwerfen, `discarded:true`; keine Inhaltsdatei ändern. |
@@ -748,6 +749,20 @@ Code: `tools/puzzle_production/editor_raster_offer.py`.
 | Rasterung | Der deterministische Sweep aus #1054/#1105 mit der unveränderten Palette des Rätsels: Farbe per Mehrheitsklasse, Monochrom per Flächenschwelle um Otsu. Größen von zwei Dritteln (mindestens 5) bis zwei Linien über dem aktuellen Raster, leere Randlinien entfernt. Bereinigte Varianten (Stufe 1 und 2) verschmelzen Einzelzellen und kleine Innenlöcher mit ihrer Umgebung. Farbige Vorschläge dürfen weniger Farben nutzen, nie neue. |
 | Angebot | Höchstens acht Vorschläge, je Größe der beste originalgetreue und bereinigte. Angeboten wird nur, was sich vom aktuellen Raster unterscheidet und einen unabhängig verifizierten vollständigen Deduktionsnachweis hat. |
 | Übernahme | Ein Klick setzt nur den Rastertext. Prüfen und Übernehmen laufen über den normalen Rasterplan (§13) mit erneutem Nachweis und Rating; Hintergründe und Bilder bleiben unberührt. Im eigenen Bestand wird die Übernahme wie jede Änderung gespeichert und veröffentlicht (§16). |
+
+## 18. PE-PFLEGE-D · KI-Aufträge für ChatGPT oder Codex
+
+Entscheidung in [#1115](https://github.com/venomenon328/picross/issues/1115):
+Wo eine KI nötig ist, erstellt der PE einen schlanken Prompt; es gibt keinen
+Wiedereinstieg in die Produktion und keinen Produktionsdatensatz. Code:
+`tools/puzzle_editor/prompts.py`.
+
+| Gegenstand | Verbindliches Verhalten |
+| --- | --- |
+| Inhalt | Ziel (Abschlussbild, Hintergrund oder Raster), Rätselname, ID, Kategorie, Rastergröße, main-Stand des Bestands mit Dateilinks auf genau diesen Commit, Wunsch des Eigentümers und Link auf die zuständige Bildnorm (REVEAL, BACKGROUND oder RASTER). Normen werden verlinkt, nicht wiederholt. |
+| Raster | Palette und angezeigter Rastertext stehen im Prompt; die Antwort ist genau ein Codeblock im PE-Rasterformat. |
+| Rückweg | Bild herunterladen und im PE beim Abschlussbild beziehungsweise Hintergrund ablegen; Rastercodeblock in den Rastertext einfügen. Danach regulär prüfen und übernehmen (§13), im Bestand speichern und veröffentlichen (§16). |
+| Hinweis | Hat das Rätsel unveröffentlichte Einträge, warnt der PE, dass die Dateilinks den main-Stand zeigen. |
 
 ## Katalogprofile für Abschlussbilder
 
