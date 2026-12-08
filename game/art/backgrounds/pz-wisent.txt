@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen in Codex
+changes: Original-PNG unverändert. Separate PNG-Ableitung im Profil picross-background-png2304x768-v1.
+source: Native OpenAI-Bildgenerierung aus dem auftragsbezogenen Kontextbriefing ohne Fremdbild.
+usage_basis: Auftragsbezogene eigene Generierung. Nutzungsgrundlage ist die Output-Regelung der anwendbaren OpenAI-Nutzungsbedingungen.
