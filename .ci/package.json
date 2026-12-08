@@ -1,9 +1,9 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1115",
-  "package": "PE-Pflege 20261208-173358",
+  "package": "PE-Pflege 20261208-192153",
   "modules": [],
-  "purpose": "Pflege aus dem PE: Ankh: Raster; Bánh Mì: Raster; Cầu Vàng: Raster",
+  "purpose": "Pflege aus dem PE: Buntspecht: Raster; Buntspecht: Hintergrund; Chocolate Hills: Raster; Balut: Raster, Hintergrund; Carabao: Hintergrund",
   "omitted": "Inhaltspflege aus dem PE-Bestand. Writer, Logik- und Bildprüfungen liefen im PE; jede Änderung wurde auf diesem main-Stand erneut angewendet und bytegleich bestätigt.",
   "test_changes": [],
   "core_change": null,
