@@ -1,18 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1141",
-  "package": "PE-UPDATE-RESTART-A",
+  "issue": "https://github.com/venomenon328/picross/issues/1128",
+  "package": "PG-START-CHECK",
   "modules": [
-    "tools.editor",
     "tools.updates"
   ],
-  "purpose": "Bind the Windows Native-Ready diagnosis to PE's state-owned stock and protect the explicit developer entry point from installed-app updates. Exercise PE startup, maintenance state, installers, shared updates and product identities. Code changes require the regular Windows player build.",
-  "omitted": "No umbrella tools suite, solver, production, native, browser or delivery modules. The diff changes PE startup and excluded diagnostic adapters. The separate non-publishing PE installer dispatch on the final head provides the inspected MSI, frozen worker and real helper/Native-Ready evidence for review.",
+  "purpose": "Verify the PG normal launcher lifecycle, Windows start-result and build-input bindings in the installer and update suite. Tool changes require the regular Windows player build.",
+  "omitted": "No full tools, native, browser, production or delivery matrix. The start gate changes no gameplay, rendering, content or installation behavior. The final head receives a separate non-publishing installer dispatch for the actual Windows launcher start, normal close and early-exit control.",
   "test_changes": [
     {
-      "path": "tools/test_editor_installer.py",
+      "path": "tools/test_pg_launcher_smoke.py",
       "disposition": "change-scoped",
-      "reason": "Exercise real PE startup and the selection passed to the existing IPC entry point with synthetic stock, legacy or absent config, foreign selection and developer mode without starting a service."
+      "reason": "Exercise the configured control and GUI lifecycle conditions, visibility and responsiveness failures, process guards and result binding at the smallest level. Remove the obsolete screenshot text parser cases."
+    },
+    {
+      "path": "tools/test_game_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Keep the PG build-input expectations aligned with the executable, inspection and smoke sources."
     }
   ],
   "core_change": null,

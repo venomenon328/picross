@@ -246,11 +246,12 @@ ist an dieser Frozen-Grenze vollständig verfügbar.
 Der separate [PG-Startnachweis](../../docs/operations/WINDOWS_GAME_APP.md#diagnose-und-veröffentlichung)
 verwendet eine Kopie des mit `--compare-build` inspizierten Images und die
 tatsächlichen, zuvor freien Windows-Programm- und Zustandspfade. Der Runner
-benötigt einen Windows-Desktop mit OCR in Deutsch oder Englisch. Der Smoke
-prüft das reagierende Tk-Fenster mit seinen sichtbaren Launcherbedienelementen,
-reguläres Prozessende und Inventar. Vor `seal` muss das Ergebnis zum Commit,
-MSI und Launcher passen. Der Diagnosedispatch liefert zusätzlich die
-Negativkontrolle und eine höchstens siebentägige Reviewablage der Originale.
+benötigt einen Windows-Desktop. Der Smoke prüft die Bereitschaftseigenschaft
+am reagierenden nativen Tk-Fenster des gestarteten Prozesses, den regulären
+Schluss mit `WM_CLOSE` und das unveränderte Inventar. Vor `seal` muss das
+Ergebnis mit Commit, MSI, Version und Launcher übereinstimmen. Der
+Diagnosedispatch liefert zusätzlich die Negativkontrolle und eine höchstens
+siebentägige Reviewablage der Originale.
 
 ## Lizenzen und Signatur
 

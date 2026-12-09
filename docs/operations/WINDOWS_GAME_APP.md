@@ -99,19 +99,21 @@ python -m tools.game_app.diagnose --build <build> --output <diagnose>
 ```
 
 Bau und Inspektion verwenden die [gebundene Windows-Bauumgebung](../../tools/production_workspace/WINDOWS_BUILD.md#gebundener-bau-und-version).
-[PG-START-FIX](https://github.com/venomenon328/picross/issues/817#issuecomment-7082659950)
+[PG-START-CHECK](https://github.com/venomenon328/picross/issues/1128#issuecomment-7562926170)
 verlangt für jeden neu gebauten Kandidaten nach `--compare-build` und vor
 Kandidatenabschluss und Upload den normalen Start der unveränderten
 `Picross-Game.exe`. Die Probe verwendet die tatsächlichen Windows-Pfade für
 Programm und Zustand auf einem frischen Runner und beansprucht beide exklusiv.
 Der Start erfolgt ohne Argumente aus einem Arbeitsverzeichnis außerhalb des
-Checkouts. Ohne MSI-Registrierung zeigt der reagierende Tk-Launcher die
-Kandidatenversion, **Nicht verfügbar**, **Suche aktivieren** und **Spielen**.
-Die Probe erkennt diese sichtbaren Elemente aus dem Fenster des gestarteten
-Prozesses und schließt es mit `WM_CLOSE`. Erfolg verlangt Exit 0, ein
-unverändertes Dateiinventar und genau einen Prozess im Diagnosejob. Ein
-fehlendes oder ungebundenes Ergebnis stoppt den Kandidatenabschluss.
-Die Probe verwendet Windows-OCR und räumt ausschließlich ihre Laufdaten auf.
+Checkouts. Im normalen Tk-Ereigniszyklus prüft der Launcher seine
+sichtbaren und konfigurierten Startbedienelemente und setzt
+`PicrossGame.NormalLauncherControls.v1` am äußeren nativen Fenster.
+Die Probe verlangt diese Fenstereigenschaft am sichtbaren, reagierenden
+Tk-Fenster des gestarteten Prozesses und schließt es mit `WM_CLOSE`.
+Erfolg verlangt Exit 0, ein unverändertes Dateiinventar und genau einen
+Prozess im Diagnosejob. MSI-Inspektion und Build binden die Version
+maschinenlesbar. Ein fehlendes oder ungebundenes Ergebnis stoppt den
+Kandidatenabschluss. Die Probe räumt ausschließlich ihre Laufdaten auf.
 Der Dispatch führt zusätzlich eine Negativkontrolle mit vorzeitigem Prozessende
 aus und stellt die gebundenen Originale bis zu sieben Tage für das Review bereit.
 

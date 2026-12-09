@@ -156,7 +156,6 @@ jobs:
           name: pg-launcher-smoke-failure-${{ github.run_attempt }}-${{ needs.plan.outputs.source }}
           path: |
             ${{ runner.temp }}/pg-launcher-smoke/process.log
-            ${{ runner.temp }}/pg-launcher-smoke/window.png
             ${{ runner.temp }}/pg-inspection/result.json
           retention-days: 7
           if-no-files-found: error
@@ -183,6 +182,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+      - name: Bound normal PG launcher smoke originals
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: pg-launcher-smoke-${{ needs.plan.outputs.source }}
+          path: |
+            ${{ runner.temp }}/pg-launcher-smoke/result.json
+            ${{ runner.temp }}/pg-launcher-smoke/process.log
+            ${{ runner.temp }}/pg-launcher-smoke/negative-control.json
+            ${{ runner.temp }}/pg-inspection/result.json
+            ${{ runner.temp }}/pg-product/input-audit.json
+            ${{ runner.temp }}/pg-product/frozen-audit.json
+          retention-days: 7
+          if-no-files-found: error
       - name: Isolated native launcher, catalog and guard diagnosis
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
@@ -199,20 +212,6 @@ jobs:
           path: |
             ${{ runner.temp }}/pg-review/*
             ${{ runner.temp }}/pg-update-review/*
-          retention-days: 7
-          if-no-files-found: error
-      - name: Bound normal PG launcher smoke originals
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: pg-launcher-smoke-${{ needs.plan.outputs.source }}
-          path: |
-            ${{ runner.temp }}/pg-launcher-smoke/result.json
-            ${{ runner.temp }}/pg-launcher-smoke/process.log
-            ${{ runner.temp }}/pg-launcher-smoke/negative-control.json
-            ${{ runner.temp }}/pg-inspection/result.json
-            ${{ runner.temp }}/pg-product/input-audit.json
-            ${{ runner.temp }}/pg-product/frozen-audit.json
           retention-days: 7
           if-no-files-found: error
 
