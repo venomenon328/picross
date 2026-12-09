@@ -442,6 +442,19 @@ After the original choice, integration planning creates both profiles per [revea
 
 Current production method: **0.4** (active method file; without a default file the method is 0.3). Contracts: [SD2](../../docs/difficulty/PUZZLE_DIFFICULTY_V2.md), [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md), [SD catalog](../../docs/difficulty/SD_CATALOG.md). Nothing here runs automatically on export, registry check, build or game start, and real analysis never runs in CI. Choose all work and output paths explicitly, outside `game/` and `content/difficulty/`; new outputs must not exist yet.
 
+### Orientation v2 preview analysis
+
+The separate [orientation-v2 contract](../../docs/difficulty/DIFFICULTY_PREVIEW.md) implements the revised deterministic D/S/W model for a later catalogue comparison. It has no production activation, adoption or automatic catalogue entry point. Choose one explicit logic v1/v2 or schema-2 runtime definition and a new external work directory:
+
+```sh
+python -m tools.puzzle_production.difficulty_preview_cli analyze --input INPUT.json --input-kind runtime --output-dir WORK/preview
+python -m tools.puzzle_production.difficulty_preview_cli check --input INPUT.json --bundle WORK/preview
+```
+
+Without `--input-kind runtime`, the input is clue-only logic. The four-file bundle preserves input bytes, normalized logic, complete trace and independently checked report. The report includes exact scores, D/S/W components, per-wave measurements, boundary markers and separate D/S/W sensitivity scenarios. CLI output is a compact summary; no player-time estimate is produced.
+
+Both commands accept `--seconds 120 --max-lines 100000 --max-rule-work 20000000 --max-waves 80000 --max-pair-work 20000000 --max-pair-records 250000`. `analyze` has all six corresponding `--verify-*` flags independently. The unchanged SD2 budget caps apply. Exit 0 confirms a checked `solved`, `stalled` or `contradiction` result; only solved is rated. Exit 2 means invalid input, 3 invalid analysis, 4 resource/cancellation abort and 5 technical error. A verified aborted prefix stays unrated; an interrupted verifier writes no completed report. Source and method drift or an existing output directory are errors.
+
 ### SD2-C: catalog analysis and adoption
 
 **A single puzzle (new production):**
