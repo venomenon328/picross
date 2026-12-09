@@ -186,11 +186,11 @@ eine zusätzliche Raum-/Ausstellungsansicht ist keine bestätigte Anforderung.
 
 ### 6.2 Hilfebasierte Sterne und Bestleistung
 
-Abgeschlossene Rätsel erhalten Sterne nach der Nutzung freiwilliger Hilfen.
-Fehler, eigene Korrekturen, Undo/Redo und Lösungszeit mindern die Sterne nicht.
-Jedes gelöste Rätsel liefert sein vollständiges Bild. Wiederholungen können die
-dauerhafte Bestleistung verbessern; sie erzeugen keinen beliebig wiederholbaren
-Sterngewinn. Das visuelle Motiv für die Wertung bleibt eine Gestaltungsfrage.
+Completed puzzles earn stars according to voluntary hint use. Mistakes,
+corrections, undo/redo and solving time do not reduce stars. Every solved puzzle
+reveals its full image. Replays can improve the lasting best performance; they
+do not create repeatable star income. The approved visual representation is
+[hand-drawn stars](../game/HAND_DRAWN_UI.md#hz-d05-s--performance-stars).
 
 ### 6.3 Vertiefung und Bonuskapitel
 

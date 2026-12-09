@@ -190,17 +190,17 @@ haben innerhalb derselben Konfiguration identische Maße:
 1. Links liegt ein fester proportionaler Bildraum mit 112×UI Höhe und im
    seitlichen Layout 112×UI Breite: Fragezeichen, eigene Füllminiatur,
    verdientes Reveal oder scrollbare Diagnose mit separater Reparaturaktion.
-2. Rechts stehen Überschrift, reservierte bis zu zweizeilige Kategorie und
-   ausgeschriebener Status mit dem bisherigen Symbol. Neu/Begonnen tragen
-   die neutrale Bakso-Überschrift **Blatt NN**; nach gültigem Abschluss steht
-   dort der Motivtitel und neben **Gelöst** zusätzlich **· Blatt NN**.
-   Titel nutzen höchstens zwei feste Zeilen. Ganze Wörter haben Vorrang.
-   Passt ein Wort allein nicht, darf es an einer belegten deutschen Trennstelle
-   mit sichtbarem Bindestrich auf die nächste Zeile wechseln. Bei Überlänge
-   greifen die drei Bakso-Punkte. Der erlaubte Originaltitel bleibt vollständig
-   als zugänglicher Name erhalten. Die [lokale Wortliste](CATALOG_HYPHENATION.md)
-   liefert Trennstellen nur für exakt passende Wortformen.
-   Der obere rechte Resetplatz bleibt auch bei verborgenem Reset reserviert.
+2. The right side contains the title, category block of up to two reserved
+   lines, and written status with its existing symbol. Neu/Begonnen without
+   an earned best use the neutral Bakso title **Blatt NN**. A valid completion
+   or earned best uses the motif title and **· Blatt NN** in the status line,
+   including a new/begun replay. The actual attempt status remains unchanged.
+   Titles use at most two fixed lines and prefer whole words. A word that
+   cannot fit alone may break at an evidenced German hyphenation point with a
+   visible hyphen; overflow uses the three Bakso dots. The full permitted
+   original title remains accessible. The [local word list](CATALOG_HYPHENATION.md)
+   supplies breaks only for exact matching word forms. The upper-right reset
+   area stays reserved even when reset is hidden.
 3. Die Kategorie bleibt auch bei Kategorienfilter sichtbar, an einer festen
    oberen Grundlinie innerhalb ihrer zwei reservierten Zeilen.
 4. Unten läuft genau ein passiver Papierstreifen über die innere Kartenbreite,
@@ -390,30 +390,32 @@ KE-D04/D05.
 
 ## KE-D04 · Status und Vorschau
 
-| Gültiger Spielzustand | Anzeige | Bildraum |
+| Valid progress | Display | Image area |
 | --- | --- | --- |
-| Neu | Offener Kreis, neutral, „Neu“ | Gemeinsames gezeichnetes Fragezeichen |
-| Begonnen | Stift, gedecktes Ocker, „Begonnen“ | Ausschließlich eigene Füllzellen |
-| Abgeschlossen | Gezeichneter Haken, gedecktes Grün, „Gelöst“ | Verdientes farbiges Reveal |
+| New, before the first valid completion | Open circle, neutral, "Neu" | Shared drawn question mark |
+| Begun, before the first valid completion | Pencil, muted ochre, "Begonnen" | Own filled cells only |
+| Completed | Drawn check mark, muted green, "Gelöst" | Earned color reveal |
 
-Symbol und Text erscheinen gemeinsam linksbündig im festen Textblock neben
-beziehungsweise über dem Bild. Bei Gelöst ergänzt „· Blatt NN“ die Motivüberschrift;
-sonst führt die neutrale Überschrift die Blattkennung. Farbe allein trägt keine Bedeutung. „Gelöst“ ist Katalog-Anzeigetext; interne Statuswerte bleiben unverändert.
-Statusermittlung: gültiger Abschluss
-hat Vorrang; vorhandene History einschließlich Redo oder nicht unbekannte
-Zellwerte bedeuten Begonnen, sonst Neu.
+A replay retains the earned motif title and reveal under
+[Attempts and best performance](#versuche-und-bestleistung); its current
+Neu/Begonnen symbol and text remain accurate. Symbol and text are left-aligned
+in the fixed text block beside or above the image. An earned motif title has
+"· Blatt NN" in the status line; otherwise the neutral title carries the sheet
+number. Color never carries meaning alone. "Gelöst" is display text; internal
+status values are unchanged. A valid current completion has priority; otherwise
+history including redo or any non-unknown cells means Begonnen, then Neu.
 
-Das Fragezeichen ist eine eigene Zeichnung in warmem Graphit mit leicht
-unregelmäßiger Kontur und dezenter Bleistiftschraffur, kein Zeichen einer normalen
-Schrift. Es steht mit großzügigem Freiraum direkt auf dem warmen Kartenpapier
-und nimmt ungefähr die halbe Bildhöhe ein. Es bleibt statisch und identisch für alle neuen Rätsel,
-ohne Leuchten, Pulsieren, Schattenmotiv oder andere Lösungshinweise.
+The question mark is a dedicated drawing in warm graphite, with a slightly
+irregular contour and subtle pencil hatching, not a font character. It sits
+directly on the warm card paper with generous surrounding space, at about half
+the image height. It is static and identical for all eligible new puzzles,
+without glow, pulsing, motif shadows or other solution clues.
 
-Begonnene Vorschauen zeigen auch falsche eigene Füllungen unverändert. X und
-unbekannte Zellen bleiben neutral. Ein begonnener Stand ohne Füllzellen, etwa nur
-X oder nach Undo mit verbleibender History/Redo, zeigt eine leere Füllminiatur
-und ausdrücklich kein Fragezeichen. Motivname und Reveal bleiben vor gültigem
-Abschluss verborgen; kein vorzeitiges Laden des Reveals für den Platzhalter.
+Before the first valid completion, begun previews show even incorrect own
+fills unchanged; X and unknown cells stay neutral. A begun attempt without
+fills (only X, or undo with remaining history/redo) shows an empty filled-cell
+preview, never the question mark. The motif title and reveal stay hidden until
+earned; the placeholder does not preload the reveal.
 
 ## KE-D05 · Fehler, Bedienung und Tooltips
 
@@ -493,7 +495,34 @@ folgen [BOOK_INTEGRATION](BOOK_INTEGRATION.md).
 
 ## Versuche und Bestleistung
 
-Ein beendeter Versuch öffnet die Abschlussansicht, eine Wiederholung das aktuelle
-Raster. Der Filter Gelöst berücksichtigt die dauerhafte Bestleistung. Begonnen
-berücksichtigt den bearbeiteten laufenden Versuch. Eine begonnene Wiederholung
-erscheint in beiden Filtern. Motiv und Bestleistung bleiben auf der Karte sichtbar.
+A completed attempt opens the completion view; a replay opens the current grid.
+The Gelöst filter includes the lasting best performance; Begonnen includes the
+edited current attempt. A begun replay appears in both filters. Its earned
+motif name, reveal and best performance remain visible.
+
+Approved display target:
+[STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+Show a positive, validated best rating as small
+[HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars), preferably after
+the current status text and before any existing "· Blatt NN". This normally
+follows "Gelöst"; a replay retains its best stars with "Neu" or "Begonnen".
+Keep the actual current-attempt status. If the existing status-line budget
+cannot hold the stars and mandatory text, place the stars in the existing
+two-line category block in place of its numeric rating, not in the lower
+size/difficulty/mode strip. Keep the category fully readable and the
+status/sheet number intact. Remove the numeric rating in either layout and
+retain the best value in the card's accessible name.
+
+Read normalized performance from the existing model. Never-solved entries,
+missing rating evidence and invalid/error progress do not acquire a rating
+display, including a row of three empty stars. Valid older saves use their
+validated values; no new scoring, inference or migration belongs here.
+
+Stars fit inside the existing fixed text block in both card arrangements.
+At the same viewport and UI scale, adding them must not change outer card or
+wrapper width/height, column capacity, the side/stacked fit boundary, image area
+or hit targets. No extra block height, clipped category/status/sheet number,
+smaller existing text/image or increased minimum card width is allowed to make
+space. Check all three rating values and replay statuses at UI100/UI125 and
+the narrow fit; no spare status width is guaranteed at the side-layout
+threshold.

@@ -370,5 +370,24 @@ Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 
 Die vierte Reihe der rechten Toolbox zeigt Fehlerprüfung und Feldaufdeckung samt
 Restvorrat. Eine abgeschlossene Prüfung kennzeichnet die momentanen Fehler. Die
-nächste bestätigte Bearbeitung entfernt die Kennzeichnung. Der Abschluss nennt
-die Sterne des Versuchs und die dauerhaft beste Wertung.
+nächste bestätigte Bearbeitung entfernt die Kennzeichnung.
+
+## Completion ratings
+
+Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+The completion view shows the current attempt and lasting best rating as
+separate rows of [HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars).
+Keep the visible German role labels "Dieser Versuch" and "Bestleistung"; the
+attempt's stars are larger and more prominent than the best-rating row.
+
+Use the existing validated attempt/completion basis and best-performance values
+from [P1](PROTOTYPE_P1.md); a worse attempt may show one earned star while the
+best row still shows three. Without a valid completion rating basis, keep the
+rating presentation hidden. Do not infer a rating from completion alone or
+discard valid normalized values solely because a save is older.
+
+Integrate both rows in the normal book capture hierarchy without covering the
+motif title, Bild/Raster switch, reset or proportional image/raster area. Both
+stable views, reopening a solved sheet, refresh, resize and UI100/UI125 preserve
+the same rating and hierarchy. Drawing and view changes neither recompute
+performance nor change session/save state or restart the reveal.
