@@ -167,10 +167,27 @@ func _mask(button: MouseButton) -> int:
 
 # The writer captures real action 11 and the later quit. Reader loads a distinct
 # account session, repeats the planned redo there and saves that session.
+func confirm_reveal_history(number: int) -> bool:
+	var request := campaign.status().request as Dictionary
+	var wire: Dictionary = JSON.parse_string(request.body)
+	var published: Array = wire.save.cells
+	var target := -1
+	for index: int in range(published.size()):
+		if int(published[index]) > 0:
+			if target >= 0: return false
+			target = index
+	if target < 0: return false
+	var s := campaign_session
+	var color := int(s.definition.solution[target / s.player.width][target % s.player.width])
+	var applied := number in [11,16]
+	return color > 0 and color == int(published[target]) and s.help_uses == wire.save.attempt.uses \
+		and s.player.history == [[{"index":target,"before":-1,"after":color}]] \
+		and s.player.cells[target] == (color if applied else -1) and s.player.cursor == int(applied)
+
 func account_checkpoint(stage: String, number: int) -> Dictionary:
 	if number == 11:
 		campaign_session = campaign.new_session(app.session.definition)
-		var ticket := campaign.request_help(campaign_session,"reveal",0,Callable())
+		var ticket := campaign.request_help(campaign_session,"reveal",campaign_session.random_reveal_index(),Callable())
 		if not campaign.locally_confirmed(ticket): return {"error":"help publication"}
 		var cp := {"format":"picross-device-checkpoint/v3","progress_space":Profile.Protocol.PRECAMPAIGN,"account_id":SyncCases.ACCOUNT,"device_id":SyncCases.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_body":null,"response_status":null}
 		if not campaign.bind_checkpoint(cp,SyncCases.EPOCH) or campaign.prepare(ticket,0).is_empty(): return {"error":"scoped request"}
@@ -182,6 +199,8 @@ func account_checkpoint(stage: String, number: int) -> Dictionary:
 	elif number == 16:
 		campaign_session.redo()
 		if campaign.save(campaign_session,campaign_session.view_state) <= 0: return {"error":"scoped redo"}
+	if number in [11,14,15,16] and not confirm_reveal_history(number):
+		return {"error":"scoped reveal cell, history or charge changed"}
 	if number == 10:
 		restored = Session.new(app.session.definition)
 		var base := Profile.Protocol.progress(SaveStore.snapshot(app.session,app.board.capture_view()))

@@ -8,6 +8,8 @@ var board: Control
 var chunks: Array[Control] = []
 var transitions: Control
 var cursor_layer: Control
+var reveal_layer: Control
+var reveal_geometry: Array = []
 var values: Array[int] = []
 var variants: PackedInt32Array = PackedInt32Array()
 var suppressed: Dictionary = {}
@@ -69,16 +71,29 @@ class Cursor extends Control:
 			if has_column:
 				var hint: Rect2 = b.column_clue_area().intersection(Rect2(box.position.x, b.column_clue_area().position.y, box.size.x, b.column_clue_area().size.y))
 				if hint.has_area(): draw_rect(hint, CLUE_BAND)
-			var row: Rect2 = Rect2(grid.position.x, box.position.y, grid.size.x, box.size.y).intersection(grid) if has_row else Rect2()
-			var column: Rect2 = Rect2(box.position.x, grid.position.y, box.size.x, grid.size.y).intersection(grid) if has_column else Rect2()
-			if row.has_area(): draw_rect(row, GRID_BAND)
-			if column.has_area():
-				if row.has_area():
-					draw_rect(Rect2(column.position, Vector2(column.size.x, maxf(0, row.position.y-column.position.y))), GRID_BAND)
-					draw_rect(Rect2(Vector2(column.position.x, row.end.y), Vector2(column.size.x, maxf(0, column.end.y-row.end.y))), GRID_BAND)
-				else:
-					draw_rect(column, GRID_BAND)
+			owner_marks.draw_grid_bands(self, grid, active)
 		owner_marks.record_time(began)
+
+class RevealBands extends Control:
+	var owner_marks: Control
+	func _draw() -> void:
+		var b: Control = owner_marks.board
+		owner_marks.draw_grid_bands(self, b.view.visible_bounds(), b.reveal_cell)
+
+func draw_grid_bands(canvas: CanvasItem, grid: Rect2, active: Vector2i) -> void:
+	var box: Rect2 = board.view.cell_rect(active)
+	var row := Rect2(grid.position.x, box.position.y, grid.size.x, box.size.y).intersection(grid)
+	var column := Rect2(box.position.x, grid.position.y, box.size.x, grid.size.y).intersection(grid)
+	if active.y >= 0 and row.has_area():
+		canvas.draw_rect(row, GRID_BAND)
+		if active.x < 0 or not column.has_area(): return
+		# Split the column around the row so the intersection has one coat.
+		if column.position.y < row.position.y:
+			canvas.draw_rect(Rect2(column.position, Vector2(column.size.x, row.position.y - column.position.y)), GRID_BAND)
+		if column.end.y > row.end.y:
+			canvas.draw_rect(Rect2(Vector2(column.position.x, row.end.y), Vector2(column.size.x, column.end.y - row.end.y)), GRID_BAND)
+	elif active.x >= 0 and column.has_area():
+		canvas.draw_rect(column, GRID_BAND)
 
 func _ready() -> void:
 	# Shared for the lifetime of this SceneTree; at most six textures/one material.
@@ -99,6 +114,12 @@ func _ready() -> void:
 	cursor_layer.show_behind_parent = true
 	cursor_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(cursor_layer)
+	reveal_layer = RevealBands.new()
+	reveal_layer.owner_marks = self
+	reveal_layer.show_behind_parent = true
+	reveal_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	reveal_layer.hide()
+	add_child(reveal_layer)
 	transitions = Transitions.new()
 	transitions.owner_marks = self
 	transitions.material = ink_material
@@ -167,6 +188,8 @@ func sync() -> void:
 		transitions.queue_redraw()
 		queue_redraw()
 	sync_cursor()
+	if reveal_layer.visible:
+		sync_reveal_geometry()
 	record_time(began)
 
 func sync_cursor() -> void:
@@ -175,6 +198,20 @@ func sync_cursor() -> void:
 	if state != cursor_state:
 		cursor_state = state
 		cursor_layer.queue_redraw()
+
+func present_reveal(alpha: float) -> void:
+	reveal_layer.visible = alpha > 0.0
+	if not reveal_layer.visible:
+		reveal_geometry.clear()
+		return
+	reveal_layer.self_modulate.a = alpha
+	sync_reveal_geometry()
+
+func sync_reveal_geometry() -> void:
+	var state: Array = [board.reveal_cell, board.view.origin, board.view.viewport, board.view.cell_size]
+	if state != reveal_geometry:
+		reveal_geometry = state
+		reveal_layer.queue_redraw()
 
 func tick() -> void:
 	# Membership changes restore only the affected resting chunks; ongoing frames

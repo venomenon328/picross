@@ -289,7 +289,7 @@ einen nichtleeren deutschen Tooltip und einen passenden zugänglichen Namen:
 | Füllen / Radieren | „Füllen (F) · links Farbe setzen, rechts leer markieren“ / „Radierer (R) · Markierungen entfernen“ |
 | Undo / Redo | „Letzten Strich rückgängig machen (Strg+Z)“ / „Zurückgenommenen Strich wiederholen (Strg+Y oder Strg+Umschalt+Z)“ |
 | Minus / Plus | „Raster verkleinern“ / „Raster vergrößern“ |
-| Fehlerprüfung / Feldaufdeckung | Tooltip exakt „Falsche Einträge markieren“ / „Richtigen Zustand eines Feldes eintragen“; zugänglicher Funktionsname mit Restvorrat. |
+| Fehlerprüfung / Feldaufdeckung | Tooltip exakt „Falsche Einträge markieren“ / „Zufälliges gefülltes Feld aufdecken“; zugänglicher Funktionsname mit Restvorrat. |
 | Dynamische Farbfelder | „Farbe n wählen (Taste n) · aktiviert Füllen“ |
 | Katalog-/Abschlussreset | „Rätsel zurücksetzen“; Katalogname ergänzt gebundenes Blatt und Status |
 | Lokale Fragezeichen in Einstellungen | Erklärung für Fenstergröße und Rätselansicht, am Passwortfeld exakt „Mindestens 8 Zeichen“ |

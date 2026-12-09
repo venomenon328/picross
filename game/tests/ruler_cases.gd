@@ -56,7 +56,7 @@ static func run(t: SceneTree) -> void:
 	await t.process_frame
 	var b: Control = app.board
 	var s: Session = app.session
-	t.check(profile.request_help(s, "reveal", 0, Callable()) > 0 and profile.request_help(s, "check", -1, Callable()) > 0,
+	t.check(profile.request_help(s, "reveal", s.random_reveal_index(func(_first: int, _last: int) -> int: return 0), Callable()) > 0 and profile.request_help(s, "check", -1, Callable()) > 0,
 		"LI starts with both typed help uses")
 	s.player.commit([{"index": 1, "before": -1, "after": 1}])
 	s.undo()
@@ -68,9 +68,6 @@ static func run(t: SceneTree) -> void:
 	var start := Vector2i(4, 4)
 	var a := point(b, start)
 	var outside := point(b, start + Vector2i(100, 8))
-	var chosen: Array[int] = []
-	b.reveal_chosen.connect(func(index: int) -> void: chosen.append(index))
-	app._choose_reveal()
 	t.mouse_motion(a, false)
 	await t.process_frame
 	var before := state(app, profile)
@@ -88,32 +85,32 @@ static func run(t: SceneTree) -> void:
 	await t.process_frame
 	t.check(state(app, profile) == before, "LI active measure preserves model, graphics caches, save calls, slot and journal")
 	button(t, outside, false, MOUSE_BUTTON_MIDDLE, 0)
-	t.check(b.counter_length() == 0 and not b.ruler_bracket.visible and b.selecting_reveal and chosen.is_empty(),
-		"LI outside release clears both overlays and preserves reveal selection")
+	t.check(b.counter_length() == 0 and not b.ruler_bracket.visible and s.help_count == 2,
+		"LI outside release clears both overlays without spending help")
 
 	button(t, a, true, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MASK_LEFT, true)
 	t.mouse_motion(point(b, start + Vector2i(1, -100)), true)
 	t.check(b.ruler_end == Vector2i(start.x, 0), "LI Shift release keeps vertical measurement to top edge")
 	escape(t)
 	button(t, a, false, MOUSE_BUTTON_LEFT, 0)
-	t.check(not b.ruler_bracket.visible and b.selecting_reveal and chosen.is_empty() and state(app, profile) == before,
-		"LI Escape and owner Up preserve pending reveal selection and persisted state")
-	await ownership(t, app, a, chosen)
+	t.check(not b.ruler_bracket.visible and state(app, profile) == before,
+		"LI Escape and owner Up preserve persisted state")
+	await ownership(t, app, a)
 	BookFixture.dispose(app, true)
 	await t.process_frame
 
-static func ownership(t: SceneTree, app: Control, a: Vector2, chosen: Array[int]) -> void:
+static func ownership(t: SceneTree, app: Control, a: Vector2) -> void:
 	var b: Control = app.board
 	var s: Session = app.session
 	var clue := point(b, Vector2i(-1, 4))
 	t.mouse_motion(clue, false)
 	button(t, clue, true, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MASK_LEFT)
-	t.check(b.reveal_press.x < 0 and b.ruler_button == MOUSE_BUTTON_NONE, "LI invalid reveal press has no cell")
+	t.check(not s.gesture.active and b.ruler_button == MOUSE_BUTTON_NONE, "LI clue press owns no cell gesture")
 	button(t, a, true, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE)
-	t.check(b.ruler_button == MOUSE_BUTTON_NONE, "LI held invalid reveal press blocks Middle")
+	t.check(b.ruler_button == MOUSE_BUTTON_NONE, "LI held clue press blocks Middle")
 	button(t, a, false, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_LEFT)
 	button(t, a, false, MOUSE_BUTTON_LEFT, 0)
-	t.check(chosen.is_empty() and b.selecting_reveal, "LI invalid press never becomes an outside release selection")
+	t.check(s.help_count == 2 and not s.gesture.active, "LI clue release over the grid never edits or spends help")
 
 	b.help_locked = true
 	t.mouse_motion(a, false)
@@ -124,18 +121,18 @@ static func ownership(t: SceneTree, app: Control, a: Vector2, chosen: Array[int]
 
 	button(t, a, true, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_MIDDLE)
 	button(t, a, true, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_LEFT)
-	t.check(b.ruler_button == MOUSE_BUTTON_NONE and b.ruler_release_barrier and b.selecting_reveal,
+	t.check(b.ruler_button == MOUSE_BUTTON_NONE and b.ruler_release_barrier and s.help_count == 2,
 		"LI competing Down cancels and holds release barrier without consuming help")
 	button(t, a, false, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_LEFT)
 	t.mouse_motion(a, true)
 	button(t, a, false, MOUSE_BUTTON_LEFT, 0)
-	t.check(chosen.is_empty() and not b.ruler_release_barrier and not s.gesture.active, "LI chord releases have no follow-up action")
+	t.check(not b.ruler_release_barrier and not s.gesture.active, "LI chord releases have no follow-up action")
 
+	var cursor := s.player.cursor
 	t.mouse_button(a, true)
 	t.mouse_button(a, false)
-	t.check(chosen.size() == 1, "LI fresh normal click reaches reveal route")
+	t.check(s.player.cursor == cursor + 1 and s.help_count == 2, "LI fresh normal click edits without spending help")
 	await t.process_frame
-	t.check(s.help_uses.values().count("reveal") == 2, "LI exactly one subsequent reveal spends help")
 	t.mouse_motion(a, false)
 	button(t, a, true, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_MIDDLE)
 	t.mouse_motion(a, false)
@@ -145,7 +142,7 @@ static func ownership(t: SceneTree, app: Control, a: Vector2, chosen: Array[int]
 	button(t, a, true, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_MIDDLE)
 	b.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	button(t, a, false, MOUSE_BUTTON_MIDDLE, 0)
-	t.check(not b.ruler_bracket.visible and not b.selecting_reveal, "LI focus loss uses normal lifecycle cancellation")
+	t.check(not b.ruler_bracket.visible and b.ruler_button == MOUSE_BUTTON_NONE, "LI focus loss uses normal lifecycle cancellation")
 	button(t, a, true, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MASK_LEFT, true)
 	b.size -= Vector2(10, 0)
 	button(t, a, false, MOUSE_BUTTON_LEFT, 0)
