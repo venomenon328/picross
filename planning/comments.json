@@ -243,17 +243,17 @@
     "b0df0dbd-e191-4a4c-8a7e-7012b1645610": {
       "create_payload_sha256": "003a8fd491d87aa878dee0bea9f67676abbb0de06929e1ac2719ace778aba1fc",
       "created_at": "2026-12-03T18:29:45Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-09T01:00:21Z",
       "last_operation": {
-        "id": "b0df0dbd-e191-4a4c-8a7e-7012b1645610",
-        "payload_sha256": "003a8fd491d87aa878dee0bea9f67676abbb0de06929e1ac2719ace778aba1fc"
+        "id": "924dff76-31db-4f72-94c8-f8b27d480868",
+        "payload_sha256": "e373323b20de6143d807ec46f0d24523402e3eee40b65d74ef0bba5a50039193"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
         "kind": "puzzle"
       },
-      "text": "Raster anpassen: Leerzeile entfernen"
+      "text": null
     },
     "bc5acce5-825e-463d-b3ca-c486e881a517": {
       "create_payload_sha256": "b542f2eda0a4fab80cc88e91d1069334553bf02396ccf455145bfa098dd42aae",
