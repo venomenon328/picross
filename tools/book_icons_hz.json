@@ -1,6 +1,6 @@
 {
   "help-check": ["Fehler prüfen", "Bestätigte Einträge auf Fehler prüfen", "M16.8 12.2 C16.2 17 9.8 19 6.1 15.1 C2.7 11 5.3 5.8 9.6 5.3 C14 4.7 17.7 8.3 16.8 12.2 Z M15 15.6 L21.5 22", "M7.6 11.4 L9.8 13.4 L13.7 8.9"],
-  "help-reveal": ["Feld aufdecken", "Ein unbekanntes Feld aufdecken", "M4.6 7.1 L15.6 6.6 L20.8 11.4 L21 21 L4.9 20.7 Z M15.5 7 L15 12.2 L20.1 11.5", "M7.8 16.7 L10 18 L13.7 13.8"],
+  "help-reveal": ["Feld aufdecken", "Zufälliges gefülltes Feld aufdecken", "M4.6 7.1 L15.6 6.6 L20.8 11.4 L21 21 L4.9 20.7 Z M15.5 7 L15 12.2 L20.1 11.5", "M7.8 16.7 L10 18 L13.7 13.8"],
   "fill": ["Füllen", "Füllen (F) · links Farbe setzen, rechts leer markieren", "M4.1 17.4 Q9 11.9 15.2 6.1 Q17.7 7.6 19.1 10.2 Q13.1 16.7 8.2 21 L3.2 22.1 Z M13.1 8.3 Q15.4 10.6 17.2 12", "M16.7 3.3 Q19.3 5.4 21.1 8 M5.2 18.1 L7.7 20.2"],
   "erase": ["Radierer", "Radierer (R) · Markierungen entfernen", "M3.3 15.3 Q7.8 9.5 13.2 5.1 Q18 9 21.7 14.2 L14.1 21.8 L10.2 22.1 Z M8.1 10.5 Q12.9 14.4 17.1 18.9", "M14.4 22.1 Q19 21.7 23 22.3"],
   "undo": ["Rückgängig", "Letzten Strich rückgängig machen (Strg+Z)", "M9.2 5.3 Q6.1 7.8 3.4 11.2 Q6.5 14.6 9.1 16.8 M3.7 11.2 Q10.2 10.4 15.2 11.3 C21.6 11.6 23.1 15.4 21.8 20.1", "M4.5 11.9 Q7.6 11.4 10.1 11.7"],

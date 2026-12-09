@@ -570,14 +570,12 @@ Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 
 Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
 zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
-eingetragenen Zellen. **Freigegebene Änderung, Umsetzung in [KAMP-REVEAL-A](https://github.com/venomenon328/picross/issues/1134#kamp-reveal-a):**
-Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
+eingetragenen Zellen. Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
 bisher unbekanntes Motivfeld mit seiner richtigen Farbe. Leere Lösungsfelder
 und bereits markierte Zellen werden nicht gewählt. Zeile und Spalte zeigen
 für zwei Sekunden die Fundstelle, zuletzt sanft ausblendend; du kannst dabei
 weiterspielen. Ein Rätselabschluss wartet darauf nicht. Ohne geeignetes Feld
-ist die Aktion deaktiviert. Auswahl, Rückmeldung und Lieferstand folgen
-[CAMPAIGN §4.2](../docs/game/CAMPAIGN.md#42-reveal-a-random-filled-cell).
+ist die Aktion deaktiviert. Die Regeln stehen in [CAMPAIGN §4.2](../docs/game/CAMPAIGN.md#42-reveal-a-random-filled-cell).
 Undo nimmt die Zelländerung zurück und erhält den Verbrauch. Ohne Hilfen gibt
 es drei Sterne, mit einer Hilfe zwei, mit weiteren Hilfen einen. Ein neuer
 Versuch beginnt mit beiden Vorräten bei drei und bewahrt die Bestleistung.

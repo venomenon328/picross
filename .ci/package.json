@@ -1,15 +1,58 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1134",
-  "package": "KAMP-REVEAL-A-SPEC",
-  "modules": [],
-  "purpose": "Record the approved one-click random filled-cell reveal, transient row/column feedback and the first implementation package; reconcile existing manual-selection and tooltip documentation.",
-  "omitted": "Documentation and plan only: no product code, tests, assets, saves, server or tool changes. No extra modules or player build; future native.core/history/catalog/graphics checks and their review evidence are planned in the issue, not claimed executed here.",
-  "test_changes": [],
+  "package": "KAMP-REVEAL-A",
+  "modules": [
+    "native.core",
+    "native.history",
+    "native.catalog",
+    "native.graphics"
+  ],
+  "purpose": "Verify one-click uniform filled-cell reveal, durable confirmation and undo/restart, the normal completion transition, and feedback in the active atlas renderer.",
+  "omitted": "Native catalog exercises final-help completion without changing EA. Saves, server protocol and browser are outside this change. No preflight, export module, production or broad tools suite is needed. The regular Windows player build remains mandatory.",
+  "test_changes": [
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep bounded active-renderer timing, pixel and input assertions while reveal bands are supported. Remove the one-off review capture path after KR-R01."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the existing two-process route and its cell, history and charge assertions while reveal is an undoable durable action."
+    },
+    {
+      "path": "game/tests/ruler_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Replace selection-specific routes with the retained clue, held-button and fresh-edit invariants. Retire with the ruler route."
+    },
+    {
+      "path": "game/tests/shortcut_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep ordinary shortcut and colour-pick ownership checks while those routes are supported."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep native button, recovery and final-help completion assertions while campaign help is supported."
+    },
+    {
+      "path": "game/tests/sync_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep deterministic eligibility, index bounds and confirmation/retry invariants while random reveal and the durable help transaction are supported."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "KR-R01 independent reviewer of PR #1135: open the two KR-T01 native working-page originals and compare the bound timing, input and renderer observations.",
+    "expires": "2026-12-15",
+    "files": {
+      "native.graphics": [
+        "native/groups/graphics/hn192/kamp-reveal-review/kamp-reveal-1080-ui100.png",
+        "native/groups/graphics/hn192/kamp-reveal-review/kamp-reveal-720-ui125.png",
+        "native/groups/graphics/hn192/kamp-reveal-review/kamp-reveal-feedback.json"
+      ]
+    }
   }
 }

@@ -27,12 +27,13 @@ func motion(p: Vector2, mask: int = 0) -> void:
 	e.button_mask = mask
 	root.push_input(e, true)
 
-func mouse(p: Vector2, down: bool, button: MouseButton = MOUSE_BUTTON_LEFT, mask: int = -1, shift: bool = false) -> void:
+func mouse(p: Vector2, down: bool, button: MouseButton = MOUSE_BUTTON_LEFT, mask: int = -1, shift: bool = false, ctrl: bool = false) -> void:
 	var e := InputEventMouseButton.new()
 	e.position = p
 	e.button_index = button
 	e.pressed = down
 	e.shift_pressed = shift
+	e.ctrl_pressed = ctrl
 	e.button_mask = (MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if down else 0
 	if mask >= 0: e.button_mask = mask
 	root.push_input(e, true)
@@ -337,13 +338,9 @@ func pixels(label: String, context: Vector2i, baseline: Image) -> void:
 func ruler_overlay_clicks() -> void:
 	var b: Control = app.board
 	var before: Dictionary = Store.snapshot(app.session, b.capture_view())
-	var revealed: Array[int] = []
-	var observe_reveal := func(index: int) -> void: revealed.append(index)
-	b.reveal_chosen.connect(observe_reveal)
 	for button: MouseButton in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_LEFT]:
 		var shift: bool = button == MOUSE_BUTTON_LEFT
 		var mask: int = MOUSE_BUTTON_MASK_LEFT if shift else MOUSE_BUTTON_MASK_MIDDLE
-		b.selecting_reveal = shift
 		motion(source("column", 2))
 		await settle()
 		var overlap: Rect2 = b.clue_tooltip_rect.intersection(b.view.visible_bounds())
@@ -356,15 +353,12 @@ func ruler_overlay_clicks() -> void:
 		check(b.clue_tooltip_rect == Rect2() and b.ruler_button == MOUSE_BUTTON_NONE and not b.ruler_bracket.visible
 			and not b.gesture_counter.visible and not app.session.gesture.active, "LI-A-B01 full clue consumes measurement Down")
 		mouse(hit, false, button)
-		check(Store.snapshot(app.session, b.capture_view()) == before and revealed.is_empty()
-			and b.selecting_reveal == shift and b.ruler_button == MOUSE_BUTTON_NONE, "LI-A-B01 consumed Down/Up preserves board and help")
+		check(Store.snapshot(app.session, b.capture_view()) == before and b.ruler_button == MOUSE_BUTTON_NONE, "LI-A-B01 consumed Down/Up preserves board and help")
 		mouse(hit, true, button, mask, shift)
 		check(b.ruler_button == button and b.counter_length() == 1, "LI-A-B01 fresh Down on uncovered grid measures")
 		mouse(hit, false, button)
-		check(b.ruler_button == MOUSE_BUTTON_NONE and not b.gesture_counter.visible and revealed.is_empty(),
+		check(b.ruler_button == MOUSE_BUTTON_NONE and not b.gesture_counter.visible and Store.snapshot(app.session, b.capture_view()) == before,
 			"LI-A-B01 fresh measurement Up releases overlay without spending help")
-	b.selecting_reveal = false
-	b.reveal_chosen.disconnect(observe_reveal)
 
 func captures() -> void:
 	for config: Vector3 in [Vector3(1280,720,1.25)]:
@@ -502,6 +496,232 @@ func contour_switch() -> void:
 	install()
 	await settle()
 
+func work_click(control: Control) -> void:
+	var point := control.get_global_rect().get_center()
+	motion(point)
+	mouse(point, true)
+	mouse(point, false)
+
+func reveal_review_requested() -> bool:
+	var workspace := OS.get_environment("GITHUB_WORKSPACE")
+	if workspace.is_empty(): return false
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(workspace.path_join(".ci/package.json")))
+	return plan is Dictionary and plan.get("package") == "KAMP-REVEAL-A" and plan.get("evidence", {}).get("mode") == "review"
+
+func reveal_feedback_case(index: int, config: Vector3, target: Vector2i, review: String) -> Dictionary:
+	root.size = Vector2i(int(config.x), int(config.y))
+	app.set_ui_scale(config.z)
+	app.select_puzzle(index)
+	await settle()
+	var b: Control = app.board
+	var s: Session = app.session
+	var width := s.player.width
+	var height := s.player.height
+	var chosen := target.y * width + target.x
+	var blocked := (height - 2) * width + width - 2
+	var fills := []
+	for i: int in range(s.player.cells.size()):
+		var color := s.reveal_value(i)
+		if color > 0 and i != chosen:
+			fills.append({"index":i, "before":-1, "after":0 if i == blocked else color})
+	var expected := s.reveal_value(chosen)
+	check(expected > 0 and s.player.commit(fills), "KR-C01 seeded one eligible filled cell and a wrong X")
+	app._on_commit()
+	app.refresh()
+	var clock: Array[int] = [10_000_000]
+	b.animation_clock = func() -> int: return clock[0]
+	b.set_animations(false)
+	var button: Control = app.actions["help-reveal"]
+	app.tools_scroll.ensure_control_visible(button)
+	await settle()
+	var toolbox := button.get_global_rect().get_center()
+	motion(toolbox)
+	await settle()
+	var row_pixel: Vector2i = Vector2i(b.global_position + b.view.cell_rect(Vector2i(width - 1, target.y)).get_center())
+	var col_pixel: Vector2i = Vector2i(b.global_position + b.view.cell_rect(Vector2i(target.x, height - 1)).get_center())
+	var baseline := root.get_texture().get_image()
+	var before := s.player.cells.duplicate()
+	var cursor := s.player.cursor
+	check(not button.disabled and button.tooltip_text == "Zufälliges gefülltes Feld aufdecken"
+		and button.accessibility_name.begins_with("Feld aufdecken"), "KR-C06 tooltip and accessible stock")
+	var profile = app.account_profile
+	check(app._flush_current(), "KR-C03 baseline is durably saved")
+	var delayed := preload("res://tests/sync_cases.gd").Deferred.new()
+	profile._adapter = delayed
+	work_click(button)
+	await settle()
+	check(app.help_pending() and button.disabled and button.remaining == 3 and s.player.cells == before
+		and s.help_count == 0 and not b.marks.reveal_layer.visible, "KR-C03 pending click leaves the grid, count and feedback hidden")
+	if delayed.deliveries.size() != 1:
+		check(false, "KR-C03 one local confirmation requested")
+		profile._adapter = profile._journal
+		return {}
+	var first: Array = delayed.deliveries[0]
+	var foreign: Dictionary = first[0].duplicate(true)
+	foreign.local += 1
+	first[1].call(foreign, true)
+	first[1].call(first[0], false)
+	check(s.player.cells == before and not b.marks.reveal_layer.visible, "KR-C03 failed and foreign callbacks cannot show a target")
+	profile.retry_local()
+	var retry: Array = delayed.deliveries.back()
+	clock[0] += 500_000
+	var confirmed_at := clock[0]
+	first[1].call(first[0], true)
+	check(s.player.cells == before and not b.marks.reveal_layer.visible, "KR-C03 stale callback cannot release the retry")
+	retry[1].call(retry[0], true)
+	retry[1].call(retry[0], true)
+	profile._adapter = profile._journal
+	await settle()
+	before[chosen] = expected
+	check(s.player.cells == before and s.player.cursor == cursor + 1 and s.help_count == 1
+		and b.reveal_cell == target and b.reveal_started == clock[0], "KR-C01 real click publishes precisely one coloured target and its bands")
+	check(b.cursor_context() == Vector2i(-1, -1) and b.marks.reveal_layer.visible, "KR-C05 toolbox pointer does not own reveal")
+	var initial := root.get_texture().get_image()
+	check(initial.get_pixelv(row_pixel) != baseline.get_pixelv(row_pixel)
+		and initial.get_pixelv(col_pixel) != baseline.get_pixelv(col_pixel), "KR-C05 both active-atlas bands change rendered pixels")
+	var filename := "kamp-reveal-1080-ui100.png" if config.z == 1.0 else "kamp-reveal-720-ui125.png"
+	if not review.is_empty():
+		check(initial.get_size() == Vector2i(int(config.x), int(config.y))
+			and initial.save_png(review.path_join(filename)) == OK, "KR-T01 original native page " + filename)
+	check(button.disabled and not s.completed, "KR-C02 wrong X leaves an unsolved, ineligible grid")
+	work_click(button)
+	check(s.help_count == 1 and s.player.cursor == cursor + 1, "KR-C02 disabled click spends nothing")
+	var another := Vector2i(2, 2)
+	var other_point: Vector2 = b.global_position + b.view.cell_rect(another).get_center()
+	motion(other_point)
+	await settle()
+	check(b.cursor_context() == another and b.reveal_cell == target, "KR-C05 live cursor follows the pointer independently")
+	mouse(other_point, true, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_MASK_MIDDLE)
+	check(b.counter_length() == 1 and b.marks.reveal_layer.visible, "KR-C05 ruler works during feedback")
+	mouse(other_point, false, MOUSE_BUTTON_MIDDLE)
+	var target_point: Vector2 = b.global_position + b.view.cell_rect(target).get_center()
+	mouse(target_point, true, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MASK_LEFT, false, true)
+	mouse(target_point, false, MOUSE_BUTTON_LEFT, 0)
+	check(b.active_color == expected and s.player.cells == before, "KR-C05 colour pickup owns its release during feedback")
+	var background := Vector2i(width - 1, height - 1)
+	var grid_point: Vector2 = b.global_position + b.view.cell_rect(background).get_center()
+	motion(grid_point)
+	mouse(grid_point, true, MOUSE_BUTTON_RIGHT)
+	mouse(grid_point, false, MOUSE_BUTTON_RIGHT)
+	check(s.player.cells.back() == 0 and s.help_count == 1, "KR-C01 next grid click is an ordinary edit")
+	app._undo()
+	check(s.player.cells.back() == -1 and b.reveal_cell == target, "KR-C05 undo works during feedback")
+	app._redo()
+	check(s.player.cells.back() == 0 and b.reveal_cell == target and s.help_count == 1, "KR-C05 redo works during feedback")
+	var old_geometry: Array = b.marks.reveal_geometry.duplicate()
+	b.zoom(-1, b.view.viewport.get_center())
+	await settle()
+	var zoom_changed: bool = b.marks.reveal_geometry != old_geometry
+	if config.z == 1.0:
+		check(zoom_changed, "KR-C05 zoom changes the geometry during feedback")
+	if not zoom_changed:
+		root.size += Vector2i(128, 96) # The narrow variant is already at its fitted limit.
+		await settle()
+	check(b.reveal_cell == target and b.marks.reveal_geometry != old_geometry
+		and b.marks.reveal_geometry[1] == b.view.origin, "KR-C05 geometry changes realign retained feedback")
+	var syncs: int = b.marks.stats.syncs
+	var searches: int = b.completion_searches
+	var alphas: Array[float] = []
+	for elapsed: int in [0, 1_500_000, 1_750_000]:
+		clock[0] = confirmed_at + elapsed
+		await settle()
+		alphas.append(b.marks.reveal_layer.self_modulate.a)
+	check(alphas == [1.0, 1.0, 0.5] and b.marks.stats.syncs == syncs and b.completion_searches == searches,
+		"KR-C05 fade starts after 1.5s and touches only the transient layer")
+
+	# Create one different candidate by editing during the first fade.
+	app.set_tool("erase")
+	other_point = b.global_position + b.view.cell_rect(another).get_center()
+	motion(other_point)
+	mouse(other_point, true)
+	mouse(other_point, false)
+	await settle()
+	app.tools_scroll.ensure_control_visible(button)
+	await settle()
+	work_click(button)
+	await settle()
+	check(s.help_count == 2 and b.reveal_cell == another and b.reveal_started == clock[0]
+		and b.marks.reveal_layer.self_modulate.a == 1.0, "KR-C05 later confirmation replaces the old target and clock")
+	var start: int = clock[0]
+	var before_expiry: int = b.marks.stats.syncs
+	clock[0] = start + 1_999_999
+	await settle()
+	check(b.marks.reveal_layer.visible, "KR-C05 effect is present just before 2s")
+	clock[0] = start + 2_000_000
+	await settle()
+	check(not b.marks.reveal_layer.visible and not b.is_processing() and b.marks.stats.syncs == before_expiry,
+		"KR-C05 expiry stops effect-driven processing")
+	var uses := s.help_uses.duplicate()
+	var alternate := another.y * width + another.x
+	app._undo()
+	check(s.player.cells[alternate] == -1 and s.help_uses == uses, "KR-C04 undo removes the reveal and retains both uses")
+	app._redo()
+	check(s.player.cells[alternate] > 0 and s.help_uses == uses, "KR-C04 redo restores the target without booking")
+	app._undo()
+	app.tools_scroll.ensure_control_visible(button)
+	await settle()
+	work_click(button)
+	check(s.help_count == 3 and button.disabled and b.reveal_cell == another, "KR-C04 new reveal after undo spends one fresh use")
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not b.marks.reveal_layer.visible, "KR-C05 focus loss clears feedback")
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	b.show_reveal_feedback(chosen, b.reveal_context)
+	b.restore_view(b.capture_view())
+	check(not b.marks.reveal_layer.visible, "KR-C05 restore clears feedback")
+	b.show_reveal_feedback(chosen, b.reveal_context)
+	app.show_album()
+	app.select_puzzle(index)
+	await settle()
+	check(not b.marks.reveal_layer.visible, "KR-C05 page departure and reopen clear feedback")
+	b.animation_clock = Time.get_ticks_usec
+	b.set_animations(true)
+	return {"file":filename, "client":[int(config.x), int(config.y)], "ui_scale":config.z,
+		"target":[target.x,target.y], "expected_colour":expected, "samples_us":[0,1_500_000,1_750_000],
+		"alphas":alphas, "expiry_us":2_000_000, "pointer":"toolbox and independent grid cursor",
+		"geometry_change":"zoom" if zoom_changed else "window resize at zoom limit",
+		"observed":["mouse reveal","pending/failed/stale/retried confirmation","ordinary X","ruler","colour pickup","undo","redo","replacement","expiry","focus loss","restore","navigation"]}
+
+func reveal_feedback() -> void:
+	# The native harness generates these test-only fixtures in its isolated project.
+	var edge_path := "res://data/fixtures/t01.json"
+	var original := FileAccess.get_file_as_bytes(edge_path)
+	var mono: Dictionary = Definition.load_fixture("t01")
+	if not mono.get("test_only", false) or original.is_empty(): return
+	var target := Vector2i(10, 0)
+	mono.solution[target.y][target.x] = 1
+	mono.rows[target.y] = Definition.hints(mono.solution[target.y])
+	mono.columns[target.x] = Definition.hints(Definition.column(mono.solution, target.x))
+	var fixture_file := FileAccess.open(edge_path, FileAccess.WRITE)
+	check(fixture_file != null, "KR-T01 isolated mono edge fixture writable")
+	if fixture_file == null: return
+	fixture_file.store_string(JSON.stringify(mono) + "\n")
+	fixture_file.close()
+	var profile := preload("res://model/account_profile.gd").new()
+	var id := Session.new_uuid()
+	var opened := profile.open_space(profile.Protocol.PRECAMPAIGN, "https://kamp-reveal.invalid", id, id, id, true)
+	check(opened, "KR-C01 isolated campaign profile")
+	if opened:
+		app.rebind_profile(profile)
+		var review := ""
+		if reveal_review_requested():
+			review = output.path_join("kamp-reveal-review")
+			check(DirAccess.make_dir_recursive_absolute(review) == OK, "KR-T01 review directory")
+		var mono_sample := await reveal_feedback_case(app.session_indices["T-01"], Vector3(1920,1080,1.0), target, review)
+		var color_sample := await reveal_feedback_case(app.session_indices["T-02"], Vector3(1280,720,1.25), Vector2i(3,1), review)
+		if not review.is_empty():
+			var report := {"source_head":OS.get_environment("P1_PREFLIGHT_SOURCE_COMMIT"),
+				"base":OS.get_environment("P1_BASE_COMMIT"), "test_merge":OS.get_environment("GITHUB_SHA"),
+				"run":OS.get_environment("GITHUB_RUN_ID"), "attempt":OS.get_environment("GITHUB_RUN_ATTEMPT"),
+				"engine":Engine.get_version_info().string, "os":OS.get_name(), "renderer":RenderingServer.get_video_adapter_name(),
+				"limits":"Isolated synthetic puzzles and native viewport mouse events. Deterministic clock samples. Final-cell transition is verified in native.catalog.",
+				"samples":[mono_sample,color_sample], "failures":failures}
+			FileAccess.open(review.path_join("kamp-reveal-feedback.json"), FileAccess.WRITE).store_string(JSON.stringify(report, "\t") + "\n")
+	fixture_file = FileAccess.open(edge_path, FileAccess.WRITE)
+	if fixture_file != null:
+		fixture_file.store_buffer(original)
+		fixture_file.close()
+	check(FileAccess.get_file_as_bytes(edge_path) == original, "KR-T01 mono fixture bytes restored")
+
 func run() -> void:
 	output = OS.get_environment("HN192_OUTPUT")
 	if output.is_empty(): quit(2); return
@@ -520,6 +740,7 @@ func run() -> void:
 	await settle()
 	routes()
 	await captures()
+	await reveal_feedback()
 	FileAccess.open(output.path_join("hn-native.json"),FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures,"records":records,"os":OS.get_name(),"display":DisplayServer.get_name(),"dpi":DisplayServer.screen_get_dpi(),"screen_scale":DisplayServer.screen_get_scale(),"screen":[DisplayServer.screen_get_size().x,DisplayServer.screen_get_size().y],"renderer":RenderingServer.get_video_adapter_name()})+"\n")
 	print("HN192_NATIVE_", "OK" if failures == 0 else "FAILED", " checks=",checks," failures=",failures)
 	quit(0 if failures == 0 else 1)
