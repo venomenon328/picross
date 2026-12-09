@@ -503,13 +503,7 @@ func work_click(control: Control) -> void:
 	mouse(point, true)
 	mouse(point, false)
 
-func reveal_review_requested() -> bool:
-	var workspace := OS.get_environment("GITHUB_WORKSPACE")
-	if workspace.is_empty(): return false
-	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(workspace.path_join(".ci/package.json")))
-	return plan is Dictionary and plan.get("package") == "KAMP-REVEAL-A" and plan.get("evidence", {}).get("mode") == "review"
-
-func reveal_feedback_case(index: int, config: Vector3, target: Vector2i, review: String) -> Dictionary:
+func reveal_feedback_case(index: int, config: Vector3, target: Vector2i) -> void:
 	root.size = Vector2i(int(config.x), int(config.y))
 	app.set_ui_scale(config.z)
 	app.select_puzzle(index)
@@ -556,7 +550,7 @@ func reveal_feedback_case(index: int, config: Vector3, target: Vector2i, review:
 	if delayed.deliveries.size() != 1:
 		check(false, "KR-C03 one local confirmation requested")
 		profile._adapter = profile._journal
-		return {}
+		return
 	var first: Array = delayed.deliveries[0]
 	var foreign: Dictionary = first[0].duplicate(true)
 	foreign.local += 1
@@ -580,10 +574,7 @@ func reveal_feedback_case(index: int, config: Vector3, target: Vector2i, review:
 	var initial := root.get_texture().get_image()
 	check(initial.get_pixelv(row_pixel) != baseline.get_pixelv(row_pixel)
 		and initial.get_pixelv(col_pixel) != baseline.get_pixelv(col_pixel), "KR-C05 both active-atlas bands change rendered pixels")
-	var filename := "kamp-reveal-1080-ui100.png" if config.z == 1.0 else "kamp-reveal-720-ui125.png"
-	if not review.is_empty():
-		check(initial.get_size() == Vector2i(int(config.x), int(config.y))
-			and initial.save_png(review.path_join(filename)) == OK, "KR-T01 original native page " + filename)
+	check(initial.get_size() == Vector2i(int(config.x), int(config.y)), "KR-T01 native reveal viewport size")
 	check(button.disabled and not s.completed, "KR-C02 wrong X leaves an unsolved, ineligible grid")
 	work_click(button)
 	check(s.help_count == 1 and s.player.cursor == cursor + 1, "KR-C02 disabled click spends nothing")
@@ -676,11 +667,6 @@ func reveal_feedback_case(index: int, config: Vector3, target: Vector2i, review:
 	check(not b.marks.reveal_layer.visible, "KR-C05 page departure and reopen clear feedback")
 	b.animation_clock = Time.get_ticks_usec
 	b.set_animations(true)
-	return {"file":filename, "client":[int(config.x), int(config.y)], "ui_scale":config.z,
-		"target":[target.x,target.y], "expected_colour":expected, "samples_us":[0,1_500_000,1_750_000],
-		"alphas":alphas, "expiry_us":2_000_000, "pointer":"toolbox and independent grid cursor",
-		"geometry_change":"zoom" if zoom_changed else "window resize at zoom limit",
-		"observed":["mouse reveal","pending/failed/stale/retried confirmation","ordinary X","ruler","colour pickup","undo","redo","replacement","expiry","focus loss","restore","navigation"]}
 
 func reveal_feedback() -> void:
 	# The native harness generates these test-only fixtures in its isolated project.
@@ -703,20 +689,8 @@ func reveal_feedback() -> void:
 	check(opened, "KR-C01 isolated campaign profile")
 	if opened:
 		app.rebind_profile(profile)
-		var review := ""
-		if reveal_review_requested():
-			review = output.path_join("kamp-reveal-review")
-			check(DirAccess.make_dir_recursive_absolute(review) == OK, "KR-T01 review directory")
-		var mono_sample := await reveal_feedback_case(app.session_indices["T-01"], Vector3(1920,1080,1.0), target, review)
-		var color_sample := await reveal_feedback_case(app.session_indices["T-02"], Vector3(1280,720,1.25), Vector2i(3,1), review)
-		if not review.is_empty():
-			var report := {"source_head":OS.get_environment("P1_PREFLIGHT_SOURCE_COMMIT"),
-				"base":OS.get_environment("P1_BASE_COMMIT"), "test_merge":OS.get_environment("GITHUB_SHA"),
-				"run":OS.get_environment("GITHUB_RUN_ID"), "attempt":OS.get_environment("GITHUB_RUN_ATTEMPT"),
-				"engine":Engine.get_version_info().string, "os":OS.get_name(), "renderer":RenderingServer.get_video_adapter_name(),
-				"limits":"Isolated synthetic puzzles and native viewport mouse events. Deterministic clock samples. Final-cell transition is verified in native.catalog.",
-				"samples":[mono_sample,color_sample], "failures":failures}
-			FileAccess.open(review.path_join("kamp-reveal-feedback.json"), FileAccess.WRITE).store_string(JSON.stringify(report, "\t") + "\n")
+		await reveal_feedback_case(app.session_indices["T-01"], Vector3(1920,1080,1.0), target)
+		await reveal_feedback_case(app.session_indices["T-02"], Vector3(1280,720,1.25), Vector2i(3,1))
 	fixture_file = FileAccess.open(edge_path, FileAccess.WRITE)
 	if fixture_file != null:
 		fixture_file.store_buffer(original)
