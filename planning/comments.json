@@ -228,17 +228,17 @@
     "a5ee1252-ae76-478b-850e-21bf7f09919d": {
       "create_payload_sha256": "9760c7e86b2526774785c1d93a093bd4efe0b4603d393029af9e93a0fb54bd82",
       "created_at": "2026-12-03T18:30:54Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-09T01:00:29Z",
       "last_operation": {
-        "id": "a5ee1252-ae76-478b-850e-21bf7f09919d",
-        "payload_sha256": "9760c7e86b2526774785c1d93a093bd4efe0b4603d393029af9e93a0fb54bd82"
+        "id": "2fc5d439-01cb-4f8c-822b-163fbab67822",
+        "payload_sha256": "1e56f1c087c2be99f0f108a6bae57f660acaa0ca08e15fd4d84bae7d17d4ed81"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
         "kind": "puzzle"
       },
-      "text": "Raster anpassen: Leerzeile entfernen, unteren Rand glätten"
+      "text": null
     },
     "b0df0dbd-e191-4a4c-8a7e-7012b1645610": {
       "create_payload_sha256": "003a8fd491d87aa878dee0bea9f67676abbb0de06929e1ac2719ace778aba1fc",
