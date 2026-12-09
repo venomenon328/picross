@@ -158,10 +158,10 @@ def validate_journal(root,journal,*,journal_temps=()):
         require(old.keys() == {RUNTIME,categories.PATH,catalog_method.PATH} and not journal["retained"]
                 and old[RUNTIME] == new[RUNTIME],"Foreign activation targets")
         puzzle_catalog.validate_runtime(io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT),cats,ids)
-        # The sole transition: the closed 0.4 predecessor to orientation v2.
+        # The sole transition: the closed orientation-v2 predecessor to orientation v3.
         previous = catalog_method.from_bytes(old[catalog_method.PATH], predecessor=True)
         following = catalog_method.from_bytes(new[catalog_method.PATH])
-        require(previous and following and previous["method"] == catalog_method.LEGACY and
+        require(previous and following and previous["method"] == catalog_method.PREDECESSOR and
                 following["revision"] == previous["revision"]+1 and
                 following["previous_record_hash"] == previous["record_hash"] and
                 following["method"] == catalog_method.NEW, "Invalid method transition")

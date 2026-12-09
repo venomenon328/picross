@@ -1,7 +1,7 @@
 """Shared runtime-input adapter, source binding, target check and R4 evidence check.
 
 Never reads registries or production packages. The former SD 0.3 bundle
-analyzer is retired; orientation v2 and SD2 bundles use these helpers.
+analyzer is retired; orientation v3 and SD2 bundles use these helpers.
 """
 from __future__ import annotations
 
