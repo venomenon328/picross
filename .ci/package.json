@@ -1,125 +1,18 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1138",
-  "package": "DIFFICULTY-PRODUCTION-A",
+  "issue": "https://github.com/venomenon328/picross/issues/1141",
+  "package": "PE-UPDATE-RESTART-A",
   "modules": [
-    "production.solver",
-    "production.adapter",
-    "production.catalog",
-    "production.images",
-    "tools.production",
     "tools.editor",
-    "tools.pw.remote",
-    "tools.pw.workspace",
-    "tools.pw.publication",
-    "tools.updates",
-    "tools.ci",
-    "tools.plan_web.data",
-    "native.core",
-    "native.catalog"
+    "tools.updates"
   ],
-  "purpose": "Make orientation v2 the sole calculation method in CLI, PW, PE, production/integration and catalog analysis; retire the 0.3/0.4 calculators, freezes, calibration, CLI and tests; add the compact v2 forms, Checked v4/context v3 and a bounded stored-0.4 reader; activate content/difficulty-method.json; package the complete v2 method in PW/PE; teach the game reader v2. Modules cover the solver/rating chain, current adapters and catalog writers, image consumers, tool orchestration, PE, PW, update/installer resources, CI inventory, the PLAN-WEB preview that reads every stored rating through the new reader, and the native reader/catalog.",
-  "omitted": "No catalogue reassessment or rating adoption; the stock stays byte-identical except the default record. Browser, sync, history/completion/graphics/export modules are unaffected. The umbrella tools module is not selected; the listed tool groups cover every changed tool test. Windows PW/PE functional diagnostics run once as non-publishing installer dispatches at the final head (T05). The normal Windows player build follows the code diff.",
+  "purpose": "Bind the Windows Native-Ready diagnosis to PE's state-owned stock and protect the explicit developer entry point from installed-app updates. Exercise PE startup, maintenance state, installers, shared updates and product identities. Code changes require the regular Windows player build.",
+  "omitted": "No umbrella tools suite, solver, production, native, browser or delivery modules. The diff changes PE startup and excluded diagnostic adapters. The separate non-publishing PE installer dispatch on the final head provides the inspected MSI, frozen worker and real helper/Native-Ready evidence for review.",
   "test_changes": [
-    {
-      "path": "game/tests/kat2_probe.gd",
-      "disposition": "change-scoped",
-      "reason": "Catalog label and hover probe now uses orientation-v2 metadata: no tooltip for every level, R4 case included. Keep while the v2 projection is displayed."
-    },
-    {
-      "path": "game/tests/sd2_c_cases.gd",
-      "disposition": "change-scoped",
-      "reason": "Adds strict v2 projection cases: every level with and without R4, old projection versions rejected, explanation names method/calibration/R4 without confidence, range or top-difficulty claims; mixed v2/0.4 runtime validates. Stored 0.3/0.4 cases stay while those values are readable."
-    },
-    {
-      "path": "tests/puzzle_production/test_analysis.py",
-      "disposition": "remove",
-      "reason": "SD-A/SD-B 0.3 analyzer and rating tests; the 0.3 calculator, CLI path and resources are retired by #1138."
-    },
-    {
-      "path": "tests/puzzle_production/test_catalog_orientation.py",
-      "disposition": "change-scoped",
-      "reason": "T01/T02: sole method without fallback, synthetic paired case below L5 stored/projected/loaded, compact-form tamper and stale bindings, B01 rehashed impossible metrics rejected on Checked and record reads (including narrow-wave strain below 9/32), acceptance at the strain bound, activation only-default/no-op/recovery, and the synthetic registered 0.4 value read and preserved without an old calculator. B02 exercises the active-default guard in catalog preview, adoption planning and writing, including no-op, source changes and rollback of existing journals. Retire the 0.4 cases together with catalog_legacy.py."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Reassessment case now replaces the rating with an old-method working value, which must be rejected; v2 reanalysis is deterministic."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_consumers.py",
-      "disposition": "change-scoped",
-      "reason": "Old-method activation/recovery cases replaced; consumers run on the v2 default and keep existing ratings and dates on color registration."
-    },
-    {
-      "path": "tests/puzzle_production/test_difficulty_rating.py",
-      "disposition": "remove",
-      "reason": "Old 0.3 formula, calibration and freeze replay tests; the calculator and its resources are retired."
-    },
-    {
-      "path": "tests/puzzle_production/test_fixed_raster_adapter.py",
-      "disposition": "change-scoped",
-      "reason": "Fixed-raster workflow analyzes with the sole v2 method and requires Checked v4."
-    },
-    {
-      "path": "tests/puzzle_production/test_sd2_analysis.py",
-      "disposition": "change-scoped",
-      "reason": "Drops the retired SD-A bundle check and old method requirement; the shared E0-E3 deduction tests remain for orientation v2."
-    },
-    {
-      "path": "tests/puzzle_production/test_sd2_rating.py",
-      "disposition": "remove",
-      "reason": "Old 0.4 formula, calibration, freeze and CLI tests; the calculator and its resources are retired. The stored-value reader is covered by test_catalog_orientation."
-    },
-    {
-      "path": "tools/ci_plan_web_data_test.py",
-      "disposition": "change-scoped",
-      "reason": "Synthetic record uses the v2 rating shape read by catalog_rating.project_rating."
-    },
-    {
-      "path": "tools/test_catalog_difficulty.py",
-      "disposition": "change-scoped",
-      "reason": "Runtime projection accepts only orientation v2 and the stored 0.4 shape (R4 only at L5 for 0.4, independent of the level for v2)."
-    },
-    {
-      "path": "tools/test_ci2_a.py",
-      "disposition": "change-scoped",
-      "reason": "Audited analysis path set shrinks to the 8 retained shared sd2 deduction paths."
-    },
-    {
-      "path": "tools/test_ci_a.py",
-      "disposition": "change-scoped",
-      "reason": "Removes the #241 path list of retired 0.3 files; analysis routing is checked with retained paths."
-    },
-    {
-      "path": "tools/test_ci_scope.py",
-      "disposition": "change-scoped",
-      "reason": "Scheduler transport case uses the retained sd2_analysis.py as audited analysis path; analysis.py is retired."
-    },
     {
       "path": "tools/test_editor_installer.py",
       "disposition": "change-scoped",
-      "reason": "PE input selection names the v2 definition instead of a retired 0.4 freeze file."
-    },
-    {
-      "path": "tools/test_production_final.py",
-      "disposition": "change-scoped",
-      "reason": "Final-publication fixture uses the default v2 analysis instead of an explicit 0.4 method."
-    },
-    {
-      "path": "tools/test_production_installer.py",
-      "disposition": "change-scoped",
-      "reason": "T03: 20 Python sources plus the single v2 definition as PW method resources, unexpected/unclassified old resources rejected, missing/tampered v2 resources rejected; raster fixture covers a v2 and a stale 0.4 working rating."
-    },
-    {
-      "path": "tools/test_production_launcher.py",
-      "disposition": "change-scoped",
-      "reason": "Preflight rejects a missing v2 definition or hashed source, and with a build manifest also a changed one, before readiness."
-    },
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Remote fixtures use the default v2 analysis. The paired repair case now checks that the final line budget covers solver and certification only (too small aborts with final_verifier_work_limit), the v2 rating replays no certification proof, and R4 follows from pair waves without forcing L5."
+      "reason": "Exercise real PE startup and the selection passed to the existing IPC entry point with synthetic stock, legacy or absent config, foreign selection and developer mode without starting a service."
     }
   ],
   "core_change": null,

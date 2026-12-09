@@ -21,30 +21,64 @@ class HelperDiagnostic {
         throw new Exception("Negative accepted: "+method);
     }
     static void Load(string path) { Helper=Assembly.LoadFile(Path.GetFullPath(path)).GetType("UpdateHelper"); }
-    static void Native(string[] args) {
-        string selection="{\"checkout\":\"C:/synthetic \\u00fc\",\"port\":\"1234\"}";
-        foreach(string variant in new[]{"good","bad-key","wrong-commit","wrong-selection"}) {
+    static Dictionary<string,string> Native(string[] args) {
+        var fixture=new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(
+            Environment.GetEnvironmentVariable("PICROSS_PE_DIAGNOSTIC_FIXTURE"));
+        var results=new Dictionary<string,string>();
+        foreach(string variant in new[]{"stock-with-legacy-config","stock-without-config","wrong-checkout",
+                                       "wrong-port","bad-key","wrong-commit","wrong-state","wrong-config",
+                                       "wrong-opt-in","missing-confirmation"}) {
+            Phase="authenticated restart / "+variant;
+            bool absent=variant=="stock-without-config", missing=variant=="missing-confirmation";
+            bool accepted=variant=="stock-with-legacy-config" || absent;
+            string state=absent?fixture["absent_state"]:args[5];
+            string selection=absent?fixture["absent_stock"]:fixture["stock"];
+            // Reproduce the old fixture: the inherited and expected selections both name a foreign checkout.
+            if(variant=="wrong-checkout") selection=fixture["foreign"];
+            string config=Path.Combine(state,"config.json");
+            var hashes=new Dictionary<string,object> {
+                {"config.json",variant=="wrong-config"?new string('0',64):File.Exists(config)?Call("HashFile",config):null},
+                {".updates/app-updates.json",variant=="wrong-opt-in"?new string('0',64):Call("HashFile",Path.Combine(state,".updates/app-updates.json"))}
+            };
+            Need(File.Exists(config)==!absent);
             string nonce=Guid.NewGuid().ToString("N")+"aaaaaaaaaaaaaaaa", key=new string('a',48);
             using(var pipe=new NamedPipeServerStream("PicrossPEReady-"+nonce,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)) {
-                var info=new ProcessStartInfo(args[9],"-X utf8 -m tools.puzzle_editor.diagnostic --native-ready --state "+(string)Call("Quote",args[5])+" --commit "+args[6]) {
+                var info=new ProcessStartInfo(args[9],"-X utf8 -m tools.puzzle_editor.diagnostic --native-ready --state "+(string)Call("Quote",state)+" --commit "+args[6]) {
                     UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=args[10],RedirectStandardOutput=true,RedirectStandardError=true };
-                info.EnvironmentVariables["PICROSS_PE_READY_NONCE"]=nonce;
-                info.EnvironmentVariables["PICROSS_PE_READY_KEY"]=variant=="bad-key"?new string('b',48):key;
-                info.EnvironmentVariables["PICROSS_PE_READY_SELECTION"]=selection;
+                foreach(string name in new[]{"PICROSS_PE_READY_NONCE","PICROSS_PE_READY_KEY","PICROSS_PE_READY_SELECTION"})
+                    info.EnvironmentVariables.Remove(name);
+                if(!missing) {
+                    info.EnvironmentVariables["PICROSS_PE_READY_NONCE"]=nonce;
+                    info.EnvironmentVariables["PICROSS_PE_READY_KEY"]=variant=="bad-key"?new string('b',48):key;
+                    info.EnvironmentVariables["PICROSS_PE_READY_SELECTION"]=variant=="wrong-port"?fixture["other_port"]:selection;
+                }
                 var connected=pipe.BeginWaitForConnection(null,null);
                 using(var child=Process.Start(info)) {
-                    var d=new Dictionary<string,object>{{"state",args[5]},{"commit",variant=="wrong-commit"?new string('0',40):args[6]},
-                        {"selection",variant=="wrong-selection"?"{\"checkout\":\"other\",\"port\":\"1234\"}":selection},
-                        {"state_hashes",new Dictionary<string,object>{{"config.json",Call("HashFile",Path.Combine(args[5],"config.json"))},
-                            {".updates/app-updates.json",Call("HashFile",Path.Combine(args[5],".updates/app-updates.json"))}}}};
-                    if(variant=="good") Call("EditorReady",pipe,child,d,key,connected);
-                    else Reject("EditorReady",pipe,child,d,key,connected);
-                    Need(child.WaitForExit(10000));
-                    if(child.ExitCode!=0) throw new Exception(child.StandardError.ReadToEnd());
-                    Need(child.StandardOutput.ReadToEnd().Contains("native-ready-without-service"));
+                    try {
+                        var binding=new Dictionary<string,object> {
+                            {"state",variant=="wrong-state"?fixture["absent_state"]:state},
+                            {"commit",variant=="wrong-commit"?new string('0',40):args[6]},
+                            {"selection",selection},
+                            {"state_hashes",hashes}
+                        };
+                        bool refused=false;
+                        try { Call("EditorReady",pipe,child,binding,key,connected); }
+                        catch(TargetInvocationException ex) {
+                            if(accepted || !(ex.InnerException is InvalidDataException)) throw;
+                            refused=true;
+                        }
+                        Need(refused!=accepted && connected.IsCompleted!=missing);
+                        Need(child.WaitForExit(10000));
+                        if(child.ExitCode!=0) throw new Exception(child.StandardError.ReadToEnd());
+                        Need(child.StandardOutput.ReadToEnd().Trim()=="native-ready-without-service");
+                        results.Add(variant,accepted?"authenticated":"refused");
+                    } finally {
+                        if(!child.HasExited) { child.Kill(); child.WaitForExit(5000); }
+                    }
                 }
             }
         }
+        return results;
     }
     static int Main(string[] args) {
         // Framework Process creates StandardInput using the parent Console.InputEncoding.
@@ -116,19 +150,22 @@ class HelperDiagnostic {
                 }
             }
             Phase="authenticated restart";
+            Dictionary<string,string> nativeCases=null;
             if(editor) {
-                Call("RunningMarker"); Native(args);
+                Call("RunningMarker"); nativeCases=Native(args);
             } else using(var runtime=Process.GetProcessById(Int32.Parse(args[7])))
                 Need((bool)Call("Ready",runtime,new Dictionary<string,object> {
                     {"state",args[5]},{"commit",args[6]},{"instance","synthetic-old-instance"}}));
-            Console.WriteLine(new JavaScriptSerializer().Serialize(new Dictionary<string,object> {
+            var result=new Dictionary<string,object> {
                 {"app",args[8]},{"actual_helper_loaded",true},{"ready_go_and_eof_handshake",true},{"tampered_msi_rejected",true},{"derived_product_code",true},{"actual_msi_identity",true},{"wrong_msi_version_rejected",true},
                 {"wrong_product_rejected",true},{"uninstalled_identity_rejected",true},{"invalid_versions_rejected",true},
                 {"invalid_parent_handle_rejected",true},{"ready_child_did_not_release_wait",true},
                 {"restart_environment_and_state_bound",true},
                 {"actual_python_control_protocol_authenticated",!editor},{"native_ready_with_config_selection_pid_and_challenge",editor},{"native_wrong_key_commit_selection_rejected",editor},
                 {"actual_process_exit_released_wait",true},{"unbound_helper_inputs_rejected",true},
-                {"installer_executed",false},{"limits","Reflection into exact built helper; isolated child process. No installed-app or Windows-11 lifecycle claim."}}));
+                {"installer_executed",false},{"limits","Reflection into exact built helper; isolated child process. No installed-app or Windows-11 lifecycle claim."}};
+            if(editor) result.Add("native_restart_cases",nativeCases);
+            Console.WriteLine(new JavaScriptSerializer().Serialize(result));
             return 0;
         } catch(Exception e) { Console.Error.WriteLine(Phase+": "+e.ToString()); return 2; }
     }

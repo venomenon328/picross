@@ -20,6 +20,7 @@ from tools.app_products import PE, PW
 from tools.production_workspace import release_channel as channel, update_verifier as verifier
 from tools.production_workspace.payload import canonical
 from tools.production_workspace.update_diagnostic import test_identity
+from tools.production_workspace.release_manifest import digest
 from tools.production_workspace.install_interlock import InstallInterlock
 
 
@@ -218,10 +219,52 @@ def preview_resources(build):
             'limits':'Technical resource checks only; actual browser appearance remains R01/U01.'}
 
 
+def native_restart_fixture(state, repository):
+    from .app_updates import selection_data
+    from .settings import Settings
+    from .stock import Stock
+    from tools.production_workspace.update_storage import Preferences
+
+    Settings(state).update(checkout=str(repository), port=43123, theme="dark")
+    absent = state.with_name("Ohne Konfig ü")
+
+    def selection(checkout, port):
+        return selection_data({"checkout": str(checkout), "port": port})
+
+    for folder in (state, absent):
+        Preferences(folder / ".updates").write(True)
+        stock = Stock(folder, remote=str(repository))
+        stock.setup()
+        change = stock.data / "unpublished.txt"
+        raw = b"synthetic unpublished maintenance\n"
+        change.write_bytes(raw)
+        stock.record({"id": "pz-synthetic"}, {}, {change.name: {"old": None, "new": digest(raw)}},
+                     "Synthetic unpublished maintenance")
+    return {"stock": selection(Stock(state).data, "1234"),
+            "foreign": selection(repository, "1234"),
+            "other_port": selection(Stock(state).data, "1235"),
+            "absent_state": str(absent),
+            "absent_stock": selection(Stock(absent).data, "1234")}
+
+
+def native_restart_snapshot(state):
+    """Capture settings, opt-in and the complete synthetic stock before/after."""
+    def read(path):
+        return path.read_bytes() if path.exists() else None
+
+    return {rel: read(state / rel) for rel in ("config.json", ".updates/app-updates.json")} | {
+        path.relative_to(state).as_posix(): read(path) if path.is_file() else None
+        for path in (state / "bestand").rglob("*")
+    }
+
+
 def native_ready(state, commit):
     """Source-only installed-identity adapter; actual Tk and production IPC code."""
     from . import desktop
-    from tools.production_workspace import update_windows as windows, app_updates
+    from tools.production_workspace import update_windows as windows, app_updates, update_client
+    from .stock import Stock
+    from . import publication
+    desktop.load_ui()
     identity=SimpleNamespace(commit=commit,executable=state.parent/"program/editor.exe",version="0.2.1")
     original=desktop.Window.__init__
     windows_seen=[]
@@ -232,10 +275,19 @@ def native_ready(state, commit):
           patch.object(app_updates,"production_trust",return_value={"accepted":{}}),
           patch.object(desktop.Window,"__init__",opened),
           patch.object(desktop.webbrowser,"open") as browser,
+          patch.object(desktop, "Service") as service,
+          patch.object(Stock, "setup") as setup,
+          patch.object(publication, "update") as update,
+          patch.object(publication, "publish") as publish,
+          patch.object(update_client, "discover") as discover,
           patch.object(sys,"argv",["diagnostic","--state",str(state)])):
         desktop.main()
-        require(len(windows_seen)==1 and windows_seen[0].service is None and not windows_seen[0].ready_error,"Native window/ready failed")
-        browser.assert_not_called()
+        require(len(windows_seen) == 1, "Native window missing")
+        window = windows_seen[0]
+        require(window.drained and not window.stop_error and window.service is None and not window.ready_error,
+                "Native window/ready failed")
+        for operation in (browser, service, setup, update, publish, discover):
+            operation.assert_not_called()
     print("native-ready-without-service")
 
 

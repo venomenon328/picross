@@ -1,9 +1,11 @@
 """PE-APP-A regressions using the existing PW state machine and API fixtures."""
 import os
+import sys
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 from tools.app_products import PW, PE
 from tools.production_workspace import payload, release_channel as channel, update_verifier as verifier
@@ -130,6 +132,75 @@ class EditorInstallerTests(unittest.TestCase):
                 self.assertTrue(Path(icon.get('SourceFile')).is_file())
                 self.assertEqual(tree.find('.//w:Property[@Id="ARPPRODUCTICON"]', ns).get('Value'), 'AppIcon')
                 self.assertEqual([link.get('Icon') for link in tree.findall('.//w:Shortcut', ns)], ['AppIcon', 'AppIcon'])
+
+    def test_native_start_and_restart_bind_the_actual_stock_selection(self):
+        from tools.puzzle_editor import app_updates, desktop, diagnostic
+        from tools.puzzle_editor.settings import Settings
+        from tools.puzzle_editor.stock import Stock
+        from tools.production_workspace import app_updates as shared, update_windows
+        from tools.production_workspace.update_storage import Preferences
+
+        for case in ("regular", "restart", "foreign", "no-config", "developer"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                state, legacy = root / "Zustand ü", root / "Altbestand ü"
+                stock = Stock(state)
+                stock.data.mkdir(parents=True)
+                stock.queue.mkdir()
+                (stock.queue / "index.json").write_bytes(b"synthetic pending queue")
+                (stock.data / "unpublished.txt").write_bytes(b"synthetic unsaved content")
+                if case != "no-config":
+                    Settings(state).update(checkout=str(legacy), port=43123, theme="dark")
+                Preferences(state / ".updates").write(True)
+                before = diagnostic.native_restart_snapshot(state)
+
+                environment = {key: value for key, value in os.environ.items()
+                               if not key.startswith("PICROSS_PE_READY_")}
+                if case in ("restart", "foreign", "no-config"):
+                    inherited = legacy if case == "foreign" else stock.data
+                    environment.update(PICROSS_PE_READY_SELECTION=app_updates.selection_data(
+                        {"checkout": str(inherited), "port": "1234"}),
+                        PICROSS_PE_READY_NONCE="a" * 48, PICROSS_PE_READY_KEY="b" * 48)
+                arguments = ["editor", "--state", str(state)]
+                if case == "developer":
+                    arguments.extend(("--root", str(legacy), "--port", "5678"))
+                def variable(value):
+                    result = Mock()
+                    result.get.return_value = value
+                    return result
+
+                make_string = Mock(side_effect=variable)
+                window = Mock()
+                window.after_idle.side_effect = lambda callback: callback()
+                tk = SimpleNamespace(Tk=lambda: window, StringVar=make_string, BooleanVar=variable)
+                identity = SimpleNamespace(executable=root / "program/editor.exe", commit="a" * 40)
+                # Keep the real startup, selection and IPC dispatch, with only the Tk widgets and the wire stubbed.
+                with (patch.dict(os.environ, environment, clear=True),
+                      patch.object(sys, "argv", arguments),
+                      patch.object(desktop, "load_ui"),
+                      patch.multiple(desktop, tk=tk, ttk=Mock(), create=True),
+                      patch.object(update_windows, "installation", return_value=identity) as installation,
+                      patch.object(shared, "production_trust", return_value={"accepted": {"synthetic": {}}}),
+                      patch.object(shared.Updates, "launch_worker") as worker,
+                      patch.object(app_updates, "restart_ready") as ready,
+                      patch.object(desktop, "Service") as service,
+                      patch.object(desktop.webbrowser, "open") as browser):
+                    desktop._main()
+                    if case == "developer":
+                        self.assertEqual([call.kwargs["value"] for call in make_string.call_args_list[:2]],
+                                         [str(legacy), "5678"])
+                        installation.assert_not_called()
+                        worker.assert_not_called()
+                        ready.assert_not_called()
+                    else:
+                        port = "43123" if case == "regular" else "1234"
+                        ready.assert_called_once_with(stock.base.parent, {"checkout": str(stock.data), "port": port})
+                        if case == "foreign":
+                            self.assertNotEqual(app_updates.selection_data(ready.call_args.args[1]),
+                                                environment["PICROSS_PE_READY_SELECTION"])
+                    service.assert_not_called()
+                    browser.assert_not_called()
+                self.assertEqual(diagnostic.native_restart_snapshot(state), before)
 
     @unittest.skipUnless(os.name=='nt','Windows liveness event')
     def test_pe_product_wide_liveness(self):
