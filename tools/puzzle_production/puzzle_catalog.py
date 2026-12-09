@@ -11,6 +11,11 @@ ROW_FIELDS = {"id", "key", "save_slot", "definition", "reveal", "visible", "cate
 
 
 def validate_runtime(value, category_catalog, identifiers):
+    from .catalog_difficulty import validate_projection
+    return _validate_runtime(value, category_catalog, identifiers, validate_projection)
+
+
+def _validate_runtime(value, category_catalog, identifiers, validate_difficulty):
     exact_keys(value, {"format", "categories", "entries"})
     require(value["format"] == content.RUNTIME_FORMAT and value["categories"] == categories.ordered(category_catalog),
             "Invalid runtime format or categories")
@@ -30,18 +35,29 @@ def validate_runtime(value, category_catalog, identifiers):
                 (bg["asset"] is not None) == (bg["status"] == "selected"), "Invalid projected background")
         if bg["asset"] is not None:
             content.reference(bg["asset"], name="art/backgrounds/"+row["id"]+".png", limit=32*1024*1024)
-        from .catalog_difficulty import validate_projection
         require(row["difficulty"] is not None, "Invalid projected difficulty")
-        validate_projection(row["difficulty"])
+        validate_difficulty(row["difficulty"])
     content.validate_identities(identities, category_catalog)
     require([r["id"] for r in rows] == sorted(identifiers), "Puzzle record inventory differs from runtime")
     return value
 
 
 def index(read, identifiers):
+    cats, runtime = _read_index(read)
+    return cats, validate_runtime(runtime, cats, identifiers)
+
+
+def historical_index(read, identifiers):
+    """Read the catalog projection for PW worktree setup or Git history comparison."""
+    from .catalog_difficulty import validate_historical_projection
+    cats, runtime = _read_index(read)
+    return cats, _validate_runtime(runtime, cats, identifiers, validate_historical_projection)
+
+
+def _read_index(read):
     cats = categories.validate(io.json_bytes(read(categories.PATH, categories.MAX_BYTES), categories.MAX_BYTES))
     runtime = io.json_bytes(read(content.RUNTIME, content.RUNTIME_LIMIT), content.RUNTIME_LIMIT)
-    return cats, validate_runtime(runtime, cats, identifiers)
+    return cats, runtime
 
 
 def inspect(root, *, tracked=None):

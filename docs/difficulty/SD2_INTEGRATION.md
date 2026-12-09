@@ -110,6 +110,8 @@ For orientation v3, paired deductions do not force L5. Explain the method as ins
 
 The runtime-v9 writer and player reader accept Orientation v3 and the existing null projection. This package changes no save schema, save slot, runtime puzzle revision, stars or progression. A null projection means “Nicht eingestuft”, never zero or L5. Unsupported identities fail rather than being interpreted as another method.
 
+PW may read bound historical runtime-v9 projections while opening or resuming a published job and comparing Git history for a remote request ([#1146](https://github.com/venomenon328/picross/issues/1146)). This reader checks the original six-field 0.4 shape, including L5 for required R4, and preserves the stored values. Current catalog reads, checked deliveries, new calculations and registration require Orientation v3. The remote comparison still checks all introduced commits and rejects changes to methods, tools and bound sources.
+
 <a id="c-v01-04--explizite-aktivierung"></a>
 ## C-V01-04 · Explicit productive activation
 
