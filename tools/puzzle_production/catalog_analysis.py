@@ -172,6 +172,7 @@ def preview(root, output, run, source_commit, *, ids=None, all_entries=False, ch
     output = work_directory(output, root)
     require(not output.exists(), "Preview output already exists")
     snapshot = tx.capture(root,None if all_entries else ids)
+    tx.require_adoption_default(snapshot["texts"][catalog_method.PATH])
     entries = snapshot["records"]
     selected = sorted(entries) if all_entries else sorted(ids)
     require(len(selected) == len(set(selected)) and all(i in entries for i in selected), "Duplicate or unknown selected ID")
@@ -261,6 +262,7 @@ def adopt(root, workspace, *, apply=False, fail_step=None):
     require(report["format"] == IMAGE_FORMAT and report["operation"]["phase"] == "preview","Current rating plan required")
     rows = report["result"]["entries"]
     snapshot = tx.capture(root,[r["id"] for r in rows])
+    tx.require_adoption_default(snapshot["texts"][catalog_method.PATH])
     entries = snapshot["records"]
     if report["result"]["selection"] == "all":
         require(sorted(entries) == [r["id"] for r in snapshot["runtime"]["entries"]],"Catalog selection changed")

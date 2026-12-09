@@ -10,6 +10,7 @@ import unittest
 from tests.puzzle_production.current_fixtures import checkout, default_record, fingerprints, make
 from tests.puzzle_production.legacy_fixtures import difficulty as legacy_difficulty, register_legacy
 from tools.puzzle_production import (catalog_analysis as analysis, catalog_integration as core, catalog_legacy as legacy,
+                                     catalog_io as io, catalog_transaction as tx,
                                      catalog_metadata as metadata, catalog_method as method, catalog_orientation as orientation,
                                      catalog_rating as rating, content_registry as registry, current_rating, puzzle_record)
 from tools.puzzle_production.contract import InvalidInput, canonical_bytes, digest
@@ -176,6 +177,102 @@ class OrientationTests(unittest.TestCase):
         after = puzzle_record.decode((self.root / puzzle_record.path("pz-old")).read_bytes(), "pz-old")
         self.assertEqual(after["name"], "Renamed")
         self.assertEqual(canonical_bytes(after["difficulty"]), canonical_bytes(puzzle_record.decode(before, "pz-old")["difficulty"]))
+
+    def test_catalog_preview_and_adoption_reject_invalid_bound_defaults(self):
+        key = "pz-old"
+        self.integrate(key)
+        register_legacy(self.root, key)
+        workspace = self.work / "preview"
+        report = analysis.preview(self.root, workspace, "current-review", "a" * 40, ids=[key], method=method.NEW)
+        default = self.root / method.PATH
+        valid = default.read_bytes()
+        record = json.loads(valid)
+        default_record(self.root, method.LEGACY)
+        cases = {
+            "missing": None,
+            "malformed": b"{}",
+            "invalid-json": b"{",
+            "wrong-method-hash": tx.content.encoded(rehash({**record, "method_hash": "0" * 64}, "record_hash")),
+            "wrong-record-hash": tx.content.encoded({**record, "record_hash": "0" * 64}),
+            "legacy": default.read_bytes(),
+        }
+        for label, raw in cases.items():
+            with self.subTest(default=label):
+                if raw is None:
+                    default.unlink()
+                else:
+                    default.write_bytes(raw)
+                before = fingerprints(self.root)
+                output = self.work / "blocked-preview"
+                with self.assertRaisesRegex(InvalidInput, "production difficulty default"):
+                    analysis.preview(self.root, output, "current-review", "a" * 40, ids=[key], method=method.NEW)
+                self.assertFalse(output.exists())
+
+                # Model a preview from before this guard, with exactly these
+                # default bytes bound and its verified rating inputs untouched.
+                prior = deepcopy(report)
+                prior["result"]["sources"][method.PATH] = io.checksum(raw)
+                prior["result_hash"] = digest(prior["result"])
+                (workspace / "report.json").write_bytes(tx.content.encoded(prior))
+                (workspace / "report.md").write_bytes(analysis.markdown(prior).encode())
+                for apply in (False, True):
+                    with self.assertRaisesRegex(InvalidInput, "production difficulty default"):
+                        analysis.adopt(self.root, workspace, apply=apply)
+                self.assertEqual(fingerprints(self.root), before)
+
+        (workspace / "report.json").write_bytes(tx.content.encoded(report))
+        (workspace / "report.md").write_bytes(analysis.markdown(report).encode())
+        default.write_bytes(tx.content.encoded(rehash({**record, "activation_hash": "1" * 64}, "record_hash")))
+        before = fingerprints(self.root)
+        with self.assertRaisesRegex(InvalidInput, "Checkout sources changed since preview"):
+            analysis.adopt(self.root, workspace, apply=True)
+        self.assertEqual(fingerprints(self.root), before)
+        default.write_bytes(valid)
+        self.assertEqual(analysis.adopt(self.root, workspace)["status"], "planned-adoption")
+        self.assertEqual(analysis.adopt(self.root, workspace, apply=True)["status"], "adopted")
+        installed = puzzle_record.load(self.root, key, category_catalog=None)
+        self.assertEqual(installed["difficulty"]["rating"]["method"], method.NEW)
+        before = fingerprints(self.root)
+        self.assertEqual(analysis.adopt(self.root, workspace, apply=True)["status"], "no-op")
+        self.assertEqual(fingerprints(self.root), before)
+
+    def test_adoption_writer_refuses_inactive_default_and_can_recover_older_journal(self):
+        key = "pz-old"
+        self.integrate(key)
+        register_legacy(self.root, key)
+        workspace = self.work / "preview"
+        analysis.preview(self.root, workspace, "current-review", "a" * 40, ids=[key])
+        before = {name: raw for name, (raw, _) in fingerprints(self.root).items()}
+        with self.assertRaisesRegex(RuntimeError, "Injected current catalog interruption"):
+            analysis.adopt(self.root, workspace, apply=True, fail_step=4)
+        lock = self.root / tx.LOCK
+        journal = json.loads(lock.read_bytes())
+        name = puzzle_record.path(key)
+        self.assertEqual((self.root / name).read_bytes(), journal["new"][name].encode())
+        self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
+        self.assertEqual({name: raw for name, (raw, _) in fingerprints(self.root).items()}, before)
+
+        # A journal made by the previous writer can bind a closed 0.4
+        # default. A fresh write must stop, while rollback still owns its delta.
+        default_record(self.root, method.LEGACY)
+        legacy_default = (self.root / method.PATH).read_bytes()
+        journal["retained"][method.PATH] = io.checksum(legacy_default)
+        report_name = next(n for n in journal["new"] if n.endswith("/report.json"))
+        report = json.loads(journal["new"][report_name])
+        report["result"]["sources"][method.PATH] = journal["retained"][method.PATH]
+        report["result_hash"] = digest(report["result"])
+        journal["new"][report_name] = tx.content.encoded(report).decode()
+        journal["new"][report_name[:-4] + "md"] = analysis.markdown(report)
+        before = fingerprints(self.root)
+        with self.assertRaisesRegex(InvalidInput, "production difficulty default"):
+            tx.execute(self.root, journal)
+        self.assertEqual(fingerprints(self.root), before)
+        lock.write_bytes(tx.content.encoded(journal))
+        (self.root / name).write_bytes(journal["new"][name].encode())
+        self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
+        self.assertEqual(registry.recover(self.root)["status"], "no-op")
+        self.assertEqual({name: raw for name, (raw, _) in fingerprints(self.root).items()},
+                         {name: raw for name, (raw, _) in before.items()})
 
     def test_04_reader_rejects_corruption_and_stale_bindings(self):
         self.integrate("pz-bad")
