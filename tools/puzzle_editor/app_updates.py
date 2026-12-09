@@ -16,12 +16,14 @@ from tools.production_workspace.update_storage import no_links
 
 
 class Controller:
-    def __init__(self, state, selection=None):
+    def __init__(self, state, selection=None, *, developer=False):
         self.status = "App-Updates nur in der installierten Windows-Ausgabe verfügbar."
         self.updates = None
         self.runtime = None
         self.handoff = None
         self.waiting = False
+        if developer:
+            return
         lock = None
         try:
             windows.installation(app=PE)
