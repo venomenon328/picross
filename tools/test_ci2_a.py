@@ -27,7 +27,7 @@ class ExplicitRequest(unittest.TestCase):
                 plan = apply_event_policy(classify([path]), event)
                 self.assertEqual({j for j in JOBS if plan['selected'][j]},
                                  {'docs', 'production'} if event == 'pull_request' else {'docs'})
-        for name in ('catalog_legacy.py', 'sd2_new.py', 'catalog_analysis.py',
+        for name in ('catalog_orientation.py', 'sd2_new.py', 'catalog_analysis.py',
                      'catalog_method.py', 'contract.py', 'content_registry.py', 'p1_export.py', 'za1_fixtures.py'):
             plan = classify([*pure, 'tools/puzzle_production/'+name])
             self.assertEqual({j for j in JOBS if plan['selected'][j]}, set(JOBS)-{'web', 'preflight'})

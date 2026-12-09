@@ -1,4 +1,4 @@
-"""Sole orientation-v2 method, compact stored form and the bounded 0.4 reader."""
+"""Sole Orientation v3 method, compact stored form and catalog transactions."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -7,11 +7,10 @@ import sys
 import tempfile
 import unittest
 
-from tests.puzzle_production.current_fixtures import checkout, default_record, fingerprints, make
-from tests.puzzle_production.legacy_fixtures import difficulty as legacy_difficulty, register_legacy
-from tools.puzzle_production import (catalog_analysis as analysis, catalog_integration as core, catalog_legacy as legacy,
+from tests.puzzle_production.current_fixtures import approve, checkout, default_record, fingerprints, json_file, make
+from tools.puzzle_production import (catalog_analysis as analysis, catalog_integration as core,
                                      catalog_io as io, catalog_transaction as tx,
-                                     catalog_metadata as metadata, catalog_method as method, catalog_orientation as orientation,
+                                     catalog_method as method, catalog_orientation as orientation,
                                      catalog_rating as rating, content_registry as registry, current_rating, puzzle_record)
 from tools.puzzle_production.contract import InvalidInput, canonical_bytes, digest
 from tools.puzzle_production.difficulty_preview_rating import scores
@@ -39,19 +38,19 @@ class OrientationTests(unittest.TestCase):
         return source
 
     def test_sole_method_and_no_fallback(self):
-        self.assertEqual(method.METHODS, ("picross-difficulty-orientation-v2",))
-        self.assertEqual(method.method_hash(method.NEW), "3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06")
-        for old in ("picross-difficulty-0.3", "picross-difficulty-0.4", "picross-difficulty-0.5"):
+        self.assertEqual(method.METHODS, ("picross-difficulty-orientation-v3",))
+        self.assertEqual(method.method_hash(method.NEW), "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1")
+        for old in ("picross-difficulty-0.3", "picross-difficulty-0.4", "picross-difficulty-orientation-v2"):
             with self.subTest(old=old), self.assertRaises(InvalidInput):
                 method.method_hash(old)
         with self.assertRaisesRegex(InvalidInput, "Missing production difficulty default"):
             method.current(None)
         record = method.load(self.root)
         self.assertEqual(method.current(record)["method"], method.NEW)
-        default_record(self.root, method.LEGACY)
+        default_record(self.root, method.PREDECESSOR)
         with self.assertRaises(InvalidInput):
             method.load(self.root)
-        self.assertEqual(method.load(self.root, predecessor=True)["method"], method.LEGACY)
+        self.assertEqual(method.load(self.root, predecessor=True)["method"], method.PREDECESSOR)
         definition = make(self.work / "src", identifier="pz-src") / "definition.json"
         with self.assertRaises(InvalidInput):
             analysis.analyze_single(definition, self.work / "old", production_mode="mono", method="picross-difficulty-0.4")
@@ -112,7 +111,7 @@ class OrientationTests(unittest.TestCase):
         for old in ("picross-checked-difficulty-v1", "picross-checked-difficulty-v2", "picross-checked-difficulty-v3"):
             with self.subTest(old=old), self.assertRaises(InvalidInput):
                 rating.validate(rehash({**checked, "format": old}, "checked_hash"), active=False)
-        old_envelope = rehash({**envelope, "method": legacy.METHOD_ID}, "record_hash")
+        old_envelope = rehash({**envelope, "method": method.PREDECESSOR}, "record_hash")
         with self.assertRaises(InvalidInput):
             current_rating.validate(old_envelope)
         self.assertEqual(rating.project(envelope)["method"], method.NEW)
@@ -161,40 +160,48 @@ class OrientationTests(unittest.TestCase):
         boundary = {**original, **narrow_metrics, "peak_strain": [9, 32]}
         self.assertEqual(orientation.metrics(boundary, checked["compact_analysis"]["structure"]), boundary)
 
-    def test_registered_04_value_is_read_and_preserved_without_old_calculator(self):
-        self.integrate("pz-old")
-        record = register_legacy(self.root, "pz-old", level=3)
-        loaded = puzzle_record.load(self.root, "pz-old", category_catalog=None)
-        self.assertEqual(loaded["difficulty"], record["difficulty"])
-        runtime = json.loads((self.root / "game/data/registry.json").read_bytes())
-        self.assertEqual(runtime["entries"][0]["difficulty"]["method"], legacy.METHOD_ID)
-        self.assertEqual(runtime["entries"][0]["difficulty"]["level"], "L3")
-        registry.check_checkout(self.root)
-        self.assertNotIn("sd2_rating", sys.modules)
-        before = (self.root / puzzle_record.path("pz-old")).read_bytes()
-        plan = metadata.plan(self.root, [{"op": "set_metadata", "id": "pz-old", "name": "Renamed"}])
-        self.assertEqual(metadata.apply(self.root, plan)["status"], "updated")
-        after = puzzle_record.decode((self.root / puzzle_record.path("pz-old")).read_bytes(), "pz-old")
-        self.assertEqual(after["name"], "Renamed")
-        self.assertEqual(canonical_bytes(after["difficulty"]), canonical_bytes(puzzle_record.decode(before, "pz-old")["difficulty"]))
+    def test_large_exact_rating_integers_keep_their_reader_scope(self):
+        record = {"score": [10**100, 10**100 - 1]}
+        raw = canonical_bytes(record)
+        with io.budget():
+            self.assertEqual(io.json_bytes(raw, len(raw), integer_digits=io.RATING_INTEGER_DIGITS), record)
+            with self.assertRaisesRegex(InvalidInput, "numeric token exceeds 16"):
+                io.json_bytes(raw, len(raw))
+        oversized = canonical_bytes({"score": [10**101, 1]})
+        with self.assertRaisesRegex(InvalidInput, "numeric token exceeds 101"):
+            io.json_bytes(oversized, len(oversized), integer_digits=io.RATING_INTEGER_DIGITS)
+
+    def test_full_catalog_adoption_refuses_an_incomplete_report(self):
+        self.integrate("pz-complete")
+        self.integrate("pz-open")
+        workspace = self.work / "preview"
+        checked = orientation.analyze_single(
+            self.root / "game/data/content/pz-complete.json", self.work / "complete", production_mode="mono")
+        report = analysis.preview(self.root, workspace, "full-review", "a" * 40, all_entries=True,
+                                  checked_inputs={"pz-complete": checked})
+        self.assertEqual([row["status"] for row in report["result"]["entries"]], ["rated", "invalid_input"])
+        before = fingerprints(self.root)
+        for apply in (False, True):
+            with self.assertRaisesRegex(InvalidInput, "Full adoption requires a verified rating"):
+                analysis.adopt(self.root, workspace, apply=apply)
+            self.assertEqual(fingerprints(self.root), before)
 
     def test_catalog_preview_and_adoption_reject_invalid_bound_defaults(self):
         key = "pz-old"
         self.integrate(key)
-        register_legacy(self.root, key)
         workspace = self.work / "preview"
         report = analysis.preview(self.root, workspace, "current-review", "a" * 40, ids=[key], method=method.NEW)
         default = self.root / method.PATH
         valid = default.read_bytes()
         record = json.loads(valid)
-        default_record(self.root, method.LEGACY)
+        default_record(self.root, method.PREDECESSOR)
         cases = {
             "missing": None,
             "malformed": b"{}",
             "invalid-json": b"{",
             "wrong-method-hash": tx.content.encoded(rehash({**record, "method_hash": "0" * 64}, "record_hash")),
             "wrong-record-hash": tx.content.encoded({**record, "record_hash": "0" * 64}),
-            "legacy": default.read_bytes(),
+            "superseded": default.read_bytes(),
         }
         for label, raw in cases.items():
             with self.subTest(default=label):
@@ -236,12 +243,21 @@ class OrientationTests(unittest.TestCase):
         self.assertEqual(analysis.adopt(self.root, workspace, apply=True)["status"], "no-op")
         self.assertEqual(fingerprints(self.root), before)
 
-    def test_adoption_writer_refuses_inactive_default_and_can_recover_older_journal(self):
-        key = "pz-old"
-        self.integrate(key)
-        register_legacy(self.root, key)
+    def test_adoption_recovers_current_rating_change_and_can_retry(self):
+        key = "pz-current"
+        source = make(self.work / "source", identifier=key)
+        final = (source / "definition.json").read_bytes()
+        provisional = json.loads(final)
+        provisional["reveal"]["name"] = "Provisional"
+        json_file(self.work, "provisional.json", provisional)
+        checked = orientation.analyze_single(self.work / "provisional.json", self.work / "analysis", production_mode="mono")
+        rebound = rating.rebind_checked(checked, final, production_mode="mono")
+        manifest = json.loads((source / "manifest.json").read_bytes())
+        manifest["difficulty"] = json_file(source, "difficulty.json", current_rating.from_checked(rebound))
+        approve(source, manifest)
+        self.assertEqual(core.integrate(source, self.root, apply=True)["status"], "registered")
         workspace = self.work / "preview"
-        analysis.preview(self.root, workspace, "current-review", "a" * 40, ids=[key])
+        analysis.preview(self.root, workspace, "current-review", "a" * 40, all_entries=True)
         before = {name: raw for name, (raw, _) in fingerprints(self.root).items()}
         with self.assertRaisesRegex(RuntimeError, "Injected current catalog interruption"):
             analysis.adopt(self.root, workspace, apply=True, fail_step=4)
@@ -252,57 +268,12 @@ class OrientationTests(unittest.TestCase):
         self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
         self.assertEqual({name: raw for name, (raw, _) in fingerprints(self.root).items()}, before)
 
-        # A journal made by the previous writer can bind a closed 0.4
-        # default. A fresh write must stop, while rollback still owns its delta.
-        default_record(self.root, method.LEGACY)
-        legacy_default = (self.root / method.PATH).read_bytes()
-        journal["retained"][method.PATH] = io.checksum(legacy_default)
-        report_name = next(n for n in journal["new"] if n.endswith("/report.json"))
-        report = json.loads(journal["new"][report_name])
-        report["result"]["sources"][method.PATH] = journal["retained"][method.PATH]
-        report["result_hash"] = digest(report["result"])
-        journal["new"][report_name] = tx.content.encoded(report).decode()
-        journal["new"][report_name[:-4] + "md"] = analysis.markdown(report)
-        before = fingerprints(self.root)
-        with self.assertRaisesRegex(InvalidInput, "production difficulty default"):
-            tx.execute(self.root, journal)
-        self.assertEqual(fingerprints(self.root), before)
-        lock.write_bytes(tx.content.encoded(journal))
-        (self.root / name).write_bytes(journal["new"][name].encode())
-        self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
         self.assertEqual(registry.recover(self.root)["status"], "no-op")
-        self.assertEqual({name: raw for name, (raw, _) in fingerprints(self.root).items()},
-                         {name: raw for name, (raw, _) in before.items()})
-
-    def test_04_reader_rejects_corruption_and_stale_bindings(self):
-        self.integrate("pz-bad")
-        path = self.root / puzzle_record.path("pz-bad")
-        record = puzzle_record.decode(path.read_bytes(), "pz-bad")
-        definition = (self.root / record["definition"]["file"]).read_bytes()
-        good = legacy_difficulty(definition)
-        puzzle_record.validate({**record, "difficulty": good}, "pz-bad", definition)
-        cases = {
-            "identity": lambda d: d["rating"].update(method_hash="0" * 64),
-            "rating-hash": lambda d: d["rating"].update(rating_hash="0" * 64),
-            "score": lambda d: d["rating"]["result"]["assessment"].update(score=[7, 1]),
-            "bool": lambda d: d["compact_analysis"].update(wave_count=True),
-            "extra": lambda d: d["compact_analysis"].update(extra=1),
-            "geometry": lambda d: d["compact_analysis"]["structure"].update(geometric_slack=d["compact_analysis"]["structure"]["geometric_slack"] + 1),
-            "status": lambda d: d["compact_analysis"].update(status="stalled", line_analysis_complete=False, deduction_complete=False),
-            "binding": lambda d: d["logic_binding"].update(matrix_hash="0" * 64),
-        }
-        for name, change in cases.items():
-            value = deepcopy(good); change(value)
-            if name not in ("rating-hash",):
-                value["rating"] = rehash(value["rating"], "rating_hash")
-            with self.subTest(name=name), self.assertRaises((InvalidInput, KeyError, TypeError)):
-                puzzle_record.validate({**record, "difficulty": value}, "pz-bad", definition)
-        # A stored 0.4 value cannot be fed back as a new working rating.
-        with self.assertRaises(InvalidInput):
-            current_rating.validate_fields(good["rating"], good["compact_analysis"], "mono",
-                                           {"id": "pz-bad", "runtime_revision": 1, "definition_sha256": record["definition"]["sha256"]},
-                                           {**good["logic_binding"], "analysis_hash": good["compact_analysis"]["analysis_hash"]},
-                                           definition_bytes=definition, active=False)
+        self.assertEqual(analysis.adopt(self.root, workspace, apply=True)["status"], "adopted")
+        self.assertEqual(puzzle_record.load(self.root, key, category_catalog=None)["difficulty"]["rating_revision"], 2)
+        installed = fingerprints(self.root)
+        self.assertEqual(analysis.adopt(self.root, workspace, apply=True)["status"], "no-op")
+        self.assertEqual(fingerprints(self.root), installed)
 
 
 class ActivationTests(unittest.TestCase):
@@ -311,7 +282,7 @@ class ActivationTests(unittest.TestCase):
             work = Path(temp)
             root = checkout(work / "repo")
             core.integrate(make(work / "a", identifier="pz-a"), root, apply=True)
-            default_record(root, method.LEGACY)
+            default_record(root, method.PREDECESSOR)
             before = fingerprints(root)
             plan = method.plan(root, method.method_hash(method.NEW))
             self.assertEqual(method.adopt(root, plan)["status"], "activated")
@@ -328,7 +299,7 @@ class ActivationTests(unittest.TestCase):
     def test_activation_recovery_restores_and_repeats(self):
         with tempfile.TemporaryDirectory() as temp:
             root = checkout(Path(temp) / "repo")
-            default_record(root, method.LEGACY)
+            default_record(root, method.PREDECESSOR)
             plan = method.plan(root, method.method_hash(method.NEW))
             before = fingerprints(root)
             with self.assertRaises(RuntimeError):

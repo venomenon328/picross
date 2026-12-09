@@ -66,7 +66,7 @@ static func validate(raw: Variant) -> String:
 			return "Invalid catalog background"
 		if dated and (not item.has("added_at") or not valid_added(item.added_at)):
 			return "Invalid catalog added timestamp"
-		if current and (not item.has("difficulty") or not Difficulty.valid(item.difficulty, version)):
+		if current and (not item.has("difficulty") or not Difficulty.valid(item.difficulty, version, catalog_images)):
 			return "Invalid catalog difficulty"
 		for field: String in ["id", "key", "save_slot", "definition", "reveal"]:
 			if not item.get(field) is String or item[field].is_empty():

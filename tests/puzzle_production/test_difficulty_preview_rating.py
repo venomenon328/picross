@@ -4,7 +4,7 @@ from fractions import Fraction as F
 import unittest
 
 from tools.puzzle_production.contract import InvalidProof, validate_logic
-from tools.puzzle_production.difficulty_preview_rating import level, rate, rate_profile
+from tools.puzzle_production.difficulty_preview_rating import decimal, level, rate, rate_profile, scores
 
 
 def wave(family, cells, singletons, *, q=(1, 4), gd=(1, 4), h=32, pair=None):
@@ -100,9 +100,13 @@ class PreviewRatingTests(unittest.TestCase):
         self.assertEqual(value(rate_profile(harder), "demand"), F(5, 2))
 
     def test_thresholds_use_exact_fractions_and_all_components_have_sensitivity(self):
-        for bound in (1, 2, 3, 4):
-            self.assertEqual(level(F(bound) - F(1, 10**30)), bound)
-            self.assertEqual(level(F(bound)), bound + 1)
+        for higher, bound in enumerate((F(19, 20), F(9, 5), F(3), F(19, 5)), 2):
+            below, above = bound - F(1, 10**30), bound + F(1, 10**30)
+            with self.subTest(bound=bound):
+                self.assertEqual(decimal(below), decimal(bound))
+                self.assertEqual(level(below), higher - 1)
+                self.assertEqual(level(bound), higher)
+                self.assertEqual(level(above), higher)
         result = rate_profile(profile(family="E2"))
         self.assertEqual(set(result["sensitivity"]), {"baseline", "demand_minus20", "demand_plus20",
                          "search_minus20", "search_plus20", "workload_minus20", "workload_plus20"})
@@ -111,6 +115,21 @@ class PreviewRatingTests(unittest.TestCase):
                          base - value(result, "demand") / 5)
         self.assertEqual(result["calibration"], "uncalibrated_orientation")
         self.assertIsNone(result["estimated_minutes"])
+
+    def test_boundary_margin_and_sensitivity_use_v3_bounds(self):
+        shape = profile()["structure"]
+        metrics = {"max_line_family": 1, "pair_waves": 0, "max_pair_cost": 0,
+                   "strong_waves": 0, "narrow_waves": 0, "spans": 0, "peak_strain": [14, 15]}
+        result = scores(metrics, shape)
+        self.assertEqual((result["score"], result["level"], result["boundary_margin"]), ([19, 20], 2, [0, 1]))
+        self.assertEqual(result["sensitivity"]["demand_minus20"]["level"], 1)
+        self.assertEqual(result["sensitivity"]["demand_plus20"]["level"], 2)
+        self.assertEqual(result["sensitivity_levels"], [1, 2])
+
+        result = scores({**metrics, "peak_strain": [4, 5]}, shape)
+        self.assertEqual(result["boundary_margin"], [1, 10])
+        self.assertTrue(result["near_boundary"])
+        self.assertFalse(scores({**metrics, "peak_strain": [79, 100]}, shape)["near_boundary"])
 
     def test_incomplete_trajectories_never_receive_a_grade(self):
         candidate = profile()

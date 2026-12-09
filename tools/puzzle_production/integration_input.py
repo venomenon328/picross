@@ -90,7 +90,8 @@ class Input:
         require(verified["proof_verified"] and verified["certified"], "Complete independent deduction required")
         check_end(self.definition, proof)
         from . import current_rating
-        self.checked = current_rating.validate(io.json_bytes(self.bound(value["difficulty"], rating.LIMIT), rating.LIMIT),
+        self.checked = current_rating.validate(io.json_bytes(self.bound(value["difficulty"], rating.LIMIT), rating.LIMIT,
+                                                            integer_digits=io.RATING_INTEGER_DIGITS),
                                        active=False, definition_bytes=self.definition_raw, production_mode=self.entry["mode"])
         self.reveal = self.image(value["reveal"], "reveal")
         background = exact_keys(value["background"], {"status", "image"})

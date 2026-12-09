@@ -14,7 +14,7 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
 | [production/images/](production/images/README.md) | Design norm per image type; no second flow description |
 | [production/](production/PUZZLE_PRODUCTION.md) | Technical production, quality, image profiles, raster derivation, integration |
 | [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [chapter overview](tools/PLAN_WEB_CHAPTERS.md), [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
-| [difficulty/](difficulty/PUZZLE_DIFFICULTY.md) | Fixed [orientation v2](difficulty/DIFFICULTY_PREVIEW.md), its [productive integration and temporary 0.4 reader](difficulty/SD2_INTEGRATION.md), separate [catalog adoption](difficulty/SD_CATALOG.md) |
+| [difficulty/](difficulty/PUZZLE_DIFFICULTY.md) | Fixed [orientation v3](difficulty/DIFFICULTY_PREVIEW.md), its [productive integration](difficulty/SD2_INTEGRATION.md), separate [catalog adoption](difficulty/SD_CATALOG.md) |
 | [ci/](ci/CI_WORKFLOW_V2.md) | Package plans, modules, toolchain, group contracts |
 | [operations/](operations/WEB_HOSTING.md) | Web build, persistence, manual deployment, [Windows game installer](operations/WINDOWS_GAME_APP.md) |
 | [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline development sheet (operator aid) |

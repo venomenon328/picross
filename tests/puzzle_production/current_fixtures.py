@@ -5,6 +5,7 @@ from PIL import Image, PngImagePlugin
 from tools.puzzle_production import current_content as content, integration_input, catalog_rating, catalog_analysis, current_rating
 from tools.puzzle_production import categories, background_contract
 from tools.puzzle_production.contract import Budget
+from tools.puzzle_production.difficulty_preview_rating import METHOD_ID
 from tools.puzzle_production.solver import solve
 
 
@@ -37,7 +38,8 @@ def default_record(root, method=None):
     from tools.puzzle_production.contract import canonical_bytes, digest
     method = method or catalog_method.NEW
     value = {"format": catalog_method.FORMAT, "revision": 1, "method": method,
-             "method_hash": catalog_method.stored_hash(method), "previous_record_hash": None,
+             "method_hash": (catalog_method.PREDECESSOR_HASH if method == catalog_method.PREDECESSOR
+                             else catalog_method.method_hash(method)), "previous_record_hash": None,
              "activation_hash": digest({"synthetic": "default"})}
     value["record_hash"] = digest(value)
     return put(root, catalog_method.PATH, canonical_bytes(value) + b"\n")
@@ -52,7 +54,7 @@ def approve(root,value):
     return value
 
 
-def make(root,*,identifier="pz-current",mode="mono",background="standard",method="picross-difficulty-orientation-v2",colors=1,
+def make(root,*,identifier="pz-current",mode="mono",background="standard",method=METHOD_ID,colors=1,
          mono_size=(3, 3), primary_rgb="202020", matrix=None, proof_profile=None):
     width, height = mono_size if colors == 1 else (3, 3)
     root.mkdir(parents=True,exist_ok=True)

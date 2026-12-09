@@ -1,4 +1,4 @@
-"""Exact orientation-v2 scores from a separately verified complete trajectory.
+"""Exact orientation-v3 scores from a separately verified complete trajectory.
 
 No catalogue access or adoption. The public file workflow verifies deductions
 before calling rate(); measurement reconstructs every pre-state from the trace.
@@ -16,8 +16,9 @@ from .sd2_contract import AnalysisBudget
 from .sd2_io import _bytes, _json
 from .sd2_profiles import span_signals, state_signals, structure
 
-METHOD_ID = "picross-difficulty-orientation-v2"
-METHOD_HASH = "3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06"
+METHOD_ID = "picross-difficulty-orientation-v3"
+METHOD_HASH = "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1"
+THRESHOLDS = (F(19, 20), F(9, 5), F(3), F(19, 5))
 ROOT = Path(__file__).parent
 METHOD_FILE = "difficulty_preview_method.json"
 # Includes the input adapter, actual deduction/checker dependencies and the
@@ -38,8 +39,7 @@ def method():
     if (digest(value) != METHOD_HASH
             or value["format"] != "picross-difficulty-preview-method-v1"
             or value["id"] != METHOD_ID or value["status"] != "preview"
-            or value["thresholds"] != [1, 2, 3, 4]
-            or any(type(v) is not int for v in value["thresholds"])):
+            or value["thresholds"] != [wire(bound) for bound in THRESHOLDS]):
         raise InvalidInput("Unknown preview method or thresholds")
     return value
 
@@ -68,7 +68,7 @@ def decimal(value):
         return format(Decimal(value.numerator) / Decimal(value.denominator), ".6f")
 
 
-def level(score, thresholds=(1, 2, 3, 4)):
+def level(score, thresholds=THRESHOLDS):
     return 1 + sum(score >= bound for bound in thresholds)
 
 
@@ -155,7 +155,8 @@ def scores(metrics, shape, definition=None):
     wf = p("fragmentation_weight") * max(F(), spans - axis) / (spans + p("fragmentation_offset"))
     workload = wb + wg + wf
     score = demand + search + workload
-    margin = min(abs(score - threshold) for threshold in definition["thresholds"])
+    thresholds = tuple(F(*bound) for bound in definition["thresholds"])
+    margin = min(abs(score - bound) for bound in thresholds)
     components = {"technique": technique, "repetition": repetition, "demand": demand,
                   "search_peak": search_peak, "search_recurrence": search_recurrence, "search": search,
                   "clue_workload": wb, "geometry_workload": wg, "fragmentation_workload": wf,
@@ -164,9 +165,9 @@ def scores(metrics, shape, definition=None):
     for name in ("demand", "search", "workload"):
         for direction, sign in (("minus20", -1), ("plus20", 1)):
             scenarios[name + "_" + direction] = score + sign * p("sensitivity_change") * components[name]
-    sensitivity = {name: {"score": wire(value), "display_score": decimal(value), "level": level(value)}
+    sensitivity = {name: {"score": wire(value), "display_score": decimal(value), "level": level(value, thresholds)}
                    for name, value in scenarios.items()}
-    return {"score": wire(score), "display_score": decimal(score), "level": level(score),
+    return {"score": wire(score), "display_score": decimal(score), "level": level(score, thresholds),
             "components": {name: wire(value) for name, value in components.items()},
             "boundary_margin": wire(margin), "near_boundary": margin <= p("boundary_warning"),
             "sensitivity": sensitivity,

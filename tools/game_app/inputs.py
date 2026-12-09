@@ -24,8 +24,7 @@ BACKGROUND = {
     'catalog_background', 'catalog_io', 'catalog_method', 'catalog_rating',
     'catalog_profiles', 'puzzle_record', 'current_rating', 'categories', 'content_registry', 'contract', 'current_content',
     'operation_diagnostics',
-    # Module-level imports of the stored-rating readers (orientation v2, 0.4).
-    'catalog_legacy', 'catalog_orientation', 'difficulty_preview_rating', 'raster_parameters',
+    'catalog_orientation', 'difficulty_preview_rating', 'raster_parameters',
     'sd2_contract', 'sd2_io', 'sd2_profiles',
 }
 GAME_APP = {

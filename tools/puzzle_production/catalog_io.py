@@ -16,6 +16,8 @@ from .contract import Aborted, canonical_bytes
 from . import operation_diagnostics as diagnostic
 
 CHUNK = 1024 * 1024
+# Rating numerators and denominators can be as large as 10**100.
+RATING_INTEGER_DIGITS = 101
 _deadline = ContextVar("catalog_deadline", default=None)
 _operation_data = ContextVar("catalog_operation_data", default=None)
 if os.name == "nt":
@@ -245,17 +247,18 @@ def export_limit(root, name):
     return MAX_ZIP
 
 
-def json_bytes(raw, limit):
+def json_bytes(raw, limit, *, integer_digits=16):
     require(isinstance(raw, bytes), "Catalog JSON must be bytes")
     if len(raw) > limit:
         raise Aborted("resource_limit: catalog JSON exceeds byte limit")
     tick()
     data = _operation_data.get()
-    if data is not None and raw in data["json"]:
+    cache_key = (integer_digits, raw)
+    if data is not None and cache_key in data["json"]:
         diagnostic.count("json_reuses")
         # Only pure parsing of these exact bytes is reused. Each caller owns
         # its object; no mutation can contaminate another reader or operation.
-        return deepcopy(data["json"][raw])
+        return deepcopy(data["json"][cache_key])
     text = raw.decode("utf-8")
     require(not text.startswith("\ufeff"), "Catalog JSON BOM is unsupported")
     # Bound nesting before json.loads allocates containers. Braces in strings do
@@ -282,7 +285,7 @@ def json_bytes(raw, limit):
         return result
 
     def number(token, convert):
-        limit = 24 if convert is float else 16
+        limit = 24 if convert is float else integer_digits
         require(len(token) <= limit, "Catalog JSON numeric token exceeds " + str(limit) + " characters")
         return convert(token)
 
@@ -293,6 +296,6 @@ def json_bytes(raw, limit):
                        parse_float=lambda t: number(t, float), parse_constant=constant)
     canonical_bytes(value)  # Reject nonfinite floats and unpaired Unicode surrogates.
     if data is not None and len(raw) <= 1024*1024 and data["json_bytes"] + len(raw) <= 16*1024*1024:
-        data["json"][raw] = deepcopy(value)
+        data["json"][cache_key] = deepcopy(value)
         data["json_bytes"] += len(raw)
     return value

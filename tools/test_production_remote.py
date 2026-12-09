@@ -1417,7 +1417,7 @@ class RemoteTests(unittest.TestCase):
         self.assertTrue(verifier.verify(puzzle, proof, first_pass)['certified'])
 
         # The final line budget binds solver and independent certification only;
-        # orientation v2 rates under its own analysis budget, without proof replay.
+        # orientation v3 rates under its own analysis budget, without proof replay.
         config = dict(max_changes=1, max_steps=96, max_candidates=32, search_seconds=15,
                       final_seconds=30, search_lines=10000, final_lines=first_solver_lines,
                       order='seeded-frontier-v1', seed=1, operators=['single-cell'])
@@ -1453,8 +1453,8 @@ class RemoteTests(unittest.TestCase):
         current_tools.raster(raw_final, reference, mode='color', profile='paired')
         self.assertEqual(rating, (reference/'difficulty.json').read_bytes())
         rating = io.json_bytes(rating, current.LIMIT)
-        # Orientation v2: verified pair waves make R4 required without forcing L5.
-        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v2')
+        # Orientation v3: verified pair waves make R4 required without forcing L5.
+        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v3')
         self.assertGreater(rating['compact_analysis']['metrics']['pair_waves'], 0)
         self.assertTrue(catalog_rating.project_rating(rating['rating'])['r4_required'])
         self.assertEqual(final['budgets']['used'], dict(raster_candidates=3, repair_rounds=2, image_corrections=0))

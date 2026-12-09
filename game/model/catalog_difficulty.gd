@@ -3,12 +3,13 @@ extends RefCounted
 const LEVELS: Array[String] = ["L1", "L2", "L3", "L4", "L5"]
 const LABELS: Array[String] = ["Sehr leicht", "Leicht", "Mittel", "Schwer", "Sehr schwer"]
 const COLORS: Array[Color] = [Color("52734e"), Color("74713e"), Color("997337"), Color("a36342"), Color("9b514b")]
-const ORIENTATION: String = "picross-difficulty-orientation-v2"
+const ORIENTATION: String = "picross-difficulty-orientation-v3"
 
-static func valid(value: Variant, version: int = 4) -> bool:
+static func valid(value: Variant, version: int = 4, current: bool = false) -> bool:
 	if not version in [2,3,4,5]: return false
 	if value == null: return true
 	if not value is Dictionary or value.size() != 6: return false
+	if current and value.get("method") != ORIENTATION: return false
 	var methods: Array[String] = ["picross-difficulty-0.1", "picross-difficulty-0.2", "picross-difficulty-0.3"]
 	if version == 5: methods.append_array(["picross-difficulty-0.4", ORIENTATION])
 	if not value.get("method") in methods or not value.get("level") in LEVELS: return false
@@ -17,7 +18,7 @@ static func valid(value: Variant, version: int = 4) -> bool:
 	if not span is Array or span.size() != 2 or not span[0] in LEVELS or not span[1] in LEVELS: return false
 	if span[0] > value.level or span[1] < value.level or not value.get("r4_required") is bool: return false
 	if value.method == ORIENTATION:
-		# Orientation v2: R4 means verified pair waves were needed; it implies no level.
+		# Orientation v3: R4 means verified pair waves were needed; it implies no level.
 		return value.assessment_type == "instrumented" and value.confidence == "medium" and span == [value.level, value.level]
 	if value.method in ["picross-difficulty-0.3", "picross-difficulty-0.4"]:
 		return value.assessment_type == "instrumented" and value.confidence == "medium" and span == [value.level, value.level] and (not value.r4_required or value.level == "L5")

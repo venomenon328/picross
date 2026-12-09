@@ -2,21 +2,21 @@
 
 <a id="schwierigkeit-gemeinsame-grundregeln-und-methodenrouting"></a>
 
-Document ID: `SD`. This contract owns rating meaning, deduction boundaries, versioning and order scope. **Orientation v2 is the sole productive calculation method; older calculators are retired.** Existing stored values retain their own method identity until an expressly authorized adoption.
+Document ID: `SD`. This contract owns rating meaning, deduction boundaries, versioning and order scope. **Orientation v3 is the sole productive calculation method; older calculators are retired.** Existing stored values retain their own method identity until an expressly authorized adoption.
 
 <a id="pflichtquellen-nach-aufgabe"></a>
 ## Required sources by task
 
 | Task | Defining source |
 | --- | --- |
-| Fixed orientation-v2 trajectory, score and diagnostic scenarios | [Orientation v2](DIFFICULTY_PREVIEW.md) |
-| Productive selection, closed forms, temporary 0.4 reader and runtime projection | [SD2-Integration](SD2_INTEGRATION.md) |
+| Fixed orientation-v3 trajectory, score and diagnostic scenarios | [Orientation v3](DIFFICULTY_PREVIEW.md) |
+| Productive selection, closed forms and runtime projection | [SD2-Integration](SD2_INTEGRATION.md) |
 | Authoritative stored values, comparison and adoption | [SD-Catalog](SD_CATALOG.md) |
 | Shared E0–E3 deductions and independent checking | [SD2 analyzer](SD2_ANALYZER.md) |
 | Certification and paired-line proof | [Production](../production/PUZZLE_PRODUCTION.md), [paired lines](../production/PAIRED_LINES.md) |
 | First integration or targeted maintenance | [RI](../production/PUZZLE_INTEGRATION.md), [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
 
-The actual default is the valid [`content/difficulty-method.json`](../../content/difficulty-method.json); it selects orientation v2, the one calculation method. A missing or invalid default is an error, never a fallback. Reading a stored old value does not make its old calculator a supported option.
+The actual default is the valid [`content/difficulty-method.json`](../../content/difficulty-method.json); it selects orientation v3, the one calculation method. A missing or invalid default is an error, never a fallback. Reading a stored old value does not make its old calculator a supported option.
 
 <a id="sd-d01--ziel-und-bedeutung-der-skala"></a>
 ## SD-D01 · Meaning of the scale
@@ -30,7 +30,7 @@ The model must permit all levels, including high difficulty through line reasoni
 
 A method fixes its deduction rules, measurements, aggregation, boundaries and exact configuration/source binding before catalog use. A semantic change needs a distinct method identity and disclosed comparison; another hash under the same fixed identity does not authorize retuning. The productive-role switch does not change the fixed orientation definition.
 
-Retire old calculation and selection paths according to SD2-Integration. Existing 0.4 values retain their meaning, hashes and source history through the minimal stored-data reader. They are never renamed as orientation v2, freshly instrumented or recomputed merely because a tool was updated. Historical Git sources preserve old methods without requiring old production/export/recovery generations or shipped old calculators.
+Retire old calculation and selection paths according to SD2-Integration. The V3 adoption replaced the registered 0.4 ratings after independent verification. The durable report records the former projections, and Git history preserves their complete values and source bindings.
 
 <a id="sd-d03--zertifizierung-und-bewertung-getrennt-prüfen"></a>
 ## SD-D03 · Certification and rating are separate
@@ -46,7 +46,7 @@ The rating trace has its own versioned contract. Deliberately weaker rating dedu
 
 The method owns its finite rule families and priority. A hidden full-line solve cannot be labeled a simple rule. Exhaust weaker families to a fixpoint before applying a stronger one; after productive stronger deduction, restart weakly. Necessity is relative to that defined rule set, not every possible human strategy. Highest technique and repeated demanding phases remain distinct.
 
-Orientation v2 integrates independently verified paired-line waves after the complete E0–E3 fixpoint, using its complete cheaper-tier and winning-tie checks. Its paired deductions do **not** automatically imply L5. Any separately required certification baseline/pair proof retains the production contract's meaning and is not substituted by the difficulty trace.
+Orientation v3 integrates independently verified paired-line waves after the complete E0–E3 fixpoint, using its complete cheaper-tier and winning-tie checks. Its paired deductions do **not** automatically imply L5. Any separately required certification baseline/pair proof retains the production contract's meaning and is not substituted by the difficulty trace.
 
 The former separate-R4-evidence and automatic-L5 rules belong only to old stored 0.3/0.4 semantics, documented in their historical sources. Do not copy that level rule or its blanket high-difficulty explanation into the new method. A solved line-only case needs no routine pair/search execution solely for difficulty.
 
@@ -67,7 +67,7 @@ Partial color-domain losses are progress without being newly solved cells. Disti
 <a id="sd-d07--begrenzter-einfluss-der-größe"></a>
 ## SD-D07 · Explicit bounded workload
 
-Orientation v2 exposes demand D, search S and workload W under its fixed rational formula. Workload remains bounded and contributes even to fluent puzzles. Do not reintroduce the old one-neighbor-level cap or the old guarantee that every large fluent case stays L1: those are 0.3/0.4 rules, not common requirements of the new method. Do not combine old formulas or protection rules with orientation v2.
+Orientation v3 exposes demand D, search S and workload W under its fixed rational formula. Workload remains bounded and contributes even to fluent puzzles. Do not reintroduce the old one-neighbor-level cap or the old guarantee that every large fluent case stays L1: those are 0.3/0.4 rules, not common requirements of the new method. Do not combine old formulas or protection rules with orientation v3.
 
 Geometry, clue count and fragmentation have the precise independent meanings in the method contract. Size and total work are not evidence of high logical technique. A later boundary change requires its own semantic/version decision; it is not part of productive integration.
 
@@ -76,7 +76,7 @@ Geometry, clue count and fragmentation have the precise independent meanings in 
 
 Use independently justified synthetic anchors for technique, bottlenecks, monochrome/color behavior, geometry, small difficult cases, large fluent cases and exact boundaries. They are not a copy of the production catalog. New catalog entries change neither parameters nor other ratings. Quantiles, equal distributions and relative ranks cannot silently set boundaries.
 
-An explicitly ordered real-catalog comparison checks plausibility. Report anomalies without silently fitting coefficients or manufacturing desired levels. Synthetic anchors do not establish human calibration. Orientation v2 remains `uncalibrated_orientation`; its `confidence=medium` projection is an existing instrumented-model category, not statistical confidence, and estimated minutes remain null. Sensitivity scenarios diagnose chosen weights. Optional human playtesting is no additional mandatory gate unless the package actually orders it.
+An explicitly ordered real-catalog comparison checks plausibility. Report anomalies without silently fitting coefficients or manufacturing desired levels. Synthetic anchors do not establish human calibration. Orientation v3 remains `uncalibrated_orientation`; its `confidence=medium` projection is an existing instrumented-model category, not statistical confidence, and estimated minutes remain null. Sensitivity scenarios diagnose chosen weights. Optional human playtesting is no additional mandatory gate unless the package actually orders it.
 
 <a id="sd-d09--analyseinput-und-bindungen"></a>
 ## SD-D09 · Inputs and identity
@@ -118,7 +118,7 @@ Abort, resource exhaustion, invalid input, technical error and incomplete indepe
 
 Permanent regression tests use fixed independent synthetic inputs. Do not turn the real catalog, copied snapshots, growing puzzle lists or automatic stock replays into CI or calibration. A new production puzzle adds no test corpus. Explicit content analysis remains separate.
 
-Check rule correctness, weaker fixpoints, simultaneous effects, exact levels/boundaries, partial color domains, aborts and affected integration bindings. Identical input/method yields identical results; rotation, reflection, transposition and pure color-ID renaming preserve scalar assessment. Retain the current method's meaningful arithmetic/verifier tests and the small actual legacy-reader tests; retire superseded formula/freeze tests with their calculators. Technical evidence and review bind actual heads/bases under [CI](../ci/CI_WORKFLOW_V2.md) and [WORKFLOW](../dev-rules/WORKFLOW.md).
+Check rule correctness, weaker fixpoints, simultaneous effects, exact levels/boundaries, partial color domains, aborts and affected integration bindings. Identical input/method yields identical results; rotation, reflection, transposition and pure color-ID renaming preserve scalar assessment. Retain the current method's meaningful arithmetic/verifier tests and current reader tests. Retire superseded formula and reader tests with their implementations. Technical evidence and review bind actual heads/bases under [CI](../ci/CI_WORKFLOW_V2.md) and [WORKFLOW](../dev-rules/WORKFLOW.md).
 
 <a id="sd-d15--historische-lieferung"></a>
 ## SD-D15 · Historical delivery

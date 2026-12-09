@@ -6,7 +6,7 @@ from itertools import combinations
 
 from .contract import digest
 
-METHOD = "picross-difficulty-orientation-v2"
+from .difficulty_preview_rating import METHOD_ID as METHOD
 TRACE = "picross-difficulty-preview-trace-v1"
 REASONS = ("time_limit", "work_limit", "rule_work_limit", "wave_limit",
            "trace_byte_limit", "cancelled", "memory_limit", "pair_work_limit",

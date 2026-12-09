@@ -158,10 +158,10 @@ def validate_journal(root,journal,*,journal_temps=()):
         require(old.keys() == {RUNTIME,categories.PATH,catalog_method.PATH} and not journal["retained"]
                 and old[RUNTIME] == new[RUNTIME],"Foreign activation targets")
         puzzle_catalog.validate_runtime(io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT),cats,ids)
-        # The sole transition: the closed 0.4 predecessor to orientation v2.
+        # The sole transition: the closed orientation-v2 predecessor to orientation v3.
         previous = catalog_method.from_bytes(old[catalog_method.PATH], predecessor=True)
         following = catalog_method.from_bytes(new[catalog_method.PATH])
-        require(previous and following and previous["method"] == catalog_method.LEGACY and
+        require(previous and following and previous["method"] == catalog_method.PREDECESSOR and
                 following["revision"] == previous["revision"]+1 and
                 following["previous_record_hash"] == previous["record_hash"] and
                 following["method"] == catalog_method.NEW, "Invalid method transition")
@@ -186,7 +186,8 @@ def validate_journal(root,journal,*,journal_temps=()):
     report_paths = [n for n in new if n.startswith("content/difficulty/reports/") and n.endswith("/report.json")]
     require(len(report_paths) == 1,"Missing rating report")
     report_name = report_paths[0]
-    report = analysis.validate_report(io.json_bytes(new[report_name],analysis.REPORT_LIMIT))
+    report = analysis.validate_report(io.json_bytes(new[report_name], analysis.REPORT_LIMIT,
+                                                    integer_digits=io.RATING_INTEGER_DIGITS))
     run = report["run_id"]
     reports = report_names(run)
     require(report_name in reports and report["format"] == analysis.IMAGE_FORMAT and report["operation"]["phase"] == "adopted"

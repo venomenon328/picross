@@ -207,13 +207,13 @@ def check_raster_data_tree(repo, commit_id):
 
 
 def stale_rating(path):
-    """Relabel a working rating as an old 0.4 envelope with consistent hashes.
+    """Relabel a working rating as an superseded Orientation v2 envelope with consistent hashes.
 
     Old working inputs cannot authorize a ready raster; no old calculator is needed.
     """
     from tools.puzzle_production.contract import canonical_bytes, digest
     value = json.loads(path.read_bytes())
-    value['method'] = 'picross-difficulty-0.4'
+    value['method'] = 'picross-difficulty-orientation-v2'
     value.pop('record_hash')
     value['record_hash'] = digest(value)
     path.write_bytes(canonical_bytes(value) + b'\n')
@@ -235,9 +235,9 @@ def raster_fixture(repo, root, *, authoring=False):
     cases = {}
     phases = ('reveal_review', 'motif_review', 'raster_review', 'raster_ready',
               'background_review', 'content_ready', 'editorially_approved')
-    # A fresh orientation-v2 working rating, and an old-method working rating
+    # A fresh orientation-v3 working rating, and an old-method working rating
     # that the reader must reject instead of treating the raster as ready.
-    variants = [('v2', 'raster_ready', 'v2'), ('stale', 'raster_ready', 'stale')]
+    variants = [('v3', 'raster_ready', 'v3'), ('stale', 'raster_ready', 'stale')]
     if authoring:
         variants.extend((phase.replace('_', '-'), phase, None) for phase in phases)
         variants.extend((('qualified', 'reveal_review', None), ('unprepared', 'background_review', None)))
@@ -490,8 +490,8 @@ def method_smoke(build, inspection, destination):
                 path = '/api/jobs/' + job['id']
                 status, detail = request(path)
                 if puzzle_id == 'pz-frozen-stale':
-                    # An old working rating never counts as current: fresh v2 analysis required.
-                    if status != 400 or 'new orientation-v2 analysis required' not in detail.get('error', ''):
+                    # An old working rating never counts as current: fresh V3 analysis required.
+                    if status != 400 or 'new orientation-v3 analysis required' not in detail.get('error', ''):
                         raise RuntimeError(f'Frozen-Reader akzeptierte alte Arbeitsbewertung: {status} {detail!r}')
                     projections[puzzle_id] = {'phase': record['state'], 'rejected': detail['error']}
                     continue
@@ -509,7 +509,7 @@ def method_smoke(build, inspection, destination):
                     raise RuntimeError(f'Falsche Frozen-Angebote {puzzle_id}: {offers!r}')
                 if record['rasters']:
                     expected = {'width': 3, 'height': 3, 'mode': 'mono', 'used_colors': 1,
-                                'difficulty': {'method': 'picross-difficulty-orientation-v2', 'level': 'L1',
+                                'difficulty': {'method': 'picross-difficulty-orientation-v3', 'level': 'L1',
                                                'assessment_type': 'instrumented',
                                                'confidence': 'medium', 'plausible_range': ['L1', 'L1'], 'r4_required': False}}
                     if facts['metadata'] != expected:

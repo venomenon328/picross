@@ -25,7 +25,7 @@ NS = {'w': installer.NS}
 
 
 class InstallerContractTests(unittest.TestCase):
-    def test_pw_raster_fixture_keeps_committed_marker_and_v2_and_stale_ratings(self):
+    def test_pw_raster_fixture_keeps_committed_marker_and_v3_and_stale_ratings(self):
         from tools.production_workspace.smoke_windows import check_raster_data_tree, git, raster_fixture
         from tools.puzzle_production.catalog_integration import TEST_CATALOG
 
@@ -43,12 +43,12 @@ class InstallerContractTests(unittest.TestCase):
                 record = json.loads(raw)
                 difficulty = record['rasters'][0]['difficulty']['file']
                 methods[puzzle_id] = json.loads(git(repo, 'show', f'{commit_id}:{difficulty}'))['method']
-            self.assertEqual(methods, {'pz-frozen-v2': 'picross-difficulty-orientation-v2',
-                                       'pz-frozen-stale': 'picross-difficulty-0.4'})
+            self.assertEqual(methods, {'pz-frozen-v3': 'picross-difficulty-orientation-v3',
+                                       'pz-frozen-stale': 'picross-difficulty-orientation-v2'})
             from tools.puzzle_production import current_authoring as current
             read = lambda name, limit: git(repo, 'show', f'{commit_id}:{name}')
-            current.Checked(cases['pz-frozen-v2'], read)
-            with self.assertRaisesRegex(Exception, 'new orientation-v2 analysis required'):
+            current.Checked(cases['pz-frozen-v3'], read)
+            with self.assertRaisesRegex(Exception, 'new orientation-v3 analysis required'):
                 current.Checked(cases['pz-frozen-stale'], read)
             previous = git(repo, 'rev-parse', 'HEAD^').decode('ascii').strip()
             with self.assertRaisesRegex(RuntimeError, 'anderen Commit'):
@@ -964,7 +964,7 @@ class AppReleaseTests(unittest.TestCase):
             payload.PRODUCTION + Path(module.__file__).name for module in (background_render, image_normalization)
         }
         self.assertEqual(payload.PW_IMAGE_SOURCES, images)
-        # Orientation v2: its 20 hashed implementation sources and one definition.
+        # Orientation v3: its 20 hashed implementation sources and one definition.
         self.assertEqual(sum(name.endswith('.py') for name in methods), 20)
         self.assertEqual({name for name in methods if name.endswith('.json')},
                          {payload.PRODUCTION + 'difficulty_preview_method.json'})

@@ -9,15 +9,15 @@ from .authoring_package import require, sha, relative
 from .contract import Aborted, InvalidInput, canonical_bytes, digest, exact_keys, integer
 from . import catalog_io as io
 from . import operation_diagnostics as diagnostic
+from .difficulty_preview_rating import METHOD_ID as NEW
 
 # Sole calculation method. Its definition bytes stay fixed; the default record
 # establishes the productive role (SD2-Integration C-V01-01/C-V01-04).
-NEW = "picross-difficulty-orientation-v2"
 METHODS = (NEW,)
 # Closed identity of the predecessor default. Reading it never loads an old
 # calculator or freeze resource; it is accepted only as an activation predecessor.
-LEGACY = "picross-difficulty-0.4"
-LEGACY_HASH = "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf"
+PREDECESSOR = "picross-difficulty-orientation-v2"
+PREDECESSOR_HASH = "3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06"
 PATH = "content/difficulty-method.json"
 FORMAT = "picross-difficulty-default-v1"
 IMAGE_PLAN = "picross-puzzle-method-plan-v1"
@@ -59,21 +59,14 @@ def method_hash(method):
     return METHOD_HASH
 
 
-def stored_hash(method):
-    """Closed identity of a method whose stored values may still be read."""
-    if method == LEGACY:
-        return LEGACY_HASH
-    return method_hash(method)
-
-
 def validate(value, *, predecessor=False):
-    """Validate a default record. Only an activation predecessor may name 0.4."""
+    """Validate the productive default or the exact predecessor method identity."""
     from . import catalog_rating as rating
     exact_keys(value, {"format", "revision", "method", "method_hash", "previous_record_hash", "activation_hash", "record_hash"})
     require(value["format"] == FORMAT and len(canonical_bytes(value)) + 1 <= LIMIT, "Invalid production default format/size")
     integer(value["revision"], 1, 1000000, "default revision")
-    require(value["method"] == NEW or predecessor and value["method"] == LEGACY, "Unsupported production default method")
-    require(sha(value["method_hash"]) == stored_hash(value["method"]), "Wrong production default method")
+    require(value["method"] == NEW or predecessor and value["method"] == PREDECESSOR, "Unsupported production default method")
+    require(sha(value["method_hash"]) == (PREDECESSOR_HASH if value["method"] == PREDECESSOR else method_hash(NEW)), "Wrong production default method")
     if value["revision"] == 1:
         require(value["previous_record_hash"] is None, "First default has a predecessor")
     else:
@@ -97,10 +90,10 @@ def load(root, *, predecessor=False):
 
 
 def current(record, *, predecessor=False):
-    """The active default. A missing or non-v2 record is an error, never a fallback."""
+    """The active default. A missing or non-v3 record is an error, never a fallback."""
     require(record is not None, "Missing production difficulty default")
     validate(record, predecessor=predecessor)
-    return {"method": record["method"], "method_hash": stored_hash(record["method"]),
+    return {"method": record["method"], "method_hash": record["method_hash"],
             "record_hash": record["record_hash"], "revision": record["revision"]}
 
 
@@ -116,10 +109,10 @@ def validate_plan(value):
     require(value["format"] == IMAGE_PLAN and len(canonical_bytes(value)) + 1 <= PLAN_LIMIT, "Invalid activation plan format/size")
     exact_keys(value["expected"], {"method", "method_hash", "record_hash", "revision"})
     exact_keys(value["target"], {"method", "method_hash"})
-    # The only supported transition is the closed 0.4 predecessor to orientation v2.
-    require(value["expected"]["method"] == LEGACY and value["expected"]["method_hash"] == LEGACY_HASH and
+    # The only supported transition is the closed orientation-v2 predecessor to orientation v3.
+    require(value["expected"]["method"] == PREDECESSOR and value["expected"]["method_hash"] == PREDECESSOR_HASH and
             value["target"]["method"] == NEW and value["target"]["method_hash"] == method_hash(NEW),
-            "Activation must move the 0.4 predecessor to orientation v2")
+            "Activation must move the orientation-v2 predecessor to orientation v3")
     sha(value["expected"]["record_hash"])
     integer(value["expected"]["revision"], 1, 999999, "expected default revision")
     sources = value["sources"]
@@ -137,7 +130,7 @@ def plan(root, target_hash):
     require(sha(target_hash) == method_hash(target), "Wrong target method hash")
     snapshot = tx.capture(root)
     before = current(from_bytes(snapshot["texts"][PATH], predecessor=True), predecessor=True)
-    require(before["method"] == LEGACY, "Default is already orientation v2 or unexpected")
+    require(before["method"] == PREDECESSOR, "Default is already orientation v3 or unexpected")
     return validate_plan(rating.hashed({"format": IMAGE_PLAN, "expected": before,
         "target": {"method": target, "method_hash": target_hash}, "sources": source_hashes(snapshot)}, "result_hash"))
 

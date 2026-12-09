@@ -1,4 +1,4 @@
-"""Explicit candidate, orientation-v2 analysis/import, preview and adoption commands.
+"""Explicit candidate, orientation-v3 analysis/import, preview and adoption commands.
 
 Never called by runtime/build/registry paths. Full analysis bundles stay in the
 explicit workspace; only compact ratings and reports can enter the checkout.
@@ -69,7 +69,7 @@ def candidate(design, matrix, logic, identifier, revision):
 
 
 def analyze_single(input_path, output, *, production_mode, budget=None, verify_budget=None, method=METHOD_ID):
-    """Fresh orientation-v2 analysis, independent check and checked import."""
+    """Fresh orientation-v3 analysis, independent check and checked import."""
     catalog_method.method_hash(method)
     return orientation.analyze_single(input_path, output, production_mode=production_mode,
                                       budget=budget, verify_budget=verify_budget)
@@ -79,6 +79,15 @@ def _distribution(rows, key):
     counts = {**dict.fromkeys(catalog_difficulty.LEVELS, 0), "unrated": 0}
     for row in rows: counts[row[key]["level"] if row[key] else "unrated"] += 1
     return counts
+
+
+def _validate_previous_projection(value):
+    """Validate the historical 0.4 comparison in the adopted report."""
+    if isinstance(value, dict) and value.get("method") == "picross-difficulty-0.4":
+        catalog_difficulty.validate_projection({**value, "method": METHOD_ID})
+        require(not value["r4_required"] or value["level"] == "L5", "Invalid previous 0.4 projection")
+    else:
+        catalog_difficulty.validate_projection(value)
 
 
 def validate_report(report):
@@ -108,7 +117,8 @@ def validate_report(report):
         else:
             integer(row["previous_rating_revision"], 1, 1000000, "previous rating revision")
         ids.append(rating.identity(row["id"]))
-        for k in ("old", "proposed"): catalog_difficulty.validate_projection(row[k], version=5)
+        _validate_previous_projection(row["old"])
+        catalog_difficulty.validate_projection(row["proposed"])
         for k in ("rating_hash", "checked_hash", "previous_record_hash"):
             if row[k] is not None: sha(row[k])
         if row["current_source"] is not None:
@@ -266,6 +276,7 @@ def adopt(root, workspace, *, apply=False, fail_step=None):
     entries = snapshot["records"]
     if report["result"]["selection"] == "all":
         require(sorted(entries) == [r["id"] for r in snapshot["runtime"]["entries"]],"Catalog selection changed")
+        require(all(row["status"] == "rated" for row in rows), "Full adoption requires a verified rating for every selected puzzle")
     changes = {}
     externals = {workspace / "report.json": report_bytes, workspace / "report.md": markdown(report).encode()}
     same = True

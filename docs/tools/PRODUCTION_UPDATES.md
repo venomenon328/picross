@@ -149,15 +149,12 @@ committeten Gitdateien samt Pfad, Gitmodus, Bytezahl und SHA-256 auf einen kanon
 Fingerprint ab. Sämtliche eingesammelten Produktions-Pythonmodule, App-Reader,
 UI, MSI-/Build-/Prüfcode, Pins, Guard, Lizenztexte, Icon und START sind Eingaben.
 Der Originalempfang und seine Git-/Publishermodule sind PW-Baueingaben. Der Appstop wartet auf den Empfangsthread.
-The difficulty method is the single productive method orientation v2 with the
-bounded stored-value reader in
+The sole productive difficulty method is Orientation v3, with stored forms in
 [SD2-Integration](../difficulty/SD2_INTEGRATION.md#c-v01-01--methoden-und-tatsächliche-readergrenze).
 PW and PE carry the complete actual code/resource dependency set of that method,
-including its unchanged definition JSON and physically read source bytes. For PW,
+including its fixed definition JSON and physically read source bytes. For PW,
 `pw_method_files` derives it from `SOURCES`/`METHOD_FILE` of
-`difficulty_preview_rating.py`: 20 Python sources and `difficulty_preview_method.json`. Reading
-existing 0.4 data does not justify shipping old calculators, freezes or calibration
-resources. Retained shared deduction modules are selected by actual use.
+`difficulty_preview_rating.py`: 20 Python sources and `difficulty_preview_method.json`. The current bundle contains the Orientation v3 implementation and definition. Retained shared deduction modules are selected by actual use.
 The fingerprint, Analysis/PYZ audit, physical resource inventory and MSI inspection
 must agree; missing, changed or unexpected method resources remain errors. No ignore
 exception may hide the productive method JSON. The existing physical image/background

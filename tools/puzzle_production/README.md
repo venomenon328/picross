@@ -10,7 +10,7 @@ Scope: how to operate the production tools. Closed data forms, limits and author
 | Raster import and final proof | [RP-3](#rp-3-image-import-and-raster-candidates) | [Production](../../docs/production/PUZZLE_PRODUCTION.md) |
 | Fixed correction, repair | [Fixed raster](#fixed-raster-derivation-596c), [RP-5](#rp-5-motif-protected-repair) | [FIXED_RASTER](../../docs/production/FIXED_RASTER.md), [RP-5 contract](../../examples/rp5/README.md) |
 | Background derivation | [HP-W2](#hp-w2-background-derivation) | [PUZZLE_BACKGROUNDS](../../docs/production/PUZZLE_BACKGROUNDS.md) |
-| Difficulty and rebind | [Orientation v2](#orientation-v2-preview-analysis), [SD2-C](#sd2-c-catalog-analysis-and-adoption) | [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md) |
+| Difficulty and rebind | [Orientation v3](#orientation-v3-analysis), [SD2-C](#sd2-c-catalog-analysis-and-adoption) | [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md) |
 | Image type and presentation | — | [Image norms](../../docs/production/images/README.md), [Quality](../../docs/production/PUZZLE_QUALITY.md) |
 
 For current PW productions, the independent proof check runs before the raster offer. Background offers contain the original and the profile-bound PNG saved and reviewed in step 4. An external call with `--input` checks the whole input directory. The bound remote integration uses the candidates' results and confirms source and target bytes.
@@ -440,13 +440,11 @@ After the original choice, integration planning creates both profiles per [revea
 
 ## Difficulty
 
-Current production method: **`picross-difficulty-orientation-v2`**, the sole calculation method (active method file `content/difficulty-method.json`; a missing or invalid file is an error). Contracts: [orientation v2](../../docs/difficulty/DIFFICULTY_PREVIEW.md), [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md), [SD catalog](../../docs/difficulty/SD_CATALOG.md). Nothing here runs automatically on export, registry check, build or game start, and real analysis never runs in CI. Choose all work and output paths explicitly, outside `game/` and `content/difficulty/`; new outputs must not exist yet.
+Current production method: **`picross-difficulty-orientation-v3`**, the sole calculation method (active method file `content/difficulty-method.json`; a missing or invalid file is an error). Contracts: [orientation v3](../../docs/difficulty/DIFFICULTY_PREVIEW.md), [SD2 integration](../../docs/difficulty/SD2_INTEGRATION.md), [SD catalog](../../docs/difficulty/SD_CATALOG.md). Nothing here runs automatically on export, registry check, build or game start, and real analysis never runs in CI. Choose all work and output paths explicitly, outside `game/` and `content/difficulty/`; new outputs must not exist yet.
 
-Stored `picross-difficulty-0.4` values stay readable through the temporary [stored-value reader](catalog_legacy.py). It checks structure, hashes and current bindings only; no 0.3/0.4 calculator, freeze or CLI remains.
+### Orientation v3 analysis
 
-### Orientation v2 preview analysis
-
-The [orientation-v2 contract](../../docs/difficulty/DIFFICULTY_PREVIEW.md) defines the deterministic D/S/W model. The standalone CLI analyzes one explicit logic v1/v2 or schema-2 runtime definition into a new external work directory; it writes no catalogue data:
+The [orientation-v3 contract](../../docs/difficulty/DIFFICULTY_PREVIEW.md) defines the deterministic D/S/W model. The standalone CLI analyzes one explicit logic v1/v2 or schema-2 runtime definition into a new external work directory; it writes no catalogue data:
 
 ```sh
 python -m tools.puzzle_production.difficulty_preview_cli analyze --input INPUT.json --input-kind runtime --output-dir WORK/preview
@@ -477,7 +475,7 @@ python -m tools.puzzle_production.catalog_analysis rebind --input FINAL_DEFINITI
 
 - **Work directory:** contains exactly `catalog-context.json` (`picross-difficulty-context-v3`) and the unchanged four-file orientation bundle in `analysis/`. Active rating sources hold no full traces; the work directory stays the full external analysis evidence.
 - **Checked result:** `picross-checked-difficulty-v4` ([fields](../../docs/difficulty/SD2_INTEGRATION.md#checked-arbeitsinput-und-registrierte-bewertung)). Only a completely verified `solved` analysis produces one; `stalled`/`contradiction` exit 2 as unrated, a budget abort exits 4. Older checked versions and old envelopes are rejected as old work inputs.
-- **Method:** `--method` accepts only `picross-difficulty-orientation-v2` (the default). Verified paired waves are part of the v2 trajectory and set `r4_required` without forcing L5; there are no separate R4 proof options.
+- **Method:** `--method` accepts only `picross-difficulty-orientation-v3` (the default). Verified paired waves are part of the Orientation trajectory and set `r4_required` without forcing L5; there are no separate R4 proof options.
 - **Rebind:**
   - Needs identical ID, production mode, canonical logic and target matrix, and keeps the original `rating.source`.
   - A metadata rebind keeps the original analysis evidence when logic, matrix and mode stay the same. Original authoring ratings and approvals are never replaced.
@@ -495,21 +493,21 @@ python -m tools.puzzle_production.catalog_analysis adopt --checkout CHECKOUT --w
 
 - **Preview:**
   - `--id` may repeat, and `--all` explicitly selects everything for an ordered full run. `preview-checked` consumes already checked results via repeated `--checked`.
-  - Missing or incomplete cases stay visible with their old value, status/reason and binding; no ID is dropped. JSON and Markdown name old and new method, level, the compact v2 assessment, open cases and observed old/new distributions.
+  - Missing or incomplete cases stay visible with their old value, status/reason and binding; no ID is dropped. JSON and Markdown name old and new method, level, the compact V3 assessment, open cases and observed old/new distributions.
   - `source-commit` is named provenance; file and output hashes secure the adoption without git or package replay in the analyzer.
 - **Adoption:**
   - Only `adopt` writes the active ratings in the field `difficulty` of the affected records `content/puzzles/<id>.json`, the runtime projection and both permanent reports (`content/difficulty/reports/<run-id>/report.json` and `report.md`, `picross-puzzle-difficulty-report-v1`).
-  - Incomplete attempts never replace valid active values. Production evidence, definitions, raster revisions, categories and saves stay.
+  - For a full selection, every ID must have a fully verified rating before adoption. Production evidence, definitions, raster revisions, categories and saves stay.
   - `plan-adoption` and `adopt` check the expected adoption state including the report bindings before a no-op, and stop without mutation on deviating sources. An identical adoption is a byte/mtime no-op.
 - **Recovery:**
   - The shared lock protects registration, editor, sync and adoption.
   - After an interruption: `python -m tools.puzzle_production.target_adapter recover-registration --checkout CHECKOUT`. Recovery checks all bound bytes before mutating and restores the valid projection from the start of the interrupted transaction.
   - On foreign changes, files, lock and journal stay until the conflict is resolved. Journal forms: [SD catalog](../../docs/difficulty/SD_CATALOG.md#aktuelle-katalogjournale); earlier journal generations are no recovery inputs.
 
-**Method activation** was the one-time switch from the stored 0.4 default to orientation v2. It is its own plan with no rating or runtime change; repeating it on the activated default is a no-op:
+**Method activation** binds the V2 default and activates V3. Its plan changes only the default record. An exact repeat on the same bound catalog is a no-op.
 
 ```sh
-python -m tools.puzzle_production.catalog_method plan --checkout CHECKOUT --target-method-hash 3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06 --output ACTIVATION.json
+python -m tools.puzzle_production.catalog_method plan --checkout CHECKOUT --target-method-hash b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1 --output ACTIVATION.json
 python -m tools.puzzle_production.catalog_method adopt --checkout CHECKOUT --plan ACTIVATION.json
 ```
 
@@ -517,7 +515,7 @@ The plan binds the full sources, the expected previous revision and the target d
 
 ### SD2-A: shared deductions
 
-[SD2-A](../../docs/difficulty/SD2_ANALYZER.md) is the analyzer and independent checker (E0–E3) whose deductions orientation v2 reuses. Its standalone CLI writes raw profiles only, never a rating:
+[SD2-A](../../docs/difficulty/SD2_ANALYZER.md) is the analyzer and independent checker (E0–E3) whose deductions orientation v3 reuses. Its standalone CLI writes raw profiles only, never a rating:
 
 ```sh
 python -m tools.puzzle_production.sd2_cli analyze --input tests/puzzle_production/fixtures/sd-runtime.json --input-kind runtime --output-dir artifacts/sd2-example

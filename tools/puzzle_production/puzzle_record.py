@@ -69,21 +69,17 @@ def validate(record, identifier, definition_bytes, *, category_catalog=None):
             reveal["catalog"]["source_height"] >= 2*data["height"], "Reveal is too small for puzzle")
     diff = exact_keys(record["difficulty"], {"rating_revision", "logic_binding", "rating", "compact_analysis"})
     integer(diff["rating_revision"], 1, 1000000, "rating revision")
-    binding = diff["logic_binding"]
-    if "analysis_hash" in diff["compact_analysis"]:
-        exact_keys(binding, {"matrix_hash"})
-        binding = {**binding, "analysis_hash": diff["compact_analysis"]["analysis_hash"]}
-    else:
-        exact_keys(binding, {"matrix_hash","analysis_hash"})
+    exact_keys(diff["logic_binding"], {"matrix_hash"})
+    binding = {**diff["logic_binding"], "analysis_hash": diff["compact_analysis"]["analysis_hash"]}
     current_rating.validate_fields(diff["rating"], diff["compact_analysis"], record["mode"],
         {"id": identifier, "runtime_revision": data["revision"], "definition_sha256": definition_ref["sha256"]},
         binding,
-        definition_bytes=definition_bytes, active=True, legacy_value=True)
+        definition_bytes=definition_bytes, active=True)
     return record
 
 
 def decode(raw, identifier):
-    value = io.json_bytes(raw, LIMIT)
+    value = io.json_bytes(raw, LIMIT, integer_digits=io.RATING_INTEGER_DIGITS)
     exact_keys(value, FIELDS)
     require(value["id"] == identifier and value["format"] == FORMAT and encode(value) == raw,
             "Noncanonical or foreign puzzle record: " + identifier)

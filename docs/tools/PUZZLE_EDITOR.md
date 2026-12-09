@@ -654,7 +654,7 @@ Rennschutz verwenden denselben Code wie PW. Kein PE-Pflichtmodul in Package CI.
 The fingerprint binds every effective code/data/collector/Analysis input, paper
 and frame resource, guide, pin and license; unknown potential inputs fail. Test
 fixtures are neither frozen nor copied as method sources. The productive
-difficulty method orientation v2 and the minimal old-value reader follow
+difficulty method Orientation v3 and its stored rating follow
 [SD2-Integration](../difficulty/SD2_INTEGRATION.md).
 PE includes the complete new method, no old calculation resources, and proves
 new raster calculation versus unchanged old-value maintenance in its frozen diagnostic,

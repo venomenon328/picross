@@ -139,7 +139,7 @@ class PlanWebData(unittest.TestCase):
                       definition=current_content.ref(definition, definition_bytes),
                       reveal={'catalog': {'profiles': [{'profile': 'catalog-ui100-v1',
                           'asset': current_content.ref(preview, preview_bytes), 'width': 1, 'height': 1}]}},
-                      difficulty={'rating': {'method': 'picross-difficulty-orientation-v2',
+                      difficulty={'rating': {'method': 'picross-difficulty-orientation-v3',
                           'result': {'level': 1, 'metrics': {'pair_waves': 0}}}})
         path = puzzle_record.path(identifier)
         (self.root / 'content/puzzles/.placeholder').unlink()
