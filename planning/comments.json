@@ -63,17 +63,17 @@
     "2dcaf7ff-6bd8-463b-b3ec-657af9376453": {
       "create_payload_sha256": "9647efba0e85fa06f0a67991e21a08805b2de18b60864d24a242ad4f6b313ce9",
       "created_at": "2026-12-03T18:35:27Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-09T01:00:11Z",
       "last_operation": {
-        "id": "2dcaf7ff-6bd8-463b-b3ec-657af9376453",
-        "payload_sha256": "9647efba0e85fa06f0a67991e21a08805b2de18b60864d24a242ad4f6b313ce9"
+        "id": "54a08c22-9fb3-4bc9-895a-fa2e9bae6b20",
+        "payload_sha256": "335c941836c269eb095ed3d44887cf24dd5ee64afb0ab0d8e94f41bb1ac88eb0"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
         "kind": "puzzle"
       },
-      "text": "Neu erstellen (absurde Tomate im Abschlussbild, Raster ist schlecht)"
+      "text": null
     },
     "349c4711-ee54-4f06-bcc7-35fd4e2f2042": {
       "create_payload_sha256": "b6d051023f124f837e236ef858d1dada49332a47defb23e883089d3dc4502aa6",
