@@ -152,7 +152,10 @@ def profile(db, commit, job, role):
     def selected(name, limit, *, missing=False):
         names.add(name)
         return source.read(commit,name,limit,missing)
-    cats,runtime = puzzle_catalog.index(selected,source.puzzle_ids(commit))
+    catalog_index = puzzle_catalog.index
+    if role == 'job' and raw is not None and record['format'] in current.PUBLISHED_FORMATS:
+        catalog_index = puzzle_catalog.historical_index
+    cats,runtime = catalog_index(selected,source.puzzle_ids(commit))
     row = next((r for r in runtime['entries'] if r['id']==job),None)
     if row is not None:
         puzzle_catalog.delivery(selected,job,cats,row)

@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.puzzle_production.catalog_difficulty import ORIENTATION, validate_projection
+from tools.puzzle_production.catalog_difficulty import ORIENTATION, validate_historical_projection, validate_projection
 from tools.puzzle_production.contract import InvalidInput
 
 
@@ -19,6 +19,17 @@ class DifficultyTests(unittest.TestCase):
         self.assertIsNone(validate_projection(None))
         for level in ("L1", "L2", "L3", "L4", "L5"):
             self.assertEqual(validate_projection(projection(level=level, paired=True))["level"], level)
+
+    def test_historical_reader_validates_04_without_relabeling(self):
+        legacy = "picross-difficulty-0.4"
+        for raw in (projection(legacy), projection(legacy, "L5", True), projection(paired=True)):
+            self.assertEqual(validate_historical_projection(raw), raw)
+        for raw in (projection(legacy, "L4", True), projection(legacy, paired=1),
+                    {**projection(legacy), "plausible_range": ["L2", "L4"]},
+                    {**projection(legacy), "score": [1, 1]}, projection("picross-difficulty-orientation-v2"),
+                    projection("unknown"), None):
+            with self.subTest(raw=raw), self.assertRaises(InvalidInput):
+                validate_historical_projection(raw)
 
     def test_invalid_present_metadata_fails(self):
         for field, values in {

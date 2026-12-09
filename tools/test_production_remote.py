@@ -798,6 +798,91 @@ class RemoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Different image role or choice'):
             delivery.sources(read, record)
 
+    def test_step3_resumes_04_worktree_with_v3_main(self):
+        from tools.production_remote_basis import History
+        from tools.production_workspace.deliveries import registered_ids
+        from tools.puzzle_production import catalog_integration, current_content, current_rating
+        from tools.puzzle_production import puzzle_record
+        from tests.puzzle_production.current_fixtures import make
+
+        f = self.f
+        stock = 'pz-stock'
+        catalog_integration.integrate(make(f.work / 'stock-input', identifier=stock), f.root, apply=True)
+        registry_path = f.root / current_content.RUNTIME
+        v3 = registry_path.read_bytes()
+        historical = json.loads(v3)
+        (row,) = historical['entries']
+        row['difficulty']['method'] = 'picross-difficulty-0.4'
+        legacy = current_content.encoded(historical)
+        registry_path.write_bytes(legacy)
+        old_main = fixtures.commit(f.root, 'synthetic historical runtime projection')
+        fixtures.git(f.root, 'push', str(self.repo), old_main + ':refs/heads/main')
+
+        f.job.update(source_commit=old_main, test_only=False)
+        _, source, _, cells, mask = self.color_session()
+        workref = 'refs/heads/content/pw/' + self.job
+        work = git.remote_head(self.repo, workref)
+        original = self.read_record(work, self.job)
+        originals = deepcopy(self.fixture.assets)
+
+        registry_path.write_bytes(v3)
+        fixtures.git(f.root, 'commit', '-qm', 'synthetic Orientation v3 main', '--', current_content.RUNTIME)
+        self.main = fixtures.git(f.root, 'rev-parse', 'HEAD')
+        fixtures.git(f.root, 'push', str(self.repo), self.main + ':refs/heads/main')
+        fixtures.git(self.toolbox, 'pull', '--ff-only')
+        main_source = GitSource(self.repo)
+        self.assertEqual(registered_ids(main_source, self.main), {stock})
+        with self.assertRaisesRegex(ValueError, 'Invalid runtime difficulty'):
+            registered_ids(main_source, work)
+
+        history = History(self.api)
+        self.assertEqual(history.historical_runtime(old_main)[1], historical)
+        # A runtime read does not qualify a method transition as a foreign delivery.
+        req = {'repository': pw.REPO, 'job': self.job, 'main': old_main}
+        with self.assertRaisesRegex(ValueError, 'Main conflict'):
+            history.compatible(req, self.main, self.main, set())
+
+        actor = f.work / 'local-resume'
+        actor.mkdir()
+        paths = remote.ws.prepare(actor, self.job, self.main, self.main, work, originals=True)
+        local = Path(paths['job'])
+        self.assertEqual(remote.ws.git(local, 'rev-parse', 'HEAD'), work)
+        self.assertEqual((local / current_content.RUNTIME).read_bytes(), legacy)
+        self.assertFalse((local / puzzle_record.path(stock)).exists())
+        self.assertEqual(self.read_record(work, self.job), original)
+        self.assertEqual(self.fixture.assets, originals)
+
+        fixed = dict(source=source('clasp'), cells=cells, mask_sha256=mask, output='corrected', profile='line',
+                     label='Schließe mit Lasche', rationale='Obere Lasche schließen',
+                     crop=[0, 0, 6, 4], max_changes=1, edits=[dict(x=4, y=0, before=0, after=1)])
+        req = self.req('step3', work, {'fixed': fixed})
+        submitted = remote.submit(self.toolbox, req, 'execute')
+        inv = dict(ref='refs/heads/' + submitted['ref'], commit=submitted['commit'], trigger=2, trigger_attempt=1,
+                   worker=3, worker_attempt=1, repository_id=delivery.REPOSITORIES[pw.REPO], execution=self.main)
+        worker = remote.WorkerExecution(self.repo, req, inv)
+        result = self.execute(req, execution=worker, check_invocation=worker.check)
+        after = result['work']
+        self.assertEqual((result['status'], git.remote_head(self.repo, workref)), ('published', after))
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', after + '^'), work)
+        self.assertEqual(self.read_record(work, self.job), original)
+        self.assertEqual(main_source.read(after, current_content.RUNTIME), legacy)
+        self.assertEqual(main_source.read(self.main, current_content.RUNTIME), v3)
+        before, published, _ = delivery.publication(req, self.api('git/commits/' + work),
+                                                   self.api('git/commits/' + after), original,
+                                                   self.read_record(after, self.job))
+        self.assertEqual(published['assets'], before['assets'])
+        self.assertEqual(published['rasters'][:len(before['rasters'])], before['rasters'])
+        candidate = next(r for r in published['rasters'] if r['id'] == 'corrected')
+
+        def original_bytes(ref):
+            raw = self.fixture.assets[ref['asset']['asset_id']]
+            self.assertEqual((len(raw), io.checksum(raw)), (ref['bytes'], ref['sha256']))
+            return raw
+
+        rating = io.json_bytes(original_bytes(candidate['difficulty']), current.LIMIT)
+        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v3')
+        current_rating.validate(rating, definition_bytes=original_bytes(candidate['definition']), production_mode='color')
+
     def test_step3_sweep_publishes_ranked_candidates_once(self):
         """#1054: one sweep request adds certified rows, counts only them and replays identically."""
         f = self.f

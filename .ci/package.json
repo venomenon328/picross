@@ -1,75 +1,27 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1144",
-  "package": "DIFFICULTY-FINALIZATION-A",
+  "issue": "https://github.com/venomenon328/picross/issues/1146",
+  "package": "PW-DIFFICULTY-COMPAT-A",
   "modules": [
-    "production.solver",
-    "production.adapter",
-    "production.catalog",
-    "production.images",
-    "tools.production",
-    "tools.editor",
     "tools.pw.remote",
     "tools.pw.workspace",
     "tools.pw.publication",
-    "tools.updates",
-    "tools.ci",
-    "tools.plan_web.data",
-    "native.core",
-    "native.catalog"
+    "tools.production",
+    "production.catalog",
+    "tools.updates"
   ],
-  "purpose": "Check the sole V3 method, exact rational classification and codec, ordered activation and adoption, frozen payload and active consumers. The regular Windows player build follows the code diff. PLAN-WEB checks all newly adopted catalogue inputs.",
-  "omitted": "The native catalog and core groups cover game-facing metadata and save identity. Browser, sync, history, completion, graphics, separate export and deployment matrices are outside the changed behavior. Full stock reconciliation is a one-off native catalog run. Separate non-publishing PW and PE diagnostics exercise the built Windows candidates.",
+  "purpose": "Verify bound historical PW worktree and remote raster continuation, strict V3 catalog/registration, source listing, publication and the packaged PW reader inputs.",
+  "omitted": "Synthetic Git and raster fixtures cover the compatibility boundary. No live job/replay, full stock analysis, browser or native game modules. The code diff requires the core Windows player build.",
   "test_changes": [
-    {
-      "path": "game/tests/kat2_probe.gd",
-      "disposition": "change-scoped",
-      "reason": "Exercise the productive V3 metadata path in the actual catalog labels, colors and hover behavior."
-    },
-    {
-      "path": "game/tests/sd2_c_cases.gd",
-      "disposition": "change-scoped",
-      "reason": "Check V3 projection, strict current scope, independent R4 display and historical save behavior."
-    },
-    {
-      "path": "tests/puzzle_production/test_catalog_orientation.py",
-      "disposition": "change-scoped",
-      "reason": "Check V3 identity and default bindings, exact long integer decoding, complete adoption, fresh recovery and no-op protection. Retire obsolete stored 0.4 fixtures."
-    },
-    {
-      "path": "tests/puzzle_production/test_current_authoring.py",
-      "disposition": "change-scoped",
-      "reason": "Keep the stale-method rejection at the PW working rating boundary."
-    },
-    {
-      "path": "tests/puzzle_production/test_difficulty_preview_rating.py",
-      "disposition": "change-scoped",
-      "reason": "Exercise exact equality and neighboring scores at all four V3 boundaries and the shared rational diagnostics."
-    },
-    {
-      "path": "tools/ci_plan_web_data_test.py",
-      "disposition": "change-scoped",
-      "reason": "Use the sole current method in the synthetic catalogue report fixture."
-    },
     {
       "path": "tools/test_catalog_difficulty.py",
       "disposition": "change-scoped",
-      "reason": "Cover the strict V3 runtime projection and reject old methods on the productive reader."
-    },
-    {
-      "path": "tools/test_ci2_a.py",
-      "disposition": "change-scoped",
-      "reason": "Use a surviving rating path when checking the test scope classification."
-    },
-    {
-      "path": "tools/test_production_installer.py",
-      "disposition": "change-scoped",
-      "reason": "Verify current and stale working ratings and preserve the frozen payload closure checks."
+      "reason": "Exercise the closed historical 0.4 structure and preserve the strict productive reader."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Check the productive V3 identity after the real remote authoring worker analysis."
+      "reason": "Prove real sparse setup, resume and remote Step 3 with distinct synthetic historical work and current Main commits."
     }
   ],
   "core_change": null,
