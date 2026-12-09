@@ -1,22 +1,34 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-BESTAND-20261209",
+  "issue": "https://github.com/venomenon328/picross/issues/1132",
+  "package": "DIFFICULTY-ORIENTATION-V2",
   "modules": [
-    "tools.plan_web.data"
+    "production.solver",
+    "tools.ci"
   ],
-  "purpose": "Bestandsprüfung: sieben geänderte Lösungsraster samt Katalogansichten erneut fachlich sichten und die veraltete Motivbindung des Hamburgers nach tatsächlichem Motivabgleich aktualisieren. Vollständigen gebundenen PLAN-WEB-Bericht, Manifest, Referenzen und Datenmodulregressionen prüfen.",
-  "omitted": "Buildfreier redaktioneller Datendiff. Keine Produkt-, Produktions-, Generator-, Dienst-, Raster-, CI-Code- oder Hostingänderung; keine weiteren Module und keine neuen Dauertests. Vorschlagspflege nicht beauftragt, keine Abschlussdatei oder Betriebsdatenmutation.",
-  "test_changes": [],
+  "purpose": "Implement the deterministic orientation-v2 preview scorer, complete synchronous line/pair trajectory and independent checker, explicit bound analyze/check bundles and diagnostic scenarios. Run synthetic solver/rating regressions and the CI inventory/selection checks for the three new solver test modules.",
+  "omitted": "No catalogue evaluation or adoption, active method, runtime, content, save, renderer, production adapter or image change. No extra native/browser/catalogue modules. The standard Windows player build remains selected by Package CI for this code change. No permanent technical artifacts or real-puzzle test corpus.",
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_difficulty_preview_analysis.py",
+      "disposition": "change-scoped",
+      "reason": "Retain while orientation-v2 is supported: independent cheapest-tier and tie completeness, color/mono deduction, symmetries, contradictions and atomic budget aborts. Retire with this preview analyzer; all fixtures are synthetic."
+    },
+    {
+      "path": "tests/puzzle_production/test_difficulty_preview_io.py",
+      "disposition": "change-scoped",
+      "reason": "Retain with the explicit preview file interface: source/method/target binding, rehashed semantic tampering, separate verifier budgets and no score for incomplete results. Retire when this wire format is removed."
+    },
+    {
+      "path": "tests/puzzle_production/test_difficulty_preview_rating.py",
+      "disposition": "change-scoped",
+      "reason": "Retain with the versioned preview formula: exact hand anchors, unchanged technique/workload, remaining-state search, thresholds, sensitivity and scalar symmetry. Retire with method support; no catalogue fitting or copied implementation oracle."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "Vollständige redaktionelle Vorschau der Bestandsanalyse zur Prüfung durch den Auftraggeber",
-    "expires": "2026-12-12",
-    "files": {
-      "tools.plan_web.data": [
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }
