@@ -62,13 +62,14 @@ werden dabei nicht stillschweigend auf eine geänderte Definition übertragen.
 - **DARF:** über einzelne Linien hinausgehende zwingende Schlüsse verwenden. Zulässige Profile und unabhängige Prüfung stehen in [Produktion](../production/PUZZLE_PRODUCTION.md) und [Paarlinien](../production/PAIRED_LINES.md).
 - **DARF NICHT:** zusätzliche redaktionelle Startfelder voraussetzen. Direkt aus Hinweisen ableitbare Felder sind keine solchen Vorgaben.
 
-Die fachliche Schwierigkeitsdefinition gehört ausschließlich in
-[SD2](../difficulty/PUZZLE_DIFFICULTY_V2.md), die aktive Methodenauswahl und Altkompatibilität in
-[SD2-Integration](../difficulty/SD2_INTEGRATION.md). Die Beurteilung unterscheidet Denkanspruch,
-Suchaufwand und Bearbeitungsumfang. Lösungszeit, Größe und zusätzliche Farben sind
-keine pauschalen Belege hohen logischen Anspruchs. Die sichtbare Fünferskala
-ist eine instrumentierte Modellschätzung, keine empirisch zugesicherte Lösungszeit.
-Schwierigkeitseinstufung ändert weder Rätsellogik noch Sterne-/Progressionsregeln.
+The fixed difficulty calculation is owned by [orientation v2](../difficulty/DIFFICULTY_PREVIEW.md).
+Its approved productive role, removal of old calculators and temporary reader for
+unchanged stored values belong to [SD2-Integration](../difficulty/SD2_INTEGRATION.md);
+actual implementation and activation remain separately evidenced. [SD-Catalog](../difficulty/SD_CATALOG.md)
+keeps reassessment and adoption separate. The model distinguishes reasoning demand,
+search effort and workload. Time, geometry and additional colors are not blanket
+evidence of high logical demand. Its five levels are instrumented orientation,
+not an empirically promised solving time, and change neither puzzle logic nor stars/progression.
 
 ### 3.3 Motive und Abschlussansicht
 

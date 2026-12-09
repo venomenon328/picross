@@ -20,7 +20,7 @@ Repository `venomenon328/picross`, target branch `main` (a commissioned work bra
 | New creative production | Phase image rules and the current version/revision: [Authoring](production/authoring/PUZZLE_AUTHORING.md). Technical form: [PW-B](tools/PW_B_CONTRACT.md). |
 | Image and raster integration, maintenance | [RI-ONE](production/PUZZLE_INTEGRATION_SINGLE_PATH.md), [ZA-1](production/ZA1_ADAPTER.md), [puzzle editor](tools/PUZZLE_EDITOR.md) |
 | Background profiles | Only [PUZZLE_BACKGROUNDS](production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles); no automatic conversion of active images |
-| Difficulty | [SD2 integration](difficulty/SD2_INTEGRATION.md) and the active method file |
+| Difficulty | Fixed [orientation v2](difficulty/DIFFICULTY_PREVIEW.md); approved productive replacement and temporary old-value reader in [SD2 integration](difficulty/SD2_INTEGRATION.md). The default file records actual activation. |
 
 - Active resources, usage rights, real user data and compact approval or integration bindings are product data.
 - Test fixtures are separate. Never test on real saves, and do not grow the catalog into a test corpus.
@@ -58,7 +58,7 @@ Then read only what the change touches. Read a listed document in full unless a 
 | Production tools, import, repair, assets, proofs | [PUZZLE_PRODUCTION](production/PUZZLE_PRODUCTION.md), [tool guide](../tools/puzzle_production/README.md) (sections for the commands used), affected versioned manifests |
 | Batch processing, checkpoints, resuming prepared jobs | [PRODUCTION_BATCH](tools/PRODUCTION_BATCH.md) |
 | Integration code, registration budgets, publication guards/recovery | [PUZZLE_INTEGRATION](production/PUZZLE_INTEGRATION.md), [ZA1_ADAPTER](production/ZA1_ADAPTER.md) |
-| Difficulty analysis, calibration, rating | [SD2](difficulty/PUZZLE_DIFFICULTY_V2.md) and, per change, [analyzer](difficulty/SD2_ANALYZER.md), [calibration](difficulty/SD2_CALIBRATION.md), [integration](difficulty/SD2_INTEGRATION.md); legacy SD: [SD](difficulty/PUZZLE_DIFFICULTY.md), [SD analyzer](difficulty/SD_ANALYZER.md), [0.3 freeze](difficulty/SD_CALIBRATION.md), [data/recovery](difficulty/SD_CATALOG.md); [PAIRED_LINES](production/PAIRED_LINES.md) |
+| Difficulty analysis, calibration, rating | [Common SD rules](difficulty/PUZZLE_DIFFICULTY.md), fixed [orientation v2](difficulty/DIFFICULTY_PREVIEW.md), [productive integration/legacy reader](difficulty/SD2_INTEGRATION.md), [stored data/adoption](difficulty/SD_CATALOG.md); shared [E0–E3 deductions](difficulty/SD2_ANALYZER.md) and [PAIRED_LINES](production/PAIRED_LINES.md) as touched. Old method sources are historical evidence, not a second calculation target. |
 | CI, test programs, artifacts, new tests | The affected [native](ci/CI_C_NATIVE_GROUPS.md), [selection](ci/CI_A_SELECTION.md) or [browser](ci/CI_B_BROWSER_GROUPS.md) group contract |
 | Git publication (ChatGPT connector or local publishers) | [GIT_PUBLICATION](tools/GIT_PUBLICATION.md); changes to the ChatGPT entry: [project settings](project/CHATGPT_PROJECT_INSTRUCTIONS.md), [production project settings](project/CHATGPT_PRODUCTION_PROJECT_INSTRUCTIONS.md) |
 | Web build, browser persistence, hosting | [WEB_HOSTING](operations/WEB_HOSTING.md) |
