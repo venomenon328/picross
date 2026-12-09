@@ -8,7 +8,7 @@ from . import categories, catalog_rating as rating, catalog_added as added, cata
 from . import catalog_background as background_source, reveal_source as reveal
 from . import catalog_publication as publication
 from .authoring_package import require, relative, sha
-from .contract import exact_keys
+from .contract import InvalidInput, exact_keys
 
 RUNTIME, LOCK = content.RUNTIME, registration.LOCK
 LIMIT = 24*1024*1024
@@ -65,6 +65,15 @@ def capture(root, identifiers=(), *, allow_stale=False):
 
 def image_snapshot(snapshot):
     return {"sources":{n:io.checksum(raw) for n,raw in snapshot["texts"].items()}}
+
+
+def require_adoption_default(raw):
+    """Validate the bound bytes against the sole supported productive method."""
+    require(raw is not None, "Missing production difficulty default")
+    try:
+        catalog_method.from_bytes(raw)
+    except ValueError as exc:
+        raise InvalidInput(f"Invalid production difficulty default: {exc}") from exc
 
 
 def report_names(run, operation="adoption"):
@@ -149,11 +158,13 @@ def validate_journal(root,journal,*,journal_temps=()):
         require(old.keys() == {RUNTIME,categories.PATH,catalog_method.PATH} and not journal["retained"]
                 and old[RUNTIME] == new[RUNTIME],"Foreign activation targets")
         puzzle_catalog.validate_runtime(io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT),cats,ids)
-        previous = catalog_method.from_bytes(old[catalog_method.PATH])
+        # The sole transition: the closed 0.4 predecessor to orientation v2.
+        previous = catalog_method.from_bytes(old[catalog_method.PATH], predecessor=True)
         following = catalog_method.from_bytes(new[catalog_method.PATH])
-        require(following and following["revision"] == (previous["revision"]+1 if previous else 1) and
-                following["previous_record_hash"] == (previous["record_hash"] if previous else None) and
-                following["method"] != catalog_method.current(previous)["method"], "Invalid method transition")
+        require(previous and following and previous["method"] == catalog_method.LEGACY and
+                following["revision"] == previous["revision"]+1 and
+                following["previous_record_hash"] == previous["record_hash"] and
+                following["method"] == catalog_method.NEW, "Invalid method transition")
         return sides
     if op == "sync":
         prior = io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT)
@@ -222,6 +233,11 @@ def execute(root,journal,additions=None,*,fail_step=None,**unused):
     root=io.external(root)
     require(not registration.pending(root),"Publication pending")
     sides=validate_journal(root,journal)
+    if journal["operation"] == "adoption":
+        default = io.read(root,catalog_method.PATH,catalog_method.LIMIT,missing=True)
+        require_adoption_default(default)
+        require(io.checksum(default) == journal["retained"][catalog_method.PATH],
+                "Production difficulty default changed since adoption planning")
     guard(root,journal,old_only=True)
     raw=content.encoded(journal)
     def rollback():
@@ -256,6 +272,8 @@ def recover(root):
     require(isinstance(journal.get("old"),dict),"Missing journal targets")
     journal_hash = io.checksum(raw)
     journal_temps = {registration.temporary(n,journal_hash) for n in journal["old"]}
+    # Rollback checks the original bindings, including journals created before
+    # the active-default requirement was enforced at adoption start.
     sides=validate_journal(root,journal,journal_temps=journal_temps)
     guard(root,journal)
     temps={}

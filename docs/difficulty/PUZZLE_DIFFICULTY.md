@@ -1,257 +1,126 @@
-# Schwierigkeit: gemeinsame Grundregeln und Methodenrouting
+# Difficulty: common rules and method routing
 
-- Dokument-ID: `SD`.
-- Status: aktive gemeinsame Fachregeln; 0.3 bleibt als historische Methode unterstützt.
-- Dokumentstand: 17.11.2026.
-- Zuständigkeit: Bedeutung der Bewertung, Deduktionsgrenzen, Versionierung und Auftragsscope.
-- Normsprache: MUSS ist verpflichtend; DARF NICHT ist ein Verbot; DARF erlaubt eine Option.
+<a id="schwierigkeit-gemeinsame-grundregeln-und-methodenrouting"></a>
 
-## Pflichtquellen nach Aufgabe
+Document ID: `SD`. This contract owns rating meaning, deduction boundaries, versioning and order scope. **Orientation v2 is the sole productive calculation method; older calculators are retired.** Existing stored values retain their own method identity until an expressly authorized adoption.
 
-| Aufgabe | Definierende Quelle |
+<a id="pflichtquellen-nach-aufgabe"></a>
+## Required sources by task
+
+| Task | Defining source |
 | --- | --- |
-| Aktuelle Methode 0.4 verstehen | [SD2](PUZZLE_DIFFICULTY_V2.md) |
-| 0.4-Regeln, Rohprofile oder Analyseformate ändern/prüfen | [SD2-Analyzer](SD2_ANALYZER.md) |
-| 0.4-Formel, Referenzen, Ergebnisformat oder Freeze prüfen | [SD2-Kalibrierung](SD2_CALIBRATION.md) |
-| Historische Methode 0.3 lesen oder ausdrücklich analysieren | [SD-Analyzer](SD_ANALYZER.md) und [SD-Kalibrierung](SD_CALIBRATION.md) |
-| Ratinghüllen, Auswahlberichte oder Defaultrecord lesen | [SD2-Integration](SD2_INTEGRATION.md) |
-| Aktuelle Bewertungen übernehmen oder Katalogquellen prüfen | [SD-Catalog](SD_CATALOG.md) |
-| Erstintegration oder gezielte Editorpflege durchführen | [RI](../production/PUZZLE_INTEGRATION.md) beziehungsweise [Editor §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
+| Fixed orientation-v2 trajectory, score and diagnostic scenarios | [Orientation v2](DIFFICULTY_PREVIEW.md) |
+| Productive selection, closed forms, temporary 0.4 reader and runtime projection | [SD2-Integration](SD2_INTEGRATION.md) |
+| Authoritative stored values, comparison and adoption | [SD-Catalog](SD_CATALOG.md) |
+| Shared E0–E3 deductions and independent checking | [SD2 analyzer](SD2_ANALYZER.md) |
+| Certification and paired-line proof | [Production](../production/PUZZLE_PRODUCTION.md), [paired lines](../production/PAIRED_LINES.md) |
+| First integration or targeted maintenance | [RI](../production/PUZZLE_INTEGRATION.md), [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
 
-Der Produktionsstandard ist der gültige Record in
-[`content/difficulty-method.json`](../../content/difficulty-method.json), derzeit
-`picross-difficulty-0.4`. Ein expliziter Analyseaufruf kann eine andere unterstützte
-Methode wählen. Die Unterscheidung zwischen Produktionsdefault und CLI-Default
-ist in SD2-Integration definiert.
+The actual default is the valid [`content/difficulty-method.json`](../../content/difficulty-method.json); it selects orientation v2, the one calculation method. A missing or invalid default is an error, never a fallback. Reading a stored old value does not make its old calculator a supported option.
 
-## SD-D01 · Ziel und Bedeutung der Skala
+<a id="sd-d01--ziel-und-bedeutung-der-skala"></a>
+## SD-D01 · Meaning of the scale
 
-Eine vollständige Einstufung MUSS eine begründete, wiederholbare Stufe von 1 bis 5
-liefern. Sie beschreibt den modellierten menschlichen Lösungsanspruch. Sie
-bewertet keine Spielerleistung und verändert weder Fehler, Undo, Sterne noch
-Progression. Arbeitsumfang, Rechenaufwand und mögliche Lösungszeit sind
-unterschiedliche Größen.
+A complete assessment gives a justified reproducible level from 1 to 5. It describes modeled solving demand, not player performance, elapsed CPU time or a promised human solving duration. It changes no mistakes, undo, stars or progression. Reasoning demand, search effort and workload remain distinguishable.
 
-Alle fünf Stufen MÜSSEN mit nachvollziehbaren Referenzen erreichbar sein;
-Stufe 5 auch durch reine Linienlogik. Der echte Katalog muss nicht jede Stufe
-enthalten. Mengenquoten, Zwangsverteilungen und automatische Streckung sind
-unzulässig. Die fachlichen Orientierungen der aktuellen Methode stehen allein
-in [SD2 §2](PUZZLE_DIFFICULTY_V2.md#2-bedeutung-der-bewertung), ihre exakte
-Zuordnung im jeweiligen Zahlenvertrag. Namen, Farbkreise und Darstellung
-gehören zur [Katalogdarstellung](../game/CATALOG_PRESENTATION.md).
+The model must permit all levels, including high difficulty through line reasoning alone; the real catalog need not contain every level. Quotas, forced distributions and automatic rescaling are prohibited. The method owns its exact mapping; [catalog presentation](../game/CATALOG_PRESENTATION.md) owns names, colors and display.
 
-## SD-D02 · Versionierung und gezielte Ablösung
+<a id="sd-d02--versionierung-und-gezielte-ablösung"></a>
+## SD-D02 · Versioning and deliberate retirement
 
-Eine Methode MUSS ihren Regelsatz, ihre Messdefinitionen, Aggregation, Grenzen,
-Referenzen und exakte Konfigurations-/Quellbindung eindeutig festlegen. Diese
-Bindung MUSS vor der Bestandsanwendung eingefroren sein. Bewertungswirksame
-Änderungen benötigen eine neue Methodenidentität und einen ausdrücklichen
-Neubewertungsauftrag. Ein neuer Hash unter derselben eingefrorenen Identität
-legitimiert keine Änderung.
+A method fixes its deduction rules, measurements, aggregation, boundaries and exact configuration/source binding before catalog use. A semantic change needs a distinct method identity and disclosed comparison; another hash under the same fixed identity does not authorize retuning. The productive-role switch does not change the fixed orientation definition.
 
-0.3 und 0.4 bleiben getrennte, unverändert prüfbare Methoden. Historische
-0.1-/0.2-Werte behalten ihre Bedeutung im noch unterstützten Projektions- und
-Berichtsreader; sie werden weder rückwirkend instrumentiert genannt noch als
-0.3/0.4 umetikettiert. Daraus folgt keine Unterstützung früherer Produktions-,
-Export- oder Recoverygenerationen. Die tatsächliche Readergrenze steht in
-[SD2-Integration](SD2_INTEGRATION.md).
+Retire old calculation and selection paths according to SD2-Integration. Existing 0.4 values retain their meaning, hashes and source history through the minimal stored-data reader. They are never renamed as orientation v2, freshly instrumented or recomputed merely because a tool was updated. Historical Git sources preserve old methods without requiring old production/export/recovery generations or shipped old calculators.
 
-## SD-D03 · Zertifizierung und Bewertung getrennt prüfen
+<a id="sd-d03--zertifizierung-und-bewertung-getrennt-prüfen"></a>
+## SD-D03 · Certification and rating are separate
 
-Zulässige Deduktion und deren Schwierigkeitsbewertung MÜSSEN getrennt geprüft
-werden. Der bestehende Solver-/Verifiervertrag aus
-[Rätselproduktion](../production/PUZZLE_PRODUCTION.md) bleibt maßgeblich; der Spieler erhält
-keinen Solver und berechnet keine Schwierigkeit zur Laufzeit.
+Valid deduction and its difficulty assessment require separate checks. The certification solver/verifier contract remains authoritative for admissible production. The player runs no solver and computes no difficulty at runtime.
 
-Der Bewertungsanalysator MUSS vom vollständig unbekannten Raster ausgehen.
-Er DARF ausschließlich Hinweise, Dimensionen und echte Farb-/Abstandsregeln als
-Deduktionsprämissen verwenden. Zielmatrix, Motivwissen, vermutete Symmetrie,
-Vorbelegung, Eindeutigkeitsannahmen, Suchzweige und probeweise Spielfortsetzungen
-sind als Prämissen unzulässig.
+The rating analyzer starts with wholly unknown domains and uses only clues, dimensions and actual color/gap rules as premises. Target matrix, motif knowledge, assumed symmetry, prefilled cells, uniqueness assumptions, search branches and hypothetical trial play are forbidden premises. The target may be checked after deduction against the result.
 
-Die Bewertungsspur hat einen eigenen versionierten Vertrag. Eine absichtlich
-schwächere Bewertungsregel DARF NICHT die vollständigen Ausschlussanforderungen
-eines Zertifizierungsproofs lockern. Die Korrektheit eines Schlusses und seine
-Zuordnung zu einer einfachen Regel sind getrennte Fragen. Solverflags oder
-passende Endzellen allein belegen weder Techniknotwendigkeit noch Stufe.
+The rating trace has its own versioned contract. Deliberately weaker rating deductions do not relax complete exclusion requirements in a certification proof. A correct conclusion and its assignment to a simple technique are distinct facts. Solver flags or matching final cells alone prove neither technique necessity nor level.
 
-## SD-D04 · Nachgewiesener Technikbedarf
+<a id="sd-d04--nachgewiesener-technikbedarf"></a>
+## SD-D04 · Verified technique use
 
-Die endlichen Regellisten und ihre genaue Familienzuordnung stehen allein in
-[SD-Analyzer](SD_ANALYZER.md) für R0–R3 und
-[SD2-Analyzer](SD2_ANALYZER.md) für E0–E3. Ein verdeckter Aufruf vollständiger
-Linienlogik DARF NICHT als einfache Regel ausgegeben werden.
+The method owns its finite rule families and priority. A hidden full-line solve cannot be labeled a simple rule. Exhaust weaker families to a fixpoint before applying a stronger one; after productive stronger deduction, restart weakly. Necessity is relative to that defined rule set, not every possible human strategy. Highest technique and repeated demanding phases remain distinct.
 
-Schwächere Familien MÜSSEN bis zum Fixpunkt ausgeschöpft sein, bevor eine stärkere
-als erforderlich gilt. Nach stärkerem Fortschritt beginnt die Prüfung wieder
-schwach. Diese Notwendigkeit bezieht sich auf den definierten Regelsatz, nicht
-auf jede denkbare menschliche Strategie. Höchste benötigte Familie und ihre
-Häufigkeit bleiben unterscheidbar.
+Orientation v2 integrates independently verified paired-line waves after the complete E0–E3 fixpoint, using its complete cheaper-tier and winning-tie checks. Its paired deductions do **not** automatically imply L5. Any separately required certification baseline/pair proof retains the production contract's meaning and is not substituted by the difficulty trace.
 
-Erforderliches R4 MUSS durch die separat unabhängig bestätigte `full-line-*`-
-Baseline mit `stalled` und einen vollständigen geprüften Paarproof derselben
-Logik belegt sein; der eigene Analysefixpunkt MUSS ebenfalls `stalled` sein.
-Profilwahl, einzelner Paarschritt, Suchurteil oder Baselineabbruch genügen nicht.
-Notwendiges R4 bedeutet L5 und „linienübergreifend / besonders hoher logischer
-Anspruch“. Die konkreten Berichtsfelder und Präfixgrenzen stehen in den
-Analyzer-/Zahlenverträgen. Ein vollständig gelöster Linienfall benötigt keinen
-routinemäßigen Paar- oder Suchlauf. [Paarlinien](../production/PAIRED_LINES.md) definiert die
-Proofsemantik, die Katalogdarstellung die sichtbare Darstellung.
+The former separate-R4-evidence and automatic-L5 rules belong only to old stored 0.3/0.4 semantics, documented in their historical sources. Do not copy that level rule or its blanket high-difficulty explanation into the new method. A solved line-only case needs no routine pair/search execution solely for difficulty.
 
-## SD-D05 · Synchrone Bewertungswellen
+<a id="sd-d05--synchrone-bewertungswellen"></a>
+## SD-D05 · Synchronous waves
 
-Eine Welle MUSS alle Schlüsse derselben betrachteten Stärke am unveränderten
-Vorzustand bestimmen und anschließend gemeinsam übernehmen. Mehrfach
-begründete Zelländerungen und identische Ausschlüsse zählen jeweils einmal.
-Schlüsse innerhalb derselben Welle dürfen nicht voneinander abhängen.
-Regelreihenfolge, Zusammenführung und Abschluss MÜSSEN deterministisch sein.
+A wave derives all applicable effects of the considered strength from one unchanged pre-state, then intersects them together. Count a cell change or identical exclusion once even when several deductions justify it. Deductions within a wave cannot consume each other's effects. Rule order, merging and completion are deterministic.
 
-Quellenreihenfolge, Threadplanung, Plattform oder Wörterbuchiteration dürfen
-das Ergebnis nicht verändern. Die methodenspezifischen Analyzer definieren
-Ausgabeordnung, Widerspruchsvorrang und atomare Abbruchgrenzen. Bewertungswellen
-ändern keine bestehenden Proofbytes oder deren Verifikation. CPU-Zeit,
-FIFO-Aufrufe, beliebige Proofschrittzahlen und bloße Wiederholung offensichtlicher
-Schritte sind keine Schwierigkeitsskala.
+Source order, threads, platform and dictionary order must not alter scalar results. The analyzer fixes output order, contradiction precedence and atomic abort boundaries. Rating waves do not change certification proof bytes or verification. CPU duration, FIFO calls, arbitrary proof-step counts and repetition of obvious steps are not a difficulty scale.
 
-## SD-D06 · Messwerte und Engstellen
+<a id="sd-d06--messwerte-und-engstellen"></a>
+## SD-D06 · Measurements and bottlenecks
 
-Berichte MÜSSEN Technikbedarf, Fortschrittsangebot, Informationsgewinn, Verlauf,
-Engstellen und Umfang getrennt ausweisen. Die jeweiligen Analyzer definieren
-alle Zähler, Nenner, Nullfälle und Zustandsgrenzen; die Zahlenverträge definieren
-alle bewertungswirksamen Schwellen. Eine sequentielle Einzelzugfolge belegt
-keine fehlenden Alternativen: Das Angebot MUSS am gemeinsamen Vorzustand
-ermittelt werden.
+Explain technique demand, available progress, information gain, trajectory, bottlenecks and workload separately. The analyzer defines every numerator, denominator, zero case and state boundary; the fixed scoring contract defines every effective coefficient and threshold. A sequential chosen move alone cannot prove that alternatives were absent: measure available progress on the common pre-state.
 
-Partielle Farb-Domainverluste sind Fortschritt, aber keine neu bestimmten
-Zellen. Ereignissummen und unterschiedliche Positionen bleiben getrennt.
-Zusätzliche Farben und mehr rohe Ausschlüsse dürfen keinen pauschalen Aufschlag
-erzeugen. Unterschiedliche Nachbarfarben dürfen sich berühren, gleiche Farben
-benötigen ihren Pflichtabstand.
+Partial color-domain losses are progress without being newly solved cells. Distinguish event sums from distinct positions. Neither color count nor raw exclusions receive a blanket surcharge. Different neighboring colors may touch; equal colors require their gap.
 
-## SD-D07 · Begrenzter Einfluss der Größe
+<a id="sd-d07--begrenzter-einfluss-der-größe"></a>
+## SD-D07 · Explicit bounded workload
 
-Die Bewertung MUSS Basis, Umfangsbeitrag und Endstufe getrennt ausweisen. Der
-reine Umfangsbeitrag DARF höchstens um eine unmittelbar benachbarte Stufe
-anheben und keine Mindestschwierigkeit allein aus der Größe erzeugen.
-Unmittelbar und flüssig lösbare Fälle bleiben auch bei 50×50 auf Stufe 1.
-Größe, Eintragungsmenge oder einfache Wiederholung allein begründen weder 4 noch 5.
+Orientation v2 exposes demand D, search S and workload W under its fixed rational formula. Workload remains bounded and contributes even to fluent puzzles. Do not reintroduce the old one-neighbor-level cap or the old guarantee that every large fluent case stays L1: those are 0.3/0.4 rules, not common requirements of the new method. Do not combine old formulas or protection rules with orientation v2.
 
-0.3 verwendet die flächenbezogene Formel und die flüssige R1-Ausnahme aus
-[SD-Kalibrierung](SD_CALIBRATION.md#numerischer-vertrag--nach-referenzfestlegung-vor-bewertungsimplementierung).
-0.4 verwendet die getrennten Denk-/Such-/Umfangsbeiträge aus
-[SD2-Kalibrierung §5](SD2_CALIBRATION.md#5-exakter-zahlenvertrag-sd2-rating-formula-1).
-Diese Formeln dürfen nicht kombiniert oder zwischen Methoden übertragen werden.
+Geometry, clue count and fragmentation have the precise independent meanings in the method contract. Size and total work are not evidence of high logical technique. A later boundary change requires its own semantic/version decision; it is not part of productive integration.
 
-## SD-D08 · Unabhängige Referenzen und feste Grenzen
+<a id="sd-d08--unabhängige-referenzen-und-feste-grenzen"></a>
+## SD-D08 · Independent checks and fixed boundaries
 
-Referenzen MÜSSEN unabhängig vom Produktionskatalog konstruiert und vor der
-finalen Parameterwahl fachlich begründet werden. Sie decken Techniken,
-Engstellen, Mono/Farbe, unterschiedliche Größen, Grenzfälle, kleine schwierige
-und große sehr leichte Fälle ab. Die verbindlichen Referenzsätze und ihre
-Methodenbindung stehen in den jeweiligen Kalibrierungsdokumenten.
+Use independently justified synthetic anchors for technique, bottlenecks, monochrome/color behavior, geometry, small difficult cases, large fluent cases and exact boundaries. They are not a copy of the production catalog. New catalog entries change neither parameters nor other ratings. Quantiles, equal distributions and relative ranks cannot silently set boundaries.
 
-Katalogquantile, Gleichverteilung oder relative Ränge dürfen keine Grenzen
-festlegen. Neue Einträge verändern weder Parameter noch andere Bewertungen.
-Ein ausdrücklich beauftragter realer Bestandsvergleich dient allein der
-Plausibilitätsprüfung. Auffälligkeiten MÜSSEN berichtet werden; sie rechtfertigen
-keine stille Nachkalibrierung, künstlichen Noten oder zusätzlichen Produktionsmotive.
+An explicitly ordered real-catalog comparison checks plausibility. Report anomalies without silently fitting coefficients or manufacturing desired levels. Synthetic anchors do not establish human calibration. Orientation v2 remains `uncalibrated_orientation`; its `confidence=medium` projection is an existing instrumented-model category, not statistical confidence, and estimated minutes remain null. Sensitivity scenarios diagnose chosen weights. Optional human playtesting is no additional mandatory gate unless the package actually orders it.
 
-Synthetische Referenzen sind keine empirische menschliche Kalibrierung.
-Vollständig geprüfte Instrumentierung ohne passende menschliche Vergleichsdaten
-hat höchstens `confidence=medium`; Lösungsminuten bleiben ungeschätzt.
-Menschliches Probespielen ist optional und kein zusätzliches Pflichtgate.
+<a id="sd-d09--analyseinput-und-bindungen"></a>
+## SD-D09 · Inputs and identity
 
-## SD-D09 · Analyseinput und Bindungen
+Catalog analysis uses current durable definitions without reconstructing old images, ZIPs, proofs or production runs. The adapter verifies its input and separates the target matrix from deduction. A separately required certification proof keeps its own bound evidence.
 
-Bestandsanalysen MÜSSEN aus den aktuellen dauerhaften Definitionen möglich sein.
-Alte Bilder, ZIPs, Proofs oder Produktionsläufe werden dafür nicht rekonstruiert.
-Der Eingangsadapter prüft die Bindung und trennt die Lösungsmatrix vom Analyzer;
-eine ausdrücklich benötigte R4-Prüfung behält ihre passenden eigenen Belege.
+Canonical analysis input contains dimensions, ordered clues, color/empty semantics, gap rules and unknown start domains. Map runtime color IDs deterministically. Distinguish definition ID, runtime revision, actual definition-byte hash, normalized analysis hash, matrix hash, production mode and method/implementation identity; do not claim a new analysis hash equals an old production hash.
 
-Der kanonische Analyseinput enthält Dimensionen, geordnete Hinweise,
-Farb-/Leersemantik, Abstandsregeln und den unbekannten Startzustand. Runtime-
-Farbnummern werden deterministisch abgebildet. Der neue Analysehash darf nicht
-als identischer historischer Produktions-Logikhash ausgegeben werden.
+Current integration requires no historical producer/tool checkout. Rebind requires unchanged logic, matrix, ID and mode. Changed clues, cell values, dimensions or mode require the specified new analysis and content checks.
 
-Arbeitsbelege unterscheiden ID, Runtime-Revision, tatsächlichen Definitionshash,
-Analysehash und Methoden-/Konfigurationsbindung. Werkzeugidentität gehört nur
-in die dafür definierten Arbeitsformate. Aktuelle Integration fordert keine
-historischen Producer-/Werkzeugdateien. Rebind verlangt unveränderte Logik,
-Matrix, ID und Modus. Geänderte Hinweise, Zellwerte, Maße oder Modus verlangen
-die dafür vorgesehene neue Analyse und Inhaltsprüfung.
+<a id="sd-d10--kanonische-bewertungsquelle-und-runtimeprojektion"></a>
+## SD-D10 · Stored authority and runtime
 
-## SD-D10 · Kanonische Bewertungsquelle und Runtimeprojektion
+SD-Catalog alone owns the active source, source priority and adoption transaction. Calculation result, adoption decision and active stored value remain separate. Runtime gets only the small spoiler-free projection: no raw metrics, solution hints, motif reasons, proofs or production documents.
 
-[SD-Catalog](SD_CATALOG.md) definiert allein die aktive Quelle, Quellenpriorität
-und aktuellen Übernahme-/Transaktionsweg. Analysebefund, Übernahmeentscheidung
-und aktive Bewertung bleiben unterscheidbar. Die Runtime erhält ausschließlich
-die definierte kleine spoilerfreie Projektion: keine Rohmetriken, Lösungshinweise,
-Motivbegründungen, Proofs oder Produktionsunterlagen.
+Unknown methods are not interpreted as known ones. Allowed null projections mean “Nicht eingestuft”, never 0 or 5; a missing/invalid mandatory record rating is an error. Reassessment alone changes no definition, ID, slot, puzzle revision, image, category, added date, historical approval or save.
 
-Unbekannte Methoden dürfen nicht als bekannte interpretiert werden. `null` in
-einer dafür zugelassenen Projektion bedeutet „Nicht eingestuft“, niemals 0 oder 5.
-Ein fehlendes oder ungültiges Pflichtfeld `difficulty` im Rätselrecord ist ein Fehler.
-Reine Neubewertung verändert keine Definition, ID, Slot, Rätselrevision, Bilder,
-Kategorie, Added-Daten, historischen Freigaben oder Saves.
+<a id="sd-d11--expliziter-wiederholbarer-ablauf"></a>
+## SD-D11 · Explicit repeatable operations
 
-## SD-D11 · Expliziter wiederholbarer Ablauf
+Single-input, selected-ID and whole-catalog calculations use the same fixed method. Selection, input state and budgets are explicit before a run. Analysis/preview writes no active value and reports old/new values, reasons, boundaries and blockers. The present integration package orders no real-catalog recalculation.
 
-Einzelanalyse, ausdrücklich gewählte ID-Menge und Kataloganalyse MÜSSEN dieselben
-Methodenregeln verwenden. Auswahl, Eingangsstand, Methode und Budgets stehen
-vor dem Lauf fest. Analyse und Vorschau schreiben keine aktive Bewertung.
-Die Vorschau nennt Alt-/Neuwert, Gründe, Grenzen und Blocker.
+Adoption requires the actual owner's order and unchanged checked inputs/predecessors. Stored rating and runtime projection must agree; preserve foreign changes. A combined analysis/adoption authorization needs no invented confirmation per puzzle. Without adoption authority the result remains a report. Scheduling, CI, startup and tool changes create no implicit reassessment permission.
 
-Übernahme DARF nur innerhalb des erteilten Auftrags und mit unveränderten
-geprüften Eingängen/Ausgangswerten erfolgen. Bewertung und Runtimeprojektion
-MÜSSEN konsistent sein. Fremde Änderungen bleiben erhalten. Ein kombinierter
-Analyse-/Übernahmeauftrag benötigt keine zusätzliche Bestätigung pro Rätsel;
-ohne Übernahmeauftrag bleibt es beim Bericht. Keine Zeitplanung, CI-Auslösung,
-Bewertung beim Spielstart oder stille Neubewertung durch Werkzeugänderung.
+<a id="sd-d12--neue-rätsel-und-spätere-änderungen"></a>
+## SD-D12 · New puzzles and later maintenance
 
-## SD-D12 · Neue Rätsel und spätere Änderungen
+After complete deduction checking and before final editorial approval/integration, the final raster needs a matching assessment under the active productive method. Reuse an already complete matching working result where permitted. Current payload and bindings, not the earlier production history, authorize integration.
 
-Das endgültige Raster benötigt nach vollständiger Deduktionsprüfung und vor
-redaktioneller Endfreigabe/Integration eine passende Bewertung der aktiven
-Produktionsmethode. Ein bereits vollständiger passender Arbeitsbericht wird
-wiederverwendet. Die aktuellen Nutzdaten und Bindungen, nicht die frühere
-Produktionsgeschichte, sind der Integrationseingang.
+Reclassification requires no new image/raster production or motif approval. Title, category, reveal and background maintenance alone does not trigger a logic analysis. RI owns first integration, PE owns targeted content changes, and [Authoring](../production/authoring/PUZZLE_AUTHORING.md) owns production steps. A new method does not rewrite existing historical documents.
 
-Reine Neueinstufung verlangt keine neue Bild-/Rasterproduktion oder Motivfreigabe.
-Titel-, Kategorie-, Reveal- und Hintergrundpflege allein lösen keine Logikanalyse
-aus. Erstintegration folgt [RI](../production/PUZZLE_INTEGRATION.md), gezielte Inhaltsänderung
-dem [Editor](../tools/PUZZLE_EDITOR.md), Produktionsschritte dem
-[Authoring](../production/authoring/PUZZLE_AUTHORING.md). Bestehende historische Unterlagen
-werden durch die neue Bewertung nicht umgeschrieben.
+<a id="sd-d13--unvollständige-und-veraltete-ergebnisse"></a>
+## SD-D13 · Incomplete and stale results
 
-## SD-D13 · Unvollständige und veraltete Ergebnisse
+Abort, resource exhaustion, invalid input, technical error and incomplete independent deduction verification are not levels. Report status, reason and actual completed scope, never substitute L5. An unsuccessful new attempt cannot replace a still-valid current rating. A stale input binding cannot be presented as current. Kept old values are not successful results of the new method.
 
-Abbruch, Ressourcenende, ungültiger Eingang, technischer Fehler und fehlender
-vollständiger Deduktionsnachweis sind keine Stufe. Ein unvollständiger Versuch
-MUSS Status, Grund und tatsächlichen Prüfumfang liefern, niemals ersatzweise L5.
-Ein fehlgeschlagener Versuch ersetzt keine weiterhin gültige aktive Bewertung.
-Eine veraltete Eingangsbindung darf jedoch nicht als aktuell ausgegeben werden.
-Offene Fälle bleiben im Bericht sichtbar; beibehaltene Altwerte sind kein
-Erfolg der neu beauftragten Methode.
+<a id="sd-d14--prüfung-und-abnahme"></a>
+## SD-D14 · Checks and acceptance
 
-## SD-D14 · Prüfung und Abnahme
+Permanent regression tests use fixed independent synthetic inputs. Do not turn the real catalog, copied snapshots, growing puzzle lists or automatic stock replays into CI or calibration. A new production puzzle adds no test corpus. Explicit content analysis remains separate.
 
-Automatische Regressionen verwenden feste unabhängige synthetische Inputs.
-Tests am realen Katalog, kopierte Katalogsnapshots, automatische Bestandsreplays,
-fallweise wachsende CI-Listen und CI-Kalibrierung sind unzulässig. Ein neues
-Produktionsrätsel erweitert keinen Testbestand. Ausdrücklich manuelle
-Inhaltsanalyse bleibt davon getrennt.
+Check rule correctness, weaker fixpoints, simultaneous effects, exact levels/boundaries, partial color domains, aborts and affected integration bindings. Identical input/method yields identical results; rotation, reflection, transposition and pure color-ID renaming preserve scalar assessment. Retain the current method's meaningful arithmetic/verifier tests and the small actual legacy-reader tests; retire superseded formula/freeze tests with their calculators. Technical evidence and review bind actual heads/bases under [CI](../ci/CI_WORKFLOW_V2.md) and [WORKFLOW](../dev-rules/WORKFLOW.md).
 
-Zu prüfen sind Regelkorrektheit, schwache Fixpunkte, synchrone Zusammenführung,
-Stufen/Grenzen, partielle Farbdomains, Abbrüche und tatsächlich betroffene
-Integrationsbindungen. Vollständige gleiche Eingänge/Methode liefern gleiche
-Ergebnisse; Drehung/Spiegelung, Transposition und reine Farb-ID-Umbenennung
-verändern keine skalare Einstufung. Technische Nachweise und separates Review
-beziehen sich auf konkrete Heads/Basen. Aktuelle Prüfauswahl und Befugnisse
-gehören zum [CI-Vertrag](../ci/CI_WORKFLOW_V2.md) und [Workflow](../dev-rules/WORKFLOW.md).
+<a id="sd-d15--historische-lieferung"></a>
+## SD-D15 · Historical delivery
 
-## SD-D15 · Historische Lieferung
-
-Der [feste frühere Dokumentstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/PUZZLE_DIFFICULTY.md)
-erhält SD-A/B/C, erste Bestandsübernahme und frühere Darstellungsentscheidungen.
-Er ist keine zusätzliche aktive Normquelle. Die konkreten Methoden sind allein
-in ihren unveränderten Analyzer-/Kalibrierverträgen definiert.
+The [delivered predecessor](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/docs/difficulty/PUZZLE_DIFFICULTY.md) and older Git history retain the former methods and their acceptance records. They are not additional active calculation requirements. Shared deduction definitions remain authoritative only where the current method explicitly reuses them.

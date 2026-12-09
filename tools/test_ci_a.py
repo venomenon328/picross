@@ -13,17 +13,6 @@ from ci_scope import (ANALYSIS_PATHS, FLAGS, JOBS, apply_event_policy, classify,
                       evaluate, unique_object, validate_binding, native_groups_output)
 
 ROOT = Path(__file__).resolve().parents[1]
-# The exact 17 changed paths of #241, not a copy of its puzzle/calibration data.
-PR241 = ["AGENTS.md", *["docs/" + name + ".md" for name in (
-    "PAIRED_LINES", "PRODUCT_DEFINITION", "PROJECT_PROFILE", "PUZZLE_DIFFICULTY",
-    "PUZZLE_PRODUCTION", "SD_ANALYZER", "SD_CALIBRATION")],
-    "tests/puzzle_production/test_difficulty_rating.py", "tools/puzzle_production/README.md",
-    *["tools/puzzle_production/" + name for name in (
-        "analysis_cli.py", "analysis_io.py", "difficulty_calibration_0_3.json",
-        "difficulty_identity.py", "difficulty_method_0_3.json", "difficulty_rating.py",
-        "difficulty_references_0_3.json")]]
-
-
 def jobs(paths, force="auto", event="pull_request"):
     plan = apply_event_policy(classify(paths, force), event)
     return {key for key in JOBS if plan["selected"][key]}
@@ -31,8 +20,6 @@ def jobs(paths, force="auto", event="pull_request"):
 
 class DependencyTests(unittest.TestCase):
     def test_exact_analysis_allowlist_and_reference_diff(self):
-        self.assertEqual(len(PR241), 17)
-        self.assertEqual(jobs(PR241), {"docs", "production"})
         for path in ANALYSIS_PATHS:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file())
@@ -49,8 +36,9 @@ class DependencyTests(unittest.TestCase):
         for path in (".github/other.md", ".github/workflows/web-chromium.yml", ".github/workflows/delivery.yml"):
             self.assertEqual(jobs([path]), (set(JOBS) - {"web"}))
         self.assertEqual(jobs([template, "tools/deploy_web.py"]), {"docs", "delivery"})
-        self.assertEqual(jobs(PR241 + ["tools/deploy_web.py"]), {"docs", "production", "delivery"})
-        self.assertEqual(jobs(PR241 + ["unknown.py"]), (set(JOBS) - {"web"}))
+        analysis = ["tools/puzzle_production/sd2_analysis.py", "tests/puzzle_production/test_sd2_analysis.py"]
+        self.assertEqual(jobs(analysis + ["tools/deploy_web.py"]), {"docs", "production", "delivery"})
+        self.assertEqual(jobs(analysis + ["unknown.py"]), (set(JOBS) - {"web"}))
 
     def test_browser_delivery_native_and_shared_dependencies(self):
         for path in ("tools/deploy_web.py", "tools/web_tests/ssh_reference.py"):

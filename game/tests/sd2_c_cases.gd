@@ -34,6 +34,28 @@ static func run(runner: SceneTree) -> void:
 		if version == 3:
 			for entry: Dictionary in old.entries: entry.erase("added_at")
 		runner.check(not Registry.validate(old).is_empty(), "SD2-C older registry cannot carry 0.4")
+	# Orientation v2: same strict projection; R4 is independent of the level.
+	for level: String in Difficulty.LEVELS:
+		for r4: bool in [false, true]:
+			var v2: Dictionary = rating(level, Difficulty.ORIENTATION)
+			v2.r4_required = r4
+			runner.check(Difficulty.valid(v2,5), "V2 every level with and without R4")
+			for version: int in [2,3,4]:
+				runner.check(not Difficulty.valid(v2,version), "V2 old projection rejects orientation v2")
+			var text: String = Difficulty.explanation(v2)
+			runner.check(text.contains(Difficulty.ORIENTATION) and text.contains("kalibriert") and text.contains("Paarlinienlogik (R4)") == r4, "V2 explanation names method, calibration and R4")
+			runner.check(not text.contains("Sicherheit") and not text.contains("Aussagekraft") and not text.contains("Spannweite") and not text.contains("besonders hoher"), "V2 explanation claims no confidence, range or top difficulty")
+			for field: String in ["confidence","plausible_range","assessment_type"]:
+				var bad: Dictionary = v2.duplicate(true)
+				bad[field] = {"confidence":"high","plausible_range":["L1","L5"],"assessment_type":"editorial_estimate"}[field]
+				runner.check(not Difficulty.valid(bad,5), "V2 strict projection rejects " + field)
+	var with_v2: Dictionary = mixed.duplicate(true)
+	for index: int in range(1, with_v2.entries.size()):
+		with_v2.entries[index]["difficulty"] = rating("L%d" % (1 + index % 5), Difficulty.ORIENTATION if index % 2 else "picross-difficulty-0.4")
+		with_v2.entries[index]["difficulty"].r4_required = index % 2 == 1 and index % 5 == 2
+	for index: int in range(1, with_v2.entries.size()):
+		runner.check(Difficulty.valid(with_v2.entries[index].difficulty,5), "V2 mixed orientation-v2/0.4 projections are valid")
+	runner.check(Registry.validate(with_v2).is_empty(), "V2 runtime v5 mixed orientation-v2/0.4 validates")
 	Registry.cached = mixed
 	# The frozen partial/completed saves exercise actual load, undo/redo and reveal.
 	for key: String in ["f01","f02"]:

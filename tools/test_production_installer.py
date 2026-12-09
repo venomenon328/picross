@@ -25,7 +25,7 @@ NS = {'w': installer.NS}
 
 
 class InstallerContractTests(unittest.TestCase):
-    def test_pw_raster_fixture_keeps_committed_marker_and_both_methods(self):
+    def test_pw_raster_fixture_keeps_committed_marker_and_v2_and_stale_ratings(self):
         from tools.production_workspace.smoke_windows import check_raster_data_tree, git, raster_fixture
         from tools.puzzle_production.catalog_integration import TEST_CATALOG
 
@@ -43,8 +43,13 @@ class InstallerContractTests(unittest.TestCase):
                 record = json.loads(raw)
                 difficulty = record['rasters'][0]['difficulty']['file']
                 methods[puzzle_id] = json.loads(git(repo, 'show', f'{commit_id}:{difficulty}'))['method']
-            self.assertEqual(methods, {'pz-frozen-04': 'picross-difficulty-0.4',
-                                       'pz-frozen-03': 'picross-difficulty-0.3'})
+            self.assertEqual(methods, {'pz-frozen-v2': 'picross-difficulty-orientation-v2',
+                                       'pz-frozen-stale': 'picross-difficulty-0.4'})
+            from tools.puzzle_production import current_authoring as current
+            read = lambda name, limit: git(repo, 'show', f'{commit_id}:{name}')
+            current.Checked(cases['pz-frozen-v2'], read)
+            with self.assertRaisesRegex(Exception, 'new orientation-v2 analysis required'):
+                current.Checked(cases['pz-frozen-stale'], read)
             previous = git(repo, 'rev-parse', 'HEAD^').decode('ascii').strip()
             with self.assertRaisesRegex(RuntimeError, 'anderen Commit'):
                 check_raster_data_tree(repo, previous)
@@ -925,7 +930,8 @@ class AppReleaseTests(unittest.TestCase):
             write(name, b'irrelevant'); commit()
             self.assertEqual(first, payload.fingerprint(root))
         for name in ('tools/ci_growth.py', 'tools/publish_git.py', 'tools/work_publish.py',
-                     'tools/puzzle_production/sd2_validation_0_4.json', 'tools/puzzle_production/sd2_rating_freeze.py'):
+                     'tools/puzzle_production/difficulty_preview_method.json',
+                     'tools/puzzle_production/difficulty_preview_rating.py'):
             with self.subTest(name=name):
                 write(name, (source / name).read_bytes() + b'\n')
                 self.assertEqual(first, payload.fingerprint(root), 'Working bytes must not define the fingerprint')
@@ -958,8 +964,12 @@ class AppReleaseTests(unittest.TestCase):
             payload.PRODUCTION + Path(module.__file__).name for module in (background_render, image_normalization)
         }
         self.assertEqual(payload.PW_IMAGE_SOURCES, images)
-        self.assertEqual(sum(name.endswith('.py') for name in methods), 27)
-        self.assertEqual(sum(name.endswith('.json') for name in methods), 8)
+        # Orientation v2: its 20 hashed implementation sources and one definition.
+        self.assertEqual(sum(name.endswith('.py') for name in methods), 20)
+        self.assertEqual({name for name in methods if name.endswith('.json')},
+                         {payload.PRODUCTION + 'difficulty_preview_method.json'})
+        self.assertFalse(any('_0_3' in name or '_0_4' in name or 'sd2_rating' in name or
+                             'difficulty_rating' in name for name in methods))
         files, hashes, rows = {}, {}, []
         for name in sorted(methods | images):
             raw = (source / name).read_bytes()
@@ -972,7 +982,16 @@ class AppReleaseTests(unittest.TestCase):
         self.assertEqual(payload.verify_pw_reader_resources({'files': rows}, hashes, files),
                          {'method_resources': {name: hashes[name] for name in methods},
                           'image_resources': {name: hashes[name] for name in images}})
-        for leaf in ('difficulty_calibration_0_3.json', 'image_normalization.py', 'background_render.py', 'background_io.py'):
+        extra = self.root / '_internal' / payload.PRODUCTION / 'sd2_method_0_4.json'
+        extra.write_bytes(b'{}\n')
+        with self.assertRaisesRegex(ValueError, 'Incomplete or extra'):
+            payload.verify_pw_reader_resources({'files': rows}, hashes,
+                                               {**files, payload.PRODUCTION + 'sd2_method_0_4.json': extra})
+        with self.assertRaisesRegex(ValueError, 'Unclassified'):
+            payload.selected(payload.PRODUCTION + 'sd2_method_0_4.json', app=payload.PW,
+                             method_files=methods)
+        for leaf in ('difficulty_preview_method.json', 'difficulty_preview_rating.py', 'sd2_verifier.py',
+                     'image_normalization.py', 'background_render.py', 'background_io.py'):
             name = payload.PRODUCTION + leaf
             with self.subTest(resource=name):
                 with self.assertRaisesRegex(ValueError, 'Incomplete'):

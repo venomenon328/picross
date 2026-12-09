@@ -23,8 +23,9 @@ def main(argv=None) -> int:
         from .palette_quality import main as palette_main
         return palette_main(actual)
     if actual and actual[0] in ("analyze-difficulty", "check-analysis"):
-        from .analysis_cli import main as analysis_main
-        return analysis_main(actual)
+        # Orientation v2 is the sole calculation; the old SD 0.3 CLI is retired.
+        from .difficulty_preview_cli import main as preview_main
+        return preview_main(["analyze" if actual[0] == "analyze-difficulty" else "check", *actual[1:]])
     if actual and actual[0] == "assess":
         from .quality import main as quality_main
         return quality_main(actual)

@@ -31,8 +31,9 @@ PW_WRITER_MODULES = frozenset({'tools.production_git_workspace', 'tools.producti
                                'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
                                'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_recovery',
                                'tools.production_remote_delivery', 'tools.production_remote_continuation'})
-METHOD_04 = PRODUCTION + 'sd2_method_0_4.json'
-METHOD_03 = PRODUCTION + 'difficulty_method_0_3.json'
+# The sole productive difficulty method names its physical definition and
+# every source file its identity hashes (SD2-Integration C-V01-06).
+METHOD_SOURCE = PRODUCTION + 'difficulty_preview_rating.py'
 # Physical originals read by the normalizer, the renderer and
 # background_assets' source identity. Keep the producer modules byte-identical.
 PW_IMAGE_SOURCES = frozenset(PRODUCTION + name + '.py' for name in (
@@ -94,16 +95,24 @@ def pe_selected(path):
 
 
 def pw_method_files(read):
-    """Derive the reader's physical originals from the two method manifests."""
-    modern = json.loads(read(METHOD_04))
-    legacy = json.loads(read(METHOD_03))
-    # 0.3 names its references and calibration implicitly. 0.4 binds both
-    # in artifacts, alongside its own method inputs.
-    python = modern['implementation'].keys() | legacy['implementation'].keys()
-    data = modern['artifacts'].keys() | {Path(METHOD_04).name, Path(METHOD_03).name,
-                                       'difficulty_references_0_3.json', 'difficulty_calibration_0_3.json'}
+    """Derive the physical method originals from the orientation-v2 identity.
+
+    The definition JSON and every implementation source hashed by
+    method_identity() are read as files at runtime, not as PYZ bytecode.
+    """
+    tree = ast.parse(read(METHOD_SOURCE).decode('utf-8'))
+    values = {}
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id in {'SOURCES', 'METHOD_FILE'}):
+            values[node.targets[0].id] = ast.literal_eval(node.value)
+    if set(values) != {'SOURCES', 'METHOD_FILE'} or not isinstance(values['SOURCES'], tuple):
+        raise ValueError('Unreadable PW method identity')
+    python, data = set(values['SOURCES']), {values['METHOD_FILE']}
+    if len(python) != len(values['SOURCES']) or Path(METHOD_SOURCE).name not in python:
+        raise ValueError('Invalid PW method source list')
     for names, extension in ((python, 'py'), (data, 'json')):
-        if any(not re.fullmatch(r'[a-z0-9_]+\.' + extension, name) for name in names):
+        if any(not isinstance(name, str) or not re.fullmatch(r'[a-z0-9_]+\.' + extension, name) for name in names):
             raise ValueError('Unsafe PW method input name')
     return {PRODUCTION + name for name in python | data}
 
@@ -188,7 +197,10 @@ def bound_input(path, row):
 
 def verify_pw_reader_resources(inputs, resources, files):
     """Bind the physical PW reader paths and bytes to the input inventory."""
-    methods = pw_method_files(lambda name: files[name].read_bytes())
+    try:
+        methods = pw_method_files(lambda name: files[name].read_bytes())
+    except KeyError as exc:
+        raise ValueError('Incomplete or extra PW reader resources') from exc
     required = methods | PW_IMAGE_SOURCES
     if required != {name for name in resources if name.startswith(PRODUCTION)} or required != set(files):
         raise ValueError('Incomplete or extra PW reader resources')

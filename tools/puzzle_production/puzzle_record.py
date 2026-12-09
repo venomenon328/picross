@@ -78,7 +78,7 @@ def validate(record, identifier, definition_bytes, *, category_catalog=None):
     current_rating.validate_fields(diff["rating"], diff["compact_analysis"], record["mode"],
         {"id": identifier, "runtime_revision": data["revision"], "definition_sha256": definition_ref["sha256"]},
         binding,
-        definition_bytes=definition_bytes, active=True)
+        definition_bytes=definition_bytes, active=True, legacy_value=True)
     return record
 
 

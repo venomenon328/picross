@@ -30,12 +30,9 @@ def validate_runtime(value, category_catalog, identifiers):
                 (bg["asset"] is not None) == (bg["status"] == "selected"), "Invalid projected background")
         if bg["asset"] is not None:
             content.reference(bg["asset"], name="art/backgrounds/"+row["id"]+".png", limit=32*1024*1024)
-        difficulty = exact_keys(row["difficulty"], {"method","level","assessment_type","confidence","plausible_range","r4_required"})
-        from .catalog_method import METHODS
-        require(difficulty["method"] in METHODS and difficulty["level"] in ("L1","L2","L3","L4","L5") and
-                difficulty["assessment_type"] == "instrumented" and difficulty["confidence"] == "medium" and
-                difficulty["plausible_range"] == [difficulty["level"]]*2 and type(difficulty["r4_required"]) is bool,
-                "Invalid projected difficulty")
+        from .catalog_difficulty import validate_projection
+        require(row["difficulty"] is not None, "Invalid projected difficulty")
+        validate_projection(row["difficulty"])
     content.validate_identities(identities, category_catalog)
     require([r["id"] for r in rows] == sorted(identifiers), "Puzzle record inventory differs from runtime")
     return value

@@ -206,6 +206,19 @@ def check_raster_data_tree(repo, commit_id):
     return paths
 
 
+def stale_rating(path):
+    """Relabel a working rating as an old 0.4 envelope with consistent hashes.
+
+    Old working inputs cannot authorize a ready raster; no old calculator is needed.
+    """
+    from tools.puzzle_production.contract import canonical_bytes, digest
+    value = json.loads(path.read_bytes())
+    value['method'] = 'picross-difficulty-0.4'
+    value.pop('record_hash')
+    value['record_hash'] = digest(value)
+    path.write_bytes(canonical_bytes(value) + b'\n')
+
+
 def raster_fixture(repo, root, *, authoring=False):
     from io import BytesIO
     from PIL import Image
@@ -222,7 +235,9 @@ def raster_fixture(repo, root, *, authoring=False):
     cases = {}
     phases = ('reveal_review', 'motif_review', 'raster_review', 'raster_ready',
               'background_review', 'content_ready', 'editorially_approved')
-    variants = [('04', 'raster_ready', '0.4'), ('03', 'raster_ready', '0.3')]
+    # A fresh orientation-v2 working rating, and an old-method working rating
+    # that the reader must reject instead of treating the raster as ready.
+    variants = [('v2', 'raster_ready', 'v2'), ('stale', 'raster_ready', 'stale')]
     if authoring:
         variants.extend((phase.replace('_', '-'), phase, None) for phase in phases)
         variants.extend((('qualified', 'reveal_review', None), ('unprepared', 'background_review', None)))
@@ -237,9 +252,10 @@ def raster_fixture(repo, root, *, authoring=False):
         sample.putpixel((0, 0), (0, 0, 0, 0))
         sample.save(reveal, format='PNG')
         if phase_index >= 5:
-            method = 'picross-difficulty-' + (version or '0.4')
-            fixture = make(root / identifier, identifier=identifier, method=method)
+            fixture = make(root / identifier, identifier=identifier)
             incoming = json.loads((fixture / 'manifest.json').read_bytes())
+            if version == 'stale':
+                stale_rating(fixture / incoming['difficulty']['file'])
             reveal = BytesIO((fixture / 'reveal.png').read_bytes())
         rights = {'author': 'Synthetic test', 'usage_basis': 'Test only', 'source': 'Fixture', 'changes': 'None'}
         assets = [
@@ -473,6 +489,12 @@ def method_smoke(build, inspection, destination):
                 record = cases[puzzle_id]
                 path = '/api/jobs/' + job['id']
                 status, detail = request(path)
+                if puzzle_id == 'pz-frozen-stale':
+                    # An old working rating never counts as current: fresh v2 analysis required.
+                    if status != 400 or 'new orientation-v2 analysis required' not in detail.get('error', ''):
+                        raise RuntimeError(f'Frozen-Reader akzeptierte alte Arbeitsbewertung: {status} {detail!r}')
+                    projections[puzzle_id] = {'phase': record['state'], 'rejected': detail['error']}
+                    continue
                 if status != 200:
                     raise RuntimeError(f'Frozen-Detailreader {puzzle_id}: {status} {detail!r}')
                 facts = detail['facts']
@@ -486,9 +508,9 @@ def method_smoke(build, inspection, destination):
                 if offers != expected_offers:
                     raise RuntimeError(f'Falsche Frozen-Angebote {puzzle_id}: {offers!r}')
                 if record['rasters']:
-                    method = 'picross-difficulty-' + ('0.3' if puzzle_id == 'pz-frozen-03' else '0.4')
                     expected = {'width': 3, 'height': 3, 'mode': 'mono', 'used_colors': 1,
-                                'difficulty': {'method': method, 'level': 'L1', 'assessment_type': 'instrumented',
+                                'difficulty': {'method': 'picross-difficulty-orientation-v2', 'level': 'L1',
+                                               'assessment_type': 'instrumented',
                                                'confidence': 'medium', 'plausible_range': ['L1', 'L1'], 'r4_required': False}}
                     if facts['metadata'] != expected:
                         raise RuntimeError(f'Falsche Frozen-Rasterprojektion: {facts["metadata"]!r}')
@@ -512,7 +534,7 @@ def method_smoke(build, inspection, destination):
                                           'images': {name: ref['sha256'] for name, ref in images.items()}}
 
         negatives = []
-        for name in ('difficulty_method_0_3.json', 'sd2_rating_freeze.py',
+        for name in ('difficulty_preview_method.json', 'difficulty_preview_rating.py',
                      'image_normalization.py', 'background_render.py', 'background_io.py'):
             relative = 'tools/puzzle_production/' + name
             category = 'Bewertungsmethoden' if relative in audit['files'] else 'Bildprüfung'

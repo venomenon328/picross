@@ -27,7 +27,20 @@ def checkout(root):
     json_file(root,"game/data/background-capability.json",{"format":"picross-runtime-background-capability-v1",
               "runtime_format":"picross-runtime-registry-v6","profile_id":background_contract.PROFILE["id"],"enabled":True})
     json_file(root,"content/authoring/index.json",{"format":"picross-authoring-index-v1","entries":[]})
+    default_record(root)
     return root
+
+
+def default_record(root, method=None):
+    """Synthetic first default record; current tools refuse a missing default."""
+    from tools.puzzle_production import catalog_method
+    from tools.puzzle_production.contract import canonical_bytes, digest
+    method = method or catalog_method.NEW
+    value = {"format": catalog_method.FORMAT, "revision": 1, "method": method,
+             "method_hash": catalog_method.stored_hash(method), "previous_record_hash": None,
+             "activation_hash": digest({"synthetic": "default"})}
+    value["record_hash"] = digest(value)
+    return put(root, catalog_method.PATH, canonical_bytes(value) + b"\n")
 
 
 def approve(root,value):
@@ -39,20 +52,24 @@ def approve(root,value):
     return value
 
 
-def make(root,*,identifier="pz-current",mode="mono",background="standard",method="picross-difficulty-0.3",colors=1,
-         mono_size=(3, 3), primary_rgb="202020"):
+def make(root,*,identifier="pz-current",mode="mono",background="standard",method="picross-difficulty-orientation-v2",colors=1,
+         mono_size=(3, 3), primary_rgb="202020", matrix=None, proof_profile=None):
     width, height = mono_size if colors == 1 else (3, 3)
     root.mkdir(parents=True,exist_ok=True)
-    matrix=[[0,1,0],[1,1,1],[1,1,1]] if colors==1 else [[1,2,1],[2,0,2],[1,2,1]]
-    if mono_size != (3, 3) and colors == 1:
+    explicit = matrix is not None
+    if not explicit:
+        matrix=[[0,1,0],[1,1,1],[1,1,1]] if colors==1 else [[1,2,1],[2,0,2],[1,2,1]]
+    if mono_size != (3, 3) and colors == 1 and not explicit:
         matrix = [[0] * width] + [[1] * width for _ in range(height - 1)]
+    if explicit:
+        height, width = len(matrix), len(matrix[0])
     from tools.puzzle_production.editor_raster import clues
     data={"schema":2,"id":identifier,"revision":1,"width":width,"height":height,
           "palette":[{"id":1,"color":primary_rgb,"symbol":"A"}]+([{ "id":2,"color":"DD6600","symbol":"B"}] if colors==2 else []),"solution":matrix,
           "rows":[clues(r) for r in matrix],"columns":[clues(r) for r in zip(*matrix)],
           "reveal":{"definition_id":identifier,"image":"res://art/content/"+identifier+".png","name":"Synthetic","version":1}}
     definition=json_file(root,"definition.json",data)
-    proof=json_file(root,"proof.json",solve(catalog_rating.definition(content.encoded(data))[1],Budget()))
+    proof=json_file(root,"proof.json",solve(catalog_rating.definition(content.encoded(data))[1],Budget(),profile=proof_profile))
     # Analyzer is a fixture producer, never called by the integration consumer.
     checked=catalog_analysis.analyze_single(root/"definition.json",root/"analysis",production_mode=mode,method=method)
     difficulty=json_file(root,"difficulty.json",current_rating.from_checked(checked))

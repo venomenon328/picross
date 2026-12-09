@@ -352,10 +352,10 @@ def _prepare_raster(inputs, entry, previous, definition, profile, work):
         files["baseline.json"] = encoded(baseline)
     for name, data in files.items(): (directory/name).write_bytes(data)
     method = catalog_method.current(catalog_method.from_bytes(inputs.read(catalog_method.PATH, 65536, missing=True)))["method"]
+    # A genuine raster change always gets a fresh orientation-v2 rating; the
+    # certification proofs above stay separate evidence.
     checked = catalog_analysis.analyze_single(directory/"definition.json", directory/"analysis",
-        production_mode=entry["mode"], method=method,
-        proof=directory/"proof.json" if baseline is not None else None,
-        baseline=directory/"baseline.json" if baseline is not None else None)
+        production_mode=entry["mode"], method=method)
     quality = {"method": method, "checked": checked, "proof": ref("proof.json", files["proof.json"]),
                "baseline": ref("baseline.json", files["baseline.json"]) if baseline is not None else None}
     # Traversal is confined to this operation's newly generated proof output.

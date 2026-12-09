@@ -308,20 +308,15 @@ class SD2WaveTests(unittest.TestCase):
 class FileTests(unittest.TestCase):
     def test_closed_formats_limits_and_legacy_rejection(self):
         from tools.puzzle_production.sd2_io import _bytes, _json
-        from tools.puzzle_production.analysis_io import check_bundle as old_check
-        from tools.puzzle_production.difficulty_rating import require_method
         for raw in (b'{"a":1,"a":2}', b'{"n":NaN}', b'{"n":1e999}', b'"\\ud800"', b'\xef\xbb\xbf{}'):
             with self.assertRaises(InvalidInput):
                 _json(raw)
         with self.assertRaises(InvalidInput):
             parameters({"profile": "picross-difficulty-0.4"})
-        require_method("picross-difficulty-0.3", {"aggregation": None})
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             output = root / "out"
             analyze_file(RUNTIME, output, kind="runtime")
-            with self.assertRaises(InvalidProof):
-                old_check(RUNTIME, output, method="picross-difficulty-0.3")
             (output / "rating.json").write_text('{}\n', encoding="utf-8")
             with self.assertRaises(InvalidProof):
                 check_bundle(RUNTIME, output)

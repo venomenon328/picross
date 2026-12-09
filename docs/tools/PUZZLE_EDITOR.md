@@ -651,9 +651,14 @@ Payload und veröffentlichte PE-Autorität vor Bau und Veröffentlichung. Gleich
 Payload ist No-op; Diagnose-Dispatch kann nie veröffentlichen. Draft-first,
 Rückdownload sämtlicher Bytes, monotone Versionierung, Teilupload-Recovery und
 Rennschutz verwenden denselben Code wie PW. Kein PE-Pflichtmodul in Package CI.
-Der Fingerprint bindet alle wirksamen Code-/Daten-/Collector-/Analysisinputs,
-Papier-/Randressourcen, Anleitung, Pins und Lizenzen; unbekannte mögliche Inputs
-stoppen. Testfixtures werden weder eingefroren noch als Methodenquellen kopiert.
+The fingerprint binds every effective code/data/collector/Analysis input, paper
+and frame resource, guide, pin and license; unknown potential inputs fail. Test
+fixtures are neither frozen nor copied as method sources. The productive
+difficulty method orientation v2 and the minimal old-value reader follow
+[SD2-Integration](../difficulty/SD2_INTEGRATION.md).
+PE includes the complete new method, no old calculation resources, and proves
+new raster calculation versus unchanged old-value maintenance in its frozen diagnostic,
+under the [Windows build contract](../../tools/production_workspace/WINDOWS_BUILD.md).
 
 Das [PE-App-Symbol](../../tools/puzzle_editor/assets/editor.ico) ist ein eigener
 Fingerprintinput. Die Windows-EXE, das native Auswahlfenster, der

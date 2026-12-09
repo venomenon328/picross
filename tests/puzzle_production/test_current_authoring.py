@@ -1293,23 +1293,28 @@ with writer(Path(sys.argv[1])):
 
     def test_registered_work_rejects_changed_reveal_rights_and_assessment(self):
         from tools.puzzle_production import current_tools
+        from tools.production_workspace.smoke_windows import stale_rating
         product,_=self.registered();original=deepcopy(self.job)
         for change in ('rights','assessment'):
             self.job=deepcopy(original)
             if change=='rights':self.job['assets'][0]['rights']['usage_basis']='Changed current usage basis'
             else:
+                # Orientation v2 is deterministic; an old-method working rating
+                # is the remaining way to change the assessment and must not pass.
                 definition=json.loads((self.input/'definition.json').read_bytes())
-                out=self.work/'reassessment';current_tools.raster(definition,out,mode='mono',method='picross-difficulty-0.4')
+                out=self.work/'reassessment';current_tools.raster(definition,out,mode='mono')
+                stale_rating(out/'difficulty.json')
                 self.job['rasters'][0]['difficulty']=self.file('reassessment.json',(out/'difficulty.json').read_bytes())
                 decide(self.job,'raster');decide(self.job,'background')
             decide(self.job,'final');decide(self.job,'integration')
-            with self.assertRaisesRegex(InvalidInput,'Completion .* differ'):self.publish()
+            expected='Completion .* differ' if change=='rights' else 'new orientation-v2 analysis required'
+            with self.assertRaisesRegex(InvalidInput,expected):self.publish()
             for ref in current.references(self.job):
                 if ref['file'].endswith('/reassessment.json'):
                     target=self.root/ref['file'];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((self.sources/'reassessment.json').read_bytes())
             (self.root/current.path('pz-current')).write_bytes(current.encoded(self.job))
             commit(self.root, 'published unintegrated ' + change)
-            with self.assertRaisesRegex(InvalidInput,'Completion .* differ'):current.retire(self.root,['pz-current'],product)
+            with self.assertRaisesRegex(InvalidInput,expected):current.retire(self.root,['pz-current'],product)
             self.assertTrue((self.root/current.path('pz-current')).is_file())
             (self.root/current.path('pz-current')).write_bytes(current.encoded(original));commit(self.root,'restore original completed job')
 

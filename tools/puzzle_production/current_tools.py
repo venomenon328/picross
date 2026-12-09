@@ -43,7 +43,7 @@ def independent_verification(logic, proof, seconds, lines, pair_work, pair_recor
 
 
 @io.bounded
-def raster(definition, output, *, mode, profile='line', method='picross-difficulty-0.4',
+def raster(definition, output, *, mode, profile='line', method='picross-difficulty-orientation-v2',
            solve_seconds=120, solve_lines=100000, verify_seconds=120, verify_lines=100000,
            max_pair_work=20000000, max_pair_records=250000, final_budget=None):
     """Certify a current definition without import, repair or producer history."""
@@ -83,15 +83,21 @@ def raster(definition, output, *, mode, profile='line', method='picross-difficul
             check_end(definition,proof)
             if final_budget is not None:
                 final_budget.check()
-            if use_pair and final_budget is not None:
-                require(method == catalog_method.NEW, 'Bounded paired certification requires SD2')
-                assessment = current_rating.from_paired_proofs(raw, (work/'baseline.json').read_bytes(),
-                    (stage/'proof.json').read_bytes(), mode, final_budget)
-            else:
-                arguments = {'proof': stage/'proof.json', 'baseline': work/'baseline.json'} if use_pair else {}
+            # Orientation v2 integrates verified paired waves itself; the
+            # certification baseline/pair proofs stay separate evidence.
+            require(method == catalog_method.NEW, 'Unsupported difficulty method')
+            budget = None
+            if final_budget is not None:
+                from .sd2_contract import AnalysisBudget
+                budget = AnalysisBudget(max(0.0, final_budget.deadline - monotonic()))
+            try:
                 rating = catalog_analysis.analyze_single(stage/'definition.json', work/'analysis',
-                                                         production_mode=mode, method=method, **arguments)
-                assessment = current_rating.from_checked(rating)
+                                                         production_mode=mode, method=method, budget=budget)
+            except Aborted as exc:
+                raise Aborted('difficulty_' + str(exc)) from exc
+            if final_budget is not None:
+                final_budget.check()
+            assessment = current_rating.from_checked(rating)
             (stage/'difficulty.json').write_bytes(current.encoded(assessment))
             rating_ref=content.ref('difficulty.json',(stage/'difficulty.json').read_bytes())
         (stage/'preview.png').write_bytes(current.raster_preview(definition, mode=mode))
@@ -134,7 +140,7 @@ def covered_design(normal, design, approved):
 
 
 @io.bounded
-def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='line', method='picross-difficulty-0.4',
+def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='line', method='picross-difficulty-orientation-v2',
           existing_candidate=None, corridor=None):
     """Use existing pixel algorithms without their old archival bundle writer.
 
@@ -231,7 +237,7 @@ def main(argv=None):
     bg.add_argument('--profile-id',default='picross-background-png2304x768-v1')
     for command in ('raster','image'):
         p=sub.add_parser(command);p.add_argument('--input',required=True,type=Path);p.add_argument('--output-dir',required=True,type=Path)
-        p.add_argument('--profile',choices=('line','paired'),default='line');p.add_argument('--method',default='picross-difficulty-0.4')
+        p.add_argument('--profile',choices=('line','paired'),default='line');p.add_argument('--method',choices=('picross-difficulty-orientation-v2',),default='picross-difficulty-orientation-v2')
         if command=='raster':p.add_argument('--mode',choices=('mono','color'),required=True)
         else:
             p.add_argument('--design',required=True,type=Path);p.add_argument('--puzzle-id',required=True);p.add_argument('--name',required=True)

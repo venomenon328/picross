@@ -149,15 +149,20 @@ committeten Gitdateien samt Pfad, Gitmodus, Bytezahl und SHA-256 auf einen kanon
 Fingerprint ab. Sämtliche eingesammelten Produktions-Pythonmodule, App-Reader,
 UI, MSI-/Build-/Prüfcode, Pins, Guard, Lizenztexte, Icon und START sind Eingaben.
 Der Originalempfang und seine Git-/Publishermodule sind PW-Baueingaben. Der Appstop wartet auf den Empfangsthread.
-Zum PW-Payload gehören auch die unveränderten Pythonoriginale und JSON-Dateien,
-die die unterstützten eingefrorenen Bewertungsmethoden tatsächlich lesen. Dazu
-zählen deren gebundene Methoden-, Referenz-, Kalibrierungs-, Vergleichs- und
-Validierungsdateien. Der PW-Bau inventarisiert aus demselben Commit außerdem die
-physischen Quellbytes des Bild- und Hintergrundreaders nach dem
-[Windows-Bauvertrag](../../tools/production_workspace/WINDOWS_BUILD.md) und
-liefert sie zusammen mit den Methodenressourcen aus.
-Maßgeblich sind die unveränderten Methodenmanifeste und die
-[Readergrenze in SD2-INTEGRATION](../difficulty/SD2_INTEGRATION.md#c-v01-01--methoden-und-tatsächliche-readergrenze).
+The difficulty method is the single productive method orientation v2 with the
+bounded stored-value reader in
+[SD2-Integration](../difficulty/SD2_INTEGRATION.md#c-v01-01--methoden-und-tatsächliche-readergrenze).
+PW and PE carry the complete actual code/resource dependency set of that method,
+including its unchanged definition JSON and physically read source bytes. For PW,
+`pw_method_files` derives it from `SOURCES`/`METHOD_FILE` of
+`difficulty_preview_rating.py`: 20 Python sources and `difficulty_preview_method.json`. Reading
+existing 0.4 data does not justify shipping old calculators, freezes or calibration
+resources. Retained shared deduction modules are selected by actual use.
+The fingerprint, Analysis/PYZ audit, physical resource inventory and MSI inspection
+must agree; missing, changed or unexpected method resources remain errors. No ignore
+exception may hide the productive method JSON. The existing physical image/background
+reader bindings remain under the [Windows build contract](../../tools/production_workspace/WINDOWS_BUILD.md).
+The method switch changed no release-channel identity or operating authorization.
 Ausgenommen bleiben tatsächlich nicht verwendete Dokument-/Schemadateien und
 Anforderungen der Entwicklerumgebung, CMD-Fallbackbau, manuelle Smokes und
 ausdrücklich ausgeschlossene Test-/Diagnosemodule. Neue Pythonmodule werden

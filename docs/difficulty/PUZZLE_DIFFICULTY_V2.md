@@ -1,18 +1,22 @@
 # SD2: Fachliche Bewertung mit Methode 0.4
 
 - Dokument-ID: `SD2`.
-- Status: aktive Methode `picross-difficulty-0.4`.
+- Status: delivered 0.4 semantics, pending the approved productive replacement by [orientation v2](DIFFICULTY_PREVIEW.md). No future old-calculator support is implied.
 - Dokumentstand: 17.11.2026; fachlicher Methodenvertrag unverändert 1.0.
 - Zuständigkeit: Bedeutung und Anforderungen der drei Bewertungsprofile.
 - Normsprache: MUSS ist verpflichtend; DARF NICHT ist ein Verbot; DARF erlaubt eine Option.
 
 ## 1. Geltung und Abgrenzung zur Methode 0.3
 
-Der gültige [Defaultrecord](../../content/difficulty-method.json) wählt 0.4 für
-neue Produktion. Die historische Methode 0.3 bleibt mit ihren exakten Regeln,
-Referenzen, Formeln, Hashes und unterstützten Datenformen lesbar. Die Methoden
-werden nicht ineinander umetikettiert. Aktivierung, explizite Methodenwahl und
-Readergrenzen stehen in [SD2-Integration](SD2_INTEGRATION.md).
+This document describes the former 0.4 calculation and the meaning of its stored values.
+The actual [default record](../../content/difficulty-method.json) still selects 0.4 before
+the pending implementation. The approved target in [SD2-Integration](SD2_INTEGRATION.md)
+makes orientation v2 the sole new calculation method and retains only a minimal reader
+for existing 0.4 values. Those values keep their identity; neither old formulas nor
+old physical freezes remain a production dependency after the switch. Shared E0–E3
+deduction definitions remain where the new method needs them. The 0.4-specific rules
+below are not requirements for orientation v2; retire obsolete method documentation
+and route any still-needed historical interpretation to its fixed Git source.
 
 0.4 unterscheidet gewöhnliche eingeschränkte Überlappungen und eindeutige
 Verlängerungen von tatsächlich kombinierten Bedingungen. Denkanspruch,

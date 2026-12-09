@@ -1,94 +1,65 @@
-# SD-Catalog: aktive Bewertung und Katalogübernahme
+# SD-Catalog: stored ratings and explicit adoption
 
-- Dokument-ID: `SD-CATALOG`.
-- Status: aktiver Katalogvertrag nach RI-ONE.
-- Dokumentstand: 17.11.2026.
-- Zuständigkeit: aktuelle Ratinghülle, Quellenpriorität, Übernahme und Katalogjournal.
-- Normsprache: MUSS ist verpflichtend; DARF NICHT ist ein Verbot; DARF erlaubt eine Option.
+<a id="sd-catalog-aktive-bewertung-und-katalogübernahme"></a>
 
-## Quellen und Geltung
+Document ID: `SD-CATALOG`. This contract owns the authoritative current rating, source priority, catalog adoption and journal. **Orientation v2 is the productive method; any catalog reassessment/adoption remains a separate order.** Method forms, productive default and the temporary old-value reader belong to [SD2-Integration](SD2_INTEGRATION.md); calculation belongs to [orientation v2](DIFFICULTY_PREVIEW.md).
 
-[SD](PUZZLE_DIFFICULTY.md) führt gemeinsame fachliche Grenzen,
-[SD2](PUZZLE_DIFFICULTY_V2.md) die aktuelle Methode. Formeln, Referenzen und
-Freezes gehören allein zu den verlinkten Kalibrierverträgen.
-[SD2-Integration](SD2_INTEGRATION.md) definiert Methodenunterformen, historische
-Reader, Auswahlberichte und Defaultrecord. Dieser Vertrag kopiert sie nicht.
+<a id="quellen-und-geltung"></a>
+## Sources and scope
 
-Erstintegration folgt [RI](../production/PUZZLE_INTEGRATION.md) und
-[RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md). Gezielte Pflege folgt
-[Editor §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung).
-Die gemeinsamen Difficultyalgorithmen, Labels und Abnahmegrenzen bleiben dabei
-unverändert. Historische Produktions-/Export-/Recoverygenerationen sind abgelöst.
+[SD](PUZZLE_DIFFICULTY.md) owns common deduction, meaning and order boundaries. First integration follows [RI](../production/PUZZLE_INTEGRATION.md) and [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md); targeted maintenance follows [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung). Historical production/export/recovery generations are not additional current writers.
 
-## Aktuelle Bewertung und geprüfter Eingang
+The productive-method switch and removal of old calculators must leave every existing puzzle rating and runtime projection unchanged. They authorize no catalog analysis, automatic adoption or relabeling of a 0.4 result as orientation v2. A later expressly commissioned reassessment produces reviewable external working results first; accepting those values is a separate operation unless the owner's actual order combines both.
 
-Die aktive Bewertung steht im Feld `difficulty` des [Rätselrecords](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority). Seine vier Felder sind `rating_revision,logic_binding,rating,compact_analysis`. Methode, vollständige innere Hashes und ursprünglicher Bewertungsinput bleiben Teil der eingebetteten Fachwerte. Die positive Ratingrevision reicht bis 1.000.000. Bei 0.3 enthält die Logikbindung Matrix- und Analysehash. Bei 0.4 stammt letzterer aus `compact_analysis.analysis_hash`. Der Reader prüft die aktuelle Definition einschließlich Geometrie, Matrix und erforderlicher R4-Profile. Die ursprüngliche Bewertungsquelle darf bei unveränderter Logik von der aktuellen Definition abweichen.
+<a id="aktuelle-bewertung-und-geprüfter-eingang"></a>
+## Current rating and checked input
 
-Der aktuelle Integrationsinput transportiert die geprüfte Bewertung als `picross-current-difficulty-v1`. Bei Registrierung werden die Fachwerte einmal in den Rätselrecord übernommen. Name, Kategorie, Bilder und Datum lassen die Bewertung unverändert. Die Runtime v9 projiziert die sechs Spielerfelder. Eine Änderung der Defaultmethode wirkt auf künftige Bewertungen.
+The authoritative value is `difficulty` in the [current puzzle record](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority), with exactly `rating_revision,logic_binding,rating,compact_analysis`. Preserve its method identity, complete inner hashes, original rating input and positive revision at most 1000000. New orientation values use the compact form in SD2-Integration; full trajectories remain external. Existing 0.4 values retain their original bytes and interpretation under the limited reader.
 
-## Auswahlbericht und getrennte Übernahme
+The reader checks the actual current definition, geometry, matrix, ID and mode bindings. It does not rerun deduction on read. A historical original rating source may differ only when unchanged logic permits the owning writer's explicit rebind. Invalid or missing mandatory values stop the operation; there is no fallback to obsolete production data or a fabricated rating.
 
-`catalog_analysis.preview` MUSS die explizite ID-Auswahl und tatsächlich geprüfte
-Vorschauwerte liefern. `adopt` übernimmt ausschließlich unveränderte geprüfte
-Arbeitsdaten. Aktuelle Quellenbindungen umfassen Kategorien, Runtime, ausgewählte Records und Definitionen sowie die aktive Methode.
+`picross-current-difficulty-v1` transports the checked current integration value. Registration copies its valid fields once into the record. New registrations and genuine logic/matrix/mode changes require orientation v2 after productive activation. Name, category, image and date maintenance preserve the valid rating; a method change alone does not increment puzzle or rating revisions. Runtime v9 projects only the defined six player fields.
 
-Diese Katalogoperation bindet den aktuellen Katalogstand. Sie erteilt keine
-Pflicht zum Lesen alter Archive/Produzenten und erweitert nicht die gezielten
-Lesegrenzen von RI oder Editor §13. Ein dauerhaftes Berichtsinventar ist keine
-zweite Bewertungsautorität.
+<a id="auswahlbericht-und-getrennte-übernahme"></a>
+## Selection report and separate adoption
 
-Gespeicherte Pläne MÜSSEN vor Mutation frisch verglichen werden. Gleiches bereits
-übernommenes Ergebnis samt Report ist No-op. Konflikte werden weder neu berechnet
-noch überschrieben. Abgebrochene Analyse bewahrt gültige Altwerte und erfindet
-keine L5. Neue aktive Hüllen entstehen über `current_rating`; identische Werte
-behalten die vorhandene Revision, tatsächlich neue Werte erhöhen sie um eins.
+`catalog_analysis.preview` must report the explicit ID selection and actually verified proposed values under the sole new calculation method. Preserve old method/value beside the proposal. Invalid, stalled, contradictory, aborted or technically failed cases remain visible with their reason and any valid old value; none become L5 by fallback. The report's distribution is descriptive, not a desired histogram or a fitting procedure.
 
-Methodenaktivierung ist eine eigene ausdrückliche Operation nach
-[SD2-Integration](SD2_INTEGRATION.md#c-v01-04--explizite-aktivierung).
-Sie ändert keine bisherigen Ratings. Auswahlberichte, Aktivierungsplan und
-Defaultrecord besitzen jeweils eigene geschlossene Formate; ihre strukturelle
-historische Lesbarkeit erlaubt keine Übernahme eines alten Plans.
+`adopt` accepts only unchanged verified working data bound to fresh categories, runtime, selected records/definitions and the active method. Saved plans are compared again immediately before mutation. The exact already adopted result and report is a no-op; conflicts are neither recalculated nor overwritten. `current_rating` preserves the existing revision for an identical value and increases it by one for an actually adopted new value. The old-value reader cannot authorize adoption of newly supplied old-method work.
 
-## Aktuelle Katalogjournale
+Preview, adoption planning and the start of an adoption transaction require a valid active orientation-v2 default. A missing, malformed, incorrectly hashed or 0.4 default stops the operation before output or mutation. Recovery of an existing adoption journal compares the default with its original source binding and only rolls back the journal's own changes. This includes journals created before the active default was validated at adoption start.
 
-`picross-puzzle-catalog-journal-v1` hat exakt
-`format,operation,old,new,retained`. Grenze **24 MiB**; der Writer schreibt
-nur aktuelle Katalogtexte und projiziert die Runtime. Zulässige Operationen:
+This catalog operation binds its current sources; it does not demand old archives, producers, exports, tool checkouts or replay. It does not broaden the targeted read boundary of RI or PE. A durable adoption report records an authorized transaction and is not a second rating authority. An exploratory comparison remains outside the repository until a separate adoption order defines its durable result.
 
-| Operation | Autorisiertes fachliches Delta |
+Method activation is separately bound by [SD2-Integration](SD2_INTEGRATION.md#c-v01-04--explizite-aktivierung). It changes only the default record, with puzzle records and runtime byte-identical. An old historical plan is not a current authorization. Calculating or approving the method's logic does not itself approve applying its values to the existing catalog.
+
+<a id="aktuelle-katalogjournale"></a>
+## Current catalog journals
+
+`picross-puzzle-catalog-journal-v1` has exactly `format,operation,old,new,retained`, with a **24 MiB** limit. It writes only the current catalog texts and their runtime projection.
+
+| Operation | Authorized data delta |
 | --- | --- |
-| `metadata` | Aktuelle Inhalts-/Kategorienmetadaten und ihre Runtimeprojektion |
-| `adoption` | Ausgewählte Ratings, gebundener Dauerbericht und Difficultyprojektion |
-| `added-adoption` | Beauftragte Datumswerte, zugehöriger Bericht und Datumsprojektion |
-| `method-activation` | Ausschließlich neuer Defaultrecord; Runtime bytegleich |
-| `sync` | Projektion aus unveränderten aktuellen Quellen |
+| `metadata` | Current content/category metadata and its projection |
+| `adoption` | Selected ratings, the bound durable report and difficulty projection |
+| `added-adoption` | Ordered dates, associated report and date projection |
+| `method-activation` | Only the new default record; runtime byte-identical |
+| `sync` | Projection of unchanged current sources |
 
-Keine Operation registriert eine neue ID oder ändert Definitionen/Bilder.
-Alt-/Neuansichten werden vollständig aus aktuellen Daten projiziert. Aktive
-Bilder und alle nicht autorisierten Werte bleiben gebunden. Gemeinsamer Lock,
-dauerhaftes Journal vor Mutation, frischer Phasenvergleich, atomare Veröffentlichung,
-Readback und Runtime zuletzt sind Pflicht. Recovery prüft eigene tatsächliche
-Alt-/Neu-/temporäre Bytes und unveränderte Abhängigkeiten, erhält Fremdänderungen
-und ist wiederholbar. Alte Journalgenerationen werden nicht unterstützt.
+No catalog operation registers an ID or changes definitions/images. Derive old/new views from current data and bind active images and every unrelated value. Preserve the common lock, durable journal before mutation, fresh phase comparison, atomic publication, independent readback and runtime-last ordering. Recovery verifies its own actual old/new/temporary bytes and unchanged dependencies, preserves foreign changes and is repeatable. It neither analyzes difficulty nor restores an old calculation path. Unsupported old journal generations remain unsupported.
 
-Erstintegration hat ausschließlich den RI-Writer und sein eigenes Journal.
-Gezielte Editoränderungen haben ausschließlich den kleinen aktuellen Editorplan
-und dessen Journal. Die früheren gemeinsamen Export-/Package-/Receiptmatrizen
-sind keine weiteren Schreibwege.
+First integration retains its RI writer and journal. Targeted PE changes retain the small current editor plan and journal; former shared export/package/receipt matrices are not parallel writing paths.
 
-## Nachweise und Lebenszyklus
+<a id="nachweise-und-lebenszyklus"></a>
+## Evidence and retirement
 
-Kleine unabhängige synthetische Fälle prüfen Methoden-/Modebindung, beide
-Methoden, Aktivierung, Adoption/No-op, tatsächlich betroffene Pflege und Recovery.
-Der einmalige RI-ONE-Bestandsvergleich erhält Bewertungs-/Datumsbytes und
-Runtimewerte. Er ist kein dauerhafter Korpusreplay und beauftragt weder
-Neubewertung noch echten Savezugriff.
+Small independent synthetic cases cover the new method, the bounded 0.4 stored-value reader, source/mode binding, activation, adoption/no-op and affected maintenance/recovery. Replace old formula/freeze tests with these actual current responsibilities; do not preserve old calculators merely to produce fixtures. Keep existing orientation arithmetic and independent-verifier tests while that method is supported.
 
-Der [historische Vertragsstand](https://github.com/venomenon328/picross/blob/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs/SD_CATALOG.md)
-und ältere Gitstände erhalten frühere Lieferungen; sie begründen keine neuen
-Readerpflichten. Aktuelle Nachweise beziehen sich auf den konkreten Auftrag,
-Diff und [CI-Vertrag](../ci/CI_WORKFLOW_V2.md).
+One read-only baseline inventory and before/after byte comparison must show that the implementation switch preserves all existing records, definitions, ratings, runtime, dates and save identity. This is not a real-catalog difficulty run, a permanent corpus replay or access to personal saves. The temporary legacy reader ends when the last authoritative current dependency has been removed by a separately authorized operation; retire its tests and documentation then as well.
 
-## Katalogprofile für Abschlussbilder
+The [delivered predecessor](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/docs/difficulty/SD_CATALOG.md) and older Git history preserve previous forms and evidence, not new compatibility duties. Current checks bind the actual package, diff and [CI contract](../ci/CI_WORKFLOW_V2.md).
 
-Die aktuelle Quellenmenge enthält beide Katalogprofile je ID. Ihre Strukturgrenze beträgt 110.005 Quellen. Der aktuelle Difficultybericht und der Methodenplan haben jeweils 16 MiB, der Datumsplan 8 MiB und das Katalogjournal 24 MiB Budget. Vor Publikation zählen die vollständigen kanonischen Seiten einschließlich Berichten. Eine technische Profiländerung erfordert keine Neubewertung.
+<a id="katalogprofile-für-abschlussbilder"></a>
+## Catalog image profiles and limits
+
+The current source set includes both catalog image profiles per ID and retains its 110005-source structural limit. Current difficulty reports and method plans remain limited to 16 MiB each, date plans to 8 MiB and catalog journals to 24 MiB. Count complete canonical pages, including reports, before publication. A technical image-profile change does not require a new difficulty assessment.
