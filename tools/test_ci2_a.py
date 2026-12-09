@@ -18,16 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ExplicitRequest(unittest.TestCase):
-    def test_all_20_sd2_paths_and_integration_boundaries(self):
+    def test_all_8_sd2_paths_and_integration_boundaries(self):
         pure = {p for p in ANALYSIS_PATHS if '/sd2_' in p or '/test_sd2_' in p}
-        self.assertEqual(len(pure), 20)
+        self.assertEqual(len(pure), 8)
         for path in pure:
             self.assertTrue((ROOT/path).is_file(), path)
             for event in ('pull_request', 'push'):
                 plan = apply_event_policy(classify([path]), event)
                 self.assertEqual({j for j in JOBS if plan['selected'][j]},
                                  {'docs', 'production'} if event == 'pull_request' else {'docs'})
-        for name in ('sd2_catalog_rating.py', 'sd2_new.py', 'catalog_analysis.py',
+        for name in ('catalog_legacy.py', 'sd2_new.py', 'catalog_analysis.py',
                      'catalog_method.py', 'contract.py', 'content_registry.py', 'p1_export.py', 'za1_fixtures.py'):
             plan = classify([*pure, 'tools/puzzle_production/'+name])
             self.assertEqual({j for j in JOBS if plan['selected'][j]}, set(JOBS)-{'web', 'preflight'})
@@ -38,7 +38,7 @@ class ExplicitRequest(unittest.TestCase):
 
     def test_automatic_and_general_manual_scopes_never_install_or_expect_browser(self):
         for paths in ([], ['docs/note.md'], ['content/puzzles/pz-test.json'],
-                      ['tools/puzzle_production/sd2_rating.py'], ['game/ui/main.gd'],
+                      ['tools/puzzle_production/sd2_analysis.py'], ['game/ui/main.gd'],
                       ['tools/ci_scope.py'], ['unknown.py'], ['README.md', 'game/ui/board.gd']):
             for scope in ('auto', 'all', 'toolchain', 'runtime', 'visual', 'perf-b', 'production'):
                 for event in ('pull_request', 'push', 'workflow_dispatch'):

@@ -10,9 +10,14 @@ from .contract import Aborted, InvalidInput, canonical_bytes, digest, exact_keys
 from . import catalog_io as io
 from . import operation_diagnostics as diagnostic
 
-OLD = "picross-difficulty-0.3"
-NEW = "picross-difficulty-0.4"
-METHODS = (OLD, NEW)
+# Sole calculation method. Its definition bytes stay fixed; the default record
+# establishes the productive role (SD2-Integration C-V01-01/C-V01-04).
+NEW = "picross-difficulty-orientation-v2"
+METHODS = (NEW,)
+# Closed identity of the predecessor default. Reading it never loads an old
+# calculator or freeze resource; it is accepted only as an activation predecessor.
+LEGACY = "picross-difficulty-0.4"
+LEGACY_HASH = "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf"
 PATH = "content/difficulty-method.json"
 FORMAT = "picross-difficulty-default-v1"
 IMAGE_PLAN = "picross-puzzle-method-plan-v1"
@@ -21,34 +26,22 @@ PLAN_LIMIT = 16 * 1024 * 1024
 _batch = ContextVar("catalog_method_read_batch", default=None)
 
 
-def _check_inputs(root, files):
-    with diagnostic.phase("Method byte binding"):
-        require(all(io.read(root, name, 64*1024*1024) == raw for name, raw in files.items()),
-                "Changed frozen difficulty method inputs")
-    diagnostic.count("method_byte_revalidations")
-
-
 @contextmanager
 def _read_batch():
     if _batch.get() is not None:
         yield
         return
     data_token = io._operation_data.set({"json": {}, "json_bytes": 0}) if io._operation_data.get() is None else None
-    used = {}
-    token = _batch.set(used)
+    token = _batch.set({})
     try:
         yield
-        # No active content writes inside these readers. A changed method
-        # invalidates the whole result before any caller can consume it.
-        for key, files in used.items():
-            _check_inputs(key[2], files)
     finally:
         _batch.reset(token)
         if data_token is not None: io._operation_data.reset(data_token)
 
 
 def bound_validation(function):
-    """Deduplicate pure method validation in one byte-bound read-only view."""
+    """Share one read-only data view for nested pure validation."""
     @wraps(function)
     def wrapped(*args, **kwargs):
         with _read_batch():
@@ -56,54 +49,31 @@ def bound_validation(function):
     return wrapped
 
 
-@diagnostic.measured("Method freeze", "method_validations")
+@diagnostic.measured("Method definition", "method_validations")
 def method_hash(method):
-    require(method in METHODS, "Unsupported difficulty method")
-    if method == OLD:
-        from . import difficulty_rating as implementation
-    else:
-        from . import sd2_rating_freeze as implementation
-    data = io._operation_data.get()
-    if data is None:
-        return digest(implementation.frozen_method())
-    root = implementation._ROOT
-    key = ("method", method, root)
-    batch = _batch.get()
-    if batch is not None and key in batch:
-        diagnostic.count("method_view_reuses")
-        return data[key][1]
-    prior = data.get(key)
-    if prior is not None:
-        # Always reopen every actual method/config/reference/implementation
-        # file with identity guards. No mtime/path or successful-check cache.
-        _check_inputs(root, prior[0])
-        if batch is not None: batch[key] = prior[0]
-        return prior[1]
-    name = "difficulty_method_0_3.json" if method == OLD else "sd2_method_0_4.json"
-    raw = io.read(root, name, 64*1024*1024)
-    value = io.json_bytes(raw, 64*1024*1024)
-    identity = implementation.METHOD_HASH
-    require(digest(value) == identity, "Unknown or changed difficulty method configuration")
-    names = {name, *value["implementation"]}
-    names.update(("difficulty_references_0_3.json", "difficulty_calibration_0_3.json") if method == OLD else value["artifacts"])
-    before = {n: io.read(root, n, 64*1024*1024) for n in sorted(names)}
-    validated = implementation.frozen_method()
-    require(all(io.read(root, n, 64*1024*1024) == b for n, b in before.items()),
-            "Difficulty method changed during validation")
-    result = digest(validated)
-    require(result == identity and before[name] == raw, "Difficulty method configuration changed during validation")
-    data[key] = (before, result)
-    if batch is not None: batch[key] = before
-    diagnostic.count("full_method_validations")
-    return result
+    """Hash of the sole supported calculation method; any other method fails."""
+    require(method == NEW, "Unsupported difficulty method")
+    from .difficulty_preview_rating import METHOD_HASH, method as definition
+    # Reopen the fixed definition on every use: no path/mtime/success cache.
+    require(digest(definition()) == METHOD_HASH, "Unknown or changed difficulty method definition")
+    return METHOD_HASH
 
 
-def validate(value):
+def stored_hash(method):
+    """Closed identity of a method whose stored values may still be read."""
+    if method == LEGACY:
+        return LEGACY_HASH
+    return method_hash(method)
+
+
+def validate(value, *, predecessor=False):
+    """Validate a default record. Only an activation predecessor may name 0.4."""
     from . import catalog_rating as rating
     exact_keys(value, {"format", "revision", "method", "method_hash", "previous_record_hash", "activation_hash", "record_hash"})
     require(value["format"] == FORMAT and len(canonical_bytes(value)) + 1 <= LIMIT, "Invalid production default format/size")
     integer(value["revision"], 1, 1000000, "default revision")
-    require(sha(value["method_hash"]) == method_hash(value["method"]), "Wrong production default method")
+    require(value["method"] == NEW or predecessor and value["method"] == LEGACY, "Unsupported production default method")
+    require(sha(value["method_hash"]) == stored_hash(value["method"]), "Wrong production default method")
     if value["revision"] == 1:
         require(value["previous_record_hash"] is None, "First default has a predecessor")
     else:
@@ -113,24 +83,25 @@ def validate(value):
     return value
 
 
-def from_bytes(raw):
+def from_bytes(raw, *, predecessor=False):
     if raw is None: return None
-    return validate(io.json_bytes(raw, LIMIT))
+    return validate(io.json_bytes(raw, LIMIT), predecessor=predecessor)
 
 
-def load(root):
+def load(root, *, predecessor=False):
     directory = io.safe(root, "content")
     for entry in directory.iterdir():
         require(entry.name.casefold() != "difficulty-method.json" or entry.name == "difficulty-method.json",
                 "Aliased production default source")
-    return from_bytes(io.read(root, PATH, LIMIT, missing=True))
+    return from_bytes(io.read(root, PATH, LIMIT, missing=True), predecessor=predecessor)
 
 
-def current(record):
-    if record is not None: validate(record)
-    method = record["method"] if record else OLD
-    return {"method": method, "method_hash": method_hash(method), "record_hash": record["record_hash"] if record else None,
-            "revision": record["revision"] if record else 0}
+def current(record, *, predecessor=False):
+    """The active default. A missing or non-v2 record is an error, never a fallback."""
+    require(record is not None, "Missing production difficulty default")
+    validate(record, predecessor=predecessor)
+    return {"method": record["method"], "method_hash": stored_hash(record["method"]),
+            "record_hash": record["record_hash"], "revision": record["revision"]}
 
 
 def source_hashes(snapshot, plan_format=None):
@@ -145,12 +116,12 @@ def validate_plan(value):
     require(value["format"] == IMAGE_PLAN and len(canonical_bytes(value)) + 1 <= PLAN_LIMIT, "Invalid activation plan format/size")
     exact_keys(value["expected"], {"method", "method_hash", "record_hash", "revision"})
     exact_keys(value["target"], {"method", "method_hash"})
-    for side in ("expected", "target"):
-        require(value[side]["method_hash"] == method_hash(value[side]["method"]), "Activation method freeze differs")
-    require(value["expected"]["method"] != value["target"]["method"], "Default is already the target method")
-    if value["expected"]["record_hash"] is not None: sha(value["expected"]["record_hash"])
-    integer(value["expected"]["revision"], 0, 1000000, "expected default revision")
-    require((value["expected"]["record_hash"] is None) == (value["expected"]["revision"] == 0), "Unbound expected default revision")
+    # The only supported transition is the closed 0.4 predecessor to orientation v2.
+    require(value["expected"]["method"] == LEGACY and value["expected"]["method_hash"] == LEGACY_HASH and
+            value["target"]["method"] == NEW and value["target"]["method_hash"] == method_hash(NEW),
+            "Activation must move the 0.4 predecessor to orientation v2")
+    sha(value["expected"]["record_hash"])
+    integer(value["expected"]["revision"], 1, 999999, "expected default revision")
     sources = value["sources"]
     require(isinstance(sources, dict) and PATH in sources and len(sources) <= 110005, "Invalid activation sources")
     for name, checksum in sources.items():
@@ -160,19 +131,21 @@ def validate_plan(value):
     return value
 
 
-def plan(root, expected, target, target_hash):
+def plan(root, target_hash):
     from . import catalog_transaction as tx, catalog_rating as rating
+    target = NEW
+    require(sha(target_hash) == method_hash(target), "Wrong target method hash")
     snapshot = tx.capture(root)
-    before = current(from_bytes(snapshot["texts"][PATH]))
-    require(before["method"] == expected, "Unexpected current production default")
+    before = current(from_bytes(snapshot["texts"][PATH], predecessor=True), predecessor=True)
+    require(before["method"] == LEGACY, "Default is already orientation v2 or unexpected")
     return validate_plan(rating.hashed({"format": IMAGE_PLAN, "expected": before,
         "target": {"method": target, "method_hash": target_hash}, "sources": source_hashes(snapshot)}, "result_hash"))
 
 
 def record_for(plan, previous):
     from .catalog_rating import hashed
-    return validate(hashed({"format": FORMAT, "revision": previous["revision"] + 1 if previous else 1,
-        **plan["target"], "previous_record_hash": previous["record_hash"] if previous else None,
+    return validate(hashed({"format": FORMAT, "revision": previous["revision"] + 1,
+        **plan["target"], "previous_record_hash": previous["record_hash"],
         "activation_hash": plan["result_hash"]}, "record_hash"))
 
 
@@ -180,7 +153,7 @@ def adopt(root, value, *, apply=True, fail_step=None):
     from . import catalog_transaction as tx
     value = validate_plan(value)
     snapshot = tx.capture(root)
-    previous = from_bytes(snapshot["texts"][PATH])
+    previous = from_bytes(snapshot["texts"][PATH], predecessor=True)
     sources = source_hashes(snapshot, value["format"])
     if previous and previous["activation_hash"] == value["result_hash"]:
         require(all(previous[k] == v for k, v in value["target"].items()) and
@@ -190,7 +163,7 @@ def adopt(root, value, *, apply=True, fail_step=None):
         sources[PATH] = value["sources"][PATH]
         require(sources == value["sources"], "Checkout changed since activation")
         return {"status": "no-op", "method": previous["method"]}
-    require(current(previous) == value["expected"] and sources == value["sources"], "Stale activation plan")
+    require(current(previous, predecessor=True) == value["expected"] and sources == value["sources"], "Stale activation plan")
     record = record_for(value, previous)
     journal = tx.record_journal(snapshot["texts"],{PATH:canonical_bytes(record)+b"\n"},operation="method-activation")
     if apply: tx.execute(root, journal, fail_step=fail_step)
@@ -204,8 +177,6 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("plan")
     p.add_argument("--checkout", type=Path, required=True)
-    p.add_argument("--expected-method", choices=METHODS, required=True)
-    p.add_argument("--target-method", choices=METHODS, required=True)
     p.add_argument("--target-method-hash", required=True)
     p.add_argument("--output", type=Path, required=True)
     p = sub.add_parser("adopt")
@@ -215,7 +186,7 @@ def main(argv=None):
     try:
         root = io.external(args.checkout)
         if args.command == "plan":
-            result = plan(root, args.expected_method, args.target_method, args.target_method_hash)
+            result = plan(root, args.target_method_hash)
             write_new(work_directory(args.output, root), canonical_bytes(result) + b"\n")
         else:
             path = safe_external(args.plan)

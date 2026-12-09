@@ -556,7 +556,7 @@ class FinalTests(unittest.TestCase):
         case.setUp()
         self.addCleanup(case.doCleanups)
         f = case.f
-        f.input = fixtures.make(f.work/'final-input', method='picross-difficulty-0.4')
+        f.input = fixtures.make(f.work/'final-input')
         f.incoming = fw.io.json_bytes((f.input/'manifest.json').read_bytes(), fw.current.LIMIT)
         f.job = fw.current.upgrade(f.job)
         f.publish()

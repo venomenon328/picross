@@ -241,7 +241,7 @@ class RemoteTests(unittest.TestCase):
             return self.api(endpoint)
 
         history = History(get)
-        source = make(self.f.work / 'foreign-input', identifier='pz-foreign', method='picross-difficulty-0.4')
+        source = make(self.f.work / 'foreign-input', identifier='pz-foreign')
         catalog_integration.integrate(source, root, apply=True)
         other = fixtures.commit(root, 'register another puzzle')
         fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/main')
@@ -306,7 +306,7 @@ class RemoteTests(unittest.TestCase):
         from tests.puzzle_production.current_fixtures import make
         f = self.f
         f.job['test_only'] = False
-        f.input = make(f.work / 'current-method', method='picross-difficulty-0.4')
+        f.input = make(f.work / 'current-method')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
         f.raster_ready()
         f.job = current.upgrade(f.job)
@@ -638,7 +638,7 @@ class RemoteTests(unittest.TestCase):
     def test_v3_background_and_incomplete_asset_cleanup(self):
         f = self.f
         f.job['test_only'] = False  # Production-shaped publication in the synthetic local repository.
-        f.input = fixtures.make(f.work / 'current-input', method='picross-difficulty-0.4')
+        f.input = fixtures.make(f.work / 'current-input')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
         f.publish()
         f.raster_ready()
@@ -748,7 +748,7 @@ class RemoteTests(unittest.TestCase):
 
         f = self.f
         f.job['test_only'] = False
-        f.input = fixtures.make(f.work / 'current-input', method='picross-difficulty-0.4')
+        f.input = fixtures.make(f.work / 'current-input')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
         f.publish()
         f.raster_ready()
@@ -1393,7 +1393,7 @@ class RemoteTests(unittest.TestCase):
                     self.assertEqual(self.execute(request)['work'], result['work'])
                 self.assertEqual(record(), saved)
 
-    def test_paired_repair_shares_final_budget_with_rating_replays(self):
+    def test_paired_repair_final_budget_covers_certification_not_rating(self):
         from tools import production_remote_derivation as derivation
         from tools.puzzle_production import catalog_rating, current_tools, editor_raster, solver, verifier
         from tools.puzzle_production.contract import Budget
@@ -1413,19 +1413,19 @@ class RemoteTests(unittest.TestCase):
         proof = solver.solve(puzzle, first_pass, profile='paired-lines-color')
         self.assertEqual((baseline['status'], proof['status']), ('stalled', 'solved'))
         first_solver_lines = first_pass.lines
-        first_solver_pair_work = first_pass.pair_work
         self.assertTrue(verifier.verify(puzzle, baseline, first_pass)['proof_verified'])
         self.assertTrue(verifier.verify(puzzle, proof, first_pass)['certified'])
-        replay_lines = first_pass.lines - first_solver_lines
 
+        # The final line budget binds solver and independent certification only;
+        # orientation v2 rates under its own analysis budget, without proof replay.
         config = dict(max_changes=1, max_steps=96, max_candidates=32, search_seconds=15,
-                      final_seconds=30, search_lines=10000, final_lines=first_pass.lines,
+                      final_seconds=30, search_lines=10000, final_lines=first_solver_lines,
                       order='seeded-frontier-v1', seed=1, operators=['single-cell'])
         plan = dict(source=source('clasp'), cells=cells, mask_sha256=mask, output='paired-repair',
                     label='Upper clasp', rationale='Close the marked gap', profile='paired',
                     region=[[3, 0]], config=config, extra_changes_reason=None)
         stopped, request = apply('repair', plan)
-        reason = 'final_r4_verifier_work_limit'
+        reason = 'final_verifier_work_limit'
         self.assertEqual((stopped['outcome'], stopped['search']['reason']), ('aborted', reason))
         saved = record()
         row, = saved['rasters']
@@ -1437,18 +1437,13 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(self.execute(request)['work'], stopped['work'])
         self.assertEqual(record(), saved)
 
-        full_lines = first_pass.lines + replay_lines
+        full_lines = first_pass.lines
         plan['config'] = dict(config, final_lines=full_lines)
         with patch.object(verifier, 'verify', wraps=verifier.verify) as verify:
             result, _ = apply('repair', plan)
         self.assertEqual((result['proof_status'], result['certified']), ('solved', True))
-        bound_calls = [call.args for call in verify.call_args_list
-                       if len(call.args) == 3 and getattr(call.args[2], 'max_lines', None) == full_lines]
-        self.assertEqual([args[1]['status'] for args in bound_calls], ['stalled', 'solved'])
-        budget = bound_calls[0][2]
-        self.assertTrue(all(args[2] is budget for args in bound_calls))
-        self.assertEqual(budget.lines, full_lines)
-        self.assertEqual(budget.pair_work, 2*first_pass.pair_work - first_solver_pair_work)
+        # No rating replay of the certification proofs: v2 analyzes the final definition itself.
+        self.assertEqual(verify.call_args_list, [])
         final = record()
         row = current.findings.subjects(final)['paired-repair']
         raw_final = self.fixture.assets[row['definition']['asset']['asset_id']]
@@ -1458,8 +1453,10 @@ class RemoteTests(unittest.TestCase):
         current_tools.raster(raw_final, reference, mode='color', profile='paired')
         self.assertEqual(rating, (reference/'difficulty.json').read_bytes())
         rating = io.json_bytes(rating, current.LIMIT)
-        self.assertTrue(rating['compact_analysis']['r4']['required'])
-        self.assertEqual(rating['rating']['result']['assessment']['level'], 5)
+        # Orientation v2: verified pair waves make R4 required without forcing L5.
+        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v2')
+        self.assertGreater(rating['compact_analysis']['metrics']['pair_waves'], 0)
+        self.assertTrue(catalog_rating.project_rating(rating['rating'])['r4_required'])
         self.assertEqual(final['budgets']['used'], dict(raster_candidates=3, repair_rounds=2, image_corrections=0))
 
     def test_bound_crop_originals_round_trip(self):

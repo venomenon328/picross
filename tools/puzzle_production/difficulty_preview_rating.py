@@ -23,8 +23,7 @@ METHOD_FILE = "difficulty_preview_method.json"
 # Includes the input adapter, actual deduction/checker dependencies and the
 # measurement/score implementation. The definition has its own byte binding.
 SOURCES = (
-    "__init__.py", "contract.py", "analysis_contract.py", "analysis_rules.py",
-    "analysis_io.py", "solver.py", "verifier.py", "paired_solver.py",
+    "__init__.py", "contract.py", "analysis_contract.py", "analysis_io.py", "solver.py", "verifier.py", "paired_solver.py",
     "paired_verifier.py", "sd2_analysis.py", "sd2_contract.py", "sd2_rules.py",
     "sd2_verifier.py", "sd2_profiles.py", "sd2_io.py",
     "difficulty_preview_analysis.py", "difficulty_preview_trace.py",
@@ -112,51 +111,38 @@ def measure(puzzle, trace, budget=None):
     return {"structure": structure(puzzle), "waves": measured}
 
 
-def rate_profile(profile):
-    """Pure score reducer. Its input is reconstructed, not a trusted wire form."""
-    definition = method()
+def _parameter(params, name):
+    value = params[name]
+    return F(*value) if isinstance(value, list) else F(value)
+
+
+def technique_cost(family, cost=None, definition=None):
+    """Technique cost of one productive family; R4 also uses its selected pair cost."""
+    params = (definition or method())["parameters"]
+    p = lambda name: _parameter(params, name)
+    if family == "R4":
+        if type(cost) is not int or cost <= 0:
+            raise InvalidProof("Invalid reconstructed pair cost")
+        return p("pair_base") + p("pair_context_weight") * max(F(), cost - p("pair_neutral_cost")) / (cost + p("pair_neutral_cost"))
+    if family in ("E0", "E1", "E2", "E3"):
+        return p("technique_e" + family[1])
+    raise InvalidProof("Unknown preview wave family")
+
+
+def scores(metrics, shape, definition=None):
+    """Exact score, components, boundary and sensitivity from aggregate measurements.
+
+    The technique cost rises with the line family and the pair cost, so the
+    maximum used technique follows from max_line_family and max_pair_cost.
+    """
+    definition = definition or method()
     params = definition["parameters"]
-
-    def p(name):
-        value = params[name]
-        return F(*value) if isinstance(value, list) else F(value)
-
-    shape, waves = profile["structure"], profile["waves"]
-    if not waves or sum(w["new_singletons"] for w in waves) != shape["cells"]:
-        raise InvalidProof("Only a complete productive trajectory can be rated")
-    technique = peak = F()
-    strong = narrow = pairs = spans = max_pair_cost = max_line_family = 0
-    trajectory = []
-    for wave in waves:
-        family = wave["family"]
-        q, gd = F(*wave["offer"]), F(*wave["domain_gain"])
-        gz = F(wave["new_singletons"], wave["open_cells"])
-        gain = p("singleton_gain_weight") * gz + p("domain_gain_weight") * gd
-        h = wave["undetermined_blocks"]
-        if type(h) is not int or h < 0 or not all(0 <= v <= 1 for v in (q, gd, gz, gain)):
-            raise InvalidProof("Invalid reconstructed preview signals")
-        load = p("search_load_floor") + (1 - p("search_load_floor")) * h / (h + p("search_load_offset"))
-        strain = (1 - q) * (1 - gain) * load if family != "E0" else F()
-        is_narrow = family != "E0" and q <= p("narrow_offer") and gain <= p("narrow_gain")
-        if family == "R4":
-            cost = wave["pair_cost"]
-            if type(cost) is not int or cost <= 0:
-                raise InvalidProof("Invalid reconstructed pair cost")
-            t = p("pair_base") + p("pair_context_weight") * max(F(), cost - p("pair_neutral_cost")) / (cost + p("pair_neutral_cost"))
-            pairs += 1
-            max_pair_cost = max(max_pair_cost, cost)
-        elif family in ("E0", "E1", "E2", "E3"):
-            max_line_family = max(max_line_family, int(family[1]))
-            t = p("technique_e" + family[1])
-        else:
-            raise InvalidProof("Unknown preview wave family")
-        technique, peak = max(technique, t), max(peak, strain)
-        strong += family in ("E2", "E3", "R4")
-        narrow += is_narrow
-        spans += wave["fill_spans"] + wave["empty_spans"]
-        trajectory.append({**wave, "singleton_gain": wire(gz), "effective_gain": wire(gain),
-                           "search_load": wire(load), "strain": wire(strain),
-                           "technique_cost": wire(t), "narrow": bool(is_narrow)})
+    p = lambda name: _parameter(params, name)
+    technique = technique_cost("E" + str(metrics["max_line_family"]), definition=definition)
+    if metrics["pair_waves"]:
+        technique = max(technique, technique_cost("R4", metrics["max_pair_cost"], definition))
+    strong, narrow, spans = metrics["strong_waves"], metrics["narrow_waves"], metrics["spans"]
+    peak = F(*metrics["peak_strain"])
     repetition = p("repetition_weight") * max(F(), strong - p("repetition_neutral")) / (strong + p("repetition_offset"))
     demand = technique + repetition
     search_peak = p("search_peak_weight") * peak
@@ -180,17 +166,57 @@ def rate_profile(profile):
             scenarios[name + "_" + direction] = score + sign * p("sensitivity_change") * components[name]
     sensitivity = {name: {"score": wire(value), "display_score": decimal(value), "level": level(value)}
                    for name, value in scenarios.items()}
-    return {"format": "picross-difficulty-preview-rating-v1", "method": METHOD_ID,
-            "score": wire(score), "display_score": decimal(score), "level": level(score),
+    return {"score": wire(score), "display_score": decimal(score), "level": level(score),
             "components": {name: wire(value) for name, value in components.items()},
             "boundary_margin": wire(margin), "near_boundary": margin <= p("boundary_warning"),
             "sensitivity": sensitivity,
             "sensitivity_levels": [min(row["level"] for row in sensitivity.values()),
-                                   max(row["level"] for row in sensitivity.values())],
-            "metrics": {"strong_waves": strong, "narrow_waves": narrow, "pair_waves": pairs,
-                        "max_pair_cost": max_pair_cost, "max_line_family": max_line_family,
-                        "spans": spans, "peak_strain": wire(peak), "wave_count": len(waves)},
-            "structure": shape, "trajectory": trajectory,
+                                   max(row["level"] for row in sensitivity.values())]}
+
+
+def rate_profile(profile):
+    """Pure score reducer. Its input is reconstructed, not a trusted wire form."""
+    definition = method()
+    params = definition["parameters"]
+    p = lambda name: _parameter(params, name)
+    shape, waves = profile["structure"], profile["waves"]
+    if not waves or sum(w["new_singletons"] for w in waves) != shape["cells"]:
+        raise InvalidProof("Only a complete productive trajectory can be rated")
+    peak = F()
+    strong = narrow = pairs = spans = max_pair_cost = max_line_family = 0
+    trajectory = []
+    for wave in waves:
+        family = wave["family"]
+        q, gd = F(*wave["offer"]), F(*wave["domain_gain"])
+        gz = F(wave["new_singletons"], wave["open_cells"])
+        gain = p("singleton_gain_weight") * gz + p("domain_gain_weight") * gd
+        h = wave["undetermined_blocks"]
+        if type(h) is not int or h < 0 or not all(0 <= v <= 1 for v in (q, gd, gz, gain)):
+            raise InvalidProof("Invalid reconstructed preview signals")
+        load = p("search_load_floor") + (1 - p("search_load_floor")) * h / (h + p("search_load_offset"))
+        strain = (1 - q) * (1 - gain) * load if family != "E0" else F()
+        is_narrow = family != "E0" and q <= p("narrow_offer") and gain <= p("narrow_gain")
+        t = technique_cost(family, wave["pair_cost"] if family == "R4" else None, definition)
+        if family == "R4":
+            pairs += 1
+            max_pair_cost = max(max_pair_cost, wave["pair_cost"])
+        else:
+            max_line_family = max(max_line_family, int(family[1]))
+        peak = max(peak, strain)
+        strong += family in ("E2", "E3", "R4")
+        narrow += is_narrow
+        spans += wave["fill_spans"] + wave["empty_spans"]
+        trajectory.append({**wave, "singleton_gain": wire(gz), "effective_gain": wire(gain),
+                           "search_load": wire(load), "strain": wire(strain),
+                           "technique_cost": wire(t), "narrow": bool(is_narrow)})
+    metrics = {"strong_waves": strong, "narrow_waves": narrow, "pair_waves": pairs,
+               "max_pair_cost": max_pair_cost, "max_line_family": max_line_family,
+               "spans": spans, "peak_strain": wire(peak), "wave_count": len(waves)}
+    scored = scores(metrics, shape, definition)
+    if F(*scored["components"]["technique"]) != max(F(*row["technique_cost"]) for row in trajectory):
+        raise InvalidProof("Technique maximum differs from its aggregate")
+    return {"format": "picross-difficulty-preview-rating-v1", "method": METHOD_ID, **scored,
+            "metrics": metrics, "structure": shape, "trajectory": trajectory,
             "calibration": "uncalibrated_orientation", "estimated_minutes": None}
 
 

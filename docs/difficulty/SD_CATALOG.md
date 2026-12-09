@@ -2,7 +2,7 @@
 
 <a id="sd-catalog-aktive-bewertung-und-katalogübernahme"></a>
 
-Document ID: `SD-CATALOG`. This contract owns the authoritative current rating, source priority, catalog adoption and journal. **The orientation-v2 replacement is approved; implementation and any catalog reassessment/adoption remain separate.** Method forms, productive default and the temporary old-value reader belong to [SD2-Integration](SD2_INTEGRATION.md); calculation belongs to [orientation v2](DIFFICULTY_PREVIEW.md).
+Document ID: `SD-CATALOG`. This contract owns the authoritative current rating, source priority, catalog adoption and journal. **Orientation v2 is the productive method; any catalog reassessment/adoption remains a separate order.** Method forms, productive default and the temporary old-value reader belong to [SD2-Integration](SD2_INTEGRATION.md); calculation belongs to [orientation v2](DIFFICULTY_PREVIEW.md).
 
 <a id="quellen-und-geltung"></a>
 ## Sources and scope

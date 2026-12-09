@@ -2,7 +2,7 @@
 
 <a id="schwierigkeit-gemeinsame-grundregeln-und-methodenrouting"></a>
 
-Document ID: `SD`. This contract owns rating meaning, deduction boundaries, versioning and order scope. **Productive use of orientation v2 and retirement of older calculators are approved targets; implementation is pending.** Existing stored values retain their own method identity until an expressly authorized adoption.
+Document ID: `SD`. This contract owns rating meaning, deduction boundaries, versioning and order scope. **Orientation v2 is the sole productive calculation method; older calculators are retired.** Existing stored values retain their own method identity until an expressly authorized adoption.
 
 <a id="pflichtquellen-nach-aufgabe"></a>
 ## Required sources by task
@@ -16,7 +16,7 @@ Document ID: `SD`. This contract owns rating meaning, deduction boundaries, vers
 | Certification and paired-line proof | [Production](../production/PUZZLE_PRODUCTION.md), [paired lines](../production/PAIRED_LINES.md) |
 | First integration or targeted maintenance | [RI](../production/PUZZLE_INTEGRATION.md), [PE §13](../tools/PUZZLE_EDITOR.md#13-pe-edit2-gezielte-pflege-statt-vollbestandsprüfung) |
 
-The actual default is the valid [`content/difficulty-method.json`](../../content/difficulty-method.json), currently still 0.4 before the pending implementation. The approved target has one calculation method, orientation v2. Reading a stored old value does not make its old calculator a supported option.
+The actual default is the valid [`content/difficulty-method.json`](../../content/difficulty-method.json); it selects orientation v2, the one calculation method. A missing or invalid default is an error, never a fallback. Reading a stored old value does not make its old calculator a supported option.
 
 <a id="sd-d01--ziel-und-bedeutung-der-skala"></a>
 ## SD-D01 · Meaning of the scale

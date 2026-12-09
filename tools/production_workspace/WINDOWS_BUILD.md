@@ -76,10 +76,10 @@ synthetische `za1_fixtures` und der gesamte `tests`-Namensraum bleiben aus der
 PyInstaller-Analysis ausgeschlossen und zählen nicht zum Appfingerprint.
 Der echte Analysis-/PYZ-Abgleich weist unerwartete Testmodule weiterhin ab,
 statt diese ins Fingerprintinventar aufzunehmen;
-der Datencheckout hat keine Codeautorität. The approved difficulty replacement is specified in
-[SD2-Integration](../../docs/difficulty/SD2_INTEGRATION.md); implementation is pending.
-PW/PE must package the sole new method and every physically read dependency, while
-removing obsolete old calculators and freeze/calibration resources. The fixed method
+der Datencheckout hat keine Codeautorität. The productive difficulty method follows
+[SD2-Integration](../../docs/difficulty/SD2_INTEGRATION.md).
+PW/PE package the sole method orientation v2 and every physically read dependency;
+old calculators and freeze/calibration resources are removed. The fixed method
 definition keeps its bytes. PW's physical method/input sources live under
 `_internal/tools/puzzle_production/`; check each against the same committed inputs
 and delivered file/resource inventory. Retain the physical image normalization,
@@ -197,14 +197,14 @@ defekte UI. Nachlauf prüft echte Prozess-/Portbeendigung und unveränderte Date
 Nur eigene synthetische Prozesse, keine P2-Löschung. Kein Browsernachweis.
 Eigene Smoke-/Builddaten anschließend gemäß Arbeitsablagevertrag bereinigen.
 
-The approved replacement diagnostic, still to be implemented with the productive
-method, starts the actual frozen EXE from the same hash-bound candidate as the MSI
+The method diagnostic (`smoke_windows.py --method-build`) starts the actual frozen EXE from the same hash-bound candidate as the MSI
 inspection. PW's real detail reader opens a synthetic current `raster_ready` record
-with orientation-v2 assessment and rejects an old/stale working rating without
-treating it as ready. This does not open a legacy unregistered-work compatibility
-path. PE's frozen worker computes the new method for a synthetic raster change and
-preserves old rating bytes for metadata maintenance; a synthetic registered current
-catalog record proves the bounded old-value reader without old calculator/resources.
+with orientation-v2 assessment (`pz-frozen-v2`) and rejects an old/stale working
+rating (`pz-frozen-stale`, HTTP 400) without treating it as ready. This does not open a legacy unregistered-work compatibility
+path. PE's frozen worker (`tools/puzzle_editor/diagnostic.py`) computes the new method for a
+synthetic raster change and preserves old rating bytes for metadata maintenance; a
+synthetic registered current catalog record proves the bounded old-value reader
+without old calculator/resources.
 These cases replace old 0.3/0.4 calculation-fixture smokes. The package
 chooses the non-publishing dispatch and binds source, executable, MSI and inventory;
 a source import or earlier successful installer is not this functional evidence.

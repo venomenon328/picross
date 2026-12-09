@@ -653,10 +653,10 @@ Rückdownload sämtlicher Bytes, monotone Versionierung, Teilupload-Recovery und
 Rennschutz verwenden denselben Code wie PW. Kein PE-Pflichtmodul in Package CI.
 The fingerprint binds every effective code/data/collector/Analysis input, paper
 and frame resource, guide, pin and license; unknown potential inputs fail. Test
-fixtures are neither frozen nor copied as method sources. The approved productive
-difficulty replacement and minimal old-value reader follow
-[SD2-Integration](../difficulty/SD2_INTEGRATION.md); their implementation is pending.
-PE must include the complete new method, retire old calculation resources and prove
+fixtures are neither frozen nor copied as method sources. The productive
+difficulty method orientation v2 and the minimal old-value reader follow
+[SD2-Integration](../difficulty/SD2_INTEGRATION.md).
+PE includes the complete new method, no old calculation resources, and proves
 new raster calculation versus unchanged old-value maintenance in its frozen diagnostic,
 under the [Windows build contract](../../tools/production_workspace/WINDOWS_BUILD.md).
 

@@ -64,7 +64,7 @@ class EditorInstallerTests(unittest.TestCase):
 
     def test_inputs_and_actual_analysis(self):
         for name in ['tools/puzzle_editor/README.md','tools/puzzle_editor/ui/app.js','tools/puzzle_production/editor_change.py',
-                     'tools/puzzle_production/current_content.py','tools/puzzle_production/sd2_method_0_4.json',
+                     'tools/puzzle_production/current_content.py','tools/puzzle_production/difficulty_preview_method.json',
                      'game/book/paper.png','game/art/drawing/margins/water.png','tools/production_workspace/packaging/Guard.cs']:
             self.assertTrue(payload.selected(name,app=PE),name)
         for name in ['content/puzzles/pz-test.json','game/art/backgrounds/pz-test.png','game/data/content/pz-test.json',

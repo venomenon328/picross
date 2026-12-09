@@ -279,12 +279,12 @@ def inspect_package(package, outer_budget):
     value, proof, checked = inspect(package.root, directory, outer_budget)
     from . import catalog_analysis, catalog_rating
     rating = package.json(h['gate_evidence']['difficulty'])
-    ap.require(rating.get('format') == 'picross-checked-difficulty-v3', 'Fixed raster requires active 0.4 checked difficulty')
+    ap.require(rating.get('format') == catalog_rating.CHECKED, 'Fixed raster requires a fresh orientation-v2 checked difficulty')
     definition = catalog_analysis.candidate(value['design'], value['matrix'],
         images.logic_from_matrix(value['matrix'], value['design']), h['puzzle_id'], rating['current_source']['runtime_revision'])
     catalog_rating.validate(rating, active=False, definition_bytes=canonical_bytes(definition) + b'\n',
                             production_mode=value['design']['mode'])
-    ap.require(rating['rating']['result']['status'] == 'rated', 'Incomplete active difficulty')
+    # validate() admits only a solved, fully deduced orientation-v2 analysis.
     for gate in ('visual', 'reveal_consistency'):
         report = package.file(h['gate_evidence'][gate]).read_text(encoding='utf-8')
         ap.require(value['matrix_hash'] in report and value['logic_hash'] in report, 'Stale final content judgment: ' + gate)

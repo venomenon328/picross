@@ -125,16 +125,15 @@ _ratings = {}
 
 
 def difficulty_for_export(export_dir, *, paired=False):
-    """Explicit test-only analysis outside sealed exports; never a catalog tool.
+    """Explicit test-only orientation-v2 analysis outside sealed exports; never a catalog tool.
 
-    Paired test callers must opt in. The proof uses remapped runtime colors,
-    not the old production proof. Cached only within this synthetic test process.
+    Orientation v2 integrates verified paired waves itself; ``paired`` only
+    keeps the cache key of callers that opt into a paired fixture. Cached only
+    within this synthetic test process.
     """
     import tempfile
     from .authoring_package import require
-    from .analysis_io import runtime_logic
     from .catalog_analysis import analyze_single
-    from .certification import configuration, produce
     m = load_json(export_dir / "manifest.json")
     require(m.get("test_only") is True, "Difficulty fixture helper requires test_only")
     source = export_dir / m["definition"]
@@ -142,14 +141,7 @@ def difficulty_for_export(export_dir, *, paired=False):
     key = (file_hash(source), paired, production_mode)
     if key not in _ratings:
         with tempfile.TemporaryDirectory(prefix="sd-c-synthetic-") as temporary:
-            work = Path(temporary)
-            baseline = proof = None
-            if paired:
-                puzzle = runtime_logic(load_json(source))
-                cfg = configuration(puzzle, "paired-lines-color")
-                produce(puzzle, work, "", cfg, Budget())
-                baseline, proof = work / "baseline-proof.json", work / "proof.json"
-            _ratings[key] = analyze_single(source, work / "analysis", production_mode=production_mode, baseline=baseline, proof=proof)
+            _ratings[key] = analyze_single(source, Path(temporary) / "analysis", production_mode=production_mode)
     return deepcopy(_ratings[key])
 
 

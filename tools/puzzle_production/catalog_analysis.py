@@ -1,4 +1,4 @@
-"""Explicit SD-C candidate, analysis/import, preview and adoption commands.
+"""Explicit candidate, orientation-v2 analysis/import, preview and adoption commands.
 
 Never called by runtime/build/registry paths. Full analysis bundles stay in the
 explicit workspace; only compact ratings and reports can enter the checkout.
@@ -15,19 +15,12 @@ from . import catalog_io
 from .authoring_package import require, sha
 from .contract import Aborted, InvalidInput, InvalidProof, canonical_bytes, digest, exact_keys, integer, load_json
 from . import catalog_rating as rating, catalog_transaction as tx, catalog_difficulty
-from .analysis_contract import AnalysisBudget
-from .difficulty_rating import METHOD_ID, frozen_method
-from . import catalog_method, puzzle_record, puzzle_catalog
+from .sd2_contract import AnalysisBudget
+from . import catalog_method, catalog_orientation as orientation, puzzle_record, puzzle_catalog
 
-LEGACY_FORMAT = "picross-catalog-difficulty-report-v1"
-PREVIOUS_FORMAT = "picross-catalog-difficulty-report-v2"
-AT_FORMAT = "picross-catalog-difficulty-report-v3"
-SD2_FORMAT = "picross-catalog-difficulty-report-v4"
-FORMAT = "picross-catalog-difficulty-report-v5"
-HISTORICAL_IMAGE_FORMAT = "picross-catalog-difficulty-report-v7"
+METHOD_ID = catalog_method.NEW
+# Current report envelope; obsolete report generations are not retained.
 IMAGE_FORMAT = "picross-puzzle-difficulty-report-v1"
-SOURCE_FORMATS = (IMAGE_FORMAT, HISTORICAL_IMAGE_FORMAT, FORMAT, SD2_FORMAT, AT_FORMAT, PREVIOUS_FORMAT)
-METHOD_FORMATS = (IMAGE_FORMAT, HISTORICAL_IMAGE_FORMAT, FORMAT, SD2_FORMAT)
 REPORT_LIMIT = 16 * 1024 * 1024
 
 
@@ -75,37 +68,11 @@ def candidate(design, matrix, logic, identifier, revision):
     return value
 
 
-def analyze_single(input_path, output, *, production_mode, budget=None, verify_budget=None, proof=None, baseline=None, method=METHOD_ID):
-    from .analysis_io import analyze_file
-    from .raster_parameters import require_color_count, used_foreground
-    input_path = safe_external(input_path)
-    output = work_directory(output)
-    production_mode = rating.mode(production_mode)
+def analyze_single(input_path, output, *, production_mode, budget=None, verify_budget=None, method=METHOD_ID):
+    """Fresh orientation-v2 analysis, independent check and checked import."""
     catalog_method.method_hash(method)
-    data, _, source, _ = rating.definition(rating.read_file(input_path, 2 * 1024 * 1024))
-    require_color_count(production_mode, len(used_foreground(data["solution"])))
-    import_limits = verify_budget.limits() if verify_budget is not None else {}
-    if method == catalog_method.NEW:
-        from . import sd2_catalog_rating as sd2
-        from .sd2_contract import AnalysisBudget as SD2Budget
-        from .sd2_rating_io import analyze_and_rate
-        require(not output.exists(), "Analysis output already exists")
-        output.mkdir(parents=True)
-        analyze_and_rate(input_path, output / "rating", kind="runtime",
-            budget=SD2Budget(**(budget.limits() if budget else {})), verify_budget=SD2Budget(**import_limits),
-            proof_path=safe_external(proof) if proof else None, baseline_path=safe_external(baseline) if baseline else None)
-        write_new(output / "catalog-context.json", rating.encoded(rating.hashed({
-            "format": sd2.CONTEXT, "production_mode": production_mode, "source": source,
-            "method": method, "method_hash": catalog_method.method_hash(method)}, "context_hash")))
-        return rating.import_bundle(input_path, output, budget=SD2Budget(**import_limits))
-    analyze_file(input_path, output, kind="runtime", method=METHOD_ID, budget=budget,
-                 verify_budget=verify_budget, proof_path=safe_external(proof) if proof else None,
-                 baseline_path=safe_external(baseline) if baseline else None)
-    write_new(output / "catalog-context.json", rating.encoded(rating.hashed({
-        "format": rating.CONTEXT, "production_mode": production_mode, "source": source}, "context_hash")))
-    # Import independently verifies the actual finished bundle; ordinary
-    # integration thereafter only checks its compact data and bindings.
-    return rating.import_bundle(input_path, output, budget=AnalysisBudget(**import_limits))
+    return orientation.analyze_single(input_path, output, production_mode=production_mode,
+                                      budget=budget, verify_budget=verify_budget)
 
 
 def _distribution(rows, key):
@@ -116,39 +83,32 @@ def _distribution(rows, key):
 
 def validate_report(report):
     exact_keys(report, {"format", "run_id", "result", "result_hash", "operation"})
-    require(report["format"] in (*SOURCE_FORMATS, LEGACY_FORMAT) and len(canonical_bytes(report)) + 1 <= REPORT_LIMIT, "Invalid difficulty report format/size")
+    require(report["format"] == IMAGE_FORMAT and len(canonical_bytes(report)) + 1 <= REPORT_LIMIT, "Invalid or obsolete difficulty report format/size")
     run_id(report["run_id"])
-    r = exact_keys(report["result"], {"selection", "source_commit", "method_hash", "snapshot", "entries", "distribution"} |
-                   ({"sources"} if report["format"] in SOURCE_FORMATS else set()) |
-                   ({"method"} if report["format"] in METHOD_FORMATS else set()))
-    if report["format"] in SOURCE_FORMATS:
-        from .authoring_package import relative
-        require(isinstance(r["sources"], dict) and len(r["sources"]) <= (110005 if report["format"] in (IMAGE_FORMAT,HISTORICAL_IMAGE_FORMAT) else 80004 if report["format"] in METHOD_FORMATS else 80003 if report["format"] == AT_FORMAT else 70003), "Invalid report sources")
-        for name, value in r["sources"].items():
-            relative(name)
-            if value is not None: sha(value)
+    r = exact_keys(report["result"], {"selection", "source_commit", "method", "method_hash", "snapshot", "entries", "distribution", "sources"})
+    from .authoring_package import relative
+    require(isinstance(r["sources"], dict) and len(r["sources"]) <= 110005, "Invalid report sources")
+    for name, value in r["sources"].items():
+        relative(name)
+        if value is not None: sha(value)
     require(r["selection"] in ("ids", "all") and isinstance(r["source_commit"], str) and
             re.fullmatch(r"[0-9a-f]{40}", r["source_commit"]), "Invalid report selection/commit")
-    method = r.get("method", METHOD_ID)
-    require(sha(r["method_hash"]) == catalog_method.method_hash(method), "Wrong report method")
-    exact_keys(r["snapshot"], {tx.RUNTIME, "content/categories.json"} | (set() if report["format"] == IMAGE_FORMAT else {"content/registry.json"}))
+    require(r["method"] == METHOD_ID and sha(r["method_hash"]) == catalog_method.method_hash(METHOD_ID), "Wrong report method")
+    exact_keys(r["snapshot"], {tx.RUNTIME, "content/categories.json"})
     for h in r["snapshot"].values(): sha(h)
     rows = r["entries"]
     require(isinstance(rows, list) and len(rows) <= 10000, "Invalid report entries")
     ids = []
     for row in rows:
-        exact_keys(row, {"id", "current_source", "logic_binding", "old", "proposed", "status", "reason", "rating_hash", "checked_hash", "previous_record_hash"} |
-                   ({"previous_rating_revision"} if report["format"] in SOURCE_FORMATS else set()) |
-                   ({"assessment"} if report["format"] in METHOD_FORMATS else set()) |
-                   ({"other_fields_sha256"} if report["format"] == IMAGE_FORMAT else set()))
-        if report["format"] == IMAGE_FORMAT: sha(row["other_fields_sha256"])
-        if report["format"] in SOURCE_FORMATS:
-            if row["previous_record_hash"] is None:
-                require(row["previous_rating_revision"] is None, "Unexpected previous rating revision")
-            else:
-                integer(row["previous_rating_revision"], 1, 1000000, "previous rating revision")
+        exact_keys(row, {"id", "current_source", "logic_binding", "old", "proposed", "status", "reason", "rating_hash", "checked_hash",
+                         "previous_record_hash", "previous_rating_revision", "assessment", "other_fields_sha256"})
+        sha(row["other_fields_sha256"])
+        if row["previous_record_hash"] is None:
+            require(row["previous_rating_revision"] is None, "Unexpected previous rating revision")
+        else:
+            integer(row["previous_rating_revision"], 1, 1000000, "previous rating revision")
         ids.append(rating.identity(row["id"]))
-        for k in ("old", "proposed"): catalog_difficulty.validate_projection(row[k], version=5 if report["format"] in METHOD_FORMATS else 4)
+        for k in ("old", "proposed"): catalog_difficulty.validate_projection(row[k], version=5)
         for k in ("rating_hash", "checked_hash", "previous_record_hash"):
             if row[k] is not None: sha(row[k])
         if row["current_source"] is not None:
@@ -157,17 +117,16 @@ def validate_report(report):
         if row["logic_binding"] is not None: rating.binding(row["logic_binding"])
         require(row["status"] in ("rated", "unrated", "invalid_input", "technical_error"), "Invalid report status")
         if row["status"] in ("rated", "unrated"):
-            require(all(row[k] is not None for k in ("current_source", "logic_binding", "rating_hash", "checked_hash")), "Missing checked report binding")
+            require(row["current_source"] is not None and row["logic_binding"] is not None, "Missing report source binding")
         if row["status"] == "rated":
-            require(row["reason"] is None and row["proposed"] is not None and row["proposed"]["method"] == method, "Invalid rated report row")
+            require(row["reason"] is None and row["proposed"] is not None and row["proposed"]["method"] == METHOD_ID and
+                    row["rating_hash"] is not None and row["checked_hash"] is not None, "Invalid rated report row")
+            orientation.summary(row["assessment"])
+            require(row["proposed"]["level"] == "L" + str(row["assessment"]["level"]) and
+                    row["proposed"]["r4_required"] == (row["assessment"]["metrics"]["pair_waves"] > 0), "Wrong report assessment projection")
         else:
-            require(row["proposed"] is None and isinstance(row["reason"], str) and 1 <= len(row["reason"]) <= 2048, "Missing open-case reason")
-        if report["format"] in METHOD_FORMATS:
-            if row["status"] == "rated" and method == catalog_method.NEW:
-                from .sd2_catalog_rating import assessment
-                assessment(row["assessment"], {"wave_count": 80000, "new_singletons": 2500}, row["proposed"]["r4_required"])
-                require(row["proposed"]["level"] == "L" + str(row["assessment"]["level"]), "Wrong report assessment level")
-            else: require(row["assessment"] is None, "Unexpected report assessment")
+            require(row["proposed"] is None and row["assessment"] is None and row["rating_hash"] is None and row["checked_hash"] is None and
+                    isinstance(row["reason"], str) and 1 <= len(row["reason"]) <= 2048, "Missing open-case reason")
     require(ids == sorted(set(ids)), "Report IDs must be unique and sorted")
     expected = {k: _distribution(rows, k) for k in ("old", "proposed")}
     require(digest(r["distribution"]) == digest(expected), "Wrong report distribution")
@@ -183,14 +142,14 @@ def markdown(report):
     validate_report(report)
     r = report["result"]
     lines = ["# Schwierigkeitsbericht " + report["run_id"], "", "Phase: " + report["operation"]["phase"],
-             "", "Quellcommit: `" + r["source_commit"] + "`", "", "Methode: `" + r.get("method", METHOD_ID) + "` / `" + r["method_hash"] + "`",
+             "", "Quellcommit: `" + r["source_commit"] + "`", "", "Methode: `" + r["method"] + "` / `" + r["method_hash"] + "`",
              "", "Ergebnis: `" + report["result_hash"] + "`", "",
              "Verteilung nur beobachtend; keine Änderung der eingefrorenen Grenzen.", "",
              "| ID | Alt | Vorschlag | Status / Grund |", "| --- | --- | --- | --- |"]
     for row in r["entries"]:
         reason = (row["reason"] or "vollständig geprüft").replace("|", "\\|").replace("\n", " ").replace("\r", " ")
         def label(value, absent):
-            return (value['method'] + ' / ' if report['format'] in METHOD_FORMATS else '') + value['level'] if value else absent
+            return value['method'] + ' / ' + value['level'] if value else absent
         lines.append(f"| {row['id']} | {label(row['old'], 'Nicht eingestuft')} | "
                      f"{label(row['proposed'], 'offen')} | {row['status']}: {reason} |")
     lines += ["", "Verteilung (Alt / Vorschlag):", ""]
@@ -204,7 +163,7 @@ def markdown(report):
 
 
 def preview(root, output, run, source_commit, *, ids=None, all_entries=False, checked_inputs=None,
-            r4_inputs=None, limits=None, verify_limits=None, method=METHOD_ID):
+            limits=None, verify_limits=None, method=METHOD_ID):
     method_hash = catalog_method.method_hash(method)
     root = catalog_io.external(root)
     require(bool(ids) != bool(all_entries), "Choose explicit IDs or all")
@@ -216,7 +175,7 @@ def preview(root, output, run, source_commit, *, ids=None, all_entries=False, ch
     entries = snapshot["records"]
     selected = sorted(entries) if all_entries else sorted(ids)
     require(len(selected) == len(set(selected)) and all(i in entries for i in selected), "Duplicate or unknown selected ID")
-    require(set(checked_inputs or {}) <= set(selected) and set(r4_inputs or {}) <= set(selected), "Input outside explicit selection")
+    require(set(checked_inputs or {}) <= set(selected), "Input outside explicit selection")
     output.mkdir(parents=True)
     rows = []
     for identifier in selected:
@@ -241,15 +200,16 @@ def preview(root, output, run, source_commit, *, ids=None, all_entries=False, ch
             else:
                 source = output / "inputs" / (identifier + ".json")
                 write_new(source, raw)
-                pair = (r4_inputs or {}).get(identifier, (None, None))
                 value = analyze_single(source, output / "bundles" / identifier,
                     production_mode=e["mode"], method=method,
-                    budget=AnalysisBudget(**(limits or {})), verify_budget=AnalysisBudget(**(verify_limits or {})), baseline=pair[0], proof=pair[1])
+                    budget=AnalysisBudget(**(limits or {})), verify_budget=AnalysisBudget(**(verify_limits or {})))
             write_new(output / "checked" / (identifier + ".json"), rating.encoded(value))
-            result = value["rating"]["result"]
-            row.update(status=result["status"], reason=None if result["status"] == "rated" else result["reason"], proposed=rating.project(value) if result["status"] == "rated" else None,
+            row.update(status="rated", reason=None, proposed=rating.project(value),
                        rating_hash=value["rating"]["rating_hash"], checked_hash=value["checked_hash"],
-                       assessment=result.get("assessment") if method == catalog_method.NEW else None)
+                       assessment=value["rating"]["result"])
+        except orientation.Unrated as exc:
+            # Verified stalled/contradictory analyses stay visible without a value.
+            row.update(status="unrated", reason=str(exc)[:2048])
         except (InvalidInput, InvalidProof, Aborted, ValueError, OSError) as exc:
             row.update(status="technical_error" if isinstance(exc, (OSError, Aborted)) else "invalid_input", reason=str(exc)[:2048] or type(exc).__name__)
         rows.append(row)
@@ -312,7 +272,7 @@ def adopt(root, workspace, *, apply=False, fail_step=None):
         e = entries[row["id"]]
         raw = snapshot["texts"][e["definition"]["file"]]
         if row["current_source"] is not None:
-            _, _, current, logic = rating.definition(raw, method=report["result"].get("method", METHOD_ID))
+            _, _, current, logic = rating.definition(raw, method=report["result"]["method"])
             require(current == row["current_source"] and logic == row["logic_binding"], "Selected definition changed since preview")
         name = puzzle_record.path(row["id"])
         prior = e["difficulty"]
@@ -325,8 +285,7 @@ def adopt(root, workspace, *, apply=False, fail_step=None):
         rating.validate(checked, active=False, production_mode=e["mode"])
         require(checked["checked_hash"] == row["checked_hash"] and checked["rating"]["rating_hash"] == row["rating_hash"] and
                 rating.project(checked) == row["proposed"], "Checked preview input changed")
-        if report["format"] in METHOD_FORMATS:
-            require(row["assessment"] == checked["rating"]["result"].get("assessment"), "Checked preview assessment changed")
+        require(row["assessment"] == checked["rating"]["result"], "Checked preview assessment changed")
         new = puzzle_catalog.difficulty_fields(rating.active_record(checked))
         if any(new[k] != prior[k] for k in prior if k != "rating_revision"):
             same = False
@@ -344,8 +303,7 @@ def adopt(root, workspace, *, apply=False, fail_step=None):
     require(all(v is None for v in existing.values()), "Report run already exists; use a new run ID")
     require(all(hashlib.sha256(snapshot["texts"][n]).hexdigest() == h for n, h in report["result"]["snapshot"].items()),
             "Checkout changed since preview")
-    if report["format"] in SOURCE_FORMATS:
-        require(source_hashes(snapshot, report["format"]) == report["result"]["sources"], "Checkout sources changed since preview")
+    require(source_hashes(snapshot, report["format"]) == report["result"]["sources"], "Checkout sources changed since preview")
     runtime = deepcopy(snapshot["runtime"])
     for row in runtime["entries"]:
         name = puzzle_record.path(row["id"])
@@ -384,7 +342,6 @@ def main(argv=None):
             p.add_argument("--production-mode", choices=("mono", "color"), required=True)
             budgets(p)
             p.add_argument("--work-dir", type=Path, required=True)
-            p.add_argument("--r4-baseline", type=Path); p.add_argument("--r4-proof", type=Path)
         elif cmd == "import":
             p.add_argument("--bundle", type=Path, required=True)
             budgets(p, ("",))
@@ -401,7 +358,6 @@ def main(argv=None):
         group.add_argument("--id", action="append"); group.add_argument("--all", action="store_true")
         if cmd == "preview-checked": p.add_argument("--checked", nargs=2, action="append", required=True, metavar=("ID", "PATH"))
         else:
-            p.add_argument("--r4", nargs=3, action="append", metavar=("ID", "BASELINE", "PROOF"))
             budgets(p)
     for cmd in ("plan-adoption", "adopt"):
         p = sub.add_parser(cmd)
@@ -413,7 +369,7 @@ def main(argv=None):
             write_new(work_directory(args.output), canonical_bytes(result) + b"\n")
         elif args.command in ("analyze", "import", "rebind"):
             if args.command == "analyze":
-                result = analyze_single(args.input, args.work_dir, proof=args.r4_proof, baseline=args.r4_baseline,
+                result = analyze_single(args.input, args.work_dir,
                                         production_mode=args.production_mode, method=args.method,
                                         budget=AnalysisBudget(**limits()), verify_budget=AnalysisBudget(**limits("verify_")))
             elif args.command == "import":
@@ -423,12 +379,11 @@ def main(argv=None):
                 result = rating.rebind_checked(value, rating.read_file(safe_external(args.input), 2 * 1024 * 1024), production_mode=args.production_mode)
             write_new(work_directory(args.output), rating.encoded(result))
         elif args.command in ("preview", "preview-checked"):
-            supplied = args.checked if args.command == "preview-checked" else args.r4
+            supplied = args.checked if args.command == "preview-checked" else None
             require(not supplied or len({row[0] for row in supplied}) == len(supplied), "Duplicate per-ID input")
-            checked = {i: Path(p) for i, p in supplied} if args.command == "preview-checked" else None
-            r4 = {i: (Path(b), Path(p)) for i, b, p in supplied or []} if args.command == "preview" else None
+            checked = {i: Path(p) for i, p in supplied} if supplied else None
             result = preview(args.checkout, args.work_dir, args.run_id, args.source_commit, ids=args.id,
-                             all_entries=args.all, checked_inputs=checked, r4_inputs=r4, method=args.method,
+                             all_entries=args.all, checked_inputs=checked, method=args.method,
                              limits=limits() if args.command == "preview" else None,
                              verify_limits=limits("verify_") if args.command == "preview" else None)
         else:

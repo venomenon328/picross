@@ -2,7 +2,7 @@
 
 <a id="difficulty-datenformen-reader-und-produktionsstandard"></a>
 
-Document ID: `SD2-INTEGRATION`. This contract owns method selection, closed rating forms, the temporary legacy reader and runtime projection. **Approved target; implementation is pending.** The current default file still selects 0.4 until the commissioned implementation changes it. The [delivered predecessor](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/docs/difficulty/SD2_INTEGRATION.md) records the existing interfaces, not an additional target obligation.
+Document ID: `SD2-INTEGRATION`. This contract owns method selection, closed rating forms, the temporary legacy reader and runtime projection. **Implemented by DIFFICULTY-PRODUCTION-A.** The default file selects orientation v2; stored 0.4 values remain readable through the temporary reader. The [delivered predecessor](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/docs/difficulty/SD2_INTEGRATION.md) records the existing interfaces, not an additional target obligation.
 
 <a id="zuständigkeiten"></a>
 ## Ownership
@@ -17,7 +17,9 @@ Document ID: `SD2-INTEGRATION`. This contract owns method selection, closed rati
 | Player loading, saves and visible rating | [P1](../game/PROTOTYPE_P1.md), [catalog presentation](../game/CATALOG_PRESENTATION.md) |
 | Frozen resources and app delivery | [Updates](../tools/PRODUCTION_UPDATES.md), [Windows build](../../tools/production_workspace/WINDOWS_BUILD.md) |
 
-The implementation package [DIFFICULTY-PRODUCTION-A / #1138](https://github.com/venomenon328/picross/issues/1138) records its actual head, checks and remaining gates. Publishing this specification does not activate a method, calculate ratings, accept product behavior or authorize a merge.
+The implementation package [DIFFICULTY-PRODUCTION-A / #1138](https://github.com/venomenon328/picross/issues/1138) records its actual head, checks and remaining gates. It activated the default record only; it recalculated and adopted no catalog rating.
+
+Implementation map: [`catalog_orientation.py`](../../tools/puzzle_production/catalog_orientation.py) (compact forms, Checked input, bundle import), [`catalog_legacy.py`](../../tools/puzzle_production/catalog_legacy.py) (temporary 0.4 reader), [`catalog_method.py`](../../tools/puzzle_production/catalog_method.py) (default record and activation), [`current_rating.py`](../../tools/puzzle_production/current_rating.py) (current envelope) and [`catalog_difficulty.gd`](../../game/model/catalog_difficulty.gd) (player reader).
 
 <a id="c-v01-01--methoden-und-tatsächliche-readergrenze"></a>
 ## C-V01-01 · One calculation method and a bounded legacy reader
@@ -60,7 +62,9 @@ The orientation logic hash is not the former `picross-sd2-input-v1` hash. Metada
 <a id="checked-arbeitsinput-und-registrierte-bewertung"></a>
 ### Checked input and registered value
 
-The outer `picross-current-difficulty-v1` integration contract and the record envelope remain. Add an explicit orientation-v2 method branch; never reinterpret an old tagged inner form. Fresh analyzed/imported working values have a new closed Checked version, with the existing source, logic, explicit mode, rating, compact-analysis, report, verification and tool bindings. Its version, exact fields and canonical hashes must be documented with the implementation before consuming code is introduced. Naming that technical form does not reopen the method or product decision.
+The outer `picross-current-difficulty-v1` integration contract and the record envelope remain. Add an explicit orientation-v2 method branch; never reinterpret an old tagged inner form. Fresh analyzed/imported working values have a new closed Checked version, with the existing source, logic, explicit mode, rating, compact-analysis, report, verification and tool bindings. Naming that technical form does not reopen the method or product decision.
+
+The implemented Checked form is `picross-checked-difficulty-v4` with exactly `format,production_mode,current_source,logic_binding,rating,compact_analysis,analysis_report_hash,verification_hash,tool,checked_hash`. `production_mode` is `mono` or `color` and must match the used colors. `logic_binding` is `matrix_hash,analysis_hash`; its `analysis_hash` equals `compact_analysis.analysis_hash`, the canonical SHA-256 of the normalized analysis input. `analysis_report_hash` and `verification_hash` bind the checked report and the independent verification result. `tool` is `id=picross-catalog-difficulty`, `version=3` and `modules` with the SHA-256 of `catalog_orientation.py`, `catalog_rating.py` and `catalog_method.py`. `checked_hash` canonically binds all other fields. Only the bundle import creates it; Checked v1–v3 and old envelopes are rejected as old work inputs.
 
 The producer independently checks the complete trajectory, the supplied target and the actual method/source bindings before producing a fresh successful integration input. The reader of an already stored value performs bounded structural and arithmetic checks, not deduction. `stalled`, `contradiction`, `aborted` or verification failure cannot register or adopt a new rating and cannot replace a valid current value. Report the reason and actual completed scope.
 
@@ -79,6 +83,8 @@ The legacy 0.4 reader retains only its already stored tagged form and necessary 
 ### Explicit bundle import
 
 Only explicit analysis/import performs a fresh independent complete trace verification. Keep the existing closed four-file orientation bundle intact. A separately versioned outer context carries explicit production mode and matching source/method identity; no context file is inserted into the closed analysis bundle. Bind and recheck all actual input bytes before completing the Checked result.
+
+Implemented layout: the import directory contains exactly `catalog-context.json` and `analysis/`, the unchanged four-file orientation bundle. The context `picross-difficulty-context-v3` has exactly `format,production_mode,source,method,method_hash,context_hash`, with the current source binding, orientation v2 and its definition hash. A result that is not `solved` is reported as unrated (exit 2) or aborted (exit 4) and produces no Checked value.
 
 A method identity or an old success report alone is insufficient. Bundles with obsolete implementation hashes after extraction/refactoring are not automatically current integration inputs. Reject them as stale; recomputation needs an explicit analysis/production order. The target matrix stays outside deduction premises. Existing solver certification remains separate and retains its own proof rules.
 

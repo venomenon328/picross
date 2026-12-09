@@ -69,8 +69,7 @@ def main():
     from tools.puzzle_production import target_adapter as adapter, za1_fixtures as fixtures
     from tools.puzzle_production import content_registry as registry, catalog_transaction as tx
     from tools.puzzle_production import catalog_io as io, catalog_publication as pub
-    from tools.puzzle_production import images, verifier, catalog_method, difficulty_rating
-    from tools.puzzle_production import sd2_rating_freeze
+    from tools.puzzle_production import images, verifier, catalog_method
     args.work.mkdir(parents=True, exist_ok=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     def export(output):
@@ -127,8 +126,7 @@ def main():
                                  (io, 'safe'), (io, 'read'), (io, 'checksum'),
                                  (tx, 'capture'), (tx, 'prepare'), (tx, '_stage_check'), (tx, 'validate_journal'),
                                  (pub, 'guard'), (pub, 'execute'), (pub, 'recover'), (pub, 'write'),
-                                 (pub, 'sync_directory'), (os, 'fsync'), (catalog_method, 'method_hash'),
-                                 (difficulty_rating, 'frozen_method'), (sd2_rating_freeze, 'frozen_method')):
+                                 (pub, 'sync_directory'), (os, 'fsync'), (catalog_method, 'method_hash')):
                 original = getattr(module, name); wrapped = meter.wrap(original, name)
                 for loaded in list(sys.modules.values()):
                     if loaded is module or getattr(loaded, '__name__', '').startswith('tools.puzzle_production.'):

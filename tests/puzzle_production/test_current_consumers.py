@@ -17,17 +17,8 @@ class CurrentConsumerTests(unittest.TestCase):
         self.work=Path(self.temp.name);self.root=checkout(self.work/'repo')
         self.source=make(self.work/'input');core.integrate(self.source,self.root,apply=True)
 
-    def activate(self):
-        plan=method.plan(self.root,method.OLD,method.NEW,method.method_hash(method.NEW))
-        self.assertEqual(method.adopt(self.root,plan)['status'],'activated')
-        before=fingerprints(self.root)
-        self.assertEqual(method.adopt(self.root,plan)['status'],'no-op')
-        self.assertEqual(before,fingerprints(self.root))
-        return plan
-
-    def test_activation_and_new_color_keep_existing_rating_and_dates(self):
+    def test_new_color_registration_keeps_existing_rating_and_dates(self):
         original=(self.root/puzzle_record.path('pz-current')).read_bytes()
-        self.activate()
         source=make(self.work/'color',identifier='pz-color-two',mode='color',colors=2,method=method.NEW)
         self.assertEqual(core.integrate(source,self.root,apply=True)['status'],'registered')
         self.assertEqual((self.root/puzzle_record.path('pz-current')).read_bytes(),original)
@@ -55,7 +46,7 @@ class CurrentConsumerTests(unittest.TestCase):
         self.assertEqual(puzzle_record.validate(record,'pz-current',definition)["mode"],'color')
 
     def test_current_preview_adopt_repeat_and_source_change_guard(self):
-        self.activate();output=self.work/'preview'
+        output=self.work/'preview'
         analysis.preview(self.root,output,'current-review','a'*40,ids=['pz-current'],method=method.NEW)
         self.assertEqual(analysis.adopt(self.root,output,apply=True)['status'],'adopted')
         before=fingerprints(self.root)
@@ -63,14 +54,6 @@ class CurrentConsumerTests(unittest.TestCase):
         self.assertEqual(before,fingerprints(self.root))
         registry.check_checkout(self.root)
         self.assertNotIn('adoption',json.loads((self.root/puzzle_record.path('pz-current')).read_bytes()))
-
-    def test_current_catalog_recovery_restores_method_and_repeats(self):
-        plan=method.plan(self.root,method.OLD,method.NEW,method.method_hash(method.NEW))
-        before=fingerprints(self.root)
-        with self.assertRaises(RuntimeError):method.adopt(self.root,plan,fail_step=2)
-        self.assertEqual(registry.recover(self.root)['status'],'rolled-back')
-        self.assertEqual({n:v[0] for n,v in fingerprints(self.root).items()},{n:v[0] for n,v in before.items()})
-        self.assertEqual(registry.recover(self.root)['status'],'no-op')
 
     def test_current_metadata_and_date_readers_need_no_reports_or_archives(self):
         record = puzzle_record.load(self.root,'pz-current',category_catalog=None)

@@ -149,11 +149,13 @@ def validate_journal(root,journal,*,journal_temps=()):
         require(old.keys() == {RUNTIME,categories.PATH,catalog_method.PATH} and not journal["retained"]
                 and old[RUNTIME] == new[RUNTIME],"Foreign activation targets")
         puzzle_catalog.validate_runtime(io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT),cats,ids)
-        previous = catalog_method.from_bytes(old[catalog_method.PATH])
+        # The sole transition: the closed 0.4 predecessor to orientation v2.
+        previous = catalog_method.from_bytes(old[catalog_method.PATH], predecessor=True)
         following = catalog_method.from_bytes(new[catalog_method.PATH])
-        require(following and following["revision"] == (previous["revision"]+1 if previous else 1) and
-                following["previous_record_hash"] == (previous["record_hash"] if previous else None) and
-                following["method"] != catalog_method.current(previous)["method"], "Invalid method transition")
+        require(previous and following and previous["method"] == catalog_method.LEGACY and
+                following["revision"] == previous["revision"]+1 and
+                following["previous_record_hash"] == previous["record_hash"] and
+                following["method"] == catalog_method.NEW, "Invalid method transition")
         return sides
     if op == "sync":
         prior = io.json_bytes(old[RUNTIME],content.RUNTIME_LIMIT)

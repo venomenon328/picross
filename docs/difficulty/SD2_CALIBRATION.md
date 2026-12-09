@@ -1,7 +1,7 @@
 # SD2-B: Eingefrorene Bewertung 0.4
 
 - Dokument-ID: `SD2-CALIBRATION`.
-- Status: aktive Methode `picross-difficulty-0.4`.
+- Status: stillgelegte historische Methode `picross-difficulty-0.4`. Rechner, Freeze und CLI sind seit [#1138](https://github.com/venomenon328/picross/issues/1138) entfernt; Links auf entfernte Dateien zeigen auf den letzten Stand vor der Stilllegung. Gespeicherte 0.4-Werte liest nur noch der befristete Reader nach [SD2-Integration](SD2_INTEGRATION.md); neue Bewertungen nutzen ausschließlich [Orientierung v2](DIFFICULTY_PREVIEW.md).
 - Dokumentstand: 17.11.2026; numerischer Vertrag und Freeze unverändert 1.0.
 - Zuständigkeit: alleinige Definition der 0.4-Referenzen, Formeln, Bewertungsformate und Methodenidentität.
 
@@ -13,7 +13,7 @@ Ein eigenständiger Bewertungsaufruf verändert keine Katalog-/Produktionsdaten.
 
 ## 1. Referenzen vor Parametern
 
-Der [feste Satz](../../tools/puzzle_production/sd2_references_0_4.json) bindet 36
+Der [feste Satz](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/sd2_references_0_4.json) bindet 36
 vollständige neue synthetische Rätsel, Herkunft, Ausgangsmatrix, daraus extrahierte
 Hinweise, Logik-/Analysehash, Auswahlgrund, Erwartungsstufe und Mustergruppe.
 20 Fälle gehören zur Kalibrierung, 16 zur zurückgehaltenen Validierung.
@@ -92,7 +92,7 @@ Sie begründen keine zusätzlichen heutigen Paketgates.
 ## 4. Untersuchung und Wahl vor Implementierung
 
 Referenzcommit: `ca31207e7e70b2610ec0ba5accb386fd6e7a017b`.
-Der [numerische Vergleich](../../tools/puzzle_production/sd2_comparison_0_4.json)
+Der [numerische Vergleich](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/sd2_comparison_0_4.json)
 enthält die exakten Beiträge aller 20 Kalibrierungsfälle, den einmaligen
 Untersuchungscode und zehn Varianten. Er berechnet ausschließlich Kalibrierung,
 keine Validierungsnoten. Der Untersuchungscode ist kein freigegebener Prüfer.
@@ -234,7 +234,7 @@ doppelte Schlüssel, nichtendliche Zahlen, Zusatzfelder oder Links. Eine Ausgabe
 muss ein neues Verzeichnis sein; Fehler dürfen unvollständige Diagnoseartefakte
 zurücklassen, aber niemals einen scheinbar gültigen Bewertungsbericht.
 
-Eigene CLI: `python -m tools.puzzle_production.sd2_rating_cli` mit:
+Historische, seit #1138 entfernte CLI: `python -m tools.puzzle_production.sd2_rating_cli` mit:
 
 - `analyze --input PATH --input-kind logic|runtime --output-dir NEW`
   sowie optionalem explizitem `--r4-proof PATH --r4-baseline PATH` als Paar;
@@ -270,8 +270,8 @@ Kataloglesen, Aktivieren oder Übernehmen.
 
 Nach Implementierung wurden alle 36 Referenzen erneut vollständig analysiert,
 unabhängig geprüft und bewertet. Die ersten 20 ergeben die feste
-[Kalibrierungsevidenz](../../tools/puzzle_production/sd2_calibration_0_4.json),
-die übrigen 16 eine [separate Validierung](../../tools/puzzle_production/sd2_validation_0_4.json).
+[Kalibrierungsevidenz](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/sd2_calibration_0_4.json),
+die übrigen 16 eine [separate Validierung](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/sd2_validation_0_4.json).
 Alle 20/20 und 16/16 unveränderten Erwartungen sowie alle 3/3 und 2/2
 Vergleichsordnungen sind erfüllt. Keine Nachjustierung anhand der Validierung,
 keine Umetikettierung, kein Austausch eines Falls. Jede Stufe ist in beiden
@@ -297,7 +297,7 @@ B-Methodenhash. Eine spätere Änderung verlangt eine neue Methodenidentität.
 Die fachliche Methodenidentität und die Auswahl des Produktionsstandards sind
 getrennte Verträge; letztere steht in [SD2-Integration](SD2_INTEGRATION.md).
 
-Eingefrorener [Methodensatz](../../tools/puzzle_production/sd2_method_0_4.json):
+Eingefrorener [Methodensatz](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/sd2_method_0_4.json):
 `5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf`.
 Er bindet 27 Python-Quellen und sieben kanonische JSON-Artefakte einschließlich
 des unveränderten 0.3-Manifests samt Referenzen/Kalibrierung. Der B-Hash gehört

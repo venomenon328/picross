@@ -41,12 +41,16 @@ FORMATS = set('PNG JPEG picross-authoring-handoff-v2 picross-authoring-file-inve
               'picross-sd2-evidence-v1 picross-sd2-method-v1 picross-sd2-rating-v1 '
               'picross-sd2-rating-bundle-v1 picross-checked-difficulty-v1 '
               'picross-checked-difficulty-v2 picross-checked-difficulty-v3 '
+              'picross-checked-difficulty-v4 picross-difficulty-context-v3 '
+              'picross-difficulty-preview-report-v1 picross-difficulty-preview-trace-v1 '
               'picross-uniqueness-v1 picross-uniqueness-check-v1 picross-solution-witness-v1 '
               'picross-editorial-approval-v1 picross-palette-editorial-exception-v1'.split())
 FORMATS.update(f'picross-{kind}-v{v}' for kind in ('manual-authorization', 'owner-override') for v in range(1, 7))
 FORMATS.add(workflow.rules.FORMAT)
 FORMATS.update(('picross-raster-parameters-v1', 'picross-fixed-raster-plan-v1',
-                'picross-fixed-raster-v1', 'picross-fixed-raster-manifest-v1', 'picross-catalog-sd2-rating-v1'))
+                'picross-fixed-raster-v1', 'picross-fixed-raster-manifest-v1', 'picross-catalog-sd2-rating-v1',
+                'picross-catalog-orientation-rating-v1', 'picross-orientation-rating-summary-v1',
+                'picross-difficulty-preview-rating-v1', 'picross-difficulty-preview-method-v1'))
 
 
 def names(paths):
