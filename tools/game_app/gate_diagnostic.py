@@ -1,4 +1,5 @@
 """Excluded Windows UI probe with an isolated state and gated channel."""
+import gc
 import os
 import time
 import threading
@@ -103,6 +104,8 @@ def probe(work, output, metadata, assets, download_offer, *, capture):
             else:
                 release_search.clear()
             gate.startup(state, directory, lambda: starts.append(scenario), version=PG.anchor)
+            # Retire Tk callback cycles on the GUI thread before the next update worker starts.
+            gc.collect()
             require(not observations[-1]['errors'], str(observations[-1]['errors']))
             require(preferences.read() is (scenario not in ('first', 'opt_out')), 'Unexpected saved consent')
     require(calls == ['enable', 'close', 'play_search', 'play_offer', 'download', 'opt_out'] and
