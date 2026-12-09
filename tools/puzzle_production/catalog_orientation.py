@@ -1,4 +1,4 @@
-"""Compact orientation-v2 catalog ratings (SD2-Integration C-V01-02).
+"""Compact orientation-v3 catalog ratings (SD2-Integration C-V01-02).
 
 Only explicit analysis/import verifies the complete trajectory. Ordinary reads
 check bounded structure, the exact scalar formula from compact aggregates and
@@ -51,7 +51,7 @@ def rational(value, *, maximum=10**100):
 
 
 def structure(value):
-    """Closed SD2 structural profile, shared by orientation v2 and stored 0.4 values."""
+    """Closed structural profile for the orientation score."""
     exact_keys(value, {"width", "height", "cells", "colors", "total_clues", "total_clue_length",
         "clue_length_histogram", "short_blocks", "adjacent_color_changes", "mandatory_gaps", "geometric_slack"})
     for k in ("width", "height"): integer(value[k], 1, 50, k)
@@ -117,7 +117,7 @@ def summary(value):
     shape = structure(value["structure"])
     metrics(value["metrics"], shape)
     require(value["calibration"] == "uncalibrated_orientation" and value["estimated_minutes"] is None,
-            "Orientation v2 is uncalibrated and has no time estimate")
+            "Orientation v3 is uncalibrated and has no time estimate")
     expected = scores(value["metrics"], shape)
     require(digest({k: value[k] for k in expected}) == digest(expected), "Inconsistent orientation score")
     return value

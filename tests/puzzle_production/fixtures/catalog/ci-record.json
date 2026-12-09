@@ -117,7 +117,7 @@
           "wave_count": 2
         },
         "reason": null,
-        "result_hash": "5c7f0a8f16ae32b3637413a90ce9ec7e23c1f787faca235a017ed1f2e5ce5c12",
+        "result_hash": "ab43c2adc5344625d30e4d967045540c3b4c5d92b6c4cc0584aba063f59afb4d",
         "status": "solved",
         "structure": {
           "adjacent_color_changes": 0,
@@ -136,21 +136,21 @@
           "total_clues": 6,
           "width": 3
         },
-        "trace_hash": "d77124e1bb8f6d4cd4c55bf764648681e28fd1c0f9f3460b3557e17dc243783c"
+        "trace_hash": "19453113f31bdd36727547699a1107ccabd83461d5f4e1429b876bd2f02afe5f"
       },
       "logic_binding": {
         "matrix_hash": "cc38a9854e0839145c7b43d112f703ec93ac651ad085172de941a7e8cf8b1b1c"
       },
       "rating": {
-        "analysis_result_hash": "5c7f0a8f16ae32b3637413a90ce9ec7e23c1f787faca235a017ed1f2e5ce5c12",
+        "analysis_result_hash": "ab43c2adc5344625d30e4d967045540c3b4c5d92b6c4cc0584aba063f59afb4d",
         "format": "picross-catalog-orientation-rating-v1",
-        "method": "picross-difficulty-orientation-v2",
-        "method_hash": "3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06",
-        "rating_hash": "eebe09598a8df45ff65d1dfab68a4c5d92c850cf2d67c6fb15c3a6fdf96444ab",
+        "method": "picross-difficulty-orientation-v3",
+        "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+        "rating_hash": "601b417fff61664d076f8554c95fa752e462a14f4c66dc68153579fbdc772380",
         "result": {
           "boundary_margin": [
-            847,
-            850
+            1609,
+            1700
           ],
           "calibration": "uncalibrated_orientation",
           "components": {
@@ -199,7 +199,7 @@
           "estimated_minutes": null,
           "format": "picross-orientation-rating-summary-v1",
           "level": 1,
-          "method": "picross-difficulty-orientation-v2",
+          "method": "picross-difficulty-orientation-v3",
           "metrics": {
             "max_line_family": 0,
             "max_pair_cost": 0,

@@ -16,8 +16,6 @@ from .difficulty_preview_rating import METHOD_ID as NEW
 METHODS = (NEW,)
 # Closed identity of the predecessor default. Reading it never loads an old
 # calculator or freeze resource; it is accepted only as an activation predecessor.
-LEGACY = "picross-difficulty-0.4"
-LEGACY_HASH = "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf"
 PREDECESSOR = "picross-difficulty-orientation-v2"
 PREDECESSOR_HASH = "3760676f6f73b5e48ca7ae6f8ff3b0e579722279da029f86d6416fe0040f1f06"
 PATH = "content/difficulty-method.json"
@@ -59,13 +57,6 @@ def method_hash(method):
     # Reopen the fixed definition on every use: no path/mtime/success cache.
     require(digest(definition()) == METHOD_HASH, "Unknown or changed difficulty method definition")
     return METHOD_HASH
-
-
-def stored_hash(method):
-    """Closed identity of a method whose stored values may still be read."""
-    if method == LEGACY:
-        return LEGACY_HASH
-    return method_hash(method)
 
 
 def validate(value, *, predecessor=False):

@@ -95,7 +95,7 @@ def pe_selected(path):
 
 
 def pw_method_files(read):
-    """Derive the physical method originals from the orientation-v2 identity.
+    """Derive the physical method originals from the orientation-v3 identity.
 
     The definition JSON and every implementation source hashed by
     method_identity() are read as files at runtime, not as PYZ bytecode.

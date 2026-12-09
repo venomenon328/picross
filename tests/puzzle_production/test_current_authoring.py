@@ -1299,7 +1299,7 @@ with writer(Path(sys.argv[1])):
             self.job=deepcopy(original)
             if change=='rights':self.job['assets'][0]['rights']['usage_basis']='Changed current usage basis'
             else:
-                # Orientation v2 is deterministic; an old-method working rating
+                # Orientation v3 is deterministic; an old-method working rating
                 # is the remaining way to change the assessment and must not pass.
                 definition=json.loads((self.input/'definition.json').read_bytes())
                 out=self.work/'reassessment';current_tools.raster(definition,out,mode='mono')
@@ -1307,7 +1307,7 @@ with writer(Path(sys.argv[1])):
                 self.job['rasters'][0]['difficulty']=self.file('reassessment.json',(out/'difficulty.json').read_bytes())
                 decide(self.job,'raster');decide(self.job,'background')
             decide(self.job,'final');decide(self.job,'integration')
-            expected='Completion .* differ' if change=='rights' else 'new orientation-v2 analysis required'
+            expected='Completion .* differ' if change=='rights' else 'new orientation-v3 analysis required'
             with self.assertRaisesRegex(InvalidInput,expected):self.publish()
             for ref in current.references(self.job):
                 if ref['file'].endswith('/reassessment.json'):

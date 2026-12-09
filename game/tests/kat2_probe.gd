@@ -914,7 +914,7 @@ func catalog_labels() -> void:
 	for index: int in range(app.sessions.size()):
 		var value: Variant = null
 		if levels[index] != null:
-			value = {"method":"picross-difficulty-orientation-v2","level":levels[index],"assessment_type":"instrumented","confidence":"medium","plausible_range":[levels[index],levels[index]],"r4_required":index == 5}
+			value = {"method":"picross-difficulty-orientation-v3","level":levels[index],"assessment_type":"instrumented","confidence":"medium","plausible_range":[levels[index],levels[index]],"r4_required":index == 5}
 		app.album.metadata[app.sessions[index].definition.id]["difficulty"] = value
 		for entry: Dictionary in Registry.cached.entries:
 			if entry.id == app.sessions[index].definition.id: entry.difficulty = value
@@ -975,15 +975,15 @@ func catalog_labels() -> void:
 			await frames()
 			await hover(first.caption)
 			check(first.difficulty.tooltip_text.is_empty() and first.difficulty.get_tooltip().is_empty() and first.tooltip_ref == null,"KU-A every metadata shape is tooltip-free")
-			catalog_case("ke-metadata-"+("null" if value == null else "current" if value.method == "picross-difficulty-orientation-v2" else "legacy"))
-			if value != null and value.method == "picross-difficulty-orientation-v2" and value.r4_required:
+			catalog_case("ke-metadata-"+("null" if value == null else "current" if value.method == "picross-difficulty-orientation-v3" else "legacy"))
+			if value != null and value.method == "picross-difficulty-orientation-v3" and value.r4_required:
 				for part: Control in [first.difficulty_icon,first.difficulty]:
 					app.album.ensure_control_visible(part)
 					await frames()
 					await hover(part)
 					await create_timer(0.8).timeout
 					check(visible_popups() == 0,"KU-A actual delayed circle/text hover has no popup")
-			if value != null and value.method == "picross-difficulty-orientation-v2" and value.r4_required:
+			if value != null and value.method == "picross-difficulty-orientation-v3" and value.r4_required:
 				await shot("no-tooltip-%d-ui%d" % [spec[0],roundi(float(spec[2])*100)])
 				catalog_case("ke-negative-delayed-hover")
 		# Restore the original measurement offset before the geometry oracle;

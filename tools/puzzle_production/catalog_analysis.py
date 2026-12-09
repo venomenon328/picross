@@ -81,6 +81,15 @@ def _distribution(rows, key):
     return counts
 
 
+def _validate_previous_projection(value):
+    """Validate the historical 0.4 comparison in the adopted report."""
+    if isinstance(value, dict) and value.get("method") == "picross-difficulty-0.4":
+        catalog_difficulty.validate_projection({**value, "method": METHOD_ID})
+        require(not value["r4_required"] or value["level"] == "L5", "Invalid previous 0.4 projection")
+    else:
+        catalog_difficulty.validate_projection(value)
+
+
 def validate_report(report):
     exact_keys(report, {"format", "run_id", "result", "result_hash", "operation"})
     require(report["format"] == IMAGE_FORMAT and len(canonical_bytes(report)) + 1 <= REPORT_LIMIT, "Invalid or obsolete difficulty report format/size")
@@ -108,7 +117,8 @@ def validate_report(report):
         else:
             integer(row["previous_rating_revision"], 1, 1000000, "previous rating revision")
         ids.append(rating.identity(row["id"]))
-        for k in ("old", "proposed"): catalog_difficulty.validate_projection(row[k], version=5)
+        _validate_previous_projection(row["old"])
+        catalog_difficulty.validate_projection(row["proposed"])
         for k in ("rating_hash", "checked_hash", "previous_record_hash"):
             if row[k] is not None: sha(row[k])
         if row["current_source"] is not None:

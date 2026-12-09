@@ -186,7 +186,8 @@ def validate_journal(root,journal,*,journal_temps=()):
     report_paths = [n for n in new if n.startswith("content/difficulty/reports/") and n.endswith("/report.json")]
     require(len(report_paths) == 1,"Missing rating report")
     report_name = report_paths[0]
-    report = analysis.validate_report(io.json_bytes(new[report_name],analysis.REPORT_LIMIT))
+    report = analysis.validate_report(io.json_bytes(new[report_name], analysis.REPORT_LIMIT,
+                                                    integer_digits=io.RATING_INTEGER_DIGITS))
     run = report["run_id"]
     reports = report_names(run)
     require(report_name in reports and report["format"] == analysis.IMAGE_FORMAT and report["operation"]["phase"] == "adopted"

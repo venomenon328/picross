@@ -12,6 +12,7 @@ from .authoring_package import require
 from .raster_parameters import require_color_count, used_foreground
 from .contract import Budget, Aborted
 from .background_contract import BackgroundError
+from .difficulty_preview_rating import METHOD_ID
 
 
 def independent_verification(logic, proof, seconds, lines, pair_work, pair_records, shared):
@@ -43,7 +44,7 @@ def independent_verification(logic, proof, seconds, lines, pair_work, pair_recor
 
 
 @io.bounded
-def raster(definition, output, *, mode, profile='line', method='picross-difficulty-orientation-v2',
+def raster(definition, output, *, mode, profile='line', method=METHOD_ID,
            solve_seconds=120, solve_lines=100000, verify_seconds=120, verify_lines=100000,
            max_pair_work=20000000, max_pair_records=250000, final_budget=None):
     """Certify a current definition without import, repair or producer history."""
@@ -83,7 +84,7 @@ def raster(definition, output, *, mode, profile='line', method='picross-difficul
             check_end(definition,proof)
             if final_budget is not None:
                 final_budget.check()
-            # Orientation v2 integrates verified paired waves itself; the
+            # Orientation v3 integrates verified paired waves itself; the
             # certification baseline/pair proofs stay separate evidence.
             require(method == catalog_method.NEW, 'Unsupported difficulty method')
             budget = None
@@ -140,7 +141,7 @@ def covered_design(normal, design, approved):
 
 
 @io.bounded
-def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='line', method='picross-difficulty-orientation-v2',
+def image(source, design_path, output, *, puzzle_id, name, revision=1, profile='line', method=METHOD_ID,
           existing_candidate=None, corridor=None):
     """Use existing pixel algorithms without their old archival bundle writer.
 
@@ -237,7 +238,7 @@ def main(argv=None):
     bg.add_argument('--profile-id',default='picross-background-png2304x768-v1')
     for command in ('raster','image'):
         p=sub.add_parser(command);p.add_argument('--input',required=True,type=Path);p.add_argument('--output-dir',required=True,type=Path)
-        p.add_argument('--profile',choices=('line','paired'),default='line');p.add_argument('--method',choices=('picross-difficulty-orientation-v2',),default='picross-difficulty-orientation-v2')
+        p.add_argument('--profile',choices=('line','paired'),default='line');p.add_argument('--method',choices=(METHOD_ID,),default=METHOD_ID)
         if command=='raster':p.add_argument('--mode',choices=('mono','color'),required=True)
         else:
             p.add_argument('--design',required=True,type=Path);p.add_argument('--puzzle-id',required=True);p.add_argument('--name',required=True)

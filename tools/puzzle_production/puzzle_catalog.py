@@ -50,8 +50,7 @@ def inspect(root, *, tracked=None):
 
 def difficulty_fields(assessment):
     binding = deepcopy(assessment["logic_binding"])
-    if "analysis_hash" in assessment["compact_analysis"]:
-        require(binding.pop("analysis_hash") == assessment["compact_analysis"]["analysis_hash"], "Rating logic differs")
+    require(binding.pop("analysis_hash") == assessment["compact_analysis"]["analysis_hash"], "Rating logic differs")
     return {key:deepcopy(assessment[key]) for key in ("rating_revision","rating","compact_analysis")} | {
         "logic_binding":binding}
 

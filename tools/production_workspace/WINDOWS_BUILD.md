@@ -78,9 +78,8 @@ Der echte Analysis-/PYZ-Abgleich weist unerwartete Testmodule weiterhin ab,
 statt diese ins Fingerprintinventar aufzunehmen;
 der Datencheckout hat keine Codeautorität. The productive difficulty method follows
 [SD2-Integration](../../docs/difficulty/SD2_INTEGRATION.md).
-PW/PE package the sole method orientation v2 and every physically read dependency;
-old calculators and freeze/calibration resources are removed. The fixed method
-definition keeps its bytes. PW's physical method/input sources live under
+PW/PE package the sole method orientation v3 and every physically read dependency;
+old calculators and freeze/calibration resources are removed. The fixed Orientation v3 method definition has its own canonical hash. PW's physical method/input sources live under
 `_internal/tools/puzzle_production/`; check each against the same committed inputs
 and delivered file/resource inventory. Retain the physical image normalization,
 background renderer and `background_assets` source bindings. Build, MSI inspection
@@ -199,11 +198,11 @@ Eigene Smoke-/Builddaten anschließend gemäß Arbeitsablagevertrag bereinigen.
 
 The method diagnostic (`smoke_windows.py --method-build`) starts the actual frozen EXE from the same hash-bound candidate as the MSI
 inspection. PW's real detail reader opens a synthetic current `raster_ready` record
-with orientation-v2 assessment (`pz-frozen-v2`) and rejects an old/stale working
+with orientation-v3 assessment (`pz-frozen-v3`) and rejects an old/stale working
 rating (`pz-frozen-stale`, HTTP 400) without treating it as ready. This does not open a legacy unregistered-work compatibility
 path. PE's frozen worker (`tools/puzzle_editor/diagnostic.py`) computes the new method for a
 synthetic raster change and preserves old rating bytes for metadata maintenance; a
-synthetic registered current catalog record proves the bounded old-value reader
+synthetic registered current catalog record proves that metadata maintenance preserves the V3 rating
 without old calculator/resources.
 These cases replace old 0.3/0.4 calculation-fixture smokes. The package
 chooses the non-publishing dispatch and binds source, executable, MSI and inventory;

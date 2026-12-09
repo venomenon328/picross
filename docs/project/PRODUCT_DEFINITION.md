@@ -62,7 +62,7 @@ werden dabei nicht stillschweigend auf eine geänderte Definition übertragen.
 - **DARF:** über einzelne Linien hinausgehende zwingende Schlüsse verwenden. Zulässige Profile und unabhängige Prüfung stehen in [Produktion](../production/PUZZLE_PRODUCTION.md) und [Paarlinien](../production/PAIRED_LINES.md).
 - **DARF NICHT:** zusätzliche redaktionelle Startfelder voraussetzen. Direkt aus Hinweisen ableitbare Felder sind keine solchen Vorgaben.
 
-The fixed difficulty calculation is owned by [orientation v2](../difficulty/DIFFICULTY_PREVIEW.md).
+The fixed difficulty calculation is owned by [orientation v3](../difficulty/DIFFICULTY_PREVIEW.md).
 Its approved productive role, removal of old calculators and temporary reader for
 unchanged stored values belong to [SD2-Integration](../difficulty/SD2_INTEGRATION.md);
 actual implementation and activation remain separately evidenced. [SD-Catalog](../difficulty/SD_CATALOG.md)

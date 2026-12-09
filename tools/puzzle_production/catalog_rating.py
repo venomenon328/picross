@@ -9,7 +9,7 @@ import json
 
 from .authoring_package import ID, require, sha
 from .contract import canonical_bytes, digest, exact_keys, integer
-from . import catalog_orientation as orientation, catalog_legacy as legacy
+from . import catalog_orientation as orientation
 
 LIMIT = 96 * 1024
 FIELDS = {"current_source", "logic_binding", "rating", "compact_analysis"}
@@ -84,23 +84,18 @@ def method(value):
 
 
 def definition(raw, *, method=orientation.METHOD_ID):
-    """Parse a runtime definition and derive its method-specific logic binding."""
+    """Parse a runtime definition and derive its orientation logic binding."""
     from .analysis_io import runtime_logic, check_target
+    require(method == orientation.METHOD_ID, "Unsupported difficulty method")
     data = bytes_json(raw, 2 * 1024 * 1024)
     puzzle = runtime_logic(data)
     identity(data["id"])
     # Pure matrix/clue consistency; unknown domains supply no deduction claims.
     check_target(data, "runtime", puzzle, {"status": "stalled", "final_domains": puzzle.unknown_grid()})
-    if method == orientation.METHOD_ID:
-        normalized = puzzle.to_wire()
-    else:
-        require(method == legacy.METHOD_ID, "Unsupported difficulty method")
-        from .sd2_contract import analysis_input
-        normalized = analysis_input(puzzle)
     return (data, puzzle,
             {"id": data["id"], "runtime_revision": data["revision"],
              "definition_sha256": hashlib.sha256(raw).hexdigest()},
-            {"analysis_hash": digest(normalized), "matrix_hash": digest(data["solution"])})
+            {"analysis_hash": digest(puzzle.to_wire()), "matrix_hash": digest(data["solution"])})
 
 
 def boolean(value):
@@ -121,17 +116,9 @@ def project(value):
     return project_rating(value["rating"])
 
 
-def embedded_method(rating):
-    method = rating["method"]
-    return method.get("id") if isinstance(method, dict) else method
-
-
 def project_rating(rating):
-    method = embedded_method(rating)
-    if method == orientation.METHOD_ID:
-        return orientation.project(rating)
-    require(method == legacy.METHOD_ID, "Unsupported difficulty method")
-    return legacy.project(rating)
+    require(rating["method"] == orientation.METHOD_ID, "Unsupported difficulty method")
+    return orientation.project(rating)
 
 
 def import_bundle(input_path, bundle, *, budget=None):

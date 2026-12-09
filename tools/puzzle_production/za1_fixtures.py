@@ -125,9 +125,9 @@ _ratings = {}
 
 
 def difficulty_for_export(export_dir, *, paired=False):
-    """Explicit test-only orientation-v2 analysis outside sealed exports; never a catalog tool.
+    """Explicit test-only orientation-v3 analysis outside sealed exports; never a catalog tool.
 
-    Orientation v2 integrates verified paired waves itself; ``paired`` only
+    Orientation v3 integrates verified paired waves itself; ``paired`` only
     keeps the cache key of callers that opt into a paired fixture. Cached only
     within this synthetic test process.
     """
