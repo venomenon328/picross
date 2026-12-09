@@ -21,7 +21,6 @@ TOOL = "picross-catalog-difficulty"
 TOOL_VERSION = 3
 MODULES = ("catalog_orientation.py", "catalog_rating.py", "catalog_method.py")
 BUNDLE = "analysis"
-MAX_WAVES = 80000
 METRICS = {"strong_waves", "narrow_waves", "pair_waves", "max_pair_cost", "max_line_family",
            "spans", "peak_strain", "wave_count"}
 SUMMARY_FIELDS = {"format", "method", "score", "display_score", "level", "components", "boundary_margin",
@@ -75,19 +74,37 @@ def structure(value):
 def metrics(value, shape):
     """Aggregate bounds and relationships derived from dimensions and the wave budget."""
     exact_keys(value, METRICS)
-    integer(value["wave_count"], 1, MAX_WAVES, "wave count")
-    for k in ("strong_waves", "narrow_waves", "pair_waves"):
-        integer(value[k], 0, value["wave_count"], k)
-    integer(value["max_line_family"], 0, 3, "highest line family")
-    axis = max(shape["width"], shape["height"])
-    # c = u + 2b with u <= 2L open cells and b <= 2L clue blocks in two lines.
-    integer(value["max_pair_cost"], 0, 6 * axis, "pair cost")
-    integer(value["spans"], 0, 2 * value["wave_count"] * shape["cells"], "spans")
+    cells, colors = shape["cells"], shape["colors"]
+    # Each productive wave removes at least one of the initial colors plus empty,
+    # and each cell retains one value (the verifier's max_proof_steps bound).
+    waves = integer(value["wave_count"], 1, cells * colors, "wave count")
+    pairs = integer(value["pair_waves"], 0, waves - 1, "pair waves")
+    family = integer(value["max_line_family"], 0, 3, "highest line family")
+
+    # Every R4 wave is strong, and the only strong line families are E2 and E3.
+    if family >= 2:
+        integer(value["strong_waves"], pairs + 1, waves, "strong waves")
+    else:
+        integer(value["strong_waves"], pairs, pairs, "strong waves")
+
+    non_e0_limit = waves if family else pairs
+    narrow = integer(value["narrow_waves"], 0, non_e0_limit, "narrow waves")
     peak = rational(value["peak_strain"])
-    require(peak < 1, "Invalid strain peak")
-    require((value["pair_waves"] > 0) == (value["max_pair_cost"] > 0), "Contradictory pair aggregates")
-    require(value["strong_waves"] >= value["pair_waves"] + (value["max_line_family"] >= 2), "Contradictory strong waves")
-    require(value["wave_count"] >= value["pair_waves"] + 1, "A trajectory starts with line waves")
+    # E0 contributes no strain. A narrow wave has offer and gain below 1.
+    require(peak < 1 and (non_e0_limit > 0 or peak == 0) and (narrow == 0 or peak > 0), "Invalid strain peak")
+
+    if pairs:
+        # c = u + 2b, with both lines open and at most one block per cell.
+        pair_cells = 2 * max(shape["width"], shape["height"])
+        max_cost = pair_cells + 2 * min(pair_cells, shape["total_clues"])
+        integer(value["max_pair_cost"], 2, max_cost, "pair cost")
+    else:
+        integer(value["max_pair_cost"], 0, 0, "pair cost")
+
+    # New singletons contribute at least one span per wave and at most one per
+    # cell overall. Waves without new singletons consume partial-domain removals.
+    min_spans = max(1, waves - cells * (colors - 1))
+    integer(value["spans"], min_spans, cells, "spans")
     return value
 
 

@@ -39,7 +39,7 @@
     {
       "path": "tests/puzzle_production/test_catalog_orientation.py",
       "disposition": "change-scoped",
-      "reason": "T01/T02: sole method without fallback, synthetic paired case below L5 stored/projected/loaded, compact-form tamper and stale bindings, activation only-default/no-op/recovery, and the synthetic registered 0.4 value read and preserved without an old calculator. Retire the 0.4 cases together with catalog_legacy.py."
+      "reason": "T01/T02: sole method without fallback, synthetic paired case below L5 stored/projected/loaded, compact-form tamper and stale bindings, B01 rehashed impossible metrics rejected on Checked and record reads, activation only-default/no-op/recovery, and the synthetic registered 0.4 value read and preserved without an old calculator. Retire the 0.4 cases together with catalog_legacy.py."
     },
     {
       "path": "tests/puzzle_production/test_current_authoring.py",

@@ -13,6 +13,7 @@ from tools.puzzle_production import (catalog_analysis as analysis, catalog_integ
                                      catalog_metadata as metadata, catalog_method as method, catalog_orientation as orientation,
                                      catalog_rating as rating, content_registry as registry, current_rating, puzzle_record)
 from tools.puzzle_production.contract import InvalidInput, canonical_bytes, digest
+from tools.puzzle_production.difficulty_preview_rating import scores
 
 ROOT = Path(__file__).resolve().parents[2]
 # The verified paired-line synthetic case from test_paired.MONO, as a runtime matrix.
@@ -114,6 +115,45 @@ class OrientationTests(unittest.TestCase):
         with self.assertRaises(InvalidInput):
             current_rating.validate(old_envelope)
         self.assertEqual(rating.project(envelope)["method"], method.NEW)
+
+    def test_impossible_rehashed_metrics_fail_checked_and_record_reads(self):
+        identifier = "pz-metrics"
+        source = self.integrate(identifier)
+        definition = source / "definition.json"
+        checked = orientation.analyze_single(definition, self.work / "checked", production_mode="mono")
+        raw = definition.read_bytes()
+        rating.validate(checked, active=False, definition_bytes=raw)
+        record = puzzle_record.load(self.root, identifier, category_catalog=None)
+        record_path = self.root / puzzle_record.path(identifier)
+        original = checked["compact_analysis"]["metrics"]
+        self.assertEqual(original["max_line_family"], 0)
+        self.assertEqual(original["pair_waves"], 0)
+
+        cases = (
+            ("strong waves", {"strong_waves": 2, "peak_strain": [0, 1], "wave_count": 2}),
+            ("strong waves", {"max_line_family": 1, "strong_waves": 1}),
+            ("narrow waves", {"narrow_waves": 1, "peak_strain": [1, 2]}),
+            ("strain peak", {"peak_strain": [1, 2]}),
+            ("strain peak", {"max_line_family": 1, "narrow_waves": 1, "peak_strain": [0, 1]}),
+            ("wave count", {"wave_count": 10}),
+            ("spans", {"spans": 10}),
+            ("pair cost", {"pair_waves": 1, "max_pair_cost": 1, "strong_waves": 1, "wave_count": 2}),
+        )
+        for error, changes in cases:
+            metrics = {**original, **changes}
+            value = deepcopy(checked)
+            result = value["rating"]["result"]
+            result.update(metrics=metrics, **scores(metrics, result["structure"]))
+            value["compact_analysis"].update(metrics=metrics, line_analysis_complete=metrics["pair_waves"] == 0)
+            value["rating"] = rehash(value["rating"], "rating_hash")
+            value = rehash(value, "checked_hash")
+            with self.subTest(path="checked", changes=changes), self.assertRaisesRegex(InvalidInput, error):
+                rating.validate(value, active=False, definition_bytes=raw)
+
+            difficulty = {**record["difficulty"], "rating": value["rating"], "compact_analysis": value["compact_analysis"]}
+            record_path.write_bytes(puzzle_record.encode({**record, "difficulty": difficulty}))
+            with self.subTest(path="record", changes=changes), self.assertRaisesRegex(InvalidInput, error):
+                puzzle_record.load(self.root, identifier, category_catalog=None)
 
     def test_registered_04_value_is_read_and_preserved_without_old_calculator(self):
         self.integrate("pz-old")
