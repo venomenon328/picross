@@ -90,8 +90,10 @@ def metrics(value, shape):
     non_e0_limit = waves if family else pairs
     narrow = integer(value["narrow_waves"], 0, non_e0_limit, "narrow waves")
     peak = rational(value["peak_strain"])
-    # E0 contributes no strain. A narrow wave has offer and gain below 1.
-    require(peak < 1 and (non_e0_limit > 0 or peak == 0) and (narrow == 0 or peak > 0), "Invalid strain peak")
+    # E0 contributes no strain. For a narrow wave, offer and gain are at most
+    # 1/4 and search load is at least 1/2, so strain is at least 9/32.
+    require(peak < 1 and (non_e0_limit > 0 or peak == 0) and (narrow == 0 or peak >= F(9, 32)),
+            "Invalid strain peak")
 
     if pairs:
         # c = u + 2b, with both lines open and at most one block per cell.

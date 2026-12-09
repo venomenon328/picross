@@ -129,12 +129,14 @@ class OrientationTests(unittest.TestCase):
         self.assertEqual(original["max_line_family"], 0)
         self.assertEqual(original["pair_waves"], 0)
 
+        narrow_metrics = {"max_line_family": 1, "narrow_waves": 1, "wave_count": 2, "spans": 2}
         cases = (
             ("strong waves", {"strong_waves": 2, "peak_strain": [0, 1], "wave_count": 2}),
             ("strong waves", {"max_line_family": 1, "strong_waves": 1}),
             ("narrow waves", {"narrow_waves": 1, "peak_strain": [1, 2]}),
             ("strain peak", {"peak_strain": [1, 2]}),
             ("strain peak", {"max_line_family": 1, "narrow_waves": 1, "peak_strain": [0, 1]}),
+            ("strain peak", {**narrow_metrics, "peak_strain": [1, 100]}),
             ("wave count", {"wave_count": 10}),
             ("spans", {"spans": 10}),
             ("pair cost", {"pair_waves": 1, "max_pair_cost": 1, "strong_waves": 1, "wave_count": 2}),
@@ -154,6 +156,9 @@ class OrientationTests(unittest.TestCase):
             record_path.write_bytes(puzzle_record.encode({**record, "difficulty": difficulty}))
             with self.subTest(path="record", changes=changes), self.assertRaisesRegex(InvalidInput, error):
                 puzzle_record.load(self.root, identifier, category_catalog=None)
+
+        boundary = {**original, **narrow_metrics, "peak_strain": [9, 32]}
+        self.assertEqual(orientation.metrics(boundary, checked["compact_analysis"]["structure"]), boundary)
 
     def test_registered_04_value_is_read_and_preserved_without_old_calculator(self):
         self.integrate("pz-old")
