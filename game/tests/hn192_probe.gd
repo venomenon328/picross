@@ -459,6 +459,7 @@ func captures() -> void:
 		b.size = size_before
 		b._layout()
 		check(b.cursor_context() == Vector2i(-1,49), "A05 valid layout re-resolves stationary pointer")
+		contrast.free()
 
 func contour_switch() -> void:
 	var b: Control = app.board
