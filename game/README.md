@@ -411,7 +411,8 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
   oder Umschalt und die linke Maustaste gedrückt und ziehe. Die erste eindeutige
   Bewegung wählt eine Zeile oder Spalte. Die Klammer und der Cursorwert zählen
   das Start- und Endfeld mit, ab einem Feld. Loslassen oder Escape beendet die
-  Messung. Zellmarkierungen und eine wartende Feldaufdeckauswahl bleiben erhalten.
+  Messung. Zellmarkierungen bleiben erhalten; die kurze Rückmeldung einer
+  bestätigten Feldaufdeckung sperrt die Messung nicht.
 - Die eigene Miniatur bleibt passiv: nur eigene Füllungen in Originalfarben,
   einschließlich Fehlern und statischer Strichvorschau. X und unbekannt erscheinen
   gleich neutral, auch in vorhandenen ungelösten Albumminiaturen.
@@ -569,8 +570,14 @@ Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 
 Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
 zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
-eingetragenen Zellen. Für eine Feldaufdeckung zuerst das Werkzeug und dann
-ein unbekanntes Feld anklicken. Escape und Rechtsklick brechen die Auswahl ab.
+eingetragenen Zellen. **Freigegebene Änderung, Umsetzung in [KAMP-REVEAL-A](https://github.com/venomenon328/picross/issues/1134#kamp-reveal-a):**
+Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
+bisher unbekanntes Motivfeld mit seiner richtigen Farbe. Leere Lösungsfelder
+und bereits markierte Zellen werden nicht gewählt. Zeile und Spalte zeigen
+für zwei Sekunden die Fundstelle, zuletzt sanft ausblendend; du kannst dabei
+weiterspielen. Ein Rätselabschluss wartet darauf nicht. Ohne geeignetes Feld
+ist die Aktion deaktiviert. Auswahl, Rückmeldung und Lieferstand folgen
+[CAMPAIGN §4.2](../docs/game/CAMPAIGN.md#42-reveal-a-random-filled-cell).
 Undo nimmt die Zelländerung zurück und erhält den Verbrauch. Ohne Hilfen gibt
 es drei Sterne, mit einer Hilfe zwei, mit weiteren Hilfen einen. Ein neuer
 Versuch beginnt mit beiden Vorräten bei drei und bewahrt die Bestleistung.
