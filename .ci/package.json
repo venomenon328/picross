@@ -1,9 +1,9 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1115",
-  "package": "PE-Pflege 20261208-234409",
+  "package": "PE-Pflege 20261209-004101",
   "modules": [],
-  "purpose": "Pflege aus dem PE: Drachenfrucht: Hintergrund; Efeutute: Hintergrund; Fuji: Hintergrund; Game Boy: Hintergrund; Giraffe: Hintergrund; Halo-Halo: Hintergrund; Hamburger: Abschlussbild",
+  "purpose": "Pflege aus dem PE: Hamburger: Raster; Hamburger: Hintergrund; Kölner Dom: Hintergrund",
   "omitted": "Inhaltspflege aus dem PE-Bestand. Writer, Logik- und Bildprüfungen liefen im PE; jede Änderung wurde auf diesem main-Stand erneut angewendet und bytegleich bestätigt.",
   "test_changes": [],
   "core_change": null,

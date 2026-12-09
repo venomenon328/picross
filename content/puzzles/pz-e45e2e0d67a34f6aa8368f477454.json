@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 1233887,
+      "bytes": 1377185,
       "file": "game/art/backgrounds/pz-e45e2e0d67a34f6aa8368f477454.png",
-      "sha256": "79e5c7b2e42aadbce9df7d6081aed8c3677664f67d7e3028e9540e5733539fc8"
+      "sha256": "450ec29b0fd5b6b597e20f52ff4f9d5bb1c268d4bb50f3101e2a28c44b4997c4"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "gebaeude-bauwerke",
