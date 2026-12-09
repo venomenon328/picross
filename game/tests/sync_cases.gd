@@ -530,14 +530,16 @@ static func typed_receipt_order(t: SceneTree, receipt_first: bool) -> void:
 		"id":live.attempt_id,"uses":remote_ops,"completion_uses":remote_ops.duplicate(),"help_count":2,
 		"performance":{"ever_solved":true,"best_stars":1}}},true)
 	var calls := []
-	var local := profile.request_help(live,"reveal",0,func(ticket: int) -> void: calls.append(ticket))
+	var target := live.random_reveal_index(func(_first: int, _last: int) -> int: return 0)
+	var color := live.reveal_value(target)
+	var local := profile.request_help(live,"reveal",target,func(ticket: int) -> void: calls.append(ticket))
 	var delivery: Array = adapter.deliveries.back()
 	t.check(local > version and live.help_count == 0,"staged reveal is hidden")
 	if not receipt_first: delivery[1].call(delivery[0],true)
 	t.check(profile.receive(req,EPOCH,409,receipt),"accept bound response to earlier request")
 	profile.refresh_achievement(live)
 	if receipt_first:
-		t.check(live.player.cells[0] == -1 and live.help_uses.is_empty() and calls.is_empty(),"server receipt cannot release local help")
+		t.check(live.player.cells[target] == -1 and live.help_uses.is_empty() and calls.is_empty(),"server receipt cannot release local help")
 	delivery[1].call(delivery[0],true)
 	delivery[1].call(delivery[0],true)
 	var resumed := Profile.new()
@@ -545,10 +547,27 @@ static func typed_receipt_order(t: SceneTree, receipt_first: bool) -> void:
 	var disk := resumed.new_session(t.fixture)
 	t.check(calls == [local] and live.help_count == 3 and live.completion_uses == remote_ops and live.best_stars == 1,"one local release retains remote uses and frozen score")
 	t.check(disk != null and disk.help_uses == live.help_uses and disk.completion_uses == live.completion_uses and disk.best_stars == live.best_stars,"reopened metadata equals live state")
-	t.check(live.player.history.size() == 1 and live.player.cells[0] == t.fixture.solution[0][0] and disk.player.cells == live.player.cells and profile.status().entries[str(version)].status == "conflict_saved","only local cell applied and remote conflict retained")
-	t.check(profile.request_help(live,"reveal",1,Callable()) == 0,"known typed stock rejects next click")
+	t.check(live.player.history.size() == 1 and live.player.cells[target] == color and disk.player.cells == live.player.cells and profile.status().entries[str(version)].status == "conflict_saved","only local cell applied and remote conflict retained")
+	t.check(profile.request_help(live,"reveal",live.random_reveal_index(),Callable()) == 0,"known typed stock rejects next click")
+
+static func reveal_candidates(t: SceneTree) -> void:
+	var mixed := Session.new({"width":6, "height":1, "solution":[[0,2,1,1,1,0]]})
+	mixed.player.cells.assign([-1,-1,2,-1,0,1])
+	t.check(mixed.has_reveal_candidate(), "KR-C01 mixed grid offers reveal")
+	for ordinal: int in range(2):
+		var target := mixed.random_reveal_index(func(first: int, last: int) -> int:
+			t.check(first == 0 and last == 1, "KR-C01 index range covers each eligible cell exactly once")
+			return ordinal)
+		t.check(target == [1,3][ordinal] and mixed.reveal_value(target) == [2,1][ordinal],
+			"KR-C01 exclude unknown background, existing fills and X")
+	mixed.player.cells[1] = 2
+	t.check(mixed.random_reveal_index() == 3, "KR-C02 only candidate selected")
+	mixed.player.cells[3] = 0
+	t.check(not mixed.has_reveal_candidate() and mixed.random_reveal_index() == -1 and not mixed.is_solution(),
+		"KR-C02 wrong confirmed cells do not make a target")
 
 static func typed_help(t: SceneTree) -> void:
+	reveal_candidates(t)
 	var profile := Profile.new()
 	t.check(profile.open_guest(Protocol.PRECAMPAIGN,true),"typed guest")
 	var session := profile.new_session(t.fixture)
@@ -557,13 +576,16 @@ static func typed_help(t: SceneTree) -> void:
 		return
 	t.check(profile.request_help(session,"check",-1,Callable()) == 0,"empty check is free")
 	var origin := session.attempt_id
+	t.check(profile.request_help(session,"reveal",0,Callable()) == 0 and session.help_count == 0, "KR-C02 unknown background rejected at model boundary")
 	for i: int in range(3):
-		t.check(profile.request_help(session,"reveal",i,Callable()) > 0,"reveal an unknown cell")
-		t.check(session.checked_errors().is_empty(),"revealed color or empty is correct")
-		t.check(profile.request_help(session,"reveal",i,Callable()) == 0,"confirmed target is free")
+		var target := session.random_reveal_index()
+		var color := session.reveal_value(target)
+		t.check(profile.request_help(session,"reveal",target,Callable()) > 0,"reveal an eligible unknown cell")
+		t.check(color > 0 and session.player.cells[target] == color and session.checked_errors().is_empty(),"revealed exact positive color")
+		t.check(profile.request_help(session,"reveal",target,Callable()) == 0,"confirmed target is free")
 		t.check(profile.request_help(session,"check",-1,Callable()) > 0,"a correct check costs one")
 		t.check(session.remaining_help("reveal") == 2-i and session.remaining_help("check") == 2-i,"separate stocks")
-	t.check(profile.request_help(session,"check",-1,Callable()) == 0 and profile.request_help(session,"reveal",3,Callable()) == 0,"no fourth use")
+	t.check(profile.request_help(session,"check",-1,Callable()) == 0 and profile.request_help(session,"reveal",session.random_reveal_index(),Callable()) == 0,"no fourth use")
 	session.undo()
 	t.check(profile.save(session,session.view_state) > 0,"persist undo")
 	var resumed := profile.new_session(t.fixture)
@@ -582,7 +604,11 @@ static func typed_help(t: SceneTree) -> void:
 	var adapter := Deferred.new()
 	t.check(delayed.open_space(Protocol.PRECAMPAIGN,HOST+"/b-delayed",ACCOUNT,DEVICE,EPOCH,true,adapter),"isolated deferred B profile")
 	var hidden := delayed.new_session(t.fixture)
-	var ticket := delayed.request_help(hidden,"reveal",final.index,Callable())
+	var calls: Array[int] = []
+	var ticket := delayed.request_help(hidden,"reveal",final.index,func(local: int) -> void: calls.append(local))
+	var other := hidden.random_reveal_index(func(_first: int, _last: int) -> int: return 0)
+	t.check(other != final.index and delayed.request_help(hidden,"reveal",other,Callable()) == 0,
+		"KR-C03 pending publication blocks a second target")
 	t.check(ticket > 0 and hidden.player.cells[final.index] == -1 and hidden.help_uses.is_empty(),"typed reveal hidden before receipt")
 	var delivery: Array = adapter.deliveries.back()
 	var foreign: Dictionary = delivery[0].duplicate(true)
@@ -594,7 +620,8 @@ static func typed_help(t: SceneTree) -> void:
 	delivery = adapter.deliveries.back()
 	delivery[1].call(delivery[0],true)
 	delivery[1].call(delivery[0],true)
-	t.check(hidden.player.cells[final.index] == final.after and hidden.remaining_help("reveal") == 2 and hidden.help_count == 1,"matching repeated receipt publishes once")
+	t.check(hidden.player.cells[final.index] == final.after and hidden.remaining_help("reveal") == 2 and hidden.help_count == 1
+		and hidden.player.cells[other] == -1 and calls == [ticket],"matching repeated receipt publishes the original target once")
 
 	# A bound server receipt can correct this attempt's provisional completion.
 	var reader = preload("res://model/account_save_store.gd").new()

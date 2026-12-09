@@ -18,12 +18,8 @@ const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
 signal color_picked(id: int)
 var pick_allowed: Callable
 var pick_owned := false
-var reveal_held := false
 
 signal edited
-signal reveal_chosen(index: int)
-var selecting_reveal := false
-var reveal_press := Vector2i(-1,-1)
 var help_locked := false
 var error_cells: Array[int] = []
 var error_layer := Node2D.new()
@@ -129,11 +125,6 @@ func _draw_errors() -> void:
 
 func cancel_gesture() -> void:
 	end_ruler(true)
-	if reveal_held:
-		cell_buttons_blocked = true
-	reveal_held = false
-	selecting_reveal = false
-	reveal_press = Vector2i(-1,-1)
 	var was_clue: bool = clue_press_owned or pan_button != MOUSE_BUTTON_NONE
 	var was_cell: bool = session != null and session.gesture.active
 	if was_clue:
@@ -306,11 +297,6 @@ func _input(event: InputEvent) -> void:
 			if event is InputEventMouseMotion or event.is_pressed():
 				get_viewport().set_input_as_handled()
 			return
-	if reveal_held and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		reveal_held = false
-	if reveal_held and event is InputEventMouseMotion and not (int(event.button_mask) & MOUSE_BUTTON_MASK_LEFT):
-		reveal_held = false
-		reveal_press = Vector2i(-1, -1)
 	if route_ruler_input(event):
 		return
 	# This release barrier belongs to input, not to gesture state. Escape,
@@ -325,11 +311,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		cancel_gesture()
 		get_viewport().set_input_as_handled()
-	if selecting_reveal and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		cancel_gesture()
-		cell_buttons_blocked = true
-		get_viewport().set_input_as_handled()
-		return
 	var local: InputEvent = make_input_local(event)
 	if local is InputEventMouse and session.gesture.active:
 		clue_pointer_global = global_position + local.position
@@ -409,8 +390,6 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and not clue_hover_axis.is_empty() and clue_tooltip_rect.has_point(event.position):
 		# The visible clue box owns the click, including measurement shortcuts.
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			reveal_press = Vector2i(-1, -1)
 		clear_pointer_hover()
 		accept_event()
 		return
@@ -423,20 +402,6 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and start_ruler(event):
 		accept_event()
-		return
-	if selecting_reveal:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			var cell := view.hit(event.position)
-			reveal_held = event.pressed
-			if event.pressed:
-				reveal_press = cell if not cell_buttons_blocked else Vector2i(-1,-1)
-			else:
-				var chosen: bool = cell == reveal_press and cell.x >= 0 and cell.y >= 0 and (int(event.button_mask) & CELL_BUTTONS) == 0
-				reveal_press = Vector2i(-1, -1)
-				if chosen and session.player.cells[cell.y * session.player.width + cell.x] == -1:
-					cancel_gesture()
-					reveal_chosen.emit(cell.y * session.player.width + cell.x)
-			accept_event()
 		return
 	if event is InputEventMouseMotion and not session.gesture.active and pan_button == MOUSE_BUTTON_NONE:
 		update_pointer_hover(event.position)
@@ -473,7 +438,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func input_route_owned() -> bool:
-	return pick_owned or reveal_held or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or clue_press_owned or pan_button != MOUSE_BUTTON_NONE or session.gesture.active
+	return pick_owned or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or clue_press_owned or pan_button != MOUSE_BUTTON_NONE or session.gesture.active
 
 func pick_color_at(point: Vector2) -> int:
 	var cell := view.hit(point)
@@ -486,8 +451,7 @@ func start_ruler(event: InputEventMouseButton) -> bool:
 	var cell: Vector2i = view.hit(event.position)
 	if cell.x < 0:
 		return false
-	# The physical mask includes presses begun outside the Board or on an
-	# invalid reveal cell. Reveal coordinates alone do not describe ownership.
+	# The physical mask includes presses begun outside the Board.
 	var other_buttons: int = int(event.button_mask) & POINTER_BUTTONS & ~(1 << (event.button_index - 1))
 	if other_buttons != 0 or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or session.gesture.active or clue_press_owned or pan_button != MOUSE_BUTTON_NONE:
 		return true

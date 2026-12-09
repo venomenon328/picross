@@ -153,25 +153,18 @@ static func run(t: SceneTree) -> void:
 	t.check(saved.status == "loaded" and app.recent_id() == s.definition.id, "SK-A history saved and recent puzzle resolves")
 	var best: int = s.best_stars
 	var allowance: int = s.remaining_help("reveal")
-	b.selecting_reveal = true
-	for start: Vector2 in [a, clue]:
-		t.mouse_button(start, true)
-		key(t.root, KEY_R)
-		t.check(b.reveal_held and not b.eraser, "SK-A held valid/invalid reveal blocks keyboard")
-		t.mouse_button(clue, false)
 	key(t.root, KEY_R)
-	t.check(b.eraser and b.selecting_reveal, "SK-A idle reveal selection permits shortcuts")
+	t.check(b.eraser, "SK-A idle work accepts tool shortcuts")
 	pick(t.root, a, true)
 	key(t.root, KEY_R)
 	t.mouse_motion(end, true)
 	pick(t.root, end, false)
-	t.check(not b.eraser and b.selecting_reveal and s.player.cells == cells and s.player.cursor == 1, "SK-A player colour route survives Ctrl up and movement")
+	t.check(not b.eraser and s.player.cells == cells and s.player.cursor == 1, "SK-A player colour route survives Ctrl up and movement")
 	key(t.root, KEY_R)
 	var unknown := Ruler.point(b, Vector2i(1, 2))
 	pick(t.root, unknown, true)
 	pick(t.root, unknown, false)
-	t.check(b.eraser and b.selecting_reveal and s.remaining_help("reveal") == allowance and s.best_stars == best and s.player.cells == cells, "SK-A invalid pick never spends selected reveal")
-	b.selecting_reveal = false
+	t.check(b.eraser and s.remaining_help("reveal") == allowance and s.best_stars == best and s.player.cells == cells, "SK-A invalid pick never spends a reveal")
 	for gate in ["help", "book", "barrier", "preparation", "text", "popup", "dialog", "focus"]:
 		var edit := LineEdit.new()
 		match gate:

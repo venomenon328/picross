@@ -837,8 +837,8 @@ func request_help(session: Session, kind: String, index: int, confirmed: Callabl
 	if kind == "check":
 		if session.player.cells.count(-1) == session.player.cells.size(): return 0
 	else:
-		if index < 0 or index >= session.player.cells.size() or session.player.cells[index] != -1: return 0
-		var value := int(session.definition.solution[index / session.player.width][index % session.player.width])
+		var value := session.reveal_value(index)
+		if value <= 0: return 0
 		changes.append({"index":index,"before":-1,"after":value})
 	return _publish_help(session,changes,confirmed,kind)
 

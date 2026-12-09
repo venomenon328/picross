@@ -223,6 +223,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	repair_id = ""
 	save_error = ""
 	account_profile = profile
+	board.help_locked = false
 	store = profile._store if profile else create_store()
 	_load_profile_slots()
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
@@ -654,6 +655,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: application_focused = false
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: application_focused = true
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
+		board.invalidate_reveal_context()
 		_cancel_interaction()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
 		leave_app()
@@ -674,6 +676,7 @@ func _present_commit(save_edit: bool) -> void:
 	var commands: Array = []
 	if animate:
 		BookButton.dismiss_all(get_tree())
+		board.clear_reveal_feedback()
 		board.clear_effects()
 		board.preview.clear()
 		board.marks.sync()
@@ -913,6 +916,7 @@ func leave_app() -> void:
 
 func _web_lifecycle(_arguments: Array) -> void:
 	if web_leaving: return
+	board.invalidate_reveal_context()
 	_cancel_interaction()
 	_flush_current()
 	if recent != null: recent.retry()
@@ -1022,7 +1026,6 @@ func _build_work() -> void:
 	board.committed.connect(_on_commit)
 	board.pick_allowed = work_input_available
 	board.color_picked.connect(select_color)
-	board.reveal_chosen.connect(_request_help.bind("reveal"))
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
 	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1])
@@ -1058,9 +1061,8 @@ func _build_work() -> void:
 	redo_button = _icon_button("redo",_redo,tools_column)
 	_icon_button("minus",func() -> void: board.zoom(-1,board.view.viewport.get_center()),tools_column)
 	_icon_button("plus",func() -> void: board.zoom(1,board.view.viewport.get_center()),tools_column)
-	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN:
-		_icon_button("help-check",_request_help.bind(-1,"check"),tools_column)
-		_icon_button("help-reveal",_choose_reveal,tools_column)
+	_icon_button("help-check", _request_help.bind("check"), tools_column).visible = has_campaign_help()
+	_icon_button("help-reveal", _request_help.bind("reveal"), tools_column).visible = has_campaign_help()
 	_icon_button("help",show_information.bind("help"),work)
 	_icon_button("menu",show_information.bind("settings"),work)
 	_icon_button("nav-information",show_information.bind("settings"),work)
@@ -1070,40 +1072,47 @@ func _build_work() -> void:
 	page.add_child(work_repair_button)
 	work_repair_button.hide()
 
+func has_campaign_help() -> bool:
+	return account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN
+
 func help_pending() -> bool:
 	return board != null and board.help_locked
 
-func _choose_reveal() -> void:
-	if help_pending() or session == null or session.completed: return
-	var enable := not board.selecting_reveal
-	board.cancel_gesture()
-	board.selecting_reveal = enable
-	_update_actions()
-
-func _request_help(index: int, kind: String) -> void:
-	if help_pending() or session == null or session.gesture.active or account_profile == null: return
+func _request_help(kind: String) -> void:
+	if help_pending() or session == null or session.gesture.active or not has_campaign_help(): return
+	if kind == "reveal" and (not work_input_available() or not board.layout_valid or board.input_route_owned()): return
+	if not account_profile._current_session(session) or session.remaining_help(kind) == 0: return
 	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
-	board.cancel_gesture()
-	board.help_locked = true
+	if not account_profile.flush_confirmed(): return
+	var index := -1
 	var errors: Array[int] = []
-	if kind == "check": errors = session.checked_errors()
-	var ticket := account_profile.request_help(session,kind,index,_help_confirmed.bind(session,kind,errors))
+	if kind == "reveal":
+		index = session.random_reveal_index()
+		if index < 0: return
+	else:
+		board.cancel_gesture()
+		errors = session.checked_errors()
+	board.help_locked = true
+	var confirmed := _help_confirmed.bind(session, kind, errors, index, board.reveal_context)
+	var ticket := account_profile.request_help(session, kind, index, confirmed)
 	if ticket <= 0:
 		board.help_locked = false
 		save_error = account_profile.last_error()
 		_update_status()
 	refresh()
 
-func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int]) -> void:
+func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int], index: int, context: int) -> void:
 	if session != owner: return
 	board.help_locked = false
 	slot_status[sessions.find(session)] = "loaded"
-	recent.edited(session)
 	if kind == "check":
 		board.error_cells = errors
 		coordinate.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
 	else:
 		_clear_check_feedback()
+		if application_focused:
+			board.show_reveal_feedback(index, context)
+	recent.edited(session)
 	if session.completed:
 		_present_commit(false)
 		_help_completed()
@@ -1325,29 +1334,34 @@ var waiting_for_help_flush: bool = false
 func _update_actions() -> void:
 	if board == null:
 		return
-	if actions.has("help-check"):
-		waiting_for_help_flush = account_profile != null and not account_profile.flush_confirmed()
-		for kind: String in ["check","reveal"]:
-			var item: BookButton = actions["help-"+kind]
-			var bound := session != null and account_profile != null and account_profile._current_session(session)
-			item.remaining = session.remaining_help(kind) if bound else 0
+	var campaign := has_campaign_help()
+	waiting_for_help_flush = campaign and not account_profile.flush_confirmed()
+	for kind: String in ["check","reveal"]:
+		if not actions.has("help-"+kind): continue
+		var item: BookButton = actions["help-"+kind]
+		item.visible = campaign
+		if campaign:
+			var bound := session != null and account_profile._current_session(session)
+			item.remaining = session.remaining_help(kind) if account_profile._owns_session(session) else 0
 			var caption := "Fehler prüfen" if kind == "check" else "Feld aufdecken"
 			var reason := ""
-			if not bound or session.completed: reason = "Kein laufender Versuch."
+			if help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
+			elif not bound or session.completed: reason = "Kein laufender Versuch."
 			elif item.remaining == 0: reason = "Vorrat erschöpft."
-			elif help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
 			elif session.gesture.active: reason = "Zeichengeste beenden."
 			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "Noch keine bestätigten Einträge."
-			elif kind == "reveal" and not session.player.cells.has(-1): reason = "Kein unbekanntes Feld."
+			elif kind == "reveal":
+				if slot_status[sessions.find(session)] not in ["fresh","loaded"]: reason = "Lokalen Spielstand prüfen."
+				elif not board.layout_valid or not session.has_reveal_candidate(): reason = "Kein geeignetes Feld."
 			item.disabled = not reason.is_empty()
 			item.accessibility_name = "%s · %d Einsätze übrig" % [caption,item.remaining]
-			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Richtigen Zustand eines Feldes eintragen"
+			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Zufälliges gefülltes Feld aufdecken"
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):
 			continue
 		var item: BookButton = actions[key]
-		item.selected = (key == "help-reveal" and board.selecting_reveal) or key == selected_tool or key == "color-%d" % board.active_color
+		item.selected = key == selected_tool or key == "color-%d" % board.active_color
 		item.ui_scale = ui_scale
 		item.queue_redraw()
 
@@ -1425,8 +1439,8 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(layout_warning,Rect2(o+Vector2(notice_left,bottom-6*u),Vector2(warning_width,24*u)))
 	layout_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var tools_top: float = palette_pos.y+palette_extent.y+40*u
-	var tools_extent: Vector2 = Vector2(92,188 if actions.has("help-check") else 140)*u
-	if actions.has("help-check") and tools_top+tools_extent.y > o.y+h-14*u:
+	var tools_extent: Vector2 = Vector2(92,188 if has_campaign_help() else 140)*u
+	if has_campaign_help() and tools_top+tools_extent.y > o.y+h-14*u:
 		var lift := minf(16*u,tools_top-(palette_row.position.y+palette_row.size.y+24*u))
 		tools_top -= lift
 		var shift := maxf(0,tools_top+tools_extent.y-(o.y+h-14*u))
