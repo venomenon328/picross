@@ -30,7 +30,7 @@ BACKGROUND = {
 }
 GAME_APP = {
     '__init__.py', 'assets/game.ico', 'build.py', 'inputs.py', 'inspect.py',
-    'diagnose.py', 'launcher_smoke.py', 'launcher_ocr.ps1',
+    'diagnose.py', 'launcher_smoke.py',
     'desktop_entry.py', 'gate.py', 'player.py', 'restart.py',
     'release.json', 'release_channel.py', 'update-trust.json', 'START.txt',
 }

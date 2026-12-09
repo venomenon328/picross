@@ -12,6 +12,9 @@ from tools.production_workspace.instance import StateLock
 from tools.production_workspace.update_storage import Preferences, accepted_handoff, atomic_json
 
 
+NORMAL_CONTROLS_PROPERTY = 'PicrossGame.NormalLauncherControls.v1'
+
+
 @dataclass
 class GateRuntime:
     lock: StateLock
@@ -130,7 +133,8 @@ class LauncherWindow:
         title.configure(size=20, weight='bold')
         self.title_font = title
         ttk.Label(panel, text='Picross', font=title).grid(row=0, column=0, sticky='w')
-        ttk.Label(panel, text=f'Version {version}').grid(row=0, column=1, sticky='se')
+        self.version = ttk.Label(panel, text=f'Version {version}')
+        self.version.grid(row=0, column=1, sticky='se')
 
         panel.rowconfigure(1, minsize=4 * font.nametofont('TkDefaultFont').metrics('linespace') + padding)
         self.status = ttk.Label(panel, wraplength=wrap, justify='left')
@@ -143,7 +147,9 @@ class LauncherWindow:
         panel.rowconfigure(3, minsize=self.amount.winfo_reqheight())
         self.bar.grid_remove()
 
-        settings_panel = ttk.LabelFrame(panel, text='Automatische Update-Suche', padding=padding // 2)
+        settings_panel = self.settings_panel = ttk.LabelFrame(
+            panel, text='Automatische Update-Suche', padding=padding // 2,
+        )
         settings_panel.grid(row=4, column=0, columnspan=2, sticky='ew', pady=(padding, 0))
         settings_panel.columnconfigure(0, weight=1)
         self.preference = ttk.Label(settings_panel)
@@ -171,6 +177,37 @@ class LauncherWindow:
             self.install.grid()
         else:
             self.install.grid_remove()
+
+    def startup_controls_mapped(self):
+        widgets = (self.root, self.version, self.status, self.settings_panel, self.preference,
+                   self.setting, self.primary)
+        return all(widget.winfo_ismapped() for widget in widgets)
+
+    def publish_control_readiness(self, available):
+        if not self.startup_controls_mapped():
+            return
+        labels = (self.status, self.settings_panel, self.preference, self.setting, self.primary)
+        if not all(widget.cget('text') for widget in labels):
+            return
+        if not (self.setting.cget('command') and self.primary.cget('command') and
+                self.setting.instate(['!disabled' if available else 'disabled']) and
+                self.primary.instate(['!disabled'])):
+            return
+
+        root = self.root
+        # wm_frame is the outer HWND that EnumWindows sees.
+        handle = int(root.wm_frame(), 0)
+        user = ctypes.WinDLL('user32', use_last_error=True)
+        user.SetPropW.argtypes = [w.HWND, w.LPCWSTR, w.HANDLE]
+        user.SetPropW.restype = w.BOOL
+        user.RemovePropW.argtypes = [w.HWND, w.LPCWSTR]
+        user.RemovePropW.restype = w.HANDLE
+        if user.SetPropW(handle, NORMAL_CONTROLS_PROPERTY, 1):
+            def remove(event):
+                if event.widget is root:
+                    user.RemovePropW(handle, NORMAL_CONTROLS_PROPERTY)
+
+            root.bind('<Destroy>', remove, add=True)
 
     def show(self, status, progress=None, *, busy=False):
         self.status.configure(text=status)
@@ -396,8 +433,14 @@ class StartupGate:
 
         def mapped(event):
             if event.widget is self.root:
-                self.root.unbind('<Map>', binding)
                 self.root.after_idle(on_visible or self.search)
+            if self.restarting:
+                if event.widget is self.root:
+                    self.root.unbind('<Map>', binding)
+            elif self.view.startup_controls_mapped():
+                # On Windows the root can map before Tk maps its gridded children.
+                self.root.unbind('<Map>', binding)
+                self.root.after_idle(self.view.publish_control_readiness, self.available)
 
         binding = self.root.bind('<Map>', mapped)
         try:

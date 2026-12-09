@@ -156,7 +156,6 @@ jobs:
           name: pg-launcher-smoke-failure-${{ github.run_attempt }}-${{ needs.plan.outputs.source }}
           path: |
             ${{ runner.temp }}/pg-launcher-smoke/process.log
-            ${{ runner.temp }}/pg-launcher-smoke/window.png
             ${{ runner.temp }}/pg-inspection/result.json
           retention-days: 7
           if-no-files-found: error
