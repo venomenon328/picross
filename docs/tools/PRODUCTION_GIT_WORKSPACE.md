@@ -140,3 +140,15 @@ For completion, the installed workshop uses the same store under `import-writer`
 
 - If a local lock is confirmed or a remote claim is held, the local final controller releases its write slot immediately and rechecks the bound order no earlier than 15 seconds later. 300 seconds bound one acquisition round including Git I/O. A timeout without a confirmed foreign holder is its own error case. The same nonce and read-back rules apply to an interrupted acquisition and to retirement.
 - A valid final order is bound to the current selection and authority and saved even when the service write slot is occupied. The workshop serializes writers of the same job; other bound jobs can progress at the same time. An acquisition message ends the wait for exactly that lock. Its local path never appears in the log.
+
+### Warm-store finalization
+
+Approved target: [PW-FINAL-PERF-A](https://github.com/venomenon328/picross/issues/1149#pw-final-perf-a); delivery and performance evidence stay in the issue/PR.
+
+Routine local FINAL reuses this populated full store and the bound originals. Fetch only missing required objects after verifying the local object closure; a commit object's presence alone is insufficient. Keep the owned reachability bindings needed for reuse, without importing an arbitrary checkout or changing the separate reader cache.
+
+An immutable delivery check may be reused only for its exact source/input, asset generation, main/work/product and trusted validation-version binding. Invalidate affected results when their inputs change. Prefer bounded operation-scoped reuse. Mutable remote refs, ownership, PR state, CI run/attempt/test merge and protection requirements remain separate fresh observations at the relevant write gates. Registration still checks and plans freshly before applying per [RI](../production/PUZZLE_INTEGRATION.md#one-current-input-and-core).
+
+Only positively identified transient read failures may receive finite retries within one bounded deadline. Authentication, access, invalid sources, redirects and generation conflicts retain their concrete handling. A generic network error is no retry permission. Uncertain writes use the existing ownership, expected-state and independent readback path, never a blind repeat. Existing atomic publication, locks, stop, recovery and original-byte protections remain binding.
+
+The [FINAL timing projection](PRODUCTION_WORKSPACE.md#pw2-b-final-overview-and-bound-order) separates local work, transport, CI waiting, merge and retirement. Cold initialization and old temporary-pack cleanup are outside this first performance package.
