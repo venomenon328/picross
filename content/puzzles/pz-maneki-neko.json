@@ -1,0 +1,294 @@
+{
+  "added": {
+    "added_at": "2026-12-10T22:59:40Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-10T22:59:40Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 811905,
+      "file": "game/art/backgrounds/pz-maneki-neko.png",
+      "sha256": "e0f4f75fd003a58e018d6ac7b061e94e212472377ac6229983fb4c4450ddcf56"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 6732,
+    "file": "game/data/content/pz-maneki-neko.json",
+    "sha256": "9d3113bdb3394f961cc08c5b367814f3b58ebbdc0e2c8d069746f08de3110cda"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "76c34fea5df756c4898839d98d95ada1d49c374c22ff2cde2a3072154c76df51",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 196,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "bc0492694d1d66b7c7dfdaf05fae8a732108c52b3c77569f5ae35a291566a133",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 196,
+        "cells": 360,
+        "clue_length_histogram": {
+          "1": 108,
+          "10": 2,
+          "2": 53,
+          "3": 25,
+          "4": 21,
+          "5": 11,
+          "6": 7,
+          "7": 9,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 137,
+        "height": 20,
+        "mandatory_gaps": 5,
+        "short_blocks": 161,
+        "total_clue_length": 578,
+        "total_clues": 239,
+        "width": 18
+      },
+      "trace_hash": "98d859fdac3c7aa00e220c2a0f34b6de8e7dd48cfee25b8ab412d62487f40770"
+    },
+    "logic_binding": {
+      "matrix_hash": "5a96ba5b469ddffd82ad604af9a2872f74575ba90f505d81562537944d145700"
+    },
+    "rating": {
+      "analysis_result_hash": "bc0492694d1d66b7c7dfdaf05fae8a732108c52b3c77569f5ae35a291566a133",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "4a77d427c3bc64e14a310124cbb8097819c1f3dfe483858f77395c3ff75ac2ae",
+      "result": {
+        "boundary_margin": [
+          10939,
+          367080
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            2189,
+            3990
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            11,
+            115
+          ],
+          "geometry_workload": [
+            13,
+            152
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            53579,
+            73416
+          ]
+        },
+        "display_score": "0.979800",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 196,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          71933,
+          73416
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.979800",
+            "level": 2,
+            "score": [
+              71933,
+              73416
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.929800",
+            "level": 1,
+            "score": [
+              341311,
+              367080
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.029800",
+            "level": 2,
+            "score": [
+              378019,
+              367080
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.979800",
+            "level": 2,
+            "score": [
+              71933,
+              73416
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.979800",
+            "level": 2,
+            "score": [
+              71933,
+              73416
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.833840",
+            "level": 1,
+            "score": [
+              153043,
+              183540
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.125760",
+            "level": 2,
+            "score": [
+              34437,
+              30590
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 196,
+          "cells": 360,
+          "clue_length_histogram": {
+            "1": 108,
+            "10": 2,
+            "2": 53,
+            "3": 25,
+            "4": 21,
+            "5": 11,
+            "6": 7,
+            "7": 9,
+            "8": 2,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 137,
+          "height": 20,
+          "mandatory_gaps": 5,
+          "short_blocks": 161,
+          "total_clue_length": 578,
+          "total_clues": 239,
+          "width": 18
+        }
+      },
+      "source": {
+        "bytes": 6732,
+        "definition_id": "pz-maneki-neko",
+        "engine_logic_hash": "76c34fea5df756c4898839d98d95ada1d49c374c22ff2cde2a3072154c76df51",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "9d3113bdb3394f961cc08c5b367814f3b58ebbdc0e2c8d069746f08de3110cda"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-maneki-neko",
+  "mode": "color",
+  "name": "Maneki-neko",
+  "reveal": {
+    "asset": {
+      "bytes": 2166231,
+      "file": "game/art/content/pz-maneki-neko.png",
+      "sha256": "a0bf11bd53d3d5c1d81a047fa2bc97a8eb352412234dad6d7a32647e4d55424b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22862,
+            "file": "game/art/catalog/pz-maneki-neko-ui100.png",
+            "sha256": "9e6a3abbb7a461e1115d82b7daf36fa048f38b8eb19b39c427e5f225265434c7"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 106
+        },
+        {
+          "asset": {
+            "bytes": 33606,
+            "file": "game/art/catalog/pz-maneki-neko-ui125.png",
+            "sha256": "f19b963042af246ed3f5bd3977f77fc0a375c94b4734a9cf198dd3c32cdf2a6d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 133
+        }
+      ],
+      "source_height": 1290,
+      "source_width": 1219
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-maneki-neko",
+  "visible": true
+}
