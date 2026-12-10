@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag für Picross
+changes: Generiertes Einzeloriginal bytegleich übernommen.
+source: Native Bildgenerierung aus dem beauftragten Textbriefing, ohne Fremdvorlage.
+usage_basis: Für diesen Auftrag neu erzeugter OpenAI-Output zur Nutzung in Picross nach den anwendbaren OpenAI-Nutzungsbedingungen.
