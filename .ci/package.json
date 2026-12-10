@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-azulejo","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-azulejo","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1152",
+  "package": "PW-RASTER-REPLACE-SPEC",
+  "modules": [],
+  "purpose": "Document approved bound raster replacement and prepare implementation package A.",
+  "omitted": "Specification and package plan only. No replacement implementation, production mutation or functional acceptance; implementation modules are decided in issue #1152.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

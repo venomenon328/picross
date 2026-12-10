@@ -28,11 +28,11 @@ Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon32
 
 ## Korrektur und Budget
 
-- Mangelhafte Einzelkandidaten vor der Vorlage gezielt korrigieren oder neu erzeugen. Nach der Vorlage keine eigenmächtigen Korrekturen.
-- **Korrekturauftrag** („Korrigieren“ im PW): Er benennt die Korrekturgrundlage, auch ein nicht gewähltes oder blockiertes Angebot, und den Änderungswunsch. Ausführen: mit neuen Originalbytes nach dem Wunsch genau diese Variante ersetzen, sichten und veröffentlichen (`image_corrections` +1). Der Wunsch geht dem bisherigen Briefing vor. Nur bei Konflikt mit festen Vorgaben oder geschützten Merkmalen vorher rückfragen; nie ohne neue Bytes mit Verweis auf das Briefing beenden.
-- Nach zwei erfolglosen Bildkorrekturrunden Ursache und geänderten Plan melden. Budgets zählen kumulativ über Namen, Ordner und Wiederaufnahme.
-- Bei geänderten Bytes nur Abhängiges neu prüfen ([Änderungstabelle](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)).
-- Nach der tatsächlichen Wahl ausgeschiedene eigene Alternativen samt exklusiver Hilfsdateien entfernen. Unklare Eigentums- oder Referenzbindung sperrt nur diese Löschung.
+- Fix unsuitable candidates before presentation; afterwards, only commissioned changes.
+- **Correction order** („Korrigieren“): the named candidate, even unchosen or blocked, is the basis. Apply the wish with new bytes, review and publish for choice. The wish supersedes the earlier briefing; clarify only conflicts with fixed constraints or protected features.
+- Image corrections replace that variant through [PW-IMPORT](../../tools/PW_IMPORT.md), using `image_corrections` +1. Raster corrections follow [step 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) and its operation budget, never the image counter. Replacement awaits implementation under [#1152](https://github.com/venomenon328/picross/issues/1152).
+- After two failed image correction rounds, report the cause and changed plan. Names, folders and resume never reset cumulative budgets.
+- Changed bytes require only dependent rechecks under §4.4. After the actual choice, remove discarded own alternatives and exclusive helpers; unclear ownership or references block only that deletion.
 
 ## Übergabe im Chat
 
