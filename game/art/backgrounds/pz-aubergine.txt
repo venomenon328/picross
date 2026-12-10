@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Neue unveränderte Originalbytes. Separate vollständige Skalierung auf 2304 × 768 mit dem HG31-Profil.
+source: Auftragskorrektur in Codex mit dem job-eigenen Markt-Original als Bildgrundlage.
+usage_basis: Eigene Auftragsgenerierung für diesen Picross-Produktionsjob.
