@@ -1,1 +1,15 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-aubergine","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-aubergine","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1149",
+  "package": "PW-FINAL-PERF-SPEC",
+  "modules": [],
+  "purpose": "Record the approved warm-store local FINAL performance contract and prepare PW-FINAL-PERF-A.",
+  "omitted": "Specification and package plan only. No product implementation or behavioral evidence; implementation modules and one-off measurements are decided in the issue.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
