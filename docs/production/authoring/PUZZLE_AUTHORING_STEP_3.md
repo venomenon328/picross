@@ -1,6 +1,6 @@
 # Schritt 3: Rasterangebote
 
-**Version 0.8.0 · Dokumentrevision 15 · 08.12.2026 · RASTER-CLEAN-C**
+**Version 0.8.0 · Dokumentrevision 16 · 10.12.2026 · PW-RASTER-REPLACE-A (specification)**
 
 Einstieg: [Arbeitskarte 3](../cards/SCHRITT_3.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zuständig:
@@ -173,22 +173,33 @@ Korrekturmöglichkeiten nach §4.5 vorlegen.
 
 ### 4.4 Reparaturen und Änderungen
 
-Im Remoteweg den Kandidaten am aktuellen Arbeitsref über `diagnosis`,
-`profile_check`, `fixed` oder `repair` adressieren. Für die erklärte
-Wahl nach der Sichtung `select` mit den konkreten Befundentscheidungen
-verwenden. Felder und Zählwirkung stehen im [Workervertrag](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
+Address the current published candidate through `diagnosis`,
+`profile_check`, `fixed` or `repair`. Use `select` only for an actual choice
+after the due review. The [worker contract](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate)
+owns fields, source bindings and budget accounting.
 
-Konkrete kleine Kontur-/Flächenmängel und störende leere Außenlinien innerhalb
-des freigegebenen Korridors vor Rückgabe bearbeiten, auch bei solved. Gute
-Kandidaten nicht unnötig ändern. Reguläre feste Korrektur folgt
-[FIXED_RASTER](../FIXED_RASTER.md): vorab festgelegte erlaubte Änderungen am
-aktuellen Raster, keine Suche/nachträglich erweiterte
-Editliste, Schutzmaske und frische Endnachweise einschließlich aktiver 0.4-Analyse.
-Offene/ungefähre Endmaße bleiben trotz konkretem Importstart offen/ungefähr.
-Materielle Änderungen entscheiden lassen; eine Zelle ist nicht automatisch
-harmlos. Runden/Kandidaten/Änderungen zählen kumulativ unter allen Namen/Ordnern.
-Erst frisch geprüfter aktueller Record erlaubt raster_ready, ohne damit
-Rasterwahl, Hintergrund oder Endfreigabe zu erklären.
+**Commissioned raster replacement** ([#1152](https://github.com/venomenon328/picross/issues/1152),
+approved target pending implementation): while the raster choice is open, a
+fixed correction replaces only its bound source after fresh certification.
+A new successor ID is allowed; the other candidates stay unchanged. A failed
+correction keeps the source. The attempt counter stays cumulative even when
+the offer count is unchanged; this is no image correction or RP-5 search.
+The successor is offered for an actual choice, never selected automatically.
+Changed raster evidence and verdicts must be renewed; keep still applicable
+handling texts and independent image decisions. Finding decisions follow
+[Quality §6.1](../PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen).
+The existing additional-variant path remains separate. No reopening of a
+previously selected raster from later phases is added by this contract.
+
+Small contour/fill corrections and empty outer crops within the approved
+corridor follow [FIXED_RASTER](../FIXED_RASTER.md), also for solved inputs:
+fixed planned edits, the protection mask, no search or hidden edits, and fresh
+final evidence with the current difficulty method. Leave good candidates
+unchanged. Open or approximate final sizes do not become exact through an
+import size. Material changes need the fitting decision; one cell is not
+automatically harmless. Attempts and changes stay cumulative across names,
+folders and resume. A checked current record grants no raster choice,
+background approval or final acceptance.
 
 Nur für v1-Korridore (mit v2 entfällt dieser Weg, weil der Import selbst beschneidet):
 Ergibt ausschließlich Beschnitt an erlaubten Außenseiten ein motivtreues Raster,

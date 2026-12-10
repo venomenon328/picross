@@ -226,6 +226,54 @@ None of these operations uses an image correction. Invalid inputs fail before an
 
 **Worker response and budgets.** The response names request digest, predecessor, work commit, record hash and measured seconds. For fixed correction, profile check or RP-5, it adds candidate, proof status and certification, or for no find the search end reason and use. The number of alternatives actually present may be below the cumulative attempt counter. After publication, open the views through `inspect`. For RP-5, the solver runs and the independent verification of the final proofs share the reserved final budget; the R4 rechecks for the current SD2 rating also use the same remaining lines, paired work and monotonic deadline. The standalone SD2 analysis and its trace check keep their own budgets. A controlled abort saves the concrete end reason and the use on the previous draft. For fixed correction and profile check, the worker uses by default 120 seconds and 100000 line evaluations for the solver, and the same limits for the checker.
 
+#### Fixed raster replacement
+
+**Approved target, pending implementation:** [PW-RASTER-REPLACE-A / #1152](https://github.com/venomenon328/picross/issues/1152#pw-raster-replace-a).
+The existing additional-variant operation remains the available path until the
+package is delivered. Specification approval alone changes no production state.
+
+`fixed` gains the optional boolean `replace`. Omitted or false keeps the
+additional-variant behavior; true replaces exactly `source.candidate`.
+The existing phase guard stays: production, an approved motif/corridor,
+`selected.raster=null`, and `motif_approved`, `raster_review` or `raster_ready`.
+All existing source, record, protection, edit, crop and budget bindings apply.
+`output` must be a new free ID, different from the source; an occupied ID is
+still an error. This is not a general image intake or a later-phase reset.
+
+| Outcome | Current record and accounting |
+| --- | --- |
+| Fully certified, usable successor | Replace the source row at the same position; keep every sibling and its bindings. New definition/revision, clues, independently checked proof, current difficulty and preview. `raster_candidates +1`; offer count unchanged. |
+| Duplicate of another candidate, not certified, or controlled domain abort after an actual attempt | Keep the source and siblings, publish only the consumed raster attempt, and report the concrete outcome without a successor offer. Do not retain a protection decision prepared only for the failed replacement. |
+| Invalid/stale input, occupied output, exhausted budget | Refuse before domain work; no published change. |
+| Full unchanged crop and no cell edit | No-op; no replacement or budget use. |
+
+No replacement uses `image_corrections` or `repair_rounds`, and limits never
+change implicitly. A hard process/transport failure keeps the existing
+[resume contract](#lost-responses-and-resume); do not turn an unknown outcome
+into a new attempt or a fabricated saved counter.
+
+The new row has no stale `review`, technical exceptions or `last_repair`.
+Remove findings bound to the removed source, retain still applicable handling
+texts in the existing current form, and preserve sibling findings. Do not
+copy an acceptance onto changed bytes without the freshly assessed coverage
+required by [Quality §6.1](../production/PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen).
+Keep `selected.raster=null` and return to `raster_review`; the correction order
+is no choice of the successor.
+
+Use the existing builder and publisher. The source remains authoritative
+until the successor record/ref is confirmed. Only then reconcile unused own
+assets under [PW-B](PW_B_CONTRACT.md#build-selection-and-safe-update); source
+files still needed by crop evidence or another candidate remain referenced.
+Do not add a correction archive or a second cleanup path. Reusing the same
+confirmed request must reuse its result without another computation or count.
+
+For v2 combined `delivery`, direct raster roles must name `output`; reject
+direct roles naming the removed source before writing. Reveal/motif originals
+remain available, and needed `crop-before`, `crop-preview` and
+`crop-protection` roles are addressed through the successor. A negative outcome
+has no successor delivery. A failed read of a confirmed successor uses the
+existing read-only redelivery path.
+
 ### Background choice and finding acceptances in step 5
 
 Before the choice, the actor requests preparation of all offered IDs in step 4, then opens the saved originals and outputs in the result delivery. A read-only `inspect` is required when no valid delivery exists. Per candidate, `input.assessment` holds `candidate`, `original_sha256`, `profile`, `sha256` of the output, the full verdicts in `review` and the concrete `observations`. After publication, step 5 needs only the bound choice with the actual final statements. `none` and `standard` need no derivation evidence.
