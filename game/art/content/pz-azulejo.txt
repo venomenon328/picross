@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag für Picross
+changes: Generiertes Einzeloriginal bytegleich übernommen.
+source: Native OpenAI-Bildgenerierung aus dem Azulejo-Textbriefing ohne fremdes Ausgangsbild.
+usage_basis: Für dieses Projekt originär generierte Illustration zur Verwendung in Picross.

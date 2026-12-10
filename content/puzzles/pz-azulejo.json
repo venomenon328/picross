@@ -1,0 +1,286 @@
+{
+  "added": {
+    "added_at": "2026-12-10T22:29:06Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-10T22:29:06Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 610808,
+      "file": "game/art/backgrounds/pz-azulejo.png",
+      "sha256": "0b0bf95d130c16f4a8b612f57fb4e42fc3d822a6202885092e1fefd7e819c8b1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 3083,
+    "file": "game/data/content/pz-azulejo.json",
+    "sha256": "64f8059ae69f99dfe33774a69d00bcb6dca4b4d4b3375001a3967dfe95858cd5"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "9db6a8b118dee70735d21068f2b92cb641a2f23dc9319ad98fde2a93b08b4efd",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          272,
+          567
+        ],
+        "spans": 114,
+        "strong_waves": 1,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "4c458094d9fd1fbccd9560fa7f1b1878291698c7bdbf1c13d297845549c8b1b5",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 32,
+        "cells": 196,
+        "clue_length_histogram": {
+          "1": 56,
+          "14": 4,
+          "2": 16,
+          "3": 16,
+          "4": 4,
+          "6": 4
+        },
+        "colors": 2,
+        "geometric_slack": 120,
+        "height": 14,
+        "mandatory_gaps": 40,
+        "short_blocks": 72,
+        "total_clue_length": 232,
+        "total_clues": 100,
+        "width": 14
+      },
+      "trace_hash": "e8c0b044392bd136f35d1cdbb671414a261658752a80aa2c64083b45679b9842"
+    },
+    "logic_binding": {
+      "matrix_hash": "7daba0c187035d36976db319c10f3365c5b895c1c461061779aed2c44b58360d"
+    },
+    "rating": {
+      "analysis_result_hash": "4c458094d9fd1fbccd9560fa7f1b1878291698c7bdbf1c13d297845549c8b1b5",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "79b96448c1a16616684d9356dbe6152e89ef95bb60de9fac258b6edfadaa66c2",
+      "result": {
+        "boundary_margin": [
+          153131533,
+          355110210
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            130
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            15,
+            194
+          ],
+          "geometry_workload": [
+            6,
+            149
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            68,
+            189
+          ],
+          "search_peak": [
+            68,
+            189
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            348942,
+            939445
+          ]
+        },
+        "display_score": "2.231223",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            272,
+            567
+          ],
+          "spans": 114,
+          "strong_waves": 1,
+          "wave_count": 9
+        },
+        "near_boundary": false,
+        "score": [
+          792329911,
+          355110210
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.231223",
+            "level": 3,
+            "score": [
+              792329911,
+              355110210
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.931223",
+            "level": 3,
+            "score": [
+              342898424,
+              177555105
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.531223",
+            "level": 3,
+            "score": [
+              449431487,
+              177555105
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.159265",
+            "level": 3,
+            "score": [
+              766777007,
+              355110210
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.303180",
+            "level": 3,
+            "score": [
+              54525521,
+              23674014
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.156936",
+            "level": 3,
+            "score": [
+              3829749479,
+              1775551050
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.305509",
+            "level": 3,
+            "score": [
+              4093549631,
+              1775551050
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 32,
+          "cells": 196,
+          "clue_length_histogram": {
+            "1": 56,
+            "14": 4,
+            "2": 16,
+            "3": 16,
+            "4": 4,
+            "6": 4
+          },
+          "colors": 2,
+          "geometric_slack": 120,
+          "height": 14,
+          "mandatory_gaps": 40,
+          "short_blocks": 72,
+          "total_clue_length": 232,
+          "total_clues": 100,
+          "width": 14
+        }
+      },
+      "source": {
+        "bytes": 3083,
+        "definition_id": "pz-azulejo",
+        "engine_logic_hash": "9db6a8b118dee70735d21068f2b92cb641a2f23dc9319ad98fde2a93b08b4efd",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "64f8059ae69f99dfe33774a69d00bcb6dca4b4d4b3375001a3967dfe95858cd5"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-azulejo",
+  "mode": "color",
+  "name": "Azulejo",
+  "reveal": {
+    "asset": {
+      "bytes": 2739564,
+      "file": "game/art/content/pz-azulejo.png",
+      "sha256": "853ea6649ac16b003968bbfd3cbee670703d0851264491f54553551dddc5ea49"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25599,
+            "file": "game/art/catalog/pz-azulejo-ui100.png",
+            "sha256": "b14d8ace0027bbb99f0d4b469c2247a5c0a774810a40176d826daa76eb674de4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 38025,
+            "file": "game/art/catalog/pz-azulejo-ui125.png",
+            "sha256": "a1523c7bcd9d3f1555f7ec65dbc2a3d1f4a85a180fe783b56bd4c19f14633e30"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-azulejo",
+  "visible": true
+}
