@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unveränderte erzeugte PNG-Originalbytes.
+source: Native Bildgenerierung in Codex aus dem Auftragsbriefing, ohne externe Bildvorlage.
+usage_basis: Für den beauftragten Picross-Produktionsjob nativ erzeugtes Bild.
