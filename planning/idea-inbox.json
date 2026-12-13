@@ -92,12 +92,19 @@
     },
     "1c58581e-1c72-46d9-b31d-b842b9722a57": {
       "created_at": "2026-12-08T18:49:23Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "7b8c118c-a70e-46f2-b980-e7a389bb0fc6",
+        "payload_sha256": "a99d8567891bf62e2a1227aa0d7d9ffdf118589e389092cfd0cb73067db0b26e"
+      },
       "name": "Brezel",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:49:23Z"
+      "resolution": {
+        "id": "pz-brezel",
+        "kind": "puzzle",
+        "reason": "Das bereits registrierte Rätsel Brezel zeigt genau dieses Motiv."
+      },
+      "revision": 2,
+      "status": "duplicate",
+      "updated_at": "2026-12-13T23:50:17Z"
     },
     "1fa3d69f-c48d-4dd4-95d7-89b343a57768": {
       "created_at": "2026-12-03T14:42:21Z",
