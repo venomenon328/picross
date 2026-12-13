@@ -32,7 +32,7 @@ The mapping below and the dated catalog are local working heuristics, not fixed 
 | Hardest relevant property or quality need | Starting point |
 | --- | --- |
 | Unambiguous mechanical change, no design latitude, simple proof | Small, low-cost class |
-| Clearly specified normal feature or fix work with manageable interfaces and tests | Balanced all-round class |
+| Clearly specified normal feature or fix work with manageable interfaces and tests | The [catalog](#catalog) provisionally favors a stronger model at Medium and lists a balanced all-round model at High as the established alternative. |
 | High understanding need, hard modeling, demanding root cause, differentiated editorial or curatorial work | Strong analysis/implementation class |
 | A hard overall process that cannot sensibly be split further, with interacting states, recovery, concurrency or long tool loops | Strongest suitable agentic class |
 
