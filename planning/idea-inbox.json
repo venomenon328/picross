@@ -333,12 +333,18 @@
     },
     "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c": {
       "created_at": "2026-12-08T18:45:23Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "1024ade1-1144-478f-a483-80eb272e5d7e",
+        "payload_sha256": "9b36e1c39183a74ba50e832bb7867be93da801fa112a3140ecee251513fecd48"
+      },
       "name": "Süße Katze",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:45:23Z"
+      "resolution": {
+        "candidate_id": "idee-aegyptische-mau",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:46Z"
     },
     "ec3f94ad-857e-43e1-9d1c-93f00b398464": {
       "created_at": "2026-12-08T18:45:07Z",
