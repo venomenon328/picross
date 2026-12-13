@@ -1,0 +1,16 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "c47434b9-a5bf-4c0d-9f60-f5fb0c1a790b",
+  "observed_data_head": "33723e0c88d035ce6ad58f0ae5d3571533087ae8",
+  "decisions": [
+    {
+      "entry_id": "ec3f94ad-857e-43e1-9d1c-93f00b398464",
+      "expected_revision": 1,
+      "operation_id": "88d86193-76a8-43e8-a3a6-ce51ab951b61",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-hellroter-ara"
+      }
+    }
+  ]
+}
