@@ -29,7 +29,7 @@ PW_WRITER_MODULES = frozenset({'tools.production_git_workspace', 'tools.producti
                                'tools.production_worktree_resume',
                                'tools.work_publish', 'tools.publish_git', 'tools.publication_diagnostic', 'tools.ci_growth',
                                'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
-                               'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_recovery',
+                               'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_remote_resume', 'tools.production_recovery',
                                'tools.production_remote_delivery', 'tools.production_remote_continuation'})
 # The sole productive difficulty method names its physical definition and
 # every source file its identity hashes (SD2-Integration C-V01-06).

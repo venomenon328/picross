@@ -130,6 +130,9 @@ Technical references: [Git worktree](https://git-scm.com/docs/git-worktree), [Gi
 
 On a remote worker, the tool tree belongs to the actual workflow revision and the integration tree to the checked publication base. A fresh projection uses the qualified delivery bytes of the same operation ([PW-REMOTE](PW_REMOTE.md)).
 
+A checked remote execution supplies the Main compatibility callback during preflight and workspace preparation. Each changed Main observation goes through complete ancestry and source checks, including before and after the pinned object fetch and at the final Work and Product checks. The worker can retry preparation within one 300-second deadline and at most eight observed advances, with the same tools revision and exact Work and Product expectations. A pending private workspace publisher uses its original exact ref checks. Local PW-LOCAL, Inbox and FINAL use exact Main checks throughout.
+
+
 ### Workspace for published step 5 deliveries
 
 `recover-step5` uses the private store, the bound job tree and the detached integration tree `recovery-<job>`. The projection is built with a private Git index on the expected base. Before the double push, the operation state binds the request, both predecessors and the prepared target SHAs. The [call](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) applies to local and Actions execution.

@@ -32,11 +32,17 @@ class Checkpoint:
         """Require positive evidence before computing again on a fresh runner."""
         from .production_remote_inspect import download_uploaded
         from .production_remote_reader import PUBLISH_STEP
+        from .production_remote_status import pages
         run = self.binding['run']
         for attempt in range(self.attempt - 1, 0, -1):
-            jobs = pw.api(f'actions/runs/{run}/attempts/{attempt}/jobs?per_page=100')
-            require(jobs['total_count'] == len(jobs['jobs']), 'Incomplete prior worker job list')
-            workers = [j for j in jobs['jobs'] if j['name'] == 'worker']
+            path = f'actions/runs/{run}/attempts/{attempt}/jobs'
+            if self.execution:
+                jobs = list(pages(pw.api, path, 'jobs'))
+            else:
+                response = pw.api(path + '?per_page=100')
+                require(response['total_count'] == len(response['jobs']), 'Incomplete prior worker job list')
+                jobs = response['jobs']
+            workers = [j for j in jobs if j['name'] == 'worker']
             if not workers:
                 continue  # Only other jobs may have been rerun.
             worker, = workers
@@ -74,7 +80,6 @@ class Checkpoint:
             require(io.file_hash(self.root, archive.name, row['size_in_bytes']) == row['digest'][7:],
                     'Timeout archive digest differs')
             if self.execution:
-                from .production_remote_status import pages
                 job_id = worker['id']
                 require(worker['check_run_url'] == f'https://api.github.com/repos/{pw.REPO}/check-runs/{job_id}',
                         'Different checkpoint check run')

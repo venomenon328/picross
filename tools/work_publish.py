@@ -305,7 +305,7 @@ def first_namespace(root, main, job, origin):
     github_rest.require_free_release_tag(REPO, pr_reader.REPOSITORIES[REPO], tag)
 
 
-def observe(root, operation, job, expected, repository, auth, *, read_record=None, result_delivery=False, publication_snapshot=None, draft_origin=None, first_claim=None, prior=None, diagnose=False):
+def observe(root, operation, job, expected, repository, auth, *, read_record=None, result_delivery=False, publication_snapshot=None, draft_origin=None, first_claim=None, prior=None, diagnose=False, check_main=None):
     current.path(job)
     require(operation in OPERATIONS and (
         operation == 'publish' and expected is None or isinstance(expected, str) and transport.SHA.fullmatch(expected)),
@@ -320,8 +320,12 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
     api_main = api('git/ref/heads/main')
     remote_object = api_main.get('object') if isinstance(api_main, dict) else None
     require(isinstance(remote_object, dict) and api_main.get('ref') == 'refs/heads/main' and
-            remote_object.get('type') == 'commit' and remote_object.get('sha') == main,
+            remote_object.get('type') == 'commit',
             'Git and REST main differ; refresh both in the selected context')
+    if check_main is None:
+        require(remote_object.get('sha') == main, 'Git and REST main differ; refresh both in the selected context')
+    else:
+        check_main(main, remote_object.get('sha'))
     actual = transport.remote_head(root, 'refs/heads/content/pw/' + job)
     reader = read_record if read_record is not None else remote_record
     if operation == 'publish' and actual != expected:
@@ -947,6 +951,8 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     require(transport.remote_head(root, ref) == actual and asset_head(root, tag_ref, origin) == anchor and
             transport.remote_head(root, 'refs/heads/main') == main,
             'Main, work ref or tag changed after preflight; refresh before mutating the release')
+    if remote_request and 'before_release' in remote_request:
+        remote_request['before_release']()
     generation_file = None
     if origin:
         state = workspace.gitdir(root)

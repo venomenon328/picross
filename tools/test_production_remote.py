@@ -478,6 +478,233 @@ class RemoteTests(unittest.TestCase):
             with self.assertRaisesRegex(remote.RequestBlocked, 'AGENTS.md'):
                 worker.check()
 
+    def choice_request(self):
+        f = self.f
+        f.job['test_only'] = False
+        f.job['assets'] = [f.asset('reveal-a', 'reveal')]
+        f.job['state'] = 'reveal_review'
+        f.publish()
+        f.job['selected']['reveal'] = 'reveal-a'
+        fixtures.decide(f.job, 'reveal')
+        motif = f.asset('motif-a', 'motif')
+        f.job['assets'].append(motif)
+        f.job['state'] = 'motif_review'
+        f.publish()
+        work = pw.push_job(f.root, self.job, None)
+        req = self.req('step3', work, {'choice': {
+            'candidate': motif['id'], 'motif_sha256': motif['file']['sha256'], 'approved': [structured_parameters()],
+            'declaration': {'actor': 'Synthetic reviewer', 'statement': 'Adopt the corridor',
+                            'timestamp_utc': '2026-01-01T10:00:00Z'}}})
+        return req
+
+    def test_workspace_rebinds_compatible_progress_and_preserves_choice(self):
+        req = self.choice_request()
+        sent = remote.submit(self.toolbox, req, 'execute')
+        invocation = dict(ref='refs/heads/' + sent['ref'], commit=sent['commit'],
+                          trigger=8, trigger_attempt=1, worker=9, worker_attempt=1,
+                          repository_id=delivery.REPOSITORIES[pw.REPO], execution=self.main)
+        execution = remote.WorkerExecution(self.repo, req, invocation)
+        other = self.f.work / 'planning-main'
+        subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(other)], check=True)
+        transport = remote.ws.transport.git
+        advances = iter(('chapters.json', 'puzzles.json'))
+        changed = []
+
+        def advance_on_fetch(root, *args, **kwargs):
+            result = transport(root, *args, **kwargs)
+            if args[:4] == ('fetch', '--no-tags', '--no-write-fetch-head', '--'):
+                name = next(advances, None)
+                if name:
+                    changed.append(self.advance_planning(other, name))
+            return result
+
+        with patch.object(remote.ws.transport, 'git', side_effect=advance_on_fetch):
+            result = self.execute(req, execution=execution, check_invocation=execution.check)
+        record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertEqual(len(changed), 2)
+        self.assertEqual((execution.preparation_retries, result['main'], result['tools']),
+                         (2, changed[-1], self.main))
+        self.assertEqual(record['state'], 'motif_approved')
+        self.assertEqual(record['parameters']['approved'], req['input']['choice']['approved'])
+        self.assertEqual(record['budgets'], pw.bound_record(self.read_record(req['expected'], self.job), self.job)['budgets'])
+        self.assertEqual(record['rasters'], [])
+
+    def test_recovery_of_historical_two_attempt_chain(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from tools import production_remote_continuation as originals, production_remote_resume as recovery
+        from tools import production_remote_steps as steps
+
+        req = self.choice_request()
+        initial = remote.submit(self.toolbox, req, 'execute')
+        origin = {'format': recovery.FORMAT, 'ref': 'refs/heads/' + initial['ref'],
+                  'commit': initial['commit'], 'main': None}
+        source_main = self.main
+        for path in (recovery.PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py', '.ci/package.json'):
+            file = self.toolbox / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(current.encoded({'package': 'PUBLISH-B', 'issue': 'https://github.com/venomenon328/picross/issues/1051'})
+                             if path == '.ci/package.json' else b'# Synthetic recovery tool transition\n')
+            fixtures.git(self.toolbox, 'add', path)
+        origin['main'] = fixtures.commit(self.toolbox, 'Add synthetic recovery tool revision')
+        fixtures.git(self.toolbox, 'push', str(self.repo), 'HEAD:refs/heads/main')
+        submitted = remote.submit(self.toolbox, req, 'execute', recovery=origin)
+        self.assertNotEqual(initial['ref'], submitted['ref'])
+        invocation = {'ref': 'refs/heads/' + submitted['ref'], 'commit': submitted['commit'],
+                      'trigger': 13, 'trigger_attempt': 1, 'worker': 14, 'worker_attempt': 1,
+                      'repository_id': delivery.REPOSITORIES[pw.REPO], 'execution': origin['main']}
+        repo = {'full_name': pw.REPO, 'id': invocation['repository_id']}
+        branch = remote.request_name(origin['ref'])
+        trigger = {'id': 11, 'run_attempt': 1, 'status': 'completed', 'conclusion': 'success',
+                   'repository': repo, 'head_repository': repo, 'workflow_id': 9, 'event': 'push',
+                   'head_branch': branch, 'head_sha': origin['commit'], 'path': '.github/workflows/work-growth.yml'}
+        worker = dict(trigger, id=12, run_attempt=2, conclusion='failure', event='workflow_run', head_branch='main',
+                      head_sha=source_main, path='.github/workflows/pw-remote.yml', workflow_id=10,
+                      display_title='PW remote ' + branch)
+
+        def at(second, precise=False):
+            return f'2026-01-01T10:00:{second:02d}' + ('.0000000Z' if precise else 'Z')
+
+        def step(name, start, end, conclusion='success'):
+            return dict(name=name, status='completed', conclusion=conclusion, started_at=at(start), completed_at=at(end))
+
+        def job(number):
+            return dict(worker, id=number + 20, run_id=12, run_attempt=number, name='worker',
+                        check_run_url=f'https://api.github.com/repos/{pw.REPO}/check-runs/{number + 20}',
+                        labels=['ubuntu-24.04'], runner_group_name='GitHub Actions', steps=[
+                            step('Set up job', 0, 1),
+                            step('Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', 1, 3),
+                            step(recovery.PREFLIGHT, 5, 10), step('Install trusted image dependencies', 11, 12),
+                            step(reader.PUBLISH_STEP, 20, 30, 'failure'), step(recovery.UPLOAD, 31, 31, 'skipped'),
+                            step(recovery.PAUSE, 32, 32, 'skipped')])
+
+        modern = False
+
+        def log(ident):
+            number = ident - 20
+            inv = dict(invocation, format='pw-request-invocation/v1', ref=origin['ref'], commit=origin['commit'],
+                       trigger=11, worker=12, worker_attempt=number, execution=source_main)
+            proof = reader.execution_binding(req, origin['ref'], origin['commit'], inv, source_main)
+            notes = ['##[notice]' + remote.INVOCATION_MARKER + json.dumps(inv)]
+            notes.extend('##[notice]PW-Execution: ' + json.dumps({'phase': phase, 'binding': proof})
+                         for phase in ('request', 'preflight'))
+            error = recovery.LEGACY_EARLY if number == 1 else recovery.LEGACY_BLOCK
+            events = [(0, 'Hosted Compute Agent'), (1, 'Image: ubuntu-24.04'),
+                      *((6, note) for note in notes),
+                      (20, '##[group]Run python3 -B -m tools.production_remote worker --root "$RUNNER_TEMP" --auth GH_TOKEN'),
+                      *((25, note) for note in notes),
+                      (29, f'PW remote blocked [operation]: {error}. Read the bound work and current attempt to establish what completed.'),
+                      (30, '##[error]Process completed with exit code 1.'), (35, 'Cleaning up orphan processes')]
+            if modern:
+                original_execution = remote.WorkerExecution(self.repo, req, inv)
+                original_execution.basis = source_main
+                events.insert(-2, (29, '##[notice]' + recovery.TERMINAL + json.dumps(
+                    recovery.terminal_marker(original_execution))))
+            return ''.join(f'{at(second, True)} {message}\n' for second, message in events)
+
+        def api(path, *args):
+            route = path.partition('?')[0]
+            if route == 'actions/workflows/pw-remote.yml':
+                return {'id': 10, 'state': 'active', 'path': worker['path']}
+            if route in ('actions/workflows/9/runs', 'actions/workflows/10/runs'):
+                return {'total_count': 1, 'workflow_runs': [trigger if '/9/' in route else worker]}
+            if route in ('actions/runs/11', 'actions/runs/11/attempts/1'):
+                return trigger
+            if route == 'actions/runs/12':
+                return worker
+            if route.startswith('actions/runs/12/attempts/'):
+                number = int(route.split('/')[4])
+                if route.endswith('/jobs'):
+                    return {'total_count': 1, 'jobs': [job(number)]}
+                return dict(worker, run_attempt=number)
+            return self.api(path, *args)
+
+        with (patch.object(pw, 'api', side_effect=api), patch.object(originals, 'original_log', side_effect=log),
+              patch.object(steps, 'sweep', side_effect=AssertionError('unexpected raster work')),
+              patch.object(steps, 'step3', wraps=steps.step3) as compute):
+            execution = remote.WorkerExecution(self.repo, req, invocation, recovery=origin)
+            with self.assertRaisesRegex(ValueError, 'Unqualified historical runner'):
+                self.execute(req, execution=execution, check_invocation=execution.check)
+            compute.assert_not_called()
+            contender = self.f.work / 'contender'
+            contender.mkdir()
+            other = remote.WorkerExecution(self.repo, req, dict(invocation, worker=15), recovery=origin)
+            barrier, installed = Barrier(2, timeout=60), []
+            push = pw.push_job
+
+            def lose_response(*args, **kwargs):
+                barrier.wait()
+                committed = push(*args, **kwargs)
+                installed.append(committed)
+                raise ConnectionError('lost worker response after publisher success')
+
+            with (patch.object(recovery, 'LEGACY_TOOL', source_main),
+                  patch.object(pw, 'push_job', side_effect=lose_response),
+                  ThreadPoolExecutor(max_workers=2) as pool):
+                futures = [pool.submit(self.execute, req, area, execution=attempt, check_invocation=attempt.check)
+                           for area, attempt in ((self.area, execution), (contender, other))]
+                for future in futures:
+                    self.assertIsInstance(future.exception(timeout=180), (ConnectionError, ValueError))
+            self.assertEqual(len(installed), 1)
+            result = self.execute(req, execution=execution, check_invocation=execution.check)
+            self.assertEqual(compute.call_count, 2)
+        self.assertEqual(result['work'], installed[0])
+        self.assertEqual(result['request'], remote.digest(req))
+        self.assertEqual(result['execution_binding']['recovery'], origin)
+        self.assertEqual(git.remote_head(self.repo, origin['ref']), origin['commit'])
+        self.assertEqual(self.post_count, 0)
+        record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertEqual(record['state'], 'motif_approved')
+        self.assertEqual(record['parameters']['approved'], req['input']['choice']['approved'])
+        declared = next(item for item in record['decisions'] if item['scope'] == 'motif')
+        self.assertEqual({key: declared[key] for key in req['input']['choice']['declaration']},
+                         req['input']['choice']['declaration'])
+        self.assertEqual(record['rasters'], [])
+        self.assertEqual(record['budgets'], pw.bound_record(self.read_record(req['expected'], self.job), self.job)['budgets'])
+
+        # The repaired tool family supplies the new terminal proof for a separate parameters request.
+        self.main = source_main = origin['main']
+        approved = deepcopy(record['parameters']['approved'])
+        approved[0]['constraints']['width']['maximum'] += 1
+        declaration = dict(req['input']['choice']['declaration'], statement='Allow one extra column')
+        req = self.req('step3', result['work'], {'parameters': {
+            'motif_sha256': req['input']['choice']['motif_sha256'], 'previous': remote.digest(record['parameters']['approved']),
+            'approved': approved, 'declaration': declaration}})
+        initial = remote.submit(self.toolbox, req, 'execute')
+        origin = dict(origin, ref='refs/heads/' + initial['ref'], commit=initial['commit'])
+        branch = remote.request_name(origin['ref'])
+        trigger.update(head_branch=branch, head_sha=origin['commit'])
+        worker.update(run_attempt=1, head_sha=source_main, display_title='PW remote ' + branch)
+        inv = dict(invocation, ref=origin['ref'], commit=origin['commit'], execution=source_main, worker=12)
+        failed = remote.WorkerExecution(self.repo, req, inv)
+        halted = self.f.work / 'halted'
+        halted.mkdir()
+        with (patch.object(remote.ws, 'prepare', side_effect=remote.ws.PreparationBasisChanged('synthetic race')) as prepare,
+              patch.object(steps, 'step3', side_effect=AssertionError('unexpected domain execution')),
+              patch.object(pw, 'push_job', side_effect=AssertionError('unexpected publication'))):
+            with self.assertRaises(remote.PreparationStopped):
+                self.execute(req, halted, execution=failed, check_invocation=failed.check)
+        self.assertEqual(prepare.call_count, 8)
+        self.assertEqual((failed.effects, failed.fresh_workspace), ('preparation', True))
+
+        modern = True
+        submitted = remote.submit(self.toolbox, req, 'execute', recovery=origin)
+        invocation.update(ref='refs/heads/' + submitted['ref'], commit=submitted['commit'], execution=source_main)
+        fresh = self.f.work / 'current-recovery'
+        fresh.mkdir()
+        with patch.object(pw, 'api', side_effect=api):
+            execution = remote.WorkerExecution(self.repo, req, invocation, recovery=origin)
+            with patch.object(originals, 'original_log', side_effect=lambda ident: log(ident).replace(recovery.TERMINAL, 'unknown')):
+                with self.assertRaisesRegex(ValueError, 'Unqualified historical runner'):
+                    self.execute(req, fresh, execution=execution, check_invocation=execution.check)
+            with patch.object(originals, 'original_log', side_effect=log):
+                result = self.execute(req, fresh, execution=execution, check_invocation=execution.check)
+        revised = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertEqual((revised['state'], revised['rasters'], revised['budgets']),
+                         (record['state'], [], record['budgets']))
+        self.assertEqual(revised['parameters']['approved'], approved)
+
     def req(self, op, work, data, **extra):
         return {'format': 'pw-remote-v1', 'repository': pw.REPO, 'job': self.job, 'operation': op,
                 'expected': work, 'record_sha256': io.checksum(self.read_record(work, self.job)),
@@ -532,7 +759,7 @@ class RemoteTests(unittest.TestCase):
         def api(path, *args):
             if path == 'check-runs/76/annotations?per_page=100&page=1':
                 return [{'message': 'PW-Execution: ' + json.dumps(dict(phase='publication', binding=initial.proof()))}]
-            if path == 'actions/runs/74/attempts/1/jobs?per_page=100':
+            if path.partition('?')[0] == 'actions/runs/74/attempts/1/jobs':
                 return {'total_count': 1, 'jobs': [{'name': 'worker', 'id': 76, 'run_id': 74, 'run_attempt': 1,
                         'status': 'completed', 'conclusion': 'failure',
                         'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/76', 'head_sha': self.main,
@@ -611,7 +838,7 @@ class RemoteTests(unittest.TestCase):
                      {'name': name, 'conclusion': 'skipped'} for name in (UPLOAD_STEP, PAUSE_STEP)]}
 
         def originals(path, *args):
-            if path == 'actions/runs/3/attempts/1/jobs?per_page=100':
+            if path.partition('?')[0] == 'actions/runs/3/attempts/1/jobs':
                 return {'total_count': 1, 'jobs': [prior]}
             return self.api(path, *args)
 
