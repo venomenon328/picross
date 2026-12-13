@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag für Picross
+changes: Generiertes Einzeloriginal bytegleich übernommen. Fertige PNG durch Ganzbildableitung im gebundenen HG31-Profil.
+source: Native Bildgenerierung auf Grundlage des beauftragten Kontextbriefings, ohne Fremdvorlage.
+usage_basis: Für diesen Auftrag neu erzeugter OpenAI-Output zur Nutzung in Picross nach den anwendbaren OpenAI-Nutzungsbedingungen.
