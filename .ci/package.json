@@ -14,7 +14,7 @@
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise compatible Main races and positively bound historical recovery using isolated Git and synthetic Actions evidence."
+      "reason": "Exercise compatible Main races and synthetic original and technical recovery using isolated Git, including PUB-B-R01–R03 for timeout bytes and diagnostics, predecessor inventory and terminal preparation stages."
     }
   ],
   "core_change": null,

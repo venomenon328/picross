@@ -15,6 +15,19 @@ PAUSE_STEP = 'Pause until the bound worker is retried'
 FORMAT = 'pw-remote-timeout-v1'
 
 
+def timeout_artifact(get, ctx, upload):
+    name = delivery.artifact_name(ctx)
+    rows = get(f'actions/runs/{ctx["run"]}/artifacts?name={name}')
+    require(rows['total_count'] == len(rows['artifacts']) == 1, 'Required timeout draft missing or expired')
+    row, = rows['artifacts']
+    delivery.metadata(row, ctx, row['id'], datetime.now(timezone.utc))
+    created = delivery.expiry(row['created_at'])
+    require(delivery.expiry(upload['started_at']) <= created < delivery.expiry(upload['completed_at']) + timedelta(seconds=1),
+            'Timeout artifact belongs to a different upload step')
+    require(row['size_in_bytes'] <= ap.MAX_TOTAL + 4 * current.LIMIT, 'Timeout archive too large')
+    return row
+
+
 class Checkpoint:
     def __init__(self, root, req, source, run, attempt, *, execution=None, mark_required=lambda: None):
         self.root = root
@@ -66,15 +79,7 @@ class Checkpoint:
             ctx = self.context(attempt)
             if self.execution:
                 ctx['tool_commit'] = self.execution.invocation['execution']
-            name = delivery.artifact_name(ctx)
-            rows = pw.api(f'actions/runs/{run}/artifacts?name={name}')
-            require(rows['total_count'] == len(rows['artifacts']) == 1, 'Required timeout draft missing or expired')
-            row, = rows['artifacts']
-            delivery.metadata(row, ctx, row['id'], datetime.now(timezone.utc))
-            created = delivery.expiry(row['created_at'])
-            require(delivery.expiry(upload['started_at']) <= created < delivery.expiry(upload['completed_at']) + timedelta(seconds=1),
-                    'Timeout artifact belongs to a different upload step')
-            require(row['size_in_bytes'] <= ap.MAX_TOTAL + 4 * current.LIMIT, 'Timeout archive too large')
+            row = timeout_artifact(pw.api, ctx, upload)
             archive = io.safe(self.root, 'pw-timeout-input.zip')
             download_uploaded(row['id'], archive, size=row['size_in_bytes'])
             require(io.file_hash(self.root, archive.name, row['size_in_bytes']) == row['digest'][7:],
@@ -182,14 +187,13 @@ class Checkpoint:
             raw = get('record.json', current.LIMIT)
             basis = req['main']
             if self.execution:
-                from .production_remote_reader import execution_binding
                 proof = meta['context']['execution_binding']
-                basis = proof['basis']
-                inv = {**self.execution.invocation, 'worker_attempt': ctx['attempt']}
-                require(proof in proofs and proof == execution_binding(req, inv['ref'], inv['commit'], inv, basis),
-                        'Foreign checkpoint execution')
+                basis = check_commit(proof['basis'])
+                expected_proof = current.encoded(self.execution.proof(basis, attempt=ctx['attempt']))
+                require(current.encoded(proof) == expected_proof
+                        and any(current.encoded(p) == expected_proof for p in proofs), 'Foreign checkpoint execution')
                 protected = {r['file'] for r in current.references(before)} | {current.path(job)}
-                self.execution.history.compatible(req, inv['execution'], basis, protected)
+                self.execution.compatible(basis, protected)
                 self.execution.history.introduced(basis, self.execution.check())
                 ctx = {**ctx, 'execution_binding': proof}
             version = 'pw-remote-timeout-v3' if self.execution else checkpoint_format(before)

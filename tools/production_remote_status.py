@@ -478,7 +478,7 @@ def confirm_delivery_sources(get, req, report, worker):
                 ('id', 'attempt', 'status', 'conclusion', 'head', 'url')}, 'Current run changed')
 
 
-def bound_failure(req, worker, markers, *, mode):
+def bound_failure(req, worker, markers, *, mode, recovery=None):
     """Only use closed evidence from the unique current failed job and attempt."""
     if not markers:
         return {'state': 'not_reported'}
@@ -501,7 +501,7 @@ def bound_failure(req, worker, markers, *, mode):
         from .production_remote_reader import execution_binding
         binding = marker['binding']
         inv = worker['invocation']
-        expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'])
+        expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'], recovery=recovery)
         phase = {'phase': marker['phase'], 'binding': binding}
         phases = evidence.get('executions', [])
         if (diagnostics.encoded(binding) != diagnostics.encoded(expected)
@@ -540,7 +540,8 @@ def progress(found, report, get, req, commit, mode, *, diagnostic_markers=None):
     worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'),
                                                                report.get('recovery_binding'))
     if report['request_ref']['state'] != 'different' and diagnostic_markers is not None:
-        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []), mode=mode)
+        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []), mode=mode,
+                                                         recovery=report.get('recovery_binding'))
     try:
         report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
     except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -614,7 +615,7 @@ def continuation_state(report, get, req, ref, commit):
         require(ref_head(get, binding['ref']) == binding['commit'], 'Original request ref changed')
         endpoint, _, query = prs.reader.pr_query(req['repository'], job).partition('?')
         require(ref_head(get, 'refs/heads/' + prs.product_branch(job)) is None
-                and prs.pr_slot(list(pages(get, endpoint, **dict(parse_qsl(query))))) is None,
+                and prs.reader.pr_slot(list(pages(get, endpoint, **dict(parse_qsl(query))))) is None,
                 'Product or PR slot is occupied')
         record = pw.bound_record(pw.remote_record(req['expected'], job), job)
         _, assets, required = release_evidence(get, req, record)
@@ -623,7 +624,7 @@ def continuation_state(report, get, req, ref, commit):
         history = History(get)
         paths = history.request_paths(req)
         recovery.compatible(history, req, report['main'], report['main'], binding, paths)
-        return {'state': recovery.attempt_history(req, binding, history, logs.original_log)}
+        return recovery.continuation_history(req, binding, history, logs.original_log)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         return {'state': 'unresolved', 'issue': issue(exc)}
 

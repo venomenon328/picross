@@ -379,7 +379,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                     snapshot.clear()
                 return preflight(root, req, auth, publication_snapshot=snapshot, execution=execution)
 
-            report = execution.prepare(inspect_sources) if execution else inspect_sources()
+            report = execution.prepare(inspect_sources, 'preflight') if execution else inspect_sources()
             if execution:
                 report['execution_binding'] = execution.record('preflight')
         if diagnose:
@@ -416,6 +416,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             from . import production_remote_resume as continuation
             if report['work_head'] == expected:
                 require(not area.exists(), 'Private recovery workspace already exists; use its original owner')
+                require(execution.invocation['worker_attempt'] == 1 or checkpoint is not None,
+                        'Recovery retry requires its bound checkpoint reader')
                 continuation.admit(execution, auth, snapshot, report['product'])
         replay_delivery = 'delivery' in req and report['work_head'] != expected
         replay_recovery = bool(recovery and report['work_head'] != expected)
@@ -506,7 +508,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                                       integration=prs.product_branch(job) if op == 'step5' else None,
                                       **({'remote_basis': execution.preparation_basis} if execution else {}))
 
-                paths = execution.prepare(open_workspace) if execution else open_workspace()
+                paths = execution.prepare(open_workspace, 'workspace') if execution else open_workspace()
                 basis = paths['main']
             data = Path(paths['job'])
             with measured(times, 'fetch_originals'):
@@ -768,6 +770,10 @@ def historical_request(ref, source, *, get=None):
 class PreparationStopped(ValueError):
     """The finite compatible Main preparation budget ended before handing off to a writer."""
 
+    def __init__(self, stage):
+        super().__init__('Main preparation admission ended; recheck the bound attempt')
+        self.stage = stage
+
 
 class WorkerExecution:
     """One trusted workflow attempt. A check can advance the phase basis, never its tools or owner."""
@@ -785,14 +791,14 @@ class WorkerExecution:
         self.preparation_deadline = monotonic() + writer_wait.LIMIT
         self.preparation_retries = 0
 
-    def prepare(self, operation):
+    def prepare(self, operation, stage):
         while True:
             try:
                 return operation()
             except ws.PreparationBasisChanged:
                 self.preparation_retries += 1
                 if self.preparation_retries >= 8 or monotonic() >= self.preparation_deadline:
-                    raise PreparationStopped('Main preparation admission ended; recheck the bound attempt') from None
+                    raise PreparationStopped(stage) from None
 
     def preparation_basis(self, expected, observed):
         check_commit(observed)
@@ -821,12 +827,7 @@ class WorkerExecution:
         if observed != self.basis:
             try:
                 paths = self.history.request_paths(req)
-                if self.recovery:
-                    from . import production_remote_resume as recovery
-                    recovery.original(req, self.recovery, self.history.get)
-                    self.classes = recovery.compatible(self.history, req, inv['execution'], observed, self.recovery, paths)
-                else:
-                    self.classes = self.history.compatible(req, inv['execution'], observed, paths)
+                self.classes = self.compatible(observed, paths)
                 if self.basis and observed != self.basis:
                     self.history.introduced(self.basis, observed)
             except github_rest.Failure:
@@ -836,6 +837,14 @@ class WorkerExecution:
                                      f'{observed}: {exc}') from exc
             self.basis = observed
         return self.basis
+
+    def compatible(self, basis, protected):
+        invocation = self.invocation
+        if self.recovery:
+            from . import production_remote_resume as recovery
+            recovery.original(self.req, self.recovery, self.history.get)
+            return recovery.compatible(self.history, self.req, invocation['execution'], basis, self.recovery, protected)
+        return self.history.compatible(self.req, invocation['execution'], basis, protected)
 
     def effect(self, phase):
         self.effects = phase
@@ -861,12 +870,10 @@ class WorkerExecution:
         if len(raw) <= git.diagnostics.LIMIT:
             print('::notice::' + git.diagnostics.MARKER + raw, flush=True)
 
-    def proof(self, basis=None):
+    def proof(self, basis=None, *, attempt=None):
         from .production_remote_reader import execution_binding
-        inv = self.invocation
-        if self.recovery:
-            return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis, recovery=self.recovery)
-        return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis)
+        inv = self.invocation if attempt is None else {**self.invocation, 'worker_attempt': attempt}
+        return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis, recovery=self.recovery)
 
     def record_pair(self, basis, work, product):
         from .production_remote_reader import PAIR_MARKER
@@ -1099,11 +1106,12 @@ def main():
                                  recover_delivery=args.action == 'recover')
         print(json.dumps(result, sort_keys=True))
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-        if (isinstance(exc, PreparationStopped) and args.action == 'worker' and execution
-                and execution.effects == 'preparation' and execution.fresh_workspace and execution.recovery is None):
+        if (isinstance(exc, PreparationStopped) and args.action == 'worker' and mode == 'execute' and execution
+                and execution.effects == 'preparation'
+                and (exc.stage == 'preflight' or exc.stage == 'workspace' and execution.fresh_workspace)):
             from .production_remote_resume import TERMINAL, eligible, terminal_marker
             if eligible(execution.req):
-                print('::notice::' + TERMINAL + current.encoded(terminal_marker(execution)).decode().strip(), flush=True)
+                print('::notice::' + TERMINAL + current.encoded(terminal_marker(execution, exc.stage)).decode().strip(), flush=True)
         diagnostic = git.diagnostics.failure(exc)
         if diagnostic is not None:
             if execution is None:
