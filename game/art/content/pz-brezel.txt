@@ -1,0 +1,4 @@
+author: KI-generierte Illustration mit OpenAI ImageGen
+changes: Unveränderte Originaldatei.
+source: Eigene Neugenerierung aus dem Motivbriefing ohne fremde Bildvorlage.
+usage_basis: Für diesen Picross-Auftrag generierter Output. Nutzungsgrundlage: OpenAI Europe Terms of Use, Abschnitt Content (https://openai.com/policies/eu-terms-of-use/).

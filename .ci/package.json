@@ -1,15 +1,1 @@
-{
-  "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1155",
-  "package": "MODEL-CHOICE",
-  "modules": [],
-  "purpose": "Validate current model selection rules, version and package source binding through the required core.",
-  "omitted": "No extra modules, new tests or personal game acceptance: policy and plan only, no product or tool code changes. VERSION may require the core player build under current classifier; do not bypass it.",
-  "test_changes": [],
-  "core_change": null,
-  "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
-  }
-}
+{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-brezel","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-brezel","test_changes":[]}
