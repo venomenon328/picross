@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Projektauftrag
+changes: Original unverändert gespeichert. Das separate fertige PNG verwendet die proportionale Ableitung picross-background-png2304x768-v1.
+source: OpenAI ImageGen, eigenständige Kontextzeichnung aus Projektbriefing, ohne fremde Vorlagen
+usage_basis: Für diesen Projektauftrag neu erzeugter OpenAI-Output gemäß den anwendbaren OpenAI-Nutzungsbedingungen, Abschnitt Content (https://openai.com/policies/eu-terms-of-use/).

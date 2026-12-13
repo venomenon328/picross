@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Projektauftrag
+changes: Unveränderte Originaldatei
+source: OpenAI ImageGen, eigenständige Illustration nach textlichem Motivbriefing
+usage_basis: Neu erzeugter OpenAI-Output für dieses Projekt gemäß den anwendbaren OpenAI-Nutzungsbedingungen.
