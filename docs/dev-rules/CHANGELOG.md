@@ -1,5 +1,14 @@
 # Rules package changes
 
+## 0.3.4 — 2026-12-13
+
+Picross #1155: update the catalog for GPT-6.3 Astra and make each pending
+package's model/effort assessment dynamic, with fresh official research when
+material. Astra Medium is the provisional quality-oriented normal-development
+starting point, Sol High the established alternative; neither is mandatory.
+Update owner-only production guidance without a fixed escalation threshold.
+Production-agent exclusions, handoff format and merge authority are unchanged.
+
 ## 0.3.3 — 2026-12-05
 
 Picross #1054: the MODEL_SELECTION catalog lists GPT-6.2 Astra and Sol
