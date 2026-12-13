@@ -1,0 +1,4 @@
+author: KI-generierte Graphitzeichnung mit OpenAI ImageGen
+changes: Originalbytes unverändert. Fertige PNG separat mit dem gebundenen HG31-Profil abgeleitet.
+source: Eigene Neugenerierung aus dem Kontextbriefing ohne fremde Bildvorlage.
+usage_basis: Für diesen Picross-Auftrag generierter Output. Nutzungsgrundlage: OpenAI Europe Terms of Use, Abschnitt Content (https://openai.com/policies/eu-terms-of-use/).

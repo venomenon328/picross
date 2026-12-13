@@ -1,0 +1,302 @@
+{
+  "added": {
+    "added_at": "2026-12-13T20:48:20Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-13T20:48:20Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 810184,
+      "file": "game/art/backgrounds/pz-diamant.png",
+      "sha256": "c49fe484d8a8569a9368f63bf3074d20d801330aaa8c559b66d16ca189055904"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "landschaften-natur",
+  "definition": {
+    "bytes": 4592,
+    "file": "game/data/content/pz-diamant.json",
+    "sha256": "fab8b5a2ae348b7c0addf25db47a99152c371830ed330caab2ab616fc8461ad0"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "7826221e16af9c9a9e76589ce75d6e08f88b34c9fd1097739c9b5057afcbefd0",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          46,
+          2925
+        ],
+        "spans": 185,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "f8f34d5b21fea8be45b281a9f3d8401ed2e8bc91c2ee3be60dbd041746aa9d0a",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 109,
+        "cells": 357,
+        "clue_length_histogram": {
+          "1": 31,
+          "10": 1,
+          "12": 2,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "2": 56,
+          "3": 21,
+          "4": 8,
+          "5": 11,
+          "6": 11,
+          "7": 1,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 252,
+        "height": 17,
+        "mandatory_gaps": 0,
+        "short_blocks": 87,
+        "total_clue_length": 462,
+        "total_clues": 147,
+        "width": 21
+      },
+      "trace_hash": "1ec3bda05e8725a8f0534fa16f8677365770c071726575f106d5eded78d8ba4c"
+    },
+    "logic_binding": {
+      "matrix_hash": "7ce80b4f951992e252f200b367dbee189bf6668471e35179f61eac5da7fe2ec5"
+    },
+    "rating": {
+      "analysis_result_hash": "f8f34d5b21fea8be45b281a9f3d8401ed2e8bc91c2ee3be60dbd041746aa9d0a",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "44b3d54ec5d64b4e1e01f60538417a1197a095c753f4138845f1d62da1a8bc0a",
+      "result": {
+        "boundary_margin": [
+          6106102081,
+          48036873300
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1177,
+            3070
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            123,
+            1325
+          ],
+          "geometry_workload": [
+            257,
+            3028
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            23,
+            1950
+          ],
+          "search_peak": [
+            23,
+            1950
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            691105653,
+            1231714700
+          ]
+        },
+        "display_score": "0.822887",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            46,
+            2925
+          ],
+          "spans": 185,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": false,
+        "score": [
+          19764463777,
+          24018436650
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.822887",
+            "level": 1,
+            "score": [
+              19764463777,
+              24018436650
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.772887",
+            "level": 1,
+            "score": [
+              37127083889,
+              48036873300
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.872887",
+            "level": 1,
+            "score": [
+              41930771219,
+              48036873300
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.820528",
+            "level": 1,
+            "score": [
+              49269512252,
+              60046091625
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.825246",
+            "level": 1,
+            "score": [
+              16517602211,
+              20015363875
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.710669",
+            "level": 1,
+            "score": [
+              170691517303,
+              240184366500
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.935106",
+            "level": 1,
+            "score": [
+              224597758237,
+              240184366500
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 109,
+          "cells": 357,
+          "clue_length_histogram": {
+            "1": 31,
+            "10": 1,
+            "12": 2,
+            "14": 1,
+            "15": 1,
+            "16": 1,
+            "2": 56,
+            "3": 21,
+            "4": 8,
+            "5": 11,
+            "6": 11,
+            "7": 1,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 252,
+          "height": 17,
+          "mandatory_gaps": 0,
+          "short_blocks": 87,
+          "total_clue_length": 462,
+          "total_clues": 147,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 4592,
+        "definition_id": "pz-diamant",
+        "engine_logic_hash": "7826221e16af9c9a9e76589ce75d6e08f88b34c9fd1097739c9b5057afcbefd0",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "fab8b5a2ae348b7c0addf25db47a99152c371830ed330caab2ab616fc8461ad0"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-diamant",
+  "mode": "color",
+  "name": "Diamant",
+  "reveal": {
+    "asset": {
+      "bytes": 1259137,
+      "file": "game/art/content/pz-diamant.png",
+      "sha256": "4b77d7f92f3182a38bde298cba434b4b616c23813c2d3599cc0213c7f81b8656"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16064,
+            "file": "game/art/catalog/pz-diamant-ui100.png",
+            "sha256": "2a6044b9ec2bbf3da85e3636b5898e4d743c9a4e6fd3c494f9aa98171545aee6"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 22929,
+            "file": "game/art/catalog/pz-diamant-ui125.png",
+            "sha256": "9c4ffdbcd5cc05d2ce869fce5ccf07492b9c1d501db239267cd72b8bd0b181e6"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-diamant",
+  "visible": true
+}
