@@ -1,0 +1,99 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "55ef4ca7-7d9e-4297-9933-04b203debf18",
+  "observed_data_head": "33723e0c88d035ce6ad58f0ae5d3571533087ae8",
+  "decisions": [
+    {
+      "entry_id": "0e90b044-e6a4-4f77-9075-74c97ea88e58",
+      "expected_revision": 1,
+      "operation_id": "ed18837f-494d-4540-8a5c-814415177b47",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-origami"
+      }
+    },
+    {
+      "entry_id": "10c60e57-a8aa-47c1-ba28-df4f1e1ae00d",
+      "expected_revision": 1,
+      "operation_id": "147daf45-5ffc-4fba-963e-290a245b4e80",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-lebkuchenhaus"
+      }
+    },
+    {
+      "entry_id": "1c58581e-1c72-46d9-b31d-b842b9722a57",
+      "expected_revision": 1,
+      "operation_id": "7b8c118c-a70e-46f2-b980-e7a389bb0fc6",
+      "status": "duplicate",
+      "resolution": {
+        "kind": "puzzle",
+        "id": "pz-brezel",
+        "reason": "Das bereits registrierte Rätsel Brezel zeigt genau dieses Motiv."
+      }
+    },
+    {
+      "entry_id": "3a339635-ebd8-422b-bb66-bcb2abab714a",
+      "expected_revision": 1,
+      "operation_id": "59269008-ecd0-4309-89df-c3de600d4971",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-schwarzwaelder-kirschtorte"
+      }
+    },
+    {
+      "entry_id": "4fc07c27-8b20-422e-8c32-5ae5c523139e",
+      "expected_revision": 1,
+      "operation_id": "a51fd212-9782-4fba-9474-d918e273312f",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-schneekugel"
+      }
+    },
+    {
+      "entry_id": "857c3a4e-c9a2-47fd-bc8c-ce082090042e",
+      "expected_revision": 1,
+      "operation_id": "7f521490-75fd-4835-9860-1e98493e1254",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-truthahn"
+      }
+    },
+    {
+      "entry_id": "890e80f9-e9d8-4321-9223-0dce2b051420",
+      "expected_revision": 1,
+      "operation_id": "490aac6b-d28c-4f3c-b5b3-50ff4d499e50",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-lebkuchenmann"
+      }
+    },
+    {
+      "entry_id": "aedfcda2-2f69-4373-9ec8-74168f04f939",
+      "expected_revision": 1,
+      "operation_id": "e7e7316a-650e-4fbe-902b-4cff564102ad",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-kuerbislaterne"
+      }
+    },
+    {
+      "entry_id": "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c",
+      "expected_revision": 1,
+      "operation_id": "1024ade1-1144-478f-a483-80eb272e5d7e",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-aegyptische-mau"
+      }
+    },
+    {
+      "entry_id": "fd5aa83c-054f-45c7-9646-e4300a06a9fd",
+      "expected_revision": 1,
+      "operation_id": "bfdb9489-e8b1-4087-b727-c8a433c42e22",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-matcha"
+      }
+    }
+  ]
+}

@@ -55,7 +55,6 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-artischocke | Artischocke | 20 × 20 | farbig | Eine kompakte Knospe mit gestaffelten Hüllblättern; wenige große Blattgruppen statt vieler winziger Schuppen. |
-| idee-aubergine | Aubergine | 15 × 20 | farbig | Eine leicht schräg aufgerichtete violette Aubergine mit breitem, nach unten bauchigem Körper und gezacktem grünem Kelch. Ein großer heller Glanzbereich statt feiner Reflexe. |
 | idee-rote-bete | Rote Bete | 20 × 20 | farbig | Eine rundliche dunkelrote Knolle mit kurzem Wurzelfortsatz, zwei aufragenden grünen Blättern und einem angeschnittenen Stück davor. Wenige deutlich getrennte rote Ringe in der Schnittfläche. |
 | idee-okra | Okra | 15 × 15 | farbig | Zwei versetzte grüne Schoten mit spitzem Ende und kräftigen Längsrippen, davor eine dicke Querscheibe mit sternförmiger Innenstruktur. |
 | idee-maniok | Maniok | 20 × 15 | monochrom | Eine längliche, zu beiden Enden verjüngte Wurzel schräg hinter zwei dicken Querscheiben. Dunkle grobe Schale und ausgesparte helle Schnittflächen deutlich trennen. |
@@ -87,7 +86,6 @@ Formen, nicht die Definition des Motivs.
 | idee-tacos-al-pastor | Tacos al Pastor | 20 × 15 | farbig | Zwei leicht aufgestellte weiche Maistortillas mit rötlichbraunem Fleisch, einigen grünen Korianderflächen und gelben Ananasstücken; kleine Limettenspalte davor. |
 | idee-khao-soi | Khao Soi | 20 × 20 | farbig | Tiefe Schale mit orangegelber Currysuppe, einem breiten Nest aus knusprigen gelben Nudeln, einem klaren Hühnerstück und kleiner grüner Limettenspalte am Rand. |
 | idee-knaeckebrot | Knäckebrot | 15 × 15 | monochrom | Runde dünne Brotscheibe mit großem Mittelloch, unregelmäßigem Außenrand und einigen groben Poren; ein kleines abgebrochenes Stück daneben. |
-| idee-laugenbrezel | Laugenbrezel | 15 × 12 | monochrom | Eine einzelne liegende Brezel mit breitem unterem Teigbogen, zwei kleinen überkreuzten Enden und drei klar ausgesparten Öffnungen. |
 | idee-couscous | Couscous | 20 × 15 | farbig | Flache Schale mit aufgetürmtem goldgelbem Couscous, zwei länglichen Karottenstücken und wenigen grünen und roten Gemüsestücken. |
 
 ## Süßes & Getränke
@@ -107,6 +105,14 @@ Formen, nicht die Definition des Motivs.
 | idee-mango-sticky-rice | Mango Sticky Rice | 20 × 15 | farbig | Fächer aus drei breiten goldgelben Mangoscheiben neben einem kompakten hellen Klebreishügel mit einer schmalen Kokossoßenfläche auf einem dunkleren Teller. |
 | idee-rooibos | Rooibos-Tee | 15 × 15 | farbig | Eine niedrige Tasse mit rotbraunem Tee und daneben einem kurzen Zweig mit schmalen nadelartigen Blättern. |
 | idee-tuerkischer-mokka | Türkischer Mokka | 20 × 15 | monochrom | Eine kleine gefüllte Mokkatasse auf einem Unterteller neben einer bauchigen Kanne mit langem schrägem Griff und spitzem Ausguss. |
+| idee-schwarzwaelder-kirschtorte | Schwarzwälder Kirschtorte | 25 × 20 | farbig | Ein einzelnes dreieckiges Tortenstück in Dreiviertelansicht mit abwechselnden dunklen Biskuit- und hellen Sahneschichten, Schokoladenraspeln und einer roten Kirsche auf dem Sahnetupfen. |
+| idee-prinsesstaarta | Prinsesstårta | 22 × 18 | farbig | Eine kuppelförmige Torte mit grüner Marzipandecke, rosa Marzipanrose und herausgeschnittenem Stück, das helle Sahne- und Biskuitschichten zeigt. |
+| idee-medovik | Medovik | 24 × 18 | farbig | Ein hohes, seitlich betrachtetes Tortenstück mit mehreren dünnen honigbraunen Teigschichten, hellen Cremelinien und goldbraunen Krümeln auf der Oberseite. |
+| idee-ube-kuchen | Ube-Kuchen | 22 × 18 | farbig | Ein einzelnes Stück violetter Biskuittorte mit zwei kräftig lilafarbenen Schichten, heller Cremefüllung und einem violetten Cremetupfen auf der Oberseite. |
+| idee-lamington | Lamington | 18 × 16 | farbig | Zwei kleine würfelförmige Biskuitkuchen, einer angeschnitten, mit dunkelbraunem Schokoladenüberzug, weißen Kokosraspeln und gelbem Biskuitinneren. |
+| idee-lebkuchenhaus | Lebkuchenhaus | 26 × 25 | farbig | Ein einzelnes kleines braunes Lebkuchenhäuschen mit steilem Dach, weißen Zuckergusskanten, bunten Bonbons, Tür und zwei Fenstern. |
+| idee-lebkuchenmann | Lebkuchenmann | 18 × 22 | farbig | Eine einzelne flache menschenförmige braune Gebäckfigur mit ausgebreiteten Armen und Beinen, weißem Zuckergussgesicht und drei roten Zuckergussknöpfen. |
+| idee-matcha | Matcha | 22 × 20 | farbig | Eine bauchige Teeschale mit kräftig grünem, leicht schaumigem Matcha und einem daneben aufrecht stehenden Bambusbesen (Chasen) mit aufgefächerten Borsten. |
 
 ## Säugetiere
 
@@ -119,7 +125,6 @@ Formen, nicht die Definition des Motivs.
 | idee-koala | Koala | 20 × 20 | farbig | Kopf und obere Körperhälfte an einem Ast; große runde Ohren und dunkle Nase dominieren das Bild. |
 | idee-schabrackentapir | Schabrackentapir | 25 × 20 | monochrom | Seitenansicht mit kurzem Rüssel und großem hellem Rückenfeld; die natürliche Zeichnung klar abgrenzen. |
 | idee-roter-panda | Roter Panda | 25 × 20 | farbig | Ein Tier auf einem Ast mit heller Gesichtszeichnung und deutlich geringeltem, seitlich herabhängendem Schwanz. |
-| idee-orang-utan | Orang-Utan | 25 × 25 | farbig | Ein sitzendes Tier mit langen Armen, kräftiger orangebrauner Körperfläche und großem, ruhigem Gesicht. |
 | idee-saiga-antilope | Saiga-Antilope | 20 × 20 | farbig | Kopf und Hals eines Männchens in leichter Dreiviertelansicht mit zwei aufragenden gerippten Hörnern und auffälliger breiter, herabhängender Nase. Helle Schnauze und braune Fellpartien klar trennen. |
 | idee-okapi | Okapi | 25 × 20 | monochrom | Ein stehendes Okapi in Seitenansicht mit großem Kopf, aufrechten Ohren, kurzem Hals und kräftigen hellen Querstreifen am Hinterteil und an den Beinen. Die übrige Körperfläche bleibt dunkel. |
 | idee-yak | Yak | 25 × 20 | monochrom | Ein stehender Yak im Profil mit großem gebogenem Hornpaar, hochgewölbtem Vorderkörper, lang herabhängendem zotteligem Fell und kleinem buschigem Schwanz. Die Beine ragen sichtbar unter dem Fell hervor. |
@@ -136,6 +141,11 @@ Formen, nicht die Definition des Motivs.
 | idee-siamkatze | Siamkatze | 20 × 20 | farbig | Sitzende schlanke Katze mit hellbeigem Körper, dunkelbrauner Gesichtsmaske, großen dunklen Ohren und seitlich eingerolltem dunklem Schwanz. |
 | idee-praeriehund | Präriehund | 15 × 20 | monochrom | Ein auf den Hinterbeinen wachsam stehendes Nagetier mit kurzen Vorderpfoten vor der Brust, kleinen runden Ohren und deutlich sichtbarem Schwanz. |
 | idee-brillenbaer | Brillenbär | 20 × 20 | farbig | Kopf und Vorderkörper eines dunklen Bären mit hellbeigen unregelmäßigen Augenringen, kurzem breitem Fang und kleinen gerundeten Ohren. |
+| idee-aegyptische-mau | Ägyptische Mau | 26 × 28 | farbig | Eine sitzende schlanke silbergraue Katze in Dreiviertelansicht mit kontrastierenden dunklen Flecken am Körper, markanten Stirnstreifen, grünen Augen und geringeltem Schwanz. |
+| idee-tuerkisch-van | Türkisch Van | 26 × 25 | farbig | Eine halblanghaarige weiße Katze im Sitzen, mit zwei rotbraunen Flecken am Kopf und einem langen buschigen rotbraunen Schwanz; der übrige Körper bleibt weitgehend weiß. |
+| idee-japanese-bobtail | Japanese Bobtail | 24 × 24 | farbig | Eine lebhafte sitzende dreifarbige Katze mit weißem Körper, schwarzen und rotbraunen Flecken und einem deutlich kurzen, pomponartigen Schwanz; ohne Glückskatzen-Geste oder Münze. |
+| idee-maine-coon | Maine Coon | 28 × 30 | farbig | Eine große braun gestromte, langhaarige Katze in sitzender Dreiviertelansicht mit breitem Brustkragen, hohen Ohren mit Haarbüscheln und langem buschigem Schwanz. |
+| idee-britisch-kurzhaar | Britisch Kurzhaar | 24 × 24 | farbig | Eine kompakte sitzende blaugraue Katze mit rundem Kopf, kleinen abgerundeten Ohren, großen kupferfarbenen Augen und kräftigen Pfoten. |
 
 ## Vögel
 
@@ -159,6 +169,7 @@ Formen, nicht die Definition des Motivs.
 | idee-rothuhn | Rothuhn | 20 × 20 | farbig | Seitlich stehender rundlicher Vogel mit rotem Schnabel und roten Beinen, heller Kehle, schwarzer Halszeichnung und wenigen kräftigen Flankenstreifen. |
 | idee-kaukasusbirkhuhn | Kaukasusbirkhuhn | 20 × 20 | monochrom | Seitlich stehender dunkler Hahn mit kurzen kräftigen Beinen, kleiner heller Flügelfläche und zwei lang herabhängenden gebogenen Schwanzfedern. |
 | idee-kuba-trogon | Kuba-Trogon | 20 × 20 | farbig | Vogel im Profil mit dunkelblauem Kopf, grünblauem Rücken, weißer Brust, leuchtend rotem Bauch und gestuftem Schwanz. |
+| idee-truthahn | Truthahn | 27 × 25 | farbig | Ein lebender männlicher Truthahn in Dreiviertelansicht mit breit aufgefächertem braunem Schwanz, dunklem Federkleid, kleinem Kopf und roter Kehllappe. |
 
 ## Wasserwelt
 
@@ -286,7 +297,6 @@ Formen, nicht die Definition des Motivs.
 | --- | --- | --- | --- | --- |
 | idee-venezianische-gondel | Venezianische Gondel | 25 × 15 | monochrom | Eine einzelne schlanke Gondel im Seitenprofil mit langem geschwungenem Rumpf, hochgezogenem Bug und charakteristischem gezacktem Ferro. Sitzbereich als einfache erkennbare Form; ohne Gondoliere und Wasserfläche. |
 | idee-dau | Dau | 25 × 20 | monochrom | Ein traditionelles Holzsegelboot in Seitenansicht mit hochgezogenem Bug und Heck, einem großen schräg gesetzten Lateinersegel und kräftiger Mastlinie. Rumpf und Segel klar unterscheiden, ohne Wasser. |
-| idee-tatra-t3 | Tatra T3 | 30 × 15 | farbig | Eine einzelne rot-cremefarbene Straßenbahn in leicht schräger Seitenansicht mit abgerundeter Front, großen rechteckigen Fenstern und einem klaren Stromabnehmer auf dem Dach. Ohne Schienen oder Straße. |
 | idee-lada-niva | Lada Niva | 25 × 15 | farbig | Ein kompakter dreitüriger Geländewagen in Dreiviertelansicht mit kantiger Motorhaube, großen runden Scheinwerfern, dunklem Kühlergrill und kräftigen Rädern. Einfarbige Karosserie, keine Umgebung. |
 | idee-polynesisches-auslegerkanu | Polynesisches Auslegerkanu | 30 × 15 | monochrom | Ein langes schmales Kanu von schräg oben mit deutlich seitlich abgesetztem Ausleger, zwei kräftigen Verbindungsstegen und einem aufragenden dreieckigen Segel. Ohne Wasser oder Besatzung. |
 | idee-autorikscha | Autorikscha | 25 × 20 | farbig | Eine einzelne gelb-grüne dreirädrige Autorikscha aus vorderer Dreiviertelansicht mit hohem dunklem Verdeck, großer Frontscheibe, sichtbarer Einstiegsöffnung und einzelnem Vorderrad. |
@@ -335,14 +345,13 @@ Formen, nicht die Definition des Motivs.
 | idee-charkha | Charkha (Spinnrad) | 20 × 20 | monochrom | Ein niedriges tragbares Spinnrad in schräger Seitenansicht mit großem Speichenrad, kleiner seitlicher Spindel und verbindendem Antriebsband auf einem einfachen Holzrahmen. Große offene Zwischenräume betonen. |
 | idee-kaesehobel | Käsehobel | 15 × 20 | monochrom | Schräg liegender skandinavischer Käsehobel mit breiter dreieckiger Metallfläche, langer ausgesparter Schneidöffnung und kurzem abgerundetem Griff. |
 | idee-ulu-messer | Ulu-Messer | 15 × 15 | monochrom | Frontal gezeigtes inuitisches Messer mit breiter halbmondförmiger Klinge und quer darüber liegendem kurzen Griff, der durch zwei kräftige Stege mit der Klinge verbunden ist. |
-| idee-schweizer-taschenmesser | Schweizer Taschenmesser | 15 × 10 | farbig | Rotes quer liegendes Taschenmesser mit großem hellem Kreuz und zwei aufgeklappten, silbernen Werkzeugen. |
 | idee-adinkra-stempel | Adinkra-Stempel | 15 × 15 | monochrom | Runder geschnitzter Stempel mit kurzem Griff, daneben ein klarer, geometrischer Abdruck aus zwei bis drei Flächen. |
 | idee-batik-canting | Batik-Canting | 15 × 15 | monochrom | Kleines Werkzeug mit hölzernem Griff und bauchigem Wachskännchen, deutlich abgesetzter gebogener Tülle; ein Tropfen darunter. |
 | idee-zauberstab | Zauberstab | 15 × 15 | monochrom | Schmaler diagonaler Stab mit großer sternförmiger Spitze und zwei klar getrennten Funken. |
 | idee-thailaendischer-kokosnusshobel | Thailändischer Kokosnusshobel | 25 × 15 | monochrom | Ein niedriger länglicher hölzerner Sitzhobel mit kurzem vorspringendem Hals und rundem gezahntem Schabkopf; eine halbe Kokosnuss daneben. |
 | idee-chinesischer-tuschereibstein | Chinesischer Tuschereibstein | 20 × 15 | monochrom | Ein flacher rechteckiger dunkler Reibstein mit ausgespartem Tuschbecken, schräg darauf ruhendem länglichem Tuschestab und einer kleinen Flüssigkeitsfläche. |
 | idee-maori-toki | Māori-Toki | 15 × 20 | monochrom | Kurzer traditioneller Dechsel mit gebogenem hölzernem Griff, quer befestigter breiter Steinklinge und wenigen deutlich sichtbaren Bindewicklungen. |
-| idee-mexikanischer-molinillo | Mexikanischer Molinillo | 12 × 20 | monochrom | Aufrechter hölzerner Quirl mit langem schmalem Griff, verdicktem gerilltem Kopf und zwei klar ausgesparten beweglichen Ringen. |
+| idee-origami | Origami | 20 × 18 | monochrom | Ein einzelner gefalteter Papierkranich in Dreiviertelansicht mit langem schmalem Hals, spitzem Schnabel, hochstehenden Flügeln und klaren kantigen Faltlinien. |
 
 ## Haushalt & Alltag
 
@@ -357,7 +366,6 @@ Formen, nicht die Definition des Motivs.
 | idee-molcajete | Molcajete | 20 × 15 | monochrom | Breiter mexikanischer Steinmörser in Dreiviertelansicht auf drei kurzen Füßen, mit ausgesparter ovaler Mulde und schräg darüber liegendem dickem Stößel. |
 | idee-laotischer-klebreiskorb | Laotischer Klebreiskorb | 15 × 20 | monochrom | Aufrecht stehender zylindrischer Flechtkorb mit verbreitertem Fuß, leicht gewölbtem Deckel, kleiner seitlicher Trageschlaufe und reduziertem diagonalem Flechtmuster. |
 | idee-saunakuebel | Finnischer Saunakübel | 15 × 15 | monochrom | Kompakter Holzkübel mit breitem Rand, drei Dauben und seitlich angelehnter langer Kelle. Deutliche helle Zwischenräume. |
-| idee-portugiesische-azulejo | Portugiesischer Azulejo | 15 × 15 | farbig | Eine einzelne quadratische Keramikfliese, blau-weißes vierteiliges Rosettenmuster mit breitem Rahmen und wenigen symmetrischen Flächen. |
 | idee-makonde-schnitzfigur | Makonde-Schnitzfigur | 15 × 25 | monochrom | Eine einzelne stehende dunkle Holzfigur mit länglichem Körper, angewinkelten Armen und klar ausgesparter Mitte. |
 | idee-lota | Lota | 15 × 15 | monochrom | Bauchiges Metallgefäß mit flachem Fuß, schmalem Hals und breit auslaufendem Rand, ein heller Reflex auf der Seite. |
 | idee-nepalesische-gebetsmuehle | Nepalesische Gebetsmühle | 15 × 20 | farbig | Aufrechte handgehaltene Gebetsmühle mit goldbraunem Zylinder, kurzem roten Griff und einer seitlich hängenden kleinen Kette. |
@@ -372,6 +380,8 @@ Formen, nicht die Definition des Motivs.
 | idee-georgischer-qvevri | Georgischer Qvevri | 15 × 20 | farbig | Ein bauchiges terrakottafarbenes Gefäß ohne Henkel mit schmaler Öffnung, zugespitztem Boden und wenigen breiten horizontalen Tonlinien. |
 | idee-amerikanischer-briefkasten | Amerikanischer Briefkasten | 20 × 15 | farbig | Ein auf kurzem Pfosten montierter tunnelförmiger Briefkasten mit gerundeter Klappe und deutlich aufgerichteter roter Seitenflagge. |
 | idee-jamaikanischer-jerk-grill | Jamaikanischer Jerk-Grill | 25 × 20 | monochrom | Ein längs halbiertes Fass auf vier kurzen Beinen, mit hochgeklapptem gewölbtem Deckel, seitlichem Griff und wenigen deutlichen Grillrostlinien. |
+| idee-schneekugel | Schneekugel | 26 × 28 | farbig | Eine klassische Wiener Schneekugel mit dunklem Sockel, rundem Glas und der dreitürmigen Basilika von Mariazell als Miniatur im Inneren; wenige weiße Schneeflocken vor kühlem Hintergrund. |
+| idee-kuerbislaterne | Kürbislaterne | 20 × 18 | farbig | Ein einzelner orangefarbener gerippter Kürbis mit grünem Stiel, dreieckigen eingeschnittenen Augen und leuchtendem gezacktem Mund. |
 
 ## Kleidung & Accessoires
 
@@ -389,7 +399,6 @@ Formen, nicht die Definition des Motivs.
 | idee-chullo | Chullo | 15 × 20 | farbig | Eine einzelne Andenmütze mit spitz gerundeter Krone, zwei seitlich herabhängenden Ohrenklappen, kurzen geflochtenen Bändern und wenigen breiten roten, gelben und blauen geometrischen Strickstreifen. |
 | idee-guayabera | Guayabera | 20 × 20 | monochrom | Frontal gezeigtes kurzärmeliges Hemd mit offenem Kragen, gerader Knopfleiste, vier aufgesetzten Taschen und zwei breiten senkrechten Faltenstreifen. |
 | idee-non-la | Nón lá | 20 × 15 | monochrom | Vietnamesischer Kegelhut in schräger Dreiviertelansicht mit breiter elliptischer Krempe, klarer zentraler Spitze, wenigen radialen Streben und herabhängendem Kinnband. |
-| idee-facettierter-edelstein | Diamant | 20 × 16 | farbig | Ein einzelner farbloser Diamant ohne Fassung in leicht erhöhter Dreiviertelansicht. Der kompakte Schliff orientiert sich am historischen Old Single Cut: breite polygonale Tafel, wenige große, klar getrennte Facetten, schmale Rundiste und ein nach unten zulaufender Pavillon. Kühle Grau- und Blautöne mit wenigen hellen Lichtflächen lassen die Facetten im kleinen Raster klar hervortreten. |
 | idee-namejs-ring | Lettischer Namejs-Ring | 15 × 15 | monochrom | Ein einzelner schräg liegender Ring mit breiter, dreisträngig verflochtener Vorderseite und ausgesparter Ringöffnung. |
 | idee-babouche | Marokkanischer Babouche | 15 × 10 | farbig | Ein flacher gelber Lederschuh mit spitzem Vorderteil, offenem Absatz und einer einfachen kontrastierenden Naht. |
 | idee-nazar-amulett | Nazar-Amulett | 12 × 12 | farbig | Runder blauer Anhänger mit konzentrischen hellblauen und weißen Ringen, schwarzer Pupille und kleiner Öse. |
@@ -436,7 +445,6 @@ Formen, nicht die Definition des Motivs.
 | idee-tschechische-marionette | Tschechische Marionette | 20 × 20 | farbig | Kleine hölzerne Theaterfigur mit rundem Gesicht, farbigem Kostüm, klar getrennten Gliedmaßen und wenigen Fäden zu einem Steuerkreuz. |
 | idee-vietnamesische-wasserpuppe | Vietnamesische Wasserpuppe | 20 × 20 | farbig | Kleine lackierte Holzfigur eines Bauern mit rotem Oberteil, dunkler Kopfbedeckung und zwei angewinkelten Armen auf einer niedrigen Wasserfläche. |
 | idee-wayang-kulit-schattenpuppe | Wayang-Kulit-Schattenpuppe | 15 × 20 | monochrom | Eine seitlich dargestellte flache Lederpuppe eines Menschen mit länglichem Gesicht, kunstvoller Kopfbedeckung, schmaler Taille und zwei gebogenen Armstäben. |
-| idee-maori-poi | Māori-Poi | 15 × 15 | farbig | Zwei an kurzen farbig geflochtenen Schnüren hängende helle runde Poi-Bälle, leicht versetzt und durch eine kleine dynamische Bogenlinie verbunden. |
 | idee-mapuche-kultrun | Mapuche-Kultrún | 25 × 20 | farbig | Eine halbkugelige rituelle Trommel in erhöhter Ansicht mit hellem rundem Fell, breiter farbiger Kreuzzeichnung, wenigen Randzeichen und einem Schlägel. |
 
 ## Sport & Spiele
@@ -492,7 +500,6 @@ Formen, nicht die Definition des Motivs.
 | ID | Motiv | Rastergröße | Typ | Zusätzlicher Motivhinweis |
 | --- | --- | --- | --- | --- |
 | idee-einhorn | Einhorn | 20 × 20 | monochrom | Kopf und Hals im Profil, mit langem Horn und klar gegliederter Mähne. |
-| idee-maneki-neko | Maneki-neko | 20 × 20 | farbig | Eine sitzende Glückskatze mit erhobener Pfote, rotem Halsband und großer goldfarbener Münze. |
 | idee-phoenix | Phönix | 30 × 25 | farbig | Ein aufsteigender Vogel mit geöffneten Flügeln und wenigen langen, flammenartigen Schwanzfedern. |
 | idee-europaeischer-drache | Europäischer Drache | 30 × 25 | farbig | Ein seitlich sitzender Drache mit gefalteten Flügeln und eingerolltem Schwanz; Kopf, Beine und Flügel bleiben klar getrennt. |
 | idee-sphinx | Sphinx | 25 × 20 | monochrom | Eine liegende ägyptisch gestaltete Sphinx in Dreiviertelansicht mit langem Löwenkörper, ausgestreckten Vorderpfoten, menschlichem Kopf und breit herabfallendem gestreiftem Kopftuch. Ohne Sockel oder Pyramiden. |

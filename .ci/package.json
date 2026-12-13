@@ -1,1 +1,22 @@
-{"core_change":null,"evidence":{"expires":null,"mode":"none","purpose":null},"format":"production-ci-plan/v1","modules":[],"omitted":"Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.","package":"Integration-pz-orang-utan","purpose":"Gewählte finale Rätseldaten registrieren.","puzzle_id":"pz-orang-utan","test_changes":[]}
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-BESTAND-20261214",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Bestandsanalyse: neun registrierte Rätsel beurteilen, zehn offizielle Motivideen entfernen, siebzehn neue Ideen beurteilen und zehn Inbox-Entscheidungen für den Abschluss nach dem Merge vormerken.",
+  "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Veröffentlichung und Inbox-Abschluss sind nicht Teil dieses PR-Auftrags.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "review",
+    "purpose": "Vollständige redaktionelle Vorschau der Bestandsanalyse zur Durchsicht.",
+    "expires": "2026-12-17",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
+  }
+}
