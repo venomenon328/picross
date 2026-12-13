@@ -137,12 +137,18 @@
     },
     "3a339635-ebd8-422b-bb66-bcb2abab714a": {
       "created_at": "2026-12-08T18:46:08Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "59269008-ecd0-4309-89df-c3de600d4971",
+        "payload_sha256": "a9af8c5d0b600ec2194cd1da790a3dbb5a0d3c41039f0a4bff50d6dce2dd7940"
+      },
       "name": "Kuchen",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:46:08Z"
+      "resolution": {
+        "candidate_id": "idee-schwarzwaelder-kirschtorte",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:22Z"
     },
     "4fc07c27-8b20-422e-8c32-5ae5c523139e": {
       "created_at": "2026-12-08T18:27:59Z",
