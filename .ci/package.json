@@ -47,15 +47,15 @@
     "expires": "2026-12-19",
     "files": {
       "native.catalog": [
-        "native/groups/catalog/kat2/stern-a-katalog-ui100-gestapelt.png",
-        "native/groups/catalog/kat2/stern-a-katalog-ui100-seitlich.png",
-        "native/groups/catalog/kat2/stern-a-katalog-ui125-gestapelt.png",
-        "native/groups/catalog/kat2/stern-a-katalog-ui125-seitlich.png"
+        "native/groups/catalog/stern-a-review/stern-a-katalog-ui100-gestapelt.png",
+        "native/groups/catalog/stern-a-review/stern-a-katalog-ui100-seitlich.png",
+        "native/groups/catalog/stern-a-review/stern-a-katalog-ui125-gestapelt.png",
+        "native/groups/catalog/stern-a-review/stern-a-katalog-ui125-seitlich.png"
       ],
       "native.completion": [
-        "native/groups/completion/ea/stern-a-abschluss-ui100-bild.png",
-        "native/groups/completion/ea/stern-a-abschluss-ui125-bild.png",
-        "native/groups/completion/ea/stern-a-abschluss-ui125-raster.png"
+        "native/groups/completion/stern-a-review/stern-a-abschluss-ui100-bild.png",
+        "native/groups/completion/stern-a-review/stern-a-abschluss-ui125-bild.png",
+        "native/groups/completion/stern-a-review/stern-a-abschluss-ui125-raster.png"
       ]
     }
   }
