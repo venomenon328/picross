@@ -7,6 +7,7 @@ const LineBreak = preload("res://ui/catalog_line_break.gd")
 const Ink = preload("res://ui/catalog_ink.gd")
 const Tip = preload("res://ui/catalog_tip.gd")
 const Difficulty = preload("res://model/catalog_difficulty.gd")
+const PerformanceStars = preload("res://ui/performance_stars.gd")
 signal recovery_activated
 class CardLabel extends Label:
 	# Label otherwise offers its clipped text as a replacement tooltip.
@@ -14,8 +15,9 @@ class CardLabel extends Label:
 var caption: Label
 var original_title: String
 var detail: Label
-var leaf: Label
+var sheet_number: String
 var note: Label
+var stars: PerformanceStars
 var preview: Miniature
 var picture: Reveal
 var reset: Button
@@ -53,11 +55,12 @@ func _ready() -> void:
 	clip_contents = true
 	resized.connect(layout_content)
 
-func configure(title: String, meta: String, number: String, earned: bool = false) -> void:
+func configure(title: String, meta: String, number: String) -> void:
 	# No hidden native Button text: it otherwise contributes its font minimum.
 	text = ""
 	tooltip_text = ""
 	original_title = title
+	sheet_number = number
 	caption = label(title, 20, false)
 	caption.accessibility_name = original_title
 	caption.add_theme_font_override("font", MOTIF_FONT)
@@ -69,8 +72,6 @@ func configure(title: String, meta: String, number: String, earned: bool = false
 	caption.ellipsis_char = "\uFFFF"
 	detail = label(meta, small_text_size)
 	detail.max_lines_visible = 2
-	leaf = label("· " + number, 15, false)
-	leaf.visible = earned
 	paper = Ink.new()
 	paper.kind = "paper"
 	add_child(paper)
@@ -86,6 +87,9 @@ func configure(title: String, meta: String, number: String, earned: bool = false
 	status_icon = Ink.new()
 	add_child(status_icon)
 	note = label("", small_text_size, false)
+	stars = PerformanceStars.new()
+	stars.hide()
+	add_child(stars)
 	unknown = Ink.new()
 	add_child(unknown)
 	preview = Miniature.new()
@@ -237,6 +241,8 @@ func minimum_text_width(u: float, categories: Array[String], leaves: Array[Strin
 		status_width = maxf(status_width,UiText.width(font,value,pixels)+margin)
 	var text_width: float = 0
 	for number: String in leaves:
+		# Keep the established fit boundary. The former sheet suffix's
+		# reservation now also accommodates the stars after the status.
 		text_width = maxf(text_width,20*u+status_width+4*u+UiText.width(font,"· "+number,pixels)+margin)
 		text_width = maxf(text_width,UiText.width(MOTIF_FONT,number,roundi(20*u))+44*u+8*u)
 	for value: String in categories:
@@ -254,15 +260,14 @@ func layout_content() -> void:
 	var scale_changed: bool = styled_ui_scale != u
 	if scale_changed:
 		styled_ui_scale = u
-		for control: Label in [caption, detail, leaf, note, dimensions, difficulty]:
+		for control: Label in [caption, detail, note, dimensions, difficulty]:
 			control.add_theme_font_size_override("font_size", roundi(float(control.get_meta("base_font"))*u))
 		for control: Label in [detail, note, dimensions, difficulty]:
 			UiText.small_label(control, roundi(small_text_size*u), u)
-		UiText.small_label(leaf, roundi(15*u), u)
 	mode_tip.ui_scale = u
 	var title_height: float = UiText.label_height(caption, roundi(20*u), 2)
 	var meta_height: float = UiText.label_height(detail, roundi(small_text_size*u), 2)
-	var footer_height: float = maxf(UiText.label_height(leaf, roundi(15*u)), UiText.label_height(note, roundi(small_text_size*u)))
+	var footer_height: float = UiText.label_height(note, roundi(small_text_size*u))
 	var width: float = size.x - 2*inset
 	var text_x: float = inset + roundf(112*u) + gap if side_by_side else inset
 	var text_width: float = size.x-inset-text_x
@@ -290,8 +295,10 @@ func layout_content() -> void:
 	note.position = Vector2(text_x+20*u,status_y)
 	note.size = Vector2(status_width,footer_height)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	leaf.position = Vector2(note.position.x+status_width+4*u,status_y)
-	leaf.size = Vector2(UiText.label_width(leaf,leaf.text,roundi(15*u)),footer_height)
+	if stars.visible:
+		var actual_width := UiText.label_width(note, note.text, roundi(small_text_size*u))
+		stars.size = PerformanceStars.row_size(13*u)
+		stars.position = Vector2(note.position.x+actual_width+4*u, status_y+(footer_height-stars.size.y)/2)
 	var content_end: float = status_y+footer_height
 	image_area = Rect2(Vector2(inset,inset if side_by_side else content_end+gap),Vector2(roundf(112*u) if side_by_side else width,roundf(112*u)))
 	content_end = maxf(content_end,image_area.end.y)
@@ -331,7 +338,7 @@ func layout_content() -> void:
 	mode_tip.position = Vector2(label_area.end.x-41*u,origin.y)
 	mode_tip.size = Vector2(34*u,row_height)
 	mode_icon.size = mode_tip.size
-	for control: Label in [dimensions,difficulty,note,leaf]: control.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for control: Label in [dimensions,difficulty,note]: control.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for drawing: Ink in [paper,mode_icon,status_icon,unknown,difficulty_icon]:
 		drawing.ui_scale = u
 		drawing.queue_redraw()

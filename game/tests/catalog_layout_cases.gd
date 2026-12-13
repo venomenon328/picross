@@ -1,6 +1,8 @@
 extends RefCounted
 ## Small KL regression in the existing synthetic pages process; no captures.
 const Card = preload("res://ui/catalog_card.gd")
+const Session = preload("res://model/session.gd")
+const OlderStore = preload("res://model/account_save_store.gd")
 
 static func rows(probe, count: int, expected_columns: int = 0) -> void:
 	var album = probe.app.album
@@ -20,7 +22,10 @@ static func rows(probe, count: int, expected_columns: int = 0) -> void:
 			probe.check(card.size == first.size and card.size.x >= card.minimum_card_width(album.ui_scale), "KL equal complete card budgets on both halves")
 			probe.check(card.side_by_side == first.side_by_side and card.image_area.size.y == roundf(112*album.ui_scale), "KL-CARD common orientation and full image-height budget")
 			probe.check(not card.detail.text.is_empty() and card.detail.get_line_count() <= 2, "KL-CARD complete category also under filtering")
-			probe.check(card.leaf.visible == (card.note.text == "Gelöst"), "KL-CARD earned leaf supplements motif; neutral heading otherwise")
+			var item: Session = album.items[card.action_id]
+			var earned: bool = not card.disabled and (item.completed or item.best_stars > 0)
+			probe.check(card.original_title == (item.album_title() if earned else card.sheet_number),
+				"KL-CARD the sheet number is the neutral heading until the motif is earned")
 			probe.check(card.get_global_rect() == column.get_global_rect(), "KL exact card and wrapper hit rectangles")
 			if not line.is_empty() and column.position.y != previous_y:
 				centred(probe, half, line)
@@ -75,7 +80,7 @@ static func catalog_profiles(probe) -> void:
 static func title_cases(probe) -> void:
 	var card: Card = Card.new()
 	probe.surface.add_child(card)
-	card.configure("Brandenburger Tor", "Testkategorie", "Blatt 01", true)
+	card.configure("Brandenburger Tor", "Testkategorie", "Blatt 01")
 	card.size = Vector2(182, 400)
 	card.layout_content()
 	probe.check(card.caption.text == "Branden-\nburger Tor" and card.caption.get_visible_line_count() == 2,
@@ -187,6 +192,115 @@ static func run(probe) -> void:
 	await probe.frames()
 	await compact(probe)
 	await card_ink(probe)
+	await performance_cases(probe)
+
+static func performance_cases(probe) -> void:
+	var app = probe.app
+	var album = app.album
+	var original: Dictionary = album.items.duplicate()
+	var statuses: Dictionary = album.statuses.duplicate()
+	var bytes: Dictionary = probe.save_bytes()
+	var ids: Array = Array(album.visible_ids).slice(0,6)
+	var category: Dictionary
+	for entry: Dictionary in album.categories:
+		if entry.id == album.metadata[ids[0]].category_id: category = entry
+	var old_name: String = category.name
+	category.name = "Gebäude und historische Bauwerke"
+	var expected := [1, 2, 3, 0, 0, 0]
+	var status := ["Gelöst", "Neu", "Begonnen", "Neu", "Gelöst", "Ungültig"]
+	for index: int in range(ids.size()):
+		var id: String = ids[index]
+		var item := Session.new(original[id].definition)
+		album.items[id] = item
+		item.best_stars = expected[index]
+		album.statuses[id] = "loaded"
+		if index in [0,4]:
+			var changes: Array[Dictionary] = []
+			for y: int in range(item.player.height):
+				for x: int in range(item.player.width):
+					var value: int = item.definition.solution[y][x]
+					if value > 0: changes.append({"index":y*item.player.width+x,"before":-1,"after":value})
+			if index == 0: item.start_attempt("legacy-stern-fixture")
+			item.player.commit(changes)
+			item.help_count = 2 if index == 0 else 0
+			item.evaluate()
+			if index == 0:
+				var older := OlderStore.new()
+				older.space = item.progress_space
+				older.guest = true
+				var data := older.slot_snapshot(item, item.view_state)
+				probe.check(data.format == "picross-save/v2" and older.validate_slot(data, item.definition).is_empty(),
+					"STERN-A legacy performance fixture validates through its existing reader")
+				item = Session.new(item.definition)
+				older.apply(data, item)
+				album.items[id] = item
+		elif index == 2:
+			item.gesture.begin(item.player, Vector2i.ZERO, 0)
+			item.finish()
+		elif index == 5:
+			item.best_stars = 3
+			album.statuses[id] = "error"
+	album._render(0)
+	await probe.frames()
+	for u: float in [1.0,1.25]:
+		app.set_ui_scale(u)
+		probe.surface.size = Vector2i(1920,1080)
+		await probe.frames()
+		var available: float = album._shared_card_width()
+		probe.surface.size = Vector2i(2560,1440)
+		await probe.frames()
+		var slope: float = (album._shared_card_width()-available)/640.0
+		var crossing: float = 1920 + (2*album.choices[0].side_width_budget+roundi(12*u)-available)/slope
+		for side: bool in [false,true]:
+			var width: int = ceili(crossing)+8 if side else floori(crossing)-8
+			probe.surface.size = Vector2i(width,roundi(width*9.0/16.0))
+			await probe.frames()
+			probe.check(album.choices[0].side_by_side == side and album.grid.columns == 2,
+				"STERN-A measured boundary preserves the two-column stacked and side layouts")
+			for index: int in range(ids.size()):
+				var card: Card = album.choices[index]
+				probe.check(card.action_id == ids[index] and card.note.text == status[index]
+					and card.stars.visible == (expected[index] > 0) and card.stars.earned == expected[index],
+					"STERN-A validated best value is independent of the current attempt status")
+				probe.check(card.detail.text == category.name and card.accessibility_name.contains("Bestleistung:") == (expected[index] > 0),
+					"STERN-A visible category and accessible rating remain separate")
+				if not card.stars.visible: continue
+				probe.check(card.accessibility_name.contains("%d von 3 Sternen" % expected[index]) and not card.picture.payload.is_empty(),
+					"STERN-A earned reveal and accessible best survive replay")
+				var geometry := [card.get_rect(),card.get_parent().get_rect(),card.image_area,card.reset.get_rect(),card.label_area]
+				var bounds: Rect2 = card.stars.get_rect()
+				var status_end := card.note.position.x + Card.UiText.label_width(card.note,card.note.text,card.note.get_theme_font_size("font_size"))
+				probe.check(is_equal_approx(bounds.position.x, status_end+4*u)
+					and bounds.position.y >= card.note.position.y and bounds.end.y <= card.note.get_rect().end.y
+					and bounds.end.x <= card.detail.get_rect().end.x,
+					"STERN-A stars directly follow the status and fit at the existing boundary")
+				probe.check(not card.original_title.begins_with("Blatt ") and card.accessibility_name.contains(card.sheet_number),
+					"STERN-A earned motif replaces the neutral title with sheet identity preserved for accessibility")
+				card.stars.hide()
+				card.layout_content()
+				probe.check(geometry == [card.get_rect(),card.get_parent().get_rect(),card.image_area,card.reset.get_rect(),card.label_area],
+					"STERN-A rating leaves outer geometry and hit targets equal")
+				card.stars.show()
+				card.layout_content()
+			var replay: Card = album.choices[2]
+			probe.check(not side or replay.detail.get_line_count() == 2,
+				"STERN-A a two-line category stays independent of the narrow status fit")
+			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
+				"STERN-A a never-solved sheet uses just its neutral title")
+	var replay: Card = album.choices[2]
+	album.ensure_control_visible(replay)
+	await probe.frames()
+	probe.click_at(replay.stars.get_global_rect().get_center())
+	await probe.frames()
+	probe.check(not album.visible and app.session.definition.id == ids[2],"STERN-A actual pointer over the stars opens the original card target")
+	category.name = old_name
+	album.items = original
+	album.statuses = statuses
+	app.show_album()
+	probe.surface.size = Vector2i(1920,1080)
+	app.set_ui_scale(1.0)
+	await probe.frames()
+	probe.check(probe.save_bytes() == bytes,"STERN-A catalog refresh and resize preserve save bytes")
 
 static func compact(probe) -> void:
 	var app = probe.app

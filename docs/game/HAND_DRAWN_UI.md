@@ -201,6 +201,31 @@ Eigene konsistente lokale SVG-/Zeichnungsressourcen sind zulässig. Quelle,
 Generator, Inventar, SVGs, Herkunft und Exportbindung werden nach dem
 [Z2-Ressourcenvertrag](Z2_SELECTION.md) gemeinsam fortgeschrieben.
 
+### HZ-D05-S · Performance stars
+
+Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+This section owns the shared drawing; placement belongs to
+[completion](BOOK_INTEGRATION.md#completion-ratings) and
+[catalog](CATALOG_PRESENTATION.md#versuche-und-bestleistung).
+
+A rating contains three five-point stars, earned from left to right. Every star
+has a black, visibly hand-drawn contour: slightly asymmetric points, uneven
+curves/stroke weight and restrained retracing. Earned stars contain black or
+dark-gray hatching with open paper gaps; unearned stars keep only the outline
+and transparent interior. The warm book paper remains the background. Gold or
+ochre contours/fills, flat solid fills, emoji/font stars and recolored stock
+geometry do not meet this contract.
+
+Both views use one recognizable drawing family. Small catalog stars may
+simplify the hatching to preserve legibility; earned and unearned states must
+remain distinct on the actual paper at UI100/UI125. Shapes and hatch placement
+are deterministic, with no jitter, flicker or decorative animation on refresh.
+
+Stars are passive drawing, with no pointer/focus/keyboard target. Retain the
+rating's meaning and value in accessible text (for example, "Bestleistung:
+2 von 3 Sternen"); visible counts such as "2 Sterne" or "2/3" are replaced by the
+drawing. The existing HZ-D05 resource/provenance contract applies.
+
 ## HZ-D06 · Fachliche Grenzen
 
 HZ besitzt Darstellung und die dafür erforderlichen Text-/Konturbudgets.

@@ -114,7 +114,7 @@ func shot(name: String) -> void:
 		if reveal.artwork != null: textures += 1
 	check(app.choices.size() <= 24 and textures <= 24 and app.album.grid.get_child_count() <= 24, "bounded cards and earned textures")
 	for card: Button in app.choices:
-		for label: Label in [card.caption,card.detail,card.leaf,card.note]:
+		for label: Label in [card.caption,card.detail,card.note]:
 			check(card.get_global_rect().grow(1).encloses(label.get_global_rect()), "card labels fit without overlap")
 
 func region(control: Control, trim_label: bool = false) -> Array:
@@ -549,7 +549,7 @@ func regular() -> void:
 	var original: Dictionary = save_bytes()
 	await choose("voegel")
 	check(save_bytes() == original, "category change writes no save")
-	check(app.album.visible_ids == ["T-09"] and app.choices[0].caption.text == "Blatt 06" and not app.choices[0].leaf.visible, "KL-CARD filtered zero keeps global neutral leaf heading")
+	check(app.album.visible_ids == ["T-09"] and app.choices[0].caption.text == "Blatt 06", "KL-CARD filtered zero keeps global neutral leaf heading")
 	click(app.choices[0])
 	await frames()
 	check(app.session.definition.id == "T-09" and app.work.visible, "pointer opens stable filtered ID")
@@ -905,7 +905,7 @@ func visible_popups() -> int:
 func card_geometry() -> Array:
 	var result: Array = []
 	for card: Control in app.choices:
-		result.append({"cell":card.get_parent().get_global_rect(),"card":card.get_global_rect(),"title":Rect2(card.caption.position,card.caption.size),"meta":Rect2(card.detail.position,card.detail.size),"image":card.image_area,"leaf":Rect2(card.leaf.position,card.leaf.size),"status":Rect2(card.note.position,card.note.size),"reset":Rect2(card.reset.position,card.reset.size)})
+		result.append({"cell":card.get_parent().get_global_rect(),"card":card.get_global_rect(),"title":Rect2(card.caption.position,card.caption.size),"meta":Rect2(card.detail.position,card.detail.size),"image":card.image_area,"status":Rect2(card.note.position,card.note.size),"reset":Rect2(card.reset.position,card.reset.size)})
 	return result
 
 func catalog_labels() -> void:
@@ -934,7 +934,7 @@ func catalog_labels() -> void:
 			check(card.difficulty.position.x+card.difficulty.size.x+9*app.ui_scale <= card.mode_tip.position.x,"KU-A single-line difficulty and mode never overlap")
 			check(card.dimensions.position.y == card.difficulty.position.y and card.mode_tip.position.y == card.dimensions.position.y,"KU-A metadata shares one row")
 			check(card.dimensions.position.x+card.dimensions.size.x < card.difficulty_icon.position.x and card.difficulty_icon.position.x+card.difficulty_icon.size.x < card.difficulty.position.x,"KU-A dimension, filled circle and text have distinct gaps")
-			check(card.note.position.y == card.leaf.position.y and card.status_icon.kind == card.note.text,"KL-CARD status drawing matches label beside category")
+			check(card.note.position.y == card.status_icon.position.y and card.status_icon.kind == card.note.text,"KL-CARD status drawing matches label beside category")
 			check(card.note.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and card.note.position.x >= card.status_icon.position.x+card.status_icon.size.x,"KL-CARD status follows its separate symbol")
 			check(card.size.x >= card.minimum_card_width(app.ui_scale),"KU-A measured common width is respected")
 			var marks := Rect2()
@@ -1076,7 +1076,7 @@ func fixed_cards() -> void:
 			check(card.caption.max_lines_visible == 2 and card.caption.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,"KK two-line bounded ellipsis")
 			check(not card.reset.visible and card.reset.focus_mode == Control.FOCUS_NONE,"KK new reset invisible and unfocusable")
 			check(card.find_children("play-*","Button",true,false).is_empty(),"KK play control, hit and focus station absent")
-			check(card.note.position.y == card.leaf.position.y and card.leaf.position.x >= card.note.position.x+card.note.size.x and card.label_area.position.y >= maxf(card.image_area.end.y,card.note.position.y+card.note.size.y)+roundf(8*u),"KL-CARD status and earned leaf precede the common bottom strip")
+			check(card.note.position.y == card.status_icon.position.y and card.label_area.position.y >= maxf(card.image_area.end.y,card.note.position.y+card.note.size.y)+roundf(8*u),"KL-CARD status precedes the common bottom strip")
 			check(card.image_area.encloses(Rect2(card.preview.position,card.preview.size)),"KK proportional own preview inside fixed area")
 			check(is_equal_approx(card.preview.size.x/card.preview.size.y,float(card.preview.width)/card.preview.height),"KK own preview preserves aspect")
 		await shot("new-%d" % spec[0])

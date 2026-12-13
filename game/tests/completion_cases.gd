@@ -7,7 +7,8 @@ static func box(rect: Rect2) -> Array:
 
 static func snapshot(app: Control) -> String:
 	return JSON.stringify([app.session.player.cells,app.session.player.history,app.session.player.cursor,
-		app.session.player.undo_used,app.session.completed,app.session.view_state,app.board.capture_view()])
+		app.session.player.undo_used,app.session.completed,app.session.view_state,app.board.capture_view(),
+		app.session.completion_help_count,app.session.best_stars])
 
 static func hashes(bytes: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
@@ -49,6 +50,14 @@ static func run(p: SceneTree) -> Array:
 			app.session.definition.reveal.name = "TEST ONLY Ein besonders langer deutscher Motivname mit mehreren Wörtern für den sicheren Zeilenumbruch"
 		await p.frames()
 		p.check(not app.completion_switch.is_visible_in_tree() and app.reveal_view.payload.is_empty(),"AR unsolved spoiler boundary")
+		var rated: bool = result.size() < 2
+		if rated:
+			# Model input for an already-best replay; the last real stroke
+			# computes this attempt from the supplied two historical uses.
+			app.session.attempt_id = "00000000-0000-4000-8000-000000000001"
+			app.session.help_uses = {"00000000-0000-4000-8000-000000000002":"check","00000000-0000-4000-8000-000000000003":"reveal"}
+			app.session.help_count = app.session.help_uses.size()
+			app.session.best_stars = 3
 		p.finish_stroke(last)
 		var view: Control = app.reveal_view
 		p.check(not app.completion_switch.visible and app.completion_switch.disabled,"AR switch unavailable during reveal")
@@ -64,6 +73,8 @@ static func run(p: SceneTree) -> Array:
 		await p.frames()
 		p.check(not view.grid_selected and not app.completion_switch.button_pressed and app.completion_switch.visible,"AR stable entry starts image")
 		p.check(view.area == initial_area,"AR switch and caption space reserved from start")
+		p.check(app.completion_ratings.visible == rated,"STERN-A completion without a valid basis has no rating")
+		if rated: check_ratings(p,app)
 		var before: String = snapshot(app)
 		var bytes: Dictionary = p.save_bytes()
 		var row := {"window":context.slice(1),"width":app.session.player.width,"height":app.session.player.height,
@@ -82,6 +93,8 @@ static func run(p: SceneTree) -> Array:
 			row.slider_positions.append(app.completion_switch.slider_rect().get_center().x/app.ui_scale)
 			p.check(view.stable_ink.visible == selected and view.art.visible != selected and not app.work.visible,"AR passive layer only")
 			p.check(view.area == initial_area,"AR switching preserves common layout")
+			if rated:
+				check_ratings(p,app)
 			if original_case and not row.has("grid_file" if selected else "image_file"):
 				var name: String = "ar-%d-%s.png" % [result.size(),"raster" if selected else "bild"]
 				await RenderingServer.frame_post_draw
@@ -173,6 +186,7 @@ static func run(p: SceneTree) -> Array:
 		await p.frames()
 		app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 		p.check(view.grid_selected and not view.active,"AR refresh resize scale focus retain selection")
+		if rated: check_ratings(p,app)
 		row.retained = view.grid_selected
 		# Reset cancellation keeps the view and bytes.
 		p.click(app.completion_reset)
@@ -193,6 +207,9 @@ static func run(p: SceneTree) -> Array:
 		p.check(view.solved.is_empty() and view.stable_ink.commands.is_empty() and view.strokes.is_empty() and view.stable_ink.material == null,"AR leave releases stable data")
 		app.select_puzzle(context[0])
 		p.check(not view.grid_selected and not app.completion_switch.button_pressed,"AR catalog reentry image")
+		if rated:
+			check_ratings(p,app)
+			p.check(p.save_bytes() == bytes,"STERN-A reopening a rated attempt preserves all slot bytes")
 		app._select_completion(true)
 		app.show_information("settings")
 		p.check(not ink.visible and ink.binding.is_empty(),"VIS-A information releases puzzle drawing")
@@ -201,3 +218,19 @@ static func run(p: SceneTree) -> Array:
 		row.reentry_image = not view.grid_selected
 		result.append(row)
 	return result
+
+static func check_ratings(p: SceneTree, app: Control) -> void:
+	var ratings: Rect2 = app.completion_ratings.get_rect()
+	p.check(app.completion_ratings.visible and app.attempt_stars.earned == 1 and app.best_stars.earned == 3,
+		"STERN-A presents attempt one and persistent best three")
+	p.check(app.attempt_rating_label.text == "Dieser Versuch" and app.best_rating_label.text == "Bestleistung"
+		and app.attempt_rating_label.accessibility_name == "Dieser Versuch: 1 von 3 Sternen"
+		and app.best_rating_label.accessibility_name == "Bestleistung: 3 von 3 Sternen","STERN-A role labels and accessible values")
+	p.check(app.attempt_stars.size.y > app.best_stars.size.y
+		and app.attempt_stars.get_rect().end.y < app.best_stars.position.y
+		and app.completion_switch.get_rect().end.y < ratings.position.y
+		and ratings.end.y < app.completion_title.position.y,
+		"STERN-A distinct rows fit between switch and title")
+	p.check(app.attempt_stars.mouse_filter == Control.MOUSE_FILTER_IGNORE and app.attempt_stars.focus_mode == Control.FOCUS_NONE
+		and app.best_stars.mouse_filter == Control.MOUSE_FILTER_IGNORE and app.best_stars.focus_mode == Control.FOCUS_NONE,
+		"STERN-A drawings never own input")

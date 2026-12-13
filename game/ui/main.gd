@@ -9,6 +9,7 @@ const FullViewBoard = preload("res://ui/full_view_board.gd")
 const Miniature = preload("res://ui/miniature.gd")
 const Reveal = preload("res://ui/reveal.gd")
 const Completion = preload("res://ui/completion.gd")
+const PerformanceStars = preload("res://ui/performance_stars.gd")
 const SaveStore = preload("res://model/save_store.gd")
 const WebStorage = preload("res://model/web_storage.gd")
 const RecentPuzzle = preload("res://model/recent_puzzle.gd")
@@ -87,7 +88,11 @@ var album_button: Button
 var undo_button: Button
 var redo_button: Button
 var coordinate: Label
-var score_label: Label
+var completion_ratings: Control
+var attempt_rating_label: Label
+var best_rating_label: Label
+var attempt_stars: PerformanceStars
+var best_stars: PerformanceStars
 var completion_title: Label
 var layout_warning: Label
 var stress_label: Label
@@ -343,9 +348,19 @@ func _build() -> void:
 	completion_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ending.add_child(completion_title)
-	score_label = label("",16)
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ending.add_child(score_label)
+	completion_ratings = Control.new()
+	completion_ratings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ending.add_child(completion_ratings)
+	attempt_rating_label = label("Dieser Versuch", 17)
+	best_rating_label = label("Bestleistung", 15)
+	for role: Label in [attempt_rating_label, best_rating_label]:
+		role.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		role.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		completion_ratings.add_child(role)
+	attempt_stars = PerformanceStars.new()
+	best_stars = PerformanceStars.new()
+	completion_ratings.add_child(attempt_stars)
+	completion_ratings.add_child(best_stars)
 	completion_reset = _icon_button("reset", func() -> void: _ask_reset_id(str(session.definition.id), "ending"), ending)
 	completion_reset.tooltip_text = "Neuer Versuch" if account_profile != null else "Rätsel zurücksetzen"
 	completion_switch = preload("res://ui/completion_switch.gd").new()
@@ -602,11 +617,7 @@ func _layout_completion() -> void:
 	var bottom := paper.end.y - 68*u
 	_place(completion_reset, Rect2(Vector2(paper.get_center().x-22*u,bottom-44*u),Vector2.ONE*44*u))
 	_place(completion_title, Rect2(Vector2(left,bottom-56*u-caption_height),Vector2(width,caption_height)))
-	score_label.visible = session.completed and session.completion_help_count >= 0
-	if score_label.visible:
-		score_label.text = "Dieser Versuch %d / 3 Sterne   ·   Bestleistung %d / 3" % [AccountProfile.Protocol.stars_for(session.completion_help_count),session.best_stars]
-		_place(score_label,Rect2(Vector2(left,completion_title.position.y-29*u),Vector2(width,27*u)))
-	var switch_top := completion_title.position.y-(85 if score_label.visible else 56)*u
+	var switch_top := _layout_completion_ratings(paper.get_center().x) - 56*u
 	_place(completion_switch, Rect2(Vector2(paper.get_center().x-112*u,switch_top),Vector2(224,44)*u))
 	completion_switch.ui_scale = u
 	var bounds := Rect2(Vector2(left,top),Vector2(width,maxf(1,switch_top-16*u-top)))
@@ -616,6 +627,32 @@ func _layout_completion() -> void:
 			matrix.append(session.player.cells.slice(y*session.player.width,(y+1)*session.player.width))
 	reveal_view.configure(session.reveal(),matrix,session.definition.palette,bounds,str(session.definition.id),int(session.definition.revision))
 	_update_completion_switch()
+
+func _layout_completion_ratings(center_x: float) -> float:
+	var title_top: float = completion_title.position.y
+	completion_ratings.visible = session.completed and session.completion_help_count >= 0
+	if not completion_ratings.visible: return title_top
+	var u := ui_scale
+	attempt_stars.earned = AccountProfile.Protocol.stars_for(session.completion_help_count)
+	best_stars.earned = session.best_stars
+	attempt_rating_label.accessibility_name = PerformanceStars.rating_text(attempt_rating_label.text, attempt_stars.earned)
+	best_rating_label.accessibility_name = PerformanceStars.rating_text(best_rating_label.text, best_stars.earned)
+	var attempt_size := PerformanceStars.row_size(25*u)
+	var best_size := PerformanceStars.row_size(18*u)
+	var attempt_height := maxf(attempt_rating_label.get_minimum_size().y, attempt_size.y)
+	var best_height := maxf(best_rating_label.get_minimum_size().y, best_size.y)
+	var label_width := maxf(attempt_rating_label.get_minimum_size().x, best_rating_label.get_minimum_size().x)
+	var stars_x := label_width + 8*u
+	var width := stars_x + attempt_size.x
+	var best_y := attempt_height + 2*u
+	var height := best_y + best_height
+	var top := title_top - height - 4*u
+	_place(completion_ratings, Rect2(center_x - width/2, top, width, height))
+	_place(attempt_rating_label, Rect2(0, 0, label_width, attempt_height))
+	_place(best_rating_label, Rect2(0, best_y, label_width, best_height))
+	_place(attempt_stars, Rect2(Vector2(stars_x, (attempt_height-attempt_size.y)/2), attempt_size))
+	_place(best_stars, Rect2(Vector2(stars_x, best_y+(best_height-best_size.y)/2), best_size))
+	return top
 
 func _select_completion(grid: bool) -> void:
 	reveal_view.select_grid(grid)
@@ -638,6 +675,7 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	completion_title.visible = caption_alpha > 0
 	completion_reset.visible = caption_alpha > 0
 	completion_title.modulate.a = caption_alpha
+	completion_ratings.modulate.a = caption_alpha
 	completion_reset.modulate.a = caption_alpha
 	completion_reset.disabled = reveal_view.active
 	_update_completion_switch()

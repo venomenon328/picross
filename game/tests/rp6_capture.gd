@@ -168,7 +168,7 @@ func run() -> void:
 			while item != scroller:
 				bounds = item.get_transform()*bounds
 				item = item.get_parent() as CanvasItem
-			check(Rect2(Vector2.ZERO,scroller.size).encloses(bounds), "all six choices reachable inside their scroll viewport: %s card%s viewport%s" % [choice.leaf.text,bounds,scroller.size])
+			check(Rect2(Vector2.ZERO,scroller.size).encloses(bounds), "all six choices reachable inside their scroll viewport: %s card%s viewport%s" % [choice.sheet_number,bounds,scroller.size])
 		check(app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload.is_empty(), "album no hidden reveal payload")
 		app.album.ensure_control_visible(app.album_previews[app.album.visible_ids.find(str(app.session.definition.id))])
 		await shot("album-partial-%d-ui%d" % [spec[0],spec[2]*100])

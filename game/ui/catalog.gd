@@ -379,7 +379,10 @@ static func reset_allowed(item: Session, state: String, error: String) -> bool:
 
 func _diagnose(card: Card, id: String) -> void:
 	var state: String = str(statuses[id])
-	card.note.text = "Ungültig" if state == "error" else progress(items[id])
+	var item: Session = items[id]
+	card.note.text = "Ungültig" if state == "error" else progress(item)
+	card.stars.earned = item.best_stars if state != "error" else 0
+	card.stars.visible = card.stars.earned > 0
 	var message: String = ""
 	if state == "error": message = "Speicherdaten ungültig. Öffnen gesperrt; bitte zurücksetzen."
 	elif state == "recovered": message = "Backup geladen. Zum Speichern bitte bewusst übernehmen."
@@ -387,10 +390,15 @@ func _diagnose(card: Card, id: String) -> void:
 	if not str(errors[id]).is_empty():
 		message += ("\n" if not message.is_empty() else "") + "Speicherfehler: " + str(errors[id])
 	card.set_diagnosis(message, reset_allowed(items[id],state,str(errors[id])))
-	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if items[id].completed else "Fortsetzen" if progress(items[id]) == "Begonnen" else "Spielen"
-	card.accessibility_name = "%s · %s · %s · %s · %s · %s · %s · %s" % [card.original_title,card.leaf.text,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text,action]
-	card.reset.accessibility_name = card.reset.tooltip_text + " · " + card.leaf.text + " · " + card.note.text
-	if card.repair != null: card.repair.accessibility_name = str(card.repair.get_meta("caption")) + " · " + card.leaf.text + " · " + card.note.text
+	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if item.completed else "Fortsetzen" if card.note.text == "Begonnen" else "Spielen"
+	card.accessibility_name = "%s · %s · %s · %s · %s · %s" % [card.original_title,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text]
+	if card.original_title != card.sheet_number:
+		card.accessibility_name += " · " + card.sheet_number
+	card.accessibility_name += " · " + action
+	if card.stars.earned > 0:
+		card.accessibility_name += " · " + Card.PerformanceStars.rating_text("Bestleistung", card.stars.earned)
+	card.reset.accessibility_name = card.reset.tooltip_text + " · " + card.sheet_number + " · " + card.note.text
+	if card.repair != null: card.repair.accessibility_name = str(card.repair.get_meta("caption")) + " · " + card.sheet_number + " · " + card.note.text
 
 func _add_card(id: String) -> void:
 	var item: Session = items[id]
@@ -418,8 +426,7 @@ func _add_card(id: String) -> void:
 	for category: Dictionary in categories:
 		if category.id == metadata.get(id, {}).get("category_id"): meta = str(category.name)
 	var earned: bool = (item.completed or item.best_stars > 0) and statuses[id] != "error"
-	if item.best_stars > 0: meta += " · %d/3 Sterne" % item.best_stars
-	card.configure(item.album_title() if earned else leaf,meta,leaf,earned)
+	card.configure(item.album_title() if earned else leaf,meta,leaf)
 	card.set_metadata(item.player.width,item.player.height,item.definition.palette.size() > 1,metadata.get(id,{}).get("difficulty"))
 	var reset: BookButton = _button("",func() -> void: reset_requested.emit(id))
 	reset.action_id = "reset"
