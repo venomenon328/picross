@@ -112,7 +112,7 @@ class History:
         require(len(seen) == count, 'Incomplete introduced history')
         return sorted(seen)
 
-    def runtime(self, commit):
+    def historical_runtime(self, commit):
         directory = self.member(commit, puzzle_record.DIRECTORY)
         require(directory is None or directory[0] == '040000', 'Invalid puzzle record inventory')
         ids = set()
@@ -121,7 +121,7 @@ class History:
             require(mode == '100644' and puzzle_record.path(identifier) == puzzle_record.DIRECTORY + '/' + name,
                     'Invalid puzzle record inventory: ' + name)
             ids.add(identifier)
-        return puzzle_catalog.index(lambda name, limit: self.read(commit, name, limit), ids)
+        return puzzle_catalog.historical_index(lambda name, limit: self.read(commit, name, limit), ids)
 
     def classify(self, before, after, req, protected):
         paths = set(self.changes(self.commit(before)[0], self.commit(after)[0]))
@@ -160,8 +160,8 @@ class History:
         return classes
 
     def foreign_products(self, before, after, own_job, paths):
-        old_catalog, old = self.runtime(before)
-        catalog, new = self.runtime(after)
+        old_catalog, old = self.historical_runtime(before)
+        catalog, new = self.historical_runtime(after)
         require(old_catalog == catalog, 'Changed categories: ' + plans.RUNTIME)
         old_rows = {r['id']: r for r in old['entries']}
         new_rows = {r['id']: r for r in new['entries']}

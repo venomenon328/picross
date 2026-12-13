@@ -1,0 +1,308 @@
+{
+  "added": {
+    "added_at": "2026-12-10T21:55:10Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-10T21:55:10Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 672438,
+      "file": "game/art/backgrounds/pz-aubergine.png",
+      "sha256": "5a62809a7f88bbe76c07df453de5ad8d23720b824aacfd787d5e844e23bf478c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gemuese-pilze-kraeuter",
+  "definition": {
+    "bytes": 3026,
+    "file": "game/data/content/pz-aubergine.json",
+    "sha256": "ec78de7dd97a3071c8c1a0c0e8af416762ac5159c64d47030a3ae363336c1715"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a5cbe3d22cd434b3cfc23546689765e10cd21d24d57af3c7d65e057ca29d4557",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          2067,
+          26752
+        ],
+        "spans": 118,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "015b87816566e93637f0c7b59fa3d9dafd147738a646ec605b745e3c93de8532",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 41,
+        "cells": 336,
+        "clue_length_histogram": {
+          "1": 15,
+          "10": 2,
+          "11": 3,
+          "12": 2,
+          "13": 1,
+          "14": 4,
+          "15": 2,
+          "16": 2,
+          "17": 1,
+          "2": 14,
+          "3": 10,
+          "4": 5,
+          "5": 7,
+          "6": 3,
+          "7": 5,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 3,
+        "geometric_slack": 222,
+        "height": 24,
+        "mandatory_gaps": 2,
+        "short_blocks": 29,
+        "total_clue_length": 448,
+        "total_clues": 81,
+        "width": 14
+      },
+      "trace_hash": "47274720ebabd64b09cee40c5c3a2b3cd228ed50d825073204233b4689bde235"
+    },
+    "logic_binding": {
+      "matrix_hash": "96596ec58e52fdb2c950c1e3a528ef79e81c3e3d6721438da0f5eaadbf5be756"
+    },
+    "rating": {
+      "analysis_result_hash": "015b87816566e93637f0c7b59fa3d9dafd147738a646ec605b745e3c93de8532",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "759e622d88a6a4660458713020266e31bb21d04cb3ce52a8c188af8f53720cf6",
+      "result": {
+        "boundary_margin": [
+          2700640879,
+          8897180160
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            451,
+            2410
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            47,
+            660
+          ],
+          "geometry_workload": [
+            59,
+            736
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            6201,
+            107008
+          ],
+          "search_peak": [
+            6201,
+            107008
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            9907247,
+            29267040
+          ]
+        },
+        "display_score": "0.646461",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            2067,
+            26752
+          ],
+          "spans": 118,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": false,
+        "score": [
+          5751680273,
+          8897180160
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.646461",
+            "level": 1,
+            "score": [
+              5751680273,
+              8897180160
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.596461",
+            "level": 1,
+            "score": [
+              1061364253,
+              1779436032
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.696461",
+            "level": 1,
+            "score": [
+              6196539281,
+              8897180160
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.634871",
+            "level": 1,
+            "score": [
+              128376451,
+              202208640
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.658051",
+            "level": 1,
+            "score": [
+              2927398351,
+              4448590080
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.578759",
+            "level": 1,
+            "score": [
+              25746598277,
+              44485900800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.714163",
+            "level": 1,
+            "score": [
+              10590068151,
+              14828633600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 41,
+          "cells": 336,
+          "clue_length_histogram": {
+            "1": 15,
+            "10": 2,
+            "11": 3,
+            "12": 2,
+            "13": 1,
+            "14": 4,
+            "15": 2,
+            "16": 2,
+            "17": 1,
+            "2": 14,
+            "3": 10,
+            "4": 5,
+            "5": 7,
+            "6": 3,
+            "7": 5,
+            "8": 3,
+            "9": 2
+          },
+          "colors": 3,
+          "geometric_slack": 222,
+          "height": 24,
+          "mandatory_gaps": 2,
+          "short_blocks": 29,
+          "total_clue_length": 448,
+          "total_clues": 81,
+          "width": 14
+        }
+      },
+      "source": {
+        "bytes": 3026,
+        "definition_id": "pz-aubergine",
+        "engine_logic_hash": "a5cbe3d22cd434b3cfc23546689765e10cd21d24d57af3c7d65e057ca29d4557",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ec78de7dd97a3071c8c1a0c0e8af416762ac5159c64d47030a3ae363336c1715"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-aubergine",
+  "mode": "color",
+  "name": "Aubergine",
+  "reveal": {
+    "asset": {
+      "bytes": 1321121,
+      "file": "game/art/content/pz-aubergine.png",
+      "sha256": "248f420c3faf048e4b25203f0752f122b3c12c005b1c8036398f331b7df1a056"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 10179,
+            "file": "game/art/catalog/pz-aubergine-ui100.png",
+            "sha256": "413f2a27fc6f80a5127b476b9af1082089040ea0a7efce22e9b8e9b0b219259b"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 14379,
+            "file": "game/art/catalog/pz-aubergine-ui125.png",
+            "sha256": "96b7c2be2a48443b55159db8ab7342b9481fa8c998fdeef82f0cf187543c168c"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1454,
+      "source_width": 1082
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-aubergine",
+  "visible": true
+}

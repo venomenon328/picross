@@ -7,6 +7,7 @@ const LineBreak = preload("res://ui/catalog_line_break.gd")
 const Ink = preload("res://ui/catalog_ink.gd")
 const Tip = preload("res://ui/catalog_tip.gd")
 const Difficulty = preload("res://model/catalog_difficulty.gd")
+const PerformanceStars = preload("res://ui/performance_stars.gd")
 signal recovery_activated
 class CardLabel extends Label:
 	# Label otherwise offers its clipped text as a replacement tooltip.
@@ -16,6 +17,7 @@ var original_title: String
 var detail: Label
 var leaf: Label
 var note: Label
+var stars: PerformanceStars
 var preview: Miniature
 var picture: Reveal
 var reset: Button
@@ -86,6 +88,9 @@ func configure(title: String, meta: String, number: String, earned: bool = false
 	status_icon = Ink.new()
 	add_child(status_icon)
 	note = label("", small_text_size, false)
+	stars = PerformanceStars.new()
+	stars.hide()
+	add_child(stars)
 	unknown = Ink.new()
 	add_child(unknown)
 	preview = Miniature.new()
@@ -243,6 +248,56 @@ func minimum_text_width(u: float, categories: Array[String], leaves: Array[Strin
 		text_width = maxf(text_width,_two_line_width(value,font,pixels,u))
 	return ceilf(text_width)
 
+func _layout_stars(text_right: float, footer_height: float) -> void:
+	if not stars.visible: return
+	var u := ui_scale
+	var pixels := roundi(small_text_size*u)
+	var gap := 4*u
+	stars.size = PerformanceStars.row_size(13*u)
+	var actual_width := UiText.label_width(note, note.text, pixels)
+	var status_end := note.position.x + actual_width + stars.size.x + gap
+	if status_end + (gap + leaf.size.x if leaf.visible else 0.0) <= text_right:
+		note.size.x = actual_width
+		stars.position = Vector2(note.position.x + actual_width + gap, note.position.y + (footer_height-stars.size.y)/2)
+		leaf.position.x = status_end + gap
+	else:
+		# Keep the normal status and sheet-number budget. Locate usable space
+		# beside the wrapped category on either of its already reserved lines.
+		var font := detail.get_theme_font("font")
+		var paragraph := TextParagraph.new()
+		paragraph.width = detail.size.x - detail.get_theme_stylebox("normal").get_minimum_size().x
+		paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		paragraph.add_string(detail.text, font, pixels)
+		var line_height := UiText.label_height(detail, pixels)
+		var pitch := detail.size.y - line_height
+		for line: int in [1, 0]:
+			var span := paragraph.get_line_range(line) if line < paragraph.get_line_count() else Vector2i.ZERO
+			var value := detail.text.substr(span.x, span.y-span.x).strip_edges()
+			var x := detail.position.x + (UiText.label_width(detail, value, pixels) + gap if not value.is_empty() else 2*u)
+			if x + stars.size.x <= text_right:
+				stars.position = Vector2(x, detail.position.y + line*pitch + (line_height-stars.size.y)/2)
+				return
+		_layout_stars_below_category(paragraph, pixels, pitch)
+
+func _layout_stars_below_category(paragraph: TextParagraph, pixels: int, pitch: float) -> void:
+	# Both lines can be dense at a category-bound fit threshold. Use the
+	# existing descent and line spacing before reducing the drawing itself.
+	var u := ui_scale
+	var span := paragraph.get_line_range(1)
+	var value := detail.text.substr(span.x, span.y-span.x).strip_edges()
+	var font := detail.get_theme_font("font")
+	var shaped := TextLine.new()
+	shaped.add_string(value, font, pixels)
+	var style := detail.get_theme_stylebox("normal")
+	var ink_end := style.get_margin(SIDE_TOP) + pitch + shaped.get_line_ascent() + UiText.ink(font, value, pixels).end.y
+	var diameter := clampf(detail.size.y-ink_end-1, 9*u, 13*u)
+	# Tighten the gap between the lines only when it contributes to the fit.
+	var compact := maxi(0, ceili(ink_end+diameter+1-detail.size.y))
+	if compact > 0:
+		detail.add_theme_constant_override("line_spacing", detail.get_theme_constant("line_spacing")-compact)
+	stars.size = PerformanceStars.row_size(diameter)
+	stars.position = Vector2(detail.position.x+2*u, detail.position.y+detail.size.y-diameter)
+
 func layout_content() -> void:
 	if caption == null: return
 	var u: float = ui_scale
@@ -261,6 +316,7 @@ func layout_content() -> void:
 		UiText.small_label(leaf, roundi(15*u), u)
 	mode_tip.ui_scale = u
 	var title_height: float = UiText.label_height(caption, roundi(20*u), 2)
+	detail.remove_theme_constant_override("line_spacing")
 	var meta_height: float = UiText.label_height(detail, roundi(small_text_size*u), 2)
 	var footer_height: float = maxf(UiText.label_height(leaf, roundi(15*u)), UiText.label_height(note, roundi(small_text_size*u)))
 	var width: float = size.x - 2*inset
@@ -292,6 +348,7 @@ func layout_content() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	leaf.position = Vector2(note.position.x+status_width+4*u,status_y)
 	leaf.size = Vector2(UiText.label_width(leaf,leaf.text,roundi(15*u)),footer_height)
+	_layout_stars(text_x+text_width, footer_height)
 	var content_end: float = status_y+footer_height
 	image_area = Rect2(Vector2(inset,inset if side_by_side else content_end+gap),Vector2(roundf(112*u) if side_by_side else width,roundf(112*u)))
 	content_end = maxf(content_end,image_area.end.y)

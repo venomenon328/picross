@@ -130,6 +130,8 @@ jobs:
             ${{ runner.temp }}/pw-b1-review/*
             ${{ runner.temp }}/pw-b2-review/*
             ${{ runner.temp }}/pw-product/input-audit.json
+            ${{ runner.temp }}/pw-product/dist/Picross-Start/components.json
+            ${{ runner.temp }}/pw-product/dist/Picross-Start/inventory.json
             ${{ runner.temp }}/pw-inspection/result.json
             ${{ runner.temp }}/pw-inspection/method-resources.json
             ${{ runner.temp }}/pw-method-review/frozen-methods.json

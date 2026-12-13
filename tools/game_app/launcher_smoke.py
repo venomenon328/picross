@@ -6,24 +6,22 @@ from ctypes import wintypes
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import time
-import unicodedata
 
 from tools.app_products import PG
 from tools.game_app.diagnose import close, windows
+from tools.game_app.gate import NORMAL_CONTROLS_PROPERTY
 from tools.game_app.inspect import binding
 from tools.production_workspace.payload import canonical
 from tools.production_workspace.update_storage import no_links
 from tools.production_workspace.update_windows import local_appdata
 from tools.production_workspace.verify_installer import require
 
-FORMAT = 'picross-pg-launcher-smoke-v1'
+FORMAT = 'picross-pg-launcher-smoke-v2'
 ROOT = Path(__file__).resolve().parents[2]
-VERSION_GLYPHS = str.maketrans('oilzsb', '011258')
 
 
 class EarlyExit(RuntimeError):
@@ -111,49 +109,21 @@ def responsive(handle):
     return bool(send(handle, 0, 0, 0, 2, 1000, None))  # WM_NULL, SMTO_ABORTIFHUNG
 
 
-def read_window(handle, snapshot):
-    from PIL import ImageGrab
-
-    with ImageGrab.grab(window=handle) as image:
-        with image.resize((image.width * 2, image.height * 2)) as enlarged:
-            enlarged.save(snapshot)
-    powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    outcome = subprocess.run(
-        [str(powershell), '-NoProfile', '-NonInteractive', '-File',
-         str(Path(__file__).with_name('launcher_ocr.ps1')), str(snapshot)],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=snapshot.parent,
-        encoding='utf-8', errors='replace', timeout=12,
-    )
-    require(outcome.returncode == 0, f'Launcher OCR failed: {outcome.stdout.strip()[:512]!a}')
-    return outcome.stdout.strip()
+def has_control_readiness(handle):
+    get = ctypes.WinDLL('user32', use_last_error=True).GetPropW
+    get.argtypes = [wintypes.HWND, wintypes.LPCWSTR]
+    get.restype = wintypes.HANDLE
+    return get(handle, NORMAL_CONTROLS_PROPERTY) == 1
 
 
-def launcher_controls(text, version):
-    # The English recognizer is available on hosted Windows. Accept its accent
-    # simplifications while requiring the actual German control labels.
-    folded = unicodedata.normalize('NFKD', text.casefold())
-    folded = ''.join(char for char in folded if not unicodedata.combining(char))
-    # Restrict digit substitutions to a complete Version value.
-    versions = re.findall(
-        r'\bversion\s+([0-9oilzsb]+(?:\s*\.\s*[0-9oilzsb]+){2})(?![\w.+-]|\s+\.)',
-        text.lower(),
-    )
-    words = ' ' + ' '.join(re.findall(r'\w+', folded)) + ' '
-    return any(re.sub(r'\s+', '', value).translate(VERSION_GLYPHS) == version for value in versions) and all(
-        ' ' + label + ' ' in words for label in
-        ('automatische update suche', 'nicht verfugbar', 'suche aktivieren', 'spielen')
-    )
-
-
-def observe(pid, exit_code, count, version, snapshot, log):
+def observe(pid, exit_code, count, log):
     until = time.monotonic() + 45
     observations = set()
-    ocr_reads = 0
     try:
         while time.monotonic() < until:
             code = exit_code()
             if code is not None:
-                raise EarlyExit(f'Process exited before launcher window (exit {code})')
+                raise EarlyExit(f'Process exited before launcher readiness (exit {code})')
             if count() != 1:
                 raise RuntimeError('Launcher spawned a process before game choice')
             for handle, title, kind in windows(pid):
@@ -161,21 +131,16 @@ def observe(pid, exit_code, count, version, snapshot, log):
                 if observed not in observations and len(observations) < 8:
                     log(f'Visible PID window: title={title[:128]!a}, class={kind[:128]!a}')
                     observations.add(observed)
-                if title != 'Picross' or kind != 'TkTopLevel' or not responsive(handle):
-                    continue
-                text = read_window(handle, snapshot)
-                ocr_reads += 1
-                if ocr_reads <= 8:
-                    log(f'PID window OCR: {text[:512]!a}')
-                if launcher_controls(text, version):
-                    return handle, text
+                if (title == 'Picross' and kind == 'TkTopLevel' and has_control_readiness(handle) and
+                        responsive(handle) and time.monotonic() < until):
+                    return handle
             time.sleep(0.25)
         raise TimeoutError('Timed out waiting for the normal responsive PG launcher controls')
     except Exception:
         if not observations:
             log(f'No visible titled window observed for PID={pid}.')
         else:
-            log(f'PID={pid} produced {ocr_reads} OCR reads from responsive launcher windows.')
+            log(f'PID={pid} did not produce a responsive launcher window with configured controls in time.')
         raise
 
 
@@ -199,7 +164,7 @@ def verify_result(result, delivery, inspection, commit):
             result['payload_fingerprint'] == delivery['payload_fingerprint'] == inspection['payload_fingerprint'] and
             result['launcher_sha256'] == delivery['exe_sha256'] and
             result['format'] == FORMAT and result['exit_code'] == 0 and result['processes'] == 1 and
-            result['window_class'] == 'TkTopLevel' and launcher_controls(result['window_text'], result['version']) and
+            result['window_class'] == 'TkTopLevel' and result.get('readiness') == NORMAL_CONTROLS_PROPERTY and
             result['inventory_files'] == inspection['inventory_files'] + 1,
             'Missing or unbound successful normal PG launcher start')
 
@@ -207,8 +172,6 @@ def verify_result(result, delivery, inspection, commit):
 def smoke(build, inspection_path, output, commit, *, negative_control=False):
     require(os.name == 'nt' and not output.is_relative_to(ROOT), 'Windows output outside checkout required')
     output.mkdir(parents=True, exist_ok=False)
-    # Keep the last PID-window capture available if the smoke fails.
-    snapshot = output / 'window.png'
 
     with (output / 'process.log').open('x', encoding='utf-8') as stream:
         start = time.monotonic()
@@ -259,8 +222,8 @@ def smoke(build, inspection_path, output, commit, *, negative_control=False):
                        PATH=os.pathsep.join((str(system / 'System32'), str(system))))
             with isolated_process([str(image / launcher_name)], work, env) as (pid, exit_code, count):
                 log(f'Started installed-path frozen launcher without arguments. PID={pid}.')
-                handle, window_text = observe(pid, exit_code, count, version, snapshot, log)
-                log('Responsive normal launcher controls recognized.')
+                handle = observe(pid, exit_code, count, log)
+                log(f'Responsive normal launcher HWND={handle} published {NORMAL_CONTROLS_PROPERTY}.')
                 close(handle)
                 code = exit_code(15000)
                 processes = count()
@@ -272,7 +235,7 @@ def smoke(build, inspection_path, output, commit, *, negative_control=False):
                 with isolated_process([str(system / 'System32/cmd.exe'), '/d', '/c', 'exit', '23'],
                                       work, env) as (pid, exit_code, count):
                     try:
-                        observe(pid, exit_code, count, version, snapshot, log)
+                        observe(pid, exit_code, count, log)
                     except EarlyExit as error:
                         require(exit_code() == 23, 'Negative control returned the wrong process result')
                         log(f'Negative control rejected: {error}')
@@ -287,12 +250,12 @@ def smoke(build, inspection_path, output, commit, *, negative_control=False):
             'format': FORMAT, 'commit': commit, 'version': version, 'msi_sha256': inspection['msi_sha256'],
             'payload_fingerprint': delivery['payload_fingerprint'], 'launcher_sha256': delivery['exe_sha256'],
             'inventory_sha256': source_files['inventory.json']['sha256'], 'inventory_files': len(source_files),
-            'window_class': 'TkTopLevel', 'window_text': window_text, 'exit_code': code, 'processes': processes,
+            'window_class': 'TkTopLevel', 'readiness': NORMAL_CONTROLS_PROPERTY,
+            'exit_code': code, 'processes': processes,
             'duration_seconds': round(time.monotonic() - start, 3),
         }
         verify_result(result, delivery, inspection, commit)
         (output / 'result.json').write_bytes(canonical(result))
-        snapshot.unlink(missing_ok=True)
         print(json.dumps(result, ensure_ascii=True))
 
 

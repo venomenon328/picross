@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag für Picross
+changes: Original-PNG bytegleich übernommen. Die gesonderte Präsentations-PNG ist eine proportionale Ableitung des vollständigen Originals über das gebundene HG31-Profil.
+source: Native OpenAI-Bildgenerierung aus einem für pz-azulejo erstellten Textbriefing zum quadratischen 14 × 14-Raster ohne fremdes Ausgangsbild.
+usage_basis: Originär für die Verwendung als Kontextzeichnung in Picross generiert.

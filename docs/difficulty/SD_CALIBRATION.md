@@ -1,7 +1,7 @@
 # SD-B: Eingefrorene Bewertung 0.3
 
 - Dokument-ID: `SD-CALIBRATION`.
-- Status: weiterhin unterstützte historische Methode `picross-difficulty-0.3`.
+- Status: stillgelegte historische Methode `picross-difficulty-0.3`. Rechner, Freeze und CLI sind seit [#1138](https://github.com/venomenon328/picross/issues/1138) entfernt; Links auf entfernte Dateien zeigen auf den letzten Stand vor der Stilllegung. Neue Bewertungen nutzen ausschließlich [Orientierung v2](DIFFICULTY_PREVIEW.md).
 - Dokumentstand: 17.11.2026; numerischer Vertrag und Freeze unverändert 1.0.
 - Zuständigkeit: alleinige Definition der 0.3-Referenzen, Formeln, Bewertungsformate und Methodenidentität.
 
@@ -13,7 +13,7 @@ aktiviert keinen Standard und beauftragt keine Bestandsanalyse.
 
 ## Referenzfestlegung
 
-Der feste [Referenzsatz](../../tools/puzzle_production/difficulty_references_0_3.json)
+Der feste [Referenzsatz](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/difficulty_references_0_3.json)
 enthält vollständige Hinweise, kanonischen Logik-/Analysehash, Herkunft,
 Auswahlgrund und vor der endgültigen Parameterwahl festgelegte Erwartung.
 Die Auswahl beurteilt Technik und Verlauf, nicht einen vorher berechneten Score.
@@ -208,7 +208,7 @@ Signaturen oder unabhängige fachliche Abnahme.
 
 ## Ergebnisse und Freeze
 
-Die [gespeicherten Kalibrierungsbelege](../../tools/puzzle_production/difficulty_calibration_0_3.json)
+Die [gespeicherten Kalibrierungsbelege](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/difficulty_calibration_0_3.json)
 binden je Fall Analysehash, Spurhash, Metrikhash, Familienhäufigkeiten und das
 vollständige Ratingresultat. Die unabhängige Spurprüfung und die getrennte
 R4-Prüfung liefen tatsächlich; die allgemeinen Tests reproduzieren diese festen
@@ -238,13 +238,13 @@ sind durch echte, vollständig geprüfte technische Rätsel erreichbar.
 
 Der Referenzstand wurde in Commit `4f726e7` **vor** finaler Parameterentscheidung
 persistiert. Spätere JSON-Umformatierung ändert seine kanonische Identität nicht.
-Der jetzige [Methodensatz](../../tools/puzzle_production/difficulty_method_0_3.json)
+Der jetzige [Methodensatz](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/difficulty_method_0_3.json)
 hat exakt `format`, `id`, `analyzer`, `rules`, `aggregation`,
 `analysis_parameters`, `references`, `calibration`, `configuration`,
 `implementation`. Die beiden Standbindungen enthalten exakt `id` und `hash`;
 `implementation` ordnet die festen lokalen Modulnamen ihren SHA-256-Dateibytes zu.
 Der vollständige kanonische Methodenhash ist separat im
-[Prüfeinstieg](../../tools/puzzle_production/difficulty_identity.py) gepinnt.
+[Prüfeinstieg](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tools/puzzle_production/difficulty_identity.py) gepinnt.
 
 | Bindung | SHA-256 der kanonischen JSON-Bytes |
 | --- | --- |
@@ -261,7 +261,7 @@ Dateigebundene v1-Analysen bleiben von der opt-in Methodenkontrolle unberührt.
 
 ## Prüfzuordnung und Aussagegrenzen
 
-[SD-B-Tests](../../tests/puzzle_production/test_difficulty_rating.py) decken A01–A08
+[SD-B-Tests](https://github.com/venomenon328/picross/blob/18976399661259740e1c7fc734d6035da112487a/tests/puzzle_production/test_difficulty_rating.py) decken A01–A08
 mit dem festen Referenzinventar, den exakten Grenz-/Gegenbeispielen, frischen
 Dateiprüfungen und Wiederholungen ab. Künstliche Metrikfolgen isolieren einzelne
 Formelwirkungen (etwa zusätzliche frühe R0-Arbeit oder späte Endbereinigung);

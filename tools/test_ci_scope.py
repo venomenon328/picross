@@ -504,7 +504,7 @@ class SchedulerTransportTests(unittest.TestCase):
         for filename, event in (
             ("docs/AT_NOTE.md", "pull_request"),
             ("content/authoring/pz-demo/r01/input.json", "pull_request"),
-            ("tools/puzzle_production/analysis.py", "pull_request"),
+            ("tools/puzzle_production/sd2_analysis.py", "pull_request"),
             ("docs/AT_NOTE.md", "push"),
         ):
             with self.subTest(filename=filename, event=event), tempfile.TemporaryDirectory() as temporary:

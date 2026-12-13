@@ -31,11 +31,7 @@ _NORMS = {
 from .authoring_rulebook import PATHS as _RULE_PATHS
 _NORMS.update(_RULE_PATHS)
 
-_METHODS = {"content/difficulty-method.json", *(
-    _PREFIX + name for name in (
-        "difficulty_method_0_3.json", "difficulty_calibration_0_3.json", "difficulty_references_0_3.json",
-        "sd2_method_0_4.json", "sd2_calibration_0_4.json", "sd2_references_0_4.json",
-        "sd2_validation_0_4.json", "sd2_comparison_0_4.json"))}
+_METHODS = {"content/difficulty-method.json", _PREFIX + "difficulty_preview_method.json"}
 
 
 def _read(root, name, limit=ap.MAX_ZIP):

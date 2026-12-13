@@ -15,6 +15,14 @@ var draw_times_us: Array[int] = []
 var measure_draws: bool = false
 var animation_clock: Callable = Time.get_ticks_usec
 
+const REVEAL_DURATION_US := 2_000_000
+const REVEAL_FADE_US := 500_000
+var reveal_context := 0
+var reveal_cell := Vector2i(-1, -1)
+var reveal_owner: Session
+var reveal_attempt := ""
+var reveal_started: int
+
 func _ready() -> void:
 	marks = Marks.new()
 	marks.board = self
@@ -26,6 +34,7 @@ func _ready() -> void:
 	set_process(false)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
+			invalidate_reveal_context()
 			clear_effects())
 
 func set_style(value: int) -> void:
@@ -41,8 +50,36 @@ func set_animations(enabled: bool) -> void:
 
 func clear_effects() -> void:
 	effects.clear()
-	set_process(false)
+	sync_processing()
 	queue_redraw()
+
+func restore_view(state: Dictionary) -> void:
+	invalidate_reveal_context()
+	super.restore_view(state)
+
+func invalidate_reveal_context() -> void:
+	# A delayed confirmation may update the model after this view has gone away.
+	reveal_context += 1
+	clear_reveal_feedback()
+
+func clear_reveal_feedback() -> void:
+	if reveal_owner == null: return
+	reveal_owner = null
+	reveal_cell = Vector2i(-1, -1)
+	marks.present_reveal(0.0)
+	sync_processing()
+
+func show_reveal_feedback(index: int, context: int) -> void:
+	if context != reveal_context or not is_visible_in_tree() or session.completed: return
+	reveal_owner = session
+	reveal_attempt = session.attempt_id
+	reveal_cell = Vector2i(index % session.player.width, index / session.player.width)
+	reveal_started = animation_clock.call()
+	marks.present_reveal(1.0)
+	sync_processing()
+
+func sync_processing() -> void:
+	set_process(reveal_owner != null or not effects.is_empty())
 
 func cancel_gesture() -> void:
 	clear_effects()
@@ -55,7 +92,7 @@ func sync_preview() -> void:
 		preview[int(change.index)] = int(change.after)
 		# Supersession is permanent, even if this new preview later retracts.
 		effects.erase(int(change.index))
-	set_process(not effects.is_empty())
+	sync_processing()
 
 func pointer_press(point: Vector2, button: MouseButton) -> void:
 	super.pointer_press(point, button)
@@ -92,18 +129,23 @@ func pointer_release(point: Vector2, over_board: bool) -> void:
 				"seconds": REMOVE_SECONDS if removing else SET_SECONDS}
 			if not removing:
 				ordinal += 1
-	set_process(not effects.is_empty())
+	sync_processing()
 
 func _process(_delta: float) -> void:
 	var now: int = animation_clock.call()
-	for index: int in effects.keys():
-		var effect: Dictionary = effects[index]
-		if float(now - int(effect.start)) / 1000000.0 >= float(effect.seconds):
-			effects.erase(index)
-	set_process(not effects.is_empty())
-	# Only cell marks redraw. Clues, analysis, UI and miniature remain cached.
-	if marks != null:
+	if reveal_owner != null:
+		var remaining := REVEAL_DURATION_US - (now - reveal_started)
+		if remaining <= 0 or session != reveal_owner or session.attempt_id != reveal_attempt or session.completed:
+			clear_reveal_feedback()
+		else:
+			marks.present_reveal(clampf(float(remaining) / REVEAL_FADE_US, 0.0, 1.0))
+	if not effects.is_empty():
+		for index: int in effects.keys():
+			var effect: Dictionary = effects[index]
+			if float(now - int(effect.start)) / 1000000.0 >= float(effect.seconds):
+				effects.erase(index)
 		marks.tick()
+	sync_processing()
 
 func _draw() -> void:
 	if session == null: return

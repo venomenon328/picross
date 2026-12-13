@@ -88,15 +88,20 @@ static func help_presentation(r: SceneTree) -> void:
 	var desired: int = item.definition.solution[0][0]
 	item.player.commit([{"index":0,"before":-1,"after":1 if desired == 0 else 0}])
 	app._on_commit()
-	app._request_help(-1,"check")
+	app._request_help("check")
 	r.check(app.board.error_cells == [0] and app.coordinate.text == "1 Fehler markiert","error snapshot includes text")
 	app._undo()
 	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"undo clears marks and text without hover")
 	app._redo()
-	app._request_help(-1,"check")
-	app._request_help(1,"reveal")
+	app._request_help("check")
+	var reveal_button: Button = app.actions["help-reveal"]
+	await r.frames()
+	var cursor: int = item.player.cursor
+	r.click(reveal_button)
+	r.check(item.player.cursor == cursor + 1 and item.player.history.back().size() == 1 and item.remaining_help("reveal") == 2,
+		"KR-C01 real button applies one reveal action")
 	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"reveal invalidates old check")
-	app._request_help(-1,"check")
+	app._request_help("check")
 	app.show_album()
 	app.select_puzzle(1)
 	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"switch clears old check without hover")
@@ -112,14 +117,17 @@ static func help_presentation(r: SceneTree) -> void:
 	var last: Dictionary = fills.pop_back()
 	item.player.commit(fills)
 	app._on_commit()
-	app._request_help(-1,"check")
+	app._request_help("check")
 	r.check(app.coordinate.text == "Keine Fehler gefunden","clean snapshot has a visible result")
 	app._undo()
 	r.check(not app.coordinate.text.contains("Fehler"),"clean result invalidated without hover")
 	app._redo()
 	app._flush_current()
 	var before: int = profile.status().local
-	app._request_help(last.index,"reveal")
+	await r.frames()
+	r.click(reveal_button)
+	r.check(item.player.cells[last.index] == last.after and app.board.reveal_owner == null,
+		"KR-C04 final target is coloured and transient bands are cleared")
 	var view: Control = app.reveal_view
 	var transition := {"active":view.active,"duration":view.DURATION,"name_hidden":not app.completion_title.visible,
 		"reset_disabled":app.completion_reset.disabled,"switch_disabled":app.completion_switch.disabled,
@@ -165,6 +173,13 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	writer.write(primary,"broken primary")
 	app.rebind_profile(profile)
 	r.check(app.slot_status[0] == "recovered","v3 recovered card")
+	app.select_puzzle(0)
+	await r.frames()
+	r.check(app.actions["help-reveal"].disabled, "KR-C02 recovery blocks reveal availability")
+	var recovery_count: int = app.session.help_count
+	app._request_help("reveal")
+	r.check(app.session.help_count == recovery_count, "KR-C02 guarded recovery action spends nothing")
+	app.show_album()
 	app._ask_repair_id(id)
 	app.repair_dialog.get_cancel_button().pressed.emit()
 	app.repair_dialog.hide()
@@ -173,7 +188,7 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	app.repair_dialog.hide()
 	app.repair_dialog.confirmed.emit()
 	app.select_puzzle(0)
-	app._request_help(1,"reveal")
+	app._request_help("reveal")
 	r.check(app._save_current() and profile.new_session(app.session.definition).help_uses == app.session.help_uses and app.session.help_count > 0,"bound backup supports help, save and fresh load")
 	app.show_album()
 	writer.write(primary,"unreadable")
@@ -194,7 +209,7 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	app.reset_dialog.hide()
 	app.reset_dialog.confirmed.emit()
 	app.select_puzzle(0)
-	app._request_help(0,"reveal")
+	app._request_help("reveal")
 	var ok: bool = app._save_current()
 	var reopened = profile.new_session(app.session.definition)
 	r.check(ok and reopened != null and reopened.attempt_id == app.session.attempt_id and reopened.help_count == 1 and reopened.best_stars == best,"confirmed error-card restart supports help, save and reload with retained best")

@@ -41,7 +41,7 @@ def fixed_workflow(case, mode):
     definition = catalog_analysis.candidate(value['design'], value['matrix'], images.logic_from_matrix(value['matrix'], value['design']), h['puzzle_id'], 1)
     write_json(f.root / 'analysis-input.json', definition)
     checked = catalog_analysis.analyze_single(f.root / 'analysis-input.json', f.root / 'analysis-work',
-                                               production_mode=mode, method='picross-difficulty-0.4')
+                                               production_mode=mode)
     # The importer performs the independent full check of the actual A/B bundle.
     imported = catalog_rating.import_bundle(f.root / 'analysis-input.json', f.root / 'analysis-work')
     case.assertEqual(imported['logic_binding'], checked['logic_binding'])

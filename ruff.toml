@@ -5,20 +5,14 @@
 target-version = "py311"
 extend-exclude = [
   "game", "docs", "content",
-  # Frozen rating methods: these bytes are hashed under "implementation" in
-  # tools/puzzle_production/difficulty_method_0_3.json and sd2_method_0_4.json.
-  # Never edit them for lint.
+  # Hashed method sources: orientation v2 binds these bytes under
+  # "implementation" (difficulty_preview_rating.SOURCES), and the separate
+  # certification/SD2 tools keep their exact source. Never edit them for lint.
   "tools/puzzle_production/__init__.py",
-  "tools/puzzle_production/analysis.py",
-  "tools/puzzle_production/analysis_cli.py",
   "tools/puzzle_production/analysis_contract.py",
   "tools/puzzle_production/analysis_io.py",
-  "tools/puzzle_production/analysis_rules.py",
-  "tools/puzzle_production/analysis_verifier.py",
   "tools/puzzle_production/certification.py",
   "tools/puzzle_production/contract.py",
-  "tools/puzzle_production/difficulty_identity.py",
-  "tools/puzzle_production/difficulty_rating.py",
   "tools/puzzle_production/paired_solver.py",
   "tools/puzzle_production/paired_verifier.py",
   "tools/puzzle_production/sd2_analysis.py",
@@ -26,11 +20,6 @@ extend-exclude = [
   "tools/puzzle_production/sd2_contract.py",
   "tools/puzzle_production/sd2_io.py",
   "tools/puzzle_production/sd2_profiles.py",
-  "tools/puzzle_production/sd2_rating.py",
-  "tools/puzzle_production/sd2_rating_cli.py",
-  "tools/puzzle_production/sd2_rating_freeze.py",
-  "tools/puzzle_production/sd2_rating_io.py",
-  "tools/puzzle_production/sd2_reference_checks.py",
   "tools/puzzle_production/sd2_rules.py",
   "tools/puzzle_production/sd2_verifier.py",
   "tools/puzzle_production/solver.py",

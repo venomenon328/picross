@@ -55,6 +55,29 @@ static func new_uuid() -> String:
 func remaining_help(kind: String) -> int:
 	return maxi(0, 3 - help_uses.values().count(kind))
 
+## A positive value is both the eligibility predicate and the exact reveal colour.
+func reveal_value(index: int) -> int:
+	if index < 0 or index >= player.cells.size() or player.cells[index] != -1:
+		return 0
+	return int(definition.solution[index / player.width][index % player.width])
+
+func has_reveal_candidate() -> bool:
+	for index: int in range(player.cells.size()):
+		if reveal_value(index) > 0:
+			return true
+	return false
+
+func random_reveal_index(draw_index: Callable = Callable()) -> int:
+	var candidates: Array[int] = []
+	for index: int in range(player.cells.size()):
+		if reveal_value(index) > 0:
+			candidates.append(index)
+	if candidates.is_empty():
+		return -1
+	var last := candidates.size() - 1
+	var choice := int(draw_index.call(0, last)) if draw_index.is_valid() else randi_range(0, last)
+	return candidates[choice]
+
 func checked_errors() -> Array[int]:
 	var errors: Array[int] = []
 	for i: int in range(player.cells.size()):

@@ -9,6 +9,7 @@ const FullViewBoard = preload("res://ui/full_view_board.gd")
 const Miniature = preload("res://ui/miniature.gd")
 const Reveal = preload("res://ui/reveal.gd")
 const Completion = preload("res://ui/completion.gd")
+const PerformanceStars = preload("res://ui/performance_stars.gd")
 const SaveStore = preload("res://model/save_store.gd")
 const WebStorage = preload("res://model/web_storage.gd")
 const RecentPuzzle = preload("res://model/recent_puzzle.gd")
@@ -87,7 +88,11 @@ var album_button: Button
 var undo_button: Button
 var redo_button: Button
 var coordinate: Label
-var score_label: Label
+var completion_ratings: Control
+var attempt_rating_label: Label
+var best_rating_label: Label
+var attempt_stars: PerformanceStars
+var best_stars: PerformanceStars
 var completion_title: Label
 var layout_warning: Label
 var stress_label: Label
@@ -223,6 +228,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	repair_id = ""
 	save_error = ""
 	account_profile = profile
+	board.help_locked = false
 	store = profile._store if profile else create_store()
 	_load_profile_slots()
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
@@ -342,9 +348,19 @@ func _build() -> void:
 	completion_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ending.add_child(completion_title)
-	score_label = label("",16)
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ending.add_child(score_label)
+	completion_ratings = Control.new()
+	completion_ratings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ending.add_child(completion_ratings)
+	attempt_rating_label = label("Dieser Versuch", 17)
+	best_rating_label = label("Bestleistung", 15)
+	for role: Label in [attempt_rating_label, best_rating_label]:
+		role.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		role.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		completion_ratings.add_child(role)
+	attempt_stars = PerformanceStars.new()
+	best_stars = PerformanceStars.new()
+	completion_ratings.add_child(attempt_stars)
+	completion_ratings.add_child(best_stars)
 	completion_reset = _icon_button("reset", func() -> void: _ask_reset_id(str(session.definition.id), "ending"), ending)
 	completion_reset.tooltip_text = "Neuer Versuch" if account_profile != null else "Rätsel zurücksetzen"
 	completion_switch = preload("res://ui/completion_switch.gd").new()
@@ -601,11 +617,7 @@ func _layout_completion() -> void:
 	var bottom := paper.end.y - 68*u
 	_place(completion_reset, Rect2(Vector2(paper.get_center().x-22*u,bottom-44*u),Vector2.ONE*44*u))
 	_place(completion_title, Rect2(Vector2(left,bottom-56*u-caption_height),Vector2(width,caption_height)))
-	score_label.visible = session.completed and session.completion_help_count >= 0
-	if score_label.visible:
-		score_label.text = "Dieser Versuch %d / 3 Sterne   ·   Bestleistung %d / 3" % [AccountProfile.Protocol.stars_for(session.completion_help_count),session.best_stars]
-		_place(score_label,Rect2(Vector2(left,completion_title.position.y-29*u),Vector2(width,27*u)))
-	var switch_top := completion_title.position.y-(85 if score_label.visible else 56)*u
+	var switch_top := _layout_completion_ratings(paper.get_center().x) - 56*u
 	_place(completion_switch, Rect2(Vector2(paper.get_center().x-112*u,switch_top),Vector2(224,44)*u))
 	completion_switch.ui_scale = u
 	var bounds := Rect2(Vector2(left,top),Vector2(width,maxf(1,switch_top-16*u-top)))
@@ -615,6 +627,32 @@ func _layout_completion() -> void:
 			matrix.append(session.player.cells.slice(y*session.player.width,(y+1)*session.player.width))
 	reveal_view.configure(session.reveal(),matrix,session.definition.palette,bounds,str(session.definition.id),int(session.definition.revision))
 	_update_completion_switch()
+
+func _layout_completion_ratings(center_x: float) -> float:
+	var title_top: float = completion_title.position.y
+	completion_ratings.visible = session.completed and session.completion_help_count >= 0
+	if not completion_ratings.visible: return title_top
+	var u := ui_scale
+	attempt_stars.earned = AccountProfile.Protocol.stars_for(session.completion_help_count)
+	best_stars.earned = session.best_stars
+	attempt_rating_label.accessibility_name = PerformanceStars.rating_text(attempt_rating_label.text, attempt_stars.earned)
+	best_rating_label.accessibility_name = PerformanceStars.rating_text(best_rating_label.text, best_stars.earned)
+	var attempt_size := PerformanceStars.row_size(25*u)
+	var best_size := PerformanceStars.row_size(18*u)
+	var attempt_height := maxf(attempt_rating_label.get_minimum_size().y, attempt_size.y)
+	var best_height := maxf(best_rating_label.get_minimum_size().y, best_size.y)
+	var label_width := maxf(attempt_rating_label.get_minimum_size().x, best_rating_label.get_minimum_size().x)
+	var stars_x := label_width + 8*u
+	var width := stars_x + attempt_size.x
+	var best_y := attempt_height + 2*u
+	var height := best_y + best_height
+	var top := title_top - height - 4*u
+	_place(completion_ratings, Rect2(center_x - width/2, top, width, height))
+	_place(attempt_rating_label, Rect2(0, 0, label_width, attempt_height))
+	_place(best_rating_label, Rect2(0, best_y, label_width, best_height))
+	_place(attempt_stars, Rect2(Vector2(stars_x, (attempt_height-attempt_size.y)/2), attempt_size))
+	_place(best_stars, Rect2(Vector2(stars_x, best_y+(best_height-best_size.y)/2), best_size))
+	return top
 
 func _select_completion(grid: bool) -> void:
 	reveal_view.select_grid(grid)
@@ -637,6 +675,7 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	completion_title.visible = caption_alpha > 0
 	completion_reset.visible = caption_alpha > 0
 	completion_title.modulate.a = caption_alpha
+	completion_ratings.modulate.a = caption_alpha
 	completion_reset.modulate.a = caption_alpha
 	completion_reset.disabled = reveal_view.active
 	_update_completion_switch()
@@ -654,6 +693,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: application_focused = false
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: application_focused = true
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
+		board.invalidate_reveal_context()
 		_cancel_interaction()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
 		leave_app()
@@ -674,6 +714,7 @@ func _present_commit(save_edit: bool) -> void:
 	var commands: Array = []
 	if animate:
 		BookButton.dismiss_all(get_tree())
+		board.clear_reveal_feedback()
 		board.clear_effects()
 		board.preview.clear()
 		board.marks.sync()
@@ -913,6 +954,7 @@ func leave_app() -> void:
 
 func _web_lifecycle(_arguments: Array) -> void:
 	if web_leaving: return
+	board.invalidate_reveal_context()
 	_cancel_interaction()
 	_flush_current()
 	if recent != null: recent.retry()
@@ -1022,7 +1064,6 @@ func _build_work() -> void:
 	board.committed.connect(_on_commit)
 	board.pick_allowed = work_input_available
 	board.color_picked.connect(select_color)
-	board.reveal_chosen.connect(_request_help.bind("reveal"))
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
 	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1])
@@ -1058,9 +1099,8 @@ func _build_work() -> void:
 	redo_button = _icon_button("redo",_redo,tools_column)
 	_icon_button("minus",func() -> void: board.zoom(-1,board.view.viewport.get_center()),tools_column)
 	_icon_button("plus",func() -> void: board.zoom(1,board.view.viewport.get_center()),tools_column)
-	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN:
-		_icon_button("help-check",_request_help.bind(-1,"check"),tools_column)
-		_icon_button("help-reveal",_choose_reveal,tools_column)
+	_icon_button("help-check", _request_help.bind("check"), tools_column).visible = has_campaign_help()
+	_icon_button("help-reveal", _request_help.bind("reveal"), tools_column).visible = has_campaign_help()
 	_icon_button("help",show_information.bind("help"),work)
 	_icon_button("menu",show_information.bind("settings"),work)
 	_icon_button("nav-information",show_information.bind("settings"),work)
@@ -1070,40 +1110,47 @@ func _build_work() -> void:
 	page.add_child(work_repair_button)
 	work_repair_button.hide()
 
+func has_campaign_help() -> bool:
+	return account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN
+
 func help_pending() -> bool:
 	return board != null and board.help_locked
 
-func _choose_reveal() -> void:
-	if help_pending() or session == null or session.completed: return
-	var enable := not board.selecting_reveal
-	board.cancel_gesture()
-	board.selecting_reveal = enable
-	_update_actions()
-
-func _request_help(index: int, kind: String) -> void:
-	if help_pending() or session == null or session.gesture.active or account_profile == null: return
+func _request_help(kind: String) -> void:
+	if help_pending() or session == null or session.gesture.active or not has_campaign_help(): return
+	if kind == "reveal" and (not work_input_available() or not board.layout_valid or board.input_route_owned()): return
+	if not account_profile._current_session(session) or session.remaining_help(kind) == 0: return
 	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
-	board.cancel_gesture()
-	board.help_locked = true
+	if not account_profile.flush_confirmed(): return
+	var index := -1
 	var errors: Array[int] = []
-	if kind == "check": errors = session.checked_errors()
-	var ticket := account_profile.request_help(session,kind,index,_help_confirmed.bind(session,kind,errors))
+	if kind == "reveal":
+		index = session.random_reveal_index()
+		if index < 0: return
+	else:
+		board.cancel_gesture()
+		errors = session.checked_errors()
+	board.help_locked = true
+	var confirmed := _help_confirmed.bind(session, kind, errors, index, board.reveal_context)
+	var ticket := account_profile.request_help(session, kind, index, confirmed)
 	if ticket <= 0:
 		board.help_locked = false
 		save_error = account_profile.last_error()
 		_update_status()
 	refresh()
 
-func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int]) -> void:
+func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int], index: int, context: int) -> void:
 	if session != owner: return
 	board.help_locked = false
 	slot_status[sessions.find(session)] = "loaded"
-	recent.edited(session)
 	if kind == "check":
 		board.error_cells = errors
 		coordinate.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
 	else:
 		_clear_check_feedback()
+		if application_focused:
+			board.show_reveal_feedback(index, context)
+	recent.edited(session)
 	if session.completed:
 		_present_commit(false)
 		_help_completed()
@@ -1325,29 +1372,34 @@ var waiting_for_help_flush: bool = false
 func _update_actions() -> void:
 	if board == null:
 		return
-	if actions.has("help-check"):
-		waiting_for_help_flush = account_profile != null and not account_profile.flush_confirmed()
-		for kind: String in ["check","reveal"]:
-			var item: BookButton = actions["help-"+kind]
-			var bound := session != null and account_profile != null and account_profile._current_session(session)
-			item.remaining = session.remaining_help(kind) if bound else 0
+	var campaign := has_campaign_help()
+	waiting_for_help_flush = campaign and not account_profile.flush_confirmed()
+	for kind: String in ["check","reveal"]:
+		if not actions.has("help-"+kind): continue
+		var item: BookButton = actions["help-"+kind]
+		item.visible = campaign
+		if campaign:
+			var bound := session != null and account_profile._current_session(session)
+			item.remaining = session.remaining_help(kind) if account_profile._owns_session(session) else 0
 			var caption := "Fehler prüfen" if kind == "check" else "Feld aufdecken"
 			var reason := ""
-			if not bound or session.completed: reason = "Kein laufender Versuch."
+			if help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
+			elif not bound or session.completed: reason = "Kein laufender Versuch."
 			elif item.remaining == 0: reason = "Vorrat erschöpft."
-			elif help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
 			elif session.gesture.active: reason = "Zeichengeste beenden."
 			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "Noch keine bestätigten Einträge."
-			elif kind == "reveal" and not session.player.cells.has(-1): reason = "Kein unbekanntes Feld."
+			elif kind == "reveal":
+				if slot_status[sessions.find(session)] not in ["fresh","loaded"]: reason = "Lokalen Spielstand prüfen."
+				elif not board.layout_valid or not session.has_reveal_candidate(): reason = "Kein geeignetes Feld."
 			item.disabled = not reason.is_empty()
 			item.accessibility_name = "%s · %d Einsätze übrig" % [caption,item.remaining]
-			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Richtigen Zustand eines Feldes eintragen"
+			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Zufälliges gefülltes Feld aufdecken"
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):
 			continue
 		var item: BookButton = actions[key]
-		item.selected = (key == "help-reveal" and board.selecting_reveal) or key == selected_tool or key == "color-%d" % board.active_color
+		item.selected = key == selected_tool or key == "color-%d" % board.active_color
 		item.ui_scale = ui_scale
 		item.queue_redraw()
 
@@ -1425,8 +1477,8 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(layout_warning,Rect2(o+Vector2(notice_left,bottom-6*u),Vector2(warning_width,24*u)))
 	layout_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var tools_top: float = palette_pos.y+palette_extent.y+40*u
-	var tools_extent: Vector2 = Vector2(92,188 if actions.has("help-check") else 140)*u
-	if actions.has("help-check") and tools_top+tools_extent.y > o.y+h-14*u:
+	var tools_extent: Vector2 = Vector2(92,188 if has_campaign_help() else 140)*u
+	if has_campaign_help() and tools_top+tools_extent.y > o.y+h-14*u:
 		var lift := minf(16*u,tools_top-(palette_row.position.y+palette_row.size.y+24*u))
 		tools_top -= lift
 		var shift := maxf(0,tools_top+tools_extent.y-(o.y+h-14*u))

@@ -42,7 +42,7 @@ def load_ui():
 
 
 class Window:
-    def __init__(self, state, initial=None, port=0, stock=None):
+    def __init__(self, state, initial=None, port=0, stock=None, *, developer=False):
         load_ui()
         self.state, self.service, self.closing = io.external(state), None, False
         self.stock, self.preparing, self.prepared, self.prepare_error, self.prepare_status = stock, False, False, None, ""
@@ -71,7 +71,7 @@ class Window:
         ttk.Button(line, text="Geordnet beenden", command=self.close).pack(side="right")
         ttk.Label(frame, textvariable=self.status, wraplength=670).pack(anchor="w", pady=12)
         from .app_updates import Controller
-        self.updates = Controller(self.state, self.selection())
+        self.updates = Controller(self.state, self.selection(), developer=developer)
         self.path.trace_add("write", self.selection_changed)
         self.port.trace_add("write", self.selection_changed)
         self.update_status = tk.StringVar(value=self.updates.status)
@@ -94,7 +94,8 @@ class Window:
         self.refresh_update_controls()
         self.ready_thread = None
         self.ready_error = None
-        self.window.after_idle(self.confirm_restart)
+        if not developer:
+            self.window.after_idle(self.confirm_restart)
         self.window.protocol("WM_DELETE_WINDOW", self.close)
         self.window.after(250, self.poll)
 
@@ -262,10 +263,13 @@ def _main():
     config = Settings(state).read()
     from .app_updates import restored_selection
     from .stock import Stock
-    stock = None if args.root else Stock(state)
-    selection = restored_selection(args.root or (str(stock.data) if stock else config.get("checkout")),
-                                   args.port if args.port is not None else config.get("port", 0))
-    window = Window(state, selection["checkout"], selection["port"], stock=stock)
+    port = args.port if args.port is not None else config["port"]
+    if args.root:
+        window = Window(state, args.root, port, developer=True)
+    else:
+        stock = Stock(state)
+        selection = restored_selection(str(stock.data), port)
+        window = Window(state, selection["checkout"], selection["port"], stock=stock)
     error = None
     try:
         window.window.mainloop()

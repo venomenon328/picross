@@ -167,12 +167,10 @@ während der Messung; frische gültige Eingabe erst nach Freigabe der gehaltenen
 Tasten. Die vorhandene Buch-Releasebarriere und Zellgestenregeln bleiben
 unverändert. Kein Eingriff in Farbwahl und keine neue Farbaufnahme.
 
-Bei aktivierter Feldaufdeckauswahl dürfen beide Messkürzel messen, solange
-kein Aufdeckdruck gehalten wird. Messende und Escape während der Messung
-erhalten die Auswahl. Eine Aufdeckung erfordert danach einen eigenen normalen
-Klick. Laufende Hilfentransaktionen, ein gehaltener Aufdeckdruck einschließlich
-ungültiger Starts und Releasebarrieren sperren den Messbeginn. Allgemeine
-Lebenszyklusabbrüche behalten ihre bestehenden Wirkungen auf die Auswahl.
+Pending help transactions and existing release barriers still block measurement.
+The [random reveal](CAMPAIGN.md#42-reveal-a-random-filled-cell) has no manual
+cell-selection mode. Its confirmed transient feedback does not block the ruler;
+measurement neither triggers another help nor changes its confirmed target.
 
 ### LI-D02: Darstellung
 

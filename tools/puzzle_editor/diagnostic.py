@@ -20,6 +20,7 @@ from tools.app_products import PE, PW
 from tools.production_workspace import release_channel as channel, update_verifier as verifier
 from tools.production_workspace.payload import canonical
 from tools.production_workspace.update_diagnostic import test_identity
+from tools.production_workspace.release_manifest import digest
 from tools.production_workspace.install_interlock import InstallInterlock
 
 
@@ -30,6 +31,7 @@ def require(value,message):
 def frozen(build, output):
     from tests.puzzle_production.catalog_fixtures import registered
     from tools.puzzle_production import editor_change as edit, catalog_background as bg
+    from tools.puzzle_production import catalog_method, puzzle_record
     exe=build/'dist'/PE.executable/(PE.executable+'.exe')
     with tempfile.TemporaryDirectory(prefix='frozen-',dir=output) as folder:
         home=Path(folder);registered(home/'fixture',stem='peapp',save_slot='peapp')
@@ -56,6 +58,12 @@ def frozen(build, output):
             return value['result']
         unrelated=root/'game/data/content/unrelated.json'; unrelated.write_bytes(b'not a selected definition')
         identifier=json.loads((root/'game/data/registry.json').read_bytes())['entries'][0]['id']
+        def stored():
+            record=json.loads((root/puzzle_record.path(identifier)).read_bytes())
+            row=next(e for e in json.loads((root/'game/data/registry.json').read_bytes())['entries'] if e['id']==identifier)
+            return record['difficulty'],record['difficulty']['rating']['method'],row['difficulty']['method']
+        initial=stored()
+        require(initial[1:]==(catalog_method.NEW,)*2,'Fixture lacks a stored Orientation v3 value')
         def snapshot():
             return edit.token({name:(root/name).read_bytes() for name in edit.INDEXES})
         def detail(): return call('detail',{'id':identifier,'snapshot':snapshot()})
@@ -77,6 +85,7 @@ def frozen(build, output):
             before={p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mtime_ns) for p in root.rglob('*') if p.is_file()}
             require(apply(plan(metadata={'name':'Frozen PE','category_id':'voegel'}))['status']=='noop','Metadata noop failed')
             require(before=={p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mtime_ns) for p in root.rglob('*') if p.is_file()},'Noop changed bytes/mtime')
+            require(stored()==initial,'Metadata maintenance changed the stored V3 value')
             stream=BytesIO();Image.new('RGBA',(128,128),(20,60,90,128)).save(stream,format='PNG');reveal=stream.getvalue()
             (work/'reveal.png').write_bytes(reveal)
             checked=call('validate_upload',{'file':'reveal.png','kind':'reveal'})
@@ -109,6 +118,10 @@ def frozen(build, output):
             require(not plan(text=same,profile='line')['files'],'Same raster not noop')
             apply(plan(text='1 1 1\n0 0 0',profile='line'))
             require(detail()['raster']['revision']==2,'Raster revision did not increase exactly once')
+            produced=stored()
+            require(produced[1:]==(catalog_method.NEW,)*2 and produced[0]['rating_revision']==initial[0]['rating_revision']+1
+                    and produced[0]['rating']['method_hash']==catalog_method.method_hash(catalog_method.NEW),
+                    'Raster change did not produce a new bound Orientation v3 rating')
         finally:
             if process.poll() is None:
                 process.stdin.write(b'stop\n');process.stdin.flush();process.stdin.close()
@@ -116,6 +129,7 @@ def frozen(build, output):
         require(process.returncode==0,'Frozen worker did not stop cleanly')
         return {'calls':calls,'reader_metadata_noop':True,'reveal_byte_equal':True,'unrelated_bytes_mtimes_preserved':True,'both_profiles_byte_equal':True,
                 'capability_boundary':True,'optional_txt_absent':True,'raster_revision':2,
+                'stored_rating_kept_on_metadata':True,'produced_method':catalog_method.NEW,
                 'limits':'Actual frozen worker; browser rendering and personal Windows installation remain R01/U01.'}
 
 
@@ -203,10 +217,52 @@ def preview_resources(build):
             'limits':'Technical resource checks only; actual browser appearance remains R01/U01.'}
 
 
+def native_restart_fixture(state, repository):
+    from .app_updates import selection_data
+    from .settings import Settings
+    from .stock import Stock
+    from tools.production_workspace.update_storage import Preferences
+
+    Settings(state).update(checkout=str(repository), port=43123, theme="dark")
+    absent = state.with_name("Ohne Konfig ü")
+
+    def selection(checkout, port):
+        return selection_data({"checkout": str(checkout), "port": port})
+
+    for folder in (state, absent):
+        Preferences(folder / ".updates").write(True)
+        stock = Stock(folder, remote=str(repository))
+        stock.setup()
+        change = stock.data / "unpublished.txt"
+        raw = b"synthetic unpublished maintenance\n"
+        change.write_bytes(raw)
+        stock.record({"id": "pz-synthetic"}, {}, {change.name: {"old": None, "new": digest(raw)}},
+                     "Synthetic unpublished maintenance")
+    return {"stock": selection(Stock(state).data, "1234"),
+            "foreign": selection(repository, "1234"),
+            "other_port": selection(Stock(state).data, "1235"),
+            "absent_state": str(absent),
+            "absent_stock": selection(Stock(absent).data, "1234")}
+
+
+def native_restart_snapshot(state):
+    """Capture settings, opt-in and the complete synthetic stock before/after."""
+    def read(path):
+        return path.read_bytes() if path.exists() else None
+
+    return {rel: read(state / rel) for rel in ("config.json", ".updates/app-updates.json")} | {
+        path.relative_to(state).as_posix(): read(path) if path.is_file() else None
+        for path in (state / "bestand").rglob("*")
+    }
+
+
 def native_ready(state, commit):
     """Source-only installed-identity adapter; actual Tk and production IPC code."""
     from . import desktop
-    from tools.production_workspace import update_windows as windows, app_updates
+    from tools.production_workspace import update_windows as windows, app_updates, update_client
+    from .stock import Stock
+    from . import publication
+    desktop.load_ui()
     identity=SimpleNamespace(commit=commit,executable=state.parent/"program/editor.exe",version="0.2.1")
     original=desktop.Window.__init__
     windows_seen=[]
@@ -217,10 +273,19 @@ def native_ready(state, commit):
           patch.object(app_updates,"production_trust",return_value={"accepted":{}}),
           patch.object(desktop.Window,"__init__",opened),
           patch.object(desktop.webbrowser,"open") as browser,
+          patch.object(desktop, "Service") as service,
+          patch.object(Stock, "setup") as setup,
+          patch.object(publication, "update") as update,
+          patch.object(publication, "publish") as publish,
+          patch.object(update_client, "discover") as discover,
           patch.object(sys,"argv",["diagnostic","--state",str(state)])):
         desktop.main()
-        require(len(windows_seen)==1 and windows_seen[0].service is None and not windows_seen[0].ready_error,"Native window/ready failed")
-        browser.assert_not_called()
+        require(len(windows_seen) == 1, "Native window missing")
+        window = windows_seen[0]
+        require(window.drained and not window.stop_error and window.service is None and not window.ready_error,
+                "Native window/ready failed")
+        for operation in (browser, service, setup, update, publish, discover):
+            operation.assert_not_called()
     print("native-ready-without-service")
 
 

@@ -26,15 +26,24 @@
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "7e950cdb727554e8528be0a68e2a77dce0da78bb5adb07521b71dd4542194c3d",
+      "analysis_hash": "e1735c76274e38d51a0923f2c9864c0ceff104883b6ab57146e64f684e2a0314",
       "deduction_complete": true,
       "line_analysis_complete": true,
-      "line_fixpoint_confirmed": true,
-      "new_singletons": 308,
-      "profiles_hash": "604869a6c5bffdb51d80987ac353f465d56f3dcad9696b0aea514601e4004fa5",
-      "r4": null,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          20,
+          77
+        ],
+        "spans": 132,
+        "strong_waves": 0,
+        "wave_count": 11
+      },
       "reason": null,
-      "result_hash": "4ce0efe14418fe9a0367463dcf458450c2d652ad6d506b89fd8656a498318938",
+      "result_hash": "5e1a03f1c2b4ed9a90029c0b8b92da9c0da74f4ad5cab0c7600d9e96fda60566",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 62,
@@ -58,110 +67,184 @@
         "total_clues": 100,
         "width": 14
       },
-      "trace_hash": "0f810c1c1b09ad1b84a806448270c11bc2fea07aa74cea954ac3112b54a56249",
-      "wave_count": 11
+      "trace_hash": "a40b4930b5ca9a2abb47907a713873becbc81a1093c72c194783fa1a85b0ffd2"
     },
     "logic_binding": {
       "matrix_hash": "0a9e79ebffc724df1102eeb8e17123115631d34506091d72a1ebbbbbfef8ddea"
     },
     "rating": {
-      "analysis_result_hash": "4ce0efe14418fe9a0367463dcf458450c2d652ad6d506b89fd8656a498318938",
-      "format": "picross-catalog-sd2-rating-v1",
-      "method": "picross-difficulty-0.4",
-      "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-      "rating_hash": "fb59e071162760719c6f5882ee82b05a1d06657c7016fbe6830b1572f14fec3c",
+      "analysis_result_hash": "5e1a03f1c2b4ed9a90029c0b8b92da9c0da74f4ad5cab0c7600d9e96fda60566",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "dc9c2a902e00ab8f1720d551e4301784a72a99591f0a23b168b63931250e71f2",
       "result": {
-        "analysis_result_hash": "4ce0efe14418fe9a0367463dcf458450c2d652ad6d506b89fd8656a498318938",
-        "assessment": {
-          "boundaries": {
-            "distance_lower": [
-              4327,
-              7840
-            ],
-            "distance_upper": [
-              3513,
-              7840
-            ],
-            "lower": [
-              1,
-              1
-            ],
-            "nearest_distance": [
-              3513,
-              7840
-            ],
-            "upper": [
-              2,
-              1
-            ]
-          },
-          "contributions": {
-            "demand": [
-              1,
-              1
-            ],
-            "search": [
-              20,
-              49
-            ],
-            "workload": [
-              23,
-              160
-            ]
-          },
-          "level": 2,
-          "level_without_workload": 2,
-          "score": [
-            12167,
-            7840
+        "boundary_margin": [
+          37588619,
+          375615240
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            130
           ],
-          "signals": {
-            "context": [
-              0,
-              1
-            ],
-            "fluent": false,
-            "highest_family": "E1",
-            "longest_narrow_run": 0,
-            "narrow_waves": 0,
-            "peak_search": [
-              20,
-              49
-            ],
-            "raw_workload": [
-              23,
-              160
-            ],
-            "spans": 132,
-            "workload_ceiling": 3,
-            "workload_guard": "none"
-          },
-          "without_workload": [
-            69,
-            49
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            33,
+            424
+          ],
+          "geometry_workload": [
+            13,
+            177
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            15,
+            77
+          ],
+          "search_peak": [
+            15,
+            77
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            1976237,
+            4878120
           ]
         },
-        "confidence": "medium",
+        "display_score": "0.849928",
         "estimated_minutes": null,
-        "explanation": "Model estimate from synthetic references; no human calibration or time estimate. Demand, search and bounded workload use independently checked line profiles.",
-        "format": "picross-sd2-rating-v1",
-        "method": "picross-difficulty-0.4",
-        "method_hash": "5508f0742aa858a6adc31aa621433e68298b915fb0fd6b8d9e74e576ba87caaf",
-        "profile_scope": "complete_line",
-        "reason": "complete_line",
-        "status": "rated"
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            20,
+            77
+          ],
+          "spans": 132,
+          "strong_waves": 0,
+          "wave_count": 11
+        },
+        "near_boundary": false,
+        "score": [
+          319245859,
+          375615240
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.849928",
+            "level": 1,
+            "score": [
+              319245859,
+              375615240
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.799928",
+            "level": 1,
+            "score": [
+              300465097,
+              375615240
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.899928",
+            "level": 1,
+            "score": [
+              338026621,
+              375615240
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.810967",
+            "level": 1,
+            "score": [
+              304611499,
+              375615240
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.888889",
+            "level": 1,
+            "score": [
+              333880219,
+              375615240
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.768903",
+            "level": 1,
+            "score": [
+              722029523,
+              939038100
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.930952",
+            "level": 1,
+            "score": [
+              72849981,
+              78253175
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 62,
+          "cells": 308,
+          "clue_length_histogram": {
+            "1": 44,
+            "14": 2,
+            "2": 26,
+            "3": 13,
+            "4": 10,
+            "5": 3,
+            "6": 1,
+            "8": 1
+          },
+          "colors": 2,
+          "geometric_slack": 382,
+          "height": 22,
+          "mandatory_gaps": 2,
+          "short_blocks": 70,
+          "total_clue_length": 232,
+          "total_clues": 100,
+          "width": 14
+        }
       },
       "source": {
-        "bytes": 3365,
+        "bytes": 3354,
         "definition_id": "pz-fliegenpilz",
         "engine_logic_hash": "e1735c76274e38d51a0923f2c9864c0ceff104883b6ab57146e64f684e2a0314",
         "kind": "runtime",
         "production_mode": "unknown",
         "runtime_revision": 1,
-        "sha256": "e4db1de3253cf0ec2bfda7aafaa6a3e14fd1c8159f4c2f24829b9d30a5a739f0"
+        "sha256": "3879d629c5470f944883e4673ddeaf10c5b473aaf57ffcda82d6e6b867f6b243"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v1",
   "id": "pz-fliegenpilz",

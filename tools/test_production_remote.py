@@ -241,7 +241,7 @@ class RemoteTests(unittest.TestCase):
             return self.api(endpoint)
 
         history = History(get)
-        source = make(self.f.work / 'foreign-input', identifier='pz-foreign', method='picross-difficulty-0.4')
+        source = make(self.f.work / 'foreign-input', identifier='pz-foreign')
         catalog_integration.integrate(source, root, apply=True)
         other = fixtures.commit(root, 'register another puzzle')
         fixtures.git(root, 'push', str(self.repo), 'HEAD:refs/heads/main')
@@ -306,7 +306,7 @@ class RemoteTests(unittest.TestCase):
         from tests.puzzle_production.current_fixtures import make
         f = self.f
         f.job['test_only'] = False
-        f.input = make(f.work / 'current-method', method='picross-difficulty-0.4')
+        f.input = make(f.work / 'current-method')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
         f.raster_ready()
         f.job = current.upgrade(f.job)
@@ -638,7 +638,7 @@ class RemoteTests(unittest.TestCase):
     def test_v3_background_and_incomplete_asset_cleanup(self):
         f = self.f
         f.job['test_only'] = False  # Production-shaped publication in the synthetic local repository.
-        f.input = fixtures.make(f.work / 'current-input', method='picross-difficulty-0.4')
+        f.input = fixtures.make(f.work / 'current-input')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
         f.publish()
         f.raster_ready()
@@ -748,7 +748,7 @@ class RemoteTests(unittest.TestCase):
 
         f = self.f
         f.job['test_only'] = False
-        f.input = fixtures.make(f.work / 'current-input', method='picross-difficulty-0.4')
+        f.input = fixtures.make(f.work / 'current-input')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
         f.publish()
         f.raster_ready()
@@ -797,6 +797,91 @@ class RemoteTests(unittest.TestCase):
         record['selected']['background'] = candidates[0]
         with self.assertRaisesRegex(ValueError, 'Different image role or choice'):
             delivery.sources(read, record)
+
+    def test_step3_resumes_04_worktree_with_v3_main(self):
+        from tools.production_remote_basis import History
+        from tools.production_workspace.deliveries import registered_ids
+        from tools.puzzle_production import catalog_integration, current_content, current_rating
+        from tools.puzzle_production import puzzle_record
+        from tests.puzzle_production.current_fixtures import make
+
+        f = self.f
+        stock = 'pz-stock'
+        catalog_integration.integrate(make(f.work / 'stock-input', identifier=stock), f.root, apply=True)
+        registry_path = f.root / current_content.RUNTIME
+        v3 = registry_path.read_bytes()
+        historical = json.loads(v3)
+        (row,) = historical['entries']
+        row['difficulty']['method'] = 'picross-difficulty-0.4'
+        legacy = current_content.encoded(historical)
+        registry_path.write_bytes(legacy)
+        old_main = fixtures.commit(f.root, 'synthetic historical runtime projection')
+        fixtures.git(f.root, 'push', str(self.repo), old_main + ':refs/heads/main')
+
+        f.job.update(source_commit=old_main, test_only=False)
+        _, source, _, cells, mask = self.color_session()
+        workref = 'refs/heads/content/pw/' + self.job
+        work = git.remote_head(self.repo, workref)
+        original = self.read_record(work, self.job)
+        originals = deepcopy(self.fixture.assets)
+
+        registry_path.write_bytes(v3)
+        fixtures.git(f.root, 'commit', '-qm', 'synthetic Orientation v3 main', '--', current_content.RUNTIME)
+        self.main = fixtures.git(f.root, 'rev-parse', 'HEAD')
+        fixtures.git(f.root, 'push', str(self.repo), self.main + ':refs/heads/main')
+        fixtures.git(self.toolbox, 'pull', '--ff-only')
+        main_source = GitSource(self.repo)
+        self.assertEqual(registered_ids(main_source, self.main), {stock})
+        with self.assertRaisesRegex(ValueError, 'Invalid runtime difficulty'):
+            registered_ids(main_source, work)
+
+        history = History(self.api)
+        self.assertEqual(history.historical_runtime(old_main)[1], historical)
+        # A runtime read does not qualify a method transition as a foreign delivery.
+        req = {'repository': pw.REPO, 'job': self.job, 'main': old_main}
+        with self.assertRaisesRegex(ValueError, 'Main conflict'):
+            history.compatible(req, self.main, self.main, set())
+
+        actor = f.work / 'local-resume'
+        actor.mkdir()
+        paths = remote.ws.prepare(actor, self.job, self.main, self.main, work, originals=True)
+        local = Path(paths['job'])
+        self.assertEqual(remote.ws.git(local, 'rev-parse', 'HEAD'), work)
+        self.assertEqual((local / current_content.RUNTIME).read_bytes(), legacy)
+        self.assertFalse((local / puzzle_record.path(stock)).exists())
+        self.assertEqual(self.read_record(work, self.job), original)
+        self.assertEqual(self.fixture.assets, originals)
+
+        fixed = dict(source=source('clasp'), cells=cells, mask_sha256=mask, output='corrected', profile='line',
+                     label='Schließe mit Lasche', rationale='Obere Lasche schließen',
+                     crop=[0, 0, 6, 4], max_changes=1, edits=[dict(x=4, y=0, before=0, after=1)])
+        req = self.req('step3', work, {'fixed': fixed})
+        submitted = remote.submit(self.toolbox, req, 'execute')
+        inv = dict(ref='refs/heads/' + submitted['ref'], commit=submitted['commit'], trigger=2, trigger_attempt=1,
+                   worker=3, worker_attempt=1, repository_id=delivery.REPOSITORIES[pw.REPO], execution=self.main)
+        worker = remote.WorkerExecution(self.repo, req, inv)
+        result = self.execute(req, execution=worker, check_invocation=worker.check)
+        after = result['work']
+        self.assertEqual((result['status'], git.remote_head(self.repo, workref)), ('published', after))
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', after + '^'), work)
+        self.assertEqual(self.read_record(work, self.job), original)
+        self.assertEqual(main_source.read(after, current_content.RUNTIME), legacy)
+        self.assertEqual(main_source.read(self.main, current_content.RUNTIME), v3)
+        before, published, _ = delivery.publication(req, self.api('git/commits/' + work),
+                                                   self.api('git/commits/' + after), original,
+                                                   self.read_record(after, self.job))
+        self.assertEqual(published['assets'], before['assets'])
+        self.assertEqual(published['rasters'][:len(before['rasters'])], before['rasters'])
+        candidate = next(r for r in published['rasters'] if r['id'] == 'corrected')
+
+        def original_bytes(ref):
+            raw = self.fixture.assets[ref['asset']['asset_id']]
+            self.assertEqual((len(raw), io.checksum(raw)), (ref['bytes'], ref['sha256']))
+            return raw
+
+        rating = io.json_bytes(original_bytes(candidate['difficulty']), current.LIMIT)
+        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v3')
+        current_rating.validate(rating, definition_bytes=original_bytes(candidate['definition']), production_mode='color')
 
     def test_step3_sweep_publishes_ranked_candidates_once(self):
         """#1054: one sweep request adds certified rows, counts only them and replays identically."""
@@ -1393,7 +1478,7 @@ class RemoteTests(unittest.TestCase):
                     self.assertEqual(self.execute(request)['work'], result['work'])
                 self.assertEqual(record(), saved)
 
-    def test_paired_repair_shares_final_budget_with_rating_replays(self):
+    def test_paired_repair_final_budget_covers_certification_not_rating(self):
         from tools import production_remote_derivation as derivation
         from tools.puzzle_production import catalog_rating, current_tools, editor_raster, solver, verifier
         from tools.puzzle_production.contract import Budget
@@ -1413,19 +1498,19 @@ class RemoteTests(unittest.TestCase):
         proof = solver.solve(puzzle, first_pass, profile='paired-lines-color')
         self.assertEqual((baseline['status'], proof['status']), ('stalled', 'solved'))
         first_solver_lines = first_pass.lines
-        first_solver_pair_work = first_pass.pair_work
         self.assertTrue(verifier.verify(puzzle, baseline, first_pass)['proof_verified'])
         self.assertTrue(verifier.verify(puzzle, proof, first_pass)['certified'])
-        replay_lines = first_pass.lines - first_solver_lines
 
+        # The final line budget binds solver and independent certification only;
+        # orientation v3 rates under its own analysis budget, without proof replay.
         config = dict(max_changes=1, max_steps=96, max_candidates=32, search_seconds=15,
-                      final_seconds=30, search_lines=10000, final_lines=first_pass.lines,
+                      final_seconds=30, search_lines=10000, final_lines=first_solver_lines,
                       order='seeded-frontier-v1', seed=1, operators=['single-cell'])
         plan = dict(source=source('clasp'), cells=cells, mask_sha256=mask, output='paired-repair',
                     label='Upper clasp', rationale='Close the marked gap', profile='paired',
                     region=[[3, 0]], config=config, extra_changes_reason=None)
         stopped, request = apply('repair', plan)
-        reason = 'final_r4_verifier_work_limit'
+        reason = 'final_verifier_work_limit'
         self.assertEqual((stopped['outcome'], stopped['search']['reason']), ('aborted', reason))
         saved = record()
         row, = saved['rasters']
@@ -1437,18 +1522,13 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(self.execute(request)['work'], stopped['work'])
         self.assertEqual(record(), saved)
 
-        full_lines = first_pass.lines + replay_lines
+        full_lines = first_pass.lines
         plan['config'] = dict(config, final_lines=full_lines)
         with patch.object(verifier, 'verify', wraps=verifier.verify) as verify:
             result, _ = apply('repair', plan)
         self.assertEqual((result['proof_status'], result['certified']), ('solved', True))
-        bound_calls = [call.args for call in verify.call_args_list
-                       if len(call.args) == 3 and getattr(call.args[2], 'max_lines', None) == full_lines]
-        self.assertEqual([args[1]['status'] for args in bound_calls], ['stalled', 'solved'])
-        budget = bound_calls[0][2]
-        self.assertTrue(all(args[2] is budget for args in bound_calls))
-        self.assertEqual(budget.lines, full_lines)
-        self.assertEqual(budget.pair_work, 2*first_pass.pair_work - first_solver_pair_work)
+        # No rating replay of the certification proofs: v2 analyzes the final definition itself.
+        self.assertEqual(verify.call_args_list, [])
         final = record()
         row = current.findings.subjects(final)['paired-repair']
         raw_final = self.fixture.assets[row['definition']['asset']['asset_id']]
@@ -1458,8 +1538,10 @@ class RemoteTests(unittest.TestCase):
         current_tools.raster(raw_final, reference, mode='color', profile='paired')
         self.assertEqual(rating, (reference/'difficulty.json').read_bytes())
         rating = io.json_bytes(rating, current.LIMIT)
-        self.assertTrue(rating['compact_analysis']['r4']['required'])
-        self.assertEqual(rating['rating']['result']['assessment']['level'], 5)
+        # Orientation v3: verified pair waves make R4 required without forcing L5.
+        self.assertEqual(rating['method'], 'picross-difficulty-orientation-v3')
+        self.assertGreater(rating['compact_analysis']['metrics']['pair_waves'], 0)
+        self.assertTrue(catalog_rating.project_rating(rating['rating'])['r4_required'])
         self.assertEqual(final['budgets']['used'], dict(raster_candidates=3, repair_rounds=2, image_corrections=0))
 
     def test_bound_crop_originals_round_trip(self):

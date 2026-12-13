@@ -104,26 +104,47 @@ jobs:
           Get-Content "$env:RUNNER_TEMP\pe-inspection\result.json"
           if ((git status --porcelain)) { throw 'Build changed source checkout' }
       - name: PE-APP-B T02/T03 frozen and signature diagnosis (no installation or publication)
+        id: pe_diagnosis
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           & "$env:RUNNER_TEMP\pe-env\Scripts\python.exe" -m tools.puzzle_editor.diagnostic --build "$env:RUNNER_TEMP\pe-product" --output "$env:RUNNER_TEMP\pe-review"
           if ($LASTEXITCODE -ne 0) { throw 'PE diagnosis failed' }
-          & "$env:RUNNER_TEMP\pe-env\Scripts\python.exe" -m tools.production_workspace.helper_diagnostic --app pe --build "$env:RUNNER_TEMP\pe-product" --output "$env:RUNNER_TEMP\pe-helper-review"
-          if ($LASTEXITCODE -ne 0) { throw 'PE helper diagnosis failed' }
-      - name: PE technical originals for independent PE-APP-B-A01 review
+      - name: PE update helper diagnosis (no installation or publication)
+        id: pe_helper
         if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\pe-helper.log"
+          & "$env:RUNNER_TEMP\pe-env\Scripts\python.exe" -m tools.production_workspace.helper_diagnostic --app pe --build "$env:RUNNER_TEMP\pe-product" --output "$env:RUNNER_TEMP\pe-helper-review" 2>&1 | Tee-Object -FilePath $log
+          $exitCode = $LASTEXITCODE
+          "PE helper exit code: $exitCode" | Tee-Object -FilePath $log -Append
+          if ($exitCode -ne 0) { throw 'PE helper diagnosis failed' }
+      - name: PE technical originals for independent PE-APP-B-A01 review
+        id: pe_review
+        if: >-
+          github.event_name == 'workflow_dispatch' && !cancelled() &&
+          steps.pe_diagnosis.outcome == 'success' &&
+          (steps.pe_helper.outcome == 'success' || steps.pe_helper.outcome == 'failure')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: pe-review-${{ needs.plan.outputs.source }}
           path: |
             ${{ runner.temp }}/pe-review/*
             ${{ runner.temp }}/pe-helper-review/*
+            ${{ runner.temp }}/pe-helper.log
             ${{ runner.temp }}/pe-product/input-audit.json
+            ${{ runner.temp }}/pe-product/dist/Picross-Bestandseditor/components.json
+            ${{ runner.temp }}/pe-product/dist/Picross-Bestandseditor/inventory.json
             ${{ runner.temp }}/pe-inspection/result.json
           retention-days: 7
           if-no-files-found: error
       - name: Candidate for independent PE-APP-B review and gated publisher
+        if: >-
+          success() ||
+          (failure() && !cancelled() && github.event_name == 'workflow_dispatch' &&
+           steps.pe_diagnosis.outcome == 'success' && steps.pe_helper.outcome == 'failure' &&
+           steps.pe_review.outcome == 'success')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: Picross-Bestandseditor-${{ needs.plan.outputs.source }}

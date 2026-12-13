@@ -113,22 +113,56 @@ Das Entfernen oder Verändern einer Markierung nach einer Eingabe darf nicht
 verraten, ob die Korrektur richtig war. Eine erneute Richtig-/Falsch-Auskunft
 erfordert eine neue ausdrückliche Prüfung.
 
-### 4.2 Ein ausgewähltes Feld vorgeben
+<a id="42-ein-ausgewähltes-feld-vorgeben"></a>
 
-Der Spieler wählt eine unbekannte Zelle; die Hilfe trägt deren richtigen Zustand
-ein: leer oder gefüllt mit der richtigen Farbe. Die Auswahl findet vor der
-Ausführung statt. Ein Abbruch, ein nicht geeignetes Zielfeld oder ein technischer
-Fehlschlag verbraucht keine Hilfe.
+### 4.2 Reveal a random filled cell
 
-Die Vorgabe ist ein korrekter Feldeintrag, keine erforderliche Erklärung des
-logischen Lösungswegs. Ein intelligenter Tipp-Solver gehört nicht zu dieser
-Anforderung. Wird der Eintrag anschließend rückgängig gemacht oder verändert,
-bleibt die bereits verwendete Hilfe gezählt.
+Clicking **Feld aufdecken** immediately requests one reveal; there is no second
+cell-selection click or persistent reveal tool mode. Eligible cells are exactly
+those that are unknown in the confirmed player grid (`-1`) and filled in the
+solution (`> 0`). Choose uniformly over these cells, without weighting by line
+or color, and enter the solution's exact color. Existing fills and X marks,
+including incorrect ones, are not eligible. The help never reveals an empty cell.
 
-Für beide Hilfsarten müssen ausgegebene Information und Zählung zusammengehören.
-Speichern und Synchronisieren dürfen einen bereits unterstützten Versuch nicht
-als ununterstützten Versuch fortsetzen. Ein eigener unterstützter Spielmodus
-mit anderen Freischaltregeln ist nicht vorgesehen.
+With no eligible cell the button is disabled and no use is consumed, even if
+the puzzle is still unsolved. The existing allowance, pending-save and input
+guards also apply. The compact tooltip is defined in
+[HAND_DRAWN_UI](HAND_DRAWN_UI.md).
+
+Select the target once for each new action and bind it to the existing durable
+help transaction. Only the matching successful local confirmation releases the
+cell, exactly one help use and the feedback below. A failed operation reveals
+nothing and consumes nothing; retry continues the same target and operation.
+The help use precedes any resulting completion evaluation. Undo removes the cell
+entry without refunding the use; redo restores the same entry without another
+use. A separately requested new help after undo consumes another use.
+
+After confirmation, briefly highlight the revealed cell's grid row and column,
+independently of pointer position and normal hover/gesture orientation. Reuse
+the restrained transparent band style in [HN-D03](CLUE_INTERACTION.md#hn-d03-hervorhebung-aus-der-gültigen-kontextquelle),
+without obscuring marks or doubling the intersection. Keep the bands for
+**2 seconds in total**, fading gently during the final **0.5 seconds**.
+This feedback does not own input: normal play, ruler, color pickup, zoom and
+undo/redo remain available once the durable transaction has finished.
+A later successful reveal replaces the previous feedback and restarts its time.
+
+The effect is transient and belongs only to its confirmed session and attempt.
+Leaving the work page, replacing the puzzle/profile/attempt, restoring state,
+losing focus or entering completion clears it; reopening never replays it.
+Completion starts immediately and does not wait for the effect. Geometry changes
+keep any remaining feedback aligned with its cell. The cell-animation preference
+does not disable this orientation feedback, and no new setting is introduced.
+Fading updates only the transient feedback layer, without full cell/fit/clue
+analysis; expiry leaves no redraw work caused by this effect.
+
+The reveal supplies a correct entry, not an explanation of the logical solution.
+No intelligent hint solver is required. Existing storage/sync formats, history,
+allowances and star rules remain unchanged. As for error checking, disclosed
+information and counted use must stay together across saving and synchronization;
+there is no separate assisted play mode.
+
+The approved follow-up [KAMP-REVEAL-A](https://github.com/venomenon328/picross/issues/1134#kamp-reveal-a)
+records delivery and acceptance separately from this target contract.
 
 ## 5. CAMPAIGN-04 · Freischaltungen
 

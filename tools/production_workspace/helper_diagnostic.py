@@ -105,32 +105,39 @@ def run(build, output, *, app=PW):
         git(repository, '-c', 'user.name=synthetic', '-c', 'user.email=test@example.invalid',
             'commit', '--allow-empty', '-qm', 'synthetic')
         state = root / 'Zustand ü'
-        lock = StateLock(state, app=app); require(lock.acquire(), 'Synthetic state locked')
+        lock = None
         runtime = None
         marker = None
+        environment = {**os.environ, 'PYTHONPATH': str(Path(sys.prefix) / 'Lib/site-packages')}
         try:
             if app == PW:
+                lock = StateLock(state, app=app)
+                require(lock.acquire(), 'Synthetic state locked')
                 configure(repository, state, refs=['main'], launcher=True)
                 runtime = Runtime(lock, product['source_commit'], no_browser=True)
                 runtime.start()
             else:
-                from tools.puzzle_editor.settings import Settings
-                from .update_storage import Preferences
-                Settings(state).update(checkout=str(repository), port=43123, theme="dark")
-                Preferences(state / '.updates').write(True)
+                from tools.puzzle_editor.diagnostic import native_restart_fixture, native_restart_snapshot
+                fixture = native_restart_fixture(state, repository)
+                environment['PICROSS_PE_DIAGNOSTIC_FIXTURE'] = canonical(fixture).decode('utf-8')
+                states = (state, Path(fixture['absent_state']))
+                before = [native_restart_snapshot(folder) for folder in states]
                 # The native restarted process acquires this same real global marker.
                 from .install_interlock import InstallInterlock
                 marker = InstallInterlock(app=PE); marker.acquire()
-            environment = {**os.environ, 'PYTHONPATH': str(Path(sys.prefix) / 'Lib/site-packages')}
             result = subprocess.run([str(driver), str(detached), str(build / identity['filename']), product['version'],
                                      product['product_code'], product['upgrade_code'], str(state), product['source_commit'],
                                      str(os.getpid()), app.key, sys._base_executable, str(Path(__file__).resolve().parents[2])], env=environment, capture_output=True, timeout=90)
             require(result.returncode == 0, result.stderr.decode('utf-8', errors='replace'))
             helper_result = strict_json(result.stdout)
+            if app == PE:
+                require(before == [native_restart_snapshot(folder) for folder in states],
+                        'Native diagnosis changed config, opt-in or the synthetic stock')
+                helper_result['config_opt_in_stock_bytes_preserved'] = True
         finally:
             if runtime and runtime.thread:
                 runtime.request_stop(); require(runtime.stopped.wait(10) and not runtime.error, 'Diagnostic drain incomplete')
-            lock.close()
+            if lock: lock.close()
             if marker: marker.close()
     try:
         verifier.verify_metadata(raw, signature, app=app)

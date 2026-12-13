@@ -1,5 +1,6 @@
 """Change-scoped lifecycle regressions; real locks/HTTP, synthetic data only."""
 import http.client
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -243,9 +244,9 @@ class LauncherTests(unittest.TestCase):
                 runtime.preflight()
         self.assertFalse((self.state / 'config.json').exists())
 
-    def test_missing_or_changed_freeze_originals_fail_before_readiness(self):
+    def test_missing_or_changed_method_originals_fail_before_readiness(self):
         from tools.production_workspace.payload import pw_method_files
-        from tools.puzzle_production import difficulty_rating, sd2_rating_freeze
+        from tools.puzzle_production import difficulty_preview_rating
 
         source = Path(__file__).resolve().parents[1]
         methods = pw_method_files(lambda name: (source / name).read_bytes())
@@ -253,9 +254,15 @@ class LauncherTests(unittest.TestCase):
         sample.mkdir()
         for name in methods:
             shutil.copyfile(source / name, sample / Path(name).name)
-        with patch.object(difficulty_rating, '_ROOT', sample), patch.object(sd2_rating_freeze, '_ROOT', sample):
+        # The build manifest binds every physical method source (v2 pins only its definition).
+        from tools.production_workspace.payload import PW_IMAGE_SOURCES
+        manifest = self.root / 'build.json'
+        manifest.write_text(json.dumps({'resources': {
+            name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in methods | PW_IMAGE_SOURCES}}),
+            encoding='utf-8')
+        with patch.object(difficulty_preview_rating, 'ROOT', sample), patch.object(runtime, 'BUILD_MANIFEST', manifest):
             runtime.preflight()
-            for name in ('difficulty_method_0_3.json', 'sd2_rating_freeze.py'):
+            for name in ('difficulty_preview_method.json', 'difficulty_preview_rating.py', 'sd2_verifier.py'):
                 for missing in (True, False):
                     with self.subTest(name=name, missing=missing):
                         member = sample / name

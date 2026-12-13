@@ -33,20 +33,13 @@ INERT_SNAPSHOT = '25093b46e2755f584d276c0d5bc7601a249155cd'
 # and package entry points deliberately stay outside this exact list.
 ANALYSIS_PATHS = frozenset({
     "tools/puzzle_production/" + name for name in (
-        "analysis.py", "analysis_cli.py", "analysis_contract.py", "analysis_io.py",
-        "analysis_rules.py", "analysis_verifier.py", "solver.py", "paired_solver.py",
-        "difficulty_identity.py", "difficulty_rating.py", "difficulty_method_0_3.json",
-        "difficulty_calibration_0_3.json", "difficulty_references_0_3.json",
+        # Old 0.3/0.4 calculators and resources are retired (#1138).
+        "analysis_contract.py", "analysis_io.py", "solver.py", "paired_solver.py",
         "sd2_analysis.py", "sd2_cli.py", "sd2_contract.py", "sd2_io.py",
-        "sd2_profiles.py", "sd2_rules.py", "sd2_verifier.py", "sd2_rating.py",
-        "sd2_rating_cli.py", "sd2_rating_freeze.py", "sd2_rating_identity.py",
-        "sd2_rating_io.py", "sd2_reference_checks.py", "sd2_method_0_4.json",
-        "sd2_references_0_4.json", "sd2_calibration_0_4.json",
-        "sd2_validation_0_4.json", "sd2_comparison_0_4.json",
+        "sd2_profiles.py", "sd2_rules.py", "sd2_verifier.py",
     )
 } | {"tests/puzzle_production/" + name for name in (
-    "test_analysis.py", "test_difficulty_rating.py", "test_lines.py", "test_color_lines.py",
-    "test_sd2_analysis.py", "test_sd2_rating.py",
+    "test_lines.py", "test_color_lines.py", "test_sd2_analysis.py",
 )})
 DELIVERY_PATHS = frozenset({"tools/deploy_web.py", "tools/web_tests/ssh_reference.py"})
 BROWSER_PATHS = frozenset({"tools/web_tests/" + name for name in (

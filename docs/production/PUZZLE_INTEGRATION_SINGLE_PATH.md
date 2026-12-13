@@ -37,7 +37,7 @@ A registered ID has exactly one leading record under `content/puzzles/<id>.json`
 | `added` | `added_at,provenance` per catalog sorting. A date proven unknown also stays. |
 | `reveal` | `image_revision,asset,catalog`. The catalog binds generator, natural size and two checked profiles. The source hash comes from the asset ref. |
 | `background` | `status,image_revision,asset`. Only selected carries a PNG ref; none and standard carry null. |
-| `difficulty` | `rating_revision,logic_binding,rating,compact_analysis`. Method and the independent original rating input come from the embedded rating. The matrix binding stays stored. For 0.4, the compact analysis supplies its analysis hash; for 0.3, the logic binding contains it. |
+| `difficulty` | `rating_revision,logic_binding,rating,compact_analysis`. Method and the independent original rating input come from the embedded rating. The matrix binding stays stored. The Orientation v3 compact analysis and logic binding carry the same normalized logic hash. |
 
 All asset refs have the form `file,bytes,sha256` with a repository-relative path. Rights and required notices stay with the active files. The definition fields for player name and reveal keep their player meaning. The separate active difficulty method controls new ratings.
 
@@ -56,7 +56,7 @@ List and collision checks compare the sorted runtime rows with the file names in
 | `catalog_reveal` | Source hash, natural size and two bound profiles per the [reveal technique](REVEAL_TRANSPARENCY.md). |
 | `visible` | Boolean; invisible entries also need a valid category. |
 | `name,category_id` | Current metadata; name 1…128 characters and not only whitespace. Never derived from historical production. |
-| `difficulty` | Minimal domain projection per [SD catalog](../difficulty/SD_CATALOG.md) and [SD2 integration](../difficulty/SD2_INTEGRATION.md), including the null and old values defined there. |
+| `difficulty` | Minimal domain projection per [SD catalog](../difficulty/SD_CATALOG.md) and [SD2 integration](../difficulty/SD2_INTEGRATION.md), including the null value defined there. |
 | `added_at` | A valid UTC time or null per [catalog sorting](../game/CATALOG_SORTING.md). |
 | `background` | Exactly `status,image_revision,asset`. Current Python sources use `selected`, `none` or `standard` and a positive revision 1…1,000,000. |
 | Background asset | Only for `selected` a ref `file,bytes,sha256` with `file=art/backgrounds/<id>.png`; null for `none` and `standard`. Image limits and capability belong only to the [background contract](PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles). |

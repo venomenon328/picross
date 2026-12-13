@@ -22,12 +22,14 @@ COMMON = {
 BACKGROUND = {
     '__init__', 'analysis_contract', 'analysis_io', 'authoring_package', 'background_contract', 'catalog_added',
     'catalog_background', 'catalog_io', 'catalog_method', 'catalog_rating',
-    'catalog_profiles', 'puzzle_record', 'current_rating', 'categories', 'content_registry', 'contract', 'current_content', 'difficulty_identity',
-    'difficulty_rating', 'operation_diagnostics',
+    'catalog_profiles', 'puzzle_record', 'current_rating', 'categories', 'content_registry', 'contract', 'current_content',
+    'operation_diagnostics',
+    'catalog_orientation', 'difficulty_preview_rating', 'raster_parameters',
+    'sd2_contract', 'sd2_io', 'sd2_profiles',
 }
 GAME_APP = {
     '__init__.py', 'assets/game.ico', 'build.py', 'inputs.py', 'inspect.py',
-    'diagnose.py', 'launcher_smoke.py', 'launcher_ocr.ps1',
+    'diagnose.py', 'launcher_smoke.py',
     'desktop_entry.py', 'gate.py', 'player.py', 'restart.py',
     'release.json', 'release_channel.py', 'update-trust.json', 'START.txt',
 }

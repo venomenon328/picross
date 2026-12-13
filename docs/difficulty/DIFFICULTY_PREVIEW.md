@@ -1,12 +1,12 @@
-# Difficulty orientation v2
+# Difficulty orientation v3
 
-Scope: the implemented, deterministic method `picross-difficulty-orientation-v2` for the next explicitly ordered catalogue comparison. This contract owns its trajectory, measurements and score. It is an uncalibrated preview, separate from the active [0.4 method](PUZZLE_DIFFICULTY_V2.md) and [catalogue adoption](SD_CATALOG.md). Issue: [#1132](https://github.com/venomenon328/picross/issues/1132).
+Scope: the fixed deterministic method `picross-difficulty-orientation-v3`. This contract owns its trajectory, measurements and score. It is the sole productive calculation method; integration, stored forms and retirement of older calculators follow [SD2-Integration](SD2_INTEGRATION.md). [Catalogue reassessment and adoption](SD_CATALOG.md) are separate operations. The existing analyzer delivery is [#1132](https://github.com/venomenon328/picross/issues/1132).
 
 ## Status and identity
 
-The implementation provides explicit single-input analysis and checking. It does not activate a production method or write ratings into puzzle records. A later catalogue comparison, boundary decision and adoption are separate operations. Production readers continue to accept only their existing methods.
+DIFFICULTY-FINALIZATION-A ([#1144](https://github.com/venomenon328/picross/issues/1144)) approves the exact level boundaries below. Orientation v3 retains every deduction, measurement, coefficient and numerical score from [Orientation v2](https://github.com/venomenon328/picross/blob/25e4c59296dab47093a89dc7973c735741bfd127/docs/difficulty/DIFFICULTY_PREVIEW.md). The order combines full catalogue reassessment and explicit adoption after complete independent verification.
 
-The [method definition](../../tools/puzzle_production/difficulty_preview_method.json) fixes the provisional thresholds and all coefficients. Its canonical SHA-256 is pinned in the scorer. Reports bind both its actual bytes and the implementation source hashes; checking requires the same definition and implementation. A semantic revision needs a new method identity and a disclosed comparison. V2 supersedes the exploratory V1 formula only for this preview path; frozen 0.3/0.4 source and data bytes remain unchanged.
+The [method definition](../../tools/puzzle_production/difficulty_preview_method.json) fixes the current thresholds and all coefficients. Its canonical SHA-256 is pinned in the scorer. Reports bind both its actual bytes and the implementation source hashes; checking requires the same definition and implementation. The revision preserves `preview` format metadata and wire names. V3 supersedes V2 as the productive calculation method.
 
 All scores and decisions use reduced rational arithmetic. Decimal strings are display only. The method is a designed orientation model, not an empirically validated human scale, estimated solving time or confidence interval. There is no AI, CPU-time term, global color-count penalty or desired distribution of levels.
 
@@ -97,7 +97,7 @@ Clue count is the main workload term. Geometry combines its two correlated signa
 
 ### Levels and diagnostic scenarios
 
-The provisional boundaries remain **1, 2, 3 and 4**. Equality belongs to the higher level; all comparisons use exact scores. Mark the nearest boundary when the distance is at most 1/10. A rounded decimal cannot change the level.
+The approved boundaries are **19/20 (0.95), 9/5 (1.8), 3 (3.0) and 19/5 (3.8)**. Equality belongs to the higher level; all comparisons use exact scores. Mark the nearest boundary when the distance is at most 1/10. A rounded decimal cannot change the level.
 
 Report baseline plus six independent sensitivity scenarios: D, S and W individually at minus/plus 20%, with all other terms unchanged. They do not change the official preview score or fit a coefficient. Their minimum/maximum levels describe sensitivity to chosen model weights, not a statistical confidence interval. Changing boundaries can alter labels; it cannot change the score ordering.
 
@@ -128,8 +128,8 @@ Analysis and verification have separate existing SD2 budgets. A verified aborted
 
 ## Operation and later comparison
 
-Commands and default budgets are in the [tool guide](../../tools/puzzle_production/README.md#orientation-v2-preview-analysis). A later catalogue run must bind its explicit selection, source commit, original record and definition bytes, and per-input verified reports. Keep open or aborted cases visible with their previous value and reason. Such output remains external working data until a separate adoption implementation and approval.
+Commands and default budgets are in the [tool guide](../../tools/puzzle_production/README.md#orientation-v3-analysis). A later catalogue run must bind its explicit selection, source commit, original record and definition bytes, and per-input verified reports. Keep open or aborted cases visible with their previous value and reason. Such output remains external working data until a separate adoption implementation and approval.
 
-Permanent tests are synthetic: exact arithmetic and hand anchors, remaining-state effects, gain/color behavior, line/pair completeness, cheaper and tied groups, symmetry, budgets, source/target separation and rehashed tampering. Existing method freeze tests remain relevant. No real catalogue puzzle is added to CI or used to calibrate these constants.
+Permanent tests are synthetic: exact arithmetic and hand anchors, remaining-state effects, gain/color behavior, line/pair completeness, cheaper and tied groups, symmetry, budgets, source/target separation and rehashed tampering. Retain the fixed orientation arithmetic and independent-verifier tests; retire obsolete old formula/freeze tests with their calculators. No real catalogue puzzle is added to CI or used to calibrate these constants.
 
 The research supports inspecting technique, trajectory and work separately, without establishing these coefficients: [Batenburg and Kosters, 2012](https://liacs.leidenuniv.nl/~kosterswa/nonodec2012.pdf) and [Roucairol and Cazenave, 2024](https://www.lamsade.dauphine.fr/~cazenave/papers/Nonogram2024.pdf). These are methodological context, not empirical validation of this score.

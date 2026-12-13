@@ -2,14 +2,51 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1136",
   "package": "STERN-A",
-  "modules": [],
-  "purpose": "Record the approved hand-drawn star display and prepare STERN-A; this commit contains specification and package-plan changes only.",
-  "omitted": "No product, resource or test implementation. Native catalog/completion checks, Windows cross-export and visual originals belong to the separately commissioned implementation; the documentation stage needs only docs and ci-required.",
-  "test_changes": [],
+  "modules": [
+    "native.catalog",
+    "native.completion"
+  ],
+  "purpose": "Verify the shared hand-drawn rating display on book paper, completion and catalog model binding, layout, accessibility, input and save invariants. Deliver the original renders for independent STERN-A-A1 review.",
+  "omitted": "Rating calculation, hints, saves, campaign, difficulty, catalog semantics and product artwork are out of scope. Use the regular required Windows x64 cross-export, with no extra native graphics/export, tools, preflight or delivery module. No browser or platform acceptance is inferred.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the synthetic performance, legacy, replay, error, text fit, pointer, geometry and save checks with the catalog display contract."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the attempt/best, missing basis, layout, accessibility and lifecycle checks with the completion display contract."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the legacy completion without a rating basis hidden on an actual restart."
+    },
+    {
+      "path": "game/tests/stern_a_originals.gd",
+      "disposition": "temporary",
+      "reason": "Remove the one-off capture helper, its call sites and evidence selection after independent STERN-A-A1 review. Keep functional assertions."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Independent STERN-A-A1 reviewer opens the book-paper originals for the two completion ratings and catalog state and fit cases.",
+    "expires": "2026-12-19",
+    "files": {
+      "native.catalog": [
+        "native/groups/catalog/kat2/stern-a-katalog-ui100-gestapelt.png",
+        "native/groups/catalog/kat2/stern-a-katalog-ui100-seitlich.png",
+        "native/groups/catalog/kat2/stern-a-katalog-ui125-gestapelt.png",
+        "native/groups/catalog/kat2/stern-a-katalog-ui125-seitlich.png"
+      ],
+      "native.completion": [
+        "native/groups/completion/ea/stern-a-abschluss-ui100-bild.png",
+        "native/groups/completion/ea/stern-a-abschluss-ui125-bild.png",
+        "native/groups/completion/ea/stern-a-abschluss-ui125-raster.png"
+      ]
+    }
   }
 }

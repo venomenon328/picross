@@ -1,8 +1,8 @@
 {
   "format": "picross-difficulty-preview-method-v1",
-  "id": "picross-difficulty-orientation-v2",
+  "id": "picross-difficulty-orientation-v3",
   "status": "preview",
-  "thresholds": [1, 2, 3, 4],
+  "thresholds": [[19, 20], [9, 5], [3, 1], [19, 5]],
   "parameters": {
     "technique_e0": [0, 1],
     "technique_e1": [1, 4],

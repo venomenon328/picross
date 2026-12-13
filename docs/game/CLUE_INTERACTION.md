@@ -92,11 +92,16 @@ durch Zeilen- und Spaltenbänder sichtbar. Füllungen, X, Rasterlinien und
 Hinweiszeichen behalten ihre eigene Deckkraft und bleiben lesbar; die
 Transparenz gilt der Hervorhebungsfläche, nicht dem gesamten Raster oder
 Hinweisbereich. Der Schnittpunkt erhält dieselbe Deckkraft wie ein einzelnes
-Band. Keine neue Warnfarbe, doppelte Kreuzungsstärke oder neue Animation.
+Band. Keine neue Warnfarbe, doppelte Kreuzungsstärke oder neue Animation
+der normalen Cursorbänder.
 
 Keine Hervorhebung außerhalb der gültigen Raster-/Hinweisgeometrie. Ein Wechsel
 zwischen Raster, Zeilenhinweisen und Spaltenhinweisen entfernt die alte zweite Achse
 unmittelbar; keine dauerhaft gepinnte Auswahl.
+
+The separately timed [reveal feedback](CAMPAIGN.md#42-reveal-a-random-filled-cell)
+may temporarily retain its confirmed row and column while the pointer moves.
+It does not replace the live context above, change hit testing or own input.
 
 ## HN-D04: Vollhinweis ergänzt die Orientierung statt sie zu unterbrechen
 
@@ -167,4 +172,5 @@ Strg+Linksklick übernimmt beim Druckbeginn die ursprüngliche Paletten-ID einer
 Hinweiszahl (auch blass oder ausgekreuzt) oder die tatsächlich gesetzte Farbe einer
 Spielerzelle. Marker, Leerlinien, Lücken, X und unbekannte Zellen liefern keine Farbe.
 Die Vollhinweisbox konsumiert ihren Klick. Die Aufnahmeroute besitzt Bewegung und
-Freigabe auch nach frühem Strg-Up. Eine wartende Feldaufdeckauswahl bleibt erhalten.
+Freigabe auch nach frühem Strg-Up. Die flüchtige Rückmeldung einer bestätigten
+Feldaufdeckung sperrt die Farbaufnahme nicht; sie wird durch diese nicht neu ausgelöst.

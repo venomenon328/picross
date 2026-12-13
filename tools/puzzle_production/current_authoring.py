@@ -459,7 +459,8 @@ class Checked:
         for exception in raster['exceptions']:
             self.bound(exception['evidence'], 65536)
         definition = io.json_bytes(self.bound(raster['definition'], 2*LIMIT), 2*LIMIT)
-        difficulty = (io.json_bytes(self.bound(raster['difficulty'], 8*LIMIT), 8*LIMIT) if raster['difficulty'] else None)
+        difficulty = (io.json_bytes(self.bound(raster['difficulty'], 8*LIMIT), 8*LIMIT,
+                                    integer_digits=io.RATING_INTEGER_DIGITS) if raster['difficulty'] else None)
         self.rasters[raster['id']] = {'definition': definition, 'difficulty': difficulty,
                                       'mode': fact['mode'], 'diagnostics': deepcopy(fact['diagnostics'])}
         if fact['legacy_preview']:
@@ -559,7 +560,8 @@ class Checked:
         modes = findings.matching_modes(params, definition, len(used))
         rating_value = None
         if raster['difficulty'] is not None:
-            rating_value = io.json_bytes(self.bound(raster['difficulty'],8*LIMIT),8*LIMIT)
+            rating_value = io.json_bytes(self.bound(raster['difficulty'], 8*LIMIT), 8*LIMIT,
+                                         integer_digits=io.RATING_INTEGER_DIGITS)
             if not qualification.lookup(('checked-rating', raster['definition']['sha256'], raster['difficulty']['sha256'])):
                 rating_value = current_rating.validate(rating_value, definition_bytes=raw, active=False)
         structured = self.job['format'] in findings.FORMATS

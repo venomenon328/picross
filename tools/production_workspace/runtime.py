@@ -14,6 +14,7 @@ from .instance import PROTOCOL, control, data
 ROOT = Path(__file__).parent
 READER_ROOT = ROOT.parent / 'puzzle_production'
 READER_RESOURCE_PREFIX = 'tools/puzzle_production/'
+BUILD_MANIFEST = ROOT / 'build.json'
 
 
 def build_id():
@@ -31,12 +32,25 @@ def build_id():
 def preflight(gui=False):
     try:
         from tools.puzzle_production import catalog_method
+        from tools.puzzle_production.difficulty_preview_rating import METHOD_FILE, method_identity
         for method in catalog_method.METHODS:
             catalog_method.method_hash(method)
+        # Reads the definition and every hashed implementation source physically.
+        identity = method_identity()
+        manifest = BUILD_MANIFEST
+        if getattr(sys, 'frozen', False) or manifest.exists():
+            # v2 pins only its definition hash; the build binds every physical source.
+            from .payload import pw_method_files
+            bound = json.loads(manifest.read_text(encoding='utf-8'))['resources']
+            actual = {READER_RESOURCE_PREFIX + name: value for name, value in identity['implementation'].items()}
+            actual[READER_RESOURCE_PREFIX + METHOD_FILE] = identity['definition_sha256']
+            names = pw_method_files(lambda name: (READER_ROOT / name.removeprefix(READER_RESOURCE_PREFIX)).read_bytes())
+            if set(actual) != names or any(bound[name] != actual[name] for name in names):
+                raise RuntimeError('Methodenressourcenbindung')
     except Exception as exc:
         raise ValueError('Programmpaket unvollständig oder beschädigt. Interne Dateien der Bewertungsmethoden '
                          'konnten nicht geprüft werden. Den gesamten App-Ordner neu entpacken.') from exc
-    manifest = ROOT / 'build.json'
+    manifest = BUILD_MANIFEST
     resources = {}
     if getattr(sys, 'frozen', False) or manifest.exists():
         try:
