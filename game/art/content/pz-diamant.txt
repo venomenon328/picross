@@ -1,0 +1,4 @@
+author: KI-generierte Originalillustration (OpenAI ImageGen)
+changes: Unverändertes PNG-Original.
+source: Für diesen Auftrag nativ mit OpenAI ImageGen erzeugt, ohne fremde Bildvorlage.
+usage_basis: Für den Auftrag erzeugter OpenAI-Output. Die OpenAI-Nutzungsbedingungen weisen den Output dem Nutzer zu, soweit gesetzlich zulässig.
