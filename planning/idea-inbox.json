@@ -62,12 +62,18 @@
     },
     "10c60e57-a8aa-47c1-ba28-df4f1e1ae00d": {
       "created_at": "2026-12-08T18:29:00Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "147daf45-5ffc-4fba-963e-290a245b4e80",
+        "payload_sha256": "9d7e14433fb031da229e84a546404b7c8a3c61584253bb641a77f246f9444da2"
+      },
       "name": "Lebkuchenhaus",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:29:00Z"
+      "resolution": {
+        "candidate_id": "idee-lebkuchenhaus",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:13Z"
     },
     "150bca6e-e5cb-44f4-8f48-6611a7c42904": {
       "created_at": "2026-12-05T13:53:34Z",
