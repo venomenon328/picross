@@ -288,12 +288,18 @@
     },
     "890e80f9-e9d8-4321-9223-0dce2b051420": {
       "created_at": "2026-12-08T18:28:30Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "490aac6b-d28c-4f3c-b5b3-50ff4d499e50",
+        "payload_sha256": "d320d618fbd391fc705b65967f8695fa3401369de0e29819f1ccb29fa32c4577"
+      },
       "name": "Lebkuchenmann",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:28:30Z"
+      "resolution": {
+        "candidate_id": "idee-lebkuchenmann",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:36Z"
     },
     "9aa6c95e-88e3-466f-8870-edb5f47832de": {
       "created_at": "2026-12-05T13:52:16Z",
