@@ -318,12 +318,18 @@
     },
     "aedfcda2-2f69-4373-9ec8-74168f04f939": {
       "created_at": "2026-12-08T18:37:59Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "e7e7316a-650e-4fbe-902b-4cff564102ad",
+        "payload_sha256": "08b7aebe1097e1b9d05a11c914fe0e7ec529b89bf125411692f3cf83a0662cce"
+      },
       "name": "Kürbislaterne",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:37:59Z"
+      "resolution": {
+        "candidate_id": "idee-kuerbislaterne",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:41Z"
     },
     "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c": {
       "created_at": "2026-12-08T18:45:23Z",
