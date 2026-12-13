@@ -113,6 +113,7 @@ Formen, nicht die Definition des Motivs.
 | idee-lebkuchenhaus | Lebkuchenhaus | 26 × 25 | farbig | Ein einzelnes kleines braunes Lebkuchenhäuschen mit steilem Dach, weißen Zuckergusskanten, bunten Bonbons, Tür und zwei Fenstern. |
 | idee-lebkuchenmann | Lebkuchenmann | 18 × 22 | farbig | Eine einzelne flache menschenförmige braune Gebäckfigur mit ausgebreiteten Armen und Beinen, weißem Zuckergussgesicht und drei roten Zuckergussknöpfen. |
 | idee-matcha | Matcha | 22 × 20 | farbig | Eine bauchige Teeschale mit kräftig grünem, leicht schaumigem Matcha und einem daneben aufrecht stehenden Bambusbesen (Chasen) mit aufgefächerten Borsten. |
+| idee-leche-flan | Leche Flan | 22 × 16 | farbig | Ein ovaler, glatter gelber Eier-Milch-Flan in Dreiviertelansicht mit dunkelgoldener Karamelldecke; ein angeschnittenes Stück zeigt die gleichmäßig cremige gelbe Masse, wenige Karamelltropfen am Rand. |
 
 ## Säugetiere
 
@@ -146,6 +147,7 @@ Formen, nicht die Definition des Motivs.
 | idee-japanese-bobtail | Japanese Bobtail | 24 × 24 | farbig | Eine lebhafte sitzende dreifarbige Katze mit weißem Körper, schwarzen und rotbraunen Flecken und einem deutlich kurzen, pomponartigen Schwanz; ohne Glückskatzen-Geste oder Münze. |
 | idee-maine-coon | Maine Coon | 28 × 30 | farbig | Eine große braun gestromte, langhaarige Katze in sitzender Dreiviertelansicht mit breitem Brustkragen, hohen Ohren mit Haarbüscheln und langem buschigem Schwanz. |
 | idee-britisch-kurzhaar | Britisch Kurzhaar | 24 × 24 | farbig | Eine kompakte sitzende blaugraue Katze mit rundem Kopf, kleinen abgerundeten Ohren, großen kupferfarbenen Augen und kräftigen Pfoten. |
+| idee-sandkatze | Sandkatze | 26 × 22 | farbig | Eine geduckt sitzende kleine sandbeige Wildkatze in Dreiviertelansicht mit breitem flachem Kopf, auffallend großen seitlich angesetzten Ohren, dunklen Wangenstreifen und geringeltem Schwanz. |
 
 ## Vögel
 
@@ -170,6 +172,9 @@ Formen, nicht die Definition des Motivs.
 | idee-kaukasusbirkhuhn | Kaukasusbirkhuhn | 20 × 20 | monochrom | Seitlich stehender dunkler Hahn mit kurzen kräftigen Beinen, kleiner heller Flügelfläche und zwei lang herabhängenden gebogenen Schwanzfedern. |
 | idee-kuba-trogon | Kuba-Trogon | 20 × 20 | farbig | Vogel im Profil mit dunkelblauem Kopf, grünblauem Rücken, weißer Brust, leuchtend rotem Bauch und gestuftem Schwanz. |
 | idee-truthahn | Truthahn | 27 × 25 | farbig | Ein lebender männlicher Truthahn in Dreiviertelansicht mit breit aufgefächertem braunem Schwanz, dunklem Federkleid, kleinem Kopf und roter Kehllappe. |
+| idee-hellroter-ara | Hellroter Ara | 26 × 32 | farbig | Ein seitlich auf einem kurzen Ast sitzender Ara mit kräftig rotem Kopf und Körper, gelbem Flügelband, blauen Schwungfedern, hellem Gesichtsfeld, großem gebogenem Schnabel und langem spitzem Schwanz. |
+| idee-gelbhaubenkakadu | Gelbhaubenkakadu | 24 × 27 | farbig | Ein weißer Kakadu in seitlicher Sitzhaltung auf einem kurzen Ast mit aufgerichteter gelber Federhaube, dunklem gebogenem Schnabel, kräftigen Füßen und kompaktem Schwanz. |
+| idee-graupapagei | Graupapagei | 24 × 27 | farbig | Ein seitlich sitzender Papagei mit grauem Federkleid aus wenigen klaren Helligkeitsflächen, hellem Gesichtsfeld, schwarzem Hakenschnabel und kurzem kräftig rotem Schwanz auf einem kurzen Ast. |
 
 ## Wasserwelt
 

@@ -5,8 +5,8 @@
   "modules": [
     "tools.plan_web.data"
   ],
-  "purpose": "Bestandsanalyse: neun registrierte Rätsel beurteilen, zehn offizielle Motivideen entfernen, siebzehn neue Ideen beurteilen und zehn Inbox-Entscheidungen für den Abschluss nach dem Merge vormerken.",
-  "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Veröffentlichung und Inbox-Abschluss sind nicht Teil dieses PR-Auftrags.",
+  "purpose": "Bestandsanalyse: neun registrierte Rätsel beurteilen, zehn offizielle Motivideen entfernen, zweiundzwanzig neue Ideen beurteilen und elf Inbox-Entscheidungen für den Abschluss nach dem Merge vormerken.",
+  "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Kein Live-Publish; Inbox-Abschluss erfolgt erst nach Main-Integration.",
   "test_changes": [],
   "core_change": null,
   "evidence": {
