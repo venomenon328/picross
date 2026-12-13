@@ -152,12 +152,18 @@
     },
     "4fc07c27-8b20-422e-8c32-5ae5c523139e": {
       "created_at": "2026-12-08T18:27:59Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "a51fd212-9782-4fba-9474-d918e273312f",
+        "payload_sha256": "6a97eb79d407524066d6a865ed9257298361efd95253c394b9ff1a3abe8269cc"
+      },
       "name": "Schneekugel",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:27:59Z"
+      "resolution": {
+        "candidate_id": "idee-schneekugel",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:26Z"
     },
     "5e3b2d18-e493-4d34-bdf1-d3506fb1af6c": {
       "created_at": "2026-12-03T14:36:32Z",
