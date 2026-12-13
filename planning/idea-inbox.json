@@ -273,12 +273,18 @@
     },
     "857c3a4e-c9a2-47fd-bc8c-ce082090042e": {
       "created_at": "2026-12-08T18:38:35Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "7f521490-75fd-4835-9860-1e98493e1254",
+        "payload_sha256": "6e2a9ad494689fc5aeff9c398f44cdb3275214da1ad011fb45cfa9fc8cb359f9"
+      },
       "name": "Truthahn (lebend)",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:38:35Z"
+      "resolution": {
+        "candidate_id": "idee-truthahn",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:31Z"
     },
     "890e80f9-e9d8-4321-9223-0dce2b051420": {
       "created_at": "2026-12-08T18:28:30Z",
