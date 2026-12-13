@@ -6,13 +6,23 @@
     "native.catalog",
     "native.completion"
   ],
-  "purpose": "Verify the shared hand-drawn rating display on book paper, completion and catalog model binding, layout, accessibility, input and save invariants. Deliver the original renders for independent STERN-A-A1 review.",
+  "purpose": "Verify the shared hand-drawn rating display on book paper, completion and catalog model binding, layout, accessibility, input and save invariants. Show catalog stars beside the current status and reserve sheet numbers for neutral titles. Deliver originals for independent STERN-A-A1 review.",
   "omitted": "Rating calculation, hints, saves, campaign, difficulty, catalog semantics and product artwork are out of scope. Use the regular required Windows x64 cross-export, with no extra native graphics/export, tools, preflight or delivery module. No browser or platform acceptance is inferred.",
   "test_changes": [
     {
       "path": "game/tests/catalog_layout_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Keep the synthetic performance, legacy, replay, error, text fit, pointer, geometry and save checks with the catalog display contract."
+      "reason": "Keep the synthetic performance, legacy, replay, error, status-line fit, pointer, geometry and save checks with the catalog display contract."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the existing catalog geometry and pointer probes on the visible status/title controls after removal of the sheet suffix."
+    },
+    {
+      "path": "game/tests/rp6_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Preserve sheet identity in the existing capture diagnostic after removal of the visual status suffix."
     },
     {
       "path": "game/tests/completion_cases.gd",

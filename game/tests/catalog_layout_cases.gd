@@ -23,7 +23,10 @@ static func rows(probe, count: int, expected_columns: int = 0) -> void:
 			probe.check(card.size == first.size and card.size.x >= card.minimum_card_width(album.ui_scale), "KL equal complete card budgets on both halves")
 			probe.check(card.side_by_side == first.side_by_side and card.image_area.size.y == roundf(112*album.ui_scale), "KL-CARD common orientation and full image-height budget")
 			probe.check(not card.detail.text.is_empty() and card.detail.get_line_count() <= 2, "KL-CARD complete category also under filtering")
-			probe.check(card.leaf.visible == (card.note.text == "Gelöst"), "KL-CARD earned leaf supplements motif; neutral heading otherwise")
+			var item: Session = album.items[card.action_id]
+			var earned: bool = not card.disabled and (item.completed or item.best_stars > 0)
+			probe.check(card.original_title == (item.album_title() if earned else card.sheet_number),
+				"KL-CARD the sheet number is the neutral heading until the motif is earned")
 			probe.check(card.get_global_rect() == column.get_global_rect(), "KL exact card and wrapper hit rectangles")
 			if not line.is_empty() and column.position.y != previous_y:
 				centred(probe, half, line)
@@ -78,7 +81,7 @@ static func catalog_profiles(probe) -> void:
 static func title_cases(probe) -> void:
 	var card: Card = Card.new()
 	probe.surface.add_child(card)
-	card.configure("Brandenburger Tor", "Testkategorie", "Blatt 01", true)
+	card.configure("Brandenburger Tor", "Testkategorie", "Blatt 01")
 	card.size = Vector2(182, 400)
 	card.layout_content()
 	probe.check(card.caption.text == "Branden-\nburger Tor" and card.caption.get_visible_line_count() == 2,
@@ -267,11 +270,13 @@ static func performance_cases(probe) -> void:
 					"STERN-A earned reveal and accessible best survive replay")
 				var geometry := [card.get_rect(),card.get_parent().get_rect(),card.image_area,card.reset.get_rect(),card.label_area]
 				var bounds: Rect2 = card.stars.get_rect()
-				if card.detail.get_rect().encloses(bounds):
-					probe.check(card.note.get_rect().end.x <= card.leaf.position.x,"STERN-A fallback retains mandatory status and sheet text")
-				else:
-					probe.check(card.note.get_rect().end.x <= bounds.position.x and bounds.end.x <= card.leaf.position.x,
-						"STERN-A status placement sits between the status and the sheet number")
+				var status_end := card.note.position.x + Card.UiText.label_width(card.note,card.note.text,card.note.get_theme_font_size("font_size"))
+				probe.check(is_equal_approx(bounds.position.x, status_end+4*u)
+					and bounds.position.y >= card.note.position.y and bounds.end.y <= card.note.get_rect().end.y
+					and bounds.end.x <= card.detail.get_rect().end.x,
+					"STERN-A stars directly follow the status and fit at the existing boundary")
+				probe.check(not card.original_title.begins_with("Blatt ") and card.accessibility_name.contains(card.sheet_number),
+					"STERN-A earned motif replaces the neutral title with sheet identity preserved for accessibility")
 				card.stars.hide()
 				card.layout_content()
 				probe.check(geometry == [card.get_rect(),card.get_parent().get_rect(),card.image_area,card.reset.get_rect(),card.label_area],
@@ -279,8 +284,10 @@ static func performance_cases(probe) -> void:
 				card.stars.show()
 				card.layout_content()
 			var replay: Card = album.choices[2]
-			probe.check(replay.detail.get_rect().encloses(replay.stars.get_rect()) == side
-				and (not side or replay.detail.get_line_count() == 2), "STERN-A begun replay moves to the existing two-line category at the narrow side fit")
+			probe.check(not side or replay.detail.get_line_count() == 2,
+				"STERN-A a two-line category stays independent of the narrow status fit")
+			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
+				"STERN-A a never-solved sheet uses just its neutral title")
 			var filename := "katalog-ui%d-%s" % [roundi(100*u), "seitlich" if side else "gestapelt"]
 			StarsReview.catalog_geometry(probe, filename, album.choices.slice(0,ids.size()))
 			await StarsReview.capture(probe, filename)

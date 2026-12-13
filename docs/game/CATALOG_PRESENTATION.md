@@ -193,8 +193,8 @@ haben innerhalb derselben Konfiguration identische Maße:
 2. The right side contains the title, category block of up to two reserved
    lines, and written status with its existing symbol. Neu/Begonnen without
    an earned best use the neutral Bakso title **Blatt NN**. A valid completion
-   or earned best uses the motif title and **· Blatt NN** in the status line,
-   including a new/begun replay. The actual attempt status remains unchanged.
+   or earned best replaces that placeholder with the motif title, including in
+   a new or begun replay. The status keeps the actual attempt state.
    Titles use at most two fixed lines and prefer whole words. A word that
    cannot fit alone may break at an evidenced German hyphenation point with a
    visible hyphen; overflow uses the three Bakso dots. The full permitted
@@ -399,9 +399,9 @@ KE-D04/D05.
 A replay retains the earned motif title and reveal under
 [Attempts and best performance](#versuche-und-bestleistung); its current
 Neu/Begonnen symbol and text remain accurate. Symbol and text are left-aligned
-in the fixed text block beside or above the image. An earned motif title has
-"· Blatt NN" in the status line; otherwise the neutral title carries the sheet
-number. Color never carries meaning alone. "Gelöst" is display text; internal
+in the fixed text block beside or above the image. The sheet number appears
+only as the neutral title while the motif is still hidden. Color never carries
+meaning alone. "Gelöst" is display text; internal
 status values are unchanged. A valid current completion has priority; otherwise
 history including redo or any non-unknown cells means Begonnen, then Neu.
 
@@ -503,15 +503,11 @@ motif name, reveal and best performance remain visible.
 Approved display target:
 [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
 Show a positive, validated best rating as small
-[HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars), preferably after
-the current status text and before any existing "· Blatt NN". This normally
-follows "Gelöst"; a replay retains its best stars with "Neu" or "Begonnen".
-Keep the actual current-attempt status. If the existing status-line budget
-cannot hold the stars and mandatory text, place the stars in the existing
-two-line category block in place of its numeric rating, not in the lower
-size/difficulty/mode strip. Keep the category fully readable and the
-status/sheet number intact. Remove the numeric rating in either layout and
-retain the best value in the card's accessible name.
+[HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars) directly to the
+right of "Gelöst", or to the right of "Neu" or "Begonnen" for a replay. Use
+the existing status-line space previously occupied by the sheet number.
+The category keeps its own two-line block. Preserve the sheet identity and
+the best value in accessible text.
 
 Read normalized performance from the existing model. Never-solved entries,
 missing rating evidence and invalid/error progress do not acquire a rating
@@ -521,8 +517,7 @@ validated values; no new scoring, inference or migration belongs here.
 Stars fit inside the existing fixed text block in both card arrangements.
 At the same viewport and UI scale, adding them must not change outer card or
 wrapper width/height, column capacity, the side/stacked fit boundary, image area
-or hit targets. No extra block height, clipped category/status/sheet number,
-smaller existing text/image or increased minimum card width is allowed to make
-space. Check all three rating values and replay statuses at UI100/UI125 and
-the narrow fit; no spare status width is guaranteed at the side-layout
-threshold.
+or hit targets. No extra block height, clipped category/status, smaller
+existing text/image or increased minimum card width is allowed to make space.
+Check all three rating values and replay statuses at UI100/UI125 and on both
+sides of the narrow layout boundary.
