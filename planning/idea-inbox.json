@@ -348,12 +348,18 @@
     },
     "ec3f94ad-857e-43e1-9d1c-93f00b398464": {
       "created_at": "2026-12-08T18:45:07Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "88d86193-76a8-43e8-a3a6-ce51ab951b61",
+        "payload_sha256": "d165dc07678824ab37d7ab6b9d5090a4a909224b3d335112a77bfdbdc232c380"
+      },
       "name": "Papagei",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:45:07Z"
+      "resolution": {
+        "candidate_id": "idee-hellroter-ara",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:56Z"
     },
     "f71a3bc7-1b38-436a-8507-a108507bf97a": {
       "created_at": "2026-12-03T11:54:47Z",
