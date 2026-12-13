@@ -47,12 +47,18 @@
     },
     "0e90b044-e6a4-4f77-9075-74c97ea88e58": {
       "created_at": "2026-12-08T18:47:03Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "ed18837f-494d-4540-8a5c-814415177b47",
+        "payload_sha256": "729c433340bbaddccee5bea77366cdcdeb53f38c24e99035213a92fef5fb0b98"
+      },
       "name": "Origami",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:47:03Z"
+      "resolution": {
+        "candidate_id": "idee-origami",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:09Z"
     },
     "10c60e57-a8aa-47c1-ba28-df4f1e1ae00d": {
       "created_at": "2026-12-08T18:29:00Z",
