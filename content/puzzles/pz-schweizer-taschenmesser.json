@@ -1,0 +1,290 @@
+{
+  "added": {
+    "added_at": "2026-12-13T20:39:43Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-13T20:39:43Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1040535,
+      "file": "game/art/backgrounds/pz-schweizer-taschenmesser.png",
+      "sha256": "fa2adb7cb4d7eaac0e29c7d6cca35981844392277081fa918bdc609034ac0281"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 2125,
+    "file": "game/data/content/pz-schweizer-taschenmesser.json",
+    "sha256": "08c64768bb0b006df11ba54bc855decb37c7b120f0149e5bd522a7c9b4df8f6f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c3e6ba04e779309a209f35e255a90b65a2885b7c9b70a1260a15387ea42501f4",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 1,
+        "pair_waves": 0,
+        "peak_strain": [
+          100,
+          207
+        ],
+        "spans": 76,
+        "strong_waves": 0,
+        "wave_count": 12
+      },
+      "reason": null,
+      "result_hash": "ca3c2c7e1e4235f1981f2c8750c22789760becd1c38532955d7cd8fa8b06cac8",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 19,
+        "cells": 187,
+        "clue_length_histogram": {
+          "1": 14,
+          "12": 2,
+          "2": 8,
+          "3": 10,
+          "4": 6,
+          "5": 10,
+          "6": 3,
+          "7": 2
+        },
+        "colors": 3,
+        "geometric_slack": 176,
+        "height": 11,
+        "mandatory_gaps": 8,
+        "short_blocks": 22,
+        "total_clue_length": 190,
+        "total_clues": 55,
+        "width": 17
+      },
+      "trace_hash": "cbe99d7cf19e3265120d5257992ad28e363b4126e3f63c3c14810c22669affe9"
+    },
+    "logic_binding": {
+      "matrix_hash": "a6af0a778d4c7b67f5278c581f60f4952d8229bbaee9251e0b61a99a33004b12"
+    },
+    "rating": {
+      "analysis_result_hash": "ca3c2c7e1e4235f1981f2c8750c22789760becd1c38532955d7cd8fa8b06cac8",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "5b2e23c079e1c62d1bdb9046d15d66a4672df2274a4b597c90cce0cc903d0364",
+      "result": {
+        "boundary_margin": [
+          3143747,
+          22834032
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            430
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            59,
+            1040
+          ],
+          "geometry_workload": [
+            7,
+            148
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            1369,
+            3588
+          ],
+          "search_peak": [
+            25,
+            69
+          ],
+          "search_recurrence": [
+            1,
+            52
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            299113,
+            1654640
+          ]
+        },
+        "display_score": "0.812322",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 1,
+          "pair_waves": 0,
+          "peak_strain": [
+            100,
+            207
+          ],
+          "spans": 76,
+          "strong_waves": 0,
+          "wave_count": 12
+        },
+        "near_boundary": false,
+        "score": [
+          92742917,
+          114170160
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.812322",
+            "level": 1,
+            "score": [
+              92742917,
+              114170160
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.762322",
+            "level": 1,
+            "score": [
+              87034409,
+              114170160
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.862322",
+            "level": 1,
+            "score": [
+              19690285,
+              22834032
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.736012",
+            "level": 1,
+            "score": [
+              84030601,
+              114170160
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.888632",
+            "level": 1,
+            "score": [
+              33818411,
+              38056720
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.776167",
+            "level": 1,
+            "score": [
+              110768947,
+              142712700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.848476",
+            "level": 1,
+            "score": [
+              242176691,
+              285425400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 19,
+          "cells": 187,
+          "clue_length_histogram": {
+            "1": 14,
+            "12": 2,
+            "2": 8,
+            "3": 10,
+            "4": 6,
+            "5": 10,
+            "6": 3,
+            "7": 2
+          },
+          "colors": 3,
+          "geometric_slack": 176,
+          "height": 11,
+          "mandatory_gaps": 8,
+          "short_blocks": 22,
+          "total_clue_length": 190,
+          "total_clues": 55,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 2125,
+        "definition_id": "pz-schweizer-taschenmesser",
+        "engine_logic_hash": "c3e6ba04e779309a209f35e255a90b65a2885b7c9b70a1260a15387ea42501f4",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "08c64768bb0b006df11ba54bc855decb37c7b120f0149e5bd522a7c9b4df8f6f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v1",
+  "id": "pz-schweizer-taschenmesser",
+  "mode": "color",
+  "name": "Schweizer Taschenmesser",
+  "reveal": {
+    "asset": {
+      "bytes": 1918943,
+      "file": "game/art/content/pz-schweizer-taschenmesser.png",
+      "sha256": "25af975375f2f48bcf680343af455a8de7d34939ac841068abf9587b4ae72117"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 18413,
+            "file": "game/art/catalog/pz-schweizer-taschenmesser-ui100.png",
+            "sha256": "887daf6919581030f538749beaa705b199d34b831c24f98d16186e69c1c7d84f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 26888,
+            "file": "game/art/catalog/pz-schweizer-taschenmesser-ui125.png",
+            "sha256": "ec00d1d5651c0fa254b3f12f3a57966b0e6d9af2ae5f1c826946ab0be220b699"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-schweizer-taschenmesser",
+  "visible": true
+}
