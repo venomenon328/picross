@@ -388,12 +388,18 @@
     },
     "fd5aa83c-054f-45c7-9646-e4300a06a9fd": {
       "created_at": "2026-12-08T18:37:28Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "bfdb9489-e8b1-4087-b727-c8a433c42e22",
+        "payload_sha256": "d2140201839d4e18e4f6c1584eb51f577c399935e2393247bc5ccde42398f5c4"
+      },
       "name": "Matcha Tee mit Besen",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-08T18:37:28Z"
+      "resolution": {
+        "candidate_id": "idee-matcha",
+        "integration_commit": "466a260f937e3f279dbe868aeab461bf83b6ecb0"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-13T23:50:51Z"
     }
   },
   "format": "picross-plan-web-idea-inbox-v1"
