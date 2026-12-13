@@ -1,7 +1,6 @@
 extends RefCounted
 ## AR-A: bounded synthetic cases in the existing EA native process.
 const Atlas = preload("res://ui/cell_atlas.gd")
-const StarsReview = preload("res://tests/stern_a_originals.gd")
 
 static func box(rect: Rect2) -> Array:
 	return [rect.position.x,rect.position.y,rect.size.x,rect.size.y]
@@ -83,8 +82,6 @@ static func run(p: SceneTree) -> Array:
 			"gated":gated,"initial_image":not view.grid_selected,"selections":[],"slider_positions":[]}
 		var original_dir: String = OS.get_environment("AR_REVIEW_DIR")
 		var original_case: bool = result.size() < 3 and not original_dir.is_empty()
-		if rated:
-			await StarsReview.capture(p, "abschluss-ui100-bild" if app.ui_scale == 1.0 else "abschluss-ui125-bild")
 		for selected: bool in [false,true,false,true]:
 			if view.grid_selected != selected: p.click(app.completion_switch)
 			await p.frames()
@@ -98,8 +95,6 @@ static func run(p: SceneTree) -> Array:
 			p.check(view.area == initial_area,"AR switching preserves common layout")
 			if rated:
 				check_ratings(p,app)
-				if selected and row.selections.size() == 2 and app.ui_scale == 1.25:
-					await StarsReview.capture(p, "abschluss-ui125-raster")
 			if original_case and not row.has("grid_file" if selected else "image_file"):
 				var name: String = "ar-%d-%s.png" % [result.size(),"raster" if selected else "bild"]
 				await RenderingServer.frame_post_draw

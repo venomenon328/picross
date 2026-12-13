@@ -6,7 +6,7 @@
     "native.catalog",
     "native.completion"
   ],
-  "purpose": "Verify the shared hand-drawn rating display on book paper, completion and catalog model binding, layout, accessibility, input and save invariants. Show catalog stars beside the current status and reserve sheet numbers for neutral titles. Deliver originals for independent STERN-A-A1 review.",
+  "purpose": "Verify the shared hand-drawn rating display on book paper, completion and catalog model binding, layout, accessibility, input and save invariants. Show catalog stars beside the current status and reserve sheet numbers for neutral titles.",
   "omitted": "Rating calculation, hints, saves, campaign, difficulty, catalog semantics and product artwork are out of scope. Use the regular required Windows x64 cross-export, with no extra native graphics/export, tools, preflight or delivery module. No browser or platform acceptance is inferred.",
   "test_changes": [
     {
@@ -33,30 +33,12 @@
       "path": "game/tests/ea_probe.gd",
       "disposition": "change-scoped",
       "reason": "Keep the legacy completion without a rating basis hidden on an actual restart."
-    },
-    {
-      "path": "game/tests/stern_a_originals.gd",
-      "disposition": "temporary",
-      "reason": "Remove the one-off capture helper, its call sites and evidence selection after independent STERN-A-A1 review. Keep functional assertions."
     }
   ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "Independent STERN-A-A1 reviewer opens the book-paper originals for the two completion ratings and catalog state and fit cases.",
-    "expires": "2026-12-19",
-    "files": {
-      "native.catalog": [
-        "native/groups/catalog/stern-a-review/stern-a-katalog-ui100-gestapelt.png",
-        "native/groups/catalog/stern-a-review/stern-a-katalog-ui100-seitlich.png",
-        "native/groups/catalog/stern-a-review/stern-a-katalog-ui125-gestapelt.png",
-        "native/groups/catalog/stern-a-review/stern-a-katalog-ui125-seitlich.png"
-      ],
-      "native.completion": [
-        "native/groups/completion/stern-a-review/stern-a-abschluss-ui100-bild.png",
-        "native/groups/completion/stern-a-review/stern-a-abschluss-ui125-bild.png",
-        "native/groups/completion/stern-a-review/stern-a-abschluss-ui125-raster.png"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

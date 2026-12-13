@@ -3,7 +3,6 @@ extends RefCounted
 const Card = preload("res://ui/catalog_card.gd")
 const Session = preload("res://model/session.gd")
 const OlderStore = preload("res://model/account_save_store.gd")
-const StarsReview = preload("res://tests/stern_a_originals.gd")
 
 static func rows(probe, count: int, expected_columns: int = 0) -> void:
 	var album = probe.app.album
@@ -288,9 +287,6 @@ static func performance_cases(probe) -> void:
 				"STERN-A a two-line category stays independent of the narrow status fit")
 			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
 				"STERN-A a never-solved sheet uses just its neutral title")
-			var filename := "katalog-ui%d-%s" % [roundi(100*u), "seitlich" if side else "gestapelt"]
-			StarsReview.catalog_geometry(probe, filename, album.choices.slice(0,ids.size()))
-			await StarsReview.capture(probe, filename)
 	var replay: Card = album.choices[2]
 	album.ensure_control_visible(replay)
 	await probe.frames()
