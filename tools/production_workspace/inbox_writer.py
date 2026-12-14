@@ -1,5 +1,6 @@
 """Adapter from an activated inbox order to the installed PW-LOCAL writer."""
 from pathlib import Path
+import re
 
 from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
 from tools.production_worktree_publish import previous_operation
@@ -9,6 +10,9 @@ from . import deliveries
 from .inbox_contract import REPOSITORY, delta
 from .sources import GitSource, check_commit
 
+
+# Strip only a complete raw modification record. Keep additions, removals and mode changes.
+MOTIF_EDIT = re.compile(rb'(?:^|(?<=\0)):100644 100644 [0-9a-f]{40} [0-9a-f]{40} M\0docs/production/MOTIF_IDEAS\.md\0')
 
 # Only these forward edits clarify budget reporting (#914) or describe the UI
 # (#917). A second changed path, different mode or unknown blob cannot match.
@@ -100,7 +104,8 @@ class Writer:
             rules_delta = git.git(db, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', pinned, main, '--', 'AGENTS.md',
                                   'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md',
                                   'content/authoring/' + job, 'content/puzzles/' + job + '.json')
-            require(rules_delta in COMPATIBLE_RULE_DIFFS, 'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
+            require(MOTIF_EDIT.sub(b'', rules_delta, count=1) in COMPATIBLE_RULE_DIFFS,
+                    'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
         require(not source.read(main, current.path(job), current.LIMIT, missing=True),
                 'Der Job hat bereits einen Arbeitsrecord auf main.')
         name = current.path(job)

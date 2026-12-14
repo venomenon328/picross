@@ -36,5 +36,5 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
   - Never hide contracts in footnotes, screenshots or HTML aids.
 - **Stable anchors.** Rule sections use stable IDs or unique headings. When a heading another doc links to changes, update the links or keep a compatibility `<a id="…">`. `check_docs` validates anchors.
 - **Moves.** A file move updates links and real file readers together. Bound snapshots, originals, approvals, method data and usage rights keep their bytes and are not relabeled to new paths or revisions.
-- **Pinned production docs.** Changes to `AGENTS.md`, `docs/production/**`, `PW_B_CONTRACT.md` or `PW_IMPORT.md` affect open PW orders ([profile](PROJECT_PROFILE.md#merge-and-operations)); `authoring_rulebook.py` and `production_git_workspace.py` bind some paths in code.
+- **Pinned production docs.** Changes to `AGENTS.md`, `docs/production/**`, `PW_B_CONTRACT.md` or `PW_IMPORT.md` affect open PW orders except for regular edits to the existing `docs/production/MOTIF_IDEAS.md` ([profile](PROJECT_PROFILE.md#merge-and-operations)); `authoring_rulebook.py` and `production_git_workspace.py` bind some paths in code.
 - Image production norm words are defined in the [image index](production/images/README.md#img-02-normwörter).

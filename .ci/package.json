@@ -1,20 +1,24 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1051",
-  "package": "PUBLISH-B",
+  "package": "PW-PUBLISH-B2",
   "modules": [
     "tools.pw.remote",
-    "tools.pw.publication",
     "tools.pw.workspace",
     "tools.updates"
   ],
-  "purpose": "Verify bounded Main preparation, original attempt evidence, choice and parameters recovery, and existing publication and packaging guards.",
-  "omitted": "Synthetic Actions originals and local bare Git remotes exercise the recovery and concurrency boundaries. No production requests, live GitHub write failures, Solver, image, browser or game acceptance. Regular Windows player build remains required.",
+  "purpose": "Check motif list edits in remote history and local inbox, the bounded B to B2 recovery and the packaged PW modules.",
+  "omitted": "Publisher, planning data, UI and hosted submission are unchanged. No live production, release, installer or game acceptance. Review the direct ChatGPT path against the diff and CI.",
   "test_changes": [
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise compatible Main races and synthetic original and technical recovery using isolated Git, including PUB-B-R01–R03 for timeout bytes and diagnostics, predecessor inventory and terminal preparation stages."
+      "reason": "Exercise planning before B, exact B2 recovery, status and worker agreement, and rejection of other changes."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Keep pending image orders valid only for regular motif edits alongside the existing compatible changes."
     }
   ],
   "core_change": null,
