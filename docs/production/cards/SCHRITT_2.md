@@ -32,8 +32,9 @@ after actual choice, `motif_approved`.
 
 ## Motivvorlage
 
-Apply [step 2 §2.4](../authoring/PUZZLE_AUTHORING_STEP_2.md#24-abstraktionsfreigabe):
-approved `PW-MOTIF-OPTIONS` target, delivery pending.
+Apply [step 2 §2.4](../authoring/PUZZLE_AUTHORING_STEP_2.md#24-abstraktionsfreigabe).
+The implementer checked [PW-MOTIF-OPTIONS](https://github.com/venomenon328/picross/issues/1152#pw-motif-options).
+Independent review (PMO-A01) is required before merge.
 
 - Offer 1–3 initial templates, normally 2–3 distinct abstractions; one only on
   explicit request or with a brief reason. Explain detail strategies.

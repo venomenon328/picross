@@ -461,7 +461,34 @@ async function checkReceiptCompletion() {
       await until(()=>get('load').hidden===false);
     }
     const adopt=()=>get('load').onclick();
+    await until(()=>fields().some(el=>el.dataset.choice==='motif-b'&&!el.disabled));
+    const multi=run('JSON.stringify(detail.facts.originals.record)');
+    const offer=JSON.parse(multi);
+    const motifs=offer.assets.filter(a=>a.role==='motif');
+    assert.deepEqual(motifs.map(a=>a.id),['motif-a','motif-b','motif-c']);
+    assert.equal(new Set(motifs.map(a=>a.file.sha256)).size,3);
+    assert.equal(offer.selected.motif,null);
+    assert.deepEqual(offer.parameters.approved,[]);
+    assert.equal(offer.parameters.proposed.length,1);
+    assert.equal(offer.parameters.proposed[0].format,'picross-raster-parameters-v2');
+    assert.equal(chooseMotif().disabled,true);
+    assert.match(words(get('view')),/Offene Ecke bei motif-a/);
+    assert.match(words(get('view')),/Offene Ecke bei motif-c/);
+    assert.equal(get('copyOrder').disabled,true);
+    fields().find(el=>el.dataset.choice==='motif-b').onclick();
+    for(const name of ['Codex','ChatGPT']){
+      executor(name);
+      await get('copyOrder').onclick();
+      assert.equal(copied,prompt());
+      assert.match(copied,/Motivvorlage motif-b und parameters\.proposed, Eintrag 1 .*per Raster-Sweep/);
+      assert.ok(copied.includes('/blob/'+run('detail.commit')+'/'));
+      assert.equal(run('JSON.stringify(detail.facts.originals.record)'),multi);
+    }
+    await search();
+    assert.match(prompt(),/Motivvorlage motif-b/);
+    adopt();
     await ready();
+    assert.equal(run('intent.selection'),undefined);
     assert.equal(get('executor').value,'ChatGPT');
     assert.equal(get('workrootField').hidden,true);
     assert.equal(get('merge').checked,false);

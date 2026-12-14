@@ -478,24 +478,33 @@ class RemoteTests(unittest.TestCase):
             with self.assertRaisesRegex(remote.RequestBlocked, 'AGENTS.md'):
                 worker.check()
 
-    def choice_request(self):
+    def choice_request(self, *, multiple=False):
         f = self.f
         f.job['test_only'] = False
+        if multiple:
+            f.job = current.upgrade(f.job)
         f.job['assets'] = [f.asset('reveal-a', 'reveal')]
         f.job['state'] = 'reveal_review'
         f.publish()
         f.job['selected']['reveal'] = 'reveal-a'
         fixtures.decide(f.job, 'reveal')
-        motif = f.asset('motif-a', 'motif')
-        f.job['assets'].append(motif)
-        f.job['state'] = 'motif_review'
+        if multiple:
+            from tools.test_production_workspace import add_motif_options
+            add_motif_options(f)
+        else:
+            f.job['assets'].append(f.asset('motif-a', 'motif'))
+            f.job['state'] = 'motif_review'
         f.publish()
         work = pw.push_job(f.root, self.job, None)
-        req = self.req('step3', work, {'choice': {
-            'candidate': motif['id'], 'motif_sha256': motif['file']['sha256'], 'approved': [structured_parameters()],
-            'declaration': {'actor': 'Synthetic reviewer', 'statement': 'Adopt the corridor',
+        record = pw.bound_record(self.read_record(work, self.job), self.job)
+        # Simulate the submitted PW declaration, resolving its ID and entry against the pinned record.
+        key = 'motif-b' if multiple else 'motif-a'
+        motif = current.findings.subjects(record)[key]
+        approved = record['parameters']['proposed'][0] if multiple else structured_parameters()
+        return self.req('step3', work, {'choice': {
+            'candidate': key, 'motif_sha256': motif['file']['sha256'], 'approved': [approved],
+            'declaration': {'actor': 'Synthetic reviewer', 'statement': f'Adopt {key} and the corridor',
                             'timestamp_utc': '2026-01-01T10:00:00Z'}}})
-        return req
 
     def test_workspace_rebinds_compatible_progress_and_preserves_choice(self):
         req = self.choice_request()
@@ -1296,27 +1305,61 @@ class RemoteTests(unittest.TestCase):
         current_rating.validate(rating, definition_bytes=original_bytes(candidate['definition']), production_mode='color')
 
     def test_step3_sweep_publishes_ranked_candidates_once(self):
-        """#1054: one sweep request adds certified rows, counts only them and replays identically."""
+        """Inspect the open offer, choose the second original and spend only its sweep budget."""
+        from PIL import Image
+
         f = self.f
-        f.publish()
-        f.raster_ready()
-        exact = lambda n: {'kind': 'exact', 'target': n, 'minimum': None, 'maximum': None}
-        mode = f.job['parameters']['approved'][0]['mode']
-        v2 = {'format': current.raster_parameters.FORMAT_V2,
-              'constraints': {'width': {'kind': 'approximate', 'target': 3, 'minimum': 2, 'maximum': 4},
-                              'height': {'kind': 'open', 'target': None, 'minimum': 2, 'maximum': 4},
-                              'foreground_colors': exact(1) if mode == 'mono' else
-                              {'kind': 'approximate', 'target': 2, 'minimum': 2, 'maximum': 8}},
-              'mode': mode, 'methods': ['area'], 'source_crop': None,
-              'derivation': {'cell_edits': False, 'protected_features': []}}
-        f.job['parameters'] = {'proposed': [v2], 'approved': [v2]}
-        fixtures.decide(f.job, 'motif')
-        f.publish()
-        first = pw.push_job(f.root, self.job, None)
+        request = self.choice_request(multiple=True)
+        work = request['expected']
+        work_ref = 'refs/heads/content/pw/' + self.job
+        original = self.read_record(work, self.job)
+        offer = pw.bound_record(original, self.job)
+        self.assertEqual(offer['state'], 'motif_review')
+        self.assertIsNone(offer['selected']['motif'])
+        self.assertEqual(offer['parameters']['approved'], [])
+        corridor, = offer['parameters']['proposed']
+        motifs = {a['id']: a['file'] for a in offer['assets'] if a['role'] == 'motif'}
+        self.assertEqual(list(motifs), ['motif-a', 'motif-b', 'motif-c'])
+        self.assertEqual(len({ref['sha256'] for ref in motifs.values()}), 3)
+
+        def read_original(ref):
+            return self.fixture.assets[ref['asset']['asset_id']]
+
+        items = [{'role': 'motif-raster', 'candidate': key} for key in motifs]
+        preview = self.req('inspect', work, {'items': items}, format=delivery.WIRE_V2)
+        specs, missing = delivery.resolve_sources(preview, offer)
+        self.assertEqual(missing, [])
+        self.assertEqual({s['candidate']: s['source'] for s in specs}, motifs)
+        staged = f.work / 'open-motifs'
+        inspect.stage(preview, offer, delivery.context(preview, 'b' * 40, 42, 1, 40, 1), staged, read_original,
+                      lambda: None)
+        for spec in specs:
+            self.assertEqual(spec['corridor'], corridor)
+            with Image.open(staged / spec['file']) as image:
+                image.load()
+                self.assertEqual(image.format, 'PNG')
+        self.assertEqual(len({(staged / s['file']).read_bytes() for s in specs}), 3)
+        self.assertEqual(current.encoded(offer), original)
+        self.assertEqual(git.remote_head(self.repo, work_ref), work)
+
+        wrong = motifs['motif-a']['sha256']
+        with patch.dict(request['input']['choice'], motif_sha256=wrong), self.assertRaisesRegex(
+                ValueError, 'Different current motif offer'):
+            self.execute(request)
+        self.assertEqual(git.remote_head(self.repo, work_ref), work)
+        first = self.execute(request)['work']
+        self.assertEqual(self.execute(request)['work'], first)
         before = pw.bound_record(self.read_record(first, self.job), self.job)
-        motif = next(a['file'] for a in f.job['assets'] if a['role'] == 'motif')
-        palette = [{'id': 'ink', 'rgb': '#202020'}] if mode == 'mono' else [
-            {'id': 'red', 'rgb': '#b94337'}, {'id': 'blue', 'rgb': '#214a80'}]
+        self.assertEqual(before['state'], 'motif_approved')
+        self.assertEqual(before['selected']['motif'], 'motif-b')
+        self.assertEqual(before['selected']['reveal'], offer['selected']['reveal'])
+        self.assertEqual(before['parameters']['approved'], [corridor])
+        self.assertEqual(before['budgets'], offer['budgets'])
+        motif = motifs['motif-b']
+        self.assertEqual([a['file'] for a in before['assets'] if a['role'] == 'motif'], [motif])
+        decision = next(d for d in before['decisions'] if d['scope'] == 'motif')
+        self.assertEqual(decision['binding'], current.binding(before, 'motif'))
+        palette = [{'id': 'ink', 'rgb': '#202020'}]
         template = {'source_id': 'motif', 'origin': 'fixture', 'rights': 'fixture', 'briefing': 'synthetic',
                     'working_mode': 'faithful', 'background': '#ffffff', 'alpha_below': 1, 'palette': palette}
         sweep = {'motif_sha256': motif['sha256'], 'template': template, 'profile': 'line', 'count': 2, 'prefix': 'sw1'}
@@ -1324,6 +1367,8 @@ class RemoteTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 remote.request(self.req('step3', first, {'sweep': {**sweep, **invalid}}))
         req = self.req('step3', first, {'sweep': sweep})
+        with patch.dict(sweep, motif_sha256=wrong), self.assertRaisesRegex(ValueError, 'Selected motif bytes changed'):
+            self.execute(req)
         result = self.execute(req)
         self.assertEqual(result['status'], 'published')
         record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
@@ -1333,9 +1378,10 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(record['budgets']['used']['raster_candidates'],
                          max(before['budgets']['used']['raster_candidates'], len(before['rasters'])) + len(produced))
         for row in result['rasters']:
-            self.assertLessEqual(row['width'], 4)
-            self.assertLessEqual(row['height'], 4)
+            self.assertLessEqual(row['width'], corridor['constraints']['width']['maximum'])
+            self.assertLessEqual(row['height'], corridor['constraints']['height']['maximum'])
         self.assertEqual(self.execute(req)['work'], result['work'])
+        self.assertEqual(git.remote_head(self.repo, work_ref), result['work'])
         items = [{'role': 'preview', 'candidate': 'sw1-1'}, {'role': 'definition', 'candidate': 'sw1-2'}]
         delivered = dict(req, format=delivery.WIRE_V2, delivery=items)
         self.assertEqual(delivery.result_selection(delivered), {'sw1-1', 'sw1-2'})
@@ -1359,9 +1405,6 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual([m['candidate'] for m in spec['members']], produced)
         self.assertTrue(all(m['definition'] == next(r['definition'] for r in record['rasters'] if r['id'] == m['candidate'])
                             for m in spec['members']))
-        from PIL import Image
-        from tools import production_remote_inspect as inspect
-        read_original = lambda r: self.fixture.assets[r['asset']['asset_id']]
         staged = f.work / 'sweep-sheet'
         read = self.req('inspect', result['work'], {'items': sheet['delivery']}, format=delivery.WIRE_V2)
         info = inspect.stage(read, record, delivery.context(read, 'b' * 40, 42, 1, 40, 1), staged, read_original,
@@ -1387,10 +1430,11 @@ class RemoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'v2 corridor'):
             delivery.resolve_sources(preview, {**record, 'parameters': {'proposed': [], 'approved': []}})
         v1 = structured_parameters()
-        f.job['parameters'] = {'proposed': [v1], 'approved': [v1]}
+        legacy = deepcopy(before)
+        legacy['parameters'] = {'proposed': [v1], 'approved': [v1]}
         with self.assertRaisesRegex(ValueError, 'exactly one approved v2 corridor'):
             from tools import production_remote_steps as steps
-            steps.sweep({'job': self.job, 'input': {'sweep': sweep}}, f.job, f.root, f.work)
+            steps.sweep({'job': self.job, 'input': {'sweep': sweep}}, legacy, f.root, f.work)
 
     def test_bound_raster_product_ci_recovery_and_retirement(self):
         self.exercise_step5('pw-remote-v1')

@@ -352,6 +352,9 @@ class InboxTests(unittest.TestCase):
                 self.assertEqual(order['declarations'], {})
                 self.assertEqual(order['brief'], '')
                 if action == 'assessment':
+                    if role == 'motif':
+                        self.assertIn('Bewerte die Motivvorlage existing', copied)
+                        self.assertNotIn('Motivvorlagen gemäß', copied)
                     self.assertEqual(order['target'], 'existing')
                     self.assertEqual(order['inputs'], {'brief': '', 'notes': '', 'parameters': '', 'context': '',
                                                        'feedback': '', 'reference': '', 'grid': []})
@@ -372,6 +375,8 @@ class InboxTests(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, 'Recorddelta|Bewertung ändert Original'):
                                 contract.delta(order, altered, previous)
                     continue
+                if role == 'motif':
+                    self.assertIn('noch ausstehenden Motivvorlagen gemäß Karte 2', copied)
                 delivery = deepcopy(previous)
                 new = asset('addition', role, 'purple')
                 delivery['assets'].append(new)
@@ -404,7 +409,9 @@ class InboxTests(unittest.TestCase):
                     projected = self.assert_producer_binding(followup)
                     self.assertEqual(projected['choice'], followup['choice'])
                     self.assertEqual(projected['brief'], followup['brief'])
-                    self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
+                    self.assertIn('Motivvorlagen gemäß Karte 2', copied)
+                    with patch.object(contract, 'producer_prompt', side_effect=AssertionError('Reactivated')):
+                        self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
                     self.assertEqual(Inbox(self.service).data['orders'][job], followup)
 
     def test_root_change_draft_identity_and_legacy_operation(self):
@@ -494,7 +501,8 @@ class InboxTests(unittest.TestCase):
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
                 self.assertEqual(projected['choice'], order['choice'])
-                self.assertIn('genau einem vollständigen Korridorvorschlag picross-raster-parameters-v2', order['prompt'])
+                self.assertIn('Motivvorlagen gemäß Karte 2', order['prompt'])
+                self.assertIn('genau einem gemeinsamen vollständigen Korridorvorschlag picross-raster-parameters-v2', order['prompt'])
                 self.assertIn('/docs/production/cards/SCHRITT_2.md', order['prompt'])
             if role == 'background':
                 self.assertIn('Nach bestätigtem Import am veröffentlichten Nachfolger', order['prompt'])
@@ -785,11 +793,11 @@ class InboxTests(unittest.TestCase):
         service.inbox.action('acknowledge', binding)
         self.assertFalse(Inbox(service).data['orders'])
 
-    def check_bound_delta(self, previous, request, phase, intent):
+    def check_bound_delta(self, previous, request, phase, intent, *, target='one'):
         source = {**self.order['source'], 'work_head': 'b' * 40,
                   'record_sha256': contract.io.checksum(current.encoded(previous))}
         order = {**self.order, 'source': source, 'phase': phase, 'intent': intent,
-                 'target': None if intent == 'offer' else 'one'}
+                 'target': None if intent == 'offer' else target}
         value = {**self.value, 'source': source, 'phase': phase,
                  'request': {**request, 'expected': source['record_sha256']}}
         delivery = contract.envelope(current.encoded(value), self.manifest, order)
@@ -860,6 +868,47 @@ class InboxTests(unittest.TestCase):
         self.assertEqual((work / draft['assets'][0]['file']['file']).read_bytes(), self.png)
         self.assertEqual(self.order['step'], 'publish')
         self.assertEqual(git(source, 'show-ref').splitlines(), [main + ' refs/heads/main'])
+
+    def test_three_motifs_then_one_correction_before_choice(self):
+        from tests.puzzle_production.test_current_authoring import CurrentAuthoringTests, decide
+        from tools.test_production_workspace import add_motif_options, motif_asset
+
+        fixture = CurrentAuthoringTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        job = fixture.job = current.upgrade(fixture.job)
+        job.update(state='reveal_review', assets=[fixture.asset('reveal-a', 'reveal')])
+        job['selected']['reveal'] = 'reveal-a'
+        decide(job, 'reveal')
+        before = deepcopy(job)
+        add_motif_options(fixture)
+
+        def deliver(previous, added, intent):
+            payload = [{'path': ref['file'], 'bytes': ref['bytes'], 'sha256': ref['sha256'],
+                        'source': self.value['delivery_id'] + f'--{n}.png'}
+                       for n, ref in enumerate((a['file'] for a in added), 1)]
+            self.check_bound_delta(previous, {**self.value['request'], 'record': job, 'files': payload},
+                                   'motif', intent, target='motif-c')
+
+        deliver(before, job['assets'][1:], 'offer')
+        fixture.accept(job['findings'][-1], 'Aussparung erhalten')
+        previous = deepcopy(job)
+        next_asset = motif_asset(fixture, 'motif-d', 6)
+        next_asset['label'] = 'Korrektur von motif-c · Kante geschlossen'
+        job['assets'].append(next_asset)
+        job['budgets']['used']['image_corrections'] = 1
+        deliver(previous, [next_asset], 'correction')
+        self.assertEqual(job['state'], 'motif_review')
+        self.assertEqual(job['assets'][:-1], previous['assets'])
+        with patch.dict(job['assets'][2], label='Changed sibling'), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
+        self.assertEqual(job['findings'], previous['findings'])
+        self.assertIsNone(job['selected']['motif'])
+        self.assertEqual(job['parameters']['approved'], [])
+        with patch.dict(job['findings'][-1], decision=None), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
+        with patch.dict(job['budgets']['used'], image_corrections=3), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
 
     def test_role_scoped_offers_assessments_and_corrections(self):
         stream = BytesIO()
