@@ -13,7 +13,7 @@
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise closure admission, original and technical history, durable status and replay protection."
+      "reason": "Exercise closure admission, original and technical history, durable status and replay protection, including PUB-C-R03 order binding for prepared, live and acknowledged status."
     },
     {
       "path": "tools/test_work_publish.py",

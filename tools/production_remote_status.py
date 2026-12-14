@@ -703,7 +703,7 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
                                      url=f'https://github.com/{pw.REPO}/tree/{remote.request_name(ref)}' if actual else None)
         report['main'] = ref_head(get, 'refs/heads/main')
         require(report['main'], 'Main ref unavailable')
-        from .production_remote_close import OPERATION, read_receipt
+        from .production_remote_close import OPERATION, check_receipt_order, read_receipt
         stage = 'closure_readback'
         closure = read_receipt(ref, commit, get, target_head=actual)
         if closure:
@@ -735,10 +735,12 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
             value = prepared['envelope']
         req, mode = value['request'], value['mode']
         if req.get('operation') == OPERATION:
-            target = req['input']['target']
             stage = 'closure_readback'
+            remote.prepare_request(req, mode, recovery=value.get('recovery'))
+            target = req['input']['target']
             closure = read_receipt(target['ref'], target['commit'], get)
             if closure:
+                check_receipt_order(closure, req['input'])
                 report.update(state='closed', closure=closure, next='Use the recorded closure receipt.')
                 return report
             diagnostic_markers = {}

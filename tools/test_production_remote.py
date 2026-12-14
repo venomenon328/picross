@@ -2106,6 +2106,51 @@ class RequestRefTests(unittest.TestCase):
             self.assertEqual((report['state'], report['request_commit']), ('closed', source))
             self.assertEqual(report['closure']['effect'], 'not_executed')
         self.assertEqual(close.read_receipt(ref, source, api)['state'], 'already_closed')
+
+        # The target's receipt is not a success for a different technical order.
+        # Both published and not-yet-submitted status queries must bind that order.
+        different = (
+            {**close_req['input'], 'authority': {**authority, 'actor_id': 4}},
+            {**close_req['input'], 'reason': 'budget-neutral-stop'},
+            {**close_req['input'], 'reason': 'published',
+             'lineage': [{'work': 'f' * 40, 'record_sha256': 'a' * 64}]},
+        )
+        for index, data in enumerate((close_req['input'], *different)):
+            order = {**close_req, 'input': data}
+            query = remote.prepare_request(order, 'execute')
+            oid = str(index + 1) * 40
+            order_ref = query['ref']
+            commits[oid] = {'sha': oid, 'tree': {'sha': tree}, 'parents': [{'sha': main}],
+                            'message': query['commit_message']}
+            expected = 'closed' if index == 0 else 'closure_unconfirmed'
+            with self.subTest(order=index):
+                # Prepared status works even without a technical request commit.
+                report = status.diagnose_request(order, 'execute', get=api)
+                self.assertEqual(report['state'], expected)
+                self.assertEqual('closure' in report, index == 0)
+                with patch.dict(heads, {order_ref: oid}):
+                    for observed in (None, oid):
+                        report = status.request_status(order_ref, observed, get=api)
+                        self.assertEqual(report['state'], expected)
+                        self.assertEqual('closure' in report, index == 0)
+                    self.assertEqual(status.diagnose_request(order, 'execute', get=api)['state'], expected)
+                report = status.request_status(order_ref, oid, get=api)
+                self.assertEqual(report['state'], expected)
+                self.assertEqual('closure' in report, index == 0)
+                if index:
+                    self.assertIn('different closure order', report['issue']['message'])
+                self.assertEqual(status.request_status(ref, source, get=api)['state'], 'closed')
+
+        # A historical envelope with an incomplete input must not match by subset.
+        invalid = {**close_req, 'input': {'target': close_req['input']['target']}}
+        name, raw = remote.encode_envelope({'mode': 'execute', 'request': invalid})
+        invalid_oid = '5' * 40
+        commits[invalid_oid] = {'sha': invalid_oid, 'tree': {'sha': tree}, 'parents': [{'sha': main}],
+                                'message': raw}
+        report = status.request_status('refs/heads/' + name, invalid_oid, get=api)
+        self.assertEqual(report['state'], 'closure_unconfirmed')
+        self.assertNotIn('closure', report)
+
         guard = 'refs/heads/' + pw.job_branch(req['job'])
         heads[guard] = closure_commit
         commits[closure_commit] = {'sha': closure_commit,
