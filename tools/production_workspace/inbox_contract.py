@@ -40,8 +40,9 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
     else:
         goal = {
             'reveal': 'Erzeuge und sichte die Abschlussbilder.',
-            'motif': ('Erzeuge und sichte die Motivvorlage mit geschützten Merkmalen und genau einem '
-                      'vollständigen Korridorvorschlag picross-raster-parameters-v2.'),
+            'motif': ('Erzeuge und sichte die noch ausstehenden Motivvorlagen gemäß Karte 2 mit geschützten '
+                      'Merkmalen und genau einem gemeinsamen vollständigen Korridorvorschlag '
+                      'picross-raster-parameters-v2.'),
             'background': 'Erzeuge und sichte die Hintergrundoriginale.',
         }[role]
     projected = {key: binding[key] for key in ('request_id', 'puzzle_id', 'phase', 'intent', 'source')}

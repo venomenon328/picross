@@ -62,6 +62,10 @@ for(const executor of P.executors){
   {brief:'',notes:'',parameters:'',context:'',feedback:'',reference:'',grid:[]});
  text=P.prompt(v,assessment,opts);
  assert.equal(P.promptStep(v,assessment),2);assert.match(text,/unveränderte Angebot motif\/m neu sichten und bewerten/);
+ assert.doesNotMatch(text,/Motivvorlagen gemäß/);
+ const single=P.prompt(v,{action:'rework',kind:'motif',selection:'m',feedback:'Kontur schließen'},opts);
+ assert.match(single,/Korrekturgrundlage: motif\/m.*\n.*\nGenau einen neuen Kandidaten/);
+ assert.doesNotMatch(single,/Motivvorlagen gemäß|Ich gebe/);
  assert.ok(text.includes(executor==='Codex'?'Weg: lokal':'Weg: gebundener Bildauftrag'));
  assert.doesNotMatch(text,/NICHT SENDEN|Breite:|Höhe:|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge|Korrekturgrundlage/);
  assert.equal(JSON.stringify(assessment),draft);
@@ -99,7 +103,7 @@ assert.equal(P.promptStep(v,{action:'rework',selection:'d',kind:'raster'}),3);
 v.facts.state='motif_review';v.facts.originals.record.selected.motif=null;
 const resume={action:'resume',selection:'m',kind:'motif',findings:{[hash]:{accepted:true,treatment:'NICHT ERKLÄREN'}}};
 text=P.prompt(v,resume,personal);assert.equal(P.promptStep(v,resume),2);
-assert.doesNotMatch(text,/NICHT ERKLÄREN|"Entscheidung"|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge/);
+assert.doesNotMatch(text,/Motivvorlagen gemäß|NICHT ERKLÄREN|"Entscheidung"|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge/);
 v.facts.state='background_review';v.facts.originals.record.selected.background=null;
 for(const executor of P.executors){
  text=P.prompt(v,{action:'resume'},{...personal,executors:{4:executor}});
@@ -169,7 +173,11 @@ for(const mode of ['mono','color'])for(const [state,n,current,kind] of [['brief_
  v.facts.published={proposed:[{mode,foreground_colors:mode==='mono'?1:3}],approved:[]};
  v.facts.state=state;v.offers=kind?[{id:'A',kind,record,asset_ids:['bg']}]:[];
  const intent={selection:kind?'A':null,kind,parameters:'etwa 25 × 20',context:'Landschaft'};
- both(v,intent,n);
+ const generated=both(v,intent,n);
+ if(state==='reveal_review'){
+  assert.match(generated,/SCHRITT_2\.md/);
+  assert.match(generated,/Abschlussbild A .*Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor .*motif_review/);
+ }
  text=P.prompt(v,intent,opts);assert.match(text,new RegExp('Schritt '+n));
  if(n===5)assert.match(text,/kein Merge/);else assert.doesNotMatch(text,/Draft-PR|Commit, Push|Merge/);assert.ok(text.includes(record.file));assert.ok(text.includes('b'.repeat(40)));
  assert.match(text,new RegExp('AGENTS.md.*Authoring 0.8.0, Schritt '+n+'\\.'));

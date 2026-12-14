@@ -392,7 +392,7 @@ const PW = (()=>{
    lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlage und Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
+   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
   }else if(value.facts.state==='motif_review'){
    if(cards){
     const proposed=parameterOptions(value.facts.published?.proposed);

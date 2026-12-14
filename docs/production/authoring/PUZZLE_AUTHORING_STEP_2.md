@@ -58,7 +58,9 @@ that recommended configuration and one common corridor.
 
 ### 2.4 Abstraktionsfreigabe
 
-**Approved target [PW-MOTIF-OPTIONS](https://github.com/venomenon328/picross/issues/1152#pw-motif-options):** integration and evidence are pending; existing order bindings remain unchanged.
+The implementer verified [PW-MOTIF-OPTIONS](https://github.com/venomenon328/picross/issues/1152#pw-motif-options)
+with two templates and their previews, and tested selection and sweep binding.
+Independent review (PMO-A01) is required before merge. Existing orders stay bound.
 
 4. Offer 1–3 initial templates from the exact selected reveal bytes, normally
    2–3 meaningfully different abstractions. One requires an explicit request

@@ -218,6 +218,38 @@ class ClosingViewTests(unittest.TestCase):
         with self.assertRaises(ValueError): ctx._selection()
 
 
+def motif_asset(fixture, key, cut):
+    from tests.puzzle_production.test_current_authoring import judgment
+    from tools.puzzle_production import current_authoring as current
+
+    image = Image.new('RGBA', (24, 16), '#202020')
+    image.paste((0, 0, 0, 0), (0, 8, cut, 16))
+    stream = BytesIO()
+    image.save(stream, format='PNG')
+    return {'id': key, 'role': 'motif', 'label': key, 'rights': fixture.incoming['reveal']['rights'],
+            'file': fixture.file(key + '-option.png', stream.getvalue()),
+            'review': judgment(current.CRITERIA['motif'])}
+
+
+def add_motif_options(fixture):
+    """Same three originals and proposed corridor in PW, intake and the remote choice."""
+    from tools.puzzle_production import raster_parameters
+
+    job = fixture.job
+    job['state'] = 'motif_review'
+    job['parameters']['proposed'] = [{
+        'format': raster_parameters.FORMAT_V2, 'mode': 'mono', 'methods': ['area'], 'source_crop': None,
+        'constraints': {
+            'width': dict(kind='approximate', target=6, minimum=4, maximum=7),
+            'height': dict(kind='open', target=None, minimum=2, maximum=7),
+            'foreground_colors': dict(kind='exact', target=1, minimum=None, maximum=None)},
+        'derivation': {'cell_edits': False, 'protected_features': ['Obere Kante']}}]
+    for key, cut in [('motif-a', 8), ('motif-b', 4), ('motif-c', 12)]:
+        job['assets'].append(motif_asset(fixture, key, cut))
+        if key != 'motif-b':
+            fixture.finding(key, 'corner', 'Q-M02', 'area-use')['description'] = f'Offene Ecke bei {key}'
+
+
 class MotifParameterTests(unittest.TestCase):
     def setUp(self):
         from tests.puzzle_production.test_current_authoring import CurrentAuthoringTests, decide
@@ -227,7 +259,7 @@ class MotifParameterTests(unittest.TestCase):
         self.addCleanup(fixture.doCleanups)
         self.repo = fixture.root
         job = current.upgrade(fixture.job)
-        job.update(state='motif_review', assets=[fixture.asset('reveal-a', 'reveal'), fixture.asset('motif-a', 'motif')])
+        job['assets'] = [fixture.asset('reveal-a', 'reveal')]
         job['selected']['reveal'] = 'reveal-a'
         decide(job, 'reveal')
         fixture.job = job
@@ -246,8 +278,15 @@ class MotifParameterTests(unittest.TestCase):
                        constraint('exact', 2, None, None), [(20, 23), (21, 25)], ['left', 'right'], 'Kontur A')
         second = option(constraint('exact', 19, 19, 19), constraint('approximate', 24, 23, 25),
                         constraint('open', None, 2, 3), [(19, 24)], [], 'Silhouette B')
+        fixture.job = deepcopy(job)
+        add_motif_options(fixture)
+        fixture.publish()
+        self.initial = commit(self.repo)
+        fixture.job = job
+        job['assets'].append(fixture.asset('motif-a', 'motif'))
+        job['state'] = 'motif_review'
         self.commits = []
-        for proposed in ([], [first], [first, second], [second, first]):
+        for proposed in ([first], [first, second], [second, first], []):
             fixture.job['parameters']['proposed'] = proposed
             fixture.publish()
             self.commits.append(commit(self.repo))
@@ -256,7 +295,7 @@ class MotifParameterTests(unittest.TestCase):
         configure(self.repo, self.state)
 
     def service(self):
-        git(self.repo, 'update-ref', 'refs/heads/main', self.commits[1])
+        git(self.repo, 'update-ref', 'refs/heads/main', self.initial)
         service = Service(Repository(self.state))
         service.listing()
         detail = service.detail
@@ -267,11 +306,11 @@ class MotifParameterTests(unittest.TestCase):
             return {**value, 'source_url': 'https://github.com/fixture/test/tree/' + value['commit']}
 
         service.detail = synthetic_source
-        stages = iter((2, 3, 0))
+        stages = iter(self.commits)
         refresh = service.repository.refresh
 
         def advance_source():
-            git(self.repo, 'update-ref', 'refs/heads/main', self.commits[next(stages, 0)])
+            git(self.repo, 'update-ref', 'refs/heads/main', next(stages, self.commits[-1]))
             return refresh()
 
         service.repository.refresh = advance_source

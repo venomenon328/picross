@@ -1,11 +1,40 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1152",
-  "package": "PW-REVEAL-STYLE",
-  "modules": [],
-  "purpose": "Record the verified Step 1 order routes and the visual check of three synthetic reveal illustrations at full and small size. Only status links and this plan change. The source core covers the diff.",
-  "omitted": "No changes to executable prompts, image processing, records or runtime. Seven existing prompt and inbox cases run separately. Independent visual review uses temporary originals outside Git. No full PW, production, game, installer or web modules.",
-  "test_changes": [],
+  "package": "PW-MOTIF-OPTIONS",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.pw.remote"
+  ],
+  "purpose": "Check both initial motif orders, candidate-specific findings, selection and the bundled launcher in workspace. Verify read-only previews, choice, sweep source and replay on an isolated remote.",
+  "omitted": "Unchanged publishers, adapters, image algorithms, solver, catalog, updater and game behavior need no other modules or full tools run. No layout or interaction change. Independent PMO-A01 review uses five temporary PNGs outside Git.",
+  "test_changes": [
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Distinguish the initial offer from single-target correction, assessment and resume."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Protect the three-way offer, fourth correction, findings, budget and stored orders."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Expose source changes and mixed eligibility with distinct motif originals under one corridor."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Reject mismatched choice and sweep bytes and guard preview and replay budgets."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Exercise both executor copies and stale selection reset in the existing DOM harness."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",
