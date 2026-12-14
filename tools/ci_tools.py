@@ -77,6 +77,7 @@ TOOL_GROUPS = {
         'test_ci_growth.py',
         'test_ci_lifecycle.py',
         'test_ci_modular.py',
+        'test_ci_pr_binding.py',
         'test_ci_scope.py',
         'test_ci_tools.py',
         'test_dev_sheet.py',

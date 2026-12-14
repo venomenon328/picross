@@ -159,79 +159,105 @@ def changed_metadata(base, head, *, root):
     return production_plan.changed_metadata(base, head, root=root)
 
 
-def load_plan(base, head, event, *, modules='', repository='venomenon328/picross', branch=None, root=ROOT):
-    for sha in (base, head):
-        if not re.fullmatch('[0-9a-f]{40}', sha):
+def event_payload():
+    payload = strict_json(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+    repository = text(payload.get('repository', {}).get('full_name'), 'repository identity')
+    if repository != os.environ.get('GITHUB_REPOSITORY', repository):
+        raise ValueError('Repository differs from the original event')
+    return payload
+
+
+def verified_pr(payload, *, root):
+    """Bind the event to the actual merge object, even at shallow boundaries."""
+    pr = payload['pull_request']
+    base, head, merge = pr['base']['sha'], pr['head']['sha'], os.environ['GITHUB_SHA']
+    if not all(isinstance(s, str) and re.fullmatch('[0-9a-f]{40}', s) for s in (base, head, merge)):
+        raise ValueError('Full base, head and test merge SHAs are required')
+    if git('rev-parse', 'HEAD', root=root) != merge:
+        raise ValueError('Checkout differs from the original event SHA')
+    types = subprocess.check_output(
+        ['git', '--no-replace-objects', 'cat-file', '--batch-check=%(objecttype)'],
+        input=f'{base}\n{head}\n{merge}\n'.encode(), cwd=root)
+    if types.splitlines() != [b'commit'] * 3:
+        raise ValueError('Expected three original commit objects')
+    # Revision walks and %P can reflect grafts or shallow history instead.
+    headers = git_bytes('cat-file', 'commit', merge, root=root).split(b'\n\n', 1)[0]
+    parents = [line[7:] for line in headers.split(b'\n') if line.startswith(b'parent ')]
+    if parents != [base.encode(), head.encode()]:
+        raise ValueError('Test merge does not bind the original base and head')
+    return base, head, merge
+
+
+def git_bytes(*args, root):
+    return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
+
+
+def plan_blob(commit, *, root, optional=False):
+    entry = git_bytes('ls-tree', '-z', commit, '--', PLAN_PATH, root=root)
+    if optional and not entry:
+        return None
+    if not entry.startswith(b'100644 blob '):
+        raise ValueError('Expected regular 100644 package plan at ' + commit)
+    return git_bytes('cat-file', 'blob', f'{commit}:{PLAN_PATH}', root=root)
+
+
+def load_plan(*, root=ROOT):
+    """Resolve the original event for both selection and every execution part."""
+    event = os.environ['GITHUB_EVENT_NAME']
+    payload = event_payload()
+    if event == 'pull_request':
+        base, head, checkout = verified_pr(payload, root=root)
+    elif event in {'push', 'workflow_dispatch'}:
+        head = checkout = os.environ['GITHUB_SHA']
+        base = payload.get('before') or head
+        if base == '0' * 40:
+            base = head
+        if not all(re.fullmatch('[0-9a-f]{40}', s) for s in (base, head)):
             raise ValueError('A full base/head SHA is required')
-    if event not in {'pull_request', 'push', 'workflow_dispatch'}:
+        if git('rev-parse', 'HEAD', root=root) != checkout:
+            raise ValueError('Checkout differs from the original event SHA')
+        if event == 'push' and base != head:
+            present = subprocess.run(['git', 'cat-file', '-e', base + '^{commit}'], cwd=root,
+                                     capture_output=True)
+            if present.returncode:
+                # Multi-commit pushes may put the original before-SHA outside depth=2.
+                git('fetch', '--no-tags', '--depth=1', 'origin', base, root=root)
+    else:
         raise ValueError('Unsupported CI event')
-    checkout = git('rev-parse', 'HEAD', root=root)
-    changed = changed_metadata(base, head, root=root)
+
+    changed = changed_metadata(base, checkout, root=root)
     nonregular = [p for p, modes in changed.items() if set(modes[:2]) - {'000000', '100644'}]
     if event == 'pull_request':
-        # Read the PR head, never a working file or an inherited plan on main.
-        raw = git('show', f'{head}:{PLAN_PATH}', root=root)
-        previous = subprocess.run(['git', 'show', f'{base}:{PLAN_PATH}'], cwd=root,
-                                  capture_output=True, text=True)
-        if previous.returncode == 0 and raw == previous.stdout.strip():
+        raw = plan_blob(head, root=root)
+        if raw != plan_blob(checkout, root=root):
+            raise ValueError('Package plan differs between PR head and test merge')
+        previous = plan_blob(base, root=root, optional=True)
+        if previous is not None and raw.decode().strip() == previous.decode().strip():
             raise ValueError('Inherited package plan: update .ci/package.json for this PR')
-        candidate = strict_json(raw)
+        candidate = strict_json(raw.decode())
         if isinstance(candidate, dict) and candidate.get('format') == production_plan.FORMAT:
             def read(path, *, old=False, raw=False):
-                sha = base if old else head
-                data = subprocess.check_output(['git', 'show', f'{sha}:{path}'], cwd=root)
+                sha = base if old else checkout
+                data = git_bytes('cat-file', 'blob', f'{sha}:{path}', root=root)
                 return data if raw else strict_json(data)
 
-            package = production_plan.validate(candidate, changed, branch, read)
+            package = production_plan.validate(candidate, changed, payload['pull_request']['head']['ref'], read)
         else:
-            package = validate_package(candidate, changed, repository=repository)
+            package = validate_package(candidate, changed, repository=payload['repository']['full_name'])
         selected = selected_modules(package['modules'])
-        if modules:
-            raise ValueError('PR modules come exclusively from its package plan')
     else:
-        if event == 'push' and modules:
-            raise ValueError('Main push runs only the core')
+        modules = payload.get('inputs', {}).get('modules', '') if event == 'workflow_dispatch' else ''
         selected = selected_modules(modules.split(',') if modules else [])
         # A dispatch is an explicit selection, not permission to reuse old review uploads.
         package = {'package': 'manual' if event == 'workflow_dispatch' else 'main',
                    'purpose': 'Explicit module dispatch' if selected else 'Core integration',
                    'evidence': {'mode': 'none', 'purpose': None, 'expires': None}}
-        raw = json.dumps(package, sort_keys=True)
+        raw = json.dumps(package, sort_keys=True).encode()
     return {'format': 'development-ci-run/v1', 'source_head': head, 'base_commit': base,
             'tested_checkout': checkout, 'event': event, 'run_id': os.environ.get('GITHUB_RUN_ID', 'local'),
             'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT', '1'), 'modules': selected,
             'player': player_requirement(changed, selected, event=event, nonregular=nonregular),
-            'package': package, 'plan_sha256': hashlib.sha256(raw.encode()).hexdigest()}
-
-
-def original_plan():
-    event = os.environ.get('GITHUB_EVENT_NAME', '')
-    payload = strict_json(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    repository = text(payload.get('repository', {}).get('full_name'), 'repository identity')
-    branch = None
-    if event == 'pull_request':
-        branch = payload['pull_request']['head'].get('ref')
-        base, head = payload['pull_request']['base']['sha'], payload['pull_request']['head']['sha']
-        modules = ''
-    else:
-        head = os.environ['GITHUB_SHA']
-        base = payload.get('before') or head
-        if base == '0' * 40:
-            base = head
-        modules = payload.get('inputs', {}).get('modules', '') if event == 'workflow_dispatch' else ''
-    if git('rev-parse', 'HEAD') != os.environ['GITHUB_SHA']:
-        raise ValueError('Checkout differs from the original event SHA')
-    if event == 'pull_request':
-        parents = git('show', '-s', '--format=%P', 'HEAD').split()
-        if parents != [base, head]:
-            raise ValueError('Test merge does not bind the original base and head')
-    elif event == 'push' and base != head:
-        present = subprocess.run(['git', 'cat-file', '-e', base + '^{commit}'], cwd=ROOT,
-                                 capture_output=True)
-        if present.returncode:
-            # Multi-commit pushes may put the original before-SHA outside depth=2.
-            git('fetch', '--no-tags', '--depth=1', 'origin', base)
-    return load_plan(base, head, event, modules=modules, repository=repository, branch=branch)
+            'package': package, 'plan_sha256': hashlib.sha256(raw).hexdigest()}
 
 
 def summary(message):
@@ -562,7 +588,7 @@ def main():
     parser.add_argument('--part', help='One exact source-bound execution part; omitted runs the complete plan')
     args = parser.parse_args()
     try:
-        plan = original_plan()
+        plan = load_plan()
         selected = execution_plan(plan, args.part)
         if args.action == 'plan':
             summary('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```')

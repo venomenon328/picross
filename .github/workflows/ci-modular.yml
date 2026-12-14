@@ -55,7 +55,9 @@ jobs:
           CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_growth.py --base "$CI_BASE" --head "$CI_HEAD" --output "${{ runner.temp }}/growth.json"
+        run: >-
+          python3 tools/ci_growth.py --base "$CI_BASE" --head "$CI_HEAD"
+          --tested-checkout "$GITHUB_SHA" --output "${{ runner.temp }}/growth.json"
 
   verify:
     needs: docs
