@@ -698,7 +698,7 @@ class InboxTests(unittest.TestCase):
         with patch.object(writer.publisher, 'publisher_auth', return_value=nullcontext()), \
              patch.object(writer.ws, 'store_for', return_value=(None, self.root)), \
              patch.object(writer.ws, 'prepare', return_value={'job': self.root}), \
-             patch.object(writer.git, 'remote_head', side_effect=[main, None] * 7 + [main, 'c' * 40]), \
+             patch.object(writer.git, 'remote_head', side_effect=[main, None] * 13 + [main, 'c' * 40]), \
              patch.object(writer.git, 'git') as git, patch.object(writer, 'GitSource') as git_source, \
              patch.object(writer.deliveries, 'registered_ids', return_value=set()), \
              patch.object(current, 'build', side_effect=ValueError('builder reached')) as build:
@@ -709,7 +709,12 @@ class InboxTests(unittest.TestCase):
             from_913 = clarified.replace(b'8fe7dd048b1dc5b318c41bc3714852f26ac3e158', ui_blob)
             from_914 = from_913.replace(b'4573b0d872443737f771261ec2305bef2ef00fcc',
                                         b'8fe7dd048b1dc5b318c41bc3714852f26ac3e158')
-            for rules in (from_914.replace(ui_blob, b'f' * 40), clarified.replace(b'100644 100644', b'100644 100755'),
+            motif = clarified.replace(b'docs/tools/PW_IMPORT.md', b'docs/production/MOTIF_IDEAS.md')
+            for rules in (motif.replace(b'100644 100644', b'100644 100755'),
+                          motif.replace(b'100644 100644', b'100644 000000').replace(b' M\0', b' D\0'),
+                          motif + motif.replace(b'MOTIF_IDEAS.md', b'rule.md'),
+                          motif + motif.replace(b'docs/production/MOTIF_IDEAS.md', b'content/authoring/pz-current/current/record.json'),
+                          from_914.replace(ui_blob, b'f' * 40), clarified.replace(b'100644 100644', b'100644 100755'),
                           clarified + clarified.replace(b'docs/tools/PW_IMPORT.md', b'AGENTS.md')):
                 with self.subTest(rules=rules):
                     git.return_value = rules
@@ -717,7 +722,7 @@ class InboxTests(unittest.TestCase):
                         self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
                     build.assert_not_called()
             with patch.object(self.inbox.writer, 'bound_work', return_value=self.root):
-                for rules in (clarified, from_913, from_914, b''):
+                for rules in (clarified, from_913, from_914, b'', motif, motif + clarified):
                     git.return_value = rules
                     with self.assertRaisesRegex(ValueError, 'builder reached'):
                         self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
@@ -727,7 +732,7 @@ class InboxTests(unittest.TestCase):
             git.return_value = from_914
             with self.assertRaisesRegex(ValueError, 'Arbeitsbranch ist fortgeschritten'):
                 self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
-            self.assertEqual(build.call_count, 4)
+            self.assertEqual(build.call_count, 6)
             build.assert_called_with(received, self.inbox.stage(self.order), self.root)
         self.assertEqual(self.order['source'], source)
         self.assertEqual((self.inbox.stage(self.order) / self.filename).read_bytes(), self.png)

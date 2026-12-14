@@ -20,6 +20,13 @@ TRANSITION = frozenset({
     'tools/production_workspace/payload.py', 'tools/work_publish.py',
     'tools/test_production_remote.py', 'tools/test_production_remote_reader.py', 'tools/test_work_publish.py',
 })
+PUBLISH_B = '56285441895c8a9476f314c44eeff012c203dd74'
+PUBLISH_ISSUE = 'https://github.com/venomenon328/picross/issues/1051'
+B2_TOOLS = (PATH, 'tools/production_remote_basis.py', 'tools/production_workspace/inbox_writer.py')
+B2_PATHS = frozenset({
+    *B2_TOOLS, '.ci/package.json', 'docs/PROJECT_PROFILE.md', 'docs/README.md', 'docs/tools/PW_REMOTE.md',
+    'tools/test_production_remote.py', 'tools/test_production_inbox.py',
+})
 WORKER = {'status': 'completed', 'conclusion': 'failure'}
 PREFLIGHT = 'Read capabilities and trigger before image setup'
 UPLOAD = 'Retain checked draft after acquisition timeout'
@@ -43,7 +50,7 @@ def shape(binding, req):
 
 
 def compatible(history, req, execution, basis, binding, protected):
-    """Allow the addition of this recovery implementation once, on a single reviewed Main edge."""
+    """Check the introduction of recovery and its optional, separately bound B2 update."""
     start = req['main']
     transition = None
     for oid in history.introduced(start, execution):
@@ -56,7 +63,7 @@ def compatible(history, req, execution, basis, binding, protected):
             require({PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py'} <= paths
                     and paths <= TRANSITION and not paths & protected, 'Unapproved recovery tool transition')
             plan = io.json_bytes(history.read(oid, '.ci/package.json', 16384), 16384)
-            require(plan['package'] == 'PUBLISH-B' and plan['issue'] == 'https://github.com/venomenon328/picross/issues/1051',
+            require(plan['package'] == 'PUBLISH-B' and plan['issue'] == PUBLISH_ISSUE,
                     'Different recovery transition package')
             history.introduced(oid, binding['main'])
             transition = oid
@@ -65,9 +72,28 @@ def compatible(history, req, execution, basis, binding, protected):
         return history.compatible(req, execution, basis, protected)
     history.compatible(req, history.commit(transition)[1][0], history.commit(transition)[1][0], protected)
     classes = {'recovery-transition'}
+    seen_b2 = False
     for first, last in ((transition, binding['main']), (binding['main'], execution), (execution, basis)):
         for oid in history.introduced(first, last):
-            _, parents = history.commit(oid)
+            tree, parents = history.commit(oid)
+            parent = parents[0]
+            if history.member(parent, PATH) != history.member(oid, PATH):
+                # Only a recovery submitted after B2 can cross this edge. Never switch tools mid-attempt.
+                require(not seen_b2 and transition == PUBLISH_B and first == transition and len(parents) == 1,
+                        'Unexpected recovery tool change')
+                paths = set(history.changes(history.commit(parent)[0], tree))
+                require(paths == B2_PATHS and not paths & protected, 'Unapproved B2 paths')
+                plan = io.json_bytes(history.read(oid, '.ci/package.json', 16384), 16384)
+                require(plan['package'] == 'PW-PUBLISH-B2' and plan['issue'] == PUBLISH_ISSUE,
+                        'Different B2 package')
+                history.introduced(transition, parent)
+                for path in B2_TOOLS:
+                    require(history.member(transition, path) == history.member(parent, path)
+                            and history.member(oid, path) == history.member(binding['main'], path)
+                            == history.member(execution, path) and history.member(oid, path) is not None,
+                            'Different B2 tool revision')
+                seen_b2 = True
+                continue
             classes.update(history.classify(parents[0], oid, req, protected))
     return sorted(classes)
 

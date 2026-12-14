@@ -8,6 +8,7 @@ from .puzzle_production import puzzle_catalog, puzzle_record
 from .production_workspace.sources import check_commit
 
 require = reader.require
+MOTIF_IDEAS = 'docs/production/MOTIF_IDEAS.md'
 PLANNING = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/candidates.json',
                       'tools/plan_web/puzzles.json'})
 
@@ -128,6 +129,11 @@ class History:
         require(not paths.intersection(protected), 'Bound source changed: ' + ', '.join(sorted(paths & protected)))
         classes = set()
         planning = {p for p in paths if p in PLANNING or ci_paths.idea_request_path(p)}
+        if MOTIF_IDEAS in paths:
+            # changes() already requires regular blobs. Both sides must exist.
+            require(self.member(before, MOTIF_IDEAS) and self.member(after, MOTIF_IDEAS),
+                    'Expected an edit to the existing motif list')
+            planning.add(MOTIF_IDEAS)
         if planning:
             classes.add('planning')
         paths -= planning

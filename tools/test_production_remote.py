@@ -538,24 +538,67 @@ class RemoteTests(unittest.TestCase):
         from tools import production_remote_continuation as originals, production_remote_resume as recovery
         from tools import production_remote_status as status
         from tools import production_remote_steps as steps
+        from tools.production_remote_basis import MOTIF_IDEAS, History
 
+        def stage(name, data):
+            file = self.toolbox / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(data)
+            fixtures.git(self.toolbox, 'add', name)
+
+        stage(MOTIF_IDEAS, self.job.encode())
+        stage('tools/production_remote_basis.py', b'# Original basis')
+        stage('tools/production_workspace/inbox_writer.py', b'# Original inbox')
+        self.main = fixtures.commit(self.toolbox, 'Plan current motif')
+        fixtures.git(self.toolbox, 'push', str(self.repo), 'HEAD:refs/heads/main')
         req = self.choice_request()
         initial = remote.submit(self.toolbox, req, 'execute')
         origin = {'format': recovery.FORMAT, 'ref': 'refs/heads/' + initial['ref'],
                   'commit': initial['commit'], 'main': None}
         source_main = self.main
-        for path in (recovery.PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py', '.ci/package.json'):
-            file = self.toolbox / path
-            file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(current.encoded({'package': 'PUBLISH-B', 'issue': 'https://github.com/venomenon328/picross/issues/1051'})
-                             if path == '.ci/package.json' else b'# Synthetic recovery tool transition\n')
-            fixtures.git(self.toolbox, 'add', path)
-        origin['main'] = fixtures.commit(self.toolbox, 'Add synthetic recovery tool revision')
+        stage(MOTIF_IDEAS, b'other motif')
+        solo = fixtures.commit(self.toolbox, 'Remove current idea')
+        stage(MOTIF_IDEAS, b'revised list')
+        for name in ('.ci/package.json', 'tools/plan_web/puzzles.json',
+                     'tools/plan_web/idea-resolution-requests/55ef4ca7-7d9e-4297-9933-04b203debf18.json'):
+            stage(name, b'{}')
+        planned = self.advance_planning(self.toolbox, 'candidates.json')
+        history = History(self.api)
+        for before, after in ((source_main, solo), (solo, planned)):
+            self.assertEqual(history.classify(before, after, req, set()), {'planning'})
+            with self.assertRaisesRegex(ValueError, 'Bound source'):
+                history.classify(before, after, req, {MOTIF_IDEAS})
+
+        with self.assertRaisesRegex(ValueError, 'existing motif list'):
+            history.classify(source_main, fixtures.git(self.toolbox, 'rev-parse', source_main + '^'), req, set())
+
+        for path in (recovery.PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py'):
+            stage(path, b'# Synthetic recovery tool transition')
+        stage('.ci/package.json', current.encoded({'package': 'PUBLISH-B', 'issue': recovery.PUBLISH_ISSUE}))
+        publish_b = fixtures.commit(self.toolbox, 'Add synthetic recovery tool revision')
+        self.enterContext(patch.object(recovery, 'PUBLISH_B', publish_b))
+        for path in sorted(recovery.B2_PATHS):
+            if path in recovery.B2_TOOLS:
+                stage(path, (Path(__file__).parents[1] / path).read_bytes())
+            elif path == '.ci/package.json':
+                stage(path, current.encoded({'package': 'PW-PUBLISH-B2', 'issue': recovery.PUBLISH_ISSUE}))
+            else:
+                stage(path, b'Synthetic B2 change')
+        origin['main'] = fixtures.commit(self.toolbox, 'Update recovery for editorial planning')
         fixtures.git(self.toolbox, 'push', str(self.repo), 'HEAD:refs/heads/main')
-        submitted = remote.submit(self.toolbox, req, 'execute', recovery=origin)
-        self.assertNotEqual(initial['ref'], submitted['ref'])
-        invocation = {'ref': 'refs/heads/' + submitted['ref'], 'commit': submitted['commit'],
-                      'trigger': 73, 'trigger_attempt': 1, 'worker': 74, 'worker_attempt': 1,
+        with self.assertRaisesRegex(ValueError, 'Unapproved B2 paths'):
+            recovery.compatible(history, req, origin['main'], origin['main'], origin, {'tools/production_workspace/inbox_writer.py'})
+        for index, name in enumerate(('docs/production/rule.md', 'tools/production_remote.py', recovery.PATH)):
+            branch = f'unexpected-change-{index}'
+            fixtures.git(self.toolbox, 'switch', '-qc', branch, 'main')
+            stage(MOTIF_IDEAS, b'new idea')
+            stage(name, b'unexpected change')
+            changed = fixtures.commit(self.toolbox, name)
+            fixtures.git(self.toolbox, 'push', str(self.repo), 'HEAD:refs/heads/' + branch)
+            with self.assertRaisesRegex(ValueError, 'Different B2 tool|Unexpected recovery|Unapproved B2 paths' if name == recovery.PATH else name):
+                recovery.compatible(history, req, changed, changed, dict(origin, main=changed), set())
+        fixtures.git(self.toolbox, 'switch', '-q', 'main')
+        invocation = {'trigger': 73, 'trigger_attempt': 1, 'worker': 74, 'worker_attempt': 1,
                       'repository_id': delivery.REPOSITORIES[pw.REPO], 'execution': origin['main']}
         repo = {'full_name': pw.REPO, 'id': invocation['repository_id']}
         branch = remote.request_name(origin['ref'])
@@ -654,6 +697,14 @@ class RemoteTests(unittest.TestCase):
                 return dict(worker, run_attempt=number)
             return self.api(path, *args)
 
+        predecessor = {'publication': {'state': 'predecessor'}, 'request_ref': {'state': 'present'},
+                       'main': origin['main']}
+        with patch.object(originals, 'original_log', side_effect=log), patch.object(recovery, 'LEGACY_TOOL', source_main):
+            report = status.continuation_state(predecessor, api, req, origin['ref'], origin['commit'])
+            self.assertEqual(report['state'], 'continuable', report)
+        submitted = remote.submit(self.toolbox, req, 'execute', recovery=origin)
+        self.assertNotEqual(initial['ref'], submitted['ref'])
+        invocation.update(ref='refs/heads/' + submitted['ref'], commit=submitted['commit'])
         add_technical(invocation)
         with (patch.object(pw, 'api', side_effect=api), patch.object(originals, 'original_log', side_effect=log),
               patch.object(steps, 'sweep', side_effect=AssertionError('unexpected raster work')),
