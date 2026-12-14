@@ -1,0 +1,67 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1168",
+  "package": "CI-PLAN-B",
+  "modules": [
+    "tools.ci",
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.editor",
+    "tools.updates"
+  ],
+  "purpose": "Verify branch ownership, selection, archive limits and maintenance in tools.ci, remote reprojection, recovery and offline reading in tools.pw.remote, FINAL and checkpoints in tools.pw.publication, PE publication retries in tools.editor and frozen inputs and explicit installer diagnostics in tools.updates.",
+  "omitted": "No game, browser, sync, planning, solver, image or catalog behavior changes. Synthetic deliveries exercise publication only. The Windows export proves the build. Real parallel GitHub merge orders belong to CI-PLAN-C.",
+  "test_changes": [
+    {
+      "path": "tools/test_ci_modular.py",
+      "disposition": "core",
+      "reason": "Adapt existing small plan and mode cases to distinct branches and keep the path smoke in core."
+    },
+    {
+      "path": "tools/test_ci_pr_binding.py",
+      "disposition": "change-scoped",
+      "reason": "Verify exact keys, real parallel Git graphs and migration, original bytes, maintenance and sparse generator protection."
+    },
+    {
+      "path": "tools/test_game_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise explicit diagnostic selection without MSI or archived plans."
+    },
+    {
+      "path": "tools/test_pe_stock.py",
+      "disposition": "change-scoped",
+      "reason": "Verify branch-bound retries and unchanged journal recovery after a lost response."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Check FINAL plan bytes across interrupted publication and basis change."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Audit and load plan dependencies from isolated PW and PE input sets."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Check reprojection, recovery, timeout and compatible history against branch plans."
+    },
+    {
+      "path": "tools/test_production_remote_reader.py",
+      "disposition": "change-scoped",
+      "reason": "Run the isolated stdlib archive reader and verify original historical plan evidence."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Round-trip an original singleton checkpoint and reject it outside its bound context."
+    }
+  ],
+  "core_change": "Resolve the one new branch plan from original head identity in every part. Compare the full selection digest and check flat archive metadata at M. Keep graph and lifecycle matrices change-scoped.",
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

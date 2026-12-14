@@ -955,6 +955,41 @@ class AppReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsafe'):
             payload.fingerprint(root)
 
+    def test_plan_helpers_in_both_committed_app_inventories(self):
+        import sys
+        from tools.production_workspace import build_windows
+        root = self.root
+        payload.git(root, 'init', '-q')
+        helpers = {'tools/ci_plan.py', 'tools/ci_paths.py'}
+        methods = payload.pw_method_files(lambda name: (ROOT / name).read_bytes())
+        for name in helpers | methods | {app.package + '/desktop_entry.py' for app in (PW, PE)}:
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        payload.git(root, 'add', '.')
+        payload.git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'inputs')
+        for app in (PW, PE):
+            inventory = payload.fingerprint(root, app=app)
+            files = {row['file'] for row in inventory['files']}
+            expected = helpers | {app.package + '/desktop_entry.py'}
+            self.assertLessEqual(expected, files)
+            toc = root / 'Analysis.toc'
+            toc.write_text(repr([str(root / name) for name in expected]), encoding='utf-8')
+            checked = payload.audit_analysis(root, toc, inventory, [], app=app)
+            self.assertEqual(set(checked['repository_inputs']), expected)
+            with tempfile.TemporaryDirectory() as folder:
+                for name in helpers & files:
+                    self.assertNotIn(name[:-3].replace('/', '.'), build_windows.frozen_excludes(app))
+                    target = Path(folder) / name
+                    target.parent.mkdir(exist_ok=True)
+                    target.write_bytes((root / name).read_bytes())
+                subprocess.run([sys.executable, '-I', '-S', '-c',
+                                "import sys; sys.path.insert(0, '.'); from tools.ci_plan import plan_path; "
+                                "assert plan_path('fork/picross','feat/Ä') == "
+                                "'.ci/plans/231f704abb2a6a21c580bd0d1725f1a501d9b79598d2cf384721829e57b868cf.json'"],
+                               cwd=folder, check=True)
+            self.assertFalse(Path(folder).exists())
+
     def test_pw_payload_matches_input_bytes_and_reader_paths(self):
         from tools.puzzle_production import background_assets, background_render, image_normalization
 

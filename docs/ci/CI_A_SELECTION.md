@@ -6,9 +6,23 @@ Zuständigkeit: Auswählbare Fachgruppen und der manuelle Nichtbrowser-Diagnosew
 
 ## Auswahl in der Haupt-CI
 
-For PRs, [Package CI](CI_WORKFLOW_V2.md#package-plan) selects modules from the original head plan after verifying its bytes in the test merge. Selection checks the PR contribution against the event base. Changes already on that base add no test, module or build obligations. Each execution part resolves the same event again and checks its membership.
+For PRs, [Package CI](CI_WORKFLOW_V2.md#package-plan) selects modules from the single new plan derived from the head repository and branch after verifying its original bytes in the test merge. Stored plans on the base supply no selection. Selection checks the PR contribution against the event base. Changes already on that base add no test, module or build obligations. Each execution part resolves the same event again and checks its membership.
 
 The path mappings in `ci_scope.py`, `native_contract.py` and `production_contract.py` support dependency analysis and manual diagnostics. Shared and unknown paths still require a reasoned package selection. The source and plan checks apply to every PR. Pure documentation and puzzle production remain build-free.
+
+## Branch plans
+
+Each PR adds one `.ci/plans/<key>.json`. Use [plan_path](../../tools/ci_plan.py) before opening it, for example
+```sh
+python -c "from tools.ci_plan import plan_path; print(plan_path('venomenon328/picross','feat/example'))"
+```
+The key is the 64 lowercase hex digits of SHA-256 over UTF-8 `picross-ci-plan-path/v1\n<lowercase owner/name>\nrefs/heads/<unchanged branch>\n` with three LF bytes. Validate both names. Only the original event's `pull_request.head.repo.full_name` and `pull_request.head.ref` identify a PR plan, including forks. One branch per PR lifecycle. Rework, retries and reprojection keep the path. Use a fresh branch for a new PR, even after maintenance. There is no permanent name index or automatic rename migration.
+
+### Plan maintenance
+
+The resulting checkout (M on PRs) holds at most 1,024 flat regular plans of at most 64 KiB each, 8 MiB total. Warn at 768 files or 6 MiB. Writers check collisions and capacity on the bound target before publication. Fresh CI checks the merged result. Merged plans stay inert until explicitly removed.
+
+Only a separately ordered development package `CI-PLAN-MAINTENANCE` with `modules=["tools.ci"]`, `test_changes=[]`, `core_change=null` and `evidence.mode=none` may delete plans. Add its own plan and delete at least one regular existing plan, optionally also the named legacy file. No other changes or renames. The decision and independent review must list each deletion and B blob SHA. CI reports deleted paths and checks the budget after deletions including the new plan. The package name grants no authority. Git history retains originals.
 
 ## Fachgruppen
 

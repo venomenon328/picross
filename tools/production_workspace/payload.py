@@ -28,7 +28,7 @@ IGNORED = {
 PW_WRITER_MODULES = frozenset({'tools.production_git_workspace', 'tools.production_worktree_publish',
                                'tools.production_worktree_resume',
                                'tools.work_publish', 'tools.publish_git', 'tools.publication_diagnostic', 'tools.ci_growth',
-                               'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
+                               'tools.ci_plan', 'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
                                'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_remote_resume', 'tools.production_recovery',
                                'tools.production_remote_delivery', 'tools.production_remote_continuation'})
 # The sole productive difficulty method names its physical definition and
@@ -67,6 +67,8 @@ PE_DIAGNOSTIC = {'diagnostic.py', 'frozen_diagnostic.py'}
 
 
 def pe_selected(path):
+    if path in {'tools/ci_plan.py', 'tools/ci_paths.py'}:
+        return True
     if path in {'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py', 'tools/work_refs.py', '.github/workflows/pe-installer.yml'}:
         return True
     if path.startswith('tools/puzzle_editor/'):

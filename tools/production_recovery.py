@@ -1,7 +1,7 @@
 """Rebind a published Step 5 delivery without repeating authoring or asset publication."""
 from copy import deepcopy
 
-from . import ci_production_plan as plans, production_git_workspace as ws
+from . import ci_plan, ci_production_plan as plans, production_git_workspace as ws
 from . import production_remote_pr as prs, production_remote_reader as reader
 from . import publish_git as git, work_publish as pw, work_refs
 from .production_workspace.sources import GitSource
@@ -176,19 +176,20 @@ def inspect(root, req, auth):
             'worker': workflow('pw-remote.yml'), 'package_ci': workflow(prs.WORKFLOW)}
 
 
-def product_diff(root, job, parent, product, *, legacy_request=None):
+def product_diff(root, job, parent, product, *, request):
     require(ws.git(root, 'show', '-s', '--format=%P', product) == parent, 'Different integration basis')
     def read(name, *, old=False, raw=False):
         data = git.git(root, 'show', (parent if old else product) + ':' + name)
         return data if raw else io.json_bytes(data, current.LIMIT * 8)
-    plan = read(plans.PLAN_PATH)
-    if legacy_request is not None:
-        from .production_remote_steps import package
-        require(plan == package(legacy_request), 'Different original Step 5 plan')
-        # Older Step 5 writers supplied an issue plan. The delivery diff must
-        # still satisfy today's closed production path and projection checks.
-        plan = plans.package(job)
-    plans.validate(plan, plans.changed_metadata(parent, product, root=root), prs.product_branch(job), read)
+    from .production_remote_steps import package
+    repository = request['repository']
+    changes = plans.changed_metadata(parent, product, root=root)
+    path = plans.original_path(lambda *args: git.git(root, *args), parent, repository, job)
+    require(request['job'] == job and read(path, raw=True) == current.encoded(package(request)),
+            'Different original Step 5 plan')
+    # Historical v1 issue payloads still have to meet the closed delivery contract.
+    plans.validate(plans.package(job), changes, prs.product_branch(job), read, repository=repository,
+                   historical=path == ci_plan.LEGACY)
 
 
 def verify_candidates(data, req, report, record, work, head):
@@ -213,7 +214,7 @@ def verify_candidates(data, req, report, record, work, head):
         tree = ws.git(data, 'rev-parse', work + '^{tree}')
         require(reader.object_id('commit', reader.pair_commit(tree, expected, message, timestamp)) == work,
                 'Different candidate work identity')
-    product_diff(data, job, req['main'], head)
+    product_diff(data, job, req['main'], head, request=req)
     require(current_delivery.same(current_delivery.from_source(source, head, job), record['integration']['result']),
             'Recovered delivery differs from Completion')
     after = deepcopy(record)
@@ -227,7 +228,9 @@ def candidates(data, target, req, report, record):
     source = GitSource(data)
     result = record['integration']['result']
     changes = catalog_integration.confirmed_registration(target, source, old, record, result)
-    changes[plans.PLAN_PATH] = current.encoded(plans.package(job))
+    raw = current.encoded(plans.package(job))
+    path = plans.prepare_plan(lambda *args: git.git(data, *args), req['main'], req['repository'], job, raw)
+    changes[path] = raw
     message = reader.pair_message(req, report['marker'])
     head = pw.metadata_commit(data, req['main'], changes, message)
     after = deepcopy(record)
@@ -257,7 +260,7 @@ def execute(root, req, report, auth, check):
     require(current_delivery.same(delivery, record['integration']['result']), 'Different confirmed product')
     legacy = dict(req, format='pw-remote-v1') if report['origin_format'] == 'pw-remote-v1' and (
         ws.git(db, 'show', '-s', '--format=%s', old) == 'Integrate ' + job) else None
-    product_diff(db, job, report['previous_base'], old, legacy_request=legacy)
+    product_diff(db, job, report['previous_base'], old, request=legacy or req)
     integrated = job in source.puzzle_ids(main)
     if integrated:
         require(current_delivery.same(current_delivery.from_source(source, main, job), delivery),

@@ -15,13 +15,13 @@ import os
 import subprocess
 import time
 
+from tools import ci_plan
 from tools.production_workspace import processes
 from tools.puzzle_production import catalog_io as io, github_rest
 from tools.puzzle_production.authoring_package import require
 from . import stock as stocks
 
 OPERATION = "picross-pe-publication-v1"
-PLAN_PATH = ".ci/package.json"
 ISSUE = "https://github.com/venomenon328/picross/issues/1115"
 CI_POLL_SECONDS = 20
 CI_LIMIT_SECONDS = 90 * 60
@@ -127,8 +127,14 @@ def package_plan(summaries, stamp):
     return (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
-def local_tree(stock, main, plan):
+def plan_path(branch):
+    return ci_plan.plan_path(github_rest.REPOSITORY, branch)
+
+
+def local_tree(stock, main, branch, plan):
     """Tree of main plus the verified worktree changes and the CI plan, without touching the worktree index."""
+    path = plan_path(branch)
+    ci_plan.inventory(stock.git, main, addition=(path, plan))
     index = stock.base/".publish-index"
     index.unlink(missing_ok=True)
     env = {"GIT_INDEX_FILE": str(index)}
@@ -136,7 +142,7 @@ def local_tree(stock, main, plan):
         stock.git("read-tree", main, cwd=stock.data, env=env)
         stock.git("add", "-A", "--", ".", *(":(exclude)" + p for p in stocks.TRANSIENT), cwd=stock.data, env=env, timeout=1800)
         blob = stock.text("hash-object", "-w", "--stdin", data=plan)
-        stock.git("update-index", "--add", "--cacheinfo", "100644," + blob + "," + PLAN_PATH, cwd=stock.data, env=env)
+        stock.git("update-index", "--add", "--cacheinfo", "100644," + blob + "," + path, cwd=stock.data, env=env)
         tree = stock.text("write-tree", cwd=stock.data, env=env)
         raw = stock.git("diff-index", "--cached", "--no-renames", "-z", "--raw", main, cwd=stock.data, env=env)
     finally:
@@ -149,18 +155,20 @@ def local_tree(stock, main, plan):
     return tree, changes
 
 
-def check_changes(stock, changes):
+def check_changes(stock, changes, branch):
+    selected = plan_path(branch)
+    require([r["status"] for r in changes if r["path"] == selected] == ["A"], "Neuer CI-Plan fehlt.")
     expected = stock.expected()
-    allowed = set(expected) | set(stocks.INDEXES) | {PLAN_PATH}
+    allowed = set(expected) | set(stocks.INDEXES) | {selected}
     for row in changes:
         path = row["path"]
         require(path in allowed, "Unerwartete Datei in der Veröffentlichung: " + path)
-        require(path == PLAN_PATH or path.startswith(("content/", "game/data/", "game/art/")),
+        require(path == selected or path.startswith(("content/", "game/data/", "game/art/")),
                 "Pfad außerhalb des Pflegebereichs: " + path)
         require(row["status"] == "D" or row["mode"] == "100644", "Nicht unterstützter Dateimodus: " + path)
         if path in expected:
             require((expected[path] is None) == (row["status"] == "D"), "Löschung passt nicht zur Pflegeliste: " + path)
-    require(any(row["path"] != PLAN_PATH for row in changes), "Keine veröffentlichbare Änderung.")
+    require(any(row["path"] != selected for row in changes), "Keine veröffentlichbare Änderung.")
 
 
 def remote_commit(stock, op, main, tree, changes, message, report):
@@ -319,11 +327,12 @@ def publish(stock, replay_entry, report, auth):
                 rows = stock.entries()
                 stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
                 summaries = [row["summary"] for row in rows]
+                branch = "pe/pflege-%s-v%d" % (stamp, attempt)
                 plan = package_plan(summaries, stamp)
-                tree, changes = local_tree(stock, main, plan)
-                check_changes(stock, changes)
+                tree, changes = local_tree(stock, main, branch, plan)
+                check_changes(stock, changes, branch)
                 title = "PE-Pflege: " + (summaries[0] if len(summaries) == 1 else str(len(summaries)) + " Änderungen")
-                op = {"format": OPERATION, "step": "commit", "base": main, "tree": tree, "branch": "pe/pflege-%s-v%d" % (stamp, attempt),
+                op = {"format": OPERATION, "step": "commit", "base": main, "tree": tree, "branch": branch,
                       "title": title[:120], "summaries": summaries, "entries": [r["name"] for r in rows],
                       "commit": None, "pr": None, "merge": None, "attempt": attempt}
                 save(stock, op)

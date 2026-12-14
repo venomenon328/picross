@@ -19,6 +19,22 @@ from tools.production_workspace.update_storage import Preferences, atomic_json, 
 
 
 class GameInstallerTests(unittest.TestCase):
+    def test_update_diagnostic_requires_explicit_introduction(self):
+        from tools.game_app import update_diagnostic as diagnostic
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for ref, flags in [('main', []), ('dispatch', []), ('dispatch', ['--introduction'])]:
+                output = root / (ref + str(len(flags)))
+                argv = ['probe', '--build', folder, '--output', str(output), *flags]
+                with (patch('sys.argv', argv), patch.dict('os.environ', GITHUB_REF_NAME=ref),
+                      patch.object(Path, 'read_bytes', side_effect=AssertionError('unexpected plan read')),
+                      patch.object(diagnostic, 'client_probe', return_value={}) as client,
+                      patch.object(diagnostic, 'helper_probe', return_value=({}, 'driver')),
+                      patch.object(diagnostic, 'restart_probe', return_value=[]) as restart):
+                    diagnostic.main()
+                    self.assertIs(client.call_args.args[-1], bool(flags))
+                    self.assertIs(restart.call_args.kwargs['introduction'], bool(flags))
+
     def test_fixed_product_and_versions(self):
         pg = release(version='0.1.1', app=PG)
         self.assertEqual(pg['filename'], 'Picross-Spiel-0.1.1-windows-x64.msi')

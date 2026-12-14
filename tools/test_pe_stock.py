@@ -187,12 +187,12 @@ class StockTests(unittest.TestCase):
     def test_tree_contains_only_own_changes_and_plan(self):
         self.change({"visible": False})
         main = self.stock.state()["base"]
-        tree, changes = publication.local_tree(self.stock, main, publication.package_plan(["x"], "s"))
+        tree, changes = publication.local_tree(self.stock, main, "pe/test", publication.package_plan(["x"], "s"))
         paths = {row["path"] for row in changes}
-        self.assertEqual(paths, {puzzle_record.path(self.pid), "game/data/registry.json", publication.PLAN_PATH})
-        publication.check_changes(self.stock, changes)
+        self.assertEqual(paths, {puzzle_record.path(self.pid), "game/data/registry.json", publication.plan_path("pe/test")})
+        publication.check_changes(self.stock, changes, "pe/test")
         with self.assertRaisesRegex(ValueError, "Unerwartete Datei"):
-            publication.check_changes(self.stock, changes + [{"path": "tools/x.py", "mode": "100644", "sha": "0", "status": "A"}])
+            publication.check_changes(self.stock, changes + [{"path": "tools/x.py", "mode": "100644", "sha": "0", "status": "A"}], "pe/test")
         self.assertTrue(git(self.stock.data, "status", "--porcelain").strip())  # worktree index untouched
 
     def test_publish_merges_and_resets_stock_to_main(self):
@@ -211,12 +211,41 @@ class StockTests(unittest.TestCase):
         self.assertEqual(self.stock.entries(), [])
         self.assertFalse(self.stock.changed_paths())
         self.assertIs(json.loads(self.record_bytes())["visible"], False)
-        plan = json.loads(self.stock.text("show", main + ":" + publication.PLAN_PATH))
+        plan = json.loads(self.stock.text("show", main + ":" + publication.plan_path(publication.last(self.stock)["branch"])))
         self.assertEqual(plan["format"], "development-ci-plan/v1")
         self.assertEqual(len(fake.pulls), 2)
+        first, second = [publication.plan_path(fake.pulls[i]["head"]["ref"]) for i in (1, 2)]
+        self.assertNotEqual(first, second)
+        self.assertFalse(self.stock.text("ls-tree", main, "--", first))
+        self.assertTrue(self.stock.text("ls-tree", fake.pulls[1]["head"]["sha"], "--", first))
         self.assertEqual(fake.pulls[1]["state"], "closed")
         self.assertIsNone(publication.load(self.stock))
         self.assertEqual(publication.last(self.stock)["pr"], 2)
+
+    def test_bound_ref_journal_survives_lost_response_and_writer_change(self):
+        self.change({"visible": False})
+        fake = FakeGitHub(self.stock, self.origin)
+
+        def lost(path, method="GET", value=None):
+            result = fake.api(path, method, value)
+            if path == "git/refs":
+                raise ConnectionError("lost ref response")
+            return result
+
+        with (patch.object(publication, "publisher_auth", return_value=_null()),
+              patch.object(publication, "api", side_effect=lost),
+              patch.object(publication, "plan_path", return_value=".ci/package.json"),
+              patch.object(publication.ci_plan, "inventory"),
+              self.assertRaises(ConnectionError)):
+            publication.publish(self.stock, self.replay, lambda _: None, "gh")
+        saved = publication.load(self.stock)
+        self.assertEqual(saved["commit"], fake.refs[saved["branch"]])
+        self.assertEqual(saved["tree"], self.stock.text("rev-parse", saved["commit"] + "^{tree}"))
+        with (patch.object(publication, "api", side_effect=fake.api),
+              patch.object(publication, "publisher_auth", return_value=_null()),
+              patch.object(publication, "local_tree", side_effect=AssertionError("rewrote journal"))):
+            publication.publish(self.stock, self.replay, lambda _: None, "gh")
+        self.assertEqual(fake.pulls[1]["head"], {"ref": saved["branch"], "sha": saved["commit"]})
 
     def test_failed_ci_stops_with_open_pr_and_resumes(self):
         self.change({"visible": False})
