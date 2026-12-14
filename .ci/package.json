@@ -1,11 +1,36 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1152",
-  "package": "PW-CANDIDATES-SPEC",
-  "modules": [],
-  "purpose": "Record the approved candidate, reveal-style and motif-option specification and prepare PW-CANDIDATES-A; validate normative docs, links and unchanged reading budgets.",
-  "omitted": "Documentation and package preparation only. No product implementation or production data. PW-CANDIDATES-A implementation modules, state/cleanup regressions and one-off UI evidence are planned in issue #1152 and have not run for this spec.",
-  "test_changes": [],
+  "package": "PW-CANDIDATES-A",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.pw.remote",
+    "tools.pw.publication"
+  ],
+  "purpose": "Check additive corrections, candidate identity and bound orders in PW, including the launcher, remote fixed derivation, budgets, resume and publisher cleanup after selection.",
+  "omitted": "No changes to solver, image algorithms, adapter, catalog, installers, game or web delivery. Browser interactions on a synthetic job are checked separately at the source head. No production replay, release or MSI operation. Reveal style and initial motif options remain separate.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Detect removal or mutation of the basis, invalid paths, decisions and correction budgets across image roles."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise fixed reopening, stale bindings, duplicate and draft results, record limit and retry in the existing synthetic session."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Keep the actual ID and source label in correction orders without declaring a choice."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Verify correction target, status and order together in the existing DOM harness."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",

@@ -21,7 +21,7 @@ def uuid4_text(value):
     return value
 
 
-def producer_prompt(root_id, binding, reference):
+def producer_prompt(root_id, binding, reference, *, candidate=None):
     import json
     job = binding['puzzle_id']
     role, intent = binding['phase'], binding['intent']
@@ -34,7 +34,9 @@ def producer_prompt(root_id, binding, reference):
                 "liefere das Urteil ohne neue Bildbytes.")
     elif intent == 'correction':
         goal = (f"Korrigiere {subject} {binding['target']} gemäß dem gebundenen Änderungswunsch "
-                "(„Gewünschte Korrektur“ in der Auftragsbindung) mit neuen Originalbytes.")
+                "(„Gewünschte Korrektur“ in der Auftragsbindung). Ergänze genau einen Kandidaten mit "
+                f"neuen Originalbytes, freier ID, neuem Pfad und Label „Korrektur von {binding['target']} · "
+                "<Beschreibung>“. Quelle und Alternativen unverändert erhalten. Die Wahl bleibt offen.")
     else:
         goal = {
             'reveal': 'Erzeuge und sichte die Abschlussbilder.',
@@ -56,6 +58,8 @@ def producer_prompt(root_id, binding, reference):
                      f'content/authoring/{job}/current/record.json')
     if source['work_head'] is None:
         lines.append('Binde den leeren Erstdraft über current_authoring.new_draft() am angegebenen Programmstand, bevor du Bildangebote ergänzt.')
+    if candidate and candidate.get('label'):
+        lines.append('Kandidat (ID, Beschreibung): ' + json.dumps([candidate['id'], candidate['label']], ensure_ascii=False))
     lines.append(goal)
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
     lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; das PW prüft, veröffentlicht und zeigt sie zur Wahl.')
@@ -239,10 +243,25 @@ def delta(order, request, previous):
         require(set(old) == set(new) and not request['files'], 'Bewertungsfortschreibung enthält neue Originale.')
         editable = {target}
     elif intent == 'correction':
-        require(target in old and target not in new and len(new.keys() - old.keys()) == 1 and
-                old.keys() - new.keys() == {target}, 'Genau eine gebundene Korrektur erforderlich.')
         editable = new.keys() - old.keys()
-        require(new[next(iter(editable))]['file']['sha256'] != old[target]['file']['sha256'], 'Korrektur benötigt neue Originalbytes.')
+        require(target in old and old.keys() <= new.keys() and len(editable) == 1,
+                'Genau eine Korrektur ergänzen und alle bisherigen Varianten erhalten.')
+        successor, = editable
+        item = new[successor]
+        # Check the whole predecessor, including dependencies retired by reopening.
+        require(successor not in current.findings.subjects(previous), 'Kandidaten-ID bereits belegt.')
+        require(item['file']['file'].casefold() not in {r['file'].casefold() for r in current.references(previous)},
+                'Korrektur benötigt einen unbenutzten Dateipfad.')
+        require(all(item['file']['sha256'] != a['file']['sha256'] for a in old.values()),
+                'Korrektur benötigt neue Originalbytes.')
+        prefix = f'Korrektur von {target} · '
+        require(item['label'].startswith(prefix) and item['label'][len(prefix):].strip(),
+                'Korrekturlabel benötigt die unmittelbare Quelle und eine Beschreibung.')
+        continuing = job['instructions'].get(successor, [])
+        if continuing:
+            expected = {**prior, 'assets': [*prior['assets'], item], 'instructions': deepcopy(prior['instructions'])}
+            current.findings.carry(prior, expected, target, successor, continuing=continuing)
+            prior['instructions'] = expected['instructions']
     else:
         require(intent == 'offer' and old.keys() <= new.keys(), 'Angebot darf keine bestehende Variante entfernen.')
         editable = new.keys() - old.keys()
@@ -266,13 +285,15 @@ def delta(order, request, previous):
             require(new[key].get('prepared') is None, 'Aufbereitung erfolgt nach dem Originaleingang.')
     required = {new[key]['file']['file'] for key in editable if key not in old}
     require(required | input_paths == {item['path'] for item in request['files']}, 'Dateiliste entspricht nicht den neuen Originalen.')
-    keep = set(editable) | ({target} if intent == 'correction' else set())
-    require([r for r in job['findings'] if r['target'] not in keep] == [r for r in prior['findings'] if r['target'] not in keep],
+    require([r for r in job['findings'] if r['target'] not in editable] ==
+            [r for r in prior['findings'] if r['target'] not in editable],
             'Fremde Sichtbefunde verändert.')
     for row in job['findings']:
         if row['target'] in editable and row.get('decision'):
             require(row in prior['findings'] or row['decision']['source'] and intent == 'correction' and
-                    row['decision']['source']['target'] == target, 'Keine Befundannahme durch den Lieferanten.')
+                    row['decision']['source']['target'] == target and
+                    row['decision'] == current.findings.covered_decision(prior, job, target, row),
+                    'Keine Befundannahme durch den Lieferanten.')
     if intent == 'assessment':
         require(all(r in job['findings'] for r in prior['findings'] if r['target'] == target and r['decision']),
                 'Gebundene Befundentscheidung verändert.')

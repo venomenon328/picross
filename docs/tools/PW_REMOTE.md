@@ -206,10 +206,11 @@ None of these operations uses an image correction. Invalid inputs fail before an
 | `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
 | `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
 
-**Correction successors ([PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a), approved target; implementation pending).**
+**Correction successors ([PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a)).**
 For `fixed` and a successful `repair` find, `output` is a fresh candidate ID
 with unused payload paths, and `label` names the immediate `source.candidate`
-per [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity). Keep the
+per [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity). The worker
+adds the prefix when given only the description. Keep the
 source and its unchanged files/evidence until actual choice. No `replace` flag,
 in-place overwrite, extra creation confirmation or automatic successor selection.
 The 20-row limit and cumulative operation budgets remain; capacity is a concrete

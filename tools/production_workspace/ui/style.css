@@ -172,6 +172,7 @@ input::file-selector-button { color: var(--accent); background: var(--soft); bor
 .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
 .card { margin: 0; overflow: hidden; }
 .card h3 { font-size: 1rem; }
+.card h3, #largeTitle, #selectionStatus { overflow-wrap: anywhere; }
 .card figcaption { padding: 14px; }
 .card button { margin: 8px 6px 0 0; }
 button[aria-pressed=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }

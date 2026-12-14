@@ -502,6 +502,9 @@ async function checkReceiptCompletion() {
     const correction=get('correctionBase');correction.value='motif-a';correction.onchange();
     const feedback=get('correctionFeedback');feedback.value='Kontur {A} ergänzen';feedback.oninput();
     assert.match(prompt(),/Kontur \{A\} ergänzen/);
+    assert.match(prompt(),/Korrektur von motif-a ·/);
+    assert.match(get('selectionStatus').textContent,/Korrekturgrundlage: motif-a ·/);
+    assert.match(correction.children.find(option=>option.value==='motif-a').textContent,/^motif-a · /);
     await until(()=>run('readyImages.has("reveal-a")'));
     correction.value='reveal-a';correction.onchange();
     assert.equal(get('executor').value,'ChatGPT','reveal correction uses step 1 preference from motif_review');

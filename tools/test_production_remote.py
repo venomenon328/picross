@@ -1722,6 +1722,7 @@ class RemoteTests(unittest.TestCase):
     def test_current_color_operations_and_restart(self):
         from tools import production_remote_raster as operations
         f = self.f
+        f.job['budgets']['limits']['raster_candidates'] = 7
         record, source, apply, cells, mask = self.color_session()
         start = source('clasp')
         info, _ = apply('diagnosis', {'source': start, 'uniqueness': True, 'max_nodes': 1000})
@@ -1753,6 +1754,7 @@ class RemoteTests(unittest.TestCase):
             apply('repair', plan)
         repaired, _ = apply('repair', {**plan, 'region': [[4, 0]], 'config': {**config, 'max_candidates': 32, 'max_steps': 96}})
         self.assertTrue(repaired['certified'])
+        self.assertEqual(current.findings.subjects(record())['repaired']['label'], 'Korrektur von clasp · ' + common['label'])
         self.assertEqual(record()['budgets']['used']['repair_rounds'], 2)
         with self.assertRaisesRegex(ValueError, 'exhausted'):
             apply('repair', {**plan, 'output': 'another'})
@@ -1764,8 +1766,14 @@ class RemoteTests(unittest.TestCase):
         self.assertNotEqual(start['proof_sha256'], new['proof_sha256'])
         with self.assertRaisesRegex(ValueError, 'Stale raster'):
             apply('fixed', fixed)
-        cropped, _ = apply('fixed', {**fixed, 'source': new, 'output': 'cropped', 'crop': [1, 0, 6, 4], 'edits': []})
+        crop_only = {**fixed, 'source': new, 'crop': [1, 0, 6, 4], 'edits': []}
+        cropped, _ = apply('fixed', {**crop_only, 'output': 'cropped'})
         self.assertIn('crop_diagnosis', current.findings.subjects(record())['cropped'])
+        duplicate, duplicate_request = apply('fixed', crop_only)
+        self.assertEqual((duplicate['outcome'], duplicate['candidate']), ('duplicate', 'cropped'))
+        self.assertEqual(self.execute(duplicate_request)['work'], duplicate['work'])
+        self.assertEqual(record()['selected']['raster'], None)
+        self.assertEqual(len(record()['rasters']), 3)
         changed = deepcopy(record()['parameters']['approved'])
         changed[0]['constraints']['width']['minimum'] = 5
         declaration = {k: record()['decisions'][-1][k] for k in operations.DECLARATION}
@@ -1795,6 +1803,78 @@ class RemoteTests(unittest.TestCase):
             apply('select', {'source': selected, 'finding_decisions': [accepted], 'declaration': declaration})
         self.assertEqual((record()['state'], record()['selected']['raster'], len(record()['rasters'])),
                          ('background_review', 'chosen', 1))
+
+        # Reopen the chosen crop with a second, deliberately stalled correction.
+        basis = record()
+        selected = source('chosen')
+        cells = [line[1:] for line in cells]
+        mask = {'before_sha256': selected['definition_sha256'], 'motif_sha256': selected['motif_sha256'], 'cells': cells}
+        correction = dict(fixed, source=selected, cells=cells, mask_sha256=io.checksum(current.encoded(mask)),
+                          crop=[0, 0, 5, 4], edits=[dict(x=3, y=0, before=1, after=0)], output='x'*64,
+                          feature_cells=[{'feature': 'Clasp contours and openings',
+                                          'cells': [[x, y] for y, line in enumerate(cells)
+                                                    for x, value in enumerate(line) if value]}],
+                          label='Lasche öffnen')
+        for change in ({'revision': selected['revision'] + 1}, {'matrix_sha256': '0'*64}, {'candidate': 'clasp'}):
+            stale = dict(correction, source={**selected, **change})
+            with self.assertRaises(ValueError), patch.object(remote.ws, 'prepare', side_effect=AssertionError):
+                apply('fixed', stale)
+        with self.assertRaises(ValueError):
+            apply('fixed', {**correction, 'mask_sha256': '0'*64})
+        noop, _ = apply('fixed', {**correction, 'edits': []})
+        self.assertEqual(noop['status'], 'no-op')
+        self.assertEqual(record(), basis)
+
+        def read(ref):
+            return self.fixture.assets[ref['asset']['asset_id']]
+
+        from tools.production_remote_derivation import reopen_raster
+        for state in ('content_ready', 'editorially_approved'):
+            draft = deepcopy(basis)
+            draft['state'] = state
+            draft['selected']['background'] = 'sky'
+            draft['assets'].append({'id': 'sky', 'role': 'background'})
+            draft['decisions'].extend({'scope': s} for s in ('background', 'final', 'integration'))
+            draft['findings'].extend({'target': t} for t in ('sky', current.findings.COMBINATION))
+            draft['instructions']['sky'] = ['Nur für diesen Hintergrund']
+            operations.check_published({'fixed': correction}, draft, read, preflight=True)
+            reopen_raster(draft)
+            for key in ('assets', 'findings', 'instructions', 'rasters', 'parameters'):
+                self.assertEqual(draft[key], basis[key])
+            self.assertEqual(draft['decisions'], [d for d in basis['decisions'] if d['scope'] != 'raster'])
+            self.assertIsNone(draft['selected']['background'])
+
+        for other in operations.FIELDS.keys() - {'fixed'}:
+            with self.subTest(op=other), self.assertRaisesRegex(ValueError, 'open raster'):
+                operations.check_published({other: correction}, basis, read)
+        full = [*basis['rasters'], *(dict(basis['rasters'][0], id=f'r-{n}') for n in range(19))]
+        for override in ({'operation': 'background'}, {'state': 'registered'}, {'state': 'raster_ready'},
+                         {'state': 'raster_review', 'selected': dict(basis['selected'], raster=None), 'rasters': full}):
+            with self.assertRaisesRegex(ValueError, 'open raster|20 active'):
+                operations.check_published({'fixed': correction}, {**basis, **override}, read)
+
+        for label in ('Korrektur von clasp · Lasche öffnen', 'x'*512):
+            with self.assertRaises(ValueError):
+                operations.validate({'fixed': dict(correction, label=label)})
+        result, request = apply('fixed', correction)
+        self.assertFalse(result['certified'])
+        self.assertEqual(result['proof_status'], 'stalled')
+        self.assertEqual(self.execute(request)['work'], result['work'])
+        reopened = record()
+        self.assertEqual(reopened['selected'], {**basis['selected'], 'raster': None, 'background': None})
+        self.assertEqual(reopened['parameters'], basis['parameters'])
+        self.assertEqual(reopened['state'], 'raster_review')
+        self.assertEqual(reopened['findings'], basis['findings'])
+        self.assertEqual(reopened['decisions'], [d for d in basis['decisions'] if d['scope'] != 'raster'])
+        self.assertEqual(reopened['budgets']['used'], dict(raster_candidates=7, repair_rounds=2, image_corrections=0))
+        original, successor = reopened['rasters']
+        self.assertEqual(original, basis['rasters'][0])
+        self.assertEqual(successor['label'], 'Korrektur von chosen · Lasche öffnen')
+        self.assertIsNone(successor['difficulty'])
+        with self.assertRaises(ValueError):
+            apply('select', {'source': source('x'*64), 'finding_decisions': [], 'declaration': declaration})
+        apply('select', {'source': selected, 'finding_decisions': [], 'declaration': declaration})
+        self.assertEqual(record()['rasters'], [original])
 
     def test_revise_incompatible_published_crops(self):
         record, source, apply, cells, mask = self.color_session()

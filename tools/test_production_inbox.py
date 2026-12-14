@@ -488,7 +488,8 @@ class InboxTests(unittest.TestCase):
             elif action == 'rework':
                 self.assertEqual(projected['target'], target)
                 self.assertEqual(projected['brief'], order['brief'])
-                self.assertIn('Korrigiere', order['prompt'])
+                self.assertIn('Korrektur von one ·', order['prompt'])
+                self.assertIn('["one", "Original"]', order['prompt'])
                 self.assertIn('zeigt sie zur Wahl', order['prompt'])
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
@@ -882,15 +883,70 @@ class InboxTests(unittest.TestCase):
                         request = {**self.value['request'], 'record': draft, 'files': original}
                         self.check_bound_delta(old, request, phase, 'offer')
                         if offered_used > previous_used:
-                            draft['assets'].remove(asset)
+                            draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
                             self.check_bound_delta(old, request, phase, 'correction')
 
+                # A selected basis is retained, but its decision must be reopened.
+                from tests.puzzle_production.test_current_authoring import decide
+                old['budgets']['used']['image_corrections'] = 1
+                draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
+                chosen = deepcopy(old)
+                chosen['selected'][phase] = 'one'
+                decide(chosen, phase)
+                self.check_bound_delta(chosen, request, phase, 'correction')
+                with patch.dict(draft, assets=draft['assets'][1:]), self.assertRaises(ValueError):
+                    self.check_bound_delta(chosen, request, phase, 'correction')
+                for bad in ({'label': 'Korrektur von two · Falsche Quelle'}, {'file': asset['file']},
+                            {'file': {**ref, 'file': asset['file']['file'].replace('reveal', 'REVEAL')}}):
+                    with patch.dict(draft['assets'][-1], bad), self.assertRaises(ValueError):
+                        contract.delta({'phase': phase, 'intent': 'correction', 'target': 'one',
+                                        'test_only': True}, request, chosen)
                 draft = deepcopy(old)
                 request = {**self.value['request'], 'record': draft, 'files': []}
                 self.check_bound_delta(old, request, phase, 'assessment')
                 draft['assets'][0]['label'] = 'other'
                 with self.assertRaisesRegex(ValueError, 'Bewertung ändert Original oder Herkunft'):
                     self.check_bound_delta(old, request, phase, 'assessment')
+
+    def test_correction_preserves_declared_findings_and_only_carries_from_the_basis(self):
+        from tests.puzzle_production.test_current_authoring import judgment
+
+        previous = deepcopy(self.value['request']['record'])
+        asset = previous['assets'][0]
+        asset['review'] = judgment({'Q-B02'})
+        asset['review']['Q-B02']['result'] = 'Warnung'
+        row = dict(target='one', content=current.findings.identity(previous, 'one'), decision=None,
+                   id='edge', criterion='Q-B02', rule='illustration-detail', result='Warnung',
+                   actor='Fixture', timestamp_utc='2026-12-14T10:00:00Z', description='Kleine Kante',
+                   properties='Kontur', context='Links', effect='Glatt', extent='Spitze', method='Sichtung')
+        previous['findings'].append(row)
+        previous['instructions']['one'] = ['Farbe erhalten']
+        bound = deepcopy(previous)
+        key = current.findings.binding(row)
+        current.findings.declare(bound['findings'][0], expected=key, action='accept', treatment='Kante belassen',
+                                 actor='Fixture', timestamp_utc=row['timestamp_utc'], statement='Für die Spitze')
+        order = {**self.order, 'intent': 'correction', 'target': 'one',
+                 'declarations': {key: bound['findings'][0]['decision']}}
+        job = deepcopy(bound)
+        job['budgets']['used']['image_corrections'] = 1
+        ref = content.ref('content/authoring/pz-current/data/next.png', b'new')
+        job['assets'].append({**asset, 'id': 'next', 'label': 'Korrektur von one · Spitze', 'file': ref, 'review': {}})
+        job['instructions']['next'] = ['Farbe erhalten']
+        request = {'record': job, 'files': [{'path': ref['file']}]}
+        contract.delta(order, request, previous)
+        for override in ({'findings': [row]}, {'instructions': {'one': ['Änderung']}},
+                         {'instructions': {**job['instructions'], 'next': ['Unbeauftragt']}}):
+            with patch.dict(job, override), self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+
+        # A previously published acceptance can continue on a separately assessed successor.
+        job['assets'][-1]['review'] = deepcopy(asset['review'])
+        job['findings'].append({**row, 'target': 'next', 'content': current.findings.identity(job, 'next')})
+        current.findings.carry(bound, job, 'one', 'next')
+        current.validate(job)
+        contract.delta(order, request, bound)
+        with patch.dict(job['findings'][-1]['decision'], treatment='Fremd'), self.assertRaises(ValueError):
+            contract.delta(order, request, bound)
 
     def test_import_budget_cannot_change_other_bound_fields(self):
         from tests.puzzle_production.test_current_authoring import decide
@@ -899,7 +955,7 @@ class InboxTests(unittest.TestCase):
         previous['budgets']['used'].update(image_corrections=1, raster_candidates=1, repair_rounds=1)
         draft = deepcopy(previous)
         new = deepcopy(previous['assets'][0])
-        new.update(id='two', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
+        new.update(id='two', label='Korrektur von one · Detail', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
         draft['assets'].append(new)
         ref = new['file']
         request = {**self.value['request'], 'record': draft,
@@ -921,7 +977,7 @@ class InboxTests(unittest.TestCase):
             with self.subTest(exhausted=used == 2):
                 previous['budgets']['used']['image_corrections'] = used
                 draft['budgets']['used']['image_corrections'] = used
-                with patch.dict(draft, {'assets': [new]}), self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
+                with self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
                     self.check_bound_delta(previous, request, 'reveal', 'correction')
         with patch.dict(draft, {'assets': previous['assets']}), patch.dict(request, {'files': []}):
             with self.assertRaisesRegex(ValueError, 'keine neue Variante'):
@@ -933,7 +989,7 @@ class InboxTests(unittest.TestCase):
         sibling = {**previous['assets'][0], 'id': 'sibling'}
         previous['assets'].append(sibling)
         draft['budgets']['used']['image_corrections'] = 2
-        draft['assets'] = [new, {**sibling, 'label': 'Unbeauftragte Änderung'}]
+        draft['assets'].append({**sibling, 'label': 'Unbeauftragte Änderung'})
         with self.assertRaisesRegex(ValueError, 'Unbeauftragte Änderung'):
             self.check_bound_delta(previous, request, 'reveal', 'correction')
 

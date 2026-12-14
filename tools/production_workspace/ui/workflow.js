@@ -347,6 +347,10 @@ const PW = (()=>{
   }
   const selected=value?.offers.find(o=>o.id===intent.selection&&o.kind===intent.kind);
   const cards=value?.facts.candidates;
+  const targets=closing(value,intent)?Object.values(value.facts.originals?.record?.selected||{}):[];
+  if(action!=='resume')targets.push(route.target||selected?.id);
+  const names=(value?.assets||[]).filter(a=>targets.includes(a.id)&&a.caption).map(a=>[a.id,a.caption]);
+  if(names.length)lines.push('Kandidaten (ID, Beschreibung): '+JSON.stringify(names));
   if(cards){
    if(!['raster_diagnosis','resume'].includes(action))lines.push(...findingOrders(value,intent));
    if(action==='continue'){
@@ -368,7 +372,7 @@ const PW = (()=>{
    lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung veröffentlichen (Entscheidung im PW).`);
   }else if(action==='rework'){
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
-   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nDiese Variante mit neuen Originalbytes nach dem Änderungswunsch korrigieren und veröffentlichen (Entscheidung im PW).`);
+   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nGenau einen neuen Kandidaten mit freier ID, neuen Dateien und Label „Korrektur von ${route.target} · <Beschreibung>“ veröffentlichen. Quelle und Alternativen erhalten (Wahl im PW).`);
    if(cards){
     const base=route.target;
     for(const row of cards[base].findings){

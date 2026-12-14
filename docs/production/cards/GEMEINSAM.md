@@ -1,6 +1,6 @@
 # Arbeitskarten: gemeinsame Regeln
 
-Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts. Approved [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152): delivery pending.
+Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts.
 
 ## Befugnis und Bindung
 

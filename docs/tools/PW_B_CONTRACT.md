@@ -56,8 +56,7 @@ An executed RP-5 round may save its current end reason at the source raster unde
 
 ### Candidate corrections and visible identity
 
-Approved target: [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a);
-implementation and evidence remain pending in that package.
+Scope and acceptance criteria are in [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a).
 
 - Keep existing IDs stable. Every new correction gets a free ID within the
   existing 64-character limit and unused payload paths; changed bytes must never
