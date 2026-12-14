@@ -516,8 +516,10 @@ def resume(db, journal, data, execution):
     control = receipt_ref(ref)
     candidate = journal['candidate']
     readback = pw.closure_readback(db, ref, control)
-    result = {'state': 'unconfirmed', 'dispatch': 'begun' if candidate else 'not_sent',
-              'response': journal['response'], 'readback': readback, 'guard_release_pending': True}
+    response = journal['response']
+    dispatch = {'none': 'not_sent', 'unknown': 'unconfirmed', 'refused': 'begun', 'success': 'begun'}[response]
+    result = {'state': 'unconfirmed', 'dispatch': dispatch, 'response': response,
+              'readback': readback, 'guard_release_pending': True}
     if readback['receipt'] == {'state': 'present', 'sha': candidate} and readback['target']['state'] == 'absent':
         try:
             confirmed = read_receipt(ref, expected, execution.history.get)
@@ -525,12 +527,12 @@ def resume(db, journal, data, execution):
             check_receipt_order(confirmed, data)
         except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
             return result
-        result.update(confirmed)
+        result.update(confirmed, dispatch='begun')
     else:
         if any(row['state'] == 'unreadable' for row in readback.values()):
             return result
         same_target = readback['receipt']['state'] == 'absent' and readback['target']['sha'] == expected
-        safe_to_release = candidate is None or journal['response'] == 'refused'
+        safe_to_release = candidate is None or response == 'refused'
         if not same_target:
             result['state'] = 'conflict'
         elif safe_to_release:
@@ -581,7 +583,7 @@ def execute_locked(db, state, req, execution, read_log):
                 and owner['closure'] == inv['ref'].rsplit('/', 1)[1] and owner['request_id'] == inv['commit']
                 and owner['repository_id'] == inv['repository_id'], 'Different private closure owner')
         candidate = journal['candidate']
-        require(journal['response'] in (('none',) if candidate is None else ('unknown', 'refused')),
+        require(journal['response'] in (('none',) if candidate is None else ('unknown', 'refused', 'success')),
                 'Different private closure dispatch state')
         if candidate is not None:
             check_commit(candidate)
@@ -650,8 +652,8 @@ def execute_locked(db, state, req, execution, read_log):
                 require(sources(req, fresh)[2] == snapshot, 'Closure sources changed before dispatch')
                 result = pw.close_request_refs(db, ref, expected, control, candidate, raw,
                                                before_push=lambda: save(candidate, 'unknown'))
-                if result['response'] == 'refused':
-                    save(candidate, 'refused')
+                if result['response'] in ('refused', 'success'):
+                    save(candidate, result['response'])
                 if result['state'] == 'closed':
                     result.update(receipt_ref=control, receipt_commit=candidate, receipt=receipt,
                                   effect='published' if data['reason'] == 'published' else 'not_executed')

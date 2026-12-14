@@ -303,8 +303,8 @@ class RemoteTests(unittest.TestCase):
         retry = remote.WorkerExecution(self.area, order, dict(invocation, worker_attempt=2))
         with patch.object(pw, 'close_request_refs', side_effect=AssertionError('second target deletion')):
             unresolved = close.execute(self.area, order, retry, None)
-        self.assertEqual((unresolved['state'], unresolved['response'], unresolved['guard_release_pending']),
-                         ('unconfirmed', 'unknown', True))
+        self.assertEqual((unresolved['state'], unresolved['dispatch'], unresolved['response'],
+                          unresolved['guard_release_pending']), ('unconfirmed', 'unconfirmed', 'unknown', True))
         self.assertEqual(git.remote_head(self.toolbox, guard), claim)
         self.assertEqual(git.remote_head(self.toolbox, target), expected)
         self.assertIsNone(git.remote_head(self.toolbox, close.receipt_ref(target)))
