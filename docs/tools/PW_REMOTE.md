@@ -46,22 +46,23 @@ The main worker determines registered IDs from runtime v9, categories and record
 
 **Record binding.** The actor reads the published record at the expected work SHA and checks its original references, choices, spent budgets and the order. The whole record, including release generation, asset IDs, decisions, byte counts and original hashes, is bound by `record_sha256` to the unchanged Git blob payload bytes. The worker rereads these bytes before the bootstrap.
 
-**Submitting.** The actor passes UTF-8 JSON on stdin to the [CLI](../../tools/production_remote.py). With `submit --auth gh` it creates a request ref. The connector can do the same operation with Git Data:
-1. Create the envelope. With an executable tool checkout, use the [validated envelope](#request-status-and-diagnosis-before-ref-publication) from the trusted bound tools. Without one (the ChatGPT Python sandbox has no checkout and no Git network), compute the same envelope with the standard library; it is byte-identical to `prepare_request`. The content check then happens at the worker's request gate before any write, and a rejected request uses no budget. Before every upload, check the data for scope, secrets and size.
+**Submitting.** Pass the UTF-8 request JSON to `python -B -m tools.production_remote submit --auth gh --root PRIVATE` on an authorized machine with the current tools. Add `--diagnose-only` for preflight mode. The CLI acquires the job guard and repeats the receipt, origin (for recovery) and request generation checks inside it before creating a free request ref. It reads back the matching envelope and published SHA.
 
-   ```python
-   import hashlib, json
-   def envelope(req, mode="execute"):  # mode: "preflight" or "execute"; "continue" requires "execute"
-       body = json.dumps({"mode": mode, "request": req}, sort_keys=True, separators=(",", ":"),
-                         ensure_ascii=False, allow_nan=False)
-       if len(body.encode("utf-8")) > 60000:
-           raise ValueError("Oversized request envelope")
-       ref = ("refs/heads/work-prod-control/remote/" + req["job"] + "/"
-              + hashlib.sha256(body.encode("utf-8")).hexdigest())
-       return ref, "PW remote request v1\n\n" + body  # ref and exact commit message
-   ```
-2. With `create_commit`, create exactly one commit with the freshly read main as its only parent and an **identical tree**. Read the commit independently and compare the full message, parent and tree.
-3. Conditionally create the free ref `work-prod-control/remote/<job>/<object digest>` on exactly this SHA with `create_branch` and read it back. An identical repetition checks an existing order. No workflow file from a puzzle branch is used.
+The connector can read the bound sources and prepare the same request for this command. Use the [validated envelope](#request-status-and-diagnosis-before-ref-publication) when the bound tools are available. For offline preparation, the stdlib encoding is byte-identical to `prepare_request`.
+
+```python
+import hashlib, json
+def envelope(req, mode="execute"):  # mode: "preflight" or "execute"; "continue" requires "execute"
+    body = json.dumps({"mode": mode, "request": req}, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False)
+    if len(body.encode("utf-8")) > 60000:
+        raise ValueError("Oversized request envelope")
+    ref = ("refs/heads/work-prod-control/remote/" + req["job"] + "/"
+           + hashlib.sha256(body.encode("utf-8")).hexdigest())
+    return ref, "PW remote request v1\n\n" + body
+```
+
+For a connector-prepared request, hand the exact request JSON and mode to the same guarded command. This replaces direct Git Data branch creation for PW request refs. Separate receipt and ref reads followed by `create_branch` can reopen a request after closure. If the guarded command is unavailable, the request remains prepared until the authorized machine can submit it.
 
 The push triggers the existing working ref publication check, whose successful event starts the worker on main. The worker checks repository, trigger path, unchanged tree, parent, message, digest and actual refs. The caller reads both run IDs and the result text. The worker removes only its own confirmed request ref with the expected SHA; a failed run leaves it reachable for the next call. An own authorized machine can run the same core from clean main with `python -B -m tools.production_remote execute --auth gh --root PRIVATE`, where the root is an existing private directory for this actor.
 
@@ -336,7 +337,7 @@ Recovery can save an original `step3.input.choice` or `step3.input.parameters` a
 | Open owned publisher, job claim or predecessor asset cleanup | Continue from the original private publisher state. |
 | Incomplete history, unclear effects, changed sources, or lost result bytes | Stop and establish the missing evidence. |
 
-`prepare-recovery --auth gh --ref ORIGINAL_REF --commit ORIGINAL_SHA` returns the Git Data inputs for this envelope. `submit-recovery` takes the same arguments and uses the existing expected-new request-ref path. The canonical envelope adds one field `recovery` to the ordinary execute envelope. The whole canonical body has the existing 60,000-byte limit. The `recovery` object has exactly `format` (`pw-step3-recovery/v1`), `ref` (the canonical execute ref of the original request), `commit` (the original full SHA) and `main` (the full current Main SHA). The technical commit has the new Main parent and its unchanged tree. The embedded domain request is byte-canonical to the original request including its historical `main` and `tools`. The usual envelope digest names the new ref. The original domain digest owns the Work successor.
+`prepare-recovery --auth gh --ref ORIGINAL_REF --commit ORIGINAL_SHA` returns the expected envelope. `submit-recovery` takes the same arguments and uses the guarded expected-new request-ref path, including a check of the exact open origin generation inside the guard. The canonical envelope adds one field `recovery` to the ordinary execute envelope. The whole canonical body has the existing 60,000-byte limit. The `recovery` object has exactly `format` (`pw-step3-recovery/v1`), `ref` (the canonical execute ref of the original request), `commit` (the original full SHA) and `main` (the full current Main SHA). The technical commit has the new Main parent and its unchanged tree. The embedded domain request is byte-canonical to the original request including its historical `main` and `tools`. The usual envelope digest names the new ref. The original domain digest owns the Work successor.
 
 The trusted current worker verifies both canonical commits, their trees and parents and the live original ref. The reviewed PUBLISH-B transition is the single Main edge introducing the recovery implementation and touching only its declared implementation, tests, plan and normative files. Other commits on either side go through the full ordinary compatibility check, including side histories and reverted changes. The worker's actual executable revision is fixed throughout the attempt. The `pw-remote-execution/v2` phase proof carries the original proof fields and the closed `recovery` object. Original attempts retain their v1 proof and actual tools revision.
 
@@ -348,11 +349,29 @@ The reader enumerates live request refs and the paginated push and worker indexe
 
 ### C: controlled request closure
 
-A failed or superseded request becomes eligible for closure only when its canonical identity and actual attempts are bound, no relevant execution is still running, and its effects are positively absent or its matching result and publisher are settled. A red run, a missing current ref or a newer request alone proves none of these conditions.
+C closes one canonical request through the regular trusted Main worker. The responsible actor supplies a specific closure order. The worker checks the repository and authenticated push actor against the authority in that order and the original push history. A receipt, preview or historical development decision provides no operational authority.
 
-Closure requires the responsible actor's order or already fitting completion authority. Preserve the request commit, closure reason and any confirmed successor in compact existing result/status evidence. Re-read the exact request ref and remove only its expected generation through a conditionally bound operation; independently verify the result, also after a lost response. Do not remove work/product refs, assets, claims or private state, and do not touch foreign or ambiguous requests. Status queries remain read-only.
+Run `prepare-closure --ref FULL_TARGET_REF --commit TARGET_SHA` with a JSON instruction on stdin. The instruction has exactly `reason`, `authority` and `lineage`. The authority has exactly `actor` (GitHub login), `actor_id` (positive GitHub account ID), `scope` (`close-request`) and `timestamp_utc` (UTC seconds as `YYYY-MM-DDTHH:MM:SSZ`). `preview-closure` takes the same inputs and checks eligibility with read-only operations. Submit the prepared `envelope.request` in execute mode through the guarded command above. The worker checks the target binding again before mutation.
 
-C reuses B's settled-state evidence; it introduces no general cleanup service. Actual authorizations, unchanged declarations and outstanding production decisions survive request closure.
+The request has exactly `format` (`pw-remote-close/v1`), `repository`, `job`, `operation` (`close-request`), `main`, `tools` and `input`. Main and tools must equal the trusted execution SHA at admission. Input contains `target`, `origin`, `envelope_digest`, `request_digest`, `reason`, `authority` and `lineage`. Target and origin each contain a full request `ref` and its `commit`. For a technical B target, the origin is its canonical original request. The two digests identify the target envelope and original domain request. The technical closure worker never executes that request's input.
+
+| Reason | Positive evidence |
+| --- | --- |
+| `request-gate` | All relevant attempts have terminal input-gate rejections from checked historical worker revisions. The canonical envelope remains readable, and the input remains blocked by the current executable validator. |
+| `budget-neutral-stop` | The request is exactly B's choice or parameters class. Complete attempt history proves a terminal halt before computation or production mutation using B's checked preparation paths, including its qualified historical runner. |
+| `published` | A bound publisher attempt finished with the exact successor and record. Any separate readback attempts bind the same result. The ordered lineage starts with that immediate result on the original predecessor and reaches the live Work generation through checked record transitions on exact parent edges. Current assets, release and applicable product and PR are checked independently. |
+
+Lineage is empty for effectless reasons. For `published` it has one to sixteen distinct entries with exactly `work` and `record_sha256`. The full live-ref and paginated push, worker, attempt and job inventory includes acknowledged B successors. Even a confirmed result needs this inventory. Running, foreign, conflicting or unknown attempts block closure. A checkpoint or private publisher still requiring its original owner stays on that recovery path. Old marker verification uses the immutable B source and its reviewed historical path. C does not change B's executable Main admission.
+
+The worker takes its own existing job guard and the existing catalog guard when required. It checks sources, attempts and target generation again while holding the guards. The existing writer callback rechecks live request and recovery origin under the same job guard. A worker that arrives after closure therefore stops before its production mutation. The guard serializes publication, and a late budget-neutral worker may already have computed locally.
+
+The receipt lives at `refs/heads/work-prod-control/remote-closed/<job>/<envelope-digest>`. Its only parent is the target request commit, and it has that commit's exact tree. The commit message is `PW remote closure receipt v1`, a blank line and canonical JSON, at most 16 KiB in total. The exact keys are `format` (`pw-remote-closed/v1`), `repository`, `repository_id`, `target`, `origin`, `envelope_digest`, `request_digest`, `reason`, `authority`, `execution`, `attempts`, `lineage` and `successor`. Execution is the bound closure invocation. Each of at most 32 attempts contains exactly its `invocation`, `job_id` and `outcome` (`request-gate`, `stopped`, `prior-gate`, `published` or `readback`). An invocation is `pw-request-invocation/v1` with repository ID, full ref, request commit, execution SHA and positive trigger and worker run and attempt IDs. The successor is the technical request ref and commit that published the matching result, or `null` for publication by the original or effectless closure. The receipt contains public bindings only and stays readable independently of Actions retention.
+
+Two exact leases in one atomic Git push create the receipt and remove the expected target SHA. Verify both refs independently, including after a lost response. `request-status` reports a matching receipt with confirmed target absence as `closed` and projects `not_executed` or `published`. A technical closure-order status first validates the complete order and checks its input against the receipt with the same binding as execution and preview; a different order is unconfirmed, while the original target's status stays readable. A repeat returns `already_closed` on that same evidence. An absent target without a matching receipt is unconfirmed. A replaced or reappeared request is a conflict. If the response is unknown, an unchanged observation alone leaves the dispatch unresolved and the owned guard remains in place. The worker reports dispatch, response and independent readback separately. It also reports an unresolved release of its own guard separately and leaves the original private owner in charge. A confirmed closure only acknowledges its own technical request through the existing path. The receipt has no expiry and does not trigger a PW Remote worker.
+
+For the `close` route, the Main worker uses a dedicated Linux runner with label `pw-closure`. Provision runner isolation before enabling this route in the public repository. The runner service must isolate execution from untrusted jobs and expose the private mount exclusively to the bound Main workflow. Use replacement runner instances that mount the same lock-capable filesystem at the same absolute `PW_CLOSURE_ROOT`, configured in the runner service environment. The directory must be owned by the runner account, have no group or world permissions, and be outside the checkout and runner temp. Provision a private `pw-closure-store` marker containing `pw-closure-store/v1`, a space, the repository ID and a final newline. The worker checks the mount marker, ownership and location before acquiring a closure guard.
+
+The store keeps the exact order, originating worker run, candidate receipt and private claim records across jobs. Re-run the failed job in the originating Actions run with the same mounted store. Recovery independently rereads the receipt and target refs. With the exact confirmed receipt it checks the private nonce and settles the existing job and, where used, catalog lease. If the private journal proves dispatch was never entered, recovery can settle its own leases and report the observed ref state. A journaled candidate without a receipt or a recorded response leaves dispatch unconfirmed. An unknown outcome with a missing receipt or incomplete readback can only be reread on another attempt. The recovery path never issues another target deletion. Releasing the existing leases can use the original pinned worker source after Main advances. Claims, journals and the mount remain private and never enter an Actions artifact or the receipt.
 
 ## Continuing a published step 5 delivery on current main
 

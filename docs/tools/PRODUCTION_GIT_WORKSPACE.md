@@ -83,6 +83,8 @@ Profile changes must not remove unknown, unsaved or still needed originals, incl
 
 ## 4. Publisher and resume
 
+The [controlled request closure](PW_REMOTE.md#c-controlled-request-closure) uses the regular job guard and, for the applicable asset generation, the existing catalog guard. Re-run the originating closure worker with its persistent private workspace to reconcile the exact receipt and release its owned guards. The durable receipt and the guard state are checked independently.
+
 The shared Git base, which starts out complete, may provide the publication objects for all worktrees. No worktree needs its own complete Git database. Sparse checkout affects the materialized work files, not the verifiability of the stored Git objects.
 
 Changes to `work_publish`, `publish_git` and their order-related helpers are in the approved scope, and existing technical implementation assumptions may be replaced. The functional guarantees from [Git publication](GIT_PUBLICATION.md) and PW-B stay binding: check outgoing objects before the first upload, keep the allowed file classes and cleaned provenance, bind the expected remote SHA atomically, assign own assets and read back actual remote success. PW-LOCAL-A needs no general extra shallow or partial clone mode.

@@ -1,20 +1,24 @@
 {
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1051",
-  "package": "PUBLISH-B",
+  "package": "PW-PUBLISH-C",
   "modules": [
     "tools.pw.remote",
     "tools.pw.publication",
-    "tools.pw.workspace",
     "tools.updates"
   ],
-  "purpose": "Verify bounded Main preparation, original attempt evidence, choice and parameters recovery, and existing publication and packaging guards.",
-  "omitted": "Synthetic Actions originals and local bare Git remotes exercise the recovery and concurrency boundaries. No production requests, live GitHub write failures, Solver, image, browser or game acceptance. Regular Windows player build remains required.",
+  "purpose": "Verify controlled PW closure, guarded submission, and readback and guard release across replacement workers sharing private state, with atomic leases and shared writer fingerprints.",
+  "omitted": "Use synthetic Actions originals and isolated bare Git remotes. Review the close-only runner route and persistent storage binding in the workflow. Runner registration, isolation and storage provisioning require an operator check before using the closure route. No production or live GitHub test-repository writes. Regular Windows player build remains required.",
   "test_changes": [
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise compatible Main races and synthetic original and technical recovery using isolated Git, including PUB-B-R01–R03 for timeout bytes and diagnostics, predecessor inventory and terminal preparation stages."
+      "reason": "Exercise closure admission, original and technical history, durable order-bound status, concurrent submission and original-owner recovery across worker instances."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise exact atomic leases, lost responses and independent readback against an isolated bare Git remote."
     }
   ],
   "core_change": null,
