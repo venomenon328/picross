@@ -6,12 +6,9 @@ Zuständigkeit: Auswählbare Fachgruppen und der manuelle Nichtbrowser-Diagnosew
 
 ## Auswahl in der Haupt-CI
 
-[Package CI](CI_WORKFLOW_V2.md) verwendet ausschließlich den aktuellen
-`.ci/package.json`. Die alten Pfadzuordnungen in `ci_scope.py`, `native_contract.py`
-und `production_contract.py` starten dort keine zusätzlichen Module. Sie bleiben
-Hilfen zur Abhängigkeitsanalyse und Teil des ausdrücklich manuellen Diagnosewegs.
-Auch gemeinsame oder unbekannte Pfade verlangen eine begründete Paketentscheidung,
-keine automatische Vollauswahl. Der Quellen-/Plankern gilt für alle PRs; reine Dokumente und reine Rätselproduktion bleiben ohne Windowsbau.
+For PRs, [Package CI](CI_WORKFLOW_V2.md#package-plan) selects modules from the original head plan after verifying its bytes in the test merge. Selection checks the PR contribution against the event base. Changes already on that base add no test, module or build obligations. Each execution part resolves the same event again and checks its membership.
+
+The path mappings in `ci_scope.py`, `native_contract.py` and `production_contract.py` support dependency analysis and manual diagnostics. Shared and unknown paths still require a reasoned package selection. The source and plan checks apply to every PR. Pure documentation and puzzle production remain build-free.
 
 ## Fachgruppen
 

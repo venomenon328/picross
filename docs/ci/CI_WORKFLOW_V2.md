@@ -7,7 +7,7 @@ Scope: Picross Package CI. Covers the package plan, module selection, build obli
 [Package CI](../../.github/workflows/ci-modular.yml) runs for PRs and `main`. Its stable checks are `docs` and `ci-required`.
 
 - `docs` validates the current package plan, small plan/result regressions, document integrity (`tools/check_docs.py`), Python static checks (`ruff check` with `ruff.toml`, pinned in `tools/requirements-lint.txt`) and the metadata check for new generated archive classes. No full `unittest discover`.
-- `ci-required` needs a real successful core. It re-reads the plan from the original event and source commit. If the diff requires it, it builds the regular Windows x64 player, then runs exactly the requested modules.
+- `ci-required` needs a real successful core. The verification jobs build the regular Windows x64 player when required and run exactly the requested modules.
   - Each module runs as its own `verify` matrix part on a separate runner. Each part reads the same original plan and freshly checks its membership plus head, base and test merge; parts never take over each other's results. The Windows build is its own part unless `native.export` already delivers it.
   - Originals of the selected modules are verified independently inside the producing job.
   - Missing, skipped, aborted or failed parts are no success. Without modules and without a build obligation, an explicit `source` part checks the binding.
@@ -31,7 +31,17 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 ## Package plan
 
-[`.ci/package.json`](../../.ci/package.json) belongs to the current PR and must differ from its base.
+[`.ci/package.json`](../../.ci/package.json) belongs to the current PR. For `pull_request`, selection, each matrix part and the growth check bind three full commit IDs from the original event.
+
+| Commit | Binding |
+| --- | --- |
+| B | `pull_request.base.sha` |
+| H | `pull_request.head.sha`, source of the package decision |
+| M | `GITHUB_SHA`, the checked-out test merge. HEAD must equal M and its original parent list must be exactly [B, H] in that order. |
+
+Read original Git objects without replacements. Read the commit headers directly so grafts and shallow history cannot change the parent check. The raw B to M diff determines test and core declarations, module obligations, build exceptions and production eligibility. Growth compares the B and M trees and separately checks outgoing commits from B to H. Reports distinguish `source_head` (H) and `tested_checkout` (M).
+
+The plan must be a regular `100644` blob with identical bytes at H and M. Hash the entire H blob for `plan_sha256`, including line endings. A plan inherited from B or changed only in surrounding whitespace fails. A plan-only change stays build-free. Push and dispatch keep their own event comparisons and ignore stored PR selections and evidence requests.
 
 - A missing plan, an unknown or duplicate module, or a missing test lifecycle decision is an error. Nothing falls back to "run everything".
 - The plan binds issue, package, module selection, purpose, deliberately omitted coverage, test and core changes, and optional retention. New packages set `evidence.mode` to `none`.
@@ -73,7 +83,7 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-<id>` uses the closed plan `production-ci-plan/v1`, created by the [shared generator](../../tools/ci_production_plan.py) (used by Codex locally and by the ChatGPT worker v2):
 - It sets `puzzle_id` (no `issue`), `package=Integration-<id>`, a purpose and omitted coverage, and `modules=[]`, `test_changes=[]`, `core_change=null`, `evidence={mode:none,purpose:null,expires:null}`.
-- CI reads the plan from the original PR head. The full diff (both rename sides, file modes) must be exactly the regular set of new delivery files for that ID, the plan and the existing runtime projection. The runtime gains only the new ID's row.
+- CI reads the plan from H, previous values from B and new values from M, including the merged registry, record, definition and category catalog. The full B to M diff (both rename sides, file modes) must be exactly the regular set of new delivery files for that ID, the plan and the existing runtime projection. The runtime gains only the new ID's row.
 - New files: the record, the definition, reveal with notice and both UI profiles; with `selected` also the background PNG and its notice. `none` and `standard` need only the record decision.
 - Mixed diffs, more IDs, revisions of existing puzzles and cleanup need a `development-ci-plan/v1`.
 

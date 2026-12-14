@@ -1,5 +1,8 @@
 """Synthetic metadata checks; never read the production corpus."""
+from contextlib import chdir
 from io import BytesIO
+import os
+import sys
 import json
 from pathlib import Path
 import subprocess
@@ -7,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ci_growth import compare, tree
+from ci_growth import compare, main, tree
 
 
 def entry(size=10):
@@ -65,3 +68,46 @@ class GrowthTests(unittest.TestCase):
                 self.assertEqual(tree(commit)['file.txt']['bytes'], 6)
             with patch('ci_growth.subprocess.check_output', return_value=b'100644 blob '+b'a'*40+b' BAD\tfile\0'), self.assertRaises(ValueError):
                 tree(commit)
+
+    def test_pr_tree_uses_merge_while_outgoing_commits_use_head(self):
+        from test_ci_modular import event_env
+        from test_ci_pr_binding import Repository
+
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            root = Path.cwd()
+            repo = Repository(root)
+            old = 'game/build/old.exe'
+            start = repo.commit(changes={old: b'old'})
+            base = repo.commit(start, changes={old: None})
+            changes = {'README.md': b'new'}
+            head = repo.commit(start, changes=changes)
+            merge = repo.commit(base, head, changes=changes)
+            output = root / '.git/growth.json'
+
+            def run(b, h, m, *, tested=None):
+                repo.checkout(m)
+                args = ['ci_growth.py', '--base', b, '--head', h, '--tested-checkout', tested or m,
+                        '--output', str(output)]
+                # Exercise the Actions branch offline with actual local Git trees.
+                with (event_env(root, base, h, m), patch.dict(os.environ, GITHUB_ACTIONS='true', GH_TOKEN=''),
+                      patch.object(sys, 'argv', args), patch('work_ref_check.check', return_value=1) as check,
+                      patch('ci_growth.tree', side_effect=lambda commit, **remote: tree(commit))):
+                    main()
+                    check.assert_called_once_with(base, h)
+                return json.loads(output.read_bytes())
+
+            with self.assertRaisesRegex(ValueError, 'Disallowed'):
+                compare(tree(base), tree(head))
+            result = run(base, head, merge)
+            self.assertEqual((result['base_commit'], result['source_head'], result['tested_checkout']),
+                             (base, head, merge))
+            self.assertEqual(result['added'], {'files': 1, 'bytes': 3})
+            with self.assertRaisesRegex(ValueError, 'coordinates'):
+                run(base, head, merge, tested=head)
+            with self.assertRaisesRegex(ValueError, 'coordinates'):
+                run(start, head, merge)
+            with self.assertRaisesRegex(ValueError, 'Test merge'):
+                run(base, head, repo.commit(head, base))
+            bad = repo.commit(head, changes={'game/build/new.exe': b'new'})
+            with self.assertRaisesRegex(ValueError, 'Disallowed'):
+                run(base, bad, repo.commit(base, bad, changes={'game/build/new.exe': b'new'}))
