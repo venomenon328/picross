@@ -4,7 +4,9 @@ Lesen: [gemeinsame Regeln](GEMEINSAM.md), diese Karte und die Bildnorm [MOTIF](.
 
 ## Ziel
 
-Eine Motivvorlage aus genau dem gewählten Abschlussbild und ein Parameterkorridor `picross-raster-parameters-v2` zur gemeinsamen Freigabe. Endzustand `motif_review`; nach der Freigabe `motif_approved`.
+Choose one of 1–3 initial motif templates from the selected reveal and approve
+one common `picross-raster-parameters-v2` corridor. End state `motif_review`;
+after actual choice, `motif_approved`.
 
 ## Konfiguration
 
@@ -30,20 +32,38 @@ Eine Motivvorlage aus genau dem gewählten Abschlussbild und ein Parameterkorrid
 
 ## Motivvorlage
 
-- Eine Vorlage für die empfohlene Konfiguration; weitere nur für konkrete offene Darstellungsfragen.
-- Freier Grund transparent oder einheitlich in der späteren Hintergrundfarbe des Rasterdesigns (Toleranz 16), sonst scheitert der Autozuschnitt.
-- Nach [MV-02](../images/MOTIF.md#mv-02-darstellbarkeit) für das Raster zeichnen: einheitliche Flächen, harte Kanten, jedes Merkmal bei der Mindestbreite mindestens eine Zelle breit.
-- **Rastervorschau** ([#1105](https://github.com/venomenon328/picross/issues/1105)) nach der Veröffentlichung, vor der Übergabe: ChatGPT `inspect` mit Rolle `motif-raster` und Motiv-ID ([PW_REMOTE](../../tools/PW_REMOTE.md)), Codex `current_tools motif-preview`. Sie zeigt Ziel- und Mindestbreite mit Einzelzellen und Anteil unter einer Zelle. Fehlt ein geschütztes Merkmal oder liegt der Anteil bei der Mindestbreite über etwa 5 %: Vorlage vereinfachen oder Korridor vergrößern. Kein Rasterangebot.
-- Abschlussbild, Vorlage und Vorschau vergleichen; Zusammenfassungen, Auslassungen und Verluste in den Urteilen benennen.
+Apply [step 2 §2.4](../authoring/PUZZLE_AUTHORING_STEP_2.md#24-abstraktionsfreigabe):
+approved `PW-MOTIF-OPTIONS` target, delivery pending.
 
-| ID | Prüfen |
+- Offer 1–3 initial templates, normally 2–3 distinct abstractions; one only on
+  explicit request or with a brief reason. Explain detail strategies.
+  Corrections may temporarily exceed this initial cap beside their source.
+- Same selected reveal, identity/proportions/perspective, protected features,
+  recommended configuration and common v2 corridor.
+- Free ground: transparent or uniform raster background colour (tolerance 16).
+  [MV-02](../images/MOTIF.md#mv-02-darstellbarkeit): flat colours, hard edges,
+  preserved features at least one cell at minimum width.
+- After publication inspect **each** motif-raster preview: ChatGPT `inspect`,
+  role `motif-raster`, motif ID ([PW_REMOTE](../../tools/PW_REMOTE.md));
+  Codex `current_tools motif-preview`. Check target/minimum width, individual
+  cells and sub-cell share. Missing protected features or about >5% sub-cell
+  share at minimum width require simplification or a larger common corridor.
+  This is no raster offer.
+- Compare each original/preview with the reveal; record individual omissions,
+  simplifications and losses.
+
+| ID | Check per candidate |
 | --- | --- |
-| Q-M01 | Gemeinsame Identität bei kontrollierter Abstraktion; jede Zusammenfassung und ihre Wirkung auf geschützte Merkmale |
-| Q-M02 | Darstellbarkeit in vorgeschlagener Rastergröße und kleiner Ansicht, belegt mit der Rastervorschau; bei Mangel Vereinfachung, Größe, Ausschnitt oder Modus als Alternative |
-| Q-M03 | Farbzahl und Farbrollen, Wirkung einer Zusammenlegung |
+| Q-M01 | Identity under abstraction; simplifications and effects on protected features |
+| Q-M02 | Representability at proposed size and small view, supported by its preview; suggest simplification, size, crop or mode if needed |
+| Q-M03 | Colour count, roles and effect of merging colours |
 
-Harte Voraussetzungen: Ableitung aus den gewählten Revealbytes, Nutzungsgrundlage (H-03), Revealfreigabe (H-04).
+Hard prerequisites: chosen reveal bytes, rights (H-03), reveal approval (H-04).
 
 ## Übergabe
 
-`motif_review` mit Reveal/Motiv-Vergleich, Rastervorschau, Verlusten und Korridor. Die Freigabe bindet Motivdatei, Hash, Revealbezug und den vollständigen Korridor. Sie gelangt nur über den Auftrag in den Record (ChatGPT: `step3.input.choice` mit `candidate, motif_sha256, approved, declaration`), nie aus dem Dateieingang. Vor der Rasterarbeit die tatsächliche Freigabe abwarten.
+`motif_review`: all individual comparisons/previews/losses and one corridor.
+Actual choice binds the selected motif file/hash, reveal and complete corridor;
+only that template proceeds to step 3. Record approval only from the order
+(ChatGPT `step3.input.choice`: `candidate, motif_sha256, approved, declaration`),
+never from file arrival. Wait for actual motif/parameter approval.

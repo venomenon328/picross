@@ -206,6 +206,30 @@ None of these operations uses an image correction. Invalid inputs fail before an
 | `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
 | `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
 
+**Correction successors ([PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a), approved target; implementation pending).**
+For `fixed` and a successful `repair` find, `output` is a fresh candidate ID
+with unused payload paths, and `label` names the immediate `source.candidate`
+per [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity). Keep the
+source and its unchanged files/evidence until actual choice. No `replace` flag,
+in-place overwrite, extra creation confirmation or automatic successor selection.
+The 20-row limit and cumulative operation budgets remain; capacity is a concrete
+blocker, never authority to silently remove the source.
+
+Only `fixed` may reopen an already selected raster: `operation=production`,
+source is exactly `selected.raster`, and state is `background_review`,
+`content_ready` or `editorially_approved`. Preflight and execution check the
+same complete current source binding. With a valid newly published successor,
+set `selected.raster` and `selected.background` to null and state to
+`raster_review`; remove dependent raster/background/final/integration decisions,
+background offers and composition findings. Preserve selected reveal/motif,
+approved parameters, the source raster and valid unchanged evidence.
+The successor remains unchosen. A publishable draft with open proof may reopen
+the choice, but is no qualified offer; apply step 3's existing diagnostic rules.
+Invalid input, technical failure, no-op or duplicate without a new candidate
+must not reopen it. `registered` and background maintenance are excluded.
+Do not widen `profile_check`, diagnosis, parameters, budget, repair or selection
+authority through this exception; the operation matrix above remains binding.
+
 **Raster sweep (`sweep`, #1054).** Fields instead of `source`: `motif_sha256,template,profile,count,prefix`.
 - `template` holds exactly `source_id,origin,rights,briefing,working_mode,background,alpha_below,palette` of an image design (mono: only `ink`). Size, crop, fit, trim and variants come from the single approved `picross-raster-parameters-v2` option; a record with v1 or several v2 options is refused.
 - `count` is 1–8 (standard 6) and is capped by the remaining `raster_candidates` budget and the record maximum of 20 rasters. `prefix` matches `[a-z][a-z0-9_]{0,23}`; the added IDs are `<prefix>-1`, `<prefix>-2`, … in offer order, with the automatic label `B × H · Monochrom|Farbig · Sweep N · originalgetreu|bereinigt 1|bereinigt 2`. An `assessment` may replace that label with an optional `label`.

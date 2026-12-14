@@ -1,26 +1,11 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1051",
-  "package": "PW-PUBLISH-B2",
-  "modules": [
-    "tools.pw.remote",
-    "tools.pw.workspace",
-    "tools.updates"
-  ],
-  "purpose": "Check motif list edits in remote history and local inbox, the bounded B to B2 recovery and the packaged PW modules.",
-  "omitted": "Publisher, planning data, UI and hosted submission are unchanged. No live production, release, installer or game acceptance. Review the direct ChatGPT path against the diff and CI.",
-  "test_changes": [
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Exercise planning before B, exact B2 recovery, status and worker agreement, and rejection of other changes."
-    },
-    {
-      "path": "tools/test_production_inbox.py",
-      "disposition": "change-scoped",
-      "reason": "Keep pending image orders valid only for regular motif edits alongside the existing compatible changes."
-    }
-  ],
+  "issue": "https://github.com/venomenon328/picross/issues/1152",
+  "package": "PW-CANDIDATES-SPEC",
+  "modules": [],
+  "purpose": "Record the approved candidate, reveal-style and motif-option specification and prepare PW-CANDIDATES-A; validate normative docs, links and unchanged reading budgets.",
+  "omitted": "Documentation and package preparation only. No product implementation or production data. PW-CANDIDATES-A implementation modules, state/cleanup regressions and one-off UI evidence are planned in issue #1152 and have not run for this spec.",
+  "test_changes": [],
   "core_change": null,
   "evidence": {
     "mode": "none",

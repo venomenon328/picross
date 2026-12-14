@@ -18,7 +18,7 @@ Drei sinnvoll unterschiedliche, qualifizierte Abschlussbilder als echte Einzelda
 ## Kernanforderungen (nicht annehmbar)
 
 - **Transparenter Bildgrund** (RV-03). Die Briefingzeile `Bildgrund: ausdrücklich deckend` nur auf ausdrückliche Eigentümervorgabe vor der Qualifikation setzen. Deckender Grund oder eingebackenes Schachbrett ist keine Transparenz.
-- **Gezeichnete, ausgearbeitete Illustration** (RV-02). Pixel-Art, vergrößerte Zellgrafik oder Fotorealismus erfüllen sie nicht.
+- **Hand-drawn, developed illustration** ([RV-02](../images/REVEAL.md#rv-02-illustration), approved `PW-REVEAL-STYLE` target; delivery pending). Apply its core requirement.
 - Begrenzte Stilfeinheiten sind als Befund `illustration-detail` annehmbar, der Kernbefund `illustration` nicht.
 
 ## Urteile je Kandidat
@@ -26,7 +26,7 @@ Drei sinnvoll unterschiedliche, qualifizierte Abschlussbilder als echte Einzelda
 | ID | Prüfen |
 | --- | --- |
 | Q-B01 | Motividentität, Silhouette, Perspektive, Proportionen gegen Briefing/Referenz und geschützte Merkmale; Abweichungen einzeln nennen |
-| Q-B02 | Ausgearbeitete Illustration, ruhige Flächensprache, groß und klein |
+| Q-B02 | Apply RV-02 large and small: what visibly shows the drawing hand, and does it survive the small view? |
 | Q-B03 | Transparenz und saubere Kanten: Außenfläche, Aussparungen, Alphakanten, helle Motivteile, Szenenumgebung |
 
 Harte Voraussetzung: gespeicherte Originalbytes mit gelesenen Maßen und geklärter Nutzungsgrundlage (H-03).

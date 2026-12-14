@@ -2,7 +2,7 @@
 
 Dokument-ID: `image-reveal`
 Status: `active`
-Stand: 17.11.2026 · Kriterien: `Q-B01`, `Q-B02`, `Q-B03`
+Stand: 14.12.2026 · Kriterien: `Q-B01`, `Q-B02`, `Q-B03`
 
 Normwörter und Geltung: [Bildverträge](README.md). Prüfzeitpunkt, Methode und
 Einzelurteile: [Qualität §3.1](../PUZZLE_QUALITY.md#31-abschlussbildphase).
@@ -16,13 +16,15 @@ Auswahl und Revision: [Schritt 1](../authoring/PUZZLE_AUTHORING_STEP_1.md).
 
 ## RV-02 Illustration
 
-- MUSS: warme, klare, handgezeichnete 2D-Illustration mit zusammenhängenden erkennbaren Formen.
-- MUSS: auch bei Mono-Rastern farbig und ausgearbeitet; tragende Farbflächen, Binnenformen, charakteristische Oberflächendetails und zurückhaltende Schattierung.
-- MUSS: motivbezogene Details statt dekorativem Kleinstflächenrauschen; eine gemeinsame Form-, Kontur- und Flächenbehandlung verbindet die Serie.
-- DARF: lebendige leicht sichtbare Kontur, dezente Farblagen wie Filzstift oder farbige Tusche sowie eine zum Motiv passende andere Zeichentechnik. Eine identische Palette oder ein gemeinsamer Effektfilter ist nicht erforderlich.
-- DARF: mehr Farben und Details als im Lösungsraster. [Motivvorlage](MOTIF.md) und [Raster](RASTER.md) bleiben eigene Abstraktionen; Pixelmaske und Auflösung müssen nicht identisch sein.
-- DARF NICHT: Fotorealismus, 3D-Look, vergrößerte Zellgrafik, bloß kolorierte Silhouette, unkontrolliert ausgefranste Doppelränder, schwache Ton-in-Ton-Trennung, überladener Hintergrund, ungewollte Schrift oder Wasserzeichen.
-- DARF NICHT: ein Abschlussbild nachträglich an eine abweichende Motivvorlage oder ein abweichendes Raster anpassen oder zur Rechtfertigung technischer Fehlschläge mechanisch vereinfachen.
+**Approved target [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#pw-reveal-style):** prompt alignment and visual evidence are pending; existing order bindings remain unchanged.
+
+- MUSS: a warm, clear, finished hand-drawn 2D illustration. The drawing hand must remain visible at normal small display size, for example through controlled lively strokes, variable line weight, organic shapes or drawn/painted colour application.
+- MUSS: remain coloured and developed for mono rasters; coherent colour areas, internal forms, characteristic surface details and restrained shading provide motif-specific detail beyond the raster.
+- MUSS: share a coherent shape, contour and surface treatment across the series; avoid decorative tiny fragments.
+- DARF: ink, marker or another motif-suitable drawing technique, with more colours/details than [motif](MOTIF.md) and [raster](RASTER.md). No fixed black outline, palette, beige ground, stains or scribbles is required.
+- DARF NICHT: photorealism, 3D/glossy rendering, a mechanically smooth vector/clipart appearance, enlarged cell graphics or a merely coloured silhouette. Texture over otherwise mechanically smooth forms does not establish a hand-drawn style.
+- DARF NICHT: double/frayed edges, weak tonal separation, overloaded scenery, unwanted lettering or watermarks. Deliberate hand-drawn variation must still satisfy RV-03.
+- DARF NICHT: adapt the reveal retroactively to a divergent motif/raster or simplify it mechanically to justify technical failures.
 
 ## RV-03 Transparenz und Kanten
 
