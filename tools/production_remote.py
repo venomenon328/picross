@@ -699,7 +699,7 @@ def encode_envelope(value):
 
 
 def prepare_request(req, mode, *, recovery=None):
-    """Deterministic, stdlib-only validation and Git Data inputs. Performs no I/O."""
+    """Validate and bind the canonical request without I/O."""
     request(req)
     if req['operation'] == 'close-request':
         require(mode == 'execute' and recovery is None, 'Expected one technical closure execute order')
@@ -743,6 +743,8 @@ def submit(root, req, mode, *, recovery=None):
             check_open_request(root, ref)
             if recovery:
                 check_open_request(root, recovery['ref'])
+                require(git.remote_head(root, recovery['ref']) == recovery['commit'],
+                        'Original request ref changed')
             existing = git.remote_head(root, ref)
             if existing is None:
                 git.publish(root, name, candidate, None)
@@ -833,7 +835,7 @@ class WorkerExecution:
         if observed != expected:
             raise ws.PreparationBasisChanged('Compatible Main advance during preparation')
 
-    def check(self):
+    def check_request_ref(self):
         inv = self.invocation
         check_open_request(self.root, inv['ref'])
         if self.acknowledged:
@@ -844,12 +846,24 @@ class WorkerExecution:
             check_open_request(self.root, self.recovery['ref'])
             require(git.remote_head(self.root, self.recovery['ref']) == self.recovery['commit'],
                     'Original request ref changed')
+
+    def check(self):
+        self.check_request_ref()
         return self.check_basis()
+
+    def check_closure_readback(self):
+        require(self.req['operation'] == 'close-request'
+                and self.req['main'] == self.invocation['execution'], 'Different closure execution revision')
+        self.check_request_ref()
+        self.check_tools()
+
+    def check_tools(self):
+        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == self.invocation['execution'] and not ws.changes(TOOLS),
+                'Worker checkout differs from the trusted execution revision')
 
     def check_basis(self, observed=None):
         inv, req = self.invocation, self.req
-        require(ws.git(TOOLS, 'rev-parse', 'HEAD') == inv['execution'] and not ws.changes(TOOLS),
-                'Worker checkout differs from the trusted execution revision')
+        self.check_tools()
         if observed is None:
             observed = git.remote_head(self.root, 'refs/heads/main')
         check_commit(observed)
@@ -922,14 +936,16 @@ def verify_live_request(root, ref, source, main, value, *, execution=None):
         raise RequestBlocked('input_schema', detail) from None
     if git.remote_head(root, ref) != source:
         raise RequestBlocked('request_changed', 'Request withdrawn or replaced; read the exact ref and attempt')
-    if execution is None:
-        check_open_request(root, ref)
-    observed = git.remote_head(root, 'refs/heads/main')
-    if execution is not None:
+    if execution is not None and req['operation'] == 'close-request':
+        execution.check_closure_readback()
+    elif execution is not None:
         execution.check()
-    elif 'recovery' in value or req['main'] != main or observed != main:
-        raise RequestBlocked('main_changed', f'Request main is stale: origin {req["main"]}, '
-                             f'execution {main}, current Main {observed}. Recheck source bindings')
+    else:
+        check_open_request(root, ref)
+        observed = git.remote_head(root, 'refs/heads/main')
+        if 'recovery' in value or req['main'] != main or observed != main:
+            raise RequestBlocked('main_changed', f'Request main is stale: origin {req["main"]}, '
+                                 f'execution {main}, current Main {observed}. Recheck source bindings')
     return req, mode
 
 
@@ -992,7 +1008,8 @@ def event_request(root, *, report_invocation=False, with_execution=False):
         print('::notice::' + INVOCATION_MARKER + json.dumps(invocation, sort_keys=True, separators=(',', ':')))
     try:
         req, mode = verify_live_request(root, ref, source, main, value, execution=execution)
-        execution.record('request')
+        if req['operation'] != 'close-request':
+            execution.record('request')
     except RequestBlocked as exc:
         if report_invocation:
             print('::notice::' + BLOCK_MARKER + exc.kind)
@@ -1078,11 +1095,16 @@ def main():
                         outputs({'images': 'false'})
                         return
                     require(args.action == 'worker', 'Send the closure through the bound Main worker')
-                    result = close.execute(root, req, execution, original_log)
+                    try:
+                        result = close.execute(close.worker_root(root), req, execution, original_log)
+                    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
+                        if isinstance(exc, RequestBlocked):
+                            raise
+                        raise ValueError('Closure worker stopped; check the bound refs and private owner state') from None
                     print(json.dumps(result, sort_keys=True))
                     require(result['state'] in ('closed', 'already_closed') and not result['guard_release_pending'],
                             'Closure or release of its original guard remains unresolved')
-                    execution.check()
+                    execution.check_closure_readback()
                     pw.delete_ref(TOOLS, ref, source)
                     return
                 if args.action == 'asset-role':

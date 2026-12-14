@@ -7,13 +7,13 @@
     "tools.pw.publication",
     "tools.updates"
   ],
-  "purpose": "Verify controlled PW closure with complete bound Actions evidence, existing job guards, atomic receipt and request leases, readback, and shared writer fingerprints.",
-  "omitted": "Use synthetic Actions originals and isolated bare Git remotes. Production and live GitHub test-repository writes, workspace preparation, CI internals, and solver, image, browser and game behavior are outside the package. Regular Windows player build remains required.",
+  "purpose": "Verify controlled PW closure, guarded submission, and readback and guard release across replacement workers sharing private state, with atomic leases and shared writer fingerprints.",
+  "omitted": "Use synthetic Actions originals and isolated bare Git remotes. Review the close-only runner route and persistent storage binding in the workflow. Runner registration, isolation and storage provisioning require an operator check before using the closure route. No production or live GitHub test-repository writes. Regular Windows player build remains required.",
   "test_changes": [
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise closure admission, original and technical history, durable status and replay protection, including PUB-C-R03 order binding for prepared, live and acknowledged status."
+      "reason": "Exercise closure admission, original and technical history, durable order-bound status, concurrent submission and original-owner recovery across worker instances."
     },
     {
       "path": "tools/test_work_publish.py",

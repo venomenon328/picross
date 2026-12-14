@@ -450,7 +450,18 @@ def _delete_ref(root, ref, expected):
         require(observed is None, 'Conditional ref removal not confirmed')
 
 
-def close_request_refs(root, ref, expected, receipt, candidate, message):
+def closure_readback(root, ref, receipt):
+    observed = {}
+    for name, binding in (('receipt', receipt), ('target', ref)):
+        try:
+            head = transport.remote_head(root, binding)
+            observed[name] = transport.diagnostics.observation('present' if head else 'absent', head)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            observed[name] = transport.diagnostics.observation('unreadable')
+    return observed
+
+
+def close_request_refs(root, ref, expected, receipt, candidate, message, *, before_push=None):
     """Dispatch one prechecked receipt/create and request/delete transaction."""
     from .production_remote_close import LIMIT, message as receipt_message, receipt_ref
 
@@ -472,6 +483,8 @@ def close_request_refs(root, ref, expected, receipt, candidate, message):
             return {'state': 'conflict', 'dispatch': 'not_sent', 'response': 'none', 'readback': None}
         check_request()
         admit_mutation()
+        if before_push:
+            before_push()
         response = 'success'
         try:
             transport.git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
@@ -480,13 +493,7 @@ def close_request_refs(root, ref, expected, receipt, candidate, message):
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             response = ('refused' if isinstance(exc, (transport.RefConflict, transport.RefAccessDenied))
                         else 'unknown')
-        readback = {}
-        for name, binding in (('receipt', receipt), ('target', ref)):
-            try:
-                head = transport.remote_head(root, binding)
-                readback[name] = transport.diagnostics.observation('present' if head else 'absent', head)
-            except (ValueError, OSError, subprocess.SubprocessError):
-                readback[name] = transport.diagnostics.observation('unreadable')
+        readback = closure_readback(root, ref, receipt)
         observed_receipt, observed_target = readback['receipt'], readback['target']
         if observed_receipt == transport.diagnostics.observation('present', candidate) and observed_target['state'] == 'absent':
             state = 'closed'
@@ -616,6 +623,44 @@ def verify_job_nonce(root, claim):
     message = workspace.git(root, 'show', '-s', '--format=%B', claim['nonce'])
     require('PW-Job-Owner: ' + digest([claim['owner'], claim['proof']]) in message.splitlines(),
             'Private operation does not own the recorded job nonce')
+
+
+def release_closure_claims(root, owner):
+    """Release only this closure's proven generation, without acquiring another guard."""
+    state = workspace.gitdir(root)
+    job = owner['job']
+    job_file = job_claim_file(job)
+
+    def release(branch, filename, claim):
+        ref = 'refs/heads/' + branch
+        actual = transport.remote_head(root, ref)
+        if actual == claim['nonce']:
+            current._atomic(state, filename, current.encoded(dict(claim, state='releasing')))
+            delete_ref(root, ref, claim['nonce'])
+        else:
+            require(claim['state'] == 'releasing', 'Previous closure guard outcome remains unresolved')
+        io.safe(state, filename).unlink()
+
+    with writer(state / (job_file + '.lock'), wait=True), resolving_claim():
+        claim = catalog_claim(state, owner, filename=job_file)
+        if claim is None:
+            return
+        verify_job_nonce(root, claim)
+        if work_refs.asset_role(owner['assets']) is None:
+            with writer(state / 'work-production.lock', wait=True):
+                catalog_owner = {k: owner[k] for k in ('operation', 'job', 'expected', 'closure')}
+                catalog_owner['job_nonce'] = claim['nonce']
+                raw = io.read(state, CATALOG_OWNER, 8192, missing=True)
+                if raw and io.json_bytes(raw, 8192).get('owner') == catalog_owner:
+                    catalog = catalog_claim(state, catalog_owner)
+                    marker = 'PW-Closure-Guard: ' + owner['closure']
+                    require(marker in workspace.git(root, 'show', '-s', '--format=%B', catalog['nonce']).splitlines(),
+                            'Private closure does not own the recorded catalog nonce')
+                    release(release_catalog.LOCK_BRANCH, CATALOG_OWNER, catalog)
+                elif raw is None:
+                    require(transport.remote_head(root, 'refs/heads/' + release_catalog.LOCK_BRANCH) is None,
+                            'Catalog guard remains unresolved without the private proof')
+        release(job_branch(job), job_file, claim)
 
 
 @contextmanager

@@ -168,7 +168,7 @@ jobs:
       continuation: ${{ steps.work.outputs.continuation }}
       editor_key: ${{ steps.work.outputs.editor_key }}
       images: ${{ steps.work.outputs.images }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(needs.request.outputs.route == 'close' && '["self-hosted","linux","pw-closure"]' || '["ubuntu-24.04"]') }}
     permissions:
       contents: write
       pull-requests: write

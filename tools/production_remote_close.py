@@ -1,5 +1,7 @@
 """Prove and record the closure of one canonical PW request."""
 from datetime import datetime
+import os
+from pathlib import Path
 import re
 import subprocess
 
@@ -203,15 +205,18 @@ def read_receipt(ref, commit, get, *, target_head=None):
     require(remote.prepare_request(req, 'execute')['ref'] == inv['ref'], 'Different bound closure order')
     require(target_head is None and status.ref_head(get, ref) is None
             and status.ref_head(get, control) == head, 'Closure refs conflict or changed during readback')
-    guard_pending = False
-    for branch in (pw.job_branch(req['job']), pw.release_catalog.LOCK_BRANCH):
-        guard = status.ref_head(get, 'refs/heads/' + branch)
-        if guard:
-            marker = 'PW-Closure-Guard: ' + inv['ref'].rsplit('/', 1)[1]
-            guard_pending |= marker in status.commit_row(get, guard)['message'].splitlines()
     return {'state': 'already_closed', 'receipt_ref': control, 'receipt_commit': head, 'receipt': value,
-            'guard_release_pending': guard_pending,
+            'guard_release_pending': guard_pending(get, req['job'], inv['ref']),
             'effect': 'published' if value['reason'] == 'published' else 'not_executed'}
+
+
+def guard_pending(get, job, order_ref):
+    marker = 'PW-Closure-Guard: ' + order_ref.rsplit('/', 1)[1]
+    for branch in (pw.job_branch(job), pw.release_catalog.LOCK_BRANCH):
+        guard = status.ref_head(get, 'refs/heads/' + branch)
+        if guard and marker in status.commit_row(get, guard)['message'].splitlines():
+            return True
+    return False
 
 
 class Evidence:
@@ -487,44 +492,144 @@ def check_receipt_order(receipt, data):
             'Existing receipt records a different closure order')
 
 
+def worker_root(temporary):
+    configured = Path(os.environ.get('PW_CLOSURE_ROOT', ''))
+    require(os.name == 'posix' and os.environ.get('RUNNER_ENVIRONMENT') == 'self-hosted' and configured.is_absolute(),
+            'Private persistent closure worker required')
+    root = io.external(configured)
+    checkout = io.external(remote.TOOLS)
+    temporary = io.external(temporary)
+    require(not any(root.is_relative_to(path) or path.is_relative_to(root) for path in (temporary, checkout)),
+            'Closure storage must be outside the runner temp and checkout')
+    marker = f'pw-closure-store/v1 {reader.REPOSITORIES[pw.REPO]}\n'.encode()
+    require(root.is_dir(), 'Private closure storage is unavailable')
+    info = root.stat()
+    require(info.st_uid == os.getuid() and info.st_mode & 0o077 == 0
+            and io.read(root, 'pw-closure-store', 128) == marker,
+            'Private closure storage is unavailable or has a different owner')
+    return root
+
+
+def resume(db, journal, data, execution):
+    """Reconcile the existing dispatch and leases without starting another closure."""
+    ref, expected = (data['target'][key] for key in ('ref', 'commit'))
+    control = receipt_ref(ref)
+    candidate = journal['candidate']
+    readback = pw.closure_readback(db, ref, control)
+    result = {'state': 'unconfirmed', 'dispatch': 'begun' if candidate else 'not_sent',
+              'response': journal['response'], 'readback': readback, 'guard_release_pending': True}
+    if readback['receipt'] == {'state': 'present', 'sha': candidate} and readback['target']['state'] == 'absent':
+        try:
+            confirmed = read_receipt(ref, expected, execution.history.get)
+            require(confirmed and confirmed['receipt_commit'] == candidate, 'Closure readback changed')
+            check_receipt_order(confirmed, data)
+        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+            return result
+        result.update(confirmed)
+    else:
+        if any(row['state'] == 'unreadable' for row in readback.values()):
+            return result
+        same_target = readback['receipt']['state'] == 'absent' and readback['target']['sha'] == expected
+        safe_to_release = candidate is None or journal['response'] == 'refused'
+        if not same_target:
+            result['state'] = 'conflict'
+        elif safe_to_release:
+            result['state'] = 'unchanged'
+        if not safe_to_release:
+            return result
+    try:
+        execution.check_closure_readback()
+        pw.release_closure_claims(db, journal['owner'])
+        require(not guard_pending(execution.history.get, journal['owner']['job'], journal['order']['ref']),
+                'Closure guard release remains unresolved')
+        if result['state'] == 'already_closed':
+            confirmed = read_receipt(ref, expected, execution.history.get)
+            require(confirmed and confirmed['receipt_commit'] == candidate and not confirmed['guard_release_pending'],
+                    'Closure or release readback changed')
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return {**result, 'guard_release_pending': True}
+    return {**result, 'guard_release_pending': False}
+
+
 def execute(root, req, execution, read_log):
     """Keep admission, guarded readback and guard release as distinct outcomes."""
-    get = execution.history.get
     verify_authority(req, execution)
+    _, db = remote.ws.store_for(root, pw.REPO)
+    state = remote.ws.gitdir(db)
+    with remote.ws.job_writer(state, req['job']):
+        return execute_locked(db, state, req, execution, read_log)
+
+
+def execute_locked(db, state, req, execution, read_log):
+    get = execution.history.get
     data = req['input']
     target = data['target']
     ref, expected = target['ref'], target['commit']
     control = receipt_ref(ref)
-    state = status.ref_head(get, ref)
-    prior = read_receipt(ref, expected, get, target_head=state)
+    inv = execution.invocation
+    order = {k: inv[k] for k in ('ref', 'commit', 'repository_id', 'execution', 'trigger', 'trigger_attempt', 'worker')}
+    name = 'pw-closure-' + req['job'] + '.json'
+    file = io.safe(state, name)
+    raw = io.read(state, name, 8192, missing=True)
+    if raw is not None:
+        journal = exact_keys(io.json_bytes(raw, 8192), {'format', 'order', 'owner', 'candidate', 'response'})
+        require(journal['format'] == 'pw-closure-private/v1' and journal['order'] == order,
+                'Closure requires its original private worker run')
+        owner = exact_keys(journal['owner'], {'operation', 'job', 'expected', 'closure', 'repository_id',
+                                             'assets', 'request_id', 'product'})
+        require(owner['operation'] == OPERATION and owner['job'] == req['job'] and owner['product'] is None
+                and owner['closure'] == inv['ref'].rsplit('/', 1)[1] and owner['request_id'] == inv['commit']
+                and owner['repository_id'] == inv['repository_id'], 'Different private closure owner')
+        candidate = journal['candidate']
+        require(journal['response'] in (('none',) if candidate is None else ('unknown', 'refused')),
+                'Different private closure dispatch state')
+        if candidate is not None:
+            check_commit(candidate)
+        result = resume(db, journal, data, execution)
+        if not result['guard_release_pending']:
+            file.unlink()
+        return result
+
+    target_head = status.ref_head(get, ref)
+    prior = read_receipt(ref, expected, get, target_head=target_head)
     if prior:
         check_receipt_order(prior, data)
-        if not prior['guard_release_pending']:
-            return prior
-    require(prior or state == expected, 'Request ref missing or changed; no matching confirmed receipt')
+        return prior
+    require(target_head == expected, 'Request ref missing or changed; no matching confirmed receipt')
+    require(not io.safe(state, pw.job_claim_file(req['job'])).exists(),
+            'Previous closure or publisher is unresolved; read its original private state')
     source = sources(req, execution.history)
     original, record, snapshot = source
-    git, ws = remote.git, remote.ws
-    _, db = ws.store_for(root, pw.REPO)
+    git = remote.git
     main = execution.check()
     git.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', git.REMOTE, main, expected)
     owner = {'operation': OPERATION, 'job': req['job'], 'expected': original['request']['expected'],
-             'closure': execution.invocation['ref'].rsplit('/', 1)[1]}
-    local_claim = pw.pending_claim(ws.gitdir(db), req['job'])
-    if prior:
-        if not local_claim:
-            return prior
-    else:
-        require(not local_claim, 'Previous closure or publisher is unresolved; read its original private state')
+             'closure': inv['ref'].rsplit('/', 1)[1]}
+    binding = record['work_release']
+    journal = {'format': 'pw-closure-private/v1', 'order': order,
+               'owner': pw.job_owner(owner, binding, request=inv['commit'])}
+
+    def save(candidate, response):
+        updated = {**journal, 'candidate': candidate, 'response': response}
+        current._atomic(state, name, current.encoded(updated))
+        journal.update(updated)
+        if os.name == 'posix':
+            directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+
+    save(None, 'none')
     result = None
 
     def retain():
-        return result is not None and (result['state'] == 'unconfirmed'
-               or result['state'] == 'conflict' and result['dispatch'] == 'begun' and result['response'] != 'refused')
+        return journal['candidate'] is not None and (result is None or result['state'] == 'unconfirmed'
+               or result['state'] == 'conflict' and journal['response'] != 'refused')
 
     try:
         with writer_wait.checking(execution.check), pw.production_writer(
-                db, main, owner, record['work_release'], request=execution.invocation['commit'], retain=retain):
+                db, main, owner, binding, request=inv['commit'], retain=retain):
             current_state = status.ref_head(get, ref)
             existing = read_receipt(ref, expected, get, target_head=current_state)
             if existing:
@@ -543,12 +648,24 @@ def execute(root, req, execution, read_log):
                                     'commit-tree', tree, '-p', expected, data=raw.encode()).decode().strip()
                 verify_authority(req, execution)
                 require(sources(req, fresh)[2] == snapshot, 'Closure sources changed before dispatch')
-                result = pw.close_request_refs(db, ref, expected, control, candidate, raw)
+                result = pw.close_request_refs(db, ref, expected, control, candidate, raw,
+                                               before_push=lambda: save(candidate, 'unknown'))
+                if result['response'] == 'refused':
+                    save(candidate, 'refused')
                 if result['state'] == 'closed':
                     result.update(receipt_ref=control, receipt_commit=candidate, receipt=receipt,
                                   effect='published' if data['reason'] == 'published' else 'not_executed')
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        if journal['candidate'] is None and not io.safe(state, pw.job_claim_file(req['job'])).exists():
+            file.unlink()
         if result is None:
             raise
         return {**result, 'guard_release_pending': True}
+    if not retain():
+        file.unlink()
+    if result['state'] == 'already_closed':
+        confirmed = read_receipt(ref, expected, get)
+        require(confirmed and confirmed['receipt_commit'] == result['receipt_commit'], 'Closure readback changed')
+        check_receipt_order(confirmed, data)
+        return confirmed
     return {**result, 'guard_release_pending': retain()}

@@ -83,7 +83,7 @@ Profile changes must not remove unknown, unsaved or still needed originals, incl
 
 ## 4. Publisher and resume
 
-The [controlled request closure](PW_REMOTE.md#c-controlled-request-closure) uses the regular job guard and, for the applicable asset generation, the existing catalog guard. Resolve an interrupted guard release with the original private workspace and closure order. The durable receipt and the state of that guard are checked independently.
+The [controlled request closure](PW_REMOTE.md#c-controlled-request-closure) uses the regular job guard and, for the applicable asset generation, the existing catalog guard. Re-run the originating closure worker with its persistent private workspace to reconcile the exact receipt and release its owned guards. The durable receipt and the guard state are checked independently.
 
 The shared Git base, which starts out complete, may provide the publication objects for all worktrees. No worktree needs its own complete Git database. Sparse checkout affects the materialized work files, not the verifiability of the stored Git objects.
 

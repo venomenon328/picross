@@ -163,11 +163,180 @@ class RemoteTests(unittest.TestCase):
     def read_record(self, commit, job):
         return GitSource(self.repo).read(commit, current.path(job))
 
+    def closure_fixture(self):
+        from tools import production_remote_close as close
+
+        req = self.choice_request()
+        sent = remote.submit(self.toolbox, req, 'execute')
+        target = 'refs/heads/' + sent['ref']
+        authority = {'actor': 'Fixture', 'actor_id': 3, 'scope': close.OPERATION,
+                     'timestamp_utc': '2026-12-14T08:00:00Z'}
+        prepared = close.prepare(target, sent['commit'],
+                                 {'reason': 'request-gate', 'authority': authority, 'lineage': []}, pw.api)
+        order = prepared['envelope']['request']
+        closure = remote.submit(self.toolbox, order, 'execute')
+        invocation = {'format': 'pw-request-invocation/v1', 'repository_id': reader.REPOSITORIES[pw.REPO],
+                      'ref': prepared['ref'], 'commit': closure['commit'], 'execution': self.main,
+                      'trigger': 3, 'trigger_attempt': 1, 'worker': 4, 'worker_attempt': 1}
+        original_inv = dict(invocation, ref=target, commit=sent['commit'], trigger=1, worker=2)
+        attempts = [{'invocation': original_inv, 'job_id': 5, 'outcome': 'request-gate'}]
+        self.enterContext(patch.object(close, 'verify_authority'))
+        self.enterContext(patch.object(close, 'certify', return_value=(attempts, None)))
+        return req, order, invocation, target, sent['commit']
+
+    def test_submit_rereads_receipt_after_a_concurrent_closure(self):
+        self.assert_submit_closure_race()
+
+    def test_submit_recovery_rereads_origin_receipt_after_a_concurrent_closure(self):
+        self.assert_submit_closure_race(recovery=True)
+
+    def assert_submit_closure_race(self, *, recovery=False):
+        from contextlib import contextmanager
+        from tools import production_remote_close as close, production_remote_status as status
+        from tools.production_remote_resume import FORMAT
+
+        req, order, invocation, target, expected = self.closure_fixture()
+        origin = {'format': FORMAT, 'ref': target, 'commit': expected, 'main': self.main} if recovery else None
+        outgoing = remote.prepare_request(req, 'execute', recovery=origin)['ref']
+        if not recovery:
+            pw.delete_ref(self.toolbox, target, expected)
+        before = self.read_record(req['expected'], self.job)
+        assets = deepcopy(self.fixture.assets)
+        actual_claim = pw.claim_writer
+
+        @contextmanager
+        def finish_closure_before_submit(*args, **kwargs):
+            if args[4]['operation'] == 'submit':
+                self.assertIsNone(git.remote_head(self.toolbox, close.receipt_ref(target)))
+                if not recovery:
+                    fixtures.git(self.toolbox, 'push', str(self.repo), expected + ':' + target)
+                execution = remote.WorkerExecution(self.area, order, invocation)
+                self.assertEqual(close.execute(self.area, order, execution, None)['state'], 'closed')
+            with actual_claim(*args, **kwargs) as nonce:
+                yield nonce
+
+        with patch.object(pw, 'claim_writer', finish_closure_before_submit):
+            with self.assertRaisesRegex(remote.RequestBlocked, 'closure receipt'):
+                remote.submit(self.toolbox, req, 'execute', recovery=origin)
+        self.assertIsNone(git.remote_head(self.toolbox, outgoing))
+        self.assertIsNone(git.remote_head(self.toolbox, target))
+        self.assertEqual(status.request_status(target, expected, get=pw.api)['state'], 'closed')
+        self.assertEqual(git.remote_head(self.toolbox, 'refs/heads/content/pw/' + self.job), req['expected'])
+        self.assertEqual(self.read_record(req['expected'], self.job), before)
+        self.assertEqual(self.fixture.assets, assets)
+
+    def test_closure_original_run_recovers_partial_readback_after_response_loss(self):
+        from tools import production_remote_close as close
+
+        req, order, invocation, target, expected = self.closure_fixture()
+        control = close.receipt_ref(target)
+        guard = 'refs/heads/' + pw.job_branch(self.job)
+        real_git = git.git
+        real_readback = pw.closure_readback
+        first_runner = self.f.work / 'first-runner'
+        replacement = self.f.work / 'replacement-runner'
+        first_runner.mkdir()
+        replacement.mkdir()
+
+        def lose_response(root, *args, **kwargs):
+            result = real_git(root, *args, **kwargs)
+            if args[:2] == ('push', '--atomic'):
+                raise TimeoutError('synthetic lost response')
+            return result
+
+        def partial(*args):
+            return {**real_readback(*args), 'target': git.diagnostics.observation('unreadable')}
+
+        execution = remote.WorkerExecution(first_runner, order, invocation)
+        with patch.object(git, 'git', lose_response), patch.object(pw, 'closure_readback', partial):
+            first = close.execute(self.area, order, execution, None)
+        self.assertEqual((first['state'], first['response'], first['guard_release_pending']),
+                         ('unconfirmed', 'unknown', True))
+        claim = git.remote_head(self.toolbox, guard)
+        receipt = git.remote_head(self.toolbox, control)
+        self.assertTrue(claim and receipt)
+        self.assertIsNone(git.remote_head(self.toolbox, target))
+        _, db = remote.ws.store_for(self.area, pw.REPO)
+        proof = remote.ws.gitdir(db) / pw.job_claim_file(self.job)
+        original_proof = proof.read_bytes()
+
+        retry = remote.WorkerExecution(replacement, order, dict(invocation, worker_attempt=2))
+        different_run = remote.WorkerExecution(replacement, order, dict(invocation, worker=8))
+        with patch.object(pw, 'close_request_refs', side_effect=AssertionError('second target deletion')):
+            with self.assertRaisesRegex(ValueError, 'original private worker run'):
+                close.execute(self.area, order, different_run, None)
+            proof.unlink()
+            unresolved = close.execute(self.area, order, retry, None)
+            self.assertTrue(unresolved['guard_release_pending'])
+            self.assertEqual(git.remote_head(self.toolbox, guard), claim)
+            wrong_proof = {**json.loads(original_proof), 'proof': '0' * 32}
+            proof.write_bytes(current.encoded(wrong_proof))
+            self.assertTrue(close.execute(self.area, order, retry, None)['guard_release_pending'])
+            self.assertEqual(git.remote_head(self.toolbox, guard), claim)
+            proof.write_bytes(original_proof)
+            settled = close.execute(self.area, order, retry, None)
+        self.assertEqual((settled['state'], settled['receipt_commit'], settled['guard_release_pending']),
+                         ('already_closed', receipt, False))
+        self.assertIsNone(git.remote_head(self.toolbox, guard))
+        self.assertIsNone(git.remote_head(self.toolbox, 'refs/heads/' + pw.release_catalog.LOCK_BRANCH))
+        self.assertIsNone(git.remote_head(self.toolbox, target))
+        self.assertEqual(git.remote_head(self.toolbox, 'refs/heads/content/pw/' + self.job), req['expected'])
+        self.assertEqual(settled['receipt']['target']['commit'], expected)
+
+    def test_closure_original_run_does_not_repeat_unknown_push_without_receipt(self):
+        from tools import production_remote_close as close
+
+        _, order, invocation, target, expected = self.closure_fixture()
+        real_git = git.git
+
+        def interrupt(root, *args, **kwargs):
+            if args[:2] == ('push', '--atomic'):
+                raise TimeoutError('synthetic interruption before outcome is known')
+            return real_git(root, *args, **kwargs)
+
+        execution = remote.WorkerExecution(self.area, order, invocation)
+        with patch.object(git, 'git', interrupt):
+            first = close.execute(self.area, order, execution, None)
+        guard = 'refs/heads/' + pw.job_branch(self.job)
+        claim = git.remote_head(self.toolbox, guard)
+        self.assertTrue(first['guard_release_pending'] and claim)
+        retry = remote.WorkerExecution(self.area, order, dict(invocation, worker_attempt=2))
+        with patch.object(pw, 'close_request_refs', side_effect=AssertionError('second target deletion')):
+            unresolved = close.execute(self.area, order, retry, None)
+        self.assertEqual((unresolved['state'], unresolved['response'], unresolved['guard_release_pending']),
+                         ('unconfirmed', 'unknown', True))
+        self.assertEqual(git.remote_head(self.toolbox, guard), claim)
+        self.assertEqual(git.remote_head(self.toolbox, target), expected)
+        self.assertIsNone(git.remote_head(self.toolbox, close.receipt_ref(target)))
+
+    def test_closure_original_run_finishes_confirmed_receipt_after_guard_release_failure(self):
+        from tools import production_remote_close as close
+
+        _, order, invocation, target, _ = self.closure_fixture()
+        with patch.object(pw, 'delete_ref', side_effect=TimeoutError('synthetic lost guard release')):
+            result = close.execute(self.area, order, remote.WorkerExecution(self.area, order, invocation), None)
+        self.assertEqual((result['state'], result['guard_release_pending']), ('closed', True))
+        fixtures.git(self.f.root, 'commit', '--allow-empty', '-qm', 'Independent Main advance')
+        next_main = fixtures.git(self.f.root, 'rev-parse', 'HEAD')
+        fixtures.git(self.f.root, 'push', str(self.repo), next_main + ':refs/heads/main')
+        retry = remote.WorkerExecution(self.area, order, dict(invocation, worker_attempt=2))
+        with patch.object(pw, 'close_request_refs', side_effect=AssertionError('second target deletion')):
+            settled = close.execute(self.area, order, retry, None)
+        self.assertEqual((settled['state'], settled['receipt_commit'], settled['guard_release_pending']),
+                         ('already_closed', result['receipt_commit'], False))
+        self.assertIsNone(git.remote_head(self.toolbox, target))
+        self.assertIsNone(git.remote_head(self.toolbox, 'refs/heads/' + pw.job_branch(self.job)))
+
     def api(self, path, method='GET', value=None):
         repo = {'full_name': pw.REPO}
         if path == '':
             return {**self.fixture.api(path, method, value), **repo, 'id': delivery.REPOSITORIES[pw.REPO],
                     'default_branch': 'main'}
+        if path.startswith('git/matching-refs/'):
+            ref = 'refs/' + path.removeprefix('git/matching-refs/')
+            rows = fixtures.git(self.repo, 'for-each-ref', '--format=%(refname) %(objecttype) %(objectname)', ref)
+            return [{'ref': name, 'object': {'type': kind, 'sha': oid}}
+                    for name, kind, oid in (row.split() for row in rows.splitlines())]
         if path.startswith('actions/workflows/') and '?' not in path:
             name = path.split('/')[-1]
             return {'id': 8 if name == prs.WORKFLOW else 9, 'state': 'active', 'path': '.github/workflows/' + name}
@@ -2050,6 +2219,27 @@ class RemoteTests(unittest.TestCase):
 
 
 class RequestRefTests(unittest.TestCase):
+    def test_closure_worker_requires_the_private_persistent_store(self):
+        from tempfile import TemporaryDirectory
+        from tools import production_remote_close as close
+
+        with TemporaryDirectory() as temp, TemporaryDirectory() as persistent:
+            root = Path(persistent)
+            with patch.dict(os.environ, {'RUNNER_ENVIRONMENT': 'github-hosted', 'PW_CLOSURE_ROOT': persistent}):
+                with self.assertRaisesRegex(ValueError, 'Private persistent closure worker'):
+                    close.worker_root(temp)
+            if os.name == 'posix':
+                with patch.dict(os.environ, {'RUNNER_ENVIRONMENT': 'self-hosted', 'PW_CLOSURE_ROOT': temp}):
+                    with self.assertRaisesRegex(ValueError, 'outside the runner temp'):
+                        close.worker_root(temp)
+                with patch.dict(os.environ, {'RUNNER_ENVIRONMENT': 'self-hosted', 'PW_CLOSURE_ROOT': persistent}):
+                    marker = root / 'pw-closure-store'
+                    marker.write_bytes(b'wrong store\n')
+                    with self.assertRaisesRegex(ValueError, 'different owner'):
+                        close.worker_root(temp)
+                    marker.write_bytes(f'pw-closure-store/v1 {reader.REPOSITORIES[pw.REPO]}\n'.encode())
+                    self.assertEqual(close.worker_root(temp), root)
+
     def test_closure_receipt_survives_actions_expiry_and_blocks_recreation(self):
         from tools import production_remote_close as close, production_remote_status as status
 
