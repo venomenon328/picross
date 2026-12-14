@@ -722,14 +722,16 @@ def release_for(rows, tag):
     return matches[0] if matches else None
 
 
-def push_job(root, job, expected, *, repository=REPO, auth='env', token=None, remote_request=None):
+def push_job(root, job, expected, *, repository=REPO, auth='env', token=None, remote_request=None, correction=None):
     with publisher_auth(auth, token), current.qualification.operation():
-        return _push_job(io.external(root), job, expected, repository, auth, remote_request)
+        return _push_job(io.external(root), job, expected, repository, auth, remote_request, correction=correction)
 
 
-def _push_job(root, job, expected, repository, auth, remote_request=None):
+def _push_job(root, job, expected, repository, auth, remote_request=None, *, correction=None):
     if expected is None:
         work_refs.require_new_job(job)
+    if correction is not None:
+        require(remote_request and 'draft_sha256' in remote_request, 'Correction requires an activated draft')
     binding = workspace.read_binding(root)
     if binding is None:
         require(remote_request is None, 'Remote requests require a managed job worktree')
@@ -747,7 +749,8 @@ def _push_job(root, job, expected, repository, auth, remote_request=None):
             prior = previous_operation(root, job, expected)
             require((prior['draft'] if prior else before) == remote_request['draft_sha256'],
                     'Activated draft changed before publication')
-        return _publish_draft(root, job, expected, repository, auth, managed=True, remote_request=remote_request)
+        return _publish_draft(root, job, expected, repository, auth, managed=True, remote_request=remote_request,
+                              correction=correction)
 
 
 def asset_journal_owner(origin, job, expected, draft):
@@ -802,7 +805,7 @@ def check_first_release(claim, release, tag):
                 'Unowned or different first release; inspect remote state')
 
 
-def _publish_draft(root, job, expected, repository, auth, *, managed=False, remote_request=None):
+def _publish_draft(root, job, expected, repository, auth, *, managed=False, remote_request=None, correction=None):
     prior = previous_operation(root, job, expected) if managed else None
     raw = io.read(root, current.path(job), MIB, missing=True)
     draft = io.json_bytes(raw, MIB) if raw else {}
@@ -882,13 +885,15 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
         if operation:
             operation.verify()
         checked.recheck()
-        actual = publish_locked(root, job, expected, main, checked, operation, remote_request, snapshot)
+        actual = publish_locked(root, job, expected, main, checked, operation, remote_request, snapshot,
+                                correction=correction)
         if operation:
             require(actual == operation.bind(actual), 'Different published work commit')
     return operation.finish(actual) if operation else actual
 
 
-def publish_locked(root, job, expected, main, checked, operation=None, remote_request=None, snapshot=None):
+def publish_locked(root, job, expected, main, checked, operation=None, remote_request=None, snapshot=None, *,
+                   correction=None):
     draft = checked.job
     branch = 'content/pw/' + job
     ref = 'refs/heads/' + branch
@@ -920,7 +925,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
                 'Current work scope or budget changed')
         if any(draft['budgets']['limits'][k] > v for k,v in previous['budgets']['limits'].items()):
             require(any(d['scope'] == 'budget' for d in draft['decisions']), 'Budget increase lacks approval')
-    current.check_transition(previous, draft)
+    current.check_transition(previous, draft, correction=correction)
     checked.check_new_previews(previous)
     check_asset_access(root, origin)
     rows, elapsed = asset_catalog(origin, job, previous.get('work_release') if previous else None)

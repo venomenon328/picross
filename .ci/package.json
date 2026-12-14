@@ -5,15 +5,16 @@
   "modules": [
     "tools.pw.workspace",
     "tools.pw.remote",
-    "tools.pw.publication"
+    "tools.pw.publication",
+    "production.adapter"
   ],
-  "purpose": "Check additive corrections, candidate identity and bound orders in PW, including the launcher, remote fixed derivation, budgets, resume and publisher cleanup after selection.",
-  "omitted": "No changes to solver, image algorithms, adapter, catalog, installers, game or web delivery. Browser interactions on a synthetic job are checked separately at the source head. No production replay, release or MSI operation. Reveal style and initial motif options remain separate.",
+  "purpose": "Check additive corrections, candidate identity and bound orders in PW, including the launcher, remote fixed derivation, budgets, resume and publisher cleanup after selection. For B-1182-01 include the shared authoring builder and finding transitions through the adapter group.",
+  "omitted": "No changes to solver, image algorithms, target export, catalog, installers, game or web delivery. Browser interactions on a synthetic job are checked separately at the source head. No production replay, release or MSI operation. Reveal style and initial motif options remain separate.",
   "test_changes": [
     {
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
-      "reason": "Detect removal or mutation of the basis, invalid paths, decisions and correction budgets across image roles."
+      "reason": "Detect removal or mutation of the basis, invalid paths, decisions and correction budgets across image roles. Verify same-order declarations and immediate carry through intake, build, publication and retry."
     },
     {
       "path": "tools/test_production_remote.py",
