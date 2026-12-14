@@ -512,7 +512,8 @@ def execute(root, req, execution, read_log):
              'closure': execution.invocation['ref'].rsplit('/', 1)[1]}
     local_claim = pw.pending_claim(ws.gitdir(db), req['job'])
     if prior:
-        require(local_claim, 'Closure is confirmed; use the original private guard owner')
+        if not local_claim:
+            return prior
     else:
         require(not local_claim, 'Previous closure or publisher is unresolved; read its original private state')
     result = None

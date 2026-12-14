@@ -493,7 +493,7 @@ def close_request_refs(root, ref, expected, receipt, candidate, message):
         elif any(row['state'] == 'unreadable' for row in readback.values()):
             state = 'unconfirmed'
         elif observed_receipt['state'] == 'absent' and observed_target['sha'] == expected:
-            state = 'unchanged'
+            state = 'unchanged' if response == 'refused' else 'unconfirmed'
         else:
             state = 'conflict'
         return {'state': state, 'dispatch': 'begun', 'response': response, 'readback': readback,

@@ -540,6 +540,7 @@ class RemoteTests(unittest.TestCase):
         from tools import production_remote_steps as steps
 
         req = self.choice_request()
+        original_request = req
         initial = remote.submit(self.toolbox, req, 'execute')
         origin = {'format': recovery.FORMAT, 'ref': 'refs/heads/' + initial['ref'],
                   'commit': initial['commit'], 'main': None}
@@ -829,6 +830,18 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual((revised['state'], revised['rasters'], revised['budgets']),
                          (record['state'], [], record['budgets']))
         self.assertEqual(revised['parameters']['approved'], approved)
+        from tools.production_remote_close import history_lineage
+        from tools.production_remote_basis import History
+
+        generations = [
+            {'work': work, 'record_sha256': io.checksum(self.read_record(work, self.job))}
+            for work in (installed[0], result['work'])
+        ]
+        history = History(self.api)
+        history_lineage(history, original_request, generations, result['work'], generations[-1]['record_sha256'])
+        for invalid in (generations[1:], [dict(generations[0], record_sha256='0' * 64), generations[1]]):
+            with self.assertRaisesRegex(ValueError, 'lineage record or immediate predecessor'):
+                history_lineage(history, original_request, invalid, result['work'], generations[-1]['record_sha256'])
 
     def req(self, op, work, data, **extra):
         return {'format': 'pw-remote-v1', 'repository': pw.REPO, 'job': self.job, 'operation': op,

@@ -2209,7 +2209,13 @@ class PublisherTransportTests(unittest.TestCase):
             def unavailable(*args, **kwargs):
                 raise guard.PushUnconfirmed('private failed push')
 
-            self.assertEqual(invoke(unavailable)['state'], 'unchanged')
+            def refused(*args, **kwargs):
+                raise guard.RefConflict('private rejected push')
+
+            self.assertEqual(invoke(refused)['state'], 'unchanged')
+            unconfirmed = invoke(unavailable)
+            self.assertEqual(unconfirmed['state'], 'unconfirmed')
+            self.assertEqual(unconfirmed['readback']['target']['sha'], commit)
             for unreadable in ((ref,), (control,), (ref, control)):
                 outcome = invoke(unavailable, unreadable=unreadable)
                 self.assertEqual(outcome['state'], 'unconfirmed')
