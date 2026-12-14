@@ -1,22 +1,26 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/974",
-  "package": "PLAN-WEB-BESTAND-20261214",
+  "issue": "https://github.com/venomenon328/picross/issues/1051",
+  "package": "PUBLISH-B",
   "modules": [
-    "tools.plan_web.data"
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.pw.workspace",
+    "tools.updates"
   ],
-  "purpose": "Bestandsanalyse: neun registrierte Rätsel beurteilen, zehn offizielle Motivideen entfernen, zweiundzwanzig neue Ideen beurteilen und elf Inbox-Entscheidungen für den Abschluss nach dem Merge vormerken.",
-  "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Kein Live-Publish; Inbox-Abschluss erfolgt erst nach Main-Integration.",
-  "test_changes": [],
+  "purpose": "Verify bounded Main preparation, original attempt evidence, choice and parameters recovery, and existing publication and packaging guards.",
+  "omitted": "Synthetic Actions originals and local bare Git remotes exercise the recovery and concurrency boundaries. No production requests, live GitHub write failures, Solver, image, browser or game acceptance. Regular Windows player build remains required.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise compatible Main races and synthetic original and technical recovery using isolated Git, including PUB-B-R01–R03 for timeout bytes and diagnostics, predecessor inventory and terminal preparation stages."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "review",
-    "purpose": "Vollständige redaktionelle Vorschau der Bestandsanalyse zur Durchsicht.",
-    "expires": "2026-12-17",
-    "files": {
-      "tools.plan_web.data": [
-        "plan-web-preview.zip"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }

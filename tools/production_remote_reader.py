@@ -64,21 +64,33 @@ def digest(value):
     return sha256(canonical(value).encode()).hexdigest()
 
 
-def execution_binding(req, ref, commit, invocation, basis):
+def execution_binding(req, ref, commit, invocation, basis, *, recovery=None):
     """Derive a closed phase proof from an independently checked request and invocation."""
     origin = req['main']
     require(req['tools'] == origin and all(isinstance(s, str) and SHA.fullmatch(s)
             for s in (origin, invocation['execution'], basis, commit)), 'Invalid execution revision')
     prefix = 'refs/heads/work-prod-control/remote/' + req['job'] + '/'
-    require(JOB.fullmatch(req['job']) and ref in {prefix + digest({'request': req, 'mode': mode})
-            for mode in ('preflight', 'execute')} and invocation.get('ref', ref) == ref
+    if recovery is None:
+        refs = {prefix + digest({'request': req, 'mode': mode}) for mode in ('preflight', 'execute')}
+    else:
+        original_ref = prefix + digest({'request': req, 'mode': 'execute'})
+        require(isinstance(recovery, dict) and set(recovery) == {'format', 'ref', 'commit', 'main'}
+                and recovery['format'] == 'pw-step3-recovery/v1' and recovery['ref'] == original_ref
+                and all(isinstance(recovery[k], str) and SHA.fullmatch(recovery[k]) for k in ('commit', 'main'))
+                and req['operation'] == 'step3' and set(req['input']) in ({'choice'}, {'parameters'}),
+                'Invalid recovery origin')
+        refs = {prefix + digest({'request': req, 'mode': 'execute', 'recovery': recovery})}
+    require(JOB.fullmatch(req['job']) and ref in refs and invocation.get('ref', ref) == ref
             and invocation.get('commit', commit) == commit, 'Invalid execution ref or commit')
     keys = ('repository_id', 'trigger', 'trigger_attempt', 'worker', 'worker_attempt')
     require(all(type(invocation[k]) is int and 0 < invocation[k] < 2**53 for k in keys)
             and invocation['repository_id'] == REPOSITORIES[req['repository']], 'Different execution identity')
-    return {'format': 'pw-remote-execution/v1', **{k: invocation[k] for k in keys}, 'ref': ref,
-            'commit': commit, 'request_digest': digest(req), 'origin': origin,
-            'execution': invocation['execution'], 'basis': basis}
+    result = {'format': 'pw-remote-execution/v1', **{k: invocation[k] for k in keys}, 'ref': ref,
+              'commit': commit, 'request_digest': digest(req), 'origin': origin,
+              'execution': invocation['execution'], 'basis': basis}
+    if recovery is not None:
+        result.update(format='pw-remote-execution/v2', recovery=recovery)
+    return result
 
 
 def fresh_execution(proof, main):

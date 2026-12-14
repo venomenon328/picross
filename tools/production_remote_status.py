@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
 from . import production_remote as remote, production_remote_delivery as delivery, work_refs, work_publish as pw
 from .production_workspace.sources import check_commit
@@ -152,7 +152,8 @@ def job_evidence(get, worker):
             if msg.startswith('PW-Execution: '):
                 item = exact_keys(json.loads(msg.removeprefix('PW-Execution: ')), {'phase', 'binding'})
                 require(item['phase'] in ('request', 'preflight', 'publication', 'publication-readback', 'inspect-stage', 'inspect-verify',
-                                          'inspect-ack', 'continuation', 'acknowledgment'), 'Unknown worker phase')
+                                          'inspect-ack', 'continuation', 'acknowledgment',
+                                          'checkpoint', 'computation', 'result', 'mutation'), 'Unknown worker phase')
                 results[job['name']].setdefault('executions', []).append(item)
             if msg.startswith(remote.INVOCATION_MARKER):
                 invocations.append(json.loads(msg.removeprefix(remote.INVOCATION_MARKER)))
@@ -314,25 +315,32 @@ def issue(exc):
     return {'kind': 'incomplete', 'message': str(exc) if isinstance(exc, ValueError) else 'Missing or invalid response fields'}
 
 
-def checked_phases(get, req, worker, current_main):
+def checked_phases(get, req, worker, current_main, recovery=None):
     from .production_remote_basis import History
     from .production_remote_reader import execution_binding
     history = History(get)
     inv = worker['invocation']
     phases = []
     paths = None
+    def compatible(basis):
+        if recovery is not None:
+            from .production_remote_resume import compatible as check_recovery, original
+            original(req, recovery, get)
+            return check_recovery(history, req, inv['execution'], basis, recovery, paths)
+        return history.compatible(req, inv['execution'], basis, paths)
+
     for job, result in worker['jobs'].items():
         for item in result.get('executions', []):
             proof = item['binding']
-            require(proof == execution_binding(req, inv['ref'], inv['commit'], inv, proof['basis']),
+            require(proof == execution_binding(req, inv['ref'], inv['commit'], inv, proof['basis'], recovery=recovery),
                     'Different phase execution binding')
             if paths is None:
                 paths = history.request_paths(req)
-            classes = history.compatible(req, inv['execution'], proof['basis'], paths)
+            classes = compatible(proof['basis'])
             phases.append(dict(job=job, phase=item['phase'], binding=proof, classes=classes))
     if phases:
         try:
-            classes = history.compatible(req, inv['execution'], current_main, paths)
+            classes = compatible(current_main)
             for phase in phases:
                 history.introduced(phase['binding']['basis'], current_main)
         except (ValueError, KeyError) as exc:
@@ -470,7 +478,7 @@ def confirm_delivery_sources(get, req, report, worker):
                 ('id', 'attempt', 'status', 'conclusion', 'head', 'url')}, 'Current run changed')
 
 
-def bound_failure(req, worker, markers, *, mode):
+def bound_failure(req, worker, markers, *, mode, recovery=None):
     """Only use closed evidence from the unique current failed job and attempt."""
     if not markers:
         return {'state': 'not_reported'}
@@ -493,7 +501,7 @@ def bound_failure(req, worker, markers, *, mode):
         from .production_remote_reader import execution_binding
         binding = marker['binding']
         inv = worker['invocation']
-        expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'])
+        expected = execution_binding(req, inv['ref'], inv['commit'], inv, binding['basis'], recovery=recovery)
         phase = {'phase': marker['phase'], 'binding': binding}
         phases = evidence.get('executions', [])
         if (diagnostics.encoded(binding) != diagnostics.encoded(expected)
@@ -529,9 +537,11 @@ def progress(found, report, get, req, commit, mode, *, diagnostic_markers=None):
     failed = request_failure(worker, report) if worker['status'] == 'completed' else None
     if report['validation']['state'] != 'valid':
         return 'blocked_before_computation' if failed == 'blocked_before_computation' else 'invalid_input'
-    worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'))
+    worker['phases'], report['compatibility'] = checked_phases(get, req, worker, report.get('main'),
+                                                               report.get('recovery_binding'))
     if report['request_ref']['state'] != 'different' and diagnostic_markers is not None:
-        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []), mode=mode)
+        report['publication_diagnostic'] = bound_failure(req, worker, diagnostic_markers.get(worker['id'], []), mode=mode,
+                                                         recovery=report.get('recovery_binding'))
     try:
         report['delivery'] = delivery_status(get, req, commit, mode, worker, worker['invocation'], report['publication'])
     except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -586,7 +596,49 @@ def progress(found, report, get, req, commit, mode, *, diagnostic_markers=None):
     return 'completed'
 
 
+def continuation_state(report, get, req, ref, commit):
+    from . import production_remote_continuation as logs, production_remote_pr as prs, production_remote_resume as recovery
+    from .production_remote_basis import History
+
+    published = report['publication']
+    if published['state'] == 'published':
+        return {'state': {'clear': 'published', 'open': 'original-owner-required'}.get(published['publisher'], 'unresolved'),
+                'work': published['work']}
+    if published['state'] != 'predecessor' or report['request_ref']['state'] not in ('present', 'absent'):
+        return {'state': 'unresolved'}
+    binding = report.get('recovery_binding', {'format': recovery.FORMAT, 'ref': ref, 'commit': commit, 'main': report['main']})
+    try:
+        job = req['job']
+        lease = ref_head(get, 'refs/heads/' + pw.job_branch(job))
+        if lease:
+            return {'state': 'original-owner-required'}
+        require(ref_head(get, binding['ref']) == binding['commit'], 'Original request ref changed')
+        endpoint, _, query = prs.reader.pr_query(req['repository'], job).partition('?')
+        require(ref_head(get, 'refs/heads/' + prs.product_branch(job)) is None
+                and prs.reader.pr_slot(list(pages(get, endpoint, **dict(parse_qsl(query))))) is None,
+                'Product or PR slot is occupied')
+        record = pw.bound_record(pw.remote_record(req['expected'], job), job)
+        _, assets, required = release_evidence(get, req, record)
+        require(assets.keys() == required.keys() and ref_head(get, 'refs/heads/content/pw/' + job) == req['expected'],
+                'Work or asset generation changed')
+        history = History(get)
+        paths = history.request_paths(req)
+        recovery.compatible(history, req, report['main'], report['main'], binding, paths)
+        return recovery.continuation_history(req, binding, history, logs.original_log)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        return {'state': 'unresolved', 'issue': issue(exc)}
+
+
 def next_step(report):
+    continuation = report.get('continuation', {}).get('state')
+    if continuation == 'continuable':
+        return 'Prepare a bound technical recovery request for the original choice or parameters.'
+    if continuation == 'checkpoint-required':
+        return 'Verify and use the original retained timeout checkpoint in its bound worker.'
+    if continuation == 'original-owner-required':
+        return 'Finish the existing private transaction with its original publisher.'
+    if continuation == 'published':
+        return 'Read the confirmed successor of the original request.'
     publication_state = report['publication']
     state = report['state']
     if state == 'unknown':
@@ -662,11 +714,14 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
             report['request_commit'] = source
             report['origin'] = {'main': value['request']['main'], 'tree': tree,
                                 'url': f'https://github.com/{pw.REPO}/commit/{source}'}
+            if 'recovery' in value:
+                report['recovery_binding'] = value['recovery']
+                report['origin']['technical_main'] = value['recovery']['main']
         else:
             value = prepared['envelope']
         req, mode = value['request'], value['mode']
         try:
-            remote.prepare_request(req, mode)
+            remote.prepare_request(req, mode, recovery=value.get('recovery'))
             report['validation'] = {'state': 'valid'}
             report['bindings'] = {'operation': req['operation'], 'mode': mode, 'tools': req['tools'],
                                   'main': req['main'], 'expected_work': req['expected'],
@@ -690,6 +745,11 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
         report['state'] = (progress(report['actions'], report, get, req, source, mode,
                                     diagnostic_markers=diagnostic_markers)
                            if source else 'ref_absent')
+        if valid and source and mode == 'execute':
+            from .production_remote_resume import eligible
+            if eligible(req) and (report['publication']['state'] == 'published'
+                                  or report['state'] in ('writer_failed', 'worker_failed')):
+                report['continuation'] = continuation_state(report, get, req, ref, source)
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         report['issue'] = {'phase': stage, **issue(exc)}
         if (stage == 'request_origin' and prepared and isinstance(exc, ValueError)

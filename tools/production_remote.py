@@ -231,11 +231,23 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         from .production_remote_inspect import bound
         bound(root, req, execution=execution)
         return {'request': digest(req), 'work_head': expected, 'main': basis, 'operation': op}
-    require(git.remote_head(root, 'refs/heads/main') == basis, 'Stale main or tool binding')
+    observed_main = git.remote_head(root, 'refs/heads/main')
+    if execution:
+        execution.preparation_basis(basis, observed_main)
+    else:
+        require(observed_main == basis, 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
+    def check_main(git_main, rest_main):
+        execution.preparation_basis(basis, git_main)
+        execution.preparation_basis(basis, rest_main)
+
     observed = pw.observe(root, operation, job, expected, pw.REPO, auth, result_delivery='delivery' in req,
-                          publication_snapshot=publication_snapshot)
-    require(observed['main'] == basis, 'Stale main')
+                          publication_snapshot=publication_snapshot,
+                          **({'check_main': check_main} if execution else {}))
+    if execution:
+        execution.preparation_basis(basis, observed['main'])
+    else:
+        require(observed['main'] == basis, 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
@@ -362,7 +374,12 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
             snapshot = {} if execution or checkpoint else None
-            report = preflight(root, req, auth, publication_snapshot=snapshot, execution=execution)
+            def inspect_sources():
+                if snapshot is not None:
+                    snapshot.clear()
+                return preflight(root, req, auth, publication_snapshot=snapshot, execution=execution)
+
+            report = execution.prepare(inspect_sources, 'preflight') if execution else inspect_sources()
             if execution:
                 report['execution_binding'] = execution.record('preflight')
         if diagnose:
@@ -392,9 +409,19 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                                             basis=report['main'] if execution else None))
             return result
         # The private local root may recover its own nonce. A fresh runner cannot claim a remote lease.
-        area = root if shared_workspace else io.safe(root, 'pw-' + req_id[:16])
+        recovery = execution.recovery if execution else None
+        technical_id = execution.invocation['ref'].rsplit('/', 1)[1] if recovery else req_id
+        area = root if shared_workspace else io.safe(root, 'pw-' + technical_id[:16])
+        if recovery:
+            from . import production_remote_resume as continuation
+            if report['work_head'] == expected:
+                require(not area.exists(), 'Private recovery workspace already exists; use its original owner')
+                require(execution.invocation['worker_attempt'] == 1 or checkpoint is not None,
+                        'Recovery retry requires its bound checkpoint reader')
+                continuation.admit(execution, auth, snapshot, report['product'])
         replay_delivery = 'delivery' in req and report['work_head'] != expected
-        if not shared_workspace and not recover_delivery and not replay_delivery:
+        replay_recovery = bool(recovery and report['work_head'] != expected)
+        if not shared_workspace and not (recover_delivery or replay_delivery or replay_recovery):
             try:
                 area.mkdir(mode=0o700)
             except FileExistsError:
@@ -402,7 +429,9 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             else:
                 from .puzzle_production.authoring_builder import write_new
                 write_new(area / 'request-id', req_id.encode())
-        if not shared_workspace and (area.exists() or recover_delivery or not replay_delivery):
+                if execution:
+                    execution.fresh_workspace = True
+        if not shared_workspace and (area.exists() or recover_delivery or not (replay_delivery or replay_recovery)):
             require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
                     'Original private request directory required')
         if not shared_workspace and area.is_dir():
@@ -422,7 +451,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
-        replay = replay_delivery or replay_step5
+        replay = replay_delivery or replay_step5 or replay_recovery
         intent = None
         local_preparation = shared_workspace and work == expected
         if shared_workspace:
@@ -431,7 +460,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             data, intent = preparation.prepare(area, req, auth, token, check_source)
         elif shared_workspace and replay:
             preparation.finish_pair(area, req, req['main'], work, product)
-        elif io.safe(area, 'picross-production').exists():
+        elif not recovery and io.safe(area, 'picross-production').exists():
             base, db = ws.store_for(area, pw.REPO)
             data = io.safe(base, 'job-' + job)
             if data.exists():
@@ -454,6 +483,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         require(not recover_delivery or replay_delivery and intent,
                 'Resume the pushed successor with its original private intent and pending publisher journal')
         if intent:
+            if execution:
+                execution.effect('mutation')
             product = intent['product']
             if product is not None and not local_preparation:
                 ws.check_product(data, job, product)
@@ -471,9 +502,14 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 require(report['job_lease'] == 'free', 'Job claim is occupied; resolve it with the original private owner')
             saved = checkpoint.previous() if checkpoint else None
             with measured(times, 'bootstrap'):
-                basis = execution.check() if execution else req['main']
-                paths = ws.prepare(area, job, result['tools'], basis, expected,
-                                   integration=prs.product_branch(job) if op == 'step5' else None)
+                def open_workspace():
+                    basis = execution.check() if execution else req['main']
+                    return ws.prepare(area, job, result['tools'], basis, expected,
+                                      integration=prs.product_branch(job) if op == 'step5' else None,
+                                      **({'remote_basis': execution.preparation_basis} if execution else {}))
+
+                paths = execution.prepare(open_workspace, 'workspace') if execution else open_workspace()
+                basis = paths['main']
             data = Path(paths['job'])
             with measured(times, 'fetch_originals'):
                 pw.resume(data, job, expected, auth=auth, token=token)
@@ -490,6 +526,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                         'Work, product, release or job claim changed; verify the original transaction before continuing')
                 check_assets(pw.bound_record(pw.remote_record(expected, job), job), fresh, job)
                 check_source()
+            if execution:
+                execution.effect('checkpoint' if saved else 'computation')
             if saved:
                 check_source()
                 product = checkpoint.restore(saved, data, paths, original)
@@ -502,6 +540,13 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                         result.update(steps.step4(req, original, data, Path(tmp)))
                     else:
                         product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp), basis=basis)
+            if recovery:
+                draft = current.validate(io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT))
+                require(draft['budgets'] == original['budgets']
+                        and {row['id'] for row in draft['rasters']} <= {row['id'] for row in original['rasters']},
+                        'Recovery must preserve all budgets and cannot create rasters')
+            if execution:
+                execution.effect('result')
             if result.get('status') in ('no-op', 'diagnosed'):
                 check_invocation()
                 require(preflight(root, req, auth, execution=execution)['work_head'] == expected, 'Read-only raster source changed')
@@ -518,6 +563,9 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                         basis = publish_basis
                     intent = {'id': req_id, 'main': basis, 'product': product if op == 'step5' else None}
                     if execution:
+                        if recovery:
+                            continuation.admit(execution, auth, snapshot, None)
+                        execution.effect('mutation')
                         intent.update(format='pw-remote-intent/v1', execution=execution.record('publication', basis),
                                       expected=expected, draft_sha256=io.checksum(io.read(data, current.path(job), current.LIMIT)),
                                       release_sha256=digest(snapshot['release']))
@@ -525,6 +573,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                     state = ws.gitdir(data)
                     current._atomic(state, 'pw-remote-intent.json', current.encoded(intent))
                     publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
+                    if recovery:
+                        publication = {**publication, 'before_release': lambda: continuation.free_product(data, job)}
                     if execution and op == 'step5':
                         publication = {**publication, 'record_pair': execution.record_pair}
                     try:
@@ -640,16 +690,22 @@ def encode_envelope(value):
     return name, message
 
 
-def prepare_request(req, mode):
+def prepare_request(req, mode, *, recovery=None):
     """Deterministic, stdlib-only validation and Git Data inputs. Performs no I/O."""
     request(req)
     require(mode in ('preflight', 'execute') and (req['operation'] != 'continue' or mode == 'execute'),
             'Invalid request mode')
     value = {'mode': mode, 'request': req}
+    parent = req['main']
+    if recovery is not None:
+        from .production_remote_resume import shape
+        require(mode == 'execute', 'Recovery envelopes are execute requests')
+        value['recovery'] = shape(recovery, req)
+        parent = recovery['main']
     name, message = encode_envelope(value)
     return {'envelope': value, 'ref': 'refs/heads/' + name,
             'envelope_digest': name.rsplit('/', 1)[1], 'request_digest': digest(req),
-            'commit_message': message, 'parent_sha': req['main'], 'tools': req['tools'],
+            'commit_message': message, 'parent_sha': parent, 'tools': parent,
             'work': req['expected'], 'record_sha256': req['record_sha256']}
 
 
@@ -658,19 +714,22 @@ def envelope(req, mode):
     return request_name(prepared['ref']), prepared['commit_message']
 
 
-def submit(root, req, mode):
-    name, message = envelope(req, mode)
-    ref = 'refs/heads/' + name
+def submit(root, req, mode, *, recovery=None):
+    prepared = prepare_request(req, mode, recovery=recovery)
+    ref, message, parent = (prepared[k] for k in ('ref', 'commit_message', 'parent_sha'))
+    name = request_name(ref)
     existing = git.remote_head(root, ref)
     if existing is None:
-        require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Request main changed')
-        tree = ws.git(root, 'rev-parse', req['main'] + '^{tree}')
-        candidate = git.git(root, 'commit-tree', tree, '-p', req['main'], data=message.encode()).decode().strip()
+        require(git.remote_head(root, 'refs/heads/main') == parent, 'Request main changed')
+        if recovery:
+            git.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', git.REMOTE, parent)
+        tree = ws.git(root, 'rev-parse', parent + '^{tree}')
+        candidate = git.git(root, 'commit-tree', tree, '-p', parent, data=message.encode()).decode().strip()
         git.publish(root, name, candidate, None)
     else:
         candidate = existing
     value, _ = historical_request(ref, candidate)
-    require(value == {'mode': mode, 'request': req} and git.remote_head(root, ref) == candidate,
+    require(value == prepared['envelope'] and git.remote_head(root, ref) == candidate,
             'Different published request or ref')
     return {'status': 'submitted', 'ref': name, 'commit': candidate, 'request': digest(req),
             'next': 'Read request-status with the full ref and commit.'}
@@ -691,9 +750,16 @@ def historical_request(ref, source, *, get=None):
     require(parent['sha'] == main and commit['tree']['sha'] == tree, 'Request tree differs from its origin tree')
     title, separator, body = commit['message'].partition('\n\n')
     require(title == TITLE and separator and len(body.encode()) <= LIMIT, 'Invalid request envelope')
-    value = exact_keys(io.json_bytes(body.encode(), LIMIT), {'mode', 'request'})
+    value = io.json_bytes(body.encode(), LIMIT)
+    optional = {'recovery'} if isinstance(value, dict) and 'recovery' in value else set()
+    exact_keys(value, {'mode', 'request'} | optional)
     req = value['request']
-    require(isinstance(req, dict) and req.get('main') == main and req.get('repository') == pw.REPO
+    parent = req.get('main') if isinstance(req, dict) else None
+    if optional:
+        prepared = prepare_request(req, value['mode'], recovery=value['recovery'])
+        require(value == prepared['envelope'], 'Different recovery envelope')
+        parent = prepared['parent_sha']
+    require(isinstance(req, dict) and parent == main and req.get('repository') == pw.REPO
             and req.get('job') == name.split('/')[-2], 'Different request origin, repository or job')
     canonical_name, canonical_message = encode_envelope(value)
     require(canonical_name == name and commit['message'].rstrip('\n') == canonical_message,
@@ -701,16 +767,44 @@ def historical_request(ref, source, *, get=None):
     return value, tree
 
 
+class PreparationStopped(ValueError):
+    """The finite compatible Main preparation budget ended before handing off to a writer."""
+
+    def __init__(self, stage):
+        super().__init__('Main preparation admission ended; recheck the bound attempt')
+        self.stage = stage
+
+
 class WorkerExecution:
     """One trusted workflow attempt. A check can advance the phase basis, never its tools or owner."""
-    def __init__(self, root, req, invocation, *, acknowledged=False):
+    def __init__(self, root, req, invocation, *, acknowledged=False, recovery=None):
         from .production_remote_basis import History
         self.root, self.req, self.invocation = root, req, invocation
         self.history = History(pw.api)
         self.acknowledged = acknowledged
+        self.recovery = recovery
         self.basis = None
         self.classes = []
         self.last_phase = None
+        self.fresh_workspace = False
+        self.effects = 'preparation'
+        self.preparation_deadline = monotonic() + writer_wait.LIMIT
+        self.preparation_retries = 0
+
+    def prepare(self, operation, stage):
+        while True:
+            try:
+                return operation()
+            except ws.PreparationBasisChanged:
+                self.preparation_retries += 1
+                if self.preparation_retries >= 8 or monotonic() >= self.preparation_deadline:
+                    raise PreparationStopped(stage) from None
+
+    def preparation_basis(self, expected, observed):
+        check_commit(observed)
+        self.check_basis(observed)
+        if observed != expected:
+            raise ws.PreparationBasisChanged('Compatible Main advance during preparation')
 
     def check(self):
         inv = self.invocation
@@ -718,18 +812,22 @@ class WorkerExecution:
             require(git.remote_head(self.root, inv['ref']) is None, 'Expected acknowledged publication')
         elif git.remote_head(self.root, inv['ref']) != inv['commit']:
             raise RequestBlocked('request_changed', 'Request withdrawn or replaced')
+        if self.recovery:
+            require(git.remote_head(self.root, self.recovery['ref']) == self.recovery['commit'],
+                    'Original request ref changed')
         return self.check_basis()
 
-    def check_basis(self):
+    def check_basis(self, observed=None):
         inv, req = self.invocation, self.req
         require(ws.git(TOOLS, 'rev-parse', 'HEAD') == inv['execution'] and not ws.changes(TOOLS),
                 'Worker checkout differs from the trusted execution revision')
-        observed = git.remote_head(self.root, 'refs/heads/main')
+        if observed is None:
+            observed = git.remote_head(self.root, 'refs/heads/main')
         check_commit(observed)
         if observed != self.basis:
             try:
                 paths = self.history.request_paths(req)
-                self.classes = self.history.compatible(req, inv['execution'], observed, paths)
+                self.classes = self.compatible(observed, paths)
                 if self.basis and observed != self.basis:
                     self.history.introduced(self.basis, observed)
             except github_rest.Failure:
@@ -739,6 +837,20 @@ class WorkerExecution:
                                      f'{observed}: {exc}') from exc
             self.basis = observed
         return self.basis
+
+    def compatible(self, basis, protected):
+        invocation = self.invocation
+        if self.recovery:
+            from . import production_remote_resume as recovery
+            recovery.original(self.req, self.recovery, self.history.get)
+            return recovery.compatible(self.history, self.req, invocation['execution'], basis, self.recovery, protected)
+        return self.history.compatible(self.req, invocation['execution'], basis, protected)
+
+    def effect(self, phase):
+        self.effects = phase
+        from .production_remote_resume import eligible
+        if eligible(self.req):
+            self.record(phase)
 
     def record(self, phase, basis=None):
         value = self.proof(basis)
@@ -758,10 +870,10 @@ class WorkerExecution:
         if len(raw) <= git.diagnostics.LIMIT:
             print('::notice::' + git.diagnostics.MARKER + raw, flush=True)
 
-    def proof(self, basis=None):
+    def proof(self, basis=None, *, attempt=None):
         from .production_remote_reader import execution_binding
-        inv = self.invocation
-        return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis)
+        inv = self.invocation if attempt is None else {**self.invocation, 'worker_attempt': attempt}
+        return execution_binding(self.req, inv['ref'], inv['commit'], inv, basis or self.basis, recovery=self.recovery)
 
     def record_pair(self, basis, work, product):
         from .production_remote_reader import PAIR_MARKER
@@ -772,7 +884,7 @@ class WorkerExecution:
 def verify_live_request(root, ref, source, main, value, *, execution=None):
     req, mode = value['request'], value['mode']
     try:
-        prepare_request(req, mode)
+        prepare_request(req, mode, recovery=value.get('recovery'))
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
         detail = str(exc) if isinstance(exc, ValueError) else 'Invalid request field type or shape'
         raise RequestBlocked('input_schema', detail) from None
@@ -781,7 +893,7 @@ def verify_live_request(root, ref, source, main, value, *, execution=None):
     observed = git.remote_head(root, 'refs/heads/main')
     if execution is not None:
         execution.check()
-    elif req['main'] != main or observed != main:
+    elif 'recovery' in value or req['main'] != main or observed != main:
         raise RequestBlocked('main_changed', f'Request main is stale: origin {req["main"]}, '
                              f'execution {main}, current Main {observed}. Recheck source bindings')
     return req, mode
@@ -841,7 +953,7 @@ def event_request(root, *, report_invocation=False, with_execution=False):
                       'trigger_attempt': public_id(run['run_attempt']),
                       'worker': public_id(int(os.environ['GITHUB_RUN_ID'])),
                       'worker_attempt': public_id(int(os.environ['GITHUB_RUN_ATTEMPT'])), 'execution': main}
-    execution = WorkerExecution(root, value['request'], invocation)
+    execution = WorkerExecution(root, value['request'], invocation, recovery=value.get('recovery'))
     if report_invocation:
         print('::notice::' + INVOCATION_MARKER + json.dumps(invocation, sort_keys=True, separators=(',', ':')))
     try:
@@ -858,7 +970,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
                                           'asset-role', 'route', 'inspect-stage', 'inspect-verify', 'inspect-ack',
-                                          'prepare-request', 'request-status', 'request-diagnose'))
+                                          'prepare-request', 'request-status', 'request-diagnose',
+                                          'prepare-recovery', 'submit-recovery'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Existing private work root for this actor')
     parser.add_argument('--auth', choices=pw.AUTH_SOURCES, default='env')
     parser.add_argument('--diagnose-only', action='store_true', help='Submit a read-only capability request')
@@ -893,7 +1006,19 @@ def main():
         root = io.external(args.root)
         require(root.is_dir(), 'Existing private work root required')
         with pw.publisher_auth(args.auth, token):
-            if args.action not in ('preflight', 'execute', 'recover', 'submit'):
+            if args.action in ('prepare-recovery', 'submit-recovery'):
+                from . import production_remote_resume as continuation
+                value, _ = historical_request(args.ref, args.commit)
+                req = request(value['request'])
+                require(value['mode'] == 'execute' and 'recovery' not in value, 'Expected original execution request')
+                main = git.remote_head(root, 'refs/heads/main')
+                recovery = {'format': continuation.FORMAT, 'ref': args.ref, 'commit': args.commit, 'main': main}
+                if args.action == 'submit-recovery':
+                    pw.repository_check(pw.REPO)
+                    result = submit(TOOLS, req, 'execute', recovery=recovery)
+                else:
+                    result = prepare_request(req, 'execute', recovery=recovery)
+            elif args.action not in ('preflight', 'execute', 'recover', 'submit'):
                 req, mode, ref, source, execution = event_request(root, report_invocation=True, with_execution=True)
                 if args.action == 'asset-role':
                     role = pw.published_asset_role(req['expected'], req['job'], checksum=req['record_sha256'])
@@ -981,6 +1106,12 @@ def main():
                                  recover_delivery=args.action == 'recover')
         print(json.dumps(result, sort_keys=True))
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        if (isinstance(exc, PreparationStopped) and args.action == 'worker' and mode == 'execute' and execution
+                and execution.effects == 'preparation'
+                and (exc.stage == 'preflight' or exc.stage == 'workspace' and execution.fresh_workspace)):
+            from .production_remote_resume import TERMINAL, eligible, terminal_marker
+            if eligible(execution.req):
+                print('::notice::' + TERMINAL + current.encoded(terminal_marker(execution, exc.stage)).decode().strip(), flush=True)
         diagnostic = git.diagnostics.failure(exc)
         if diagnostic is not None:
             if execution is None:
