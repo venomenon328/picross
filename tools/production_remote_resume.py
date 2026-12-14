@@ -25,7 +25,7 @@ PUBLISH_ISSUE = 'https://github.com/venomenon328/picross/issues/1051'
 B2_TOOLS = (PATH, 'tools/production_remote_basis.py', 'tools/production_workspace/inbox_writer.py')
 B2_PATHS = frozenset({
     *B2_TOOLS, '.ci/package.json', 'docs/PROJECT_PROFILE.md', 'docs/README.md', 'docs/tools/PW_REMOTE.md',
-    'tools/test_production_remote.py', 'tools/test_production_inbox.py',
+    'tools/production_workspace/Picross-Start.cmd', 'tools/test_production_remote.py', 'tools/test_production_inbox.py',
 })
 WORKER = {'status': 'completed', 'conclusion': 'failure'}
 PREFLIGHT = 'Read capabilities and trigger before image setup'
