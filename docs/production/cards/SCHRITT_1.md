@@ -18,7 +18,7 @@ Drei sinnvoll unterschiedliche, qualifizierte Abschlussbilder als echte Einzelda
 ## Kernanforderungen (nicht annehmbar)
 
 - **Transparenter Bildgrund** (RV-03). Die Briefingzeile `Bildgrund: ausdrücklich deckend` nur auf ausdrückliche Eigentümervorgabe vor der Qualifikation setzen. Deckender Grund oder eingebackenes Schachbrett ist keine Transparenz.
-- **Hand-drawn, developed illustration** ([RV-02](../images/REVEAL.md#rv-02-illustration), approved `PW-REVEAL-STYLE` target; delivery pending). Apply its core requirement.
+- **Hand-drawn, developed illustration** ([RV-02](../images/REVEAL.md#rv-02-illustration), [PW-REVEAL-STYLE checks](https://github.com/venomenon328/picross/issues/1152#issuecomment-7713861866)). Apply its core requirement.
 - Begrenzte Stilfeinheiten sind als Befund `illustration-detail` annehmbar, der Kernbefund `illustration` nicht.
 
 ## Urteile je Kandidat
