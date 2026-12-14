@@ -390,7 +390,9 @@ class Inbox:
         order['child'] = job
         if job in self.data['abandoned_work']:
             order['abandoned_work'] = self.data['abandoned_work'][job]
-        order['prompt'] = contract.producer_prompt(folder['id'], binding, body['inputs']['reference'])
+        key = choice['id'] if choice else target
+        candidate = current.findings.subjects(record)[key] if key else None
+        order['prompt'] = contract.producer_prompt(folder['id'], binding, body['inputs']['reference'], candidate=candidate)
         self.data['orders'][job] = order
 
     def stage(self, order):

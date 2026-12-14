@@ -119,7 +119,7 @@ The blocking core requirements and allowed detail acceptances for reveal images 
 
 **Correction budget.**
 - For `offer`, the producer reports the actual cumulative use in `budgets.used.image_corrections`. The allowed range runs from the published previous value (null for a new job) up to and including the bound limit. This applies to reveal, motif and background offers and their additions.
-- For `correction`, the same counter rises by at least one round, at most up to the limit. The correction still replaces exactly the bound variant with new original bytes. The number of rounds is independent of the number of files.
+- For `correction`, the same counter rises by the actual rounds (at least one, up to the limit). Append exactly one successor of the bound basis, with a new ID, unused payload paths and changed original bytes. Preserve the source and unrelated candidates, bytes, findings and instructions after applying the actually declared finding decisions. Only the successor receives new review evidence and permitted immediate PW-FIND carry-over. Reopen a selected basis only with the valid new delivery, following [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity); no selection of future bytes. The number of rounds is independent of the number of files.
 - `assessment` leaves bytes and use unchanged.
 - All limits, other counters and budget decisions stay unchanged in all three intents. The receiver checks the value range; the producer reports the actual use including unsuccessful internal rounds.
 

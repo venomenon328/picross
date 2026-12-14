@@ -268,7 +268,13 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         require(motif and motif['file']['sha256'] == data['motif_sha256'], 'Selected motif bytes changed')
     if op == 'step3' and work == expected and not {'assessment', 'choice', 'design', 'sweep'}.intersection(req['input']):
         from .production_remote_raster import check_published
-        check_published(next(iter(req['input'].values())), record)
+        def read_definition(ref):
+            if 'asset' in ref:
+                return current.work_assets.read(ref, 2 * current.LIMIT)
+            from .production_remote_inspect import read_git
+            return read_git(expected, ref)
+
+        check_published(req['input'], record, read_definition, preflight=True)
     if op == 'step5':
         if record['format'] in current.findings.FORMATS:
             qualification = record.get('qualification')

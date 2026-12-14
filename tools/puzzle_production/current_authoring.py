@@ -724,13 +724,13 @@ def new_draft(empty):
     return validate({**empty, 'format': findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
 
 
-def check_transition(previous, job):
+def check_transition(previous, job, *, correction=None):
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
                    work_assets.work_refs.asset_role(job.get('work_release') or job.get('asset_origin')),
                    'Cannot change production asset origin or transport generation')
-    findings.transition(previous, job)
+    findings.transition(previous, job, correction=correction)
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
             prior_items = findings.subjects(previous)
@@ -831,15 +831,15 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
-def build(request, source_root, root):
+def build(request, source_root, root, *, correction=None):
     from .authoring_builder import authoring_writer
     root = io.external(root)
     with authoring_writer(root, [request['record']['puzzle_id']]):
-        return _build_locked(request, source_root, root)
+        return _build_locked(request, source_root, root, correction=correction)
 
 
 @io.bounded
-def _build_locked(request, source_root, root):
+def _build_locked(request, source_root, root, *, correction=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -952,7 +952,7 @@ def _build_locked(request, source_root, root):
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
         # retry, the journal above supplies the original predecessor.
-        check_transition(old, job)
+        check_transition(old, job, correction=correction)
         checked.check_new_previews(old)
         for source,raw in observed.items(): ap.require(io.read(source_root,source,max(len(raw),1))==raw, 'Payload source changed')
         for ref in journal['remove']:

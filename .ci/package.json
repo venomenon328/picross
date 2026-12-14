@@ -1,24 +1,35 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1051",
-  "package": "PW-PUBLISH-B2",
+  "issue": "https://github.com/venomenon328/picross/issues/1152",
+  "package": "PW-CANDIDATES-A",
   "modules": [
-    "tools.pw.remote",
     "tools.pw.workspace",
-    "tools.updates"
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "production.adapter"
   ],
-  "purpose": "Check motif list edits in remote history and local inbox, the bounded B to B2 recovery and the packaged PW modules.",
-  "omitted": "Publisher, planning data, UI and hosted submission are unchanged. No live production, release, installer or game acceptance. Review the direct ChatGPT path against the diff and CI.",
+  "purpose": "Check additive corrections, candidate identity and bound orders in PW, including the launcher, remote fixed derivation, budgets, resume and publisher cleanup after selection. For B-1182-01 include the shared authoring builder and finding transitions through the adapter group.",
+  "omitted": "No changes to solver, image algorithms, target export, catalog, installers, game or web delivery. Browser interactions on a synthetic job are checked separately at the source head. No production replay, release or MSI operation. Reveal style and initial motif options remain separate.",
   "test_changes": [
-    {
-      "path": "tools/test_production_remote.py",
-      "disposition": "change-scoped",
-      "reason": "Exercise planning before B, exact B2 recovery, status and worker agreement, and rejection of other changes."
-    },
     {
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
-      "reason": "Keep pending image orders valid only for regular motif edits alongside the existing compatible changes."
+      "reason": "Detect removal or mutation of the basis, invalid paths, decisions and correction budgets across image roles. Verify same-order declarations and immediate carry through intake, build, publication and retry."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise fixed reopening, stale bindings, duplicate and draft results, record limit and retry in the existing synthetic session."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Keep the actual ID and source label in correction orders without declaring a choice."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Verify correction target, status and order together in the existing DOM harness."
     }
   ],
   "core_change": null,

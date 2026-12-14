@@ -7,7 +7,7 @@ from tools.production_worktree_publish import previous_operation
 from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from . import deliveries
-from .inbox_contract import REPOSITORY, delta
+from .inbox_contract import REPOSITORY, correction_options, delta
 from .sources import GitSource, check_commit
 
 
@@ -109,6 +109,7 @@ class Writer:
         require(not source.read(main, current.path(job), current.LIMIT, missing=True),
                 'Der Job hat bereits einen Arbeitsrecord auf main.')
         name = current.path(job)
+        options = correction_options(order)
         if order['step'] == 'publish':
             work = self.bound_work(db, order)
             op = previous_operation(work, job, expected)
@@ -142,11 +143,11 @@ class Writer:
                         git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
                         'Main oder Arbeitsbranch während des Wartens verändert.')
             with writer_wait.checking(check_build):
-                current.build({**request, 'expected': local_hash}, stage, work)
+                current.build({**request, 'expected': local_hash}, stage, work, **options)
             order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
             save()
         context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
-        head = publisher.push_job(work, job, expected, auth='env', remote_request=context)
+        head = publisher.push_job(work, job, expected, auth='env', remote_request=context, **options)
         raw = publisher.remote_record(head, job)
         result = publisher.bound_record(raw, job)
         require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and

@@ -23,6 +23,15 @@ FIELDS = {
 }
 
 
+def correction_label(change):
+    prefix = f"Korrektur von {change['source']['candidate']} · "
+    description = change['label'].removeprefix(prefix).strip()
+    require(description and not description.startswith('Korrektur von '), 'Expected the immediate correction source')
+    label = prefix + description
+    current.text(label, 'raster correction label', 512)
+    return label
+
+
 def validate(data):
     op, = data
     require(op in FIELDS, 'Unknown raster operation')
@@ -56,6 +65,7 @@ def validate(data):
     if op in ('repair', 'fixed'):
         current.identifier(change['output'])
         current.text(change['label'], 'raster label', 512)
+        correction_label(change)
         sha(change['mask_sha256'])
         cells = change['cells']
         require(isinstance(cells, list) and 0 < len(cells) <= 50 and all(
@@ -137,10 +147,17 @@ def source_binding(job, row, definition):
             'motif_sha256': motif['file']['sha256'], 'parameters_sha256': digest(job['parameters']['approved'])}
 
 
-def check_published(change, job):
-    """Reject stale choices against the pinned record before fetching large originals."""
-    require(job['operation'] == 'production' and job['selected']['raster'] is None and
-            job['state'] in ('motif_approved', 'raster_review', 'raster_ready'), 'Expected an open raster decision')
+def check_published(options, job, read_definition, *, preflight=False):
+    """Bind the operation before loading originals. Only fixed may revisit a choice."""
+    op, = options
+    change = options[op]
+    selected = job['selected']['raster']
+    if selected is None:
+        allowed = job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
+    else:
+        allowed = (op == 'fixed' and change['source']['candidate'] == selected and
+                   job['state'] in ('background_review', 'content_ready', 'editorially_approved'))
+    require(job['operation'] == 'production' and allowed, 'Expected an open raster decision or a selected fixed correction')
     assets = current.findings.subjects(job)
     motif = assets[job['selected']['motif']]['file']['sha256']
     if 'source' in change:
@@ -150,6 +167,14 @@ def check_published(change, job):
                 (row['proof'] and row['proof']['sha256']) == source['proof_sha256'] and
                 source['motif_sha256'] == motif and source['parameters_sha256'] == digest(job['parameters']['approved']),
                 'Stale raster operation source')
+        if op in ('fixed', 'repair'):
+            require(change['output'] not in assets, 'Output candidate ID occupied')
+            require(len(job['rasters']) < 20, 'Cannot add a correction: limit of 20 active rasters reached')
+        if op == 'fixed' or not preflight:
+            raw = read_definition(row['definition'])
+            definition = io.json_bytes(raw, 2 * current.LIMIT)
+            require(source == source_binding(job, row, definition), 'Stale raster operation source')
+            return raw, definition
     elif 'approved' in change:
         require(change['motif_sha256'] == motif and change['previous'] == digest(job['parameters']['approved']),
                 'Stale motif or parameters')
@@ -267,7 +292,7 @@ def execute(options, job, root, scratch):
     validate(options)
     op, = options
     change = options[op]
-    check_published(change, job)
+    bound = check_published(options, job, lambda ref: bound_bytes(root, ref))
     draft = deepcopy(job)
     files = []
     result = {}
@@ -279,11 +304,8 @@ def execute(options, job, root, scratch):
         replace_decision(draft, 'budget', change['declaration'])
     else:
         candidate = change['source']['candidate']
-        row = next((r for r in draft['rasters'] if r['id'] == candidate), None)
-        require(row is not None, 'Missing current raster')
-        raw = bound_bytes(root, row['definition'])
-        definition = io.json_bytes(raw, 2 * current.LIMIT)
-        require(change['source'] == source_binding(job, row, definition), 'Stale raster operation source')
+        row = next(r for r in draft['rasters'] if r['id'] == candidate)
+        raw, definition = bound
         if op in ('select', 'findings'):
             assess_findings(draft, candidate, change['finding_decisions'])
             if op == 'select':
@@ -319,6 +341,7 @@ def execute(options, job, root, scratch):
             result = produce(op, change, draft if combined else job, draft, row, raw, definition, root, scratch, files)
             if combined and result.get('outcome') == 'duplicate':
                 draft['decisions'] = deepcopy(job['decisions'])
+                draft['state'] = job['state']
             result['production_seconds'] = round(monotonic() - start, 6)
             if result['status'] not in ('diagnosed', 'no-op'):
                 start = monotonic()

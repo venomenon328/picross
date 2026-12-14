@@ -15,7 +15,7 @@ const row={id:'one',criterion:'Q-H02',binding:'b'.repeat(64),eligible:true,decis
 const other={...row,id:'two',binding:'c'.repeat(64)};
 const cards={A:{missing:[],findings:[row,other]},B:{missing:['Proof fehlt'],findings:[]}};
 const v={puzzle_id,revision:'current',commit:sha,source_url:'https://github.com/venomenon328/picross/tree/'+sha,
- record:{file:'content/authoring/pz-test/current/record.json'},assets:[{id:'A',role:'raster'},{id:'B',role:'raster'}],offers:[{id:'A',kind:'raster'},{id:'B',kind:'raster'}],
+ record:{file:'content/authoring/pz-test/current/record.json'},assets:[{id:'A',role:'raster'},{id:'B',role:'raster',caption:'Schließe'}],offers:[{id:'A',kind:'raster'},{id:'B',kind:'raster'}],
  facts:{state:'raster_review',authoring_version:'0.8.0',candidates:cards}};
 const intent={selection:'A',kind:'raster',findings:{[row.binding]:{accepted:true,treatment:'Blau behalten'}}};
 assert.throws(()=>P.prompt(v,intent),/Offene Voraussetzungen/);
@@ -24,7 +24,8 @@ const order=P.prompt(v,intent);
 for(const word of ['Blau behalten','Unverändert beibehalten',row.binding,other.binding,'Schritt 4','Rasterangebot A'])assert(order.includes(word));
 assert.throws(()=>P.prompt(v,{...intent,selection:'B'}),/Offene Voraussetzungen/);
 const correction=P.prompt(v,{action:'rework',selection:'B',kind:'raster',feedback:'Proof ergänzen'});
-assert.match(correction,/Korrekturgrundlage: raster\/B/);assert.doesNotMatch(correction,/Ich wähle/);
+assert.match(correction,/Korrekturgrundlage: raster\/B/);
+assert.match(correction,/Korrektur von B ·/);assert.ok(correction.includes('["B","Schließe"]'));assert.doesNotMatch(correction,/Ich wähle/);
 """
         subprocess.run(['node','-e',probe],cwd=ROOT,check=True)
 

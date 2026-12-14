@@ -1,39 +1,36 @@
 # Arbeitskarten: gemeinsame Regeln
 
-Lesepfad der Produktion (Authoring 0.8.0, [#1054](https://github.com/venomenon328/picross/issues/1054)). [Authoring](../authoring/PUZZLE_AUTHORING.md), Phasendateien und [Qualität](../PUZZLE_QUALITY.md) bleiben normative Referenz, gelesen an den Auslösern der Karten. Bei Widerspruch gilt die Referenz; melden.
+Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts.
 
 ## Befugnis und Bindung
 
-- Nur der tatsächliche Auftrag und echte Erklärungen des Eigentümers entscheiden. Empfehlung, Klick, Kopieren oder Schweigen sind keine Wahl, ein Korrekturwunsch wählt keine künftigen Bytes vorab. Eine Wahl bindet Kandidaten-ID und unveränderte Bytes.
-- Ausführungsweg laut Auftrag, dort nur diese Abschnitte:
-  - ChatGPT, Schritt 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), „Call and bindings“ und der Schrittabschnitt.
-  - ChatGPT-Bildeingang: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07.
-  - Codex: [PW-LOCAL](../../tools/PRODUCTION_GIT_WORKSPACE.md), „Entry and resume“.
-- **Codex sichert:** vor Originalabruf oder Finalizer den Publisher-Preflight; jeden Phasenstand mit `python -m tools.work_publish publish <id> --expected <SHA>` sichern ([Kern §6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Ungesicherte lokale Dateien sind keine Quelle.
-- Ein Job, ein aktueller Record. Builder und Reader prüfen Form, Bindungen, Proof und Phase und nennen, was fehlt. Felder und Grenzen nie erraten.
-- Kein direktes Schreiben auf `main`, keine fremden Änderungen, Secrets oder privaten Daten.
-- Keine Prompts, Seeds, Versuchs- oder Korrekturhistorie aufbewahren. Fehlende Fähigkeiten (z. B. Bildgenerierung) als Blocker melden.
+- Only the actual order/owner statements grant authority. Clicks, copies, recommendations and silence are no choice. A correction chooses no future bytes; choices bind IDs and unchanged bytes.
+- Read only the commissioned route's entry: ChatGPT steps 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), “Call and bindings” and the step section; image intake: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07; Codex: [PW-LOCAL](../../tools/PRODUCTION_GIT_WORKSPACE.md), “Entry and resume”.
+- **Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.
+- One current record per job. Builder/reader check form, bindings, proof and phase; invent no fields/limits.
+- No main writes, foreign changes, secrets/private data, stored prompts/seeds or attempt/correction history. Report missing capabilities.
 
 ## Prüfen und urteilen
 
-- Jedes fällige Kriterium erhält ein Einzelurteil `erfüllt`, `Warnung`, `nicht erfüllt` oder `nicht geprüft` mit Begründung, Methode und Prüfer. Vor einem harten Gate sind `Warnung` und `nicht geprüft` kein Nachweis. Score, Solvererfolg oder Hash ersetzen kein Sichturteil.
-- Gespeicherte Originale direkt ansehen. Keine Buchmontage, kein Probespiel, kein Spielstart. Gültige Urteile und Nachweise unveränderter Inhalte wiederverwenden.
-- **Vorlegen** heißt: im Record veröffentlichen; der Eigentümer sieht und wählt im PW. Bilder und Raster nicht im Chat ausgeben.
+- Judge every due criterion separately: `erfüllt`, `Warnung`, `nicht erfüllt`, `nicht geprüft`, with reason, method and actor. Warning/unchecked is no hard-gate evidence. Scores, solver success and hashes replace no visual review.
+- Inspect saved originals; no book montage, playtest or game start. Reuse valid evidence for unchanged content.
+- Present by publishing the record for choice in PW, not images/rasters in chat. Refer to the exact visible candidate ID.
 
 ## Befunde (PW-FIND)
 
-- Der Eigentümer darf konkrete redaktionelle Befunde mit der Wahl annehmen; das negative Urteil bleibt sichtbar. Eine Annahme hebt keine harte Voraussetzung (H-01–H-07), keine feste Auftrags-, Farb- oder Maßgrenze und keine geschützte Invariante auf.
-- **Vor jeder Folgearbeit** die im Record gebundenen Behandlungsvorgaben (`treatment`) angenommener Befunde lesen und einhalten, nicht nur Status oder Blockerliste.
-- Bei Annahme, Widerruf oder Übertragung auf einen korrigierten Nachfolger [Qualität §6.1](../PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen) lesen.
+- Owners may accept concrete editorial findings with a choice; keep negative verdicts visible. Acceptance overrides no H-01–H-07 prerequisite, fixed order/colour/size limit or protected feature.
+- Before follow-up work obey accepted findings' bound `treatment`, not just status/blockers.
+- For acceptance, withdrawal or transfer to a successor read [Quality §6.1](../PUZZLE_QUALITY.md#61-pw-find--befundentscheidungen-in-allen-phasen).
 
 ## Korrektur und Budget
 
-- Mangelhafte Einzelkandidaten vor der Vorlage gezielt korrigieren oder neu erzeugen. Nach der Vorlage keine eigenmächtigen Korrekturen.
-- **Korrekturauftrag** („Korrigieren“ im PW): Er benennt die Korrekturgrundlage, auch ein nicht gewähltes oder blockiertes Angebot, und den Änderungswunsch. Ausführen: mit neuen Originalbytes nach dem Wunsch genau diese Variante ersetzen, sichten und veröffentlichen (`image_corrections` +1). Der Wunsch geht dem bisherigen Briefing vor. Nur bei Konflikt mit festen Vorgaben oder geschützten Merkmalen vorher rückfragen; nie ohne neue Bytes mit Verweis auf das Briefing beenden.
-- Nach zwei erfolglosen Bildkorrekturrunden Ursache und geänderten Plan melden. Budgets zählen kumulativ über Namen, Ordner und Wiederaufnahme.
-- Bei geänderten Bytes nur Abhängiges neu prüfen ([Änderungstabelle](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)).
-- Nach der tatsächlichen Wahl ausgeschiedene eigene Alternativen samt exklusiver Hilfsdateien entfernen. Unklare Eigentums- oder Referenzbindung sperrt nur diese Löschung.
+- Qualify deficient candidates before presentation; afterwards correct only on a real order.
+- A correction names its basis (also unchosen/blocked) and change. Create a successor with new ID and unused payload paths; keep the unchanged source until choice. No extra creation permission. Label it `Korrektur von <source-id>` with the immediate source per [PW-B](../../tools/PW_B_CONTRACT.md#candidate-corrections-and-visible-identity).
+- Apply the request, inspect new bytes and publish. It overrides the earlier brief; ask only on conflicts with fixed limits/protected features. Citing the brief without new bytes does not fulfill a correction.
+- Image rounds use `image_corrections`; rasters use [PW_REMOTE's matrix](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate). After two failed image rounds state cause/new plan. Names/folders/resume reset no budget.
+- Recheck affected dependencies only ([§4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)); never preselect the successor.
+- A bound choice authorizes removal of own discarded alternatives/exclusive helpers without another confirmation ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unclear ownership/references block only that deletion; a cleanup failure does not undo the choice.
 
 ## Übergabe im Chat
 
-Knapp: Phase und Zustand, Arbeitscommit, tatsächliche Abweichungen, offene Entscheidungen, Befunde und Blocker, nächster Schritt, Angebots-IDs mit kurzer Empfehlung. Record-Daten nicht wiederholen; keine HANDOFF-JSON.
+State phase/status, work commit, deviations, open decisions/findings/blockers, next step and offer IDs with a recommendation. No repeated record data or HANDOFF JSON.

@@ -1,6 +1,6 @@
 # Schritt 3: Rasterangebote
 
-**Version 0.8.0 · Dokumentrevision 15 · 08.12.2026 · RASTER-CLEAN-C**
+**Version 0.8.0 · Dokumentrevision 16 · 14.12.2026 · PW-CANDIDATES-A**
 
 Einstieg: [Arbeitskarte 3](../cards/SCHRITT_3.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zuständig:
@@ -173,6 +173,15 @@ Korrekturmöglichkeiten nach §4.5 vorlegen.
 
 ### 4.4 Reparaturen und Änderungen
 
+**Approved [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a) target:**
+a requested raster correction creates a new candidate ID and unused payload paths.
+Retain the source and its unchanged evidence until actual choice; name the
+immediate source in the successor label per [PW-B](../../tools/PW_B_CONTRACT.md#candidate-corrections-and-visible-identity).
+No extra permission to create the successor, and no advance choice of its bytes.
+The [remote operation contract](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate)
+limits reopening a selected raster before registration; other operations keep
+their existing guards and budgets. Implementation/evidence remain in the issue.
+
 Im Remoteweg den Kandidaten am aktuellen Arbeitsref über `diagnosis`,
 `profile_check`, `fixed` oder `repair` adressieren. Für die erklärte
 Wahl nach der Sichtung `select` mit den konkreten Befundentscheidungen
@@ -307,8 +316,9 @@ bindet die konkreten Inhaltsbytes nach [PW-B](../../tools/PW_B_CONTRACT.md).
 Label: `B × H · Monochrom|Farbig · sichtbare Motivmerkmale`, beispielsweise
 „19 × 13 · Monochrom · Aussparung und drei Bögen“, ohne Rasterfarbnamen oder
 RGB. Die Vorschau nach [PW-B](../../tools/PW_B_CONTRACT.md#raster-preview-and-binding)
-zeigt belegte Zellen schwarz und Leerzellen transparent. Ein gebundenes älteres
-Label bei beauftragter Korrektur im aktuellen Record fortschreiben. Schritt 4
+zeigt belegte Zellen schwarz und Leerzellen transparent. For a new correction, extend the descriptive label with its immediate source
+under [PW-B](../../tools/PW_B_CONTRACT.md#candidate-corrections-and-visible-identity);
+keep the source candidate's existing ID and label unchanged. Schritt 4
 beginnt erst mit der tatsächlichen qualifizierten Rasterwahl. Ungewählte Angebote
 danach entfernen, sobald sie keine aktuelle Nutzung mehr haben.
 

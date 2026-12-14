@@ -73,8 +73,22 @@ function hasUnsentCreativeInputs(){
   Boolean(intent.reference)||Object.values(intent.grid||{}).some(Boolean)||
   Object.values(intent.removeGrid||{}).some(Boolean);
 }
+function candidateTitle(asset){
+ return asset.id+' · '+asset.caption;
+}
+function candidateName(value,id){
+ const asset=value?.assets.find(a=>a.id===id);
+ return asset?candidateTitle(asset):({none:'kein Hintergrund',standard:'Standardhintergrund'})[id]||id;
+}
 function updatePrompt(){
  refreshChoices();
+ const statusLine=$('selectionStatus');
+ if(statusLine){
+  const id=intent.selection;
+  statusLine.hidden=!id||!['continue','rework','assessment'].includes(intent.action||'continue');
+  const action=({assessment:'Neubewertung',rework:'Korrekturgrundlage'})[intent.action]||'Wahl vorgemerkt';
+  statusLine.textContent=statusLine.hidden?'':action+': '+candidateName(detail,id)+'.';
+ }
  const box=$('orderText'),button=$('copyOrder'),status=$('orderStatus');
  if(!box||!button)return;
  const order=currentOrder();
@@ -280,7 +294,6 @@ function workflow(view,value){
  const n=PW.step(value),order=PW.orderStep(value),panel=node('section',undefined,'nextAction');
  const section=node('div');section.id='orderFields';panel.append(section);
  const motifReview=value?.facts.candidates&&value.facts.state==='motif_review';
- const selectionHint='Die gewünschte Variante auf der Bildkarte wählen.';
  section.append(node('h3',PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):value?.facts.next_step||'Motiv beschreiben'));
  if(!value)field(section,'Was soll dein Rätsel zeigen?','brief','Zum Beispiel eine reife Erdbeere').id='motifBrief';
  if(order===1)field(section,'Zusätzliche Motivhinweise (optional)','notes','Welche Details, Perspektive oder Stimmung sind dir wichtig?');
@@ -332,7 +345,7 @@ function workflow(view,value){
     const action=intent.action==='assessment'?'assessment':'rework',targets=PW.actionTargets(value,action);
     baseTitle.textContent=action==='assessment'?'Bild zur Neubewertung':'Korrekturgrundlage';
     const empty=node('option','Bitte wählen');empty.value='';base.replaceChildren(empty);
-    for(const asset of targets){const option=node('option',asset.caption);option.value=asset.id;base.append(option);}
+    for(const asset of targets){const option=node('option',candidateTitle(asset));option.value=asset.id;base.append(option);}
     if(['rework','assessment'].includes(intent.action)&&!targets.some(asset=>asset.id===intent.selection)){
      delete intent.selection;delete intent.kind;
     }
@@ -349,7 +362,6 @@ function workflow(view,value){
   select.onchange=()=>{
    if(['rework','assessment'].includes(intent.action)&&!['rework','assessment'].includes(select.value)){
     delete intent.selection;delete intent.kind;
-    if($('selectionStatus'))$('selectionStatus').textContent=selectionHint;
    }
    intent.action=select.value;
    if(parameterChoice)parameterChoice.hidden=select.value!=='continue';
@@ -358,7 +370,7 @@ function workflow(view,value){
    $('correctionFeedback').hidden=select.value==='assessment';
    diagnosis.hidden=select.value!=='raster_diagnosis';
    if(diagnosis.hidden){delete intent.diagnosis;delete intent.frameReason;reasonInput.value='';}
-   diagnosisTarget.textContent=intent.diagnosis?`Auftrag für ${intent.diagnosis.target} · Endrevision ${intent.diagnosis.revision}`:'Bitte den Beschnitt oder den Randbefund auf der Bildkarte wählen.';
+   diagnosisTarget.textContent=intent.diagnosis?`Auftrag für ${candidateName(value,intent.diagnosis.target)} · Endrevision ${intent.diagnosis.revision}`:'Bitte den Beschnitt oder den Randbefund auf der Bildkarte wählen.';
    frameReason.hidden=intent.diagnosis?.kind!=='frame';
    updatePrompt();
   };
@@ -386,14 +398,14 @@ function workflow(view,value){
    label.append(select);parameterChoice.append(label,description);section.append(parameterChoice);
   }
  }
- if(value?.offers.length||value?.facts.state==='background_review'){
-  const selected=node('p',selectionHint,'hint');selected.id='selectionStatus';section.append(selected);
+ if(value){
+  const selected=node('p','','hint');selected.id='selectionStatus';section.append(selected);
  }
  if(value?.facts.state==='background_review'){
   const none=node('button','Bewusst keinen Hintergrund wählen');none.onclick=()=>choose('none','background',none);none.dataset.choice='none';none.setAttribute('aria-pressed','false');section.append(none);
   if(value.facts.candidates){const standard=node('button','Standardhintergrund wählen');standard.dataset.choice='standard';standard.onclick=()=>choose('standard','background',standard);section.append(standard);}
  }
- if(n===5)section.append(node('p',value.facts.background_choice==='none'?'Bestätigt: bewusst kein Hintergrund.':value.facts.background_choice?'Bestätigte Hintergrundwahl: '+value.facts.background_choice:'Hintergrundentscheidung noch offen.','hint'));
+ if(n===5)section.append(node('p',value.facts.background_choice==='none'?'Bestätigt: bewusst kein Hintergrund.':value.facts.background_choice?'Bestätigte Hintergrundwahl: '+candidateName(value,value.facts.background_choice):'Hintergrundentscheidung noch offen.','hint'));
  if(PW.closing(value)){
   const scope=node('div',undefined,'finalScope');scope.id='finalScope';
   const label=node('label'),merge=node('input');merge.type='checkbox';merge.id='finalMerge';merge.checked=personal.merge;
@@ -505,11 +517,9 @@ function choose(id,kind,button){
  if(intent.action==='raster_diagnosis'){
   const mode=$('nextActionMode');mode.value='continue';mode.onchange();
  }
- const label=id==='none'?'kein Hintergrund':detail?.offers.find(o=>o.id===id&&o.kind===kind)?.label||id;
  intent.selection=id;intent.kind=kind;if($('correctionBase'))$('correctionBase').value=id;
  document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===id)));
  if(button.dataset.choice){button.setAttribute('aria-pressed','true');}
- if($('selectionStatus'))$('selectionStatus').textContent=intent.action==='assessment'?`Neubewertung: ${label}.`:intent.action==='rework'?`Korrekturgrundlage: ${label}.`:`Wahl vorgemerkt: ${label}.`;
  refreshFinalPreview();const alternatives=$('backgroundOptions');if(alternatives)alternatives.open=false;updatePrompt();
 }
 function newDraft(id){
@@ -775,11 +785,12 @@ function rasterDiagnosis(parent,value,asset,card){
   if(diagnosticStage&&limits.length)button('crop','Korridor ändern und Rasterwahl beabsichtigen');
  }
 }
-function assetCard(value,id,asset,selectable=true){
+function assetCard(value,id,asset,selectable=true,comparisonOf=null){
+ const title=comparisonOf?candidateTitle(comparisonOf)+' · '+asset.caption:candidateTitle(asset);
  const current=generation,signal=controller.signal;
  const figure=node('figure',undefined,'card'),canvas=node('div',undefined,'canvas'),status=node('p','Original wird geladen …');
  canvas.dataset.role=asset.role;canvas.append(status);
- const caption=node('figcaption');caption.append(node('h3',asset.caption));
+ const caption=node('figcaption');caption.append(node('h3',title));
  const card=value.facts.candidates?.[asset.id];
  const offered=value.offers.some(o=>o.asset_ids.includes(asset.id));
  if(card?.diagnostics)rasterDiagnosis(caption,value,asset,card);
@@ -805,18 +816,18 @@ function assetCard(value,id,asset,selectable=true){
  const beforeId=card?.diagnostics?.crop?.before_asset;
  if(beforeId){
   const before=value.assets.find(a=>a.id===beforeId);
-  if(before)figure.append(assetCard(value,id,before,false));
+  if(before)figure.append(assetCard(value,id,before,false,asset));
  }
  const retry=node('button','Bild erneut laden');retry.hidden=true;caption.append(retry);
  const load=async()=>{
   retry.hidden=true;status.textContent='Original wird geladen …';status.className='';canvas.replaceChildren(status);
   try{
    const url=await assetURL(id,asset,current,signal);if(current!==generation)return;
-   const img=node('img');img.src=url;img.alt=asset.caption;
+   const img=node('img');img.src=url;img.alt=title;
    if(typeof img.decode==='function')await img.decode();
    if(current!==generation)return;
    canvas.replaceChildren(img);readyImages.add(asset.id);button.disabled=false;choices.forEach(b=>b.disabled=false);
-   button.onclick=()=>{$('largeTitle').textContent=asset.caption;$('largeImage').dataset.role=asset.role;$('largeImage').src=url;$('largeImage').alt=asset.caption;$('zoom').value='fit';zoom();$('large').showModal();};
+   button.onclick=()=>{$('largeTitle').textContent=title;$('largeImage').dataset.role=asset.role;$('largeImage').src=url;$('largeImage').alt=title;$('zoom').value='fit';zoom();$('large').showModal();};
    updatePrompt();
   }catch(exc){
    if(current===generation&&exc.name!=='AbortError'){

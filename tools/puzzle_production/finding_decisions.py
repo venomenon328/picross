@@ -214,12 +214,27 @@ def covered_decision(previous, job, source, row):
             'source': {'target': source, 'binding': binding(parent)}}
 
 
-def transition(previous, job):
+def correction_basis(previous, job, correction):
+    """Overlay only direct declarations retained on the exact source observation."""
+    source, declarations = correction
+    rows = []
+    for row in previous['findings']:
+        if row['target'] == source and (decision := declarations.get(binding(row))):
+            row = {**row, 'decision': decision}
+            require(decision['source'] is None and row in job['findings'],
+                    'Declared correction source decision not retained')
+        rows.append(row)
+    return {**previous, 'findings': rows}
+
+
+def transition(previous, job, *, correction=None):
     if previous and previous['format'] in FORMATS:
         require(job['format'] in FORMATS, 'Cannot discard structured decision format')
     if job['format'] not in FORMATS:
         return
     old = previous['findings'] if previous and previous['format'] in FORMATS else []
+    # Keep the actual predecessor for revocations, existing rows and candidate identity.
+    basis = correction_basis(previous, job, correction) if correction and old else previous
     revoked = {binding(r): r['decision'] for r in old if r['decision'] and r['decision']['action'] == 'revoke'}
     sources = {}
     for row in job['findings']:
@@ -236,7 +251,9 @@ def transition(previous, job):
         require(previous and old, 'Missing immediate correction source')
         source = d['source']['target']
         check_base(previous, job, source, row['target'])
-        require(d == covered_decision(previous, job, source, row), 'Acceptance not covered by immediate correction source')
+        if correction:
+            require(source == correction[0], 'Different immediate correction source')
+        require(d == covered_decision(basis, job, source, row), 'Acceptance not covered by immediate correction source')
 
 
 def declare(row, *, expected, action, treatment, actor, timestamp_utc, statement):

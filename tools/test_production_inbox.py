@@ -488,7 +488,8 @@ class InboxTests(unittest.TestCase):
             elif action == 'rework':
                 self.assertEqual(projected['target'], target)
                 self.assertEqual(projected['brief'], order['brief'])
-                self.assertIn('Korrigiere', order['prompt'])
+                self.assertIn('Korrektur von one ·', order['prompt'])
+                self.assertIn('["one", "Original"]', order['prompt'])
                 self.assertIn('zeigt sie zur Wahl', order['prompt'])
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
@@ -882,15 +883,183 @@ class InboxTests(unittest.TestCase):
                         request = {**self.value['request'], 'record': draft, 'files': original}
                         self.check_bound_delta(old, request, phase, 'offer')
                         if offered_used > previous_used:
-                            draft['assets'].remove(asset)
+                            draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
                             self.check_bound_delta(old, request, phase, 'correction')
 
+                # A selected basis is retained, but its decision must be reopened.
+                from tests.puzzle_production.test_current_authoring import decide
+                old['budgets']['used']['image_corrections'] = 1
+                draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
+                chosen = deepcopy(old)
+                chosen['selected'][phase] = 'one'
+                decide(chosen, phase)
+                self.check_bound_delta(chosen, request, phase, 'correction')
+                with patch.dict(draft, assets=draft['assets'][1:]), self.assertRaises(ValueError):
+                    self.check_bound_delta(chosen, request, phase, 'correction')
+                for bad in ({'label': 'Korrektur von two · Falsche Quelle'}, {'file': asset['file']},
+                            {'file': {**ref, 'file': asset['file']['file'].replace('reveal', 'REVEAL')}}):
+                    with patch.dict(draft['assets'][-1], bad), self.assertRaises(ValueError):
+                        contract.delta({'phase': phase, 'intent': 'correction', 'target': 'one',
+                                        'test_only': True}, request, chosen)
                 draft = deepcopy(old)
                 request = {**self.value['request'], 'record': draft, 'files': []}
                 self.check_bound_delta(old, request, phase, 'assessment')
                 draft['assets'][0]['label'] = 'other'
                 with self.assertRaisesRegex(ValueError, 'Bewertung ändert Original oder Herkunft'):
                     self.check_bound_delta(old, request, phase, 'assessment')
+
+    def correction_source(self):
+        from tests.puzzle_production.test_current_authoring import judgment
+
+        previous = self.value['request']['record']
+        asset = previous['assets'][0]
+        asset['review'] = judgment({'Q-B02'})
+        asset['review']['Q-B02']['result'] = 'Warnung'
+        row = dict(target='one', content=current.findings.identity(previous, 'one'), decision=None,
+                   id='edge', criterion='Q-B02', rule='illustration-detail', result='Warnung',
+                   actor='Fixture', timestamp_utc='2026-12-14T10:00:00Z', description='Kleine Kante',
+                   properties='Kontur', context='Links', effect='Glatt', extent='Spitze', method='Sichtung')
+        previous['findings'].append(row)
+        previous['instructions']['one'] = ['Farbe erhalten']
+        return previous
+
+    def test_correction_preserves_declared_findings_and_only_carries_from_the_basis(self):
+        previous = self.correction_source()
+        asset = previous['assets'][0]
+        row = previous['findings'][0]
+        bound = deepcopy(previous)
+        key = current.findings.binding(row)
+        current.findings.declare(bound['findings'][0], expected=key, action='accept', treatment='Kante belassen',
+                                 actor='Fixture', timestamp_utc=row['timestamp_utc'], statement='Für die Spitze')
+        order = {**self.order, 'intent': 'correction', 'target': 'one',
+                 'declarations': {key: bound['findings'][0]['decision']}}
+        job = deepcopy(bound)
+        job['budgets']['used']['image_corrections'] = 1
+        ref = content.ref('content/authoring/pz-current/data/next.png', b'new')
+        job['assets'].append({**asset, 'id': 'next', 'label': 'Korrektur von one · Spitze', 'file': ref, 'review': {}})
+        job['instructions']['next'] = ['Farbe erhalten']
+        request = {'record': job, 'files': [{'path': ref['file']}]}
+        contract.delta(order, request, previous)
+        for override in ({'findings': [row]}, {'instructions': {'one': ['Änderung']}},
+                         {'instructions': {**job['instructions'], 'next': ['Unbeauftragt']}}):
+            with patch.dict(job, override), self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+
+        # Use the actual open predecessor and an older treatment as well as a saved acceptance.
+        job['assets'][-1]['review'] = deepcopy(asset['review'])
+        job['findings'].append({**row, 'target': 'next', 'content': current.findings.identity(job, 'next')})
+        current.findings.carry(bound, job, 'one', 'next')
+        current.validate(job)
+        contract.delta(order, request, bound)
+        contract.delta(order, request, previous)
+        earlier = deepcopy(bound)
+        earlier['findings'][0]['decision']['treatment'] = 'Alte Behandlung'
+        contract.delta(order, request, earlier)
+        for old in (previous, earlier):
+            with self.assertRaisesRegex(ValueError, 'Acceptance not covered'):
+                current.check_transition(old, job)
+            with self.assertRaises(ValueError):
+                contract.delta({**order, 'declarations': {}}, request, old)
+        self.assertIsNone(previous['findings'][0]['decision'])
+        self.assertEqual(earlier['findings'][0]['decision']['treatment'], 'Alte Behandlung')
+        revoked = deepcopy(bound)
+        revoked['findings'][0]['decision']['action'] = 'revoke'
+        with self.assertRaisesRegex(ValueError, 'Reactivation after revocation'):
+            contract.delta(order, request, revoked)
+        decision = job['findings'][-1]['decision']
+        for forged in ({'treatment': 'Fremd'}, {'source': {**decision['source'], 'target': 'sibling'}},
+                       {'source': {**decision['source'], 'binding': '0'*64}}):
+            with patch.dict(decision, forged), self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+        child = job['findings'][-1]
+        with patch.dict(child, extent='Andere Stelle'), patch.dict(decision, binding=current.findings.binding(child)):
+            current.validate(job)
+            with self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+
+    def test_declared_correction_through_inbox_writer_and_publication(self):
+        from tools import test_work_publish, work_publish as publisher
+        from tools.production_workspace import inbox_writer
+
+        transport = test_work_publish.WorkPublicationTests()
+        transport.setUp()
+        self.addCleanup(transport.doCleanups)
+        paths, _ = transport.managed()
+        writer = self.inbox.writer
+        writer.root = transport.area
+        job_id = self.order['puzzle_id']
+        request = self.value['request']
+        original = self.correction_source()
+        original['source_commit'] = transport.main
+        other = dict(original['findings'][0], id='tip', context='Rechts', description='Kleine Spitze')
+        current.findings.declare(other, expected=current.findings.binding(other), action='accept', treatment='Alt',
+                                 actor='Fixture', timestamp_utc=other['timestamp_utc'], statement='Erste Sichtung')
+        original['findings'].append(other)
+        original['assets'][0].update(rights=dict.fromkeys(('author', 'usage_basis', 'source', 'changes'), 'Fixture'))
+        (self.folder / self.filename).write_bytes(self.png)
+        current.build(request, self.folder, transport.root)
+        head = publisher.push_job(transport.root, job_id, None)
+        raw = transport.read_record(head, job_id)
+        prior = publisher.bound_record(raw, job_id)
+        self.assertIsNone(prior['findings'][0]['decision'])
+        source = prior['assets'][0]
+        self.order['source'].update(main_commit=transport.main, work_head=head, record_sha256=contract.io.checksum(raw))
+        draft = publisher.local_record(prior)
+        draft.pop('qualification')
+        declarations = {}
+        for row, treatment in zip(draft['findings'], ('Kante belassen', 'Spitze erhalten'), strict=True):
+            key = current.findings.binding(row)
+            current.findings.declare(row, expected=key, action='accept', treatment=treatment,
+                                     actor='Fixture', timestamp_utc='2026-12-14T11:00:00Z', statement='Korrekturauftrag')
+            declarations[key] = deepcopy(row['decision'])
+        self.order.update(intent='correction', target='one', declarations=declarations)
+        basis = deepcopy(draft)
+        changed = Image.open(BytesIO(self.png))
+        changed.putpixel((6, 5), (10, 20, 30, 255))
+        stream = BytesIO()
+        changed.save(stream, format='PNG')
+        data = stream.getvalue()
+        ref = content.ref('content/authoring/pz-current/data/next.png', data)
+        draft['assets'].append({**draft['assets'][0], 'id': 'next', 'label': 'Korrektur von one · Farbe', 'file': ref})
+        for row in basis['findings']:
+            draft['findings'].append({**row, 'id': row['id'] + '-next', 'target': 'next', 'decision': None,
+                                      'timestamp_utc': '2026-12-14T12:00:00Z', 'content': current.findings.identity(draft, 'next')})
+        current.findings.carry(basis, draft, 'one', 'next')
+        draft['budgets']['used']['image_corrections'] = 1
+        request.update(record=draft, expected=self.order['source']['record_sha256'],
+                       files=[{'path': ref['file'], 'source': self.filename, 'bytes': len(data), 'sha256': ref['sha256']}])
+        (self.folder / self.filename).write_bytes(data)
+        self.deliver()
+        received = self.inbox.receive(self.order, self.folder)['request']
+        db = Path(paths['store'])
+        def save():
+            self.inbox.save()
+            if self.order['step'] == 'publish':
+                raise InterruptedError('After build')
+
+        with inbox_writer.ws.job_writer(db, job_id), current.qualification.operation(), self.assertRaisesRegex(
+                InterruptedError, 'After build'):
+            writer.publish_locked(db, self.order, received, self.inbox.stage(self.order), save, job_id, head)
+        resumed = Inbox(self.service)
+        resumed.writer.root = transport.area
+        order = resumed.data['orders'][job_id]
+        self.assertEqual(order['source']['work_head'], head)
+        self.assertEqual(order['source']['record_sha256'], contract.io.checksum(raw))
+        with inbox_writer.ws.job_writer(db, job_id), current.qualification.operation():
+            result = resumed.writer.publish_locked(db, order, received, resumed.stage(order), resumed.save, job_id, head)
+        saved = publisher.bound_record(transport.read_record(result['head'], job_id), job_id)
+        self.assertEqual(saved['assets'][0], source)
+        self.assertEqual(transport.assets[source['file']['asset']['asset_id']], self.png)
+        self.assertEqual(transport.assets[saved['assets'][1]['file']['asset']['asset_id']], data)
+        self.assertEqual(saved['findings'], draft['findings'])
+        for parent, child in zip(saved['findings'][:2], saved['findings'][2:], strict=True):
+            key = current.findings.binding(parent)
+            self.assertEqual(parent['decision'], declarations[key])
+            self.assertEqual(child['decision'], {**declarations[key], 'binding': current.findings.binding(child),
+                                                 'source': {'target': 'one', 'binding': key}})
+        self.assertEqual(saved['budgets']['used']['image_corrections'], 1)
+        self.assertIsNone(saved['selected']['reveal'])
+        self.assertEqual(transport.read_record(head, job_id), raw)
 
     def test_import_budget_cannot_change_other_bound_fields(self):
         from tests.puzzle_production.test_current_authoring import decide
@@ -899,7 +1068,7 @@ class InboxTests(unittest.TestCase):
         previous['budgets']['used'].update(image_corrections=1, raster_candidates=1, repair_rounds=1)
         draft = deepcopy(previous)
         new = deepcopy(previous['assets'][0])
-        new.update(id='two', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
+        new.update(id='two', label='Korrektur von one · Detail', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
         draft['assets'].append(new)
         ref = new['file']
         request = {**self.value['request'], 'record': draft,
@@ -921,7 +1090,7 @@ class InboxTests(unittest.TestCase):
             with self.subTest(exhausted=used == 2):
                 previous['budgets']['used']['image_corrections'] = used
                 draft['budgets']['used']['image_corrections'] = used
-                with patch.dict(draft, {'assets': [new]}), self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
+                with self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
                     self.check_bound_delta(previous, request, 'reveal', 'correction')
         with patch.dict(draft, {'assets': previous['assets']}), patch.dict(request, {'files': []}):
             with self.assertRaisesRegex(ValueError, 'keine neue Variante'):
@@ -933,7 +1102,7 @@ class InboxTests(unittest.TestCase):
         sibling = {**previous['assets'][0], 'id': 'sibling'}
         previous['assets'].append(sibling)
         draft['budgets']['used']['image_corrections'] = 2
-        draft['assets'] = [new, {**sibling, 'label': 'Unbeauftragte Änderung'}]
+        draft['assets'].append({**sibling, 'label': 'Unbeauftragte Änderung'})
         with self.assertRaisesRegex(ValueError, 'Unbeauftragte Änderung'):
             self.check_bound_delta(previous, request, 'reveal', 'correction')
 

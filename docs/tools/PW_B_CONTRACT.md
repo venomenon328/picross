@@ -54,6 +54,35 @@ An executed RP-5 round may save its current end reason at the source raster unde
 - The reader checks file binding, decoded PNG size and all RGBA pixels. An already bound mono original may contain exactly the earlier colour-faithful 12×12 display. In an update, this version may only be taken over from the predecessor for the same offer ID and the same definition and preview hashes; the view still renders neutrally. New previews must follow the current display rule.
 - The author labels new mono offers with size, mode and motif features per [step 3](../production/authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl). The interface takes over the bound label. An old label can be corrected editorially through the current authoring update. When the preview PNG is replaced, the record binds the newly measured bytes; definition, proof, difficulty and unchanged semantic decisions can be reused.
 
+### Candidate corrections and visible identity
+
+Scope and acceptance criteria are in [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a).
+
+- Keep existing IDs stable. Every new correction gets a free ID within the
+  existing 64-character limit and unused payload paths; changed bytes must never
+  overwrite the source ID/path. The current source stays available unchanged
+  beside the successor until a real choice. Existing record/attempt limits apply;
+  at capacity report the concrete limit, never delete the source to make room.
+- Use the existing `label` for `Korrektur von <immediate-source-id> · <description>`.
+  Keep the full immediate source ID, also for a correction of a correction.
+  A short source-derived new ID is useful where it fits; a free short ID plus the
+  full source label works at the length limit. No new parent field, recursive
+  lineage, retrospective renaming or historical reconstruction.
+- Show the actual `id` and descriptive `label`/projected `caption` together in
+  PW. The source reference is current editorial context, not a retention duty.
+  After actual choice, ordinary compaction removes discarded own alternatives.
+- A valid new correction of an already selected basis reopens that role, never
+  preselects the successor. Reveal invalidates dependent motif/raster/background
+  choices, motif invalidates raster/background, and background invalidates only
+  final/integration. Each also invalidates its own choice and dependent final/
+  integration decisions. Keep unrelated choices and unchanged evidence; drop
+  dependent offers/parameters only where the existing role contract requires it.
+  The selected-raster case is limited by the [remote operation contract](PW_REMOTE.md#step-3-on-the-published-candidate).
+- Source findings/instructions after actually bound declarations stay unchanged.
+  Evaluate the successor separately; only valid immediate PW-FIND continuation
+  may carry a finding decision. A technical failure or a no-op without a new
+  candidate does not reopen a choice or delete its source.
+
 ## States and current check
 
 | State | Requires |

@@ -2,7 +2,7 @@
 from copy import deepcopy
 from time import monotonic
 
-from .production_remote_raster import bound_bytes, file_ref
+from .production_remote_raster import bound_bytes, correction_label, file_ref
 from .puzzle_production import catalog_io as io, catalog_rating, current_authoring as current, current_tools
 from .puzzle_production import diagnosis, editor_raster, raster_parameters as params, repair, verifier
 from .puzzle_production.authoring_package import require
@@ -127,6 +127,19 @@ def stage_raster(job, row, result, output, scratch, files):
             row[field] = file_ref(job, row['id'], ref['file'], raw, scratch, files)
 
 
+def reopen_raster(draft):
+    """Retain the selected source and its evidence, dropping only dependent choices."""
+    draft['selected'].update(raster=None, background=None)
+    draft['integration'] = None
+    draft['assets'] = [a for a in draft['assets'] if a['role'] != 'background']
+    draft['decisions'] = [d for d in draft['decisions']
+                          if d['scope'] not in ('raster', 'background', 'final', 'integration')]
+    if 'findings' in draft:
+        retained = current.findings.subjects(draft)
+        draft['findings'] = [r for r in draft['findings'] if r['target'] in retained]
+        draft['instructions'] = {k: v for k, v in draft['instructions'].items() if k in retained}
+
+
 def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
     from .puzzle_production import palette_gate
 
@@ -174,7 +187,6 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
                     'rectangle': rectangle, 'parameters_sha256': digest(option)}
             if change['edits']:
                 crop['edits'] = change['edits']
-    require(change['output'] not in current.findings.subjects(job), 'Output candidate ID occupied')
     reserve(draft, search=op == 'repair')
     if op == 'repair':
         plan = {k: change[k] for k in ('source', 'profile', 'mask_sha256', 'config')}
@@ -220,11 +232,15 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
         result['search'].update(outcome='aborted', reason='final_' + certified['status'])
         row['last_repair'].update(outcome='aborted', reason=result['search']['reason'])
         return {**result, 'candidate': row['id'], 'outcome': 'aborted'}
-    successor = {'id': change['output'], 'label': change['label'], 'review': {}, 'exceptions': []}
+    successor = {'id': change['output'], 'label': correction_label(change), 'review': {}, 'exceptions': []}
     stage_raster(job, successor, certified, output, scratch, files)
     if crop:
         crop['protection'] = file_ref(job, successor['id'], 'protection.json', current.encoded(mask), scratch, files)
         successor['crop_diagnosis'] = crop
+    occupied = {ref['file'].casefold() for ref in current.references(job)}
+    require(all(item['path'].casefold() not in occupied for item in files), 'Correction payload path occupied')
+    if job['selected']['raster'] is not None:
+        reopen_raster(draft)
     draft['rasters'].append(successor)
     draft['state'] = 'raster_review'
     return {**result, 'candidate': successor['id'], 'proof_status': certified['status'], 'certified': certified['certified']}
