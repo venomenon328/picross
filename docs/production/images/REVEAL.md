@@ -16,7 +16,7 @@ Auswahl und Revision: [Schritt 1](../authoring/PUZZLE_AUTHORING_STEP_1.md).
 
 ## RV-02 Illustration
 
-**Approved target [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#pw-reveal-style):** prompt alignment and visual evidence are pending; existing order bindings remain unchanged.
+For [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#issuecomment-7713861866), the implementer verified both order routes and inspected three samples at both sizes. Independent review is required before merge.
 
 - MUSS: a warm, clear, finished hand-drawn 2D illustration. The drawing hand must remain visible at normal small display size, for example through controlled lively strokes, variable line weight, organic shapes or drawn/painted colour application.
 - MUSS: remain coloured and developed for mono rasters; coherent colour areas, internal forms, characteristic surface details and restrained shading provide motif-specific detail beyond the raster.
