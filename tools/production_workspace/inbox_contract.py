@@ -179,10 +179,11 @@ def creative_brief(inputs, role, action, *, new):
     return '\n\n'.join(parts)
 
 
-def correction_declarations(order):
+def correction_options(order):
     """Only the activated order can authorize a same-step transfer."""
     if order['intent'] == 'correction' and order.get('declarations'):
-        return order['target'], order['declarations']
+        return {'correction': (order['target'], order['declarations'])}
+    return {}
 
 
 def delta(order, request, previous):
@@ -309,4 +310,4 @@ def delta(order, request, previous):
     changed = {'state', 'assets', 'findings'}
     require({k: v for k, v in job.items() if k not in changed} == {k: v for k, v in prior.items() if k not in changed},
             'Recorddelta überschreitet die Auftragsbindung.')
-    current.check_transition(previous, job, correction=correction_declarations(order))
+    current.check_transition(previous, job, **correction_options(order))
