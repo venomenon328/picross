@@ -84,6 +84,9 @@ def request(value):
     common = {'format', 'repository', 'job', 'operation', 'expected', 'record_sha256', 'tools', 'main', 'input'}
     require(isinstance(value, dict), 'Expected PW remote request')
     op = value.get('operation')
+    if op == 'close-request':
+        from .production_remote_close import shape
+        return shape(value)
     if op == 'recover-step5':
         from .production_remote_reader import recovery_input
         require(value.get('repository') == pw.REPO and len(current.encoded(value)) <= LIMIT,
@@ -663,6 +666,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
 
 
 PREFIX = 'work-prod-control/remote/'
+CLOSED_PREFIX = 'refs/heads/work-prod-control/remote-closed/'
 TITLE = 'PW remote request v1'
 
 
@@ -683,6 +687,10 @@ def request_name(ref):
     return ref.removeprefix('refs/heads/')
 
 
+def receipt_ref(ref):
+    return CLOSED_PREFIX + request_name(ref).removeprefix(PREFIX)
+
+
 def encode_envelope(value):
     name = PREFIX + value['request']['job'] + '/' + digest(value)
     message = TITLE + '\n\n' + current.encoded(value).decode().rstrip('\n')
@@ -693,6 +701,8 @@ def encode_envelope(value):
 def prepare_request(req, mode, *, recovery=None):
     """Deterministic, stdlib-only validation and Git Data inputs. Performs no I/O."""
     request(req)
+    if req['operation'] == 'close-request':
+        require(mode == 'execute' and recovery is None, 'Expected one technical closure execute order')
     require(mode in ('preflight', 'execute') and (req['operation'] != 'continue' or mode == 'execute'),
             'Invalid request mode')
     value = {'mode': mode, 'request': req}
@@ -706,7 +716,7 @@ def prepare_request(req, mode, *, recovery=None):
     return {'envelope': value, 'ref': 'refs/heads/' + name,
             'envelope_digest': name.rsplit('/', 1)[1], 'request_digest': digest(req),
             'commit_message': message, 'parent_sha': parent, 'tools': parent,
-            'work': req['expected'], 'record_sha256': req['record_sha256']}
+            'work': req.get('expected'), 'record_sha256': req.get('record_sha256')}
 
 
 def envelope(req, mode):
@@ -719,13 +729,25 @@ def submit(root, req, mode, *, recovery=None):
     ref, message, parent = (prepared[k] for k in ('ref', 'commit_message', 'parent_sha'))
     name = request_name(ref)
     existing = git.remote_head(root, ref)
+    check_open_request(root, ref)
+    if recovery:
+        check_open_request(root, recovery['ref'])
     if existing is None:
-        require(git.remote_head(root, 'refs/heads/main') == parent, 'Request main changed')
         if recovery:
             git.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', git.REMOTE, parent)
         tree = ws.git(root, 'rev-parse', parent + '^{tree}')
         candidate = git.git(root, 'commit-tree', tree, '-p', parent, data=message.encode()).decode().strip()
-        git.publish(root, name, candidate, None)
+        job = req['job']
+        claim = {'operation': 'submit', 'job': job, 'request_id': prepared['envelope_digest']}
+        with pw.claim_writer(root, parent, pw.job_branch(job), pw.job_claim_file(job), claim):
+            check_open_request(root, ref)
+            if recovery:
+                check_open_request(root, recovery['ref'])
+            existing = git.remote_head(root, ref)
+            if existing is None:
+                git.publish(root, name, candidate, None)
+            else:
+                candidate = existing
     else:
         candidate = existing
     value, _ = historical_request(ref, candidate)
@@ -733,6 +755,11 @@ def submit(root, req, mode, *, recovery=None):
             'Different published request or ref')
     return {'status': 'submitted', 'ref': name, 'commit': candidate, 'request': digest(req),
             'next': 'Read request-status with the full ref and commit.'}
+
+
+def check_open_request(root, ref):
+    if git.remote_head(root, receipt_ref(ref)) is not None:
+        raise RequestBlocked('request_changed', 'Request has a closure receipt; read the bound status')
 
 
 def historical_request(ref, source, *, get=None):
@@ -808,11 +835,13 @@ class WorkerExecution:
 
     def check(self):
         inv = self.invocation
+        check_open_request(self.root, inv['ref'])
         if self.acknowledged:
             require(git.remote_head(self.root, inv['ref']) is None, 'Expected acknowledged publication')
         elif git.remote_head(self.root, inv['ref']) != inv['commit']:
             raise RequestBlocked('request_changed', 'Request withdrawn or replaced')
         if self.recovery:
+            check_open_request(self.root, self.recovery['ref'])
             require(git.remote_head(self.root, self.recovery['ref']) == self.recovery['commit'],
                     'Original request ref changed')
         return self.check_basis()
@@ -826,8 +855,11 @@ class WorkerExecution:
         check_commit(observed)
         if observed != self.basis:
             try:
-                paths = self.history.request_paths(req)
-                self.classes = self.compatible(observed, paths)
+                if req['operation'] == 'close-request':
+                    require(req['main'] == observed == inv['execution'], 'Closure order requires current Main')
+                else:
+                    paths = self.history.request_paths(req)
+                    self.classes = self.compatible(observed, paths)
                 if self.basis and observed != self.basis:
                     self.history.introduced(self.basis, observed)
             except github_rest.Failure:
@@ -890,6 +922,8 @@ def verify_live_request(root, ref, source, main, value, *, execution=None):
         raise RequestBlocked('input_schema', detail) from None
     if git.remote_head(root, ref) != source:
         raise RequestBlocked('request_changed', 'Request withdrawn or replaced; read the exact ref and attempt')
+    if execution is None:
+        check_open_request(root, ref)
     observed = git.remote_head(root, 'refs/heads/main')
     if execution is not None:
         execution.check()
@@ -971,7 +1005,7 @@ def main():
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
                                           'asset-role', 'route', 'inspect-stage', 'inspect-verify', 'inspect-ack',
                                           'prepare-request', 'request-status', 'request-diagnose',
-                                          'prepare-recovery', 'submit-recovery'))
+                                          'prepare-recovery', 'submit-recovery', 'prepare-closure', 'preview-closure'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Existing private work root for this actor')
     parser.add_argument('--auth', choices=pw.AUTH_SOURCES, default='env')
     parser.add_argument('--diagnose-only', action='store_true', help='Submit a read-only capability request')
@@ -1006,11 +1040,19 @@ def main():
         root = io.external(args.root)
         require(root.is_dir(), 'Existing private work root required')
         with pw.publisher_auth(args.auth, token):
-            if args.action in ('prepare-recovery', 'submit-recovery'):
+            if args.action in ('prepare-closure', 'preview-closure'):
+                from . import production_remote_close as close
+                from .production_remote_continuation import original_log
+                instruction = io.json_bytes(sys.stdin.buffer.read(close.LIMIT + 1), close.LIMIT)
+                result = close.prepare(args.ref, args.commit, instruction, pw.api)
+                if args.action == 'preview-closure':
+                    result = close.preview(result['envelope']['request'], pw.api, original_log)
+            elif args.action in ('prepare-recovery', 'submit-recovery'):
                 from . import production_remote_resume as continuation
                 value, _ = historical_request(args.ref, args.commit)
                 req = request(value['request'])
                 require(value['mode'] == 'execute' and 'recovery' not in value, 'Expected original execution request')
+                check_open_request(root, args.ref)
                 main = git.remote_head(root, 'refs/heads/main')
                 recovery = {'format': continuation.FORMAT, 'ref': args.ref, 'commit': args.commit, 'main': main}
                 if args.action == 'submit-recovery':
@@ -1020,6 +1062,29 @@ def main():
                     result = prepare_request(req, 'execute', recovery=recovery)
             elif args.action not in ('preflight', 'execute', 'recover', 'submit'):
                 req, mode, ref, source, execution = event_request(root, report_invocation=True, with_execution=True)
+                if req['operation'] == 'close-request':
+                    from . import production_remote_close as close
+                    from .production_remote_continuation import original_log
+                    if args.action == 'asset-role':
+                        work = git.remote_head(root, 'refs/heads/content/pw/' + req['job'])
+                        role = pw.published_asset_role(work, req['job']) if work else None
+                        outputs({'external': str(role is not None).lower()})
+                        return
+                    if args.action == 'route':
+                        outputs({'route': 'close', 'mode': mode})
+                        return
+                    if args.action == 'worker-preflight':
+                        close.verify_authority(req, execution)
+                        outputs({'images': 'false'})
+                        return
+                    require(args.action == 'worker', 'Send the closure through the bound Main worker')
+                    result = close.execute(root, req, execution, original_log)
+                    print(json.dumps(result, sort_keys=True))
+                    require(result['state'] in ('closed', 'already_closed') and not result['guard_release_pending'],
+                            'Closure or release of its original guard remains unresolved')
+                    execution.check()
+                    pw.delete_ref(TOOLS, ref, source)
+                    return
                 if args.action == 'asset-role':
                     role = pw.published_asset_role(req['expected'], req['job'], checksum=req['record_sha256'])
                     outputs({'external': str(role is not None).lower()})
@@ -1100,7 +1165,8 @@ def main():
                     pw.repository_check(pw.REPO)
                     result = submit(TOOLS, req, 'preflight' if args.diagnose_only else 'execute')
                 else:
-                    require(req['operation'] != 'continue' and (args.action != 'execute' or 'delivery' not in req),
+                    require(req['operation'] not in ('continue', 'close-request')
+                            and (args.action != 'execute' or 'delivery' not in req),
                             'Submit result delivery through Actions')
                     result = run(root, req, args.auth, token, diagnose=args.action == 'preflight',
                                  recover_delivery=args.action == 'recover')

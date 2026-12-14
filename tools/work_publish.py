@@ -450,6 +450,57 @@ def _delete_ref(root, ref, expected):
         require(observed is None, 'Conditional ref removal not confirmed')
 
 
+def close_request_refs(root, ref, expected, receipt, candidate, message):
+    """Dispatch one prechecked receipt/create and request/delete transaction."""
+    from .production_remote_close import LIMIT, message as receipt_message, receipt_ref
+
+    require(receipt == receipt_ref(ref) and transport.SHA.fullmatch(expected) and transport.SHA.fullmatch(candidate),
+            'Different closure ref identity')
+    raw = io.json_bytes(message.partition('\n\n')[2].encode(), LIMIT)
+    require(receipt_message(raw) == message and raw['target'] == {'ref': ref, 'commit': expected},
+            'Different public closure receipt')
+    require(workspace.git(root, 'show', '-s', '--format=%P', candidate) == expected
+            and workspace.git(root, 'rev-parse', candidate + '^{tree}') ==
+            workspace.git(root, 'rev-parse', expected + '^{tree}')
+            and transport.git(root, 'show', '-s', '--format=%B', candidate).decode().rstrip('\n') == message,
+            'Different closure commit parent, tree or message')
+    require(transport.check_range(root, candidate, [expected])['commits'] == 1,
+            'Unexpected outgoing closure history')
+    refs = [(receipt, None, candidate), (ref, expected, None)]
+    with transport.publication_scope(refs) as diagnostic:
+        if transport.remote_head(root, receipt) is not None or transport.remote_head(root, ref) != expected:
+            return {'state': 'conflict', 'dispatch': 'not_sent', 'response': 'none', 'readback': None}
+        check_request()
+        admit_mutation()
+        response = 'success'
+        try:
+            transport.git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
+                          '--force-with-lease=' + receipt + ':', '--force-with-lease=' + ref + ':' + expected,
+                          '--', transport.REMOTE, candidate + ':' + receipt, ':' + ref)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            response = ('refused' if isinstance(exc, (transport.RefConflict, transport.RefAccessDenied))
+                        else 'unknown')
+        readback = {}
+        for name, binding in (('receipt', receipt), ('target', ref)):
+            try:
+                head = transport.remote_head(root, binding)
+                readback[name] = transport.diagnostics.observation('present' if head else 'absent', head)
+            except (ValueError, OSError, subprocess.SubprocessError):
+                readback[name] = transport.diagnostics.observation('unreadable')
+        observed_receipt, observed_target = readback['receipt'], readback['target']
+        if observed_receipt == transport.diagnostics.observation('present', candidate) and observed_target['state'] == 'absent':
+            state = 'closed'
+        elif any(row['state'] == 'unreadable' for row in readback.values()):
+            state = 'unconfirmed'
+        elif observed_receipt['state'] == 'absent' and observed_target['sha'] == expected:
+            state = 'unchanged'
+        else:
+            state = 'conflict'
+        return {'state': state, 'dispatch': 'begun', 'response': response, 'readback': readback,
+                'publication_diagnostic': diagnostic if state != 'closed' and transport.diagnostics.valid(diagnostic)
+                else None}
+
+
 CATALOG_OWNER = 'work-production-catalog-owner'
 CLAIM_FORMAT = 'pw-catalog-claim-v2'
 
@@ -502,8 +553,8 @@ def check_catalog_owner(root, owner):
     catalog_claim(workspace.gitdir(root), owner)
 
 
-def catalog_writer(root, main, *, owner=None):
-    return claim_writer(root, main, release_catalog.LOCK_BRANCH, CATALOG_OWNER, owner)
+def catalog_writer(root, main, *, owner=None, retain=None):
+    return claim_writer(root, main, release_catalog.LOCK_BRANCH, CATALOG_OWNER, owner, retain=retain)
 
 
 def job_owner(owner, binding, *, request=None, product=None):
@@ -521,7 +572,7 @@ def require_basis(actual, expected, message):
 
 
 @contextmanager
-def production_writer(root, main, owner, binding, *, request=None, product=None):
+def production_writer(root, main, owner, binding, *, request=None, product=None, retain=None):
     """The work ref is shared independently of the release generation or calling process."""
     job = owner['job']
     origin = work_refs.asset_role(binding)
@@ -550,12 +601,12 @@ def production_writer(root, main, owner, binding, *, request=None, product=None)
 
     claim = job_owner(owner, binding, request=request, product=product)
     with claim_writer(root, main, job_branch(job), job_claim_file(job), claim,
-                      dependent=catalog_pending if origin is None else None) as nonce:
+                      dependent=catalog_pending if origin is None else None, retain=retain) as nonce:
         if owner['operation'] != 'remove':
             prefix = 'refs/heads/work-prod-control/remove/' + job + '/'
             require(not transport.remote_refs(root, prefix + '*'), 'Confirmed removal request pending')
         if origin is None:
-            with catalog_writer(root, main, owner=dict(owner, job_nonce=nonce)):
+            with catalog_writer(root, main, owner=dict(owner, job_nonce=nonce), retain=retain):
                 yield
         else:
             yield
@@ -568,7 +619,7 @@ def verify_job_nonce(root, claim):
 
 
 @contextmanager
-def claim_writer(root, main, branch, filename, owner, *, dependent=None):
+def claim_writer(root, main, branch, filename, owner, *, dependent=None, retain=None):
     state = workspace.gitdir(root)
     pending = io.safe(state, filename)
     ref = 'refs/heads/' + branch
@@ -636,6 +687,11 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                         parent = owner['expected'] or 'new'
                         require(parent == 'new' or transport.SHA.fullmatch(parent), 'Invalid catalog parent')
                         message += f"\n\nPW-Catalog-Publish: {owner['job']} {parent}"
+                    if owner and owner.get('operation') == 'close-request':
+                        marker = owner.get('closure')
+                        require(isinstance(marker, str) and re.fullmatch('[a-f0-9]{64}', marker),
+                                'Invalid closure guard binding')
+                        message += '\n\nPW-Closure-Guard: ' + marker
                     nonce = transport.git(root, '-c', 'user.name=PW writer', '-c', 'user.email=pw@users.noreply.github.com',
                                           'commit-tree', tree, '-p', main, '-m', message).decode().strip()
                     claim = save(nonce, 'claiming')
@@ -691,7 +747,7 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
         finally:
             with resolving_claim():
                 # The exact request resumes the outer lease before resolving its child.
-                if dependent is None or not dependent(held['nonce']):
+                if (retain is None or not retain()) and (dependent is None or not dependent(held['nonce'])):
                     release(held)
 
 

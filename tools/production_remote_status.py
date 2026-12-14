@@ -677,7 +677,8 @@ def next_step(report):
 def request_status(ref, commit, *, trigger=None, worker=None, get=None):
     """One read-only snapshot of a published or previously published request."""
     remote.request_name(ref)
-    check_commit(commit)
+    if commit is not None:
+        check_commit(commit)
     return snapshot(ref, commit, None, trigger=trigger, worker=worker, get=get)
 
 
@@ -702,6 +703,16 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
                                      url=f'https://github.com/{pw.REPO}/tree/{remote.request_name(ref)}' if actual else None)
         report['main'] = ref_head(get, 'refs/heads/main')
         require(report['main'], 'Main ref unavailable')
+        from .production_remote_close import OPERATION, read_receipt
+        stage = 'closure_readback'
+        closure = read_receipt(ref, commit, get, target_head=actual)
+        if closure:
+            if prepared:
+                value, _ = remote.historical_request(ref, closure['receipt']['target']['commit'], get=get)
+                require(value == prepared['envelope'], 'Receipt records a different envelope')
+            report.update(state='closed', closure=closure, request_commit=closure['receipt']['target']['commit'],
+                          next='Use the recorded completion or original guard owner as indicated.')
+            return report
         if prepared and commit not in (None, actual) and actual is not None:
             report.update(state='different_binding', next='Verify the ref occupant before any further action.')
             return report
@@ -718,8 +729,24 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
                 report['recovery_binding'] = value['recovery']
                 report['origin']['technical_main'] = value['recovery']['main']
         else:
+            if prepared is None:
+                report.update(state='ref_absent', next='No live request or closure receipt was found.')
+                return report
             value = prepared['envelope']
         req, mode = value['request'], value['mode']
+        if req.get('operation') == OPERATION:
+            target = req['input']['target']
+            stage = 'closure_readback'
+            closure = read_receipt(target['ref'], target['commit'], get)
+            if closure:
+                report.update(state='closed', closure=closure, next='Use the recorded closure receipt.')
+                return report
+            diagnostic_markers = {}
+            stage = 'actions'
+            report['actions'] = actions(get, rid, ref, source, trigger=trigger, worker=worker,
+                                        diagnostics_out=diagnostic_markers)
+            report.update(state='closure_unconfirmed', next='Check the bound worker and both closure refs.')
+            return report
         try:
             remote.prepare_request(req, mode, recovery=value.get('recovery'))
             report['validation'] = {'state': 'valid'}
@@ -756,6 +783,8 @@ def snapshot(ref, commit, prepared, *, trigger, worker, get):
                 and not isinstance(exc, (github_rest.Failure, Incomplete))):
             report['state'] = 'different_binding'
             report['request_ref']['state'] = 'different' if actual else 'absent'
+        elif stage == 'closure_readback':
+            report['state'] = 'closure_unconfirmed'
     report['next'] = next_step(report)
     return report
 

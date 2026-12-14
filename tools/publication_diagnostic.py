@@ -23,6 +23,7 @@ _KINDS = (
     (r'refs/heads/work-prod-control/job/[1-9][0-9]{0,15}/' + _JOB, 'job_claim'),
     (r'refs/heads/work-prod-control/catalog', 'catalog_claim'),
     (r'refs/heads/work-prod-control/remote/' + _JOB + r'/[0-9a-f]{64}', 'request'),
+    (r'refs/heads/work-prod-control/remote-closed/' + _JOB + r'/[0-9a-f]{64}', 'closure_receipt'),
     (r'refs/heads/work-prod-control/remove/' + _JOB + r'/[0-9a-f]{64}', 'removal_request'),
     (r'refs/tags/work-prod-' + _JOB, 'asset_tag'),
     (r'refs/heads/(?:fix|feat|chore|docs)/[a-z0-9][a-z0-9-]{0,79}', 'development'),
@@ -58,6 +59,12 @@ def operation(rows):
             if (work['ref'].split('/')[-1] == product['ref'].removeprefix('refs/heads/content/integrate-')
                     and work['expected'] and work['target'] and product['target']):
                 return 'pair_publish'
+        if set(by_kind) == {'request', 'closure_receipt'}:
+            request, receipt = by_kind['request'], by_kind['closure_receipt']
+            if (request['ref'].replace('/remote/', '/remote-closed/', 1) == receipt['ref']
+                    and request['expected'] and request['target'] is None
+                    and receipt['expected'] is None and receipt['target']):
+                return 'request_close'
         return None
     if len(rows) != 1:
         return None

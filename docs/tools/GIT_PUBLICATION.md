@@ -103,6 +103,9 @@ For an existing full local checkout, [`publish_connector.py`](../../tools/publis
 
 ## Coupled publications (PW)
 
+- **Request closure** ([PW_REMOTE](PW_REMOTE.md#c-controlled-request-closure)):
+  - Under the existing PW Jobguard and any required catalog guard, check the exact target request and the absent receipt ref. Verify the one outgoing receipt commit, its complete unchanged target tree, its sole parent, and the closed public commit text before upload.
+  - Use one atomic Git push with an empty expected receipt lease and a deletion lease on the exact target SHA. Read each ref independently after the attempt, including after a lost response. Only the exact receipt together with confirmed target absence establishes closure. An ambiguous output retains the original guard owner and never retries the deletion automatically.
 - **Remote completion** ([PW_REMOTE](PW_REMOTE.md)):
   - The publisher checks both outgoing histories before upload.
   - One atomic push updates the expected work ref and creates the free product ref, and both SHAs are read back separately before the product PR is used.

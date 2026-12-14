@@ -2037,6 +2037,75 @@ class RemoteTests(unittest.TestCase):
 
 
 class RequestRefTests(unittest.TestCase):
+    def test_closure_receipt_survives_actions_expiry_and_blocks_recreation(self):
+        from tools import production_remote_close as close, production_remote_status as status
+
+        main, source, closure_commit, head, tree = ('a' * 40, 'b' * 40, 'c' * 40, 'd' * 40, 'e' * 40)
+        req = {'format': 'pw-remote-v1', 'repository': pw.REPO, 'job': 'pz-closure', 'operation': 'step3',
+               'main': main, 'tools': main, 'expected': 'f' * 40, 'record_sha256': 'a' * 64, 'input': {}}
+        branch, raw = remote.encode_envelope({'mode': 'execute', 'request': req})
+        ref = 'refs/heads/' + branch
+        control = close.receipt_ref(ref)
+        authority = {'actor': 'Fixture', 'actor_id': 3, 'scope': close.OPERATION,
+                     'timestamp_utc': '2026-12-14T08:00:00Z'}
+        repo_id = reader.REPOSITORIES[pw.REPO]
+        heads = {'refs/heads/main': main, ref: source}
+        commits = {
+            main: {'sha': main, 'tree': {'sha': tree}},
+            source: {'sha': source, 'tree': {'sha': tree}, 'parents': [{'sha': main}], 'message': raw},
+        }
+
+        def api(path):
+            if not path:
+                return {'full_name': pw.REPO, 'id': repo_id}
+            if path.startswith('git/matching-refs/'):
+                name = 'refs/' + path.removeprefix('git/matching-refs/')
+                return [{'ref': name, 'object': {'type': 'commit', 'sha': heads[name]}}] if name in heads else []
+            if path.startswith('git/commits/'):
+                return commits[path.rsplit('/', 1)[1]]
+            raise AssertionError('Receipt status must survive expiry of its Actions originals')
+
+        prepared = close.prepare(ref, source, {'reason': 'request-gate', 'authority': authority, 'lineage': []}, api)
+        close_req = prepared['envelope']['request']
+        self.assertIsNone(prepared['work'])
+        self.assertEqual(prepared['parent_sha'], main)
+        with self.assertRaises(ValueError):
+            remote.request(req)
+        with self.assertRaises(ValueError):
+            remote.prepare_request(close_req, 'preflight')
+        with self.assertRaises(ValueError):
+            close.prepare(ref, source, {'reason': 'request-gate', 'authority': {**authority, 'secret': 'private'},
+                                        'lineage': []}, api)
+        inv = {'format': 'pw-request-invocation/v1', 'ref': ref, 'commit': source, 'repository_id': repo_id,
+               'execution': main, 'trigger': 1, 'trigger_attempt': 1, 'worker': 2, 'worker_attempt': 1}
+        execution = {**inv, 'ref': prepared['ref'], 'commit': closure_commit, 'trigger': 3, 'worker': 4}
+        value = {'format': close.RECEIPT, 'repository': pw.REPO, 'repository_id': repo_id, **close_req['input'],
+                 'envelope_digest': ref.rsplit('/', 1)[1], 'execution': execution,
+                 'attempts': [{'invocation': inv, 'job_id': 5, 'outcome': 'request-gate'}], 'successor': None}
+        commits[head] = {'sha': head, 'tree': {'sha': tree}, 'parents': [{'sha': source}],
+                         'message': close.message(value)}
+        self.assertIsNone(close.read_receipt(ref, source, api))
+        heads[control] = head
+        self.assertEqual(status.request_status(ref, source, get=api)['state'], 'closure_unconfirmed')
+        del heads[ref]
+        for observed_commit in (source, None):
+            report = status.request_status(ref, observed_commit, get=api)
+            self.assertEqual((report['state'], report['request_commit']), ('closed', source))
+            self.assertEqual(report['closure']['effect'], 'not_executed')
+        self.assertEqual(close.read_receipt(ref, source, api)['state'], 'already_closed')
+        guard = 'refs/heads/' + pw.job_branch(req['job'])
+        heads[guard] = closure_commit
+        commits[closure_commit] = {'sha': closure_commit,
+                                   'message': 'PW-Closure-Guard: ' + prepared['envelope_digest']}
+        self.assertTrue(close.read_receipt(ref, source, api)['guard_release_pending'])
+        with patch.object(git, 'remote_head', side_effect=lambda _, name: heads.get(name)):
+            with self.assertRaisesRegex(remote.RequestBlocked, 'closure receipt'):
+                remote.check_open_request('.', ref)
+        with patch.dict(commits[head], tree={'sha': main}):
+            self.assertEqual(status.request_status(ref, source, get=api)['state'], 'closure_unconfirmed')
+        with self.assertRaises(ValueError):
+            close.message({**value, 'successor': value['target']})
+
     def test_exact_editor_cache_hit_miss_and_rejected_slot(self):
         from dataclasses import replace
         from io import BytesIO
@@ -2293,6 +2362,73 @@ class RequestStatusTests(unittest.TestCase):
 
     def read(self, **hints):
         return self.status.request_status(self.ref, self.source, get=self.get, **hints)
+
+    def test_closure_checks_original_attempts_and_positive_gate_before_admission(self):
+        from tools import production_remote_close as close, production_remote_resume as recovery
+        from tools.production_remote_basis import History
+
+        req = {**self.req, 'input': {'items': []}}
+        binding = {'ref': self.ref, 'commit': self.source, 'main': self.main}
+        self.trigger.update(actor={'id': 42, 'login': 'Fixture'})
+        self.worker.update(conclusion='failure')
+        gate = "Resolve asset role from the request's verified predecessor"
+        request_job = {'id': 20, 'name': 'request', 'run_id': 12, 'run_attempt': 1, 'head_sha': self.main,
+                       'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/20',
+                       'status': 'completed', 'conclusion': 'failure', 'steps': [
+                           {'name': gate, 'status': 'completed', 'conclusion': 'failure',
+                            'started_at': '2026-12-14T08:00:00Z', 'completed_at': '2026-12-14T08:00:04Z'}]}
+        jobs = [request_job]
+        for i, name in enumerate(('worker', 'result', 'acknowledge', 'continuation'), 21):
+            jobs.append(dict(request_job, id=i, name=name, conclusion='skipped', steps=[],
+                             check_run_url=f'https://api.github.com/repos/{pw.REPO}/check-runs/{i}'))
+        outgoing = dict(request_job, id=31, name='outgoing', run_id=11, head_sha=self.source,
+                        check_run_url=f'https://api.github.com/repos/{pw.REPO}/check-runs/31',
+                        conclusion='success', steps=[{'name': 'Inspect outgoing commit metadata',
+                                                      'conclusion': 'success'}])
+
+        def originals(path):
+            endpoint = path.partition('?')[0]
+            if endpoint == 'actions/runs/12/attempts/1':
+                return self.worker
+            if endpoint == 'actions/runs/12/attempts/1/jobs':
+                return {'total_count': 5, 'jobs': jobs}
+            if endpoint == 'actions/runs/11/attempts/1/jobs':
+                return {'total_count': 1, 'jobs': [outgoing]}
+            if endpoint in ('actions/runs/11', 'actions/runs/11/attempts/1'):
+                return self.trigger
+            return self.get(path)
+
+        log_lines = [
+            '##[notice]' + remote.INVOCATION_MARKER + json.dumps(self.invocation),
+            '##[notice]' + remote.BLOCK_MARKER + 'input_schema',
+            '##[error]Process completed with exit code 1.',
+        ]
+        def log(job_id):
+            self.assertEqual(job_id, request_job['id'])
+            return ''.join(f'2026-12-14T08:00:0{i}.0000000Z {line}\n' for i, line in enumerate(log_lines))
+
+        with (patch.object(close, 'PRODUCER', self.main),
+              patch.object(remote, 'historical_request', return_value=({'request': req, 'mode': 'execute'}, self.tree))):
+            def enumerate_attempts(request):
+                history = History(originals)
+                evidence = close.Evidence({'reason': 'request-gate', 'authority': {'actor': 'Fixture', 'actor_id': 42}},
+                                          history, log, self.main)
+                recovery.request_history(request, binding, history, log, [self.trigger], [self.worker], closure=evidence)
+                return evidence.attempts
+
+            self.assertEqual(enumerate_attempts(req), [{'invocation': self.invocation, 'job_id': 20,
+                                                       'outcome': 'request-gate'}])
+            with self.assertRaisesRegex(ValueError, 'can now enter'):
+                enumerate_attempts(self.req)
+            with patch.dict(self.worker, status='in_progress'), self.assertRaisesRegex(ValueError, 'still running'):
+                enumerate_attempts(req)
+            with patch.dict(self.trigger, actor={'id': 43, 'login': 'Foreign'}), self.assertRaisesRegex(ValueError, 'actor'):
+                enumerate_attempts(req)
+            with patch.dict(jobs[1], conclusion='success'), self.assertRaisesRegex(ValueError, 'request-gate'):
+                enumerate_attempts(req)
+            log_lines.pop(1)
+            with self.assertRaisesRegex(ValueError, 'positive historical'):
+                enumerate_attempts(req)
 
     def test_worker_on_different_main_and_quittanced_ref(self):
         report = self.read(trigger=11, worker=12)

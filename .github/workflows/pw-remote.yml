@@ -162,7 +162,7 @@ jobs:
         run: python3 -B -m tools.production_remote_continuation ack --root "$RUNNER_TEMP"
   worker:
     needs: request
-    if: needs.request.outputs.route == 'write'
+    if: needs.request.outputs.route == 'write' || needs.request.outputs.route == 'close'
     outputs:
       deliver: ${{ steps.work.outputs.deliver }}
       continuation: ${{ steps.work.outputs.continuation }}
@@ -198,7 +198,7 @@ jobs:
         with:
           app-id: ${{ vars.PW_ASSET_APP_ID }}
           private-key: ${{ secrets.PW_ASSET_APP_PRIVATE_KEY }}
-          contents: write
+          contents: ${{ needs.request.outputs.route == 'close' && 'read' || 'write' }}
       - name: Select configured repository installation
         if: vars.PW_REMOTE_APP_ID != ''
         id: installation

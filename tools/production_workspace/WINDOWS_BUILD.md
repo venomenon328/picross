@@ -31,9 +31,9 @@ Launcherbau und regulärer Windows-Spieler der Package-CI bleiben getrennt.
 Das Nonogramm-Icon ist unter [assets](assets/README.md) gebunden.
 
 Der lokale Schlusscontroller verwendet im eingefrorenen PW-Paket den gebundenen
-PR- und Attempt-Reader. PyInstaller schließt das nur vom CLI-Einstieg verwendete
-Modul `tools.production_remote_status` aus. Die Modulprüfung vergleicht auch
-diesen Ausschluss mit dem tatsächlich erzeugten PYZ.
+PR- und Attempt-Reader. PyInstaller schließt `tools.production_remote_status`
+und `tools.production_remote_close` aus. Die Modulprüfung vergleicht
+diese Ausschlüsse mit dem tatsächlich erzeugten PYZ.
 
 PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
 Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.

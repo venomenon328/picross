@@ -143,7 +143,8 @@ def execution_rows(req, invocation, messages, history, *, recovery=None, preflig
     return phases[-1]['binding']
 
 
-def classify_job(req, binding, run, job, invokes, history, log, earlier_failure, *, recovery=None):
+def classify_job(req, binding, run, job, invokes, history, log, earlier_failure, *, recovery=None,
+                 producer=None):
     steps = job['steps']
     outcomes = {s['name']: s['conclusion'] for s in steps}
     require(len(steps) == len(outcomes) and {reader.PUBLISH_STEP, UPLOAD, PAUSE} <= outcomes.keys(),
@@ -165,10 +166,11 @@ def classify_job(req, binding, run, job, invokes, history, log, earlier_failure,
     terminal = notices(messages, TERMINAL)
     if terminal:
         tool = invokes['execution']
-        require(len(terminal) == 1 and history.member(tool, PATH) is not None
-                and all(history.member(tool, path) == history.member(binding['main'], path)
-                        for path in (PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py',
-                                     'tools/work_publish.py', '.github/workflows/pw-remote.yml')),
+        require(len(terminal) == 1 and (producer(tool) if producer else
+                history.member(tool, PATH) is not None and
+                all(history.member(tool, path) == history.member(binding['main'], path)
+                    for path in (PATH, 'tools/production_remote.py', 'tools/production_git_workspace.py',
+                                 'tools/work_publish.py', '.github/workflows/pw-remote.yml'))),
                 'Conflicting terminal preparation evidence or different evidence producer')
         observed, = terminal
         version = observed['format']
@@ -223,7 +225,8 @@ def classify_job(req, binding, run, job, invokes, history, log, earlier_failure,
     return 'prior-gate' if earlier_failure else 'stopped'
 
 
-def request_history(req, binding, history, read_log, pushes, runs, *, recovery=None, active=None):
+def request_history(req, binding, history, read_log, pushes, runs, *, recovery=None, active=None,
+                    closure=None):
     from . import production_remote_status as status
 
     get = history.get
@@ -245,6 +248,8 @@ def request_history(req, binding, history, read_log, pushes, runs, *, recovery=N
             'Prior request push is still running or unconfirmed')
     trigger_path = f'actions/runs/{trigger["id"]}'
     require(runs and all(worker(run) for run in runs), 'Prior worker history is incomplete or foreign')
+    if closure:
+        closure.check_actor(trigger)
 
     covered, stops, checkpoints = set(), False, []
     active_seen = False
@@ -279,8 +284,17 @@ def request_history(req, binding, history, read_log, pushes, runs, *, recovery=N
                                 'check_run_url': f'https://api.github.com/repos/{pw.REPO}/check-runs/{ident}'}),
                             'Different or nonterminal prior job')
                     names.add(job['name'])
+                if closure:
+                    outcomes = closure.attempt(req, binding, attempt, jobs, trigger, recovery, earlier_failure)
+                    for invocation, outcome in outcomes:
+                        covered.add(invocation['trigger_attempt'])
+                        stops = stops or outcome == 'stopped'
+                        earlier_failure = earlier_failure or outcome == 'stopped'
+                    continue
+                for job in jobs:
                     if job['name'] != 'worker' or job['conclusion'] == 'skipped':
                         continue
+                    ident = status.row_id(job)
                     log = rows(read_log(ident))
                     proofs = notices(step_rows(log, job, PREFLIGHT), remote.INVOCATION_MARKER)
                     require(len(proofs) == 1, 'Unknown prior worker invocation')
@@ -303,23 +317,24 @@ def request_history(req, binding, history, read_log, pushes, runs, *, recovery=N
         require(status.glance(get(base)) == status.glance(run), 'Prior worker changed while checking evidence')
     require(active is None or active_seen, 'Active recovery worker is not visible in Actions')
     for number in range(1, trigger['run_attempt'] + 1):
-        pushed = get(trigger_path + f'/attempts/{number}')
+        path = trigger_path + f'/attempts/{number}'
+        pushed = get(path)
         require(push(pushed) and pushed['id'] == trigger['id'] and pushed['run_attempt'] == number
                 and pushed['status'] == 'completed'
                 and (pushed['conclusion'] == 'success') == (number in covered),
                 'A prior push attempt has no matching checked worker')
+        if closure:
+            closure.push_attempt(pushed, path)
     require(status.glance(get(trigger_path)) == status.glance(trigger), 'Prior trigger changed while checking evidence')
-    require(recovery is not None or stops or checkpoints, 'No positive terminal preparation evidence')
+    require(closure or recovery is not None or stops or checkpoints, 'No positive terminal preparation evidence')
     return checkpoints
 
 
-def continuation_history(req, binding, history, read_log, *, active=None):
-    """Bind the original and every indexed technical successor, including acknowledged refs."""
+def request_inventory(ref, commit, get):
+    """Enumerate current refs and both historical indexes, including acknowledged refs."""
     from . import production_remote_status as status
 
-    get = history.get
-    original(req, binding, get)
-    prefix = binding['ref'].rsplit('/', 1)[0] + '/'
+    prefix = ref.rsplit('/', 1)[0] + '/'
     push_id = status.workflow_id(get, remote.TRIGGER_WORKFLOW)
     worker_id = status.workflow_id(get, remote.WORKFLOW)
     sources, pushes, runs = {}, {}, {}
@@ -329,7 +344,7 @@ def continuation_history(req, binding, history, read_log, *, active=None):
         check_commit(commit)
         sources.setdefault(ref, set()).add(commit)
 
-    add(binding['ref'], binding['commit'])
+    add(ref, commit)
     for row in status.pages(get, 'git/matching-refs/' + prefix.removeprefix('refs/')):
         require(row['ref'].startswith(prefix) and row['object']['type'] == 'commit', 'Unbound request ref inventory')
         add(row['ref'], row['object']['sha'])
@@ -345,6 +360,15 @@ def continuation_history(req, binding, history, read_log, *, active=None):
             remote.request_name(ref)
             require(ref in sources, 'Prior worker has no attributable request commit')
             runs.setdefault(ref, []).append(row)
+    return sources, pushes, runs
+
+
+def continuation_history(req, binding, history, read_log, *, active=None, closure=None):
+    """Bind the original and every indexed technical successor, including acknowledged refs."""
+    get = history.get
+    if closure is None:
+        original(req, binding, get)
+    sources, pushes, runs = request_inventory(binding['ref'], binding['commit'], get)
 
     checkpoints = []
     active_found = False
@@ -366,7 +390,8 @@ def continuation_history(req, binding, history, read_log, *, active=None):
                 require(recovery == binding, 'Active recovery is bound to another original')
                 active_found = True
             checkpoints.extend(request_history(req, req_binding, history, read_log, pushes.get((ref, commit), []),
-                                               runs.get(ref, []), recovery=recovery, active=current_worker))
+                                               runs.get(ref, []), recovery=recovery, active=current_worker,
+                                               closure=closure))
     require(active is None or active_found, 'Active technical request is missing from the ref and Actions inventory')
     if checkpoints:
         return {'state': 'checkpoint-required', 'checkpoints': checkpoints}

@@ -2131,6 +2131,119 @@ class PublicationGuardTests(unittest.TestCase):
 
 
 class PublisherTransportTests(unittest.TestCase):
+    def test_request_closure_atomic_leases_and_readback(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from tools import production_remote as remote, production_remote_close as close
+
+        with tempfile.TemporaryDirectory() as directory:
+            local = Path(directory) / 'local'
+            bare = Path(directory) / 'remote.git'
+            local.mkdir()
+            fixtures.git(local, 'init', '-qb', 'main')
+            fixtures.git(local, 'config', 'user.name', 'Fixture')
+            fixtures.git(local, 'config', 'user.email', 'fixture@example.invalid')
+            fixtures.git(local, 'commit', '--allow-empty', '-qm', 'main')
+            main = fixtures.git(local, 'rev-parse', 'HEAD')
+            fixtures.git(local, 'clone', '--bare', str(local), str(bare))
+            tree = fixtures.git(local, 'rev-parse', main + '^{tree}')
+            commit = fixtures.git(local, 'commit-tree', tree, '-p', main, '-m', 'fixture request')
+            ref = 'refs/heads/' + remote.PREFIX + 'pz-closure/' + 'a' * 64
+            control = close.receipt_ref(ref)
+            target = {'ref': ref, 'commit': commit}
+            inv = {'format': 'pw-request-invocation/v1', **target, 'repository_id': close.reader.REPOSITORIES[pub.REPO],
+                   'execution': main, 'trigger': 1, 'trigger_attempt': 1, 'worker': 2, 'worker_attempt': 1}
+            order = {**inv, 'ref': ref[:-64] + 'b' * 64, 'trigger': 3, 'worker': 4}
+            receipt = close.message({
+                'format': close.RECEIPT, 'repository': pub.REPO, 'repository_id': inv['repository_id'],
+                'target': target, 'origin': target, 'envelope_digest': 'a' * 64, 'request_digest': 'c' * 64,
+                'reason': 'request-gate', 'authority': {'actor': 'Fixture', 'actor_id': 10, 'scope': close.OPERATION,
+                                                      'timestamp_utc': '2026-12-14T08:00:00Z'},
+                'execution': order, 'attempts': [{'invocation': inv, 'job_id': 3, 'outcome': 'request-gate'}],
+                'lineage': [], 'successor': None,
+            })
+            candidate = fixtures.git(local, 'commit-tree', tree, '-p', commit, '-m', receipt)
+            fixtures.git(local, 'push', str(bare), commit + ':' + ref)
+            real = guard.git
+            head = guard.remote_head
+
+            def invoke(mutation, *, unreadable=()):
+                dispatched = []
+                def transport(root, *args, **kwargs):
+                    if '--atomic' not in args:
+                        return real(root, *args, **kwargs)
+                    dispatched.append(args)
+                    return mutation(root, *args, **kwargs)
+
+                def read(root, name):
+                    if dispatched and name in unreadable:
+                        raise ConnectionError('private transport detail')
+                    return head(root, name)
+
+                with (patch.object(guard, 'REMOTE', str(bare)), patch.object(guard, 'CLEAN_MAIN', main),
+                      patch.object(guard, 'git', side_effect=transport),
+                      patch.object(guard, 'remote_head', side_effect=read)):
+                    result = pub.close_request_refs(local, ref, commit, control, candidate, receipt)
+                self.assertEqual(len(dispatched), 1)
+                self.assertIn('--force-with-lease=' + control + ':', dispatched[0])
+                self.assertIn('--force-with-lease=' + ref + ':' + commit, dispatched[0])
+                return result
+
+            for changed in (ref, control):
+                def race(root, *args, **kwargs):
+                    fixtures.git(bare, 'update-ref', changed, main)
+                    return real(root, *args, **kwargs)
+
+                self.assertEqual(invoke(race)['state'], 'conflict')
+                self.assertEqual(fixtures.git(bare, 'rev-parse', ref), main if changed == ref else commit)
+                if changed == ref:
+                    self.assertEqual(fixtures.git(bare, 'for-each-ref', control), '')
+                    fixtures.git(bare, 'update-ref', ref, commit)
+                else:
+                    self.assertEqual(fixtures.git(bare, 'rev-parse', control), main)
+                    fixtures.git(bare, 'update-ref', '-d', control)
+
+            def lost(*args, **kwargs):
+                real(*args, **kwargs)
+                raise guard.PushUnconfirmed('private lost response')
+
+            def unavailable(*args, **kwargs):
+                raise guard.PushUnconfirmed('private failed push')
+
+            self.assertEqual(invoke(unavailable)['state'], 'unchanged')
+            for unreadable in ((ref,), (control,), (ref, control)):
+                outcome = invoke(unavailable, unreadable=unreadable)
+                self.assertEqual(outcome['state'], 'unconfirmed')
+                self.assertNotIn('private', json.dumps(outcome))
+            job = 'pz-closure'
+            branch, filename = pub.job_branch(job), pub.job_claim_file(job)
+            late = Path(directory) / 'late'
+            fixtures.git(local, 'clone', '-q', str(bare), str(late))
+            technical = ref[:-64] + 'd' * 64
+            fixtures.git(bare, 'update-ref', technical, commit)
+            owner = {'operation': close.OPERATION, 'job': job, 'closure': order['ref'][-64:]}
+
+            def contender(operation):
+                with writer_wait.cooperative(), self.assertRaises(writer_wait.Contended):
+                    with pub.claim_writer(late, main, branch, filename, {'operation': operation, 'job': job}):
+                        self.fail('Writer entered during closure')
+
+            with patch.object(guard, 'REMOTE', str(bare)), patch.object(guard, 'CLEAN_MAIN', main):
+                with pub.claim_writer(local, main, branch, filename, owner):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        for operation in ('original', 'recovery', close.OPERATION):
+                            pool.submit(contender, operation).result(timeout=30)
+                    outcome = invoke(lost)
+                for worker_ref, origin in ((ref, None), (technical, target)):
+                    late_execution = remote.WorkerExecution(late, {}, {**inv, 'ref': worker_ref}, recovery=origin)
+                    with self.assertRaisesRegex(remote.RequestBlocked, 'closure receipt'):
+                        late_execution.check()
+                self.assertIsNone(guard.remote_head(local, 'refs/heads/' + branch))
+            self.assertEqual((outcome['state'], outcome['response']), ('closed', 'unknown'))
+            self.assertEqual(fixtures.git(bare, 'for-each-ref', ref), '')
+            self.assertEqual(fixtures.git(bare, 'rev-parse', control + '^'), commit)
+            self.assertEqual(fixtures.git(bare, 'rev-parse', control + '^{tree}'), tree)
+        self.assertFalse(Path(directory).exists())
+
     def test_process_adapter_binary_input_exit_and_timeout(self):
         data = bytes(range(256))
         with tempfile.TemporaryDirectory() as tmp:
