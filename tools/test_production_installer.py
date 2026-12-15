@@ -918,6 +918,8 @@ class AppReleaseTests(unittest.TestCase):
         methods = payload.pw_method_files(lambda name: (source / name).read_bytes())
         for name in sorted(methods):
             write(name, (source / name).read_bytes())
+        for name in ('tools/ci_modular.py', 'tools/ci_growth.py'):
+            write(name, (source / name).read_bytes())
         write('tools/puzzle_production/reader.py', b'reader=1\n'); commit()
         first = payload.fingerprint(root)
         self.assertTrue(methods <= {row['file'] for row in first['files']})
