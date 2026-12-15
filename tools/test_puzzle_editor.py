@@ -48,6 +48,59 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(code, status, raw)
         return json.loads(raw)
 
+    def test_language_source_and_old_draft(self):
+        from tools import i18n_sources as src, i18n_model as model
+
+        words = {key: "Test" for key in src.CONTEXT}
+        words["sheet"] = "Nr. {number}"
+        titles = {role: role for role in src.ART}
+        language = {key: "Wahl" for key in src.LANGUAGE_METADATA}
+        language["language.accessible"] = "Auswahl {name}"
+        choice = self.root/src.LANGUAGE
+        choice.parent.mkdir(parents=True)
+        choice.write_text("const DE = " + json.dumps(language))
+        (self.root/src.CATALOG).write_text(f"const DE = {json.dumps(words)}\n"
+                                          f"const FILTER_KEYS = {json.dumps(src.FILTERS)}")
+        (self.root/src.TITLES).write_text("const TITLES = " + json.dumps(titles))
+        assets = [dict(file=file, title=role) for role, file in src.ART.items()]
+        write_json(self.root/src.MANIFEST, dict(format="picross-view-title-art-v1", assets=assets))
+        policy = dict(locale="en", forms=["one", "other"])
+        area = "ui.settings.language"
+        old = [r for r in src.extract(self.root) if not r["key"].startswith(area + ".")]
+        old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
+        saved = [model.translation(r, r["text"], "manual", reviewed=True,
+                                   illustrated=r["kind"] == "title", **policy) for r in old]
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        write_json(draft, dict(format="picross-pe-catalog-titles-v1", forms=policy["forms"],
+                               target=json.loads(model.encode(saved, **policy))))
+        before = draft.read_bytes()
+        opened = self.translation("open", locale="en")
+        self.assertEqual(draft.read_bytes(), before)
+        select = dict(locale="en", revision=opened["revision"])
+        group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
+        self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]],
+                         sorted("ui.settings." + key for key in language))
+        key = area + ".label"
+        view = self.translation("direct", **select, key=key, text="Language")
+        choices = {key: dict(review=True, confirm=False)}
+        result = self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(result["retired"], saved[-1:])
+        self.assertEqual([result["rows"][r["key"]]["target"] for r in saved[:-1]], saved[:-1])
+        before = draft.read_bytes()
+        view = self.translation("direct", locale="en", revision=result["revision"],
+                                key="ui.catalog.sheet", text="Page {number}")
+        language["language.label"] = "Wählen"
+        choice.write_text("const DE = " + json.dumps(language, ensure_ascii=False), encoding="utf-8")
+        conflict = self.translation("apply", 409, job=view["job"], preview=view["preview"],
+                                    choices={"ui.catalog.sheet": dict(review=True, confirm=True)})
+        self.assertIn("Bestand oder Entwurf geändert", conflict["error"])
+        rows = self.translation("open", locale="en")["rows"]
+        self.assertEqual([k for k, row in rows.items() if row["status"]["stale"]], [key])
+        self.assertEqual(rows[key]["target"], result["rows"][key]["target"])
+        choice.unlink()
+        self.assertIn(src.LANGUAGE, self.translation("open", 409, locale="en")["error"])
+        self.assertEqual(draft.read_bytes(), before)
+
     def test_partial_drafts_scoped_to_language_and_session(self):
         from unittest.mock import ANY, patch
         from tools import i18n_model as model

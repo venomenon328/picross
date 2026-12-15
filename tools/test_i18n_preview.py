@@ -71,6 +71,39 @@ class Preview(unittest.TestCase):
         self.assertEqual(preview.export(self.copy, other, **EN), report)
         self.assertEqual(other.read_bytes(), data)
 
+    def test_separate_scopes(self):
+        name = model.ui("ui.settings.language.accessible", "{name} gewählt", "Name", variables=["name"])
+        label = model.ui("ui.settings.language.label", "Wahl", "Label")
+        retry = model.ui("ui.settings.language.retry", "Wiederholen", "Button")
+        self.current.extend([name, label, retry, model.ui("ui.settings.other", "X", "Other")])
+        rows = [model.translation(source, text, "manual", reviewed=source != retry, **EN)
+                for source, text in [(self.sheet, "Page {number}"), (name, "選択 {name}"),
+                                     (label, "Language"), (retry, "Retry")]]
+        label["text"] = "Auswahl"
+        self.copy.write_bytes(draft(rows))
+        catalog = preview.export(self.copy, self.out, **EN)
+        self.assertEqual(self.out.read_bytes(), b'{"format":"picross-catalog-preview/v1","locale":"en",'
+                         b'"overrides":{"sheet":"Page {number}"}}\n')
+        self.assertEqual(catalog["omitted"][name["key"]], ["outside_scope"])
+        other = self.folder / "language"
+        report = preview.export(self.copy, other, scope="language", **EN)
+        self.assertEqual(json.loads(other.read_bytes()), dict(format="picross-language-preview/v1",
+                         locale="en", overrides={"language.accessible": "選択 {name}"}))
+        self.assertEqual(report["titles"], catalog["titles"])
+        self.assertEqual(report["retired"], [])
+        self.assertEqual(report["included"], {name["key"]: "current_reviewed"})
+        self.assertEqual(report["counts"], dict(included=1, omitted=8))
+        for key in (self.sheet["key"], "ui.settings.other"):
+            self.assertEqual(report["omitted"][key], ["outside_scope"])
+        self.assertEqual(report["omitted"][label["key"]], ["stale"])
+        self.assertEqual(report["omitted"][retry["key"]], ["unchecked"])
+        self.copy.write_bytes(draft(rows[:1]))
+        empty = self.folder / "empty"
+        report = preview.export(self.copy, empty, scope="language", **EN)
+        self.assertEqual(json.loads(empty.read_bytes())["overrides"], {})
+        self.assertEqual(report["omitted"][name["key"]], ["missing"])
+        self.assertEqual(report["counts"], dict(included=0, omitted=9))
+
     def test_empty_and_collisions(self):
         raw = draft([])
         self.copy.write_bytes(raw)

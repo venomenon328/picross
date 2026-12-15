@@ -1,4 +1,4 @@
-"""Extract the German catalog vocabulary and illustrated headings offline."""
+"""Extract the German catalog, language choice and illustrated headings offline."""
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +10,7 @@ else:
     import i18n_model as model
 
 CATALOG = "game/ui/catalog_text.gd"
+LANGUAGE = "game/ui/language_choice.gd"
 TITLES = "game/ui/view_title.gd"
 MANIFEST = "game/art/drawing/view_titles/manifest.json"
 ART = {"catalog": "catalog.png", "help": "help.png", "settings": "settings.png"}
@@ -27,6 +28,16 @@ CONTEXT = {
     "action.view": "View a completed puzzle",
     "action.blocked": "Opening this puzzle is disabled",
     "sheet": "Puzzle sheet label",
+}
+
+
+LANGUAGE_METADATA = {
+    "language.label": ("Settings language selector", "Short field label.", []),
+    "language.accessible": ("Accessible name of the language selector",
+                            "Keep concise. {name} is the unchanged language endonym.", ["name"]),
+    "language.pending": ("Saving the language preference", "Brief progress message.", []),
+    "language.error": ("Saving the language preference failed", "Short error message.", []),
+    "language.retry": ("Retry saving the language preference", "Short button label.", []),
 }
 
 
@@ -87,18 +98,26 @@ def _catalog(source):
     for key in sorted(filters.keys() | FILTERS.keys()):
         if key not in filters or filters[key] != FILTERS.get(key) or filters[key] not in words:
             raise ValueError(f"{CATALOG}:FILTER_KEYS[{key}] invalid reference {filters.get(key)!r}")
-    for key in sorted(words.keys() | CONTEXT.keys()):
-        location = f"{CATALOG}:DE[{key}]"
+    metadata = {
+        key: (context, "Short label for a catalog card or filter.", [])
+        for key, context in CONTEXT.items()
+    }
+    metadata["sheet"] = (CONTEXT["sheet"], "Keep short. {number} is the already formatted sheet number.",
+                         ["number"])
+    yield from _ui(words, CATALOG, "ui.catalog.", metadata)
+
+
+def _ui(words, path, prefix, metadata):
+    for key in sorted(words.keys() | metadata.keys()):
+        location = f"{path}:DE[{key}]"
         if key not in words:
             raise ValueError(f"{location}: missing text")
-        if key not in CONTEXT:
+        if key not in metadata:
             raise ValueError(f"{location}: missing translation metadata")
-        sheet = key == "sheet"
-        hint = "Keep short. {number} is the already formatted sheet number." if sheet else (
-            "Short label for a catalog card or filter.")
+        context, hint, variables = metadata[key]
         try:
-            yield model.ui("ui.catalog." + key, words[key], CONTEXT[key], location=location,
-                           hint=hint, variables=["number"] if sheet else [])
+            yield model.ui(prefix + key, words[key], context, location=location,
+                           hint=hint, variables=variables)
         except ValueError as error:
             raise ValueError(f"{location}: {error}") from error
 
@@ -138,6 +157,8 @@ def _titles(source, manifest):
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
     rows.extend(_titles(read(root, TITLES), read(root, MANIFEST)))
+    language = _dictionary(read(root, LANGUAGE), LANGUAGE, "DE")
+    rows.extend(_ui(language, LANGUAGE, "ui.settings.", LANGUAGE_METADATA))
     return sorted(rows, key=lambda row: row["key"])
 
 
@@ -162,7 +183,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ class Sources(unittest.TestCase):
         self.words = {key: "Übung 漢字" for key in src.CONTEXT}
         self.words["sheet"] = "Nr. {number}"
         self.titles = {"help": "Rat", "settings": "Optionen", "catalog": "Bücher"}
+        self.language = {key: "Kurz" for key in src.LANGUAGE_METADATA}
+        self.language["language.accessible"] = "{name} gewählt"
         self.assets = [dict(file=f"{k}.png", title=v) for k, v in self.titles.items()]
         self.output = self.root / "sample.json"
         self.write()
@@ -35,6 +37,8 @@ class Sources(unittest.TestCase):
         filters = json.dumps(src.FILTERS)
         self.catalog = f"const DE := {words}\nconst FILTER_KEYS := {filters}\n"
         self.put(src.CATALOG, self.catalog)
+        self.choice = 'const LANGUAGES := {"zz": {"flag":"skip"}}\nconst DE := ' + json.dumps(self.language, ensure_ascii=False)
+        self.put(src.LANGUAGE, self.choice)
         self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
         self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
 
@@ -43,12 +47,21 @@ class Sources(unittest.TestCase):
         before = self.output.read_bytes()
         self.words = dict(reversed(self.words.items()))
         self.titles = dict(reversed(self.titles.items()))
+        self.language = dict(reversed(self.language.items()))
         self.assets.reverse()
         self.write()
         rows = src.extract(self.root)
         self.assertEqual(before, model.encode(rows, locale="de"))
         self.assertEqual([r["key"] for r in rows], sorted(
-            ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]))
+            ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
+            + ["ui.settings." + k for k in self.language]))
+        for row in rows:
+            if row["key"].startswith("ui.settings."):
+                key = row["key"].removeprefix("ui.settings.")
+                self.assertEqual(row["text"], self.language[key])
+                self.assertEqual(row["variables"], ["name"] if key == "language.accessible" else [])
+                self.assertEqual(row["location"], f"{src.LANGUAGE}:DE[{key}]")
+                self.assertTrue(row["context"] and row["hint"])
         self.assertIn("Übung 漢字", before.decode())
         self.assertEqual({r["role"]: r["text"] for r in rows if r["role"]}, self.titles)
         self.output.write_bytes(b"keep")
@@ -77,6 +90,23 @@ class Sources(unittest.TestCase):
             with self.subTest(new=new):
                 self.put(src.CATALOG, self.catalog.replace(old, new))
                 self.reject(src.CATALOG, message)
+
+    def test_language_errors(self):
+        for old, new, message in [
+            ("{name}", "", "accessible"),
+            ("{name}", "{name}{name}", "accessible"),
+            ("{name}", "{other}", "accessible"),
+            ('"language.label": "Kurz"', '"language.label": "{name}"', "label"),
+            ('"language.label": "Kurz", ', "", "missing text"),
+            ('"language.label":', '"extra":"X","language.label":', "metadata"),
+            ('"language.label":', '"language.label":"X","language.label":', "duplicate"),
+            ("const DE", "const DE = {}\nconst DE", "declaration"),
+            ("const DE :=", "const DE: Dictionary =", "unsupported"),
+            ('"Kurz"', 'get_text()', "literal"),
+        ]:
+            with self.subTest(new=new):
+                self.put(src.LANGUAGE, self.choice.replace(old, new))
+                self.reject(src.LANGUAGE, message)
 
     def test_title_errors(self):
         original = self.assets

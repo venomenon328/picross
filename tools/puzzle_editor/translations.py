@@ -15,7 +15,8 @@ CONFLICT = "Bestand oder Entwurf geändert. Eingaben sichern, Sprache neu öffne
 
 
 def read_source(root, path):
-    raw = io.read(root, path, 1024 * 1024)
+    raw = io.read(root, path, 1024 * 1024, missing=True)
+    require(raw is not None, f"Übersetzungsquelle fehlt: {path}")
     try:
         return raw.decode("utf-8").replace("\r\n", "\n")
     except UnicodeError as error:

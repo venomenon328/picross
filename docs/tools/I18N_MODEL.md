@@ -36,7 +36,7 @@ draft = m.translation(count, {"other": "{n}個"}, "ai", **policy)
 
 | Kind | Stable key | German source |
 | --- | --- | --- |
-| ui | `ui.<area>.<short key>` | Caller supplies whole UI strings. Prefix every [CatalogText.DE](../../game/ui/catalog_text.gd) key with `ui.catalog.` verbatim. Keep shared status/filter entries shared. Pass the already formatted sheet number as `{number}` later. |
+| ui | `ui.<area>.<short key>` | Caller supplies whole UI strings. Prefix every [CatalogText.DE](../../game/ui/catalog_text.gd) key with `ui.catalog.` verbatim. Prefix [LanguageChoice.DE](../../game/ui/language_choice.gd) keys with `ui.settings.` verbatim. Keep shared status/filter entries shared. Pass the already formatted sheet number as `{number}` later. |
 | title | `ui.title.<role>` | [Page headings](../../game/ui/view_title.gd) by explicit role catalog, help or settings |
 | category | `category.<id>.name` | Category data, with ordering kept outside this model |
 | name, info | `puzzle.<id>.name`, `puzzle.<id>.info` | [Leading record](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority) under `content/puzzles/<id>.json` |
@@ -77,19 +77,24 @@ Hash the compact UTF-8 JSON value with SHA-256 using Python `json.dumps(value, e
 
 Use lists of rows. Decode and encode validate the individual document. Evaluate both together to check current contracts before any replacement. Invalid inputs raise `ValueError` with field, row or parser location. No operation repairs data, writes files or modifies the input. Callers must stage successful results before replacing any existing file.
 
-## Offline catalog preview
+<a id="offline-catalog-preview"></a>
+
+## Offline previews
 
 Use [i18n_preview](../../tools/i18n_preview.py) from the checkout root with Python 3.11+. Save the English partial draft in the PE, then copy its `catalog-translations/draft-en.json` from the PE state directory to a private directory outside the checkout. For example, with the copy in the parent directory and a fresh output name, run
 
 ```sh
 python -m tools.i18n_preview ../draft-en.json ../preview.json --locale en --forms one other
+python -m tools.i18n_preview ../draft-en.json ../language.json --locale en --forms one other --scope language
 ```
 
-The Python equivalent is `report = export(Path("../draft-en.json"), Path("../preview.json"), locale="en", forms=["one", "other"])` with `export` from `tools.i18n_preview` and `Path` from `pathlib`. Supply the expected target policy independently. Form order is immaterial. English requires exactly one and other.
+The Python equivalent is `report = export(Path("../draft-en.json"), Path("../preview.json"), locale="en", forms=["one", "other"])` with `export` from `tools.i18n_preview` and `Path` from `pathlib`. Add `scope="language"` for the second output. Supply the expected target policy independently. Form order is immaterial. English requires exactly one and other.
 
 - Input is a UTF-8 PE copy of at most 16 MiB plus 1024 bytes with exactly `format` = `picross-pe-catalog-titles-v1`, `forms` (array) and `target` (the target object above). Duplicate keys, malformed rows and policy mismatches fail. The [extractor](../../tools/i18n_sources.py) reads current German sources on every call.
-- Output is compact sorted UTF-8 JSON with final LF and exactly `format` = `picross-catalog-preview/v1`, `locale` and `overrides`. The latter maps reviewed, current scalar catalog entries to their translated strings under keys stripped of `ui.catalog.`. Shared status and filter labels appear once. Keep `{number}` for CatalogText. Missing overrides fall back to German. An empty map is valid.
+- Both outputs are compact sorted UTF-8 JSON with final LF and exactly `format`, `locale` and `overrides`. Only current, reviewed scalar translations in the selected area qualify. Strings retain Unicode and placeholders. An empty map is valid.
+- Default `catalog` uses `picross-catalog-preview/v1` and removes `ui.catalog.` from catalog keys. Shared status and filter labels appear once. Keep `{number}` for CatalogText. Missing overrides fall back to German.
+- `language` uses `picross-language-preview/v1`. Select `ui.settings.language.*` and remove only `ui.settings.`. Tests can assign the map directly to `language_sources[locale]`, including `language.accessible` with its movable `{name}`.
 - Use an existing external directory supporting hard links. The exporter links the completed temporary file exclusively and leaves existing files intact. Errors raise ValueError or an I/O error (CLI exits nonzero).
-- The separate report (CLI stdout) lists full keys and reasons under `included` and `omitted`, their `counts`, unrelated or removed keys under `retired`, and `titles` with text readiness, reasons and image binding. A current digest says nothing about image file availability. No title enters the preview.
+- The separate report (CLI stdout) lists full keys and reasons under `included` and `omitted`, their `counts`, target keys absent from the full extract under `retired`, and `titles` with text readiness, reasons and image binding. Active UI keys outside the selection count as omitted with reason `outside_scope`. A current digest says nothing about image file availability. No title enters the preview.
 
 Keep previews private and outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.
