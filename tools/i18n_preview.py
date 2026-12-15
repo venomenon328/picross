@@ -56,8 +56,6 @@ def _project(current, targets, locale, forms, scope):
             omitted[key] = ["outside_scope"]
         elif not state["text_ready"]:
             omitted[key] = reasons
-        elif not isinstance(texts[key], str):
-            omitted[key] = ["non_scalar"]
         else:
             included[key] = "current_reviewed"
             overrides[key.removeprefix(prefix).removesuffix(suffix)] = texts[key]

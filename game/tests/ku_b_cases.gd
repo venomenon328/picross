@@ -60,8 +60,24 @@ static func run(runner: SceneTree) -> void:
 			statuses.append("fresh")
 			errors.append("")
 	catalog.present(sessions, statuses, errors, "", "")
-	for i: int in range(1, catalog.filtered_ids.size()):
-		runner.check(catalog._primary(catalog.filtered_ids[i-1]) <= catalog._primary(catalog.filtered_ids[i]), "KU-B default editorial category order")
+	runner.check(catalog.filtered_ids == ["T-08","T-01","T-02","T-06","T-04","T-09"],
+		"KU-B default alphabetical category order before pagination")
+	var words := {"fahrzeuge-verkehr":"Öl", "gebaeude-bauwerke":"Ähre", "blumen-pflanzen":"AHRE",
+		"voegel":"Straße", "gemuese-pilze-kraeuter":"STRASSE", "obst-nuesse":"Übung"}
+	var names := JSON.stringify({"format":"picross-categories-preview/v1","locale":"en","overrides":words})
+	catalog.labels.replace("en", PackedByteArray(), names.to_utf8_buffer())
+	catalog.refresh_text()
+	runner.check(catalog.filtered_ids == ["T-02","T-06","T-08","T-01","T-04","T-09"],
+		"KU-B identical names tie by sheet across categories")
+	var menu := catalog.category_choice
+	runner.check(menu.get_item_metadata(0) == "" and menu.get_item_metadata(1) == "blumen-pflanzen"
+		and menu.get_item_metadata(2) == "gebaeude-bauwerke" and menu.get_item_metadata(3) == "gerichte-herzhaftes"
+		and menu.get_item_text(3) == "Gerichte & Herzhaftes (0)", "KU-B ID ties and empty fallback category")
+	catalog.reverse_sort()
+	runner.check(catalog.filtered_ids == ["T-04","T-09","T-01","T-02","T-06","T-08"]
+		and menu.get_item_metadata(1) == "blumen-pflanzen", "KU-B descending keeps canonical ties and menu")
+	catalog.labels.replace("de", PackedByteArray())
+	catalog.refresh_text()
 	var canonical: Array[String] = []
 	canonical.assign(catalog.items.keys())
 	for i: int in range(canonical.size()):
@@ -116,7 +132,7 @@ static func _check_direction_labels(runner: SceneTree, catalog: Catalog) -> void
 	# Fixed expectations independent of the production label mapping. Exercise the
 	# existing selection/pressed handlers, including the opposite default for added.
 	var cases: Array[Dictionary] = [
-		{"criterion": "category", "title": "Kategorie", "asc": "Kategorienfolge", "desc": "Umgekehrte Kategorienfolge"},
+		{"criterion": "category", "title": "Kategorie", "asc": "Kategorie A–Z", "desc": "Kategorie Z–A"},
 		{"criterion": "size", "title": "Größe", "asc": "Kleinste zuerst", "desc": "Größte zuerst"},
 		{"criterion": "difficulty", "title": "Schwierigkeit", "asc": "Sehr leichte zuerst", "desc": "Sehr schwere zuerst"},
 		{"criterion": "added", "title": "Hinzugefügt", "asc": "Älteste zuerst", "desc": "Neueste zuerst"},

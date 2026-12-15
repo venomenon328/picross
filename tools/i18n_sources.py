@@ -30,7 +30,97 @@ CONTEXT = {
     "action.view": "View a completed puzzle",
     "action.blocked": "Opening this puzzle is disabled",
     "sheet": "Puzzle sheet label",
+    "nav.settings": "Settings icon",
+    "nav.info": "Standalone settings button",
+    "nav.help": "Help icon",
+    "nav.quit": "Quit game",
+    "nav.previous": "Previous spread",
+    "nav.next": "Next spread",
+    "page": "Page counter",
+    "category": "Filter and sort criterion",
+    "category_all": "First menu item with puzzle count",
+    "category_count": "Category name and puzzle count",
+    "sort.label": "Ordering field",
+    "sort.short": "Ordering field on narrow pages",
+    "size": "Order by cell count",
+    "difficulty": "Filter and sort criterion",
+    "added": "Order by time added",
+    "sort.direction": "Accessible current sort and direction",
+    "sort.category.asc": "Ascending category names",
+    "sort.category.desc": "Descending category names",
+    "sort.size.asc": "Ascending size",
+    "sort.size.desc": "Descending size",
+    "sort.difficulty.asc": "Ascending difficulty",
+    "sort.difficulty.desc": "Descending difficulty",
+    "sort.added.asc": "Ascending date",
+    "sort.added.desc": "Descending date",
+    "sort.error": "Local sort preference failure",
+    "retry": "Retry saving sort preference",
+    "save.retry": "Retry saving progress",
+    "filter.title": "Open filters",
+    "filter.active": "Open filters with active count",
+    "filter.tip": "Filter button tooltip",
+    "filter.status": "Attempt status",
+    "filter.mode": "Puzzle type",
+    "mode.mono": "One colour",
+    "mode.color": "Multiple colours",
+    "tip.mono": "Card mode icon",
+    "tip.color": "Card mode icon",
+    "filter.unlimited": "Unbounded difficulty",
+    "level.l1": "Difficulty L1",
+    "level.l2": "Difficulty L2",
+    "level.l3": "Difficulty L3",
+    "level.l4": "Difficulty L4",
+    "level.l5": "Difficulty L5",
+    "level.unrated": "Missing difficulty",
+    "filter.from": "Minimum",
+    "filter.to": "Maximum",
+    "filter.lower": "Accessible lower limit",
+    "filter.upper": "Accessible upper limit",
+    "filter.maximum": "Maximum grid dimensions",
+    "filter.width": "Columns",
+    "filter.height": "Rows",
+    "filter.width_hint": "Accessible column limit",
+    "filter.height_hint": "Accessible row limit",
+    "filter.apply": "Apply filters",
+    "filter.reset": "Clear filters",
+    "filter.close": "Discard edits",
+    "filter.reset_tip": "Reset tooltip",
+    "invalid.selection": "Unknown filter values",
+    "invalid.range": "Reversed range",
+    "invalid.width": "Invalid column limit",
+    "invalid.height": "Invalid row limit",
+    "empty.load": "Invalid catalog data",
+    "empty.stock": "Valid empty collection",
+    "empty.matches": "Empty selection",
+    "save.failed": "Save failure even outside filters",
+    "save.invalid": "Invalid slot even outside filters",
+    "save.locked": "Blocked card",
+    "save.adopt": "Recovery from valid backup",
+    "save.renew": "Broken backup",
+    "save.error": "Save failure on card",
+    "action.adopt": "Accept restored progress",
+    "action.renew": "Renew damaged backup",
+    "action.reset": "Reset icon",
+    "action.restart": "Replay icon",
+    "summary": "Matching puzzles and solved fraction",
+    "save.more": "Additional save failures",
+    "best": "Best earned rating",
 }
+VARIABLES = {
+    "sheet": ["number"],
+    "page": ["page", "pages"],
+    "category_all": ["count"],
+    "category_count": ["name", "count"],
+    "sort.direction": ["criterion", "direction"],
+    "filter.active": ["count"],
+    "save.failed": ["sheet"],
+    "save.invalid": ["sheet"],
+    "summary": ["count", "solved", "total"],
+    "save.more": ["count"],
+    "best": ["count"],
+}
+SELECTORS = {"summary": "count", "save.more": "count", "best": "count"}
 
 
 LANGUAGE_METADATA = {
@@ -63,7 +153,10 @@ def _unique(pairs):
 
 # Consume complete declarations. Never search ahead for the next usable pair.
 _HEADER = re.compile(r'^const[ \t]+(\w+)[ \t]*:?=[ \t]*\{\s*', re.M)
-_PAIR = re.compile(r'"([^"\\\n]*)"\s*:\s*"([^"\\\n]*)"\s*([,}])\s*')
+_LITERAL = r'"[^"\\\n]*"'
+_FORM = rf"{_LITERAL}\s*:\s*{_LITERAL}"
+_FORMS = rf"\{{\s*{_FORM}(?:\s*,\s*{_FORM})*\s*\}}"
+_PAIR = re.compile(rf'"([^"\\\n]*)"\s*:\s*({_LITERAL}|{_FORMS})\s*([,}}])\s*')
 
 
 def _dictionary(source, path, name):
@@ -83,6 +176,12 @@ def _dictionary(source, path, name):
         if not match:
             raise ValueError(f"{where} line {source.count(chr(10), 0, pos) + 1}: expected literal pair")
         key, value, separator = match.groups()
+        try:
+            value = json.loads(value, object_pairs_hook=_unique)
+        except ValueError as error:
+            raise ValueError(f"{where}[{key}]: {error}") from error
+        if isinstance(value, dict) and (path != CATALOG or name != "DE" or key not in SELECTORS):
+            raise ValueError(f"{where}[{key}]: unexpected forms")
         pairs.append((key, value))
         if separator == "}":
             pos = match.end(3) - 1
@@ -103,15 +202,24 @@ def _catalog(source):
         if key not in filters or filters[key] != FILTERS.get(key) or filters[key] not in words:
             raise ValueError(f"{CATALOG}:FILTER_KEYS[{key}] invalid reference {filters.get(key)!r}")
     metadata = {
-        key: (context, "Short label for a catalog card or filter.", [])
+        key: (context, "Short label for a catalog card or filter.", VARIABLES.get(key, []))
         for key, context in CONTEXT.items()
     }
     metadata["sheet"] = (CONTEXT["sheet"], "Keep short. {number} is the already formatted sheet number.",
                          ["number"])
-    yield from _ui(words, CATALOG, "ui.catalog.", metadata)
+    for key, hint in {
+        "summary": "One short line. {count} and {total} both refer to the current matches.",
+        "best": "Short rating for up to three stars. Include {count} in each form.",
+        "save.more": "Short count of additional affected sheets.",
+        "page": "Compact navigation label. {page} is current, {pages} is the total.",
+        "category_count": "Keep room for a long literal {name}. {count} is the puzzle count.",
+        "sort.direction": "Accessible name. Combine the active {criterion} and {direction}.",
+    }.items():
+        metadata[key] = (CONTEXT[key], hint, VARIABLES[key])
+    yield from _ui(words, CATALOG, "ui.catalog.", metadata, SELECTORS)
 
 
-def _ui(words, path, prefix, metadata):
+def _ui(words, path, prefix, metadata, selectors=None):
     for key in sorted(words.keys() | metadata.keys()):
         location = f"{path}:DE[{key}]"
         if key not in words:
@@ -121,7 +229,7 @@ def _ui(words, path, prefix, metadata):
         context, hint, variables = metadata[key]
         try:
             yield model.ui(prefix + key, words[key], context, location=location,
-                           hint=hint, variables=variables)
+                           hint=hint, variables=variables, plural=(selectors or {}).get(key))
         except ValueError as error:
             raise ValueError(f"{location}: {error}") from error
 

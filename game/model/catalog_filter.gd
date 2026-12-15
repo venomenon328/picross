@@ -7,7 +7,7 @@ const MODES: Array[String] = ["all", "mono", "color"]
 
 static func _dimension(value: String, label: String) -> Dictionary:
 	if value.is_empty(): return {"value":0}
-	var message: String = label + ": ganze Zahl von 1 bis 99 oder leer."
+	var message: String = "invalid." + label
 	if value.length() > 2: return {"error":message}
 	for character: String in value:
 		if character < "0" or character > "9": return {"error":message}
@@ -17,11 +17,11 @@ static func _dimension(value: String, label: String) -> Dictionary:
 
 static func validate(category: String, status: String, mode: String, lower: int, upper: int, width: String, height: String) -> Dictionary:
 	if not status in STATUSES or not mode in MODES or lower < 0 or lower > 5 or upper < 0 or upper > 5:
-		return {"error":"Bitte gültige Filterwerte wählen."}
+		return {"error":"invalid.selection"}
 	if lower > 0 and upper > 0 and lower > upper:
-		return {"error":"Schwierigkeit: Die Untergrenze darf nicht über der Obergrenze liegen."}
-	var horizontal: Dictionary = _dimension(width,"Maximale Breite")
-	var vertical: Dictionary = _dimension(height,"Maximale Höhe")
+		return {"error":"invalid.range"}
+	var horizontal: Dictionary = _dimension(width,"width")
+	var vertical: Dictionary = _dimension(height,"height")
 	if horizontal.has("error"): return horizontal
 	if vertical.has("error"): return vertical
 	return {"selection":{"category":category, "status":status, "mode":mode, "lower":lower, "upper":upper, "width":horizontal.value, "height":vertical.value}}

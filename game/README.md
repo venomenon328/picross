@@ -136,7 +136,8 @@ Die Entwicklungsfassung enthält die [Kategorienprojektion nach KAT-1](../docs/g
 
 Direkt neben der Kategorie steht „Sortieren nach“: Kategorie, Größe,
 Schwierigkeit oder Hinzugefügt. Der Pfeil wechselt auf- und absteigend.
-Kategorie folgt der redaktionellen Reihenfolge, Größe der Zellanzahl. Bei einem
+Kategorie sortiert nach dem angezeigten Namen (A–Z oder Z–A), Größe nach der
+Zellanzahl. Die Kategorienauswahl bleibt nach „Alle Rätsel“ immer alphabetisch. Bei einem
 neuen Kriterium beginnt die Richtung aufsteigend; „Hinzugefügt“ zeigt zuerst die
 neuesten Rätsel. Ohne Datum oder Einstufung steht ein Blatt immer hinten.
 Gleichstände behalten ihre feste Blattreihenfolge; Blattnummern ändern sich nicht.

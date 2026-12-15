@@ -39,6 +39,11 @@ func create_store() -> SaveStore:
 	account_profile = guest_profile
 	return guest_profile._store
 
+func _apply_language(locale: String) -> void:
+	super._apply_language(locale)
+	if save_retry != null and album.visible:
+		_layout_book()
+
 func configure_catalog(_catalog: Control) -> void: pass
 
 func _build() -> void:
@@ -93,9 +98,10 @@ func _build() -> void:
 	for item: Node in find_children("*","Button",true,false):
 		if item is BookButton: item.paper_transparent = true
 		if item is BookChoice: item.paper_transparent = true
-	save_retry = _text_button("Speichern erneut versuchen",func() -> void:
+	save_retry = _text_button(catalog_text.resolve("save.retry"),func() -> void:
 		if account_profile != null and account_profile.local_failed(): account_profile.retry_local()
 		else: _save_current())
+	save_retry.action_id = "save-retry"
 	save_retry.paper_transparent = true
 	page.add_child(save_retry)
 	save_retry.hide()
@@ -249,6 +255,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 	if information.visible: info.layout()
 	if accounts != null and accounts.dialog != null: accounts.dialog.layout(ui_scale)
 	if save_retry != null:
+		save_retry.text = catalog_text.resolve("save.retry") if album.visible else CatalogSpread.CatalogText.DE["save.retry"]
 		save_retry.visible = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
 		if album.visible:
 			# Also reachable when a blocked slot is outside the current filter.

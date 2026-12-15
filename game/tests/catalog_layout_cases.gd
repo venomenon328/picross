@@ -291,7 +291,7 @@ static func performance_cases(probe) -> void:
 					probe.check(card.picture.payload.is_empty() and card.picture.artwork == null and card.original_title == card.sheet_number,
 						"KAT-REPLAY-A no unearned or invalid reveal")
 				if not card.stars.visible: continue
-				probe.check(card.accessibility_name.contains("%d von 3 Sternen" % expected[index]) and not card.picture.payload.is_empty(),
+				probe.check(card.accessibility_name.contains(["","1 Stern von 3","2 Sterne von 3","3 Sterne von 3"][expected[index]]) and not card.picture.payload.is_empty(),
 					"STERN-A earned reveal and accessible best survive replay")
 				var geometry := [card.get_rect(),card.get_parent().get_rect(),card.image_area,card.reset.get_rect(),card.label_area]
 				var bounds: Rect2 = card.stars.get_rect()

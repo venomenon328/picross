@@ -33,6 +33,7 @@ var language: LanguagePreference
 const LanguageChoice = preload("res://ui/language_choice.gd")
 var language_choice: LanguageChoice
 var language_sources: Dictionary[String, Dictionary] = {}
+var category_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_text := CatalogView.CatalogText.new()
 const ClueFontPreference = preload("res://model/clue_font_preference.gd")
@@ -142,7 +143,8 @@ func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
 func _apply_language(locale: String) -> void:
-	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()))
+	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()),
+		category_sources.get(locale, PackedByteArray()))
 	if album != null: album.refresh_text()
 	if language_choice != null: language_choice.sync()
 

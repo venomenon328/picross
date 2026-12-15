@@ -301,13 +301,16 @@ In Hilfe und Einstellungen kennzeichnet die Innenkontur die offene Ansicht.
 Außenkontur und Innenkontur folgen HZ-D03. Positionen und Rückwege stehen im
 [Buchvertrag](BOOK_INTEGRATION.md), Titelvorrang in [BTI-D04](VIEW_TITLE_ART.md).
 
-Der folgende Vertrag umfasst die reinen Symbolbuttons des regulären Spiels. Jeder besitzt auch im deaktivierten Zustand
-einen nichtleeren deutschen Tooltip und einen passenden zugänglichen Namen:
+Every icon-only game button needs a nonempty tooltip and an accessible name,
+including when disabled. The table gives German wording. For the catalog,
+[localize](CATALOG_PRESENTATION.md#live-catalog-language) both together.
+Remeasure short and full sort labels and refresh each category tooltip even if
+the window and UI scale have stayed the same.
 
 | Verwendung | Tooltip / zugänglicher Funktionsname |
 | --- | --- |
 | Katalogpfeile | Exakt „Vorherige Seite“ / „Nächste Seite“ |
-| Sortierrichtung | Aktuelle Kategorienfolge/umgekehrte Folge, Kleinste/Größte, Sehr leichte/Sehr schwere oder Älteste/Neueste zuerst; Name ergänzt Kriterium |
+| Sortierrichtung | Kategorie A–Z/Z–A, Kleinste/Größte, Sehr leichte/Sehr schwere oder Älteste/Neueste zuerst; Name ergänzt Kriterium |
 | Katalog-/Rätselkopf | „Einstellungen öffnen“, „Hilfe öffnen“, Rückpfeil „Zurück zum Katalog“ |
 | Katalog-Beenden-X | Exakt „Beenden“ als Tooltip und zugänglicher Name |
 | Informationskopf | „Zurück zum Katalog“ bzw. „Zurück zum Rätsel“; Gegenansicht öffnen oder „Einstellungen (aktuelle Ansicht)“ / „Hilfe (aktuelle Ansicht)“ |

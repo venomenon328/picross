@@ -32,7 +32,7 @@ Der Writer/Reader verwendet `picross-categories-v1`.
 | Kategorie | Exakt `id,name,order`. |
 | `id` | ASCII `[a-z][a-z0-9-]{0,63}`, eindeutig und dauerhaft stabil. |
 | `name` | 1…128 Zeichen, ohne Randwhitespace oder C0/C1-Steuerzeichen. |
-| `order` | Eindeutige Ganzzahl 1…10000; Boolean ist keine Ganzzahl. Projektion sortiert danach. |
+| `order` | Eindeutige Ganzzahl 1…10000; Boolean ist keine Ganzzahl. Projektion sortiert danach. Die Anzeige folgt dem [lokalisierten Namen](CATALOG_SORTING.md#ku-b-d02--reihenfolge-seiten-und-identität). |
 | Grenzen | Höchstens 256 Kategorien und 131072 UTF-8-Dateibytes. |
 | Leere Liste | Nur zulässig, wenn keine Inhalte eine Kategorie referenzieren. |
 | Fehler | Unbekannte Formate/Felder, doppelte JSON-Schlüssel, IDs oder Reihenfolgen sowie nichtendliche Zahlen werden zurückgewiesen. |

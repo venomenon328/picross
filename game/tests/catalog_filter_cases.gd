@@ -43,8 +43,93 @@ static func fallbacks(probe) -> void:
 		probe.check(labels.filters() == ["Any","Noch offen","Neu","Begonnen","Gelöst"]
 			and labels.sheet(103) == "Blatt 103" and labels.resolve("action.play") == "Spielen",
 			"I18N independent fallback with intact neighbor")
+	var names := category_preview({"voegel":"Birds", "gebaeude-bauwerke":false})
+	var birds := {"id":"voegel", "name":"Vögel"}
+	labels.replace("en", PackedByteArray([255]), names)
+	probe.check(labels.category_name(birds) == "Birds" and labels.sheet(4) == "Blatt 04"
+		and labels.category_name({"id":"gebaeude-bauwerke","name":"Bau"}) == "Bau", "I18N independent sources")
+	for broken: PackedByteArray in [PackedByteArray([255]), resource(EN),
+			names.get_string_from_utf8().replace("en", "fr").to_utf8_buffer(),
+			names.get_string_from_utf8().replace('"Birds"', '"Birds","voegel":"X"').to_utf8_buffer()]:
+		labels.replace("en", resource(EN), broken)
+		probe.check(labels.sheet(4) == "04 sheet" and labels.category_name(birds) == "Vögel", "I18N bad category source")
+	for bad: Variant in ["Stars", {"other":"{count}"}, {"one":"{n}", "other":"{count} stars"}]:
+		labels.replace("en", resource({"best":bad, "page":"{page}{page}"}))
+		probe.check(labels.resolve("best", {"count":2}) == "Bestleistung: 2 Sterne von 3"
+			and labels.resolve("page", {"page":1,"pages":3}) == "Seite 1 von 3", "I18N malformed message fallback")
 	app.catalog_sources.en = resource(EN)
 	app.language.choose("de")
+
+static func category_preview(names: Dictionary) -> PackedByteArray:
+	return JSON.stringify({"format":"picross-categories-preview/v1","locale":"en","overrides":names}).to_utf8_buffer()
+
+static func localized_pages(probe) -> void:
+	var app = probe.app
+	var album = app.album
+	var original: Dictionary = album.filters.duplicate()
+	var all_ids: Array = album.items.keys()
+	var translated := EN.duplicate()
+	translated.merge({"category_all":"All ({count})", "category_count":"{count} • {name}",
+		"invalid.width":"Invalid width", "page":"{page}/{pages}", "level.unrated":"Unrated",
+		"best":{"one":"{count} star", "other":"{count} stars"}, "tip.mono":"Single colour"})
+	app.catalog_sources.en = resource(translated)
+	app.category_sources.en = category_preview({"voegel":"Birds", "gebaeude-bauwerke":"Towers {count}",
+		"saeuger":" ", "wasserwelt":42, "category.obst-nuesse.name":"Wrong"})
+	album.choose_sort("category")
+	album.commit_page(0)
+	await probe.frames()
+	album.selected_id = all_ids[0]
+	album.choices[23].grab_focus()
+	app.language.choose("en")
+	await probe.frames()
+	var expected := all_ids.slice(48) + all_ids.slice(0,48)
+	var card = album.choices[5]
+	probe.check(album.filtered_ids == expected and album.visible_ids == expected.slice(24,48)
+		and album.page_index == 1 and album.page_label.text == "2/3" and card.has_focus()
+		and card.action_id == all_ids[23] and album.selected_id == all_ids[0],
+		"I18N focus wins over selection across page boundary")
+	probe.check(card.detail.text == "Towers {count}" and card.accessibility_name.contains("Towers {count}")
+		and card.accessibility_name.contains("Single colour") and card.accessibility_name.contains("Unrated")
+		and album.filters == original, "I18N card details before accessible name")
+	var ratings := ["0 stars","1 star","2 stars","3 stars"]
+	for n: int in ratings.size():
+		probe.check(album.labels.resolve("best", {"count":n}) == ratings[n],
+			"I18N count selects whole rating")
+	album.reverse_sort()
+	probe.check(album.filtered_ids == all_ids, "I18N descending full result")
+	album.choose_category("gebaeude-bauwerke")
+	var menu: OptionButton = album.category_choice
+	probe.check(menu.text == "48 • Towers {count}" and menu.tooltip_text == menu.text, "I18N literal menu tooltip")
+	album.open_filters()
+	var panel = album.filter_panel
+	panel.width_input.text = "0"
+	panel.width_input.grab_focus()
+	panel.submit()
+	await probe.frames()
+	probe.check(panel.error.text == "Invalid width", "I18N translated draft error")
+	app.language.choose("de")
+	await probe.frames()
+	probe.check(panel.visible and panel.width_input.has_focus() and panel.width_input.text == "0"
+		and panel.error.visible and panel.error.text.begins_with("Maximale Breite")
+		and menu.text == "Gebäude & Bauwerke (48)" and menu.tooltip_text == menu.text
+		and album.category_id == "gebaeude-bauwerke", "I18N live draft and same-size popup refresh")
+	panel.hide()
+	album.reset_filters()
+	album.reverse_sort()
+	album.selected_id = all_ids[23]
+	album.filter_button.grab_focus()
+	app.show_information()
+	app.language.choose("en")
+	app.return_to_work()
+	await probe.frames()
+	probe.check(album.page_index == 1 and album.visible_ids[5] == all_ids[23],
+		"I18N settings return follows selected sheet before capture")
+	app.language.choose("de")
+	album.selected_id = ""
+	album.choose_sort("size")
+	app.category_sources.clear()
+	app.catalog_sources.en = resource(EN)
+	await probe.frames()
 
 static func matrix(probe, ids: Array) -> void:
 	var album = probe.app.album
@@ -308,7 +393,7 @@ static func navigation(probe) -> void:
 	album.show_error(opened,"TEST ONLY write failed")
 	apply(album,"all","all",0,0,"1","1")
 	await probe.frames()
-	probe.check(album.feedback.visible and album.feedback.text.contains("write failed") and album.filtered_ids.is_empty(),"K-A filtered-out save failure remains visible separately from no hits")
+	probe.check(album.feedback.visible and album.feedback.text.contains("nicht gespeichert") and not album.feedback.text.contains("write failed") and album.filtered_ids.is_empty(),"K-A filtered-out save failure remains visible separately from no hits")
 	var sort_pair: Array = [album.preference.criterion,album.preference.direction]
 	album.reset_filters()
 	await probe.frames()

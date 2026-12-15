@@ -16,12 +16,12 @@ python -m tools.i18n_sources ../catalog-de.json
 
 The command reports the subset and count. It validates before exclusive creation and writes sorted UTF-8 `i18n-source/v1` rows. Regenerate on demand. Never commit the extract or treat it as a complete inventory. **Use a separate empty target or a draft dedicated to this subset only.** A full language file would make unrelated keys appear retired. Never compare, merge or replace it with this sample.
 
-- [CatalogText](../../game/ui/catalog_text.gd) supplies DE and FILTER_KEYS. Each short key has one context and one row even if a filter shares it. Maintain the extractor metadata and expected filter mapping when adding or removing entries. The sheet number arrives formatted.
+- [CatalogText](../../game/ui/catalog_text.gd) supplies DE and FILTER_KEYS. Each short key has one context and one row even if a filter shares it. Maintain the extractor metadata and expected filter mapping when adding or removing entries. The sheet number arrives formatted. Maintain VARIABLES and SELECTORS with the German declaration. `summary`, `save.more` and `best` use `count`; each form includes every variable once. Keep the summary short enough for the right page.
 - [LanguageChoice.DE](../../game/ui/language_choice.gd) supplies the language selector. Prefix the original keys with `ui.settings.` and maintain matching context, length guidance and variables in the extractor. Only `language.accessible` takes a variable. Use `{name}` exactly once in any position for the unchanged endonym. Language IDs, endonyms and flags in LANGUAGES stay outside the export.
 - [Category data](../../content/categories.json) supplies every name, even for unused categories. Both CLI and PE enforce the [category contract](../game/CATEGORIES.md#2-geschlossene-kategorienquelle) on at most 131072 original bytes. Duplicate JSON keys and invalid sources stop the whole operation. No puzzle, registry, save or image reads. Reference checks belong to the full catalog reader.
 - Each `category.<id>.name` is a literal, including braces. The ID identifies the location and separates equal names. Neither array position nor `order` affects export or review. Use `area="category"` to select this group.
 - [TITLES](../../game/ui/view_title.gd) supplies illustrated headings. The [v1 manifest](../../game/art/drawing/view_titles/manifest.json) must have one matching asset each for catalog → catalog.png, help → help.png and settings → settings.png. Compare exact wording by this fixed mapping. No image bytes are inspected.
-- Each named dictionary occurs once as a top-level `const NAME = {` or `const NAME := {` with the opening brace on that line. Use comma-separated pairs of plain double-quoted strings separated by a colon. Whitespace, line breaks between tokens, a trailing comma and a comment after the closing brace are allowed. No escapes, expressions or internal comments. Keep all three scripts free of triple quotes and continued lines. Unsupported declarations, duplicate keys, missing metadata and invalid references or placeholders stop export. Other game code is neither interpreted nor checked.
+- Each named dictionary occurs once as a top-level `const NAME = {` or `const NAME := {` with the opening brace on that line. Use comma-separated pairs of plain double-quoted strings separated by a colon. Only a declared catalog plural value uses a nested JSON object with exactly two literal strings under `one` and `other`. Whitespace, line breaks between tokens, a trailing comma and a comment after the closing brace are allowed. No escapes, expressions or internal comments. Keep all three scripts free of triple quotes and continued lines. Unsupported declarations, duplicate keys, missing metadata and invalid references or placeholders stop export. Other game code is neither interpreted nor checked.
 
 In a Python session at the same root, create a disposable target and print a copyable translation request. The example locale is illustrative. Keep the session open and copy only the request JSON to the chat.
 
@@ -35,7 +35,7 @@ target = m.encode([], **policy)
 stock = edit.Stock(source.read_bytes(), target, **policy)
 rows, retired = stock.inventory()
 print(len(rows), rows["ui.title.help"]["status"]["image"])
-job, = stock.groups(key="ui.catalog.sheet")
+job, = stock.groups(key="ui.catalog.best")
 print(job.prompt().decode("utf-8"))
 ```
 
