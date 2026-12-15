@@ -30,6 +30,9 @@ const HelpPanel = preload("res://ui/help_panel.gd")
 const ClueTypography = preload("res://ui/clue_typography.gd")
 const LanguagePreference = preload("res://model/language_preference.gd")
 var language: LanguagePreference
+const LanguageChoice = preload("res://ui/language_choice.gd")
+var language_choice: LanguageChoice
+var language_sources: Dictionary[String, Dictionary] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_text := CatalogView.CatalogText.new()
 const ClueFontPreference = preload("res://model/clue_font_preference.gd")
@@ -141,6 +144,7 @@ func validate_definition(data: Dictionary) -> String:
 func _apply_language(locale: String) -> void:
 	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()))
 	if album != null: album.refresh_text()
+	if language_choice != null: language_choice.sync()
 
 func _ready() -> void:
 	get_tree().node_added.connect(_scrollbar_added)
@@ -1221,6 +1225,17 @@ func _build_information() -> void:
 	settings_panel.add_child(settings_title)
 	info_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: BookButton.dismiss_all(get_tree()))
 	display_group = _settings_group("Anzeige", "display-options")
+	language_choice = LanguageChoice.new()
+	language_choice.name = "language"
+	var field := _settings_field("",language_choice)
+	var feedback := label("",16)
+	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var retry := BookButton.new()
+	retry.action_id = "language-retry"
+	language_choice.configure(language, language_sources, field.caption, feedback, retry)
+	display_group.add_child(field)
+	display_group.add_child(feedback)
+	display_group.add_child(retry)
 	ui_scale_choice = BookChoice.new()
 	ui_scale_choice.name = "ui-scale"
 	ui_scale_choice.add_item("100 %")
@@ -1262,6 +1277,7 @@ func _build_information() -> void:
 		preference_timer.wait_time = 0.2
 		preference_timer.autostart = true
 		preference_timer.timeout.connect(_update_clue_typeface_feedback)
+		preference_timer.timeout.connect(language_choice.update_feedback)
 		add_child(preference_timer)
 	clue_completion_toggle = CheckBox.new()
 	clue_completion_toggle.text = "Erfüllte Hinweise markieren"

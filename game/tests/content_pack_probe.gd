@@ -184,12 +184,12 @@ func run() -> void:
 	# Fixed shared KB resources, independent of the growing puzzle catalog.
 	var book_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/manifest.json"))
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	check(icons.size() == 30 and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
+	check(icons.size() == 32 and icons.has_all(["flag-de","flag-gb"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
 		and icons.has("help-check") and icons.has("help-reveal"), "PCK active HZ-B/SBR and campaign help icon inventory")
 	check(book_manifest.has("hz_icon_source") and FileAccess.file_exists("res://art/book/HZ-B-284-NOTICE.txt"), "PCK HZ-B provenance")
 	for name: String in icons:
 		var texture: Texture2D = load("res://art/book/"+name+".svg")
-		check(texture != null and texture.get_size() == Vector2(26,26), "PCK imported KB icon available "+name)
+		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
 		var bound: bool = false
 		for entry: Dictionary in book_manifest.files:
 			if entry.file == name+".svg": bound = true

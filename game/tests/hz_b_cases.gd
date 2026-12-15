@@ -27,10 +27,10 @@ static func run(runner: Object) -> void:
 			runner.check(not Geometry2D.triangulate_polygon(polygon).is_empty(),"HZ-B fill has no self-intersecting pen overruns")
 			runner.check(style.test_mask(Vector2(0.1,0.1),rect) and not style.test_mask(Vector2(-0.1,0),rect),"HZ-B rectangular boundary unchanged")
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	runner.check(icons.size() == 30 and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
+	runner.check(icons.size() == 32 and icons.has_all(["flag-de","flag-gb"]) and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
 	for id: String in icons:
 		var texture: Texture2D = load("res://art/book/"+id+".svg")
-		runner.check(texture != null and texture.get_size() == Vector2(26,26),"HZ-B imported texture "+id)
+		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
 		var image: Image = texture.get_image()
 		runner.check(image.is_invisible() == (id == "check-empty"),"HZ-B only native unselected placeholder has no ink "+id)
 	runner.check(load("res://art/book/reset.svg").get_image().get_data() != load("res://art/book/undo.svg").get_image().get_data(),"HZ-B reset visually differs from undo")

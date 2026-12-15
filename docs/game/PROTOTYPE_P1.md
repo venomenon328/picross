@@ -420,7 +420,7 @@ It is independent of puzzle slots, progress spaces, sync and other settings.
   is released today. Drafts, labels, list order and system locale have no effect.
 - Prefer a valid, available explicit choice. Otherwise start in English when
   `en` is fully released, German in all other cases. German remains the fallback
-  for individual resources. The selector and resource projection are separate work.
+  for individual resources. The [selector](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz) uses this same preference.
 - `choose(locale)` returns acceptance. Reject unavailable IDs without side effects.
   Even choosing the implicit default explicitly records the choice.
   `active` changes immediately and emits `language_changed(locale)` once per

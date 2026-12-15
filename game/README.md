@@ -283,7 +283,11 @@ Feldname und Auswahl stehen nebeneinander. Die rahmenlosen Fragezeichen bei
 **Fenstergröße** und **Rätselansicht** öffnen beim Darüberfahren oder per
 Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
-Anzeigemodus und UI-Skalierung nutzen ohne Fragezeichen die volle Zeilenbreite.
+Anzeigemodus, Sprache und UI-Skalierung nutzen ohne Fragezeichen die volle Zeilenbreite.
+Unter **Anzeige → Sprache** kannst du auch als Gast Deutsch ausdrücklich wählen.
+Derzeit ist nur Deutsch verfügbar. Die Wahl gilt für Gäste und Spielkonten im selben
+Windows-Benutzerprofil bzw. im selben Browserprofil auf derselben Website. Falls das Speichern fehlschlägt,
+wähle **Sprachwahl erneut speichern**.
 Die drei großen Seitentitel **Rätselkatalog**, **Hilfe** und **Einstellungen** sind
 offen schraffierte Graphit-Schriftzugbilder der freigegebenen V2-rev1-Familie; die Einstellungsgruppen behalten ihre
 Bakso-Überschriften. Die Titel stehen fest über dem scrollbaren Inhalt.

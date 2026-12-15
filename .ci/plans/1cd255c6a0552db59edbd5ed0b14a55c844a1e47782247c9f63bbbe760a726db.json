@@ -1,0 +1,36 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-WAHL-A",
+  "modules": [
+    "native.catalog",
+    "native.core",
+    "native.export",
+    "delivery"
+  ],
+  "purpose": "Check settings input, popup and return, startup and preference semantics, Windows and web exports with both local flags. Check Z2 offline and exercise both rendered players once with isolated profiles.",
+  "omitted": "Bridge, puzzle rules, server and editor are unchanged. No general translation release. The web build does not run a browser.",
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise implicit and explicit choices, reversed IDs, missing art, failure and retry in catalog/information. Check access with empty and invalid catalogs."
+    },
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check the enlarged icon inventory and intrinsic flag dimensions alongside the existing controls."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Require both flag textures in the actual Windows and web packs and check their manifest entries."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
