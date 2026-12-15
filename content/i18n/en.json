@@ -215,9 +215,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "327672987270e0c9d3cd988ed8cddf8a3ad1bb939d1783205eaa7a31e05e9ec8",
-      "source": "6c6a0a2d59250386ed9cb39fa5c46d5853136c58a797ceb7dc55af2b5c7f45a1",
-      "text": "Unknown · blank paper",
+      "review": "629ec45e0fa7e50fdf3b7ef22da0501f51bb7b51a2d5f774288efeb5dd0b41db",
+      "source": "0d7cfe82953da172d56977fc9993854ef236a3f2c2d366e4a45a7eff368e0afc",
+      "text": "Unknown · unmarked cell",
       "variables": []
     },
     {
@@ -369,9 +369,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "80eee3a21ef97d12ddd7b36f0ce5aa78ae8dd84dc15b74ca79c388aa5daf7328",
-      "source": "999c04fc18e23dad83a98b71b955dd2ff0ca0f89160ab2acee3b545b7a514c0c",
-      "text": "Faded number with a handwritten X · both ends of the block are also closed off. An adjacent X, the edge of the grid or an adjacent fill of a different colour closes an end. An unknown cell leaves it open.",
+      "review": "4749cd3a8d86970349316743d95ec3bed0d08cbc25fb6d001f899ddbae61b6b3",
+      "source": "c6a89dde7aebdc6bb214e2d634a3ad8bf97c2e6cf4bb91eb67b750ea73e58ad0",
+      "text": "Faded number with an X · both ends of the block are also closed off. An adjacent X, the edge of the grid or an adjacent fill of a different colour closes an end. An unknown cell leaves it open.",
       "variables": []
     },
     {
@@ -534,9 +534,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "7da276538b60d37f3a062419064954c4b9d9b37e26693e9e949f243021867b96",
-      "source": "d58ee7c3f3bb55ca0405dcee1c9cbd0d4956d75af1ffc601da3cd8adabcdbd0e",
-      "text": "Click the hand-drawn X at the top right of the catalogue, beside the question mark, to quit. Hover to see the quit tooltip. The game saves pending changes first. If saving fails, the game stays open so you can try again.",
+      "review": "132e2fcf4b1b87f77afc64d1a53b16fca3cee82a5c1060de136ca240d9c0d5dc",
+      "source": "ae1e0786306d406e6a4246f09fbf84db4f666a7129ebaebcd6f5a401960c6a8b",
+      "text": "Click the X at the top right of the catalogue to quit. Hover to see the quit tooltip. The game saves pending changes first. If saving fails, the game stays open so you can try again.",
       "variables": []
     },
     {
@@ -666,8 +666,8 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "cb95c29a463a1259e06125d47080eb23dfdb64672bec955dcff26b257f195cb4",
-      "source": "6840004fa05718d8e08bc8e39791516c93534527bc657fa5004c58d1694a5b4d",
+      "review": "f0fb9c5d12771660057de0dc97700816ddcd5b1aa267413e84718056646bb77b",
+      "source": "1fef4de49e307d92d6bdd9058e8751addd8e36cb168a2b91de46d9643b533505",
       "text": "The cog at the top right opens settings on the left page. Choose a UI scale of 100% or 125% and a puzzle view. The overview shows all clues and may need smaller cells. The question mark beside the cog opens help. A double border marks the current page. Your place on each page is kept throughout your visit.",
       "variables": []
     },

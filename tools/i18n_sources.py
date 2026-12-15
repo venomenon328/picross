@@ -248,7 +248,7 @@ HELP_BLOCKS = {
     "basics.picture": ("section", ""),
     "basics.blocks": ("section", "Keep the block length 3 and the reading directions."),
     "basics.states": ("section", "Keep X for a cell marked empty."),
-    "basics.unknown": ("legend:unknown", "Unmarked paper means undecided."),
+    "basics.unknown": ("legend:unknown", "An unmarked cell is undecided."),
     "basics.filled": ("legend:filled", "One filled cell."),
     "basics.empty": ("legend:empty", "Keep X for a cell marked empty."),
     "basics.exact": ("section", "Two blocks of 3 separated by one empty cell fill a row of 7."),
