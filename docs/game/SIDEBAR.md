@@ -21,6 +21,14 @@ Minus/Plus folgen Fehler prüfen und Feld aufdecken mit je einem sichtbaren Rest
 44/55px Mindesttreffer und 4×UI Abstand ergeben 92×188 beziehungsweise 115×235px.
 Alle acht bleiben in den unterstützten Fenster-/UI-Konfigurationen ohne Scrollen erreichbar.
 Die lokale UI-Radgrenze bleibt zur Trennung vom Rasterzoom bestehen.
+Minus und Plus bleiben sichtbar. Aus der tatsächlichen Zellgröße folgt die nächste
+Wunschstufe. Nur wenn sie nach Begrenzung auf den aktuellen Vollsicht-Fit die
+Größe in der gewählten Richtung ändert und die Eingabe frei ist, sind Button und
+Rasterrad wirksam. Abfrage und abgelehnter Schritt erhalten den gespeicherten
+Wunsch. Layout- und Sperrwechsel aktualisieren beide Richtungen ohne Mausbewegung.
+In der Fußzeile hat „Zu wenig Platz“ Vorrang vor der Lesbarkeitswarnung und diese
+vor „Zoom durch Platz begrenzt“. Der Platzgrund bleibt am gesperrten Plus lesbar.
+
 Einpassen und Arbeitsgröße haben keine reguläre Action, Menü-/Tastenbindung,
 Tooltip oder Anleitung mehr. Die gleichnamige historische Board-API bleibt für
 alte Studien erhalten, wird von der regulären Oberfläche aber nicht aufgerufen.

@@ -231,16 +231,32 @@ func navigation_target(point: Vector2) -> String:
 func navigate_to(_normalized: Vector2) -> void:
 	pass
 
-func zoom(direction: int, anchor: Vector2) -> void:
-	if session.gesture.active or ruler_button != MOUSE_BUTTON_NONE or not layout_valid:
-		return
-	var step: float = next_zoom_step(view.cell_size, direction)
-	if direction < 0 and step >= view.cell_size:
-		return
-	if is_equal_approx(minf(step, fit_ceiling), view.cell_size):
-		return
+enum ZoomLimit { NONE, MINIMUM, MAXIMUM, SPACE, LOCKED }
+var zoom_allowed: Callable
+
+func zoom_locked() -> bool:
+	return session == null or session.completed or help_locked or input_route_owned() or (zoom_allowed.is_valid() and not zoom_allowed.call())
+
+# Read only the finished layout. The wish stays on the step ladder even when
+# the last visible increase ends between steps.
+func zoom_decision(direction: int) -> Dictionary:
+	if not layout_valid or size.x <= 1 or size.y <= 1:
+		return {"limit": ZoomLimit.SPACE}
+	var current := view.cell_size
+	var step := next_zoom_step(current, direction)
+	var actual := minf(step, fit_ceiling)
+	if (actual - current) * direction > 0 and not is_equal_approx(actual, current):
+		return {"limit": ZoomLimit.NONE, "step": step}
+	if direction < 0:
+		return {"limit": ZoomLimit.MINIMUM}
+	return {"limit": ZoomLimit.MAXIMUM if current >= WORK_STEPS.back() else ZoomLimit.SPACE}
+
+func zoom(direction: int, _anchor: Vector2) -> void:
+	if zoom_locked(): return
+	var decision := zoom_decision(direction)
+	if decision.limit != ZoomLimit.NONE: return
 	overview = false
-	requested_cell = step
+	requested_cell = decision.step
 	# Reuse the book's actual-hull sidebar correction after a capacity change.
 	viewport_layout_requested.emit()
 	_layout()
