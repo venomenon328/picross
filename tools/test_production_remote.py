@@ -228,6 +228,36 @@ class RemoteTests(unittest.TestCase):
                 'steps': [{'name': f'PR 2 / {head} / {self.main} / {merge}', 'conclusion': 'success'}]} for n in names]}
         return self.fixture.api(path, method, value)
 
+    def test_history_accepts_only_accompanied_plans_or_pure_maintenance(self):
+        from tools import ci_plan
+        from tools.production_remote_basis import History
+
+        req = dict(repository=pw.REPO, job=self.job)
+        history = History(self.api)
+        root = self.toolbox
+        old = ci_plan.plan_path(pw.REPO, 'fix/one')
+        new = ci_plan.plan_path(pw.REPO, 'chore/maintenance')
+        plan = dict(format='development-ci-plan/v1', issue=f'https://github.com/{pw.REPO}/issues/1168',
+                    package='Test', modules=['tools.ci'], core_change=None, test_changes=[],
+                    purpose='fixture', omitted='fixture', evidence=dict(mode='none', purpose=None, expires=None))
+        (root / old).parent.mkdir(parents=True, exist_ok=True)
+        (root / old).write_bytes(current.encoded(plan))
+        fixtures.git(root, 'add', old)
+        fixtures.git(root, 'commit', '-qm', 'solo')
+        solo = fixtures.git(root, 'rev-parse', 'HEAD')
+        fixtures.git(root, 'rm', old)
+        (root / new).parent.mkdir(parents=True, exist_ok=True)
+        (root / new).write_bytes(current.encoded(dict(plan, package=ci_plan.MAINTENANCE)))
+        fixtures.git(root, 'add', new)
+        fixtures.git(root, 'commit', '-qm', 'maintenance')
+        after = fixtures.git(root, 'rev-parse', 'HEAD')
+        mixed = self.advance_planning(root, 'candidates.json')
+        with self.assertRaisesRegex(ValueError, 'Unaccompanied'):
+            history.classify(self.main, solo, req, set())
+        self.assertEqual(history.classify(solo, after, req, set()), {'plan-maintenance'})
+        with self.assertRaisesRegex(ValueError, 'Mixed'):
+            history.classify(solo, mixed, req, set())
+
     def test_foreign_registration_and_full_merge_history(self):
         from tools.production_remote_basis import History
         from tools.puzzle_production import catalog_integration
@@ -423,6 +453,9 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual((recovered['status'], recovered['pr'], self.post_count), ('pr-bound', 2, 0))
         updated = pw.bound_record(self.read_record(recovered['work'], self.job), self.job)
         self.assertEqual(updated, {**record, 'integration': {**record['integration'], 'commit': recovered['head']}})
+        name = steps.plans.product_path(req['repository'], self.job)
+        for oid in (head, recovered['head']):
+            self.assertEqual(git.git(self.repo, 'show', oid + ':' + name), current.encoded(steps.package(req)))
         self.assertEqual(initial_delivery, current_delivery.from_source(GitSource(self.repo), recovered['head'], self.job))
 
     def advance_planning(self, root, name):
@@ -568,7 +601,9 @@ class RemoteTests(unittest.TestCase):
         stage(MOTIF_IDEAS, b'other motif')
         solo = fixtures.commit(self.toolbox, 'Remove current idea')
         stage(MOTIF_IDEAS, b'revised list')
-        for name in ('.ci/package.json', 'tools/plan_web/puzzles.json',
+        from tools.ci_plan import plan_path
+        stage(plan_path(req['repository'], 'fix/planning'), current.encoded(dict(format='development-ci-plan/v1', package='planning')))
+        for name in ('tools/plan_web/puzzles.json',
                      'tools/plan_web/idea-resolution-requests/55ef4ca7-7d9e-4297-9933-04b203debf18.json'):
             stage(name, b'{}')
         planned = self.advance_planning(self.toolbox, 'candidates.json')
@@ -1526,9 +1561,11 @@ class RemoteTests(unittest.TestCase):
             self.assertFalse(any(call.args[0].startswith('issues/') for call in pw.api.call_args_list))
             self.assertIsNone(result['pr'])
             self.assertNotIn('issue', result['draft_pr'])
-            plan_raw = git.git(self.repo, 'show', result['head'] + ':.ci/package.json')
-            product_plan = io.json_bytes(plan_raw, current.LIMIT)
             from tools import ci_production_plan
+            path = ci_production_plan.product_path(req['repository'], self.job)
+            plan_raw = git.git(self.repo, 'show', result['head'] + ':' + path)
+            product_plan = io.json_bytes(plan_raw, current.LIMIT)
+            self.assertEqual(plan_raw, current.encoded(ci_production_plan.package(self.job)))
             self.assertEqual(product_plan, ci_production_plan.package(self.job))
             with self.assertRaises(ConnectionError):
                 pw.api('pulls', 'POST', result['draft_pr'])

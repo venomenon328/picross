@@ -4,7 +4,7 @@ Issue/Paket, konkretes Problem und neues Verhalten. Nichtziele nur soweit für d
 
 ## Prüfplan und Nachweise
 
-Aktueller `.ci/package.json`: gewählte Module und Gründe; bewusst ausgelassene Abdeckung. Head, Basis/Test-Merge und tatsächliche Ergebnisse verlinken. Nicht ausgeführt, fehlgeschlagen und nicht angefordert unterscheiden. Buildentscheidung nennen: reine Dokumente/Rätselproduktion ohne Player; bei Entwicklungsänderungen Windows-Paket verlinken. Export nicht als Windows-Start ausgeben.
+Link the [branch plan](../docs/ci/CI_WORKFLOW_V2.md#package-plan), its module rationale and deliberate gaps. Report head, base, test merge, plan hash, build decision and actual results. Distinguish failures, missing checks and unrequested work. Link any Windows export and state separately whether it was started.
 
 ## Test- und Artefaktabschluss
 

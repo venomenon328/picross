@@ -2,7 +2,7 @@
 from base64 import b64decode
 import re
 
-from . import ci_paths, ci_production_plan as plans, production_remote_reader as reader
+from . import ci_plan, ci_paths, ci_production_plan as plans, production_remote_reader as reader
 from .puzzle_production import authoring_builder, catalog_io as io, current_authoring as current
 from .puzzle_production import puzzle_catalog, puzzle_record
 from .production_workspace.sources import check_commit
@@ -128,6 +128,32 @@ class History:
         paths = set(self.changes(self.commit(before)[0], self.commit(after)[0]))
         require(not paths.intersection(protected), 'Bound source changed: ' + ', '.join(sorted(paths & protected)))
         classes = set()
+        carried = {p for p in paths if ci_plan.reserved(p)}
+        if carried:
+            added = [p for p in carried if ci_paths.is_plan_path(p) and self.member(before, p) is None]
+            if carried == {ci_plan.LEGACY}:
+                generator = self.member(before, 'tools/ci_production_plan.py')
+                require(generator and generator[1] in plans.OLD_GENERATORS and self.member(after, ci_plan.LEGACY),
+                        'Unbound historical plan')
+            else:
+                require(len(added) == 1, 'Expected exactly one new plan')
+                path, = added
+                plan = io.json_bytes(self.read(after, path, ci_plan.MAX_FILE), ci_plan.MAX_FILE)
+                require(isinstance(plan, dict) and plan.get('format') in (plans.FORMAT, 'development-ci-plan/v1')
+                        and isinstance(plan.get('package'), str) and plan['package'].strip(),
+                        'Unexpected package plan')
+                if plan.get('package') == ci_plan.MAINTENANCE:
+                    require(paths == carried and all(self.member(after, p) is None for p in paths - {path}),
+                            'Mixed plan maintenance')
+                    require(isinstance(plan.get('issue'), str)
+                            and re.fullmatch('https://github[.]com/' + re.escape(req['repository']) + '/issues/[1-9][0-9]*',
+                                             plan['issue'])
+                            and all(self.member(before, p) != self.member(after, path) for p in paths - {path}),
+                            'Foreign maintenance issue or plan rename')
+                    ci_plan.check_changes(plan, {p: ci_plan.ADD if p == path else ci_plan.DELETE for p in paths}, path)
+                    return {'plan-maintenance'}
+                require(carried == {path}, 'Foreign plan mutation')
+            paths -= carried
         planning = {p for p in paths if p in PLANNING or ci_paths.idea_request_path(p)}
         if MOTIF_IDEAS in paths:
             # changes() already requires regular blobs. Both sides must exist.
@@ -137,8 +163,6 @@ class History:
         if planning:
             classes.add('planning')
         paths -= planning
-        carried_plan = plans.PLAN_PATH in paths
-        paths.discard(plans.PLAN_PATH)
         if plans.RUNTIME in paths or any(p.startswith(('content/puzzles/', 'game/')) for p in paths):
             classes.update(self.foreign_products(before, after, req['job'], paths))
         if current.INDEX in paths:
@@ -162,7 +186,7 @@ class History:
                     record = current.validate(io.json_bytes(raw, current.LIMIT))
                     require(record['puzzle_id'] == match[1], 'Foreign authoring record at ' + path)
             classes.add('foreign-authoring')
-        require(not carried_plan or classes, 'Unaccompanied package plan: ' + plans.PLAN_PATH)
+        require(not carried or classes, 'Unaccompanied package plan')
         return classes
 
     def foreign_products(self, before, after, own_job, paths):

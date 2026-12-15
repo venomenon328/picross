@@ -13,8 +13,6 @@ import xml.etree.ElementTree as ET
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
-from PyInstaller.archive.readers import CArchiveReader
-
 from tools import p1_preflight as toolchain
 from tools.game_app.gate_diagnostic import probe as gate_probe
 from tools.app_products import PE, PG
@@ -45,6 +43,7 @@ def frozen_module(archive, module):
 
 
 def client_probe(build, work, output, introduction):
+    from PyInstaller.archive.readers import CArchiveReader
     launcher = build / 'dist' / PG.executable / (PG.executable + '.exe')
     archive = CArchiveReader(str(launcher)).open_embedded_archive('PYZ.pyz')
     update_client = frozen_module(archive, client)
@@ -188,12 +187,10 @@ def restart_probe(build, work, driver, output, *, introduction):
     return results
 
 
-def run(build, output):
+def run(build, output, *, introduction=False):
     output.mkdir(exist_ok=False)
     with tempfile.TemporaryDirectory(prefix='pg-update-', dir=output) as folder:
         work = Path(folder)
-        plan = strict_json((Path(__file__).resolve().parents[2] / '.ci/package.json').read_bytes())
-        introduction = plan['package'] == 'GAME-APP-E' and os.environ.get('GITHUB_REF_NAME') != 'main'
         candidate = client_probe(build, work, output, introduction)
         helper, driver = helper_probe(build, work)
         helper['restart'] = restart_probe(build, work, driver, output, introduction=introduction)
@@ -202,9 +199,14 @@ def run(build, output):
     print(canonical(value).decode(), end='')
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--introduction', action='store_true')
     args = parser.parse_args()
-    run(args.build.resolve(), args.output.resolve())
+    run(args.build.resolve(), args.output.resolve(), introduction=args.introduction)
+
+
+if __name__ == '__main__':
+    main()

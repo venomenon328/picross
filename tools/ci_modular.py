@@ -17,13 +17,13 @@ import time
 import zipfile
 
 from ci_paths import content_path, idea_request_path, idea_request_scope
+import ci_plan
 import ci_production_plan as production_plan
 from ci_tools import FULL_TOOLS, TOOL_GROUPS
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-PLAN_PATH = production_plan.PLAN_PATH
 FORMAT = 'development-ci-plan/v1'
 NATIVE = ('core', 'history', 'catalog', 'completion', 'adapters', 'graphics', 'export')
 PRODUCTION = ('solver', 'images', 'adapter', 'catalog')
@@ -35,7 +35,7 @@ MODULES = (FULL_TOOLS, PLAN_WEB_DATA, *TOOL_GROUPS, 'preflight', 'delivery', 'sy
            *(f'production.{g}' for g in PRODUCTION))
 CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test_ci_modular.py',
               '.github/workflows/ci-modular.yml', 'tools/build_main_player.py', 'tools/ci_paths.py',
-              'tools/ci_production_plan.py'}
+              'tools/ci_production_plan.py', 'tools/ci_plan.py'}
 SOFT_SECONDS = 600
 GRAPHICS_ORIGINALS = PurePosixPath('native/groups/graphics/hs186')
 WEB_REVIEW_FILE = 'web-review.zip'
@@ -145,11 +145,11 @@ def player_requirement(paths, modules, *, event, nonregular=()):
         return (suffix == '.md' and (path.startswith(('docs/', 'game/', 'tools/', '.github/')) or '/' not in path)
                 or path.startswith('docs/') and suffix in {'.html', '.css', '.txt', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.pdf'})
     server = any(p.startswith('server/') for p in paths)
-    if server and not nonregular and all(p == PLAN_PATH or document(p) or
+    if server and not nonregular and all(ci_plan.is_plan_path(p) or document(p) or
             re.fullmatch(r'server/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+', p)
             and not {'.', '..'}.intersection(p.split('/')) for p in paths):
         return {'required': False, 'reason': 'Only regular server files, documents and package plan'}
-    if (paths and not nonregular and all(p == PLAN_PATH or p in PLAN_WEB_PATHS or idea_request_path(p)
+    if (paths and not nonregular and all(ci_plan.is_plan_path(p) or p in PLAN_WEB_PATHS or idea_request_path(p)
                                         or content_path(p) or document(p) for p in paths)):
         return {'required': False, 'reason': 'Only documents, inert puzzle content, planning data or package plan'}
     return {'required': True, 'reason': 'Development changes or no safely classifiable diff'}
@@ -192,13 +192,11 @@ def git_bytes(*args, root):
     return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
 
 
-def plan_blob(commit, *, root, optional=False):
-    entry = git_bytes('ls-tree', '-z', commit, '--', PLAN_PATH, root=root)
-    if optional and not entry:
-        return None
-    if not entry.startswith(b'100644 blob '):
-        raise ValueError('Expected regular 100644 package plan at ' + commit)
-    return git_bytes('cat-file', 'blob', f'{commit}:{PLAN_PATH}', root=root)
+def plan_blob(commit, path, *, root):
+    entry = git_bytes('ls-tree', '-zl', commit, '--', path, root=root)
+    if not entry.startswith(b'100644 blob ') or int(entry.split(b'\t')[0].split()[3]) > ci_plan.MAX_FILE:
+        raise ValueError('Expected regular 100644 package plan within budget at ' + commit)
+    return git_bytes('cat-file', 'blob', f'{commit}:{path}', root=root)
 
 
 def load_plan(*, root=ROOT):
@@ -227,21 +225,48 @@ def load_plan(*, root=ROOT):
 
     changed = changed_metadata(base, checkout, root=root)
     nonregular = [p for p, modes in changed.items() if set(modes[:2]) - {'000000', '100644'}]
+    path = None
+    ci_plan.inventory(lambda *args: subprocess.check_output(['git', *args], cwd=root), checkout)
     if event == 'pull_request':
-        raw = plan_blob(head, root=root)
-        if raw != plan_blob(checkout, root=root):
+        source = payload['pull_request']['head']
+        repo = source.get('repo')
+        repository = repo.get('full_name') if isinstance(repo, dict) else None
+        path = ci_plan.plan_path(repository, source.get('ref'))
+        owner, name = repository.split('/')
+        label = source.get('label', owner + ':' + source['ref'])
+        declared_owner = repo.get('owner', {})
+        if (not isinstance(declared_owner, dict)
+                or str(repo.get('name', name)).lower() != name.lower()
+                or str(declared_owner.get('login', owner)).lower() != owner.lower()
+                or not isinstance(label, str) or label.partition(':')[0].lower() != owner.lower()
+                or label.partition(':')[2] != source['ref']):
+            raise ValueError('Inconsistent head identity')
+        if git_bytes('ls-tree', '-z', base, '--', path, root=root):
+            raise ValueError('Inherited package plan or branch collision: ' + path)
+        raw = plan_blob(head, path, root=root)
+        if raw != plan_blob(checkout, path, root=root):
             raise ValueError('Package plan differs between PR head and test merge')
-        previous = plan_blob(base, root=root, optional=True)
-        if previous is not None and raw.decode().strip() == previous.decode().strip():
-            raise ValueError('Inherited package plan: update .ci/package.json for this PR')
         candidate = strict_json(raw.decode())
-        if isinstance(candidate, dict) and candidate.get('format') == production_plan.FORMAT:
+        if not isinstance(candidate, dict):
+            raise ValueError('Expected a package plan')
+        ci_plan.check_changes(candidate, changed, path)
+        if candidate.get('package') == ci_plan.MAINTENANCE:
+            deleted = sorted(changed.keys() - {path})
+            # Compare blob IDs in one pass, without loading every retired plan.
+            old = git_bytes('ls-tree', '-rz', base, '--', ci_plan.DIRECTORY, ci_plan.LEGACY, root=root)
+            oid = git_bytes('rev-parse', f'{head}:{path}', root=root).strip()
+            for row in old.split(b'\0')[:-1]:
+                meta, name = row.split(b'\t', 1)
+                if name.decode() in changed and meta.split()[2] == oid:
+                    raise ValueError('Plan rename instead of maintenance')
+            summary('Removed package plans: ' + ', '.join(deleted))
+        if candidate.get('format') == production_plan.FORMAT:
             def read(path, *, old=False, raw=False):
                 sha = base if old else checkout
                 data = git_bytes('cat-file', 'blob', f'{sha}:{path}', root=root)
                 return data if raw else strict_json(data)
 
-            package = production_plan.validate(candidate, changed, payload['pull_request']['head']['ref'], read)
+            package = production_plan.validate(candidate, changed, source['ref'], read, repository=repository)
         else:
             package = validate_package(candidate, changed, repository=payload['repository']['full_name'])
         selected = selected_modules(package['modules'])
@@ -257,7 +282,7 @@ def load_plan(*, root=ROOT):
             'tested_checkout': checkout, 'event': event, 'run_id': os.environ.get('GITHUB_RUN_ID', 'local'),
             'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT', '1'), 'modules': selected,
             'player': player_requirement(changed, selected, event=event, nonregular=nonregular),
-            'package': package, 'plan_sha256': hashlib.sha256(raw).hexdigest()}
+            'package': package, 'plan_path': path, 'plan_sha256': hashlib.sha256(raw).hexdigest()}
 
 
 def summary(message):
@@ -585,16 +610,22 @@ def main():
     parser.add_argument('action', choices=['plan', 'run'])
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--cache-dir', type=Path)
+    parser.add_argument('--binding', help='Digest of the full plan selected by the core')
     parser.add_argument('--part', help='One exact source-bound execution part; omitted runs the complete plan')
     args = parser.parse_args()
     try:
         plan = load_plan()
+        binding = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+        if args.binding is not None and args.binding != binding:
+            raise ValueError('Execution plan differs from core selection')
         selected = execution_plan(plan, args.part)
         if args.action == 'plan':
             summary('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```')
             if os.environ.get('GITHUB_OUTPUT'):
                 with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
-                    for key, value in {'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
+                    if plan.get('plan_path'):
+                        stream.write(f"plan_identity=Plan {plan['plan_path']} / {plan['plan_sha256']}\n")
+                    for key, value in {'binding': binding, 'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
                                        'modules': ','.join(selected['modules']),
                                        **{flag: str(value).lower() for flag, value in setup_flags(selected).items()}}.items():
                         stream.write(key + '=' + value + '\n')

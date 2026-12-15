@@ -98,6 +98,27 @@ def fresh_execution(proof, main):
     return digest({'binding': proof, 'current_main': main})
 
 
+# The archived reader runs without a checkout. Pin historical storage to
+# generator blobs at the original parent, never to the request format.
+OLD_GENERATORS = frozenset({
+    '2b4c9b3015af5484faba26aae505567cdbbe91db', '5823f882b38cef29fb9dfaa74d4e405e8d2416c3',
+    '5918eebe8eee7583daf531c8ebf39f16ed2d35a0', 'a5ab650f6d36de03d9b926628a07f9bec7937b83',
+})
+
+
+def plan_path(repository, branch):
+    if (not isinstance(repository, str)
+            or not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9_.-]+', repository)
+            or repository.split('/')[1] in ('.', '..')):
+        raise ValueError('Invalid head repository')
+    if (not isinstance(branch, str) or branch.startswith('-') or branch.endswith('.')
+            or '..' in branch or '@{' in branch or re.search(r'[\x00-\x20\x7f~^:?*\\[]', branch)
+            or any(not part or part.startswith('.') or part.endswith('.lock') for part in branch.split('/'))):
+        raise ValueError('Invalid head branch')
+    raw = f'picross-ci-plan-path/v1\n{repository.lower()}\nrefs/heads/{branch}\n'.encode()
+    return f'.ci/plans/{sha256(raw).hexdigest()}.json'
+
+
 def product_branch(job):
     return 'content/integrate-' + job
 
@@ -534,12 +555,30 @@ def binding(data):
             and diff['total_commits'] == 1 and [c['sha'] for c in diff['commits']] == [head],
             'Different product comparison')
     delivery = {p for p, row in record['integration']['result']['files'].items() if row is not None}
-    require(f'content/puzzles/{job}.json' in delivery, 'Missing registered puzzle record')
-    expected_paths = delivery | {'game/data/registry.json', '.ci/package.json'}
+    require(f'content/puzzles/{job}.json' in delivery and all(p.startswith(('content/', 'game/')) for p in delivery),
+            'Missing registered puzzle record or foreign delivery path')
+    plan = plan_path(repository, product_branch(job))
+    modifiable = {'game/data/registry.json'}
+    if 'legacy_plan' in data:
+        proof = data['legacy_plan']
+        closed(proof, {'generator', 'plan'}, 'Unexpected historical plan proof')
+        generator = record_bytes(proof['generator'], repository, main, 'tools/ci_production_plan.py')
+        require(blob_id(generator) in OLD_GENERATORS, 'Unverified historical plan storage')
+        plan = '.ci/package.json'
+        raw = record_bytes(proof['plan'], repository, head, plan)
+        expected = dict(format='production-ci-plan/v1', puzzle_id=job, package='Integration-' + job,
+                        modules=[], purpose='Gewählte finale Rätseldaten registrieren.',
+                        omitted='Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.',
+                        test_changes=[], core_change=None, evidence=dict(mode='none', purpose=None, expires=None))
+        if req['format'] == 'pw-remote-v1':
+            del expected['puzzle_id']
+            expected.update(format='development-ci-plan/v1', issue=f'https://github.com/{repository}/issues/{req["issue"]}')
+        require(raw == (canonical(expected) + '\n').encode(), 'Different historical plan bytes')
+        modifiable.add(plan)
+    expected_paths = delivery | {'game/data/registry.json', plan}
     files = diff['files']
     require(len(files) == len(expected_paths) and {row['filename'] for row in files} == expected_paths
-            and all(row['status'] == 'added' if row['filename'] not in
-                    {'game/data/registry.json', '.ci/package.json'}
+            and all(row['status'] == 'added' if row['filename'] not in modifiable
                     else row['status'] in ('modified', 'added') for row in files),
             'Incomplete or foreign product diff')
     row = pr_slot(data['pulls'])
@@ -933,7 +972,7 @@ def delivery_metadata(context, artifact, collection, now):
 
 
 def evaluate_originals(data, context):
-    optional = {'pr', 'ci', 'recovery_predecessor', 'recovery_pair', 'asset_repository', 'execution_binding'} & data.keys()
+    optional = {'legacy_plan', 'pr', 'ci', 'recovery_predecessor', 'recovery_pair', 'asset_repository', 'execution_binding'} & data.keys()
     closed(data, BASE_KEYS | optional, 'Unexpected continuation originals')
     evidence = data['step5_worker']
     extra = {'format', 'later_attempts'} if 'later_attempts' in evidence else set()

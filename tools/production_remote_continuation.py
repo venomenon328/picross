@@ -299,6 +299,9 @@ def collect(api, repository, main, job, run_id, attempt, *, source=None, control
                 work_tag=read_assets('git/ref/tags/' + tag), release=release, release_asset_pages=asset_pages,
                 pulls=pulls, active_workflow=active,
                 workflow_file=api('contents/' + reader.WORKFLOW_PATH + '?ref=' + main))
+    if any(row['filename'] == '.ci/package.json' for row in data['product_diff']['files']):
+        data['legacy_plan'] = dict(generator=api('contents/tools/ci_production_plan.py?ref=' + basis),
+                                   plan=api('contents/.ci/package.json?ref=' + product))
     if execution:
         job_row, = [j for j in reader.pages(evidence['jobs'], 'jobs') if j['id'] == evidence['job_id']]
         result = reader.worker_log_row(evidence['log'], job_row['steps'], reader.PUBLISH_STEP, 'published_record_sha256')

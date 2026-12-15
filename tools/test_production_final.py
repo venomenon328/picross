@@ -475,7 +475,8 @@ class FinalTests(unittest.TestCase):
         with patch('tools.ci_production_plan.changed_metadata', return_value={'game/file': ('000000','100644','A')}), \
              patch.object(fw.git, 'git', return_value=b'other'):
             with self.assertRaisesRegex(ValueError, 'bytes differ'):
-                steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')})
+                steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')},
+                                      repository=fw.pw.REPO)
 
     def test_retired_job_is_rejected_for_both_final_scopes(self):
         for scope in ('draft', 'integrate'):
@@ -569,6 +570,8 @@ class FinalTests(unittest.TestCase):
                 local()
         _, db, data = prep.layout(case.area, req)
         commit = prep.saved(data, req)['product']
+        path = steps.plans.product_path(req['repository'], case.job)
+        self.assertEqual(fw.git.git(db, 'show', commit + ':' + path), fw.current.encoded(steps.package(req)))
         self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
         with patch.object(fw.pw, 'push_job', side_effect=ConnectionError('interrupt before push')):
             with self.assertRaisesRegex(ConnectionError, 'before push'):
@@ -591,6 +594,8 @@ class FinalTests(unittest.TestCase):
             with self.assertRaisesRegex(ConnectionError, 'new basis'):
                 local()
         commit = prep.saved(data, req)['product']
+        path = steps.plans.product_path(req['repository'], case.job)
+        self.assertEqual(fw.git.git(db, 'show', commit + ':' + path), fw.current.encoded(steps.package(req)))
         self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
         with patch.object(fw.current, 'complete', side_effect=AssertionError('repeated completion')):
             def interrupt(point):

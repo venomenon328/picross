@@ -31,7 +31,9 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 ## Package plan
 
-[`.ci/package.json`](../../.ci/package.json) belongs to the current PR. For `pull_request`, selection, each matrix part and the growth check bind three full commit IDs from the original event.
+Each PR adds one `.ci/plans/<key>.json`. Use a fresh branch and [plan_path](../../tools/ci_plan.py) with the head repository and branch. Keep it through rework. See [derivation, limits and maintenance](CI_A_SELECTION.md#branch-plans).
+
+For `pull_request`, selection, each matrix part and the growth check bind three full commit IDs from the original event.
 
 | Commit | Binding |
 | --- | --- |
@@ -41,12 +43,14 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 Read original Git objects without replacements. Read the commit headers directly so grafts and shallow history cannot change the parent check. The raw B to M diff determines test and core declarations, module obligations, build exceptions and production eligibility. Growth compares the B and M trees and separately checks outgoing commits from B to H. Reports distinguish `source_head` (H) and `tested_checkout` (M).
 
-The plan must be a regular `100644` blob with identical bytes at H and M. Hash the entire H blob for `plan_sha256`, including line endings. A plan inherited from B or changed only in surrounding whitespace fails. A plan-only change stays build-free. Push and dispatch keep their own event comparisons and ignore stored PR selections and evidence requests.
+The expected path must be absent at B and added as a regular `100644` blob in B → M. H and M must have identical bytes. Hash the whole H blob including line endings. Reject every other plan change except [explicit maintenance](CI_A_SELECTION.md#plan-maintenance). Identical payloads at different paths are allowed. The inert legacy `.ci/package.json` supplies no selection. A regular plan-only change stays build-free. Each matrix part verifies the core selection digest, including `plan_path`, `plan_sha256`, H/B/M, run and attempt. Push and dispatch set `plan_path=null` and ignore archived selections and evidence.
+
+**Older PRs** must take up current main as authorized, move their own decision to the new path, restore `.ci/package.json` to B and get fresh CI and review. Update PE/PW before new publication. Keep historical originals intact.
 
 - A missing plan, an unknown or duplicate module, or a missing test lifecycle decision is an error. Nothing falls back to "run everything".
 - The plan binds issue, package, module selection, purpose, deliberately omitted coverage, test and core changes, and optional retention. New packages set `evidence.mode` to `none`.
 - Every changed `test_*.py`, `*_test.py` or `game/tests/*` file needs a `test_changes` row: `core`, `change-scoped`, `temporary` or `remove`, with a reason.
-- Changes to core paths (`ci_modular.py`, `ci-modular.yml`, `build_main_player.py`, `ci_paths.py`, `ci_production_plan.py`, `test_ci_modular.py`) need `core_change` text.
+- Changes to core paths (`ci_modular.py`, `ci-modular.yml`, `build_main_player.py`, `ci_paths.py`, `ci_plan.py`, `ci_production_plan.py`, `test_ci_modular.py`) need `core_change` text.
 
 ### Modules
 
@@ -83,7 +87,7 @@ The plan must be a regular `100644` blob with identical bytes at H and M. Hash t
 
 A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-<id>` uses the closed plan `production-ci-plan/v1`, created by the [shared generator](../../tools/ci_production_plan.py) (used by Codex locally and by the ChatGPT worker v2):
 - It sets `puzzle_id` (no `issue`), `package=Integration-<id>`, a purpose and omitted coverage, and `modules=[]`, `test_changes=[]`, `core_change=null`, `evidence={mode:none,purpose:null,expires:null}`.
-- CI reads the plan from H, previous values from B and new values from M, including the merged registry, record, definition and category catalog. The full B to M diff (both rename sides, file modes) must be exactly the regular set of new delivery files for that ID, the plan and the existing runtime projection. The runtime gains only the new ID's row.
+- CI reads the plan from H, previous values from B and new values from M, including the merged registry, record, definition and category catalog. The full B to M diff (both rename sides, file modes) must be exactly the regular set of new delivery files for that ID, one new branch plan and the existing runtime projection. The runtime gains only the new ID's row.
 - New files: the record, the definition, reveal with notice and both UI profiles; with `selected` also the background PNG and its notice. `none` and `standard` need only the record decision.
 - Mixed diffs, more IDs, revisions of existing puzzles and cleanup need a `development-ci-plan/v1`.
 

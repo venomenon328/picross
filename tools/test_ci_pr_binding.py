@@ -10,10 +10,10 @@ import textwrap
 import unittest
 
 import ci_modular as ci
-from test_ci_modular import event_env, package
+from test_ci_modular import event_env, package, PLAN, REPO
 
 
-PLAN = ci.PLAN_PATH
+LEGACY = ci.ci_plan.LEGACY
 REQUEST = 'tools/plan_web/idea-resolution-requests/12345678-1234-4234-8234-123456789abc.json'
 
 
@@ -50,6 +50,10 @@ class Repository:
         args = [arg for parent in parents for arg in ('-p', parent)]
         return self.git('commit-tree', self.git('write-tree'), *args, '-m', 'fixture')
 
+    def merge(self, base, head):
+        tree = self.git('merge-tree', '--write-tree', base, head)
+        return self.git('commit-tree', tree, '-p', base, '-p', head, '-m', 'test merge')
+
     def checkout(self, commit):
         self.git('checkout', '--detach', '--force', '-q', commit)
 
@@ -63,7 +67,7 @@ class PullRequestBinding(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.repo = Repository(self.root)
-        self.base = self.repo.commit(changes={PLAN: encoded(package())})
+        self.base = self.repo.commit(changes={LEGACY: encoded(package())})
         self.head = self.repo.commit(self.base, changes={PLAN: plan()})
         self.merge = self.repo.commit(self.base, self.head, tree_from=self.head)
 
@@ -123,14 +127,13 @@ class PullRequestBinding(unittest.TestCase):
         for changed in (raw.rstrip(), raw.replace(b'\r\n', b'\n'), raw.lstrip(), encoded(package())):
             with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'differs between'):
                 repo.resolve(b, head, repo.commit(b, head, changes={PLAN: changed}))
-        for raw in (encoded(package()), b' ' + encoded(package()) + b'\n'):
-            h = repo.commit(b, changes={PLAN: raw})
+        # Identical payload at a different historical location is fine.
+        same = repo.commit(b, changes={PLAN: encoded(package())})
+        repo.resolve(b, same, repo.commit(b, same, tree_from=same))
+        for value in (raw, plan(), None):
+            h = repo.commit(head, changes={PLAN: value, 'README.md': b'doc'})
             with self.assertRaisesRegex(ValueError, 'Inherited'):
-                repo.resolve(b, h, repo.commit(b, h, tree_from=h))
-        # H inherited the common ancestor's plan. Only B updated it.
-        stale = repo.commit(b, changes={'README.md': b'doc'})
-        with self.assertRaisesRegex(ValueError, 'differs between'):
-            repo.resolve(head, stale, repo.commit(head, stale, changes={'README.md': b'doc'}))
+                repo.resolve(head, h, repo.commit(head, h, tree_from=h))
 
     def test_advanced_base_and_own_obligations(self):
         repo = self.repo
@@ -172,7 +175,7 @@ class PullRequestBinding(unittest.TestCase):
         runtime = production.RUNTIME
         start = repo.commit(self.base, changes={runtime: registry(), categories.PATH: encoded(catalog)})
         base = repo.commit(start, changes={runtime: registry(foreign), 'docs/old.md': b'old'})
-        changes = {PLAN: encoded(production.package(job)), runtime: registry(row),
+        changes = {production.product_path(REPO, job): encoded(production.package(job)), runtime: registry(row),
                    f'content/puzzles/{job}.json': puzzle_record.encode(record),
                    record['definition']['file']: current_content.encoded(fixture['definition']),
                    f'game/art/content/{job}.png': b'image', f'game/art/content/{job}.txt': b'notice',
@@ -192,12 +195,179 @@ class PullRequestBinding(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Registry'):
             repo.resolve(existing, head, repo.commit(existing, head, changes=merged), branch=branch)
 
+    def test_branch_vectors_forks_and_foreign_paths(self):
+        path = ci.ci_plan.plan_path
+        self.assertEqual(path(REPO.upper(), 'feat/1168-ci-plan-b'),
+                         '.ci/plans/0b23eb3b8183b2b4d58080f638b8d2d4868994b188e2ea9dace1bf7680b24c7e.json')
+        self.assertEqual(path('fork/picross', 'feat/Ä'),
+                         '.ci/plans/231f704abb2a6a21c580bd0d1725f1a501d9b79598d2cf384721829e57b868cf.json')
+        self.assertNotEqual(path(REPO, 'fix/Test'), PLAN)
+        self.assertNotEqual(path(REPO, 'fix/Ä'), path(REPO, 'fix/A\u0308'))
+        for branch in (None, '', '/x', 'bad ', 'x//y', '.x', 'x/.a', 'x.lock', 'a:b', 'a[b', 'a\\b', 'x..y'):
+            with self.subTest(branch=branch), self.assertRaises(ValueError):
+                path(REPO, branch)
+        repo, b, h, m = self.repo, self.base, self.head, self.merge
+        repo.checkout(m)
+        with event_env(self.root, b, h, m):
+            event = Path(os.environ['GITHUB_EVENT_PATH'])
+            payload = json.loads(event.read_bytes())
+            source = payload['pull_request']['head']
+            original = source.copy()
+            for field in ('repo', 'ref', 'label'):
+                source.clear()
+                source.update(original)
+                if field == 'label':
+                    source[field] = 'fork:fix/test'
+                else:
+                    del source[field]
+                event.write_bytes(encoded(payload))
+                with self.assertRaises(ValueError):
+                    ci.load_plan(root=self.root)
+        for repository in (None, '', 'bad', 'x/y/z', 'x/..', 'fork/picross'):
+            with self.subTest(repository=repository), self.assertRaises(ValueError):
+                repo.resolve(b, h, m, repository=repository)
+        fork = path('fork/picross', 'fix/test')
+        self.assertNotEqual(PLAN, fork)
+        good = repo.commit(b, changes={fork: plan()})
+        result = repo.resolve(b, good, repo.merge(b, good), repository='Fork/Picross')
+        self.assertEqual(result['plan_path'], fork)
+        for extra in ({fork: plan()}, {LEGACY: None}, {LEGACY: plan()}, {PLAN.upper(): plan()},
+                      {'.ci/plans/bad': b'x'}, {'.ci/plans/sub/entry': b'x'}, {'.ci/plans': b'bad'}):
+            if '.ci/plans' in extra:
+                changes = extra
+            else:
+                changes = {PLAN: plan(), **extra}
+            bad = repo.commit(b, changes=changes)
+            with self.subTest(extra=extra.keys()), self.assertRaises(ValueError):
+                repo.resolve(b, bad, repo.commit(b, bad, tree_from=bad))
+        base = repo.commit(b, changes={fork: plan()})
+        for value in (None, plan() + b' ', ('100755', plan())):
+            bad = repo.commit(base, changes={fork: value, PLAN: plan()})
+            with self.assertRaises(ValueError):
+                repo.resolve(base, bad, repo.merge(base, bad))
+
+    def test_two_merge_orders_maintenance_and_open_pr_transition(self):
+        repo, path = self.repo, ci.ci_plan.plan_path
+        retired = path(REPO, 'fix/old')
+        base = repo.commit(self.base, changes={retired: plan(), 'game/code.gd': b'base\n'})
+        test = 'tools/test_own.py'
+        decisions = [dict(path=test, disposition='change-scoped', reason='test the change')]
+        code = plan(modules=['tools.editor'], test_changes=decisions, core_change='selection')
+        doc = plan(modules=['tools.ci'])
+        changes = {test: b'test', 'tools/ci_paths.py': b'core', 'game/code.gd': b'own\n'}
+        heads = [repo.commit(base, changes={PLAN: doc, 'docs/a.md': b'a'}),
+                 repo.commit(base, changes={path(REPO, 'feat/code'): code, **changes})]
+
+        def check(b, which):
+            branch, raw, modules = [('fix/test', doc, ['tools.ci']), ('feat/code', code, ['tools.editor'])][which]
+            head = heads[which]
+            m = repo.merge(b, head)
+            result = repo.resolve(b, head, m, branch=branch)
+            self.assertEqual(result['modules'], modules)
+            self.assertEqual(result['package'], json.loads(raw))
+            self.assertEqual(result['player']['required'], bool(which))
+            self.assertEqual(result['plan_path'], path(REPO, branch))
+            self.assertEqual(result['plan_sha256'], sha256(raw).hexdigest())
+            return m
+
+        for first in (0, 1):
+            advanced = check(base, first)
+            merged = check(advanced, 1-first)
+            for name in (PLAN, path(REPO, 'feat/code')):
+                self.assertEqual(repo.git('rev-parse', merged + ':' + name),
+                                 repo.git('rev-parse', (advanced if (name == PLAN) == (first == 0)
+                                                       else heads[1-first]) + ':' + name))
+        conflict = repo.commit(base, changes={'game/code.gd': b'conflict\n'})
+        with self.assertRaises(subprocess.CalledProcessError):
+            repo.merge(conflict, heads[1])
+
+        # An old open PR carries its own decision across a target update.
+        old = repo.commit(base, changes={LEGACY: code, **changes})
+        maintenance = plan(package=ci.ci_plan.MAINTENANCE)
+        target = repo.commit(heads[0], changes={retired: None, path(REPO, 'chore/cleanup'): maintenance})
+        self.assertFalse(repo.git('ls-tree', check(target, 1), '--', retired))
+        taken = repo.merge(old, target)
+        own = repo.git('show', taken + ':' + LEGACY).encode() + b'\n'
+        inherited = repo.git('show', target + ':' + LEGACY).encode() + b'\n'
+        heads[1] = repo.commit(taken, changes={LEGACY: inherited, path(REPO, 'feat/code'): own})
+        self.assertEqual(repo.git('rev-parse', check(target, 1) + ':' + LEGACY),
+                         repo.git('rev-parse', target + ':' + LEGACY))
+
+    def test_budget_and_explicit_maintenance_on_full_tree(self):
+        from unittest.mock import patch
+        limits, repo = ci.ci_plan, self.repo
+        with patch('builtins.print') as report:
+            limits.budget([1] * 767)
+            limits.budget([65536] * 95 + [65535])
+            report.assert_not_called()
+            for sizes in ([1] * 768, [65536] * 96, [65536] * 128, [1] * 1024):
+                limits.budget(sizes)
+                self.assertIn(f'{len(sizes)} files, {sum(sizes)} bytes', report.call_args.args[0])
+        for sizes in ([65537], [1] * 1025, [65536] * 128 + [1]):
+            with self.assertRaisesRegex(ValueError, 'budget'):
+                limits.budget(sizes)
+        repo.git('read-tree', self.base)
+        blob = repo.git('hash-object', '-w', '--stdin', data=plan())
+        names = [f'.ci/plans/{i:064x}.json' for i in range(1024)]
+        repo.git('update-index', '--index-info', data=''.join(f'100644 {blob}\t{p}\n' for p in names).encode())
+        base = repo.git('commit-tree', repo.git('write-tree'), '-p', self.base, '-m', 'full')
+        maintenance = plan(package=limits.MAINTENANCE)
+        h = repo.commit(base, changes={names[0]: None, LEGACY: None, PLAN: maintenance})
+        with patch.object(ci, 'summary') as report, patch('builtins.print'):
+            result = repo.resolve(base, h, repo.merge(base, h))
+            self.assertIn(names[0], report.call_args.args[0])
+        self.assertEqual(result['modules'], ['tools.ci'])
+        h = repo.commit(base, changes={PLAN: plan()})
+        with self.assertRaisesRegex(ValueError, 'budget'):
+            repo.resolve(base, h, repo.merge(base, h))
+        changes = {names[0]: limits.DELETE, PLAN: limits.ADD}
+        for extra in ({names[0]: ('100644', '100644', 'M')}, {names[0]: ('100755', '000000', 'D')},
+                      {'README.md': limits.ADD}, {names[1]: limits.ADD}):
+            with self.assertRaises(ValueError):
+                limits.check_changes(json.loads(maintenance), changes | extra, PLAN)
+        for value in (plan(), encoded(ci.production_plan.package('pz-other')),
+                      plan(package=limits.MAINTENANCE, modules=[]), plan(package=limits.MAINTENANCE, core_change='x')):
+            with self.assertRaises(ValueError):
+                limits.check_changes(json.loads(value), changes, PLAN)
+        with self.assertRaises(ValueError):
+            limits.check_changes(json.loads(maintenance), {PLAN: limits.ADD, LEGACY: limits.DELETE}, PLAN)
+
+    def test_local_generator_matches_remote_and_protects_sparse_and_dirty_paths(self):
+        from tools.production_remote_steps import package as remote_package
+        from tools.puzzle_production.current_authoring import encoded as canonical
+        repo, job = self.repo, 'pz-synthetic'
+        branch = ci.production_plan.product_branch(job)
+        name = ci.production_plan.product_path(REPO, job)
+        self.assertEqual(name, '.ci/plans/717d7181edaa0e49ee84d14593cabb499366e6d6205059bc8439162d2cba2b2a.json')
+        repo.checkout(self.base)
+        repo.git('checkout', '-qb', branch)
+        repo.git('remote', 'add', 'origin', 'https://github.com/' + REPO + '.git')
+        target = self.root / name
+        command = [sys.executable, ci.production_plan.__file__, job]
+        raw = canonical(remote_package(dict(format='pw-remote-v2', job=job)))
+        for _ in range(2):
+            out = subprocess.check_output(command, cwd=self.root)
+            self.assertEqual(out.decode().strip(), name)
+            self.assertEqual(target.read_bytes(), raw)
+        target.write_bytes(b'foreign')
+        self.assertNotEqual(subprocess.run(command, cwd=self.root, capture_output=True).returncode, 0)
+        self.assertEqual(target.read_bytes(), b'foreign')
+        target.write_bytes(raw)
+        repo.git('add', name)
+        repo.git('commit', '-qm', 'occupied')
+        repo.git('sparse-checkout', 'set', '--no-cone', '/.ci/package.json')
+        self.assertFalse(target.exists())
+        self.assertNotEqual(subprocess.run(command, cwd=self.root, capture_output=True).returncode, 0)
+        self.assertFalse(target.exists())
+
     def test_dispatch_main_and_each_matrix_member(self):
         repo, b = self.repo, self.base
         h = repo.commit(b, changes={PLAN: plan(modules=['tools.ci', 'production.solver']), 'game/main.gd': b'x'})
         m = repo.commit(b, h, tree_from=h)
         for part in ('player', 'tools.ci', 'production.solver'):
             selected = ci.execution_plan(repo.resolve(b, h, m), part)
+            self.assertEqual((selected['plan_path'], selected['plan_sha256']),
+                             (PLAN, sha256(plan(modules=['tools.ci', 'production.solver'])).hexdigest()))
             self.assertEqual((selected['base_commit'], selected['source_head'], selected['tested_checkout']), (b, h, m))
             with event_env(self.root, b, self.head, m), self.assertRaisesRegex(ValueError, 'Test merge'):
                 ci.execution_plan(ci.load_plan(root=self.root), part)
@@ -206,11 +376,25 @@ class PullRequestBinding(unittest.TestCase):
         for event, modules in (('push', []), ('workflow_dispatch', ['tools.editor'])):
             result = repo.resolve(b, h, m, event=event, modules='tools.editor')
             self.assertEqual(result['modules'], modules)
+            self.assertIsNone(result['plan_path'])
             self.assertEqual(result['package']['evidence']['mode'], 'none')
             self.assertTrue(result['player']['required'])
 
+    def test_gate_exposes_selected_original_for_pe(self):
+        from unittest.mock import patch
+        original = self.repo.resolve(self.base, self.head, self.merge)
+        output = self.root / 'outputs'
+        with (patch.object(ci, 'load_plan', return_value=original), patch.object(ci, 'summary'),
+              patch.dict(os.environ, GITHUB_OUTPUT=str(output)), patch.object(sys, 'argv', ['ci_modular.py', 'plan'])):
+            self.assertEqual(ci.main(), 0)
+        self.assertIn(f'plan_identity=Plan {PLAN} / {sha256(plan()).hexdigest()}', output.read_text().splitlines())
+        workflow = (ci.ROOT / '.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
+        self.assertIn('plan_identity: ${{ steps.selection.outputs.plan_identity }}', workflow)
+        self.assertIn('name: ${{ needs.docs.outputs.plan_identity ', workflow.split('  ci-required:', 1)[1])
+
     def test_required_gate_rejects_unsuccessful_or_missing_work(self):
         workflow = (ci.ROOT / '.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
+        self.assertEqual(workflow.count('--binding "$CI_PLAN_BINDING"'), 2)
         self.assertIn('part: ${{ fromJSON(needs.docs.outputs.parts) }}', workflow)
         gate = workflow.split('  ci-required:', 1)[1].split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0]
         env = dict(os.environ, DOCS_RESULT='success', PARTS_RESULT='success', EXPECTED_PARTS='["player","tools.ci"]')

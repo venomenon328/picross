@@ -156,7 +156,7 @@ def delivery_note(db, req, op, ci, rules):
     result = record['integration']['result']
     require(record['state'] == 'registered' and record['integration']['commit'] == product and
             current_delivery.same(result, current_delivery.from_source(source, product, job)), 'Lieferbindung fehlt.')
-    recovery.product_diff(db, job, base, product)
+    recovery.product_diff(db, job, base, product, request=req)
     declarations = {d['scope']: d for d in record['decisions']}
     for key in ('background', 'final', 'integration'):
         require(declarations[key]['binding'] == current.binding(record, key), 'Endabnahmebindung veraltet.')

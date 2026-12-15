@@ -70,7 +70,7 @@ Then read only what the change touches. Read a listed document in full unless a 
 
 ## Checks and environments
 
-- The checks `docs` and `ci-required`, build-free change classes, modules and artifact handling are defined only in [CI](ci/CI_WORKFLOW_V2.md). The PR's `.ci/package.json` holds the concrete selection.
+- The checks `docs` and `ci-required`, build-free change classes, modules and artifact handling are defined only in [CI](ci/CI_WORKFLOW_V2.md). The PR adds its own [branch plan](ci/CI_WORKFLOW_V2.md#package-plan) with the concrete selection.
 - Local core (Python 3.11+, stdlib only):
   ```sh
   python -m unittest discover -s tools -p 'test_ci_modular.py' -v

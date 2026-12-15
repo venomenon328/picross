@@ -284,7 +284,7 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
-        required |= {'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
+        required |= {'tools.ci_plan', 'tools.ci_paths', 'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
                      'tools.puzzle_production.editor_change', 'tools.puzzle_production.current_content',
                      'tools.puzzle_production.editor_image_input'}
         if any(name.startswith('tools.production_workspace.') and name.rsplit('.', 1)[-1] not in

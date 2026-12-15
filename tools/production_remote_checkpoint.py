@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zipfile import ZipFile
 
-from . import production_git_workspace as ws, production_remote_delivery as delivery, publish_git as git, work_publish as pw
+from . import ci_production_plan as plans, production_git_workspace as ws, production_remote_delivery as delivery, publish_git as git, work_publish as pw
 from .production_workspace.sources import GitSource, check_commit
 from .puzzle_production import authoring_package as ap, catalog_io as io, current_authoring as current, current_content as content, current_delivery
 from .puzzle_production.authoring_package import require
@@ -262,8 +262,9 @@ def changed_originals(job, before, draft):
             if current.own(job, r['file']) and old.get(r['file']) != r['sha256']}
 
 
-def product_paths(draft):
-    return {n for n, ref in draft['integration']['result']['files'].items() if ref} | {content.RUNTIME, '.ci/package.json'}
+def product_paths(root, basis, req, draft):
+    path = plans.original_path(lambda *args: git.git(root, *args), basis, req['repository'], req['job'])
+    return {n for n, ref in draft['integration']['result']['files'].items() if ref} | {content.RUNTIME, path}, path
 
 
 def save_product(data, req, draft, oid, put, *, basis=None):
@@ -274,7 +275,8 @@ def save_product(data, req, draft, oid, put, *, basis=None):
             ws.git(data, 'show', '-s', '--format=%B', oid) == 'Integrate ' + req['job'] + '\n\nPW-Remote: ' + digest(req),
             'Different prepared product commit')
     changed = git.git(data, 'diff', '--name-only', '--no-renames', '-z', basis, oid).split(b'\0')[:-1]
-    allowed = product_paths(draft)
+    allowed, plan = product_paths(data, basis, req, draft)
+    require({name.decode() for name in changed} == allowed, 'Incomplete or foreign prepared product')
     source = GitSource(data)
     require(current_delivery.from_source(source, oid, req['job']) == draft['integration']['result'],
             'Prepared product differs from the completed draft')
@@ -283,7 +285,7 @@ def save_product(data, req, draft, oid, put, *, basis=None):
         name = path.decode()
         require(name in allowed and git.git(data, 'ls-tree', oid, '--', name).startswith(b'100644 blob '),
                 'Unbound product file in timeout draft')
-        if name == '.ci/package.json':
+        if name == plan:
             from .production_remote_steps import package
             payload = current.encoded(package(req))
             require(git.git(data, 'hash-object', '--stdin', data=payload).decode().strip() ==
@@ -301,13 +303,16 @@ def restore_product(paths, req, draft, rows, get, *, basis=None):
     basis = basis or req['main']
     product = Path(paths['integration'])
     oid = check_commit(draft['integration']['commit'])
-    require(req['operation'] == 'step5' and isinstance(rows, dict) and rows.keys() <= product_paths(draft) and
+    from .production_remote_steps import package
+    allowed, plan = product_paths(product, basis, req, draft)
+    require(req['operation'] == 'step5' and isinstance(rows, dict) and rows.keys() == allowed and
             ws.git(product, 'rev-parse', 'HEAD') == paths['main'] and not ws.changes(product), 'Foreign product basis')
     files = {}
     for name, checksum in rows.items():
         payload = get(ap.sha(checksum), ap.MAX_FILE)
         require(io.checksum(payload) == checksum, 'Product blob differs')
         files[ap.relative(name)] = payload
+    require(files[plan] == current.encoded(package(req)), 'Foreign product package plan')
     commit = get('product.commit', 16384)
     require(git.git(product, 'hash-object', '-t', 'commit', '--stdin', data=commit).decode().strip() == oid,
             'Product commit differs')

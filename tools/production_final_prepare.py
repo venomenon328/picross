@@ -88,7 +88,7 @@ def adopt(base, db, data, req, before):
         ws.check_product(data, job, product)
         require(ws.git(db, 'show', '-s', '--format=%B', product) == message,
                 'Fremder lokaler Produktcommit.')
-        recovery.product_diff(db, job, req['main'], product)
+        recovery.product_diff(db, job, req['main'], product, request=req)
         state['product'] = product
         if local['state'] == 'registered':
             result = current_delivery.from_source(GitSource(db), product, job)
@@ -134,14 +134,16 @@ def prepare(root, req, auth, token, check):
                 with ws.job_writer(db, req['job']):
                     check()
                     clean = ws.recovery_target(base, db, job, main)
+                    path, plan_raw = steps.new_plan(db, main, req)
                     operation = catalog_integration.Registration(incoming)
                     plan = operation.run(clean)
                     require(plan['status'] == 'planned', 'Erstregistrierung nicht mehr frei.')
                     def commit_files(changes):
                         require(set(changes) == {r['path'] for r in plan['changes']}, 'Lieferplan verändert.')
-                        files = {**changes, '.ci/package.json': current.encoded(steps.package(req))}
+                        files = {**changes, path: plan_raw}
                         candidate = pw.metadata_commit(db, main, files, 'Integrate ' + job + '\n\nPW-Remote: ' + digest(req))
-                        steps.verify_delivery(db, job, main, candidate, {p: io.checksum(v) for p, v in files.items()})
+                        steps.verify_delivery(db, job, main, candidate, {p: io.checksum(v) for p, v in files.items()},
+                                              repository=req['repository'])
                         return candidate
                     result = operation.run(clean, apply=True, commit_files=commit_files)
                     state['product'] = result['commit']
