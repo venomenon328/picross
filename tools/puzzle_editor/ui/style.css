@@ -39,3 +39,39 @@ aside{display:flex;flex-direction:column;min-height:0}.aside-head{position:stati
 .entry.hidden-puzzle strong{opacity:.55;font-style:italic}.entry.hidden-puzzle small{color:var(--muted)}
 #stock{padding:14px 32px;border-bottom:1px solid var(--line);background:var(--panel,#f7f9f7)}.stock-head{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}.stock-head>div:first-child{display:grid;gap:4px}.stock-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stock-actions label.inline{display:flex;align-items:center;gap:8px;margin:0;font-weight:400}.stock-actions select{width:auto;padding:7px}#stock details{margin:10px 0 0;padding:10px 14px}#stock-entries{margin:10px 0;padding-left:22px;display:grid;gap:6px}#stock-entries li{display:flex;justify-content:space-between;gap:12px;align-items:center}#stock-entries li.conflict span{color:#842f25}#stock-entries button{padding:4px 10px;font-size:12px}#stock-last{margin:8px 0 0}#stock-last a{color:inherit}
 #offer{border:1px solid var(--line);border-radius:6px;padding:14px;margin:16px 0}.offer-head{display:flex;gap:18px;justify-content:space-between;align-items:flex-start}.offer-head h3{margin-bottom:6px}.offer-head p{margin:0;max-width:70ch;line-height:1.5}.offer-actions{display:flex;gap:8px;flex-shrink:0}#offer-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#offer-list:not(:empty){margin-top:14px}.offer-card{display:grid;gap:8px;padding:8px;text-align:left;font-size:12px;line-height:1.4;align-content:start}.offer-card canvas{width:100%;height:120px;object-fit:contain;background:#faf6ec;border:1px solid var(--line);image-rendering:pixelated}.offer-card.active{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:var(--selected)}@media(max-width:1000px){.offer-head{flex-direction:column}}
+
+/* Translation workspace */
+#translations { max-width:1400px; margin:auto; padding:24px clamp(14px,3vw,42px); overflow-wrap:anywhere }
+#translations h2, #translations label, #translations fieldset, #tr-new { margin:0 }
+#translations details { padding:12px; border:1px solid var(--line); border-radius:6px }
+#translations summary { cursor:pointer; font-weight:600 }
+#translations textarea { font:inherit; resize:vertical; margin:4px 0 10px }
+#translations input[type=checkbox] { width:auto; accent-color:var(--accent) }
+#tr-new[open] { flex:1 1 540px }
+#tr-forms { border:0; padding:0; display:flex; gap:10px; flex-wrap:wrap }
+#tr-forms label, .tr-line { display:flex; align-items:center; gap:8px }
+#tr-forms legend { margin-bottom:8px }
+.tr-line { gap:14px; flex-wrap:wrap; padding:8px 0 }
+.tr-line:has(select) { align-items:end }
+#tr-message { position:sticky; top:0; z-index:2; padding:12px; background:var(--status); border-radius:5px }
+#tr-message:empty { display:none }
+#tr-message.error { background:var(--error); color:var(--error-text) }
+#tr-work { padding:18px; border:2px solid var(--accent); border-radius:8px; margin:16px 0; scroll-margin-top:70px }
+#tr-work article { margin:14px 0; padding:16px }
+#tr-work button, #tr-work select { width:auto }
+#tr-work .tr-protect { color:var(--warning-text); background:var(--warning); padding:10px }
+.tr-scroll { overflow:auto }
+#translations table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; table-layout:fixed }
+#translations th, #translations td { padding:12px; vertical-align:top; border-bottom:1px solid var(--line); white-space:pre-wrap }
+#translations th { background:var(--selected) }
+#translations .tr-scroll table { min-width:760px }
+#translations .tr-scroll th:first-child { width:32% }
+#translations .tr-scroll th:nth-child(2) { width:23% }
+#translations .tr-scroll details { margin:7px 0 0; padding:8px; font-size:13px }
+#translations .tr-scroll summary { font-weight:400; color:var(--muted) }
+#translations .tr-scroll tr:hover { background:var(--hover) }
+#translations .tr-text { white-space:pre-wrap; unicode-bidi:plaintext }
+#tr-exchange { margin:10px 0 16px }
+#tr-preview { scroll-margin-top:70px }
+#tr-preview td.changed { background:var(--selected); font-weight:600 }
+@media(max-width:850px) { header { flex-wrap:wrap } #tr-work article { padding:8px } #tr-work table { font-size:12px } #tr-work td,#tr-work th { padding:6px } }
