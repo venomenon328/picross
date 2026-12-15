@@ -80,6 +80,7 @@ TOOL_GROUPS = {
         'test_ci_pr_binding.py',
         'test_ci_scope.py',
         'test_ci_tools.py',
+        'test_start_perf.py',
         'test_dev_sheet.py',
         'test_ea_product.py',
         'test_hs186_evidence.py',
