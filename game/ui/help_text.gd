@@ -150,7 +150,6 @@ const DE := {
 	"tips.crossings": "Prüfe danach die kreuzenden Linien: Jede sichere Füllung und jedes sichere Leerfeld schränkt ihre Möglichkeiten ein. Wechsle zwischen Zeilen und Spalten, wie im kleinen Lehrbild unter Spielprinzip. So entsteht das Bild Schritt für Schritt, ohne Raten.",
 }
 
-static var invalid := RegEx.create_from_string(r"[\x00-\x08\x0b-\x1f{}]")
 var overrides: Dictionary[String, String] = {}
 
 func replace(locale: String, data: PackedByteArray) -> void:
@@ -159,8 +158,7 @@ func replace(locale: String, data: PackedByteArray) -> void:
 	var messages := LocalText.read_preview(data, "picross-help-preview/v1", locale)
 	for key: String in DE:
 		var value: Variant = messages.get(key)
-		if not value is String or value.length() > 16384 or value.strip_edges().is_empty(): continue
-		if invalid.search(value) != null: continue
+		if not LocalText.valid_text(value) or "{" in value or "}" in value: continue
 		if key.ends_with(".tab") and ("\n" in value or "\t" in value): continue
 		overrides[key] = value
 

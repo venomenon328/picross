@@ -1,5 +1,6 @@
 extends "res://ui/book_choice.gd"
 ## Endonyms and decorative resources never decide availability or selection.
+const LocalText = preload("res://ui/local_text.gd")
 const Preference = preload("res://model/language_preference.gd")
 const LANGUAGES := {
 	"de": {"name":"Deutsch", "flag":"flag-de"},
@@ -13,14 +14,14 @@ const DE := {
 	"language.retry":"Sprachwahl erneut speichern",
 }
 var preference: Preference
-var sources: Dictionary[String, Dictionary] = {}
+var messages: Dictionary = DE
 var caption: Label
 var feedback: Label
 var retry: Button
 
-func configure(value: Preference, translations: Dictionary[String, Dictionary], label: Label, message: Label, button: Button) -> void:
+func configure(value: Preference, translations: Dictionary, label: Label, message: Label, button: Button) -> void:
 	preference = value
-	sources = translations
+	messages = translations
 	caption = label
 	feedback = message
 	retry = button
@@ -41,20 +42,22 @@ func _style() -> void:
 		var flag: String = LANGUAGES.get(locale, {}).get("flag", "")
 		set_item_icon(index, Controls.flag(flag, ui_scale))
 
-func _message(key: String) -> String:
-	var value: Variant = sources.get(preference.active, {}).get(key)
-	if not value is String or value.strip_edges().is_empty(): return DE[key]
-	if key == "language.accessible" and value.count("{name}") != 1: return DE[key]
-	return value
+static func resolve(locale: String, data: PackedByteArray) -> Dictionary:
+	if locale == "de": return DE
+	var words := LocalText.read_preview(data, "picross-language-preview/v1", locale)
+	var result := DE.duplicate()
+	for key: String in DE:
+		if LocalText.valid_message(words.get(key), DE[key]): result[key] = words[key]
+	return result
 
 func sync() -> void:
 	for index: int in item_count:
 		if get_item_metadata(index) == preference.active:
 			select(index)
 			break
-	caption.text = _message("language.label")
-	accessibility_name = _message("language.accessible").replace("{name}", text)
-	retry.text = _message("language.retry")
+	caption.text = messages["language.label"]
+	accessibility_name = messages["language.accessible"].replace("{name}", text)
+	retry.text = messages["language.retry"]
 	retry.accessibility_name = retry.text
 	update_feedback()
 
@@ -70,7 +73,7 @@ func _retry() -> void:
 func update_feedback() -> void:
 	var failed := not preference.error.is_empty()
 	var pending := not preference.pending.is_empty()
-	var message := _message("language.error") if failed else (_message("language.pending") if pending else "")
+	var message: String = messages["language.error"] if failed else (messages["language.pending"] if pending else "")
 	if feedback.text != message:
 		feedback.text = message
 		feedback.accessibility_name = message

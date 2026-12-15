@@ -532,10 +532,10 @@ die Identität.
 The [player](../../game/ui/main.gd) applies the [active language](PROTOTYPE_P1.md#player-language-preference)
 before building the catalog and once per actual change, including an unsaved
 choice. Reselection and storage confirmation leave the controls alone. Only
-German is released. The local source maps exact language IDs to byte arrays.
-Only isolated tests supply English and external [preview bytes](../tools/I18N_MODEL.md#offline-catalog-preview).
+German is released. The [bundled English resources](../tools/I18N_MODEL.md#bundled-text)
+are available for testing by enabling the locale in an isolated player.
 
-Load the [catalog and category previews](../tools/I18N_MODEL.md#offline-catalog-preview)
+Load catalog messages and literal category names
 independently. Replace both maps on every change. An invalid UTF-8/JSON envelope,
 duplicate key, wrong format or foreign locale discards that source. A missing,
 blank, mistyped or malformed entry falls back individually to German. Require
@@ -548,7 +548,8 @@ names use the same local vocabulary. Resolve details before building accessible
 names. Keep diagnostic causes internally. Show localized load, save, locked slot,
 backup and preference messages without raw paths or external error text.
 Illustrated headings, motif names, account, recent panel, cross-view dialogs and
-other views have separate owners.
+other views have separate owners. The shared save retry button uses the active
+language in the catalog and German on the worksheet.
 
 Update both open and closed choices, including popup tooltips at unchanged size.
 Measure both card layouts with the effective names, sheet labels, status and

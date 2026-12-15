@@ -291,7 +291,7 @@ zeigt dessen Anfang; ein Pan zu Einstellungen und zurück erhält Kapitel und
 Scrollstand. Das ist transienter Besuchskontext, kein Saveformat oder neue Option.
 
 **Localised help.** [HelpText](../../game/ui/help_text.gd) owns German copy and
-the ordered teaching blocks. [Offline resources](../tools/I18N_MODEL.md#offline-previews)
+the ordered teaching blocks. [Bundled resources](../tools/I18N_MODEL.md#bundled-text)
 supply the English text. The language preference alone controls availability.
 Refresh the existing tabs, accessible names, tooltips and labels in all chapters
 on a language change. Recompute font advances, wrapping, tab and underline widths
