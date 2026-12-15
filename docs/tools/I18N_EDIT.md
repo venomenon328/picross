@@ -4,6 +4,8 @@
 
 ## Local editor goal
 
+The preferred home for the localization editor is the [puzzle editor (PE)](PUZZLE_EDITOR.md). Open translation work independently of puzzle selection. Keep local drafts separate from puzzle changes and publication. If a concrete constraint prevents integration, record it in [#1166](https://github.com/venomenon328/picross/issues/1166) before choosing a separate application.
+
 The planned local editor uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. The editor itself is pending.
 
 ## Partial German export

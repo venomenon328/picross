@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-PE-SPEC",
+  "modules": [],
+  "purpose": "Check the PE integration goal, links and document integrity. No test or core changes.",
+  "omitted": "Only tool documentation changes. Exercise editing and exchange in the implementation package.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

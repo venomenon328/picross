@@ -31,6 +31,8 @@ werden im jeweiligen Issue/PR geführt, insbesondere [#576](https://github.com/v
 
 ## 1. Ziel und freigegebener Umfang
 
+**Planned translation workspace.** The PE is the preferred host for the [localization editor](I18N_EDIT.md#local-editor-goal). The puzzle save and publication rules below apply only to puzzle maintenance. Translation drafts stay outside the managed checkout and the queue in §16.
+
 Eine lokale Weboberfläche öffnet einen vorhandenen Projektcheckout und pflegt
 bereits registrierte Rätsel. Name, Kategorie, Abschlussbild und tatsächlich
 wirksamer Hintergrund sind unmittelbar sichtbar und änderbar. Die Autorenansicht
