@@ -7,6 +7,8 @@ const Paper = preload("res://ui/book_style.gd")
 const Text = preload("res://ui/ui_text.gd")
 signal submitted(status: String, mode: String, lower: int, upper: int, width: String, height: String)
 signal reset_requested
+const CatalogText = preload("res://ui/catalog_text.gd")
+var labels: CatalogText
 var status: Choice
 var mode_choice: Choice
 var lower: Choice
@@ -38,8 +40,8 @@ func _ready() -> void:
 	form.columns = 2
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(form)
-	status = _choice("Status", ["Alle", "Noch offen", "Neu", "Begonnen", "Gelöst"])
-	mode_choice = _choice("Modus", ["Alle", "Monochrom", "Farbe"])
+	status = _choice("Status", labels.filters(), "catalog-filter-Status")
+	mode_choice = _choice("Modus", ["Alle", "Monochrom", "Farbe"], "catalog-filter-Modus")
 	# Shared columns keep each narrow dimension field against the right edge
 	# of its difficulty dropdown, with no pixel offsets or stretched inputs.
 	var pairs := GridContainer.new()
@@ -48,15 +50,15 @@ func _ready() -> void:
 	body.add_child(pairs)
 	main_labels.append(_label("Schwierigkeit", pairs))
 	var levels: Array = ["Ohne Grenze", "Sehr leicht", "Leicht", "Mittel", "Schwer", "Sehr schwer"]
-	lower = _choice("Von", levels, pairs)
-	upper = _choice("Bis", levels, pairs)
+	lower = _choice("Von", levels, "catalog-filter-Von", pairs)
+	upper = _choice("Bis", levels, "catalog-filter-Bis", pairs)
 	lower.accessibility_name = "Schwierigkeit von"
 	upper.accessibility_name = "Schwierigkeit bis"
 	lower.item_selected.connect(func(_index: int) -> void: _bounds_changed(true))
 	upper.item_selected.connect(func(_index: int) -> void: _bounds_changed(false))
 	main_labels.append(_label("Maximale Größe", pairs))
-	width_input = _dimension("Breite", pairs)
-	height_input = _dimension("Höhe", pairs)
+	width_input = _dimension("Breite", "catalog-filter-Breite", pairs)
+	height_input = _dimension("Höhe", "catalog-filter-Höhe", pairs)
 	error = Label.new()
 	error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	error.add_theme_color_override("font_color", Color("863c32"))
@@ -66,16 +68,20 @@ func _ready() -> void:
 	actions = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	outer.add_child(actions)
-	for spec: Array in [["Übernehmen", submit], ["Zurücksetzen", func() -> void: reset_requested.emit()], ["Schließen", hide]]:
+	for spec: Array in [["Übernehmen", submit, "catalog-filter-Übernehmen"], ["Zurücksetzen", func() -> void: reset_requested.emit(), "catalog-filter-reset"], ["Schließen", hide, "catalog-filter-Schließen"]]:
 		var button := BookButton.new()
 		button.text = spec[0]
-		button.action_id = "catalog-filter-" + spec[0]
+		button.action_id = spec[2]
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(spec[1])
 		actions.add_child(button)
-	actions.get_child(1).action_id = "catalog-filter-reset"
 	actions.get_child(1).tooltip_text = "Kategorie und alle Filter zurücksetzen; Sortierung behalten"
 	get_parent().get_viewport().size_changed.connect(hide)
+
+func refresh_status() -> void:
+	var entries := labels.filters()
+	for index: int in range(entries.size()):
+		status.set_item_text(index, entries[index])
 
 func _label(title: String, parent: Container) -> Label:
 	var label := Label.new()
@@ -84,12 +90,12 @@ func _label(title: String, parent: Container) -> Label:
 	parent.add_child(label)
 	return label
 
-func _choice(title: String, entries: Array, parent: Container = null) -> Choice:
+func _choice(title: String, entries: Array, identifier: String, parent: Container = null) -> Choice:
 	if parent == null: parent = form
 	var label := _label(title, parent)
 	if parent == form: main_labels.append(label)
 	var choice := Choice.new()
-	choice.name = "catalog-filter-" + title
+	choice.name = identifier
 	choice.accessibility_name = title
 	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choice.fit_to_longest_item = false
@@ -97,10 +103,10 @@ func _choice(title: String, entries: Array, parent: Container = null) -> Choice:
 	parent.add_child(choice)
 	return choice
 
-func _dimension(title: String, parent: Container) -> LineEdit:
+func _dimension(title: String, identifier: String, parent: Container) -> LineEdit:
 	_label(title, parent)
 	var field := LineEdit.new()
-	field.name = "catalog-filter-" + title
+	field.name = identifier
 	field.accessibility_name = "Maximale " + title + " (1 bis 99, leer ohne Grenze)"
 	field.placeholder_text = "Alle"
 	field.max_length = 2

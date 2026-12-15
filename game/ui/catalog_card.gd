@@ -1,5 +1,7 @@
 extends "res://ui/book_button.gd"
 ## KK: content never contributes a minimum to the grid cell or its neighbours.
+const CatalogState = preload("res://model/catalog_state.gd")
+const CatalogText = preload("res://ui/catalog_text.gd")
 const Miniature = preload("res://ui/miniature.gd")
 const Reveal = preload("res://ui/reveal.gd")
 const MOTIF_FONT = preload("res://art/drawing/BaksoDaging-Regular.ttf")
@@ -31,6 +33,7 @@ var label_area: Rect2
 var unknown: Ink
 var paper: Ink
 var mode_icon: Ink
+var status_labels := CatalogText.new().statuses()
 var status_icon: Ink
 var dimensions: Label
 var difficulty: Label
@@ -150,19 +153,19 @@ func label(value: String, font_size: int, wrap: bool = true) -> Label:
 	add_child(result)
 	return result
 
-func set_diagnosis(message: String, reset_allowed: bool, has_moves: bool) -> void:
+func set_diagnosis(message: String, state: CatalogState) -> void:
 	recovery_armed = false
 	diagnosis.text = message
 	recovery.visible = not message.is_empty()
 	# A fresh replay still owns its reveal, regardless of the current status label.
 	var available := not recovery.visible and not disabled
 	picture.visible = available and not picture.payload.is_empty()
-	preview.visible = available and not picture.visible and has_moves
-	unknown.visible = available and not picture.visible and not has_moves
-	status_icon.kind = note.text
+	preview.visible = available and not picture.visible and state.attempt == "started"
+	unknown.visible = available and not picture.visible and state.attempt == "new"
+	status_icon.kind = state.status
 	status_icon.queue_redraw()
 	if reset != null:
-		reset.visible = reset_allowed
+		reset.visible = state.reset_allowed
 		reset.focus_mode = Control.FOCUS_ALL if reset.visible else Control.FOCUS_NONE
 	layout_content()
 
@@ -239,7 +242,7 @@ func minimum_text_width(u: float, categories: Array[String], leaves: Array[Strin
 	var font: Font = UiText.small_font(pixels)
 	var margin: float = UiText.label_style(u).get_minimum_size().x
 	var status_width: float = 0
-	for value: String in ["Neu","Begonnen","Gelöst","Ungültig"]:
+	for value: String in status_labels:
 		status_width = maxf(status_width,UiText.width(font,value,pixels)+margin)
 	var text_width: float = 0
 	for number: String in leaves:
@@ -289,7 +292,7 @@ func layout_content() -> void:
 	detail.size = detail.custom_maximum_size
 	var status_y: float = detail.position.y+meta_height+gap
 	var status_width: float = 0
-	for value: String in ["Neu","Begonnen","Gelöst","Ungültig"]:
+	for value: String in status_labels:
 		status_width = maxf(status_width,UiText.label_width(note,value,roundi(small_text_size*u)))
 	status_icon.position = Vector2(text_x,status_y)
 	status_icon.size = Vector2(16*u,footer_height)

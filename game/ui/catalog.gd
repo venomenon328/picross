@@ -11,6 +11,8 @@ const Card = preload("res://ui/catalog_card.gd")
 const CatalogGrid = preload("res://ui/catalog_grid.gd")
 const Preference = preload("res://model/catalog_preference.gd")
 const Filter = preload("res://model/catalog_filter.gd")
+const State = preload("res://model/catalog_state.gd")
+const CatalogText = preload("res://ui/catalog_text.gd")
 const FilterPanel = preload("res://ui/catalog_filters.gd")
 const PAGE_SIZE: int = 24
 const CARD_PAPER := Color("fff8e8")
@@ -20,6 +22,7 @@ signal reset_requested(id: String)
 signal repair_requested(id: String)
 signal information_requested
 signal quit_requested
+var labels := CatalogText.new()
 var filters: Dictionary = Filter.DEFAULTS.duplicate()
 var category_id: String:
 	get: return filters.category
@@ -85,6 +88,7 @@ func _ready() -> void:
 	filter_button.tooltip_text = "Status, Modus, Schwierigkeit sowie maximale Breite und Höhe filtern"
 	top.add_child(filter_button)
 	filter_panel = FilterPanel.new()
+	filter_panel.labels = labels
 	add_child(filter_panel)
 	filter_panel.submitted.connect(apply_filters)
 	filter_panel.reset_requested.connect(reset_filters)
@@ -102,13 +106,13 @@ func _ready() -> void:
 	direction_button.name = "catalog-direction"
 	direction_button.action_id = "catalog-direction"
 	top.add_child(direction_button)
-	top.add_child(_button("Einstellungen / Info", func() -> void: information_requested.emit()))
-	top.add_child(_button("Beenden", func() -> void: quit_requested.emit()))
+	top.add_child(_button("Einstellungen / Info", func() -> void: information_requested.emit(), "Einstellungen / Info"))
+	top.add_child(_button("Beenden", func() -> void: quit_requested.emit(), "Beenden"))
 	var preference_row: HBoxContainer = HBoxContainer.new()
 	add_child(preference_row)
 	preference_feedback = _label("", 15)
 	preference_row.add_child(preference_feedback)
-	preference_row.add_child(_button("Erneut versuchen", _save_preference))
+	preference_row.add_child(_button("Erneut versuchen", _save_preference, "Erneut versuchen"))
 	summary = _label("", 18)
 	add_child(summary)
 	feedback = _label("", 15)
@@ -213,18 +217,13 @@ func _apply_selection(selection: Dictionary) -> void:
 	page_index = 0
 	_render(0)
 
-func _filter_status(id: String) -> String:
-	if statuses.get(id) == "error": return "error"
-	if items[id].best_stars > 0 and filters.status != "started": return "solved"
-	match progress(items[id]):
-		"Gelöst": return "solved"
-		"Begonnen": return "started"
-	return "new"
+func _state(id: String) -> State:
+	return State.new(items[id], statuses[id], errors[id])
 
-func _matches(id: String) -> bool:
+func _matches(id: String, state: State) -> bool:
 	var item: Session = items[id]
 	var entry: Dictionary = metadata.get(id,{})
-	return Filter.matches(filters,str(entry.get("category_id","")),_filter_status(id),item.definition.palette.size()>1,item.player.width,item.player.height,entry.get("difficulty"))
+	return Filter.matches(filters,str(entry.get("category_id","")),state,item.definition.palette.size()>1,item.player.width,item.player.height,entry.get("difficulty"))
 
 func choose_sort(criterion: String) -> void:
 	if not criterion in Preference.CRITERIA: return
@@ -297,7 +296,7 @@ func suspend() -> void:
 func show_error(id: String, message: String) -> void:
 	errors[id] = message
 	var index: int = visible_ids.find(id)
-	if index >= 0: _diagnose(choices[index], id)
+	if index >= 0: _diagnose(choices[index], _state(id))
 	# A blocked quit/switch remains visible even if the active slot is filtered out.
 	_update_feedback()
 
@@ -312,14 +311,6 @@ func _update_feedback() -> void:
 			messages.append(items[id].neutral_title() + ": Speicherdaten ungültig. Filter ggf. im Filterfenster zurücksetzen.")
 	feedback.text = messages[0] + (" · %d weitere Speicherprobleme" % (messages.size()-1) if messages.size()>1 else "") if not messages.is_empty() else ""
 	feedback.visible = not messages.is_empty()
-
-static func _has_moves(item: Session) -> bool:
-	return not item.player.history.is_empty() or item.player.cells.count(-1) != item.player.cells.size()
-
-static func progress(item: Session) -> String:
-	if item.completed: return "Gelöst"
-	if _has_moves(item): return "Begonnen"
-	return "Neu"
 
 func _render(position: int) -> void:
 	filter_panel.hide()
@@ -338,8 +329,15 @@ func _render(position: int) -> void:
 	repair_buttons.clear()
 	visible_ids.clear()
 	filtered_ids.clear()
+	filter_panel.refresh_status()
+	var hits: Dictionary[String, State] = {}
+	var solved := 0
 	for id: String in items:
-		if _matches(id): filtered_ids.append(id)
+		var state := _state(id)
+		if not _matches(id, state): continue
+		filtered_ids.append(id)
+		hits[id] = state
+		if state.earned: solved += 1
 	filtered_ids.sort_custom(_before)
 	if not selected_id in filtered_ids: selected_id = ""
 	filter_button.disabled = not load_error.is_empty()
@@ -354,9 +352,6 @@ func _render(position: int) -> void:
 	direction_button.disabled = not load_error.is_empty()
 	var page_count: int = maxi(1, ceili(filtered_ids.size() / float(PAGE_SIZE)))
 	page_index = clampi(page_index, 0, page_count - 1)
-	var solved: int = 0
-	for id: String in filtered_ids:
-		if (items[id].completed or items[id].best_stars > 0) and statuses[id] != "error": solved += 1
 	summary.text = "%d Treffer · %d von %d gelöst" % [filtered_ids.size(), solved, filtered_ids.size()]
 	summary.visible = load_error.is_empty()
 	for index: int in range(category_choice.item_count):
@@ -365,7 +360,7 @@ func _render(position: int) -> void:
 	empty_message.text = "Katalog konnte nicht geladen werden.\n" + load_error if not load_error.is_empty() else "Hier gibt es noch keine Rätsel" if items.is_empty() else "Keine Rätsel passen zu diesen Filtern."
 	empty_message.visible = not load_error.is_empty() or filtered_ids.is_empty()
 	for id: String in filtered_ids.slice(page_index * PAGE_SIZE, (page_index + 1) * PAGE_SIZE):
-		_add_card(id)
+		_add_card(id, hits[id])
 	page_label.text = "Seite %d von %d" % [page_index + 1, page_count]
 	previous_button.disabled = page_index == 0
 	next_button.disabled = page_index + 1 >= page_count
@@ -377,25 +372,21 @@ func _restore_scroll(position: int, expected_generation: int) -> void:
 	# Container sorting precedes deferred calls; a stale rebuild cannot move a newer page.
 	if generation == expected_generation: scroll_vertical = position
 
-static func reset_allowed(item: Session, state: String, error: String) -> bool:
-	return progress(item) != "Neu" or state in ["error", "recovered", "backup_invalid"] or not error.is_empty()
-
-func _diagnose(card: Card, id: String) -> void:
-	var state: String = str(statuses[id])
-	var item: Session = items[id]
-	card.note.text = "Ungültig" if state == "error" else progress(item)
-	card.stars.earned = item.best_stars if state != "error" else 0
+func _diagnose(card: Card, state: State) -> void:
+	card.disabled = state.locked
+	card.note.text = labels.resolve("status." + state.status)
+	card.stars.earned = state.stars
 	card.stars.visible = card.stars.earned > 0
 	var message: String = ""
-	if state == "error": message = "Speicherdaten ungültig. Öffnen gesperrt; bitte zurücksetzen."
-	elif state == "recovered": message = "Backup geladen. Zum Speichern bitte bewusst übernehmen."
-	elif state == "backup_invalid": message = "Backup beschädigt. Zum Speichern bitte erneuern."
-	if not str(errors[id]).is_empty():
-		message += ("\n" if not message.is_empty() else "") + "Speicherfehler: " + str(errors[id])
-	card.set_diagnosis(message, reset_allowed(item,state,str(errors[id])), _has_moves(item))
-	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if item.completed else "Fortsetzen" if card.note.text == "Begonnen" else "Spielen"
+	if state.locked: message = "Speicherdaten ungültig. Öffnen gesperrt; bitte zurücksetzen."
+	elif state.repair == "adopt": message = "Backup geladen. Zum Speichern bitte bewusst übernehmen."
+	elif state.repair == "renew": message = "Backup beschädigt. Zum Speichern bitte erneuern."
+	if not state.save_error.is_empty():
+		message += ("\n" if not message.is_empty() else "") + "Speicherfehler: " + state.save_error
+	card.set_diagnosis(message, state)
+	var action := labels.resolve("action." + state.action)
 	card.accessibility_name = "%s · %s · %s · %s · %s · %s" % [card.original_title,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text]
-	if card.original_title != card.sheet_number:
+	if state.earned:
 		card.accessibility_name += " · " + card.sheet_number
 	card.accessibility_name += " · " + action
 	if card.stars.earned > 0:
@@ -403,7 +394,7 @@ func _diagnose(card: Card, id: String) -> void:
 	card.reset.accessibility_name = card.reset.tooltip_text + " · " + card.sheet_number + " · " + card.note.text
 	if card.repair != null: card.repair.accessibility_name = str(card.repair.get_meta("caption")) + " · " + card.sheet_number + " · " + card.note.text
 
-func _add_card(id: String) -> void:
+func _add_card(id: String, facts: State) -> void:
 	var item: Session = items[id]
 	visible_ids.append(id)
 	var column: VBoxContainer = VBoxContainer.new()
@@ -421,15 +412,14 @@ func _add_card(id: String) -> void:
 		card.add_theme_stylebox_override(state, paper)
 	# Native focus still drives keyboard input. Only the card overlay is empty.
 	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	card.disabled = statuses[id] == "error"
+	card.status_labels = labels.statuses()
 	column.add_child(card)
 	choices.append(card)
-	var leaf: String = item.neutral_title().split(" · ")[0]
+	var leaf: String = labels.sheet(item.sheet_ordinal())
 	var meta: String = ""
 	for category: Dictionary in categories:
 		if category.id == metadata.get(id, {}).get("category_id"): meta = str(category.name)
-	var earned: bool = (item.completed or item.best_stars > 0) and statuses[id] != "error"
-	card.configure(item.album_title() if earned else leaf,meta,leaf)
+	card.configure(item.album_title() if facts.earned else leaf,meta,leaf)
 	card.set_metadata(item.player.width,item.player.height,item.definition.palette.size() > 1,metadata.get(id,{}).get("difficulty"))
 	var reset: BookButton = _button("",func() -> void: reset_requested.emit(id))
 	reset.action_id = "reset"
@@ -447,18 +437,18 @@ func _add_card(id: String) -> void:
 	card.preview.style_identity = id + "/miniature"
 	previews.append(card.preview)
 	# Session.reveal remains the only gate; unearned resources are never loaded.
-	var earned_payload: Dictionary = item.reveal() if statuses[id] != "error" else {}
+	var earned_payload: Dictionary = item.reveal() if facts.earned else {}
 	if not earned_payload.is_empty():
 		card.picture.catalog_profile = metadata.get(id, {}).get("catalog_reveal", {})
 	card.picture.payload = earned_payload
 	reveals.append(card.picture)
 	notes.append(card.note)
-	if statuses[id] in ["recovered", "backup_invalid"]:
+	if not facts.repair.is_empty():
 		var repair: BookButton = _button("",func() -> void: repair_requested.emit(id))
 		card.recovery_content.add_child(repair)
-		card.add_repair(repair,"Backup erneuern" if statuses[id] == "backup_invalid" else "Backup übernehmen")
+		card.add_repair(repair,"Backup erneuern" if facts.repair == "renew" else "Backup übernehmen")
 		repair_buttons[id] = repair
-	_diagnose(card,id)
+	_diagnose(card, facts)
 
 func _available_card_width(half: ScrollContainer) -> float:
 	# Keep the same safe band whether the scrollbar is visible or not.
@@ -478,8 +468,8 @@ func _layout_cards() -> void:
 	var category_names: Array[String] = []
 	for category: Dictionary in categories: category_names.append(str(category.name))
 	var leaf_names: Array[String] = []
-	for item: Session in items.values(): leaf_names.append(item.neutral_title().split(" · ")[0])
-	var identity: Array = [ui_scale,category_names,leaf_names]
+	for item: Session in items.values(): leaf_names.append(labels.sheet(item.sheet_ordinal()))
+	var identity: Array = [ui_scale,category_names,leaf_names,labels.statuses()]
 	if not choices.is_empty() and identity != card_text_identity:
 		card_text_width = choices[0].minimum_text_width(ui_scale,category_names,leaf_names)
 		card_text_identity = identity
@@ -568,10 +558,10 @@ static func _label(text: String, font_size: int) -> Label:
 	result.add_theme_font_size_override("font_size", font_size)
 	return result
 
-static func _button(text: String, action: Callable) -> BookButton:
+static func _button(text: String, action: Callable, identifier: String = "") -> BookButton:
 	var result: BookButton = BookButton.new()
 	result.text = text
-	result.action_id = text
+	result.action_id = identifier
 	result.focus_mode = Control.FOCUS_ALL
 	result.pressed.connect(action)
 	return result

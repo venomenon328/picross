@@ -199,6 +199,8 @@ static func check_image(probe, card: Card, expected: Control) -> void:
 		probe.check(layer.visible == (layer == expected),
 			"KAT-REPLAY-A only the expected image layer is visible for " + card.action_id + " / " + card.note.text)
 
+const FilterCases = preload("res://tests/catalog_filter_cases.gd")
+
 static func performance_cases(probe) -> void:
 	var app = probe.app
 	var album = app.album
@@ -311,6 +313,9 @@ static func performance_cases(probe) -> void:
 				"STERN-A a two-line category stays independent of the narrow status fit")
 			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
 				"STERN-A a never-solved sheet uses just its neutral title")
+	FilterCases.matrix(probe, ids)
+	album.labels.overrides = FilterCases.EN
+	album._render(0)
 	for index: int in [1,3,6]:
 		var card: Card = album.choices[index]
 		var id: String = ids[index]
@@ -324,17 +329,43 @@ static func performance_cases(probe) -> void:
 	album._render(0)
 	var backup: Card = album.choices[1]
 	check_image(probe, backup, backup.recovery)
-	probe.check(backup.repair != null and not backup.picture.payload.is_empty(),
+	probe.check(backup.repair != null and backup.repair_label.accessibility_name == "Backup übernehmen" and not backup.picture.payload.is_empty(),
 		"KAT-REPLAY-A backup action takes priority over an earned reveal")
+	album.statuses[ids[1]] = "backup_invalid"
+	album._render(0)
+	backup = album.choices[1]
+	probe.check(backup.repair_label.accessibility_name == "Backup erneuern" and backup.reset.visible and not backup.disabled
+		and backup.note.text == "Fresh" and backup.recovery.visible, "I18N backup renewal retains valid replay")
 	album.statuses[ids[1]] = "loaded"
+	for i: int in [1,2]:
+		app.sessions[app.session_indices[ids[i]]] = album.items[ids[i]]
 	album._render(0)
 	await probe.frames()
+	var fresh: Card = album.choices[1]
+	album.ensure_control_visible(fresh)
+	await probe.frames()
+	probe.click(fresh)
+	await probe.frames()
+	probe.check(app.work.visible and app.board.session == app.sessions[app.session_indices[ids[1]]]
+		and app.session.player.cells.count(-1) == app.session.player.cells.size(), "I18N fresh replay opens empty grid")
+	app.show_album()
+	await probe.frames()
+	probe.check(album.visible and album.selected_id == ids[1] and album.choices[1].note.text == "Fresh", "I18N fresh return")
 	var replay: Card = album.choices[2]
 	album.ensure_control_visible(replay)
 	await probe.frames()
 	probe.click_at(replay.stars.get_global_rect().get_center())
 	await probe.frames()
 	probe.check(not album.visible and app.session.definition.id == ids[2],"STERN-A actual pointer over the stars opens the original card target")
+	probe.check(app.work.visible and app.board.session == app.sessions[app.session_indices[ids[2]]]
+		and app.session.player.cells[0] == 0, "I18N started replay opens current X")
+	app.show_album()
+	await probe.frames()
+	probe.check(album.visible and album.selected_id == ids[2] and album.choices[2].note.text == "Started", "I18N started return")
+	for i: int in [1,2]:
+		app.sessions[app.session_indices[ids[i]]] = original[ids[i]]
+	app._bind_session(app.session_indices[ids[2]])
+	album.labels.overrides = {}
 	category.name = old_name
 	album.items = original
 	album.statuses = statuses

@@ -493,6 +493,40 @@ Gelöstzeile. Beide verwenden dieselbe Schrift und Größe. Der Status bleibt
 auch bei leerem oder fehlerhaftem Katalog sichtbar. Position und Höhenbudget
 folgen [BOOK_INTEGRATION](BOOK_INTEGRATION.md).
 
+## I18N-KAT-A · Kartenstatus und Filter
+
+Die geprüfte Session und der Slot liefern Versuch, Freigabe, Beststerne,
+Sperre und Reparatur unabhängig vom gewählten Filter. Ein Abschluss hat
+Vorrang vor Eingaben. Auch ein einzelnes X oder nur noch Redo zählt als
+begonnen. Ein gültiger Abschluss ohne Sternnachweis gibt das Motiv frei,
+aber keine Sterne. Der Zähler zählt jede freigegebene Treffer-ID einmal.
+
+„Alle“ enthält jede Zeile, sofern die übrigen Filter passen. Die letzte
+Spalte nennt sämtliche zusätzlichen Treffer. Die Wortlaute sind deutsche
+Anzeigevorgaben.
+
+| Versuch oder Slot | Karte | Öffnungsaktion | Weitere Filter |
+| --- | --- | --- | --- |
+| Erstversuch ohne Eingabe | Neu | Spielen | Noch offen, Neu |
+| Erstversuch mit Eingabe oder Redo | Begonnen | Fortsetzen | Noch offen, Begonnen |
+| Abgeschlossen | Gelöst | Ansehen | Gelöst |
+| Frische Wiederholung | Neu | Spielen | Gelöst |
+| Bearbeitete Wiederholung | Begonnen | Fortsetzen | Begonnen, Gelöst |
+| Ungültig, auch mit scheinbarer Bestleistung | Ungültig | Öffnen gesperrt | keine |
+
+Eine Diagnose belegt die Bildfläche zuerst. Übernahme eines rekonstruierten
+Stands, Erneuerung eines defekten Backups und Speicherfehler lassen den
+gültigen Versuch und seine Freigabe bestehen. Sie erlauben wie eine Sperre
+den Reset auch bei einem leeren Versuch. Eine Bestleistung allein tut das
+nicht. Bei Sperre bleiben Name, Bild und Sterne auch zugänglich verborgen.
+
+Statuszeichen, Filterwerte und Aktionen verwenden stabile Kennungen.
+[Die Katalogtexte](../../game/ui/catalog_text.gd) liefern Beschriftungen,
+zugängliche Aktionsangaben und Messwerte mit deutschem Rückfall. Die kurze
+Blattangabe verwendet dieselbe mindestens zweistellige Registry-Nummer wie
+der neutrale Langtitel. Weder Titeltext noch Sortierung oder Seite bestimmen
+die Identität.
+
 ## Versuche und Bestleistung
 
 A completed attempt opens the completion view; a replay opens the current grid.

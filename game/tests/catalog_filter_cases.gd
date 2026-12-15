@@ -6,6 +6,78 @@ const Session = preload("res://model/session.gd")
 static func apply(album, status: String = "all", mode: String = "all", lower: int = 0, upper: int = 0, width: String = "", height: String = "") -> void:
 	album.apply_filters(status,mode,lower,upper,width,height)
 
+const EN := {
+	"status.new":"Fresh", "status.started":"Started", "status.solved":"Solved", "status.invalid":"Invalid",
+	"filter.all":"Any", "filter.open":"Unsolved", "action.play":"Play", "action.resume":"Continue",
+	"action.view":"View", "action.blocked":"Locked", "sheet":"{number} sheet",
+}
+
+static func matrix(probe, ids: Array) -> void:
+	var album = probe.app.album
+	var all_items: Dictionary = album.items
+	album.items = {}
+	for id: String in ids: album.items[id] = all_items[id]
+	var icons := ["solved","new","started","new","solved","invalid","started","started","started"]
+	var cases := {
+		"all":[0,1,2,3,4,5,6,7,8], "open":[3,6,7,8], "new":[3],
+		"started":[2,6,7,8], "solved":[0,1,2,4],
+	}
+	var collision := EN.duplicate()
+	collision["status.started"] = "Fresh"
+	collision.erase("action.view")
+	for words: Dictionary in [{}, EN, collision]:
+		var german := words.is_empty()
+		var started := "Begonnen" if german else str(words["status.started"])
+		var menu := ["Alle","Noch offen","Neu","Begonnen","Gelöst"] if german else ["Any","Unsolved","Fresh",started,"Solved"]
+		var actions := ["Ansehen","Spielen","Fortsetzen","Öffnen gesperrt"] if german else [words.get("action.view","Ansehen"),"Play","Continue","Locked"]
+		album.labels.overrides = words
+		var captions := {"new":menu[2], "started":started, "solved":menu[4], "invalid":"Ungültig" if german else "Invalid"}
+		var expected_actions := [0,1,2,1,0,3,2,2,2]
+		album._render(0)
+		for key: String in Filter.STATUSES:
+			var option := Filter.STATUSES.find(key)
+			probe.check(album.filter_panel.status.get_item_text(option) == menu[option], "I18N filter caption " + key)
+			album.filter_panel.status.select(option)
+			album.filter_panel.submit()
+			var expected: Array[String] = []
+			var solved := 0
+			for i: int in cases[key]:
+				expected.append(ids[i])
+				if i in [0,1,2,4]: solved += 1
+			probe.check(album.filtered_ids == expected and album.visible_ids == expected
+				and album.summary.text == "%d Treffer · %d von %d gelöst" % [expected.size(),solved,expected.size()],
+				"I18N exact hits and count " + key)
+			for card in album.choices:
+				var i := ids.find(card.action_id)
+				var earned := i in [0,1,2,4]
+				var item: Session = album.items[card.action_id]
+				var leaf := ("Blatt %02d" if german else "%02d sheet") % Session.DefinitionRegistry.ordinal(card.action_id)
+				var caption: String = captions[icons[i]]
+				var action: String = actions[expected_actions[i]]
+				probe.check(card.sheet_number == leaf and card.status_icon.kind == icons[i] and card.note.text == caption
+					and card.accessibility_name.contains(" · " + action) and card.accessibility_name.contains(leaf)
+					and card.disabled == (i == 5) and card.reset.visible == (i not in [1,3]),
+					"I18N action and status " + card.action_id)
+				probe.check(card.original_title == (item.definition.reveal.name if earned else leaf)
+					and card.accessibility_name.contains(item.definition.reveal.name) == earned
+					and card.stars.earned == [1,2,3,0,0,0,0,0,0][i] and card.picture.visible == earned
+					and card.unknown.visible == (i == 3) and card.preview.visible == (i >= 6)
+					and card.recovery.visible == (i == 5), "I18N content gates " + card.action_id)
+		album.reset_filters()
+	album.items = all_items
+	album.labels.overrides = EN
+	album.commit_page(1)
+	var target: String = album.visible_ids[0]
+	var before: String = album.choices[0].accessibility_name
+	album.choose_sort("added")
+	album.commit_page(floori(album.filtered_ids.find(target) / float(album.PAGE_SIZE)))
+	var same = album.choices[album.visible_ids.find(target)]
+	probe.check(same.sheet_number == ("%02d sheet" % Session.DefinitionRegistry.ordinal(target))
+		and same.accessibility_name == before, "I18N sheet and action survive paging and sorting")
+	album.choose_sort("size")
+	album.labels.overrides = {}
+	album._render(0)
+
 static func rules(probe) -> void:
 	var album = probe.app.album
 	var originals: Dictionary = album.items.duplicate()
@@ -98,11 +170,12 @@ static func rules(probe) -> void:
 	panel.hide()
 	for dimension: String in ["1","99",""]:
 		probe.check(Filter.validate("","all","all",0,0,dimension,dimension).has("selection"),"K-A supported dimension boundary " + dimension)
+	var fresh := Filter.State.new(Session.new(originals[ids[0]].definition), "fresh", "")
 	var size_limit: Dictionary = Filter.validate("","all","all",0,0,"20","30").selection
-	probe.check(Filter.matches(size_limit,"","new",false,20,30,null) and not Filter.matches(size_limit,"","new",false,30,20,null),"K-A inclusive rectangle dimensions preserve orientation")
+	probe.check(Filter.matches(size_limit,"",fresh,false,20,30,null) and not Filter.matches(size_limit,"",fresh,false,30,20,null),"K-A inclusive rectangle dimensions preserve orientation")
 	var width_only: Dictionary = Filter.validate("","all","all",0,0,"20","").selection
 	var height_only: Dictionary = Filter.validate("","all","all",0,0,"","20").selection
-	probe.check(Filter.matches(width_only,"","new",false,20,50,null) and Filter.matches(height_only,"","new",false,50,20,null),"K-A either dimension independently unbounded")
+	probe.check(Filter.matches(width_only,"",fresh,false,20,50,null) and Filter.matches(height_only,"",fresh,false,50,20,null),"K-A either dimension independently unbounded")
 	probe.check(probe.save_bytes() == saved and FileAccess.get_file_as_bytes(album.preference.path) == preference,"K-A all filter/draft/reset operations never write saves or preferences")
 	album.reset_filters()
 	album.items[ids[1]].best_stars = 2
