@@ -160,6 +160,22 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(draft.read_bytes(), before)
         row["text"] = "Corrected"
         view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        tabs = [entry for entry in reply["entries"] if entry["key"].endswith(".tab")]
+        self.assertEqual(len(tabs), 4)
+        for tab in tabs:
+            key = tab["key"]
+            for invalid in ("How to\nplay", "How to\tplay"):
+                with self.subTest(key=key, text=invalid):
+                    direct = self.translation("direct", 409, **binding, key=key, text=invalid)
+                    original_text = tab["text"]
+                    tab["text"] = invalid
+                    group = self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+                    tab["text"] = original_text
+                    revised = self.translation("revise", 409, job=view["job"], preview=view["preview"],
+                                               edits={key: invalid})
+                    for error in (direct, group, revised):
+                        self.assertIn(key, error["error"])
+                    self.assertEqual(draft.read_bytes(), before)
         choices = dict.fromkeys(view["changes"])
         choices[row["key"]] = dict(review=True, confirm=False)
         path = self.root/src.HELP

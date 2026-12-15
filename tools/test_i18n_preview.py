@@ -84,6 +84,26 @@ class Preview(unittest.TestCase):
         self.assertEqual(preview.export(self.copy, other, **EN), report)
         self.assertEqual(other.read_bytes(), data)
 
+    def test_help_tab_rejects_bad_draft_before_export_but_paragraph_keeps_whitespace(self):
+        tab = model.ui("ui.help.basics.tab", "Spielprinzip", "Tab")
+        body = model.ui("ui.help.basics.picture.body", "Bild", "Paragraph")
+        self.current.extend([tab, body])
+        text = "A picture\non a\tgrid"
+        raw = draft([model.translation(row, value, "ai", reviewed=True, **EN)
+                     for row, value in [(tab, "Basics"), (body, text)]])
+        for bad in ("How to\nplay", "How to\tplay"):
+            doc = json.loads(raw)
+            entry = doc["target"]["entries"][0]
+            entry["text"] = bad
+            entry["review"] = model._review("en", entry)
+            self.copy.write_bytes(json.dumps(doc).encode())
+            with self.assertRaisesRegex(ValueError, r"ui\.help\.basics\.tab"):
+                preview.export(self.copy, self.out, scope="help", **EN)
+            self.assertFalse(self.out.exists())
+        self.copy.write_bytes(raw)
+        preview.export(self.copy, self.out, scope="help", **EN)
+        self.assertEqual(json.loads(self.out.read_bytes())["overrides"]["basics.picture.body"], text)
+
     def test_help_is_separate_from_title_and_catalog(self):
         rows = [model.ui("ui.help." + key, "Grundlagen", "Tab")
                 for key in ("basics.tab", "controls.tab", "tips.tab", "colours.tab")]
