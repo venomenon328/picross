@@ -135,9 +135,9 @@ def _titles(source, manifest):
             raise ValueError(f"{location}: {error}") from error
 
 
-def extract(root):
-    rows = list(_catalog(_read(root, CATALOG)))
-    rows.extend(_titles(_read(root, TITLES), _read(root, MANIFEST)))
+def extract(root, *, read=_read):
+    rows = list(_catalog(read(root, CATALOG)))
+    rows.extend(_titles(read(root, TITLES), read(root, MANIFEST)))
     return sorted(rows, key=lambda row: row["key"])
 
 

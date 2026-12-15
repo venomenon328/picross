@@ -1,7 +1,70 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Picross · Bestandseditor</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Picross · Bestandseditor</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/translations.js" defer></script></head>
 <body>
-<header><div><span class="eyebrow">PICROSS · LOKALES WERKZEUG</span><h1>Bestandseditor</h1></div><div class="checkout"><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div><button id="theme" aria-pressed="false">Dunkel</button><button id="reload">Neu laden</button><button id="stop">Beenden</button></header>
+<header><div><span class="eyebrow">PICROSS · LOKALES WERKZEUG</span><h1>Bestandseditor</h1></div><div class="checkout"><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div><button id="workspace" aria-controls="translations" aria-expanded="false">Übersetzungen</button><button id="theme" aria-pressed="false">Dunkel</button><button id="reload">Neu laden</button><button id="stop">Beenden</button></header>
+<section id="translations" hidden aria-labelledby="tr-title">
+  <div class="tr-line">
+    <h2 id="tr-title">Übersetzungen</h2>
+    <strong id="tr-language" class="badge">Keine Sprache geöffnet</strong>
+    <span id="tr-count"></span>
+  </div>
+  <p>Deutscher Teilauszug · Katalog und drei Bildtitel. Entwürfe bleiben lokal, getrennt von der Rätselpflege und Veröffentlichung.</p>
+  <div class="tr-line">
+    <label>Lokale Entwürfe<select id="tr-local"></select></label>
+    <button id="tr-open">Öffnen / aktualisieren</button>
+    <details id="tr-new">
+      <summary>Sprache anlegen</summary>
+      <div class="tr-line">
+        <label>Sprachkennung<input id="tr-locale" placeholder="z. B. en-GB" maxlength="12" spellcheck="false"></label>
+        <fieldset id="tr-forms"><legend>Benötigte Mehrzahlformen</legend>
+          <label><input type="checkbox" value="zero">zero</label>
+          <label><input type="checkbox" value="one" checked>one</label>
+          <label><input type="checkbox" value="two">two</label>
+          <label><input type="checkbox" value="few">few</label>
+          <label><input type="checkbox" value="many">many</label>
+          <label><input type="checkbox" value="other" checked disabled>other</label>
+        </fieldset>
+        <button id="tr-create" class="primary">Entwurf anlegen</button>
+      </div>
+    </details>
+  </div>
+  <p id="tr-message" role="status" aria-live="polite"></p>
+  <div id="tr-content" hidden>
+    <div id="tr-work" hidden>
+      <h3 id="tr-heading"></h3>
+      <div id="tr-input"></div>
+      <div id="tr-preview"></div>
+      <div class="tr-line">
+        <button id="tr-save" class="primary">Entscheidungen speichern</button>
+        <button id="tr-cancel">Bearbeitung verwerfen</button>
+      </div>
+    </div>
+    <div id="tr-filters" class="tr-line">
+      <label>Bereich<select id="tr-area"><option value="">Alle Bereiche</option><option value="ui.catalog">Katalog</option><option value="ui.title">Bildtitel</option></select></label>
+      <label class="check"><input type="checkbox" id="tr-missing">Fehlend</label>
+      <label class="check"><input type="checkbox" id="tr-stale">Veraltet</label>
+      <label class="check"><input type="checkbox" id="tr-unchecked">Ungeprüft</label>
+    </div>
+    <details id="tr-exchange">
+      <summary>KI-Auftrag aus der gefilterten Tabelle</summary>
+      <p>Nur den Auftrag kopieren. Glossar auf private Angaben prüfen. Es wird nichts automatisch übertragen.</p>
+      <label>Glossar (optional)<textarea id="tr-glossary" rows="2" maxlength="16384"></textarea></label>
+      <div class="tr-line">
+        <label class="check"><input type="checkbox" id="tr-reviewed">Aktuelle geprüfte Texte einschließen</label>
+        <label>Gruppengröße<select id="tr-size"><option>1</option><option>3</option><option>5</option><option selected>10</option><option>20</option></select></label>
+        <label>Gruppe<select id="tr-group"></select></label>
+        <button id="tr-build" class="primary">Auftrag erstellen</button>
+      </div>
+      <p id="tr-keys" class="muted"></p>
+    </details>
+    <div class="tr-scroll"><table>
+      <thead><tr><th>Deutsch und Kontext</th><th>Zieltext</th><th>Textstatus</th><th>Bildbedarf</th><th>Bearbeitung</th></tr></thead>
+      <tbody id="tr-rows"></tbody>
+    </table></div>
+    <details id="tr-retired"><summary>Entfallene Texte · nur zur Ansicht</summary><div></div></details>
+  </div>
+</section>
+<div id="maintenance">
 <div id="status" role="status" aria-live="polite">Im Starter „Browser öffnen“ wählen.</div>
 <section id="stock" hidden><div class="stock-head"><div><strong id="stock-title">PE-Bestand</strong><span id="stock-base" class="muted"></span></div><div class="stock-actions"><label class="inline">Anmeldung<select id="stock-auth"><option value="gh">GitHub CLI (gh)</option><option value="env">Umgebungstoken</option></select></label><button id="stock-update" type="button">Aktualisieren</button><button id="stock-publish" type="button" class="primary">Änderungen veröffentlichen</button></div></div><details id="stock-details"><summary id="stock-summary">Keine unveröffentlichten Änderungen</summary><ol id="stock-entries"></ol><p class="muted">Veröffentlichen legt einen PR an, wartet auf die CI und übernimmt die Änderungen per Merge ins Spiel. Danach steht der Bestand auf dem neuen main-Stand.</p></details><p id="stock-last" class="muted"></p></section>
 <div id="recovery" class="banner" hidden>Eine unterbrochene Transaktion benötigt Recovery. Fremde Daten werden erhalten. <button id="recover">Gebundenen Altstand wiederherstellen</button></div>
@@ -19,5 +82,6 @@
 <details id="ai"><summary>KI-Auftrag für ChatGPT oder Codex</summary><p>Für Änderungen, die eine KI braucht: neues Abschlussbild, neuer Hintergrund oder ein gezielt angepasstes Raster. Der Prompt nennt Rätsel, main-Stand mit Dateilinks, deinen Wunsch und die Bildnorm. Kein neuer Produktionsdurchlauf.</p><div class="fields"><label>Was soll sich ändern?<select id="ai-target"><option value="reveal">Abschlussbild</option><option value="background">Hintergrund</option><option value="raster">Raster</option></select></label><label>Wunsch<textarea id="ai-wish" rows="3" maxlength="4000" placeholder="z. B. Schnabel deutlicher, weniger Einzelzellen am Rand"></textarea></label></div><label>Lokaler Arbeitsordner für Codex<input id="codex-work-root" type="text" maxlength="1024" spellcheck="false"></label><div class="actions"><button type="button" id="codex-work-root-save">Arbeitsordner speichern</button></div><div class="actions"><button type="button" id="ai-build">Prompt erstellen und kopieren</button></div><p id="ai-note" class="muted"></p><textarea id="ai-text" rows="10" readonly hidden aria-label="Erstellter Prompt"></textarea><p class="muted">Rückweg: Bild aus der Codex-Ablage oder dem ChatGPT-Download oben beim Abschlussbild oder Hintergrund ablegen; ein Raster-Codeblock kommt in „Rastertext bearbeiten“. Danach wie gewohnt prüfen und übernehmen.</p></details>
 <section id="preview" hidden><h2>Geprüfte Änderungsvorschau</h2><div id="plan-summary"></div><p id="revision-warning" class="banner" hidden>Neue Rasterlogik: Beim nächsten Laden startet nur diese Rätsel-ID mit leerem Fortschritt neu. Andere Rätsel bleiben erhalten.</p><details><summary>Betroffene Dateien</summary><pre id="plan-files"></pre></details><button id="apply" class="primary">Diesen Plan ausdrücklich übernehmen</button><button id="cancel-plan">Vorschau verwerfen</button></section>
 <footer id="footer">Speichern ändert den lokalen Checkout und seine Runtimeprojektion. Git, Build und Veröffentlichung erfolgen anschließend außerhalb des Editors.</footer></section></main>
+</div>
 <dialog id="category-dialog"><h2>Kategorien verwalten</h2><p>Eigener Speichervorgang. Anschließend werden Rätsel und Kategorien neu geladen.</p><label>Aktion<select id="category-op"><option value="category_create">Anlegen</option><option value="category_rename">Umbenennen</option><option value="category_delete">Löschen / vollständig neu zuordnen</option></select></label><label>Bestehende Kategorie<select id="category-target"></select></label><label>Anzeigename<input id="category-name" maxlength="128"></label><label>Beim Löschen sämtliche Rätsel zuordnen zu<select id="category-reassign"><option value="">Keine Neuzuordnung (nur leere Kategorie)</option></select></label><p id="category-usage"></p><label class="check"><input id="category-confirmed" type="checkbox">Ich bestätige die vollständige Neuzuordnung und Löschung.</label><div class="actions"><button id="category-check" class="primary">Kategorieaktion prüfen</button><button id="category-close">Schließen</button></div></dialog>
 </body></html>

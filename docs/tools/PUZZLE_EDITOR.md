@@ -12,6 +12,7 @@ Save-Neustart sowie die feste Windows-Produktbindung.
 | Aktuelle Inhalts- und Bildquellen, Integration | [RI](../production/PUZZLE_INTEGRATION.md) und [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
 | Editorrequest, Plan, Journal und Prüfgrenze | §13 dieses Dokuments |
 | Lokaler Dienst und HTTP-Formen | §11 dieses Dokuments |
+| Local translation drafts | [Translation workspace](#translation-workspace) and [offline editing](I18N_EDIT.md) |
 | Hintergrundprofile und Geometrie | [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles) |
 | Gestalterische Bildanforderungen | [Bildnormen](../production/images/README.md) |
 | Gemeinsames App-Updateprotokoll | [Updatevertrag](PRODUCTION_UPDATES.md); PE-spezifische Werte in §14–15 |
@@ -295,7 +296,7 @@ Nur HTTP auf `127.0.0.1:<tatsächlich gebundener Port>`.
 Der Windows-Listener setzt vor Bindung `SO_EXCLUSIVEADDRUSE` und deaktiviert
 `SO_REUSEADDR`; auch ein späterer zweiter Prozess darf denselben Port nicht teilen.
 Feste statische GETs
-`/`, `/app.js`, `/style.css`; alle Daten unter `/api/pe/v1/`. Exakter Host,
+`/`, `/app.js`, `/translations.js`, `/style.css`; alle Daten unter `/api/pe/v1/`. Exakter Host,
 kein Query/Fragment/Prozentpfad, kein CORS, Fetch-Site nur fehlend/none/same-origin.
 Jeder API-Aufruf benötigt `X-PE-Session` mit 256-Bit-Sitzungsgeheimnis;
 POST zusätzlich exakt den eigenen Origin. Fehlender Origin ist nur lesend erlaubt.
@@ -801,6 +802,34 @@ owns artwork and PNG requirements; this subsection owns naming and delivery.
 | Collision | Never replace an existing file. Before `.png`, append the next free suffix `_02`, `_03`, …, including when repeating the same prompt. |
 | Codex temporary work | Use an owned, unique subdirectory below the work root; final files go to the Codex location above. Cleanup covers only the execution's own temporary files. |
 | ChatGPT | Provide one downloadable PNG using the same filename convention. Do not claim that it was written to the user's local Windows path. |
+
+## Translation workspace
+
+Open **Übersetzungen** without selecting a puzzle. Switching workspaces preserves inputs in the tab. Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
+
+### Sources and state
+
+- Use the bound PE checkout (§16 or developer `--root`). Read only the [three fixed sources](I18N_EDIT.md#partial-german-export) through guarded reads up to 1 MiB each. Extract on demand. A source error stops the operation and leaves drafts intact.
+- Under the program state directory only, `catalog-translations/draft-<locale>.json` holds exactly `format` = `picross-pe-catalog-titles-v1`, `forms` (target categories) and `target` (the [model](I18N_MODEL.md#wire-contract) target object). This partial draft has a 16 MiB + 1024 byte envelope limit. Validate the locale before constructing a path. No full language files, browser persistence, puzzle queue, Git operations or automatic transfers.
+- Serialize under the service and settings locks. Bind the session, stock generation and base, source, language policy and saved target to a revision. Opening a language reads fresh data. Selection, preview, correction and application reject stale state across the entire draft. Recheck before writing. Flush and atomically replace one valid draft. An interrupted or lost response requires reopening to see which version persisted.
+- Keep up to 16 jobs in service memory. A stock operation or service restart invalidates them. Each new preview replaces the previous decision binding for that job. Job snapshots and decision tokens stay on the server.
+
+### HTTP contract
+
+Use §11 transport, including the 256 KiB request limit. POST under `/api/pe/v1/translations/` with closed JSON objects. Success returns HTTP 200 with the API format and fields below. A conflict requires a new selection. Split oversized replies into smaller jobs **before** translation.
+
+| Route | Request fields | Response fields |
+| --- | --- | --- |
+| `list` | none | `locales` array of language codes |
+| `create` | `locale,forms` per model | Inventory for a new empty draft. Existing drafts cannot be replaced. |
+| `open` | `locale` | Inventory |
+| `direct` | `locale,revision,key,text` for one complete manual text | Preview |
+| `group` | `locale,revision,filters,index,glossary` with zero-based integer index and optional glossary text (null if absent) | `job,prompt` as strings. Copy only prompt. |
+| `reply` | `job,raw` with the original reply as a string, preserving duplicate keys for validation | Preview |
+| `revise` | `job,preview,edits` mapping selected keys to complete replacements relative to the original suggestion | New preview |
+| `apply` | `job,preview,choices` covering every key. Null rejects, otherwise exactly `confirm,review` (booleans). Confirm must equal the protection flag. | Saved inventory |
+
+Inventory returns `locale,forms,revision,rows,retired`. Revision is a SHA-256 string, rows the Stock inventory map and retired an array of preserved target rows. Filters are a subset of Stock's `area,size,include_reviewed,missing,stale,unchecked`. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes are the complete Job preview map with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
 
 ## Katalogprofile für Abschlussbilder
 

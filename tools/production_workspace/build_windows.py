@@ -122,7 +122,7 @@ def build(destination, *, version=None, app=PW):
     env['PATH'] = os.pathsep.join((str(windows / 'System32'), str(windows)))
     env.update(PYINSTALLER_CONFIG_DIR=str(work / 'cache'), TEMP=str(work), TMP=str(work), PYTHONHASHSEED='0')
     ui = {PW: ('index.html', 'app.js', 'workflow.js', 'style.css'),
-          PE: ('index.html', 'app.js', 'style.css'), PG: ()}[app]
+          PE: ('index.html', 'app.js', 'translations.js', 'style.css'), PG: ()}[app]
     resources = {f'ui/{name}': sha(package / 'ui' / name) for name in ui}
     resources[app.icon_resource] = sha(icon)
     if helper:
@@ -284,7 +284,8 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
-        required |= {'tools.ci_plan', 'tools.ci_paths', 'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
+        required |= {'tools.i18n_edit', 'tools.i18n_model', 'tools.i18n_sources', 'tools.puzzle_editor.translations',
+                     'tools.ci_plan', 'tools.ci_paths', 'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
                      'tools.puzzle_production.editor_change', 'tools.puzzle_production.current_content',
                      'tools.puzzle_production.editor_image_input'}
         if any(name.startswith('tools.production_workspace.') and name.rsplit('.', 1)[-1] not in

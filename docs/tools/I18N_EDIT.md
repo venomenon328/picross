@@ -4,7 +4,7 @@
 
 ## Local editor goal
 
-The planned local editor uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. The editor itself is pending.
+The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. Opening the workspace extracts the subset directly from the bound checkout. Drafts are local to PE state, separate from puzzle selection, maintenance and publication.
 
 ## Partial German export
 

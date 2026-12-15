@@ -43,6 +43,91 @@ class EditorHTTPTests(unittest.TestCase):
         all_headers = dict(response.getheaders()); conn.close()
         return status, raw, all_headers
 
+    def translation(self, action, status=200, **body):
+        code, raw, _ = self.call(API+"translations/"+action, body)
+        self.assertEqual(code, status, raw)
+        return json.loads(raw)
+
+    def test_partial_drafts_scoped_to_language_and_session(self):
+        from unittest.mock import ANY, patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor.stock import Stock
+
+        state = self.home/"settings"
+        stock = Stock(state)
+        stock.save_entries([{"summary": "untouched"}])
+        before = {p: p.read_bytes() for root in (self.root, stock.queue) for p in root.rglob("*") if p.is_file()}
+        key = "ui.catalog.sheet"
+        rows = [model.ui(key, "Nr. {n}", "Blatt", variables=["n"])]
+        route = API+"translations/create"
+        for args in ({"token": False}, {"origin": "https://example.invalid"}):
+            self.assertEqual(self.call(route, {"locale": "ja", "forms": ["other"]}, **args)[0], 403)
+        with patch("tools.i18n_sources.extract", return_value=rows) as extract:
+            for locale, forms in (("../en", ["other"]), ("de", ["other"]), ("ja", ["one"])):
+                self.translation("create", 409, locale=locale, forms=forms)
+            self.translation("create", locale="ja", forms=["other"])
+            self.translation("create", 409, locale="ja", forms=["one", "other"])
+            en = self.translation("create", locale="en", forms=["one", "other"])
+            extract.assert_called_with(self.root, read=ANY)
+            view = self.translation("direct", locale="en", revision=en["revision"], key=key, text="Sheet {n}")
+            choice = {key: dict(review=True, confirm=False)}
+            save = dict(job=view["job"], preview=view["preview"], choices=choice)
+            with patch("tools.puzzle_editor.stock.os.replace", side_effect=OSError("interrupted")):
+                self.translation("apply", 409, **save)
+            self.assertEqual(self.translation("open", locale="en"), en)
+            saved = self.translation("apply", **save)
+            self.translation("group", 409, locale="en", revision=saved["revision"],
+                             index=0, glossary=None, filters={})
+            pending = self.translation("direct", locale="en", revision=saved["revision"], key=key, text="Page {n}")
+            self.service.close()
+            self.service = Service(self.root, temporary=self.home, state=state)
+            self.service.bind()
+            self.translation("apply", 409, job=pending["job"], preview=pending["preview"], choices=choice)
+            self.assertTrue(self.translation("open", locale="ja")["rows"][key]["status"]["missing"])
+            self.assertTrue(self.translation("open", locale="en")["rows"][key]["status"]["text_ready"])
+            rows.clear()
+            retired = self.translation("open", locale="en")
+            self.assertEqual(retired["retired"][0]["text"], "Sheet {n}")
+            self.translation("group", 409, locale="en", revision=retired["revision"], filters={}, index=0, glossary=None)
+        self.assertEqual(before, {p: p.read_bytes() for root in (self.root, stock.queue)
+                                  for p in root.rglob("*") if p.is_file()})
+
+    def test_group_rejects_bad_reply_old_preview_and_concurrent_edit(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+
+        key = "ui.catalog.sheet"
+        rows = [model.ui(key, "Nr. {n}", "Blatt", variables=["n"]), model.title("help", "Hilfe")]
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            first = self.translation("create", locale="en", forms=["other"])
+            select = dict(locale="en", revision=first["revision"])
+            group = self.translation("group", **select, filters={}, index=0, glossary=None)
+            reply = json.loads(group["prompt"])["reply"]
+            reply["entries"][0]["text"] = "Page"
+            reply["entries"][1]["text"] = "Help"
+            self.translation("reply", 409, job=group["job"], raw=json.dumps(reply))
+            self.assertEqual(first, self.translation("open", locale="en"))
+            reply["entries"][0]["text"] = "Page {n}"
+            ai = self.translation("reply", job=group["job"], raw=json.dumps(reply))
+            manual = self.translation("direct", **select, key=key, text="Sheet {n}")
+            choice = {key: dict(confirm=False, review=True)}
+            current = self.translation("apply", job=manual["job"], preview=manual["preview"], choices=choice)
+            self.translation("apply", 409, job=ai["job"], preview=ai["preview"],
+                             choices={**choice, "ui.title.help": None})
+            view = self.translation("direct", locale="en", revision=current["revision"], key=key, text="Page {n}")
+            self.assertTrue(view["changes"][key]["protected"])
+            self.assertNotIn("accept", view["changes"][key])
+            binding = dict(job=view["job"], preview=view["preview"])
+            self.translation("apply", 409, **binding, choices=choice)
+            revised = self.translation("revise", **binding, edits={key: "Label {n}"})
+            choice[key]["confirm"] = True
+            self.translation("apply", 409, **binding, choices=choice)
+            rows[0]["text"] = "Blatt {n}"
+            self.translation("apply", 409, job=view["job"], preview=revised["preview"], choices=choice)
+            stale = self.translation("open", locale="en")["rows"][key]
+            self.assertTrue(stale["status"]["stale"])
+            self.assertEqual(stale["target"]["text"], "Sheet {n}")
+
     def test_loopback_auth_origin_host_and_fixed_resources(self):
         self.assertEqual(self.service.http.server_address[0], "127.0.0.1")
         for args in ({"token": False}, {"origin": "https://evil.invalid"}, {"headers": {"Host": "localhost"}},

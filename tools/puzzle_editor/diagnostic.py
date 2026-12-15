@@ -211,7 +211,7 @@ def preview_resources(build):
         if path.suffix=='.png':
             with Image.open(path) as raster: raster.load()
             decoded.append(path.name)
-    for name in ('index.html','app.js','style.css'):
+    for name in ('index.html','app.js','translations.js','style.css'):
         require((image/'tools/puzzle_editor/ui'/name).stat().st_size>0,'Missing preview UI')
     return {'paper_decoded':True,'margin_pngs_decoded':decoded,'ui_present':True,
             'limits':'Technical resource checks only; actual browser appearance remains R01/U01.'}

@@ -67,7 +67,7 @@ PE_DIAGNOSTIC = {'diagnostic.py', 'frozen_diagnostic.py'}
 
 
 def pe_selected(path):
-    if path in {'tools/ci_plan.py', 'tools/ci_paths.py'}:
+    if path in {'tools/ci_plan.py', 'tools/ci_paths.py', 'tools/i18n_edit.py', 'tools/i18n_model.py', 'tools/i18n_sources.py'}:
         return True
     if path in {'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py', 'tools/work_refs.py', '.github/workflows/pe-installer.yml'}:
         return True

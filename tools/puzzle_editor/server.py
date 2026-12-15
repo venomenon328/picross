@@ -22,6 +22,7 @@ from tools.puzzle_production import catalog_publication
 from tools.puzzle_production.contract import digest, exact_keys
 from tools.puzzle_production.authoring_package import require
 from .instance import Instance
+from .translations import Translations
 
 API = "/api/pe/v1/"
 FORMAT = "picross-pe-api-v1"
@@ -99,6 +100,7 @@ class Service:
         self.work = io.external(self.directory.name)
         require(not self.work.is_relative_to(self.root) and not self.root.is_relative_to(self.work),
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
+        self.translations = Translations(self.root, self.settings, stock)
         self.secret = secrets.token_hex(32)
         self.origin, self.stopping, self.job = None, False, None
         self.lock = threading.RLock()
@@ -406,6 +408,7 @@ class Service:
         self.idle(); self.purge(); self.invalidate()
         require(self.stock is not None, "Nur mit eigenem PE-Bestand verfügbar.")
         require(not pending(self.root), "Recovery erforderlich.")
+        self.translations.reset()
         jid = secrets.token_hex(16)
         self.job = {"id": jid, "operation": name, "state": "running", "stage": name+" gestartet",
                     "started": time.monotonic(), "result": None, "error": None}
@@ -552,7 +555,12 @@ class Handler(BaseHTTPRequestHandler):
             require(re.fullmatch(r"/[a-zA-Z0-9/._-]*", self.path) and ".." not in self.path, "Ungültige Route.")
             require(not self.headers.get_all("Transfer-Encoding"), "Transfer-Encoding ist nicht erlaubt.")
             if self.command == "GET": require(self.headers.get("Content-Length", "0") == "0", "GET hat keinen Body.")
-            static = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+            static = {
+                "/": ("index.html", "text/html; charset=utf-8"),
+                "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                "/translations.js": ("translations.js", "text/javascript; charset=utf-8"),
+                "/style.css": ("style.css", "text/css; charset=utf-8"),
+            }
             if self.command == "GET" and self.path in static:
                 name, mime = static[self.path]; return self.reply(200, (UI/name).read_bytes(), mime)
             status = 403
@@ -602,6 +610,9 @@ class Handler(BaseHTTPRequestHandler):
                     value = s.settings.update(**body)
                     return self.reply(200, {key: value[key] for key in ("theme", "codex_work_root")})
                 s.idle()
+                if route.startswith("translations/"):
+                    result = s.translations.request(route.removeprefix("translations/"), body)
+                    return self.reply(200, {"format": FORMAT, **result})
                 if upload: result = s.upload(upload[1], upload[2], raw)
                 elif route == "detail": result = s.detail(body)
                 elif route == "plan": result = s.plan(body)
