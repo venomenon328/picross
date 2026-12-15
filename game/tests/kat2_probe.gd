@@ -18,6 +18,12 @@ class BundledContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://bundled/language.txt")
 
+# The preceding pages process ends in German in the shared user directory.
+# Exercise an independent first start without changing that saved choice.
+class BundledSettingsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(["de","en"], "user://bundled/settings-language.txt")
+
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
@@ -249,7 +255,7 @@ func run() -> void:
 		preload("res://tests/hz_cases.gd").run(self)
 		preload("res://tests/hz_c_cases.gd").run(self)
 		await language_settings()
-		await new_app(BundledContent)
+		await new_app(BundledSettingsContent)
 		await preload("res://tests/display_cases.gd").translated(self)
 		await new_app()
 		await preload("res://tests/display_cases.gd").run(self)
