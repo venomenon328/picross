@@ -80,33 +80,75 @@ static func cell_transport(r: SceneTree, fixture: Replies) -> void:
 		and app.recent.record.get("id") == app.session.definition.id and fixture.paths.size() == calls
 		and client.schedule.due == INF, "SYNC-PERF cell/undo/redo publish locally without arming or sending HTTP")
 
+static func check_snapshot(r: SceneTree, message: String, marks: Array) -> void:
+	var app: Control = r.app
+	var button: Button = app.actions["help-check"]
+	await r.frames()
+	var remaining: int = button.remaining
+	r.click(button)
+	var point := button.get_global_rect().get_center()
+	for cell: Vector2i in [Vector2i(5,6), Vector2i(7,8)]:
+		var target: Vector2 = app.board.global_position + app.board.view.cell_rect(cell).get_center()
+		r.pointer_move(point,target)
+		point = target
+		r.check(app.coordinate.is_visible_in_tree() and app.coordinate.text == "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1],
+			"pointer updates one-based coordinates")
+		r.check(app.check_note.is_visible_in_tree() and app.check_note.text == message and app.board.error_cells == marks,
+			"confirmed snapshot survives pointer movement: " + message)
+		r.check(button.remaining == remaining-1 and app.session.remaining_help("check") == remaining-1,"one charge per explicit check")
+
+static func cleared(app: Control) -> bool:
+	return not app.check_note.visible and app.check_note.text.is_empty() and app.board.error_cells.is_empty()
+
 static func help_presentation(r: SceneTree) -> void:
 	var app: Control = r.app
 	var profile = app.account_profile
 	app.select_puzzle(0)
 	var item = app.session
-	var desired: int = item.definition.solution[0][0]
-	item.player.commit([{"index":0,"before":-1,"after":1 if desired == 0 else 0}])
+	item.player.commit([{"index":1,"before":-1,"after":0}])
 	app._on_commit()
-	app._request_help("check")
-	r.check(app.board.error_cells == [0] and app.coordinate.text == "1 Fehler markiert","error snapshot includes text")
+	item.player.commit([{"index":0,"before":-1,"after":1}])
+	app._on_commit()
+	app.refresh()
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	var preview_point: Vector2 = app.board.global_position + app.board.view.cell_rect(Vector2i(4,4)).get_center()
+	r.pointer_button(preview_point,MOUSE_BUTTON_LEFT,true,MOUSE_BUTTON_MASK_LEFT)
+	r.check(item.gesture.active,"preview started")
+	app._cancel_interaction()
+	r.pointer_button(preview_point,MOUSE_BUTTON_LEFT,false)
+	r.check(not item.gesture.active and app.check_note.is_visible_in_tree() and app.check_note.text == "1 Fehler markiert" and app.board.error_cells == [0],"cancel preserves check")
 	app._undo()
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"undo clears marks and text without hover")
+	r.check(cleared(app),"undo clears marks and text without hover")
+	await check_snapshot(r,"Keine Fehler gefunden",[])
 	app._redo()
-	app._request_help("check")
+	r.check(cleared(app),"redo clears clean check")
+	await check_snapshot(r,"1 Fehler markiert",[0])
 	var reveal_button: Button = app.actions["help-reveal"]
 	await r.frames()
 	var cursor: int = item.player.cursor
 	r.click(reveal_button)
 	r.check(item.player.cursor == cursor + 1 and item.player.history.back().size() == 1 and item.remaining_help("reveal") == 2,
 		"KR-C01 real button applies one reveal action")
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"reveal invalidates old check")
-	app._request_help("check")
+	r.check(cleared(app),"reveal invalidates old check")
 	app.show_album()
 	app.select_puzzle(1)
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"switch clears old check without hover")
+	var other = app.session
+	other.player.commit([{"index":0,"before":-1,"after":1}])
+	app._on_commit()
+	app.refresh()
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	other.player.commit([{"index":1,"before":-1,"after":0}])
+	app._on_commit()
+	r.check(cleared(app),"edit outside marked cells clears check")
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	app.show_information()
+	app.return_to_work()
+	r.check(app.work.visible and cleared(app),"information round trip clears snapshot")
+	await check_snapshot(r,"1 Fehler markiert",[0])
 	app.show_album()
+	r.check(cleared(app),"leaving clears snapshot before switching")
 	app.select_puzzle(0)
+	r.check(cleared(app),"switch clears old check without hover")
 	app._ask_reset_id(item.definition.id,"ending")
 	app.reset_dialog.hide()
 	app._reset_selected()
@@ -118,9 +160,9 @@ static func help_presentation(r: SceneTree) -> void:
 	item.player.commit(fills)
 	app._on_commit()
 	app._request_help("check")
-	r.check(app.coordinate.text == "Keine Fehler gefunden","clean snapshot has a visible result")
+	r.check(app.check_note.is_visible_in_tree() and app.check_note.text == "Keine Fehler gefunden","clean snapshot has a visible result")
 	app._undo()
-	r.check(not app.coordinate.text.contains("Fehler"),"clean result invalidated without hover")
+	r.check(cleared(app),"clean result invalidated without hover")
 	app._redo()
 	app._flush_current()
 	var before: int = profile.status().local

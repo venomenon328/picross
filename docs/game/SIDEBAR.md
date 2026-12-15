@@ -45,6 +45,24 @@ Trennlinie und Mulden entfallen. Die Arbeitsminiatur zeichnet keinen doppelten
 Rahmen; Albumminiaturen behalten ihren Rahmen. Buchdekoration ignoriert Mausinput.
 Hover, Auswahl, Disabledzustand und tatsächliche Treffer bleiben Controls.
 
+## Ergebnis der Fehlerprüfung
+
+Die Koordinaten unter der Miniatur zeigen nur die einsbasierte Zeile und Spalte.
+Die passive Notiz am unteren Papierrand hat einen eigenen Platz zwischen
+Layoutwarnung und Testhinweis. Sie lässt die Maus durch und ändert weder
+Raster-Fit noch Werkzeugflächen. Der Speicherfehler bleibt im Arbeitsblatt
+unter dem Titel, auch beim Skalieren.
+
+Nach [lokaler Bestätigung](CAMPAIGN.md#41-aktuellen-stand-auf-fehler-prüfen)
+zeigt die Notiz auch einen fehlerfreien Stand ausdrücklich an. Eine neue
+bestätigte Prüfung ersetzt die Momentaufnahme. Bis dahin erhalten Hover,
+Werkzeug-, Farb- und Zoomwechsel, abgebrochene Vorschauen, wirkungslose
+Eingaben und gescheiterte Wechsel das gültige Ergebnis. Eine übernommene
+Zelländerung einschließlich Undo, Redo oder Aufdeckung entfernt Notiz und
+Markierungen gemeinsam. Dasselbe gilt beim Verlassen des Blatts (auch zur
+Information), bei Abschluss, neuem Versuch, Wiederherstellung und Wechsel
+von Blatt, Sitzung oder Profil. Die Momentaufnahme wird nicht gespeichert.
+
 ## Ressourcen und Save-Kompatibilität
 
 [Original, Bildauftrag und Aufbereitung](../design/sidebar_frames/README.md),

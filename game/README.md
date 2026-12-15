@@ -570,7 +570,14 @@ Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 
 Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
 zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
-eingetragenen Zellen. Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
+eingetragenen Zellen. Unten auf dem Blatt steht nach der lokalen Bestätigung,
+wie viele Fehler markiert wurden oder dass keine gefunden wurden. Unbekannte
+Felder bleiben ungeprüft. Du kannst den Zeiger bewegen und zoomen, ohne eine
+weitere Hilfe zu verbrauchen. Änderst du das Raster oder verlässt du das
+Blatt, verschwinden Notiz und Markierungen. Eine neue Prüfung kostet wieder
+einen Einsatz.
+
+Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
 bisher unbekanntes Motivfeld mit seiner richtigen Farbe. Leere Lösungsfelder
 und bereits markierte Zellen werden nicht gewählt. Zeile und Spalte zeigen
 für zwei Sekunden die Fundstelle, zuletzt sanft ausblendend; du kannst dabei
