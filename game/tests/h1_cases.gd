@@ -319,9 +319,12 @@ static func app_cases(t: SceneTree) -> void:
 	app.show_information("settings")
 	await t.process_frame
 	var before: Dictionary = SaveStore.snapshot(app.session, app.board.capture_view())
+	app.info_scroll.ensure_control_visible(app.clue_completion_toggle)
+	await t.process_frame
 	# Actual checkbox through viewport; it must neither commit nor save.
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.position = app.clue_completion_toggle.get_global_rect().get_center()
+	t.check(app.info_scroll.get_global_rect().has_point(event.position), "H1 checkbox click lies inside the settings viewport")
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
 	t.root.push_input(event, true)

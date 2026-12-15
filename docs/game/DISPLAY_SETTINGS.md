@@ -53,6 +53,22 @@ Auf der **vorhandenen linken Buch-Einstellungsseite** erscheint ein Abschnitt �
 
 1. **Anzeigemodus**: Fenster / Rahmenloses Fenster / Exklusives Vollbild.
 2. **Fenstergröße**: gültige Presets, nur im Fenstermodus wählbar; andernfalls erkennbar deaktiviert und tatsächliche Vollbildauflösung lesbar.
+3. **Sprache** and **UI-Skalierung** are available on both Windows and web.
+   Web omits the first two rows.
+
+The [language selector](../../game/ui/language_choice.gd) follows HZ-D04 and
+uses the shared settings columns. It is available to guests even with an empty
+or invalid catalog. Only [released IDs](PROTOTYPE_P1.md#player-language-preference)
+appear, currently German alone. Selecting the current default explicitly saves it.
+Opening, cancelling, rebuilding or synchronizing the control never saves.
+The [flags](Z2_SELECTION.md#aktive-quellen) are decorative. The selector and
+popup retain readable endonyms without them.
+
+The current language applies immediately. The row uses local German defaults
+for its label, accessible name, pending and failure messages and retry action.
+Its own feedback clears on confirmation and retry targets the latest choice.
+[Browser confirmation](../operations/WEB_HOSTING.md#language-persistence) can
+arrive later. The 15-second display preview applies only to native window changes.
 
 Die Auswahl bleibt über Buchseiten, Hilfe-/Katalog-/Arbeitsrückkehr konsistent. Keine zusätzliche Einstellungsseite oder generelle Schrift-/Buttonneugestaltung. Dialog, Bestätigung und Fehlinformation müssen innerhalb des aktuellen Viewports erreichbar sein.
 
@@ -63,7 +79,7 @@ Bildhaupttitel und Titelvorrang folgen [VIEW_TITLE_ART](VIEW_TITLE_ART.md),
 Gruppentitelfont und Schriftrollen [HAND_DRAWN_UI](HAND_DRAWN_UI.md).
 Label und HZ-Dropdown stehen in einer gemeinsamen Zeile. Nur Fenstergröße und
 Rätselansicht besitzen rechts ein eigenes fokussierbares handgezeichnetes Fragezeichen.
-Anzeigemodus und UI-Skalierung nutzen stattdessen die volle frei werdende Breite
+Anzeigemodus, Sprache und UI-Skalierung nutzen stattdessen die volle frei werdende Breite
 einschließlich Zwischenabstand, ohne Hilfe-/Fokusplatzhalter. Alle Zeilen behalten
 dieselben Label-/Dropdownanfänge und die sichere rechte Innenkante.
 UI-Skalierung hat genau 100 % und 125 %, sitzungsgebunden.

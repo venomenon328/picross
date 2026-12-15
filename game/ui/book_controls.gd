@@ -21,6 +21,20 @@ static func icon(id: String, scale: float, disabled: bool = false, tint: Color =
 		textures[key] = ImageTexture.create_from_image(image)
 	return textures[key]
 
+static func flag(id: String, scale: float) -> Texture2D:
+	var path := "res://art/book/"+id+".svg"
+	if id.is_empty() or not ResourceLoader.exists(path): return null
+	var key := "%s/%s" % [id, scale]
+	if not textures.has(key):
+		var source := load(path) as Texture2D
+		if source == null: return null
+		var image := source.get_image()
+		if image == null or image.is_empty(): return null
+		var width := roundi(36*scale)
+		image.resize(width, roundi(float(width)*image.get_height()/image.get_width()), Image.INTERPOLATE_LANCZOS)
+		textures[key] = ImageTexture.create_from_image(image)
+	return textures[key]
+
 static func styles(target: Theme, type: String, id: String, u: float) -> void:
 	if type == "Button":
 		# AcceptDialog reapplies these when laying out its native buttons.

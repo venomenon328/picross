@@ -19,6 +19,26 @@ class PagesContent extends BookFixture.ImmediateContent:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
 		catalog_sources.en = FilterCases.resource(FilterCases.EN)
 
+class ReversedLanguage extends PagesLanguage:
+	func available() -> Array[String]:
+		var ids := super.available()
+		ids.reverse()
+		return ids
+
+class GermanContent extends BookFixture.ImmediateContent:
+	const LOCATION := "user://wahl/language.txt"
+	func _init() -> void:
+		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, LOCATION)
+
+class SettingsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = ReversedLanguage.new(["de","en"], GermanContent.LOCATION)
+		catalog_sources.en = FilterCases.resource(FilterCases.EN)
+		language_sources.en = {
+			"language.label":"Language", "language.accessible":"Language: {name}",
+			"language.error":"Could not save your language.", "language.retry":"Retry saving language",
+		}
+
 var app: Main
 var surface: SubViewport
 var output: String
@@ -145,11 +165,11 @@ func save_bytes(excluded: String = "") -> Dictionary:
 			result[filename] = FileAccess.get_file_as_bytes(Store.test_root_override.path_join(filename))
 	return result
 
-func new_app() -> void:
+func new_app(content: Script = null) -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
-	app = BookFixture.attach(surface, PagesContent if mode == "pages" else null)
+	app = BookFixture.attach(surface, PagesContent if mode == "pages" else content)
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
 	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
@@ -185,6 +205,7 @@ func run() -> void:
 		click(app.information.get_node("settings-access"))
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
+		check(app.language_choice.is_visible_in_tree() and not app.language_choice.disabled, "Language reachable without a puzzle")
 		app.show_information()
 		app.set_ui_scale(1.25)
 		app.set_puzzle_view(1)
@@ -215,6 +236,7 @@ func run() -> void:
 	elif mode == "information":
 		preload("res://tests/hz_cases.gd").run(self)
 		preload("res://tests/hz_c_cases.gd").run(self)
+		await language_settings()
 		await preload("res://tests/display_cases.gd").run(self)
 		await preload("res://tests/view_title_cases.gd").run(self)
 		await preload("res://tests/marginalia_cases.gd").run(self)
@@ -338,6 +360,65 @@ func caption_button(parent: Node, caption: String) -> Button:
 		if node.text == caption: return node
 	check(false, "UI button exists: " + caption)
 	return null
+
+func language_settings() -> void:
+	var path := GermanContent.LOCATION
+	await new_app(GermanContent)
+	var foreign := Store.test_root_override.path_join("wahl-foreign.bin")
+	var marker := FileAccess.open(foreign, FileAccess.WRITE)
+	marker.store_string("unchanged")
+	marker.close()
+	var original := save_bytes()
+	app.show_information()
+	await frames()
+	var choice := app.language_choice
+	check(choice.item_count == 1 and not choice.disabled and choice.text == "Deutsch" and choice.icon != null
+		and choice.accessibility_name == "Sprache: Deutsch", "Only released German, explicit selection possible")
+	choice.sync()
+	click(choice)
+	await frames()
+	check(choice.get_popup().visible, "Language opens by pointer")
+	var cancel := InputEventKey.new()
+	cancel.keycode = KEY_ESCAPE
+	cancel.pressed = true
+	surface.push_input(cancel,true)
+	await frames()
+	check(not choice.get_popup().visible and not FileAccess.file_exists(path) and app.language.confirmed.is_empty(),
+		"Building, synchronizing and cancelling leave German implicit")
+	await choose_option(choice,0)
+	check(app.language.confirmed == "de" and FileAccess.file_exists(path), "Explicit German survives a later release")
+	await new_app(SettingsContent)
+	app.show_information()
+	await frames()
+	choice = app.language_choice
+	check(choice.selected == 1 and choice.get_item_metadata(1) == "de" and choice.text == "Deutsch"
+		and choice.get_item_text(0) == "English" and choice.get_item_icon(0) != null, "Reordered release respects saved ID")
+	var pref: ReversedLanguage = app.language
+	var changes: Array[String] = []
+	pref.language_changed.connect(func(locale: String) -> void: changes.append(locale))
+	pref.fail_write = true
+	choice.set_item_icon(0,Main.BookControls.flag("absent",1.0))
+	await choose_option(choice,0)
+	check(choice.icon == null and choice.text == "English" and choice.caption.text == "Language"
+		and choice.accessibility_name == "Language: English" and choice.get_popup().get_item_text(0) == "English",
+		"Missing flag leaves the active endonym and accessible name intact")
+	check(pref.pending == "en" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language."
+		and choice.retry.is_visible_in_tree() and choice.retry.accessibility_name == "Retry saving language"
+		and app.album.filter_panel.status.text == "Any", "Failed write keeps English active including the hidden catalog")
+	pref.fail_write = false
+	click(choice.retry)
+	await frames()
+	check(pref.confirmed == "en" and not choice.feedback.visible and not choice.retry.visible and changes == ["en"],
+		"Retry confirms once without another change")
+	await choose_option(choice,1)
+	check(pref.confirmed == "de" and changes == ["en","de"] and choice.accessibility_name == "Sprache: Deutsch"
+		and app.album.filter_panel.status.text == "Alle" and save_bytes() == original, "Return by ID preserves puzzle slots")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path+".bak")
+	DirAccess.remove_absolute(foreign)
+	await new_app(SettingsContent)
+	check(app.language_choice.text == "English" and not FileAccess.file_exists(path), "Automatic test English does not write")
+	await new_app()
 
 func choose_scale(index: int) -> void:
 	await choose_option(app.ui_scale_choice,index)
