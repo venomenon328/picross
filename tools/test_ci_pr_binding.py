@@ -380,6 +380,18 @@ class PullRequestBinding(unittest.TestCase):
             self.assertEqual(result['package']['evidence']['mode'], 'none')
             self.assertTrue(result['player']['required'])
 
+    def test_gate_exposes_selected_original_for_pe(self):
+        from unittest.mock import patch
+        original = self.repo.resolve(self.base, self.head, self.merge)
+        output = self.root / 'outputs'
+        with (patch.object(ci, 'load_plan', return_value=original), patch.object(ci, 'summary'),
+              patch.dict(os.environ, GITHUB_OUTPUT=str(output)), patch.object(sys, 'argv', ['ci_modular.py', 'plan'])):
+            self.assertEqual(ci.main(), 0)
+        self.assertIn(f'plan_identity=Plan {PLAN} / {sha256(plan()).hexdigest()}', output.read_text().splitlines())
+        workflow = (ci.ROOT / '.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
+        self.assertIn('plan_identity: ${{ steps.selection.outputs.plan_identity }}', workflow)
+        self.assertIn('name: ${{ needs.docs.outputs.plan_identity ', workflow.split('  ci-required:', 1)[1])
+
     def test_required_gate_rejects_unsuccessful_or_missing_work(self):
         workflow = (ci.ROOT / '.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
         self.assertEqual(workflow.count('--binding "$CI_PLAN_BINDING"'), 2)

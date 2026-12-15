@@ -29,6 +29,7 @@ jobs:
     outputs:
       started_at: ${{ steps.clock.outputs.started_at }}
       binding: ${{ steps.selection.outputs.binding }}
+      plan_identity: ${{ steps.selection.outputs.plan_identity }}
       parts: ${{ steps.selection.outputs.parts }}
     steps:
       - name: Start soft CI clock
@@ -151,7 +152,7 @@ jobs:
     if: ${{ always() && !inputs.review_attachment }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Require the core and every requested source-bound execution part
+      - name: ${{ needs.docs.outputs.plan_identity || 'Require the core and every requested source-bound execution part' }}
         env:
           DOCS_RESULT: ${{ needs.docs.result }}
           PARTS_RESULT: ${{ needs.verify.result }}

@@ -3,6 +3,8 @@
 Synthetic content, a local bare Git origin and a fake GitHub API that merges by
 writing the squash commit to the origin. No network, no real repository.
 """
+from copy import deepcopy
+from hashlib import sha256
 import base64
 import json
 from pathlib import Path
@@ -32,6 +34,39 @@ class FakeGitHub:
     def __init__(self, stock, origin):
         self.stock, self.origin = stock, origin
         self.refs, self.pulls, self.checks, self.mergeable = {}, {}, "success", [True]
+        self.merges = []
+        self.run = None
+        self.jobs = []
+
+    def test_merge(self, pr):
+        s = self.stock
+        base = s.remote_main()
+        if not s.has_commit(base):
+            s.git("fetch", "--no-tags", "--no-write-fetch-head", "--", str(self.origin), "main")
+        head = pr["head"]["sha"]
+        tree = s.text("merge-tree", "--write-tree", base, head)
+        pr["base"]["sha"] = base
+        pr["merge_commit_sha"] = s.text("commit-tree", tree, "-p", base, "-p", head, "-m", "test", env=IDENT)
+
+    def schedule(self, pr):
+        head, base, merge = pr["head"]["sha"], pr["base"]["sha"], pr["merge_commit_sha"]
+        branch = pr["head"]["ref"]
+        repo = {"full_name": "venomenon328/picross"}
+        run = 1 if not self.run else self.run["id"] + 1
+        self.run = dict(id=run, run_attempt=1, path=".github/workflows/ci-modular.yml", event="pull_request",
+                        head_sha=head, head_branch=branch, repository=repo, head_repository=repo,
+                        status="completed", conclusion="success")
+        path = publication.ci_plan.plan_path(repo["full_name"], branch)
+        if not self.stock.text("ls-tree", head, "--", path):
+            path = ".ci/package.json"
+        digest = sha256(self.stock.git("show", head + ":" + path)).hexdigest()
+        self.jobs = []
+        for i, (name, step) in enumerate((
+                ("docs", f"PR {pr['number']} / {head} / {base} / {merge}"),
+                ("verify (source)", "Verify"), ("ci-required", f"Plan {path} / {digest}"))):
+            self.jobs.append(dict(name=name, id=run * 10 + i, run_id=run, run_attempt=1, head_sha=head,
+                                  status="completed", conclusion="success",
+                                  steps=[dict(name=step, status="completed", conclusion="success")]))
 
     def api(self, path, method="GET", value=None):
         s = self.stock
@@ -58,6 +93,8 @@ class FakeGitHub:
             sha = s.text("commit-tree", value["tree"], "-p", value["parents"][0], "-m", value["message"], env=IDENT)
             # GitHub stores the message as given; git adds a final newline.
             return {"sha": sha}
+        if path == "git/ref/heads/main":
+            return {"object": {"sha": s.remote_main()}}
         if path.startswith("git/ref/heads/"):
             name = path.removeprefix("git/ref/heads/")
             if name not in self.refs:
@@ -72,15 +109,24 @@ class FakeGitHub:
             return list(self.pulls.values())
         if path == "pulls":
             number = len(self.pulls) + 1
-            self.pulls[number] = {"number": number, "state": "open", "merged": False, "merge_commit_sha": None,
-                                  "head": {"ref": value["head"], "sha": self.refs[value["head"]]}, "base": {"ref": "main"},
-                                  "title": value["title"]}
-            return self.pulls[number]
+            repo = {"full_name": "venomenon328/picross"}
+            pr = self.pulls[number] = {"number": number, "state": "open", "merged": False,
+                                       "head": {"ref": value["head"], "sha": self.refs[value["head"]], "repo": repo},
+                                       "base": {"ref": "main", "repo": repo}, "title": value["title"]}
+            self.test_merge(pr)
+            self.schedule(pr)
+            return deepcopy(pr)
         if path.startswith("commits/"):
-            return {"total_count": 1, "check_runs": [{"name": "ci-required", "status": "completed", "conclusion": self.checks}]}
+            checks = [dict(j, conclusion=self.checks) for j in self.jobs]
+            return {"total_count": len(checks), "check_runs": checks}
+        if path.startswith("actions/workflows/ci-modular.yml/runs?"):
+            return {"workflow_runs": [self.run] if self.run else []}
+        if self.run and path == f"actions/runs/{self.run['id']}/attempts/1/jobs?per_page=100":
+            return {"total_count": len(self.jobs), "jobs": self.jobs}
         if path.endswith("/merge"):
             pr = self.pulls[int(path.split("/")[1])]
-            tree = s.text("rev-parse", value["sha"] + "^{tree}")
+            self.merges.append((pr["number"], value["sha"], pr["base"]["sha"], pr["merge_commit_sha"]))
+            tree = s.text("rev-parse", pr["merge_commit_sha"] + "^{tree}")
             main = s.text("ls-remote", "--", str(self.origin), "refs/heads/main").split()[0]
             s.fetch(main)
             squash = s.text("commit-tree", tree, "-p", main, "-m", value["commit_title"], env=IDENT)
@@ -90,7 +136,7 @@ class FakeGitHub:
             pr = self.pulls[int(path.split("/")[1])]
             if method == "PATCH": pr.update(value); return pr
             pr["mergeable"] = self.mergeable.pop(0) if self.mergeable else True
-            return pr
+            return deepcopy(pr)
         raise AssertionError("unexpected API call " + method + " " + path)
 
 
@@ -139,7 +185,7 @@ class StockTests(unittest.TestCase):
     def advance_main(self, path, text):
         git(self.source, "pull", "-q", str(self.origin), "main")
         target = self.source/path; target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_bytes(text.encode("utf-8"))
         git(self.source, "add", "-A"); git(self.source, "commit", "-q", "-m", "other")
         git(self.source, "push", "-q", str(self.origin), "main")
         return git(self.source, "rev-parse", "HEAD")
@@ -199,7 +245,7 @@ class StockTests(unittest.TestCase):
         self.change({"visible": False})
         other = self.advance_main("docs/other.md", "unrelated\n")
         fake = FakeGitHub(self.stock, self.origin)
-        fake.mergeable = [False]  # first attempt: main moved -> new attempt
+        fake.mergeable = [False, False]  # first attempt: main moved -> new attempt
         with patch.object(publication, "api", side_effect=fake.api), \
                 patch.object(publication, "publisher_auth", return_value=_null()), \
                 patch.object(publication, "CI_POLL_SECONDS", 0):
@@ -222,9 +268,16 @@ class StockTests(unittest.TestCase):
         self.assertIsNone(publication.load(self.stock))
         self.assertEqual(publication.last(self.stock)["pr"], 2)
 
-    def test_bound_ref_journal_survives_lost_response_and_writer_change(self):
+    def publish(self, fake, report=lambda _: None):
+        with (patch.object(publication, "api", side_effect=fake.api),
+              patch.object(publication, "publisher_auth", return_value=_null()),
+              patch.object(publication, "CI_LIMIT_SECONDS", 0)):
+            return publication.publish(self.stock, self.replay, report, "gh")
+
+    def test_legacy_journals_stop_before_mutation_and_queue_can_restart(self):
         self.change({"visible": False})
         fake = FakeGitHub(self.stock, self.origin)
+        self.advance_main(".ci/package.json", "old main plan\n")
 
         def lost(path, method="GET", value=None):
             result = fake.api(path, method, value)
@@ -232,20 +285,104 @@ class StockTests(unittest.TestCase):
                 raise ConnectionError("lost ref response")
             return result
 
-        with (patch.object(publication, "publisher_auth", return_value=_null()),
-              patch.object(publication, "api", side_effect=lost),
-              patch.object(publication, "plan_path", return_value=".ci/package.json"),
-              patch.object(publication.ci_plan, "inventory"),
-              self.assertRaises(ConnectionError)):
-            publication.publish(self.stock, self.replay, lambda _: None, "gh")
+        # The old writer modified an existing singleton. Reproduce its actual tree and
+        # lose the response after GitHub has stored the ref, before the next journal save.
+        base = publication.update(self.stock, self.replay, lambda _: None)
+        stamp = "20261201-100000"
+        branch = f"pe/pflege-{stamp}-v1"
+        rows = self.stock.entries()
+        summaries = [r["summary"] for r in rows]
+        with (patch.object(publication, "plan_path", return_value=".ci/package.json"),
+              patch.object(publication.ci_plan, "inventory")):
+            tree, changes = publication.local_tree(self.stock, base, branch, publication.package_plan(summaries, stamp))
+        op = dict(format=publication.OPERATION, step="commit", base=base, tree=tree, branch=branch,
+                  title="PE-Pflege", summaries=summaries, entries=[r["name"] for r in rows],
+                  commit=None, pr=None, merge=None, attempt=1)
+        with patch.object(publication, "api", side_effect=lost):
+            publication.remote_commit(self.stock, op, base, tree, changes, op["title"], lambda _: None)
+            with self.assertRaises(ConnectionError):
+                publication.create_ref(self.stock, op)
         saved = publication.load(self.stock)
-        self.assertEqual(saved["commit"], fake.refs[saved["branch"]])
-        self.assertEqual(saved["tree"], self.stock.text("rev-parse", saved["commit"] + "^{tree}"))
-        with (patch.object(publication, "api", side_effect=fake.api),
-              patch.object(publication, "publisher_auth", return_value=_null()),
-              patch.object(publication, "local_tree", side_effect=AssertionError("rewrote journal"))):
-            publication.publish(self.stock, self.replay, lambda _: None, "gh")
-        self.assertEqual(fake.pulls[1]["head"], {"ref": saved["branch"], "sha": saved["commit"]})
+        journal = publication.operation_path(self.stock)
+        original = journal.read_bytes()
+        head, branch = saved["commit"], saved["branch"]
+        self.assertEqual(head, fake.refs[branch])
+        plan = self.stock.git("show", head + ":.ci/package.json")
+        # Also model a PR already open and green before the cutover.
+        pr = fake.api("pulls", "POST", {"head": branch, "title": saved["title"]})
+        base = self.advance_main(publication.plan_path("feat/cutover"), "other plan\n")
+        fake.test_merge(fake.pulls[1])
+        merge = fake.pulls[1]["merge_commit_sha"]
+        self.assertNotEqual(pr["merge_commit_sha"], merge)
+        self.assertEqual(self.stock.text("diff", "--name-status", base, merge, "--", ".ci"), "M\t.ci/package.json")
+        with self.assertRaisesRegex(ValueError, "Branchplan"):
+            self.publish(fake)
+        self.assertEqual(journal.read_bytes(), original)
+        publication.save(self.stock, dict(saved, step="ci", pr=1))
+        original = journal.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Branchplan"):
+            self.publish(fake)
+        self.assertEqual(journal.read_bytes(), original)
+        self.assertEqual(fake.merges, [])
+        self.assertEqual(fake.pulls[1]["state"], "open")
+        self.assertEqual(fake.refs, {branch: head})
+
+        # Explicit owner actions from PE §16. The editor never closes or rewrites the old PR.
+        fake.pulls[1]["state"] = "closed"
+        archive = journal.rename(journal.parent.parent / "old.json")
+        self.assertEqual(self.publish(fake)["pr"], 2)
+        self.assertEqual(archive.read_bytes(), original)
+        self.assertEqual(fake.refs[branch], head)
+        self.assertEqual(self.stock.text("rev-parse", head + "^{tree}"), saved["tree"])
+        self.assertEqual(self.stock.git("show", head + ":.ci/package.json"), plan)
+        self.assertEqual(fake.merges[0][2], base)
+        self.assertEqual(self.stock.git("show", fake.merges[0][1] + ":.ci/package.json"), b"old main plan\n")
+
+    def test_current_attempt_required_after_base_progress_and_at_merge(self):
+        self.change({"visible": False})
+        fake = FakeGitHub(self.stock, self.origin)
+        fake.checks = "failure"
+        with self.assertRaisesRegex(ValueError, "CI fehlgeschlagen"):
+            self.publish(fake)
+        fake.checks = "success"
+        pr = fake.pulls[1]
+        head = pr["head"]["sha"]
+
+        def advance(stage):
+            if stage == "Mergen …":
+                self.advance_main("docs/other.md", "advance\n")
+                fake.test_merge(pr)
+
+        with self.assertRaisesRegex(ValueError, "gewechselt"):
+            self.publish(fake, advance)
+        with self.assertRaisesRegex(ValueError, "Frischer PR-Lauf"):
+            self.publish(fake)  # Still green on H, but the successful checkout used the old B and M.
+        with patch.object(fake, "run", None), self.assertRaisesRegex(ValueError, "CI läuft"):
+            self.publish(fake)
+        fake.schedule(pr)
+        fake.run["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "CI fehlgeschlagen"):
+            self.publish(fake)
+        fake.run["conclusion"] = "success"
+        for field, value in (("run_attempt", 2), ("run_id", 99), ("head_sha", "f"*40),
+                             ("conclusion", "skipped"), ("name", "other")):
+            with self.subTest(field=field), patch.dict(fake.jobs[0], {field: value}), self.assertRaises(ValueError):
+                self.publish(fake)
+        with patch.object(fake, "jobs", fake.jobs[:-1]), self.assertRaisesRegex(ValueError, "Pflichtcheck"):
+            self.publish(fake)
+        with patch.dict(pr["head"], ref="pe/foreign"), self.assertRaisesRegex(ValueError, "anderen Stand"):
+            self.publish(fake)
+        with patch.dict(fake.run), self.assertRaisesRegex(ValueError, "CI-Versuch gewechselt"):
+            self.publish(fake, lambda stage: fake.run.update(run_attempt=2) if stage == "Mergen …" else None)
+        step = fake.jobs[-1]["steps"][0]
+        for wrong in ("Plan .ci/package.json / " + step["name"].split()[-1], step["name"] + "0"):
+            with patch.dict(step, name=wrong), self.assertRaisesRegex(ValueError, "Branchplan"):
+                self.publish(fake)
+        self.assertEqual(fake.merges, [])
+        expected = (1, head, pr["base"]["sha"], pr["merge_commit_sha"])
+        self.assertEqual(self.publish(fake)["pr"], 1)
+        self.assertEqual(fake.merges, [expected])
+        self.assertEqual((self.stock.data/"docs/other.md").read_bytes(), b"advance\n")
 
     def test_failed_ci_stops_with_open_pr_and_resumes(self):
         self.change({"visible": False})

@@ -623,6 +623,8 @@ def main():
             summary('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```')
             if os.environ.get('GITHUB_OUTPUT'):
                 with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+                    if plan.get('plan_path'):
+                        stream.write(f"plan_identity=Plan {plan['plan_path']} / {plan['plan_sha256']}\n")
                     for key, value in {'binding': binding, 'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
                                        'modules': ','.join(selected['modules']),
                                        **{flag: str(value).lower() for flag, value in setup_flags(selected).items()}}.items():

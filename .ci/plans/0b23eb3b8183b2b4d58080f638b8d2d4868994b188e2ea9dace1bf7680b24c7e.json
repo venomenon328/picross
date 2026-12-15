@@ -20,7 +20,7 @@
     {
       "path": "tools/test_ci_pr_binding.py",
       "disposition": "change-scoped",
-      "reason": "Verify exact keys, real parallel Git graphs and migration, original bytes, maintenance and sparse generator protection."
+      "reason": "Verify exact keys, real parallel Git graphs and migration, original bytes, maintenance, sparse generator protection and the original plan identity exposed by the gate."
     },
     {
       "path": "tools/test_game_installer.py",
@@ -30,7 +30,7 @@
     {
       "path": "tools/test_pe_stock.py",
       "disposition": "change-scoped",
-      "reason": "Verify branch-bound retries and unchanged journal recovery after a lost response."
+      "reason": "Check current PR attempts and stale gates, preserve singleton journals after lost responses and replay the queue on fresh main."
     },
     {
       "path": "tools/test_production_final.py",
@@ -58,7 +58,7 @@
       "reason": "Round-trip an original singleton checkpoint and reject it outside its bound context."
     }
   ],
-  "core_change": "Resolve the one new branch plan from original head identity in every part. Compare the full selection digest and check flat archive metadata at M. Keep graph and lifecycle matrices change-scoped.",
+  "core_change": "Resolve the one new branch plan from original head identity in every part. Compare the full selection digest and check flat archive metadata at M. Expose the selected path and original digest in ci-required for PE. Keep graph and lifecycle matrices change-scoped.",
   "evidence": {
     "mode": "none",
     "purpose": null,
