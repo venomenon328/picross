@@ -20,7 +20,25 @@ def draft(rows):
                            target=json.loads(model.encode(rows, **EN)))).encode()
 
 
-class IntegratedHelp(unittest.TestCase):
+class IntegratedEnglish(unittest.TestCase):
+    def test_public_target_and_player_files_cover_the_same_reviewed_sources(self):
+        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
+        current = preview.sources.extract(preview.ROOT)
+        rows = model.decode(target, **EN)
+        states, _ = model.evaluate(current, rows, **EN)
+        by_key = {row["key"]: row["text"] for row in rows}
+        for scope, prefix, suffix in (("catalog", "ui.catalog.", ""), ("categories", "category.", ".name"),
+                                      ("language", "ui.settings.", ""), ("help", "ui.help.", "")):
+            with self.subTest(scope=scope):
+                keys = {r["key"] for r in current if r["key"].startswith(prefix)}
+                data, report = preview.project(target, scope=scope, **EN)
+                self.assertEqual(set(report["included"]), keys)
+                self.assertEqual([key for key in keys if not states[key]["text_ready"]], [])
+                expected = {key.removeprefix(prefix).removesuffix(suffix): by_key[key] for key in keys}
+                self.assertEqual(json.loads(data), dict(format=f"picross-{scope}-preview/v1",
+                                                       locale="en", overrides=expected))
+                self.assertEqual((preview.ROOT / f"game/data/i18n-{scope}-en.json").read_bytes(), data)
+
     def test_published_help_matches_every_current_binding(self):
         target = (preview.ROOT / "content/i18n/en.json").read_bytes()
         data, report = preview.project(target, scope="help", **EN)

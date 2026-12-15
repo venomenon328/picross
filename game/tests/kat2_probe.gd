@@ -14,9 +14,15 @@ class PagesLanguage extends Main.LanguagePreference:
 	func _write() -> bool:
 		return not fail_write and super._write()
 
+class BundledContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(["de","en"], "user://bundled/language.txt")
+
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
+		help_sources.en = PackedByteArray()
+		language_sources.en = PackedByteArray()
 		catalog_sources.en = FilterCases.resource(FilterCases.EN.merged({"save.retry":"Retry saving"}))
 		category_sources.en = FilterCases.category_preview({"voegel":"Aves"})
 
@@ -36,10 +42,7 @@ class SettingsContent extends BookFixture.ImmediateContent:
 		help_sources.en = preload("res://tests/help_language_cases.gd").english()
 		language = ReversedLanguage.new(["de","en"], GermanContent.LOCATION)
 		catalog_sources.en = FilterCases.resource(FilterCases.EN)
-		language_sources.en = {
-			"language.label":"Language", "language.accessible":"Language: {name}",
-			"language.error":"Could not save your language.", "language.retry":"Retry saving language",
-		}
+		category_sources.en = PackedByteArray()
 
 var app: Main
 var surface: SubViewport
@@ -171,7 +174,7 @@ func new_app(content: Script = null) -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
-	app = BookFixture.attach(surface, PagesContent if mode == "pages" else content)
+	app = BookFixture.attach(surface, PagesContent if mode == "pages" and content == null else content)
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
 	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
@@ -194,6 +197,9 @@ func run() -> void:
 	# Offscreen native SubViewport has no container to deliver mouse-enter.
 	# This enables the same built-in hover delay/tooltip path as a real window.
 	surface.notify_mouse_entered()
+	if mode == "pages":
+		await new_app(BundledContent)
+		FilterCases.bundled(self)
 	await new_app()
 	if mode in ["empty", "invalid"]:
 		check(app.session == null and app.choices.is_empty(), "no fake session for absent catalog")
@@ -225,7 +231,7 @@ func run() -> void:
 			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
 				"I18N first spread uses the registry number for " + card.action_id)
 		retry_language()
-		app.category_sources.clear()
+		app.category_sources.en = PackedByteArray()
 		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
@@ -408,8 +414,8 @@ func language_settings() -> void:
 	check(choice.icon == null and choice.text == "English" and choice.caption.text == "Language"
 		and choice.accessibility_name == "Language: English" and choice.get_popup().get_item_text(0) == "English",
 		"Missing flag leaves the active endonym and accessible name intact")
-	check(pref.pending == "en" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language."
-		and choice.retry.is_visible_in_tree() and choice.retry.accessibility_name == "Retry saving language"
+	check(pref.pending == "en" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language choice."
+		and choice.retry.is_visible_in_tree() and choice.retry.accessibility_name == "Retry saving language choice"
 		and app.album.filter_panel.status.text == "Any", "Failed write keeps English active including the hidden catalog")
 	pref.fail_write = false
 	click(choice.retry)

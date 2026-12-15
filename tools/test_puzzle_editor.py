@@ -139,6 +139,34 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), model.encode([target], **policy))
         self.assertEqual(self.translation("open", locale="en")["rows"][key]["target"]["text"], "Local")
 
+    def test_real_english_baseline_and_private_help_only_draft(self):
+        from tools import i18n_sources as src
+
+        root = Path(__file__).resolve().parents[1]
+        public = "content/i18n/en.json"
+        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.TITLES, src.MANIFEST, "content/categories.json", public):
+            (self.root/name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root/name).write_bytes((root/name).read_bytes())
+        baseline = (self.root/public).read_bytes()
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        opened = self.translation("open", locale="en")["rows"]
+        self.assertFalse(draft.exists())
+        for key, row in opened.items():
+            if row["de"]["kind"] != "title":
+                self.assertTrue(row["status"]["text_ready"], key)
+        old = json.loads(baseline)
+        old["entries"] = [r for r in old["entries"] if r["key"].startswith("ui.help.")]
+        write_json(draft, dict(format="picross-pe-catalog-titles-v1", forms=["one", "other"], target=old))
+        original = draft.read_bytes()
+        reopened = self.translation("open", locale="en")["rows"]
+        for key, row in reopened.items():
+            if key.startswith("ui.help."):
+                self.assertEqual(row["target"], opened[key]["target"])
+            else:
+                self.assertTrue(row["status"]["missing"], key)
+        self.assertEqual(draft.read_bytes(), original)
+        self.assertEqual((self.root/public).read_bytes(), baseline)
+
     def test_help_exchange_and_source_conflict(self):
         from tools import i18n_sources as src
 

@@ -178,8 +178,19 @@ func run() -> void:
 		check(material != null and material.get_width() == provenance.size[0] and material.get_height() == provenance.size[1], "PCK imported material and rights "+name)
 	for name: String in ["help_panel","help_example","help_examples"]:
 		check(ResourceLoader.exists("res://ui/"+name+".gd"),"PCK passive help dependency "+name)
+	var local = load("res://ui/local_text.gd")
+	var catalog = load("res://ui/catalog_text.gd").new()
+	catalog.replace("en", local.bundled("catalog", "en"), local.bundled("categories", "en"))
+	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Sheet 03"
+		and catalog.resolve("best", {"count":2}) == "Best: 2 stars out of 3", "PCK English catalog")
+	var names: Dictionary = local.read_preview(local.bundled("categories", "en"), "picross-categories-preview/v1", "en")
+	check(names.get("voegel") == "Birds", "PCK English category resource")
+	var selector = load("res://ui/language_choice.gd")
+	var words: Dictionary = selector.resolve("en", local.bundled("language", "en"))
+	for key: String in selector.DE:
+		check(words[key] != selector.DE[key], "PCK English "+key)
 	var help_text = load("res://ui/help_text.gd").new()
-	help_text.replace("en", load("res://ui/local_text.gd").bundled("help", "en"))
+	help_text.replace("en", local.bundled("help", "en"))
 	check(help_text.overrides.size() == 85 and help_text.overrides.size() == help_text.DE.size()
 		and help_text.resolve("basics.tab") == "How to play", "PCK complete English player help")
 	var examples = load("res://ui/help_examples.gd")

@@ -90,7 +90,6 @@ const FILTER_KEYS := {
 }
 var _overrides: Dictionary = {}
 var _names: Dictionary[String, String] = {}
-static var _placeholder := RegEx.create_from_string(r"\{([a-z]+)\}")
 
 func replace(locale: String, data: PackedByteArray, names: PackedByteArray = PackedByteArray()) -> void:
 	_overrides.clear()
@@ -102,28 +101,17 @@ func replace(locale: String, data: PackedByteArray, names: PackedByteArray = Pac
 		var candidate: Variant = messages[key]
 		if DE[key] is Dictionary:
 			if not candidate is Dictionary or candidate.size() != 2: continue
-			if not _valid(candidate.get("one"), DE[key].one) or not _valid(candidate.get("other"), DE[key].other): continue
-		elif not _valid(candidate, DE[key]): continue
+			if not LocalText.valid_message(candidate.get("one"), DE[key].one): continue
+			if not LocalText.valid_message(candidate.get("other"), DE[key].other): continue
+		elif not LocalText.valid_message(candidate, DE[key]): continue
 		_overrides[key] = candidate
 	var translated := LocalText.read_preview(names, "picross-categories-preview/v1", locale)
 	for category: Dictionary in Registry.categories():
 		var name: Variant = translated.get(category.id)
-		if _text(name): _names[category.id] = name
+		if LocalText.valid_text(name): _names[category.id] = name
 
 func category_name(category: Dictionary) -> String:
 	return _names.get(category.id, category.name)
-
-static func _text(value: Variant) -> bool:
-	return value is String and not value.strip_edges().is_empty() and value.length() <= 16384
-
-func _valid(value: Variant, source: String) -> bool:
-	if not _text(value): return false
-	var expected := _placeholder.search_all(source)
-	if _placeholder.search_all(value).size() != expected.size(): return false
-	for token: RegExMatch in expected:
-		if value.count(token.get_string()) != 1: return false
-	var rest := _placeholder.sub(value, "", true)
-	return not ("{" in rest or "}" in rest)
 
 func resolve(key: String, values: Dictionary = {}) -> String:
 	var template: Variant = _overrides.get(key, DE[key])
@@ -133,7 +121,7 @@ func resolve(key: String, values: Dictionary = {}) -> String:
 	# Substitute once. User-facing values (including braces) stay literal.
 	var result := ""
 	var start := 0
-	for token: RegExMatch in _placeholder.search_all(template):
+	for token: RegExMatch in LocalText.placeholder.search_all(template):
 		result += template.substr(start, token.get_start() - start) + str(values[token.get_string(1)])
 		start = token.get_end()
 	return result + template.substr(start)

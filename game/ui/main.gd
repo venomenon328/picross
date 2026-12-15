@@ -32,7 +32,8 @@ const LanguagePreference = preload("res://model/language_preference.gd")
 var language: LanguagePreference
 const LanguageChoice = preload("res://ui/language_choice.gd")
 var language_choice: LanguageChoice
-var language_sources: Dictionary[String, Dictionary] = {}
+var language_sources: Dictionary[String, PackedByteArray] = {}
+var language_text: Dictionary
 const LocalText = preload("res://ui/local_text.gd")
 var help_text := HelpPanel.HelpText.new()
 var help_sources: Dictionary[String, PackedByteArray] = {}
@@ -146,12 +147,15 @@ func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
 func _apply_language(locale: String) -> void:
-	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()),
-		category_sources.get(locale, PackedByteArray()))
-	help_text.replace(locale, help_sources[locale] if help_sources.has(locale) else LocalText.bundled("help", locale))
+	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
+		LocalText.source("categories", locale, category_sources))
+	help_text.replace(locale, LocalText.source("help", locale, help_sources))
+	language_text = LanguageChoice.resolve(locale, LocalText.source("language", locale, language_sources))
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
-	if language_choice != null: language_choice.sync()
+	if language_choice != null:
+		language_choice.messages = language_text
+		language_choice.sync()
 
 func _ready() -> void:
 	get_tree().node_added.connect(_scrollbar_added)
@@ -1239,7 +1243,7 @@ func _build_information() -> void:
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var retry := BookButton.new()
 	retry.action_id = "language-retry"
-	language_choice.configure(language, language_sources, field.caption, feedback, retry)
+	language_choice.configure(language, language_text, field.caption, feedback, retry)
 	display_group.add_child(field)
 	display_group.add_child(feedback)
 	display_group.add_child(retry)

@@ -1,5 +1,7 @@
 extends RefCounted
 ## K-A regression in the existing pages process, using only synthetic sessions.
+const LanguageChoice = preload("res://ui/language_choice.gd")
+const Registry = preload("res://model/content_registry.gd")
 const Filter = preload("res://model/catalog_filter.gd")
 const Session = preload("res://model/session.gd")
 
@@ -21,6 +23,67 @@ static func switch(probe, words: Dictionary) -> void:
 	if not words.is_empty():
 		app.catalog_sources.en = resource(words)
 		app.language.choose("en")
+
+static func bundled(probe) -> void:
+	var app = probe.app
+	var choice = app.language_choice
+	var album = app.album
+	probe.check(app.language.active == "en" and choice.caption.text == "Language", "I18N automatic bundled English")
+	var before: Dictionary = probe.save_bytes()
+	for locale: String in ["en", "de", "en", "de"]:
+		if locale != app.language.active: app.language.choose(locale)
+		var en := locale == "en"
+		var card = album.choices[0]
+		var number := Registry.ordinal(card.action_id)
+		var sheet := ("Sheet %02d" if en else "Blatt %02d") % number
+		var birds: bool = album.metadata[card.action_id].category_id == "voegel"
+		var category := ("Birds" if en else "Vögel") if birds else ("Buildings & Structures" if en else "Gebäude & Bauwerke")
+		probe.check(choice.caption.text == ("Language" if en else "Sprache")
+			and choice.accessibility_name == ("Language: English" if en else "Sprache: Deutsch")
+			and choice.icon != null and choice.get_item_metadata(choice.selected) == locale,
+			"I18N bundled selector from first configuration through "+locale)
+		probe.check(card.sheet_number == sheet and card.detail.text == category
+			and card.accessibility_name.contains(sheet) and card.accessibility_name.contains(category)
+			and album.next_button.tooltip_text == ("Next page" if en else "Nächste Seite")
+			and album.category_choice.text == ("All puzzles (54)" if en else "Alle Rätsel (54)")
+			and app.help_panel.buttons[0].text == ("How to play" if en else "Spielprinzip"),
+			"I18N bundled visible and accessible text in "+locale)
+		if en:
+			for count: int in [0,1,3]:
+				var values := {"count":count, "solved":0, "total":count}
+				var matches := "%d match" % count if count == 1 else "%d matches" % count
+				probe.check(album.labels.resolve("summary", values) == matches+" · 0 of %d solved" % count
+					and album.labels.resolve("best", values) == ("Best: %d star out of 3" if count == 1 else "Best: %d stars out of 3") % count
+					and album.labels.resolve("save.more", values) == ("%d more save error" if count == 1 else "%d more save errors") % count,
+					"I18N bundled plurals for %d" % count)
+	probe.check(probe.save_bytes() == before, "I18N bundled round trip preserves slots")
+	var wire := '{"format":"picross-language-preview/v1","locale":"en","overrides":{"language.label":"Test"}}'
+	for data: PackedByteArray in [PackedByteArray(), PackedByteArray([255]), resource(EN),
+			wire.replace('"en"', '"fr"').to_utf8_buffer(), wire.replace('"Test"', '"Test","language.label":"Other"').to_utf8_buffer()]:
+		probe.check(LanguageChoice.resolve("en", data) == LanguageChoice.DE, "I18N invalid selector source")
+	app.language_sources.en = PackedByteArray()
+	app.language.choose("en")
+	probe.check(choice.caption.text == "Sprache" and choice.accessibility_name == "Sprache: English"
+		and album.labels.sheet(1) == "Sheet 01", "I18N explicit empty selector source")
+	app.language.choose("de")
+	app.category_sources.en = PackedByteArray()
+	app.catalog_sources.en = PackedByteArray([255])
+	for bad: String in ["{name} {extra}", "{name}{name}", "{x}", "{}", "  "]:
+		var data := selector_preview(bad)
+		var messages: Dictionary = LanguageChoice.resolve("en", data)
+		probe.check(messages["language.label"] == "Test" and messages["language.accessible"] == "Sprache: {name}"
+			and messages["language.retry"] == "Sprachwahl erneut speichern" and not messages.has("unknown"),
+			"I18N per-entry selector fallback")
+	app.language_sources.en = selector_preview("{name} selected")
+	app.language.choose("en")
+	probe.check(choice.accessibility_name == "English selected" and album.labels.sheet(1) == "Blatt 01"
+		and album.labels.category_name({"id":"voegel","name":"Vögel"}) == "Vögel"
+		and app.help_panel.buttons[0].text == "How to play", "I18N explicit inputs stay independent")
+	app.language.choose("de")
+
+static func selector_preview(accessible: String) -> PackedByteArray:
+	var words := {"language.accessible":accessible, "language.label":"Test", "language.retry":"Bad {x}", "unknown":"?"}
+	return JSON.stringify({"format":"picross-language-preview/v1","locale":"en","overrides":words}).to_utf8_buffer()
 
 static func fallbacks(probe) -> void:
 	var app = probe.app
@@ -127,7 +190,7 @@ static func localized_pages(probe) -> void:
 	app.language.choose("de")
 	album.selected_id = ""
 	album.choose_sort("size")
-	app.category_sources.clear()
+	app.category_sources.en = PackedByteArray()
 	app.catalog_sources.en = resource(EN)
 	await probe.frames()
 

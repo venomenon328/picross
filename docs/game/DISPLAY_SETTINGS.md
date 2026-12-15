@@ -64,8 +64,9 @@ Opening, cancelling, rebuilding or synchronizing the control never saves.
 The [flags](Z2_SELECTION.md#aktive-quellen) are decorative. The selector and
 popup retain readable endonyms without them.
 
-The current language applies immediately. The row uses local German defaults
-for its label, accessible name, pending and failure messages and retry action.
+Before first configuration and on every change, use the [bundled selector text](../tools/I18N_MODEL.md#bundled-text)
+for the label, accessible name, pending and failure messages and retry action.
+Fall back to German per message. Substitute the unchanged endonym once in the accessible name.
 Its own feedback clears on confirmation and retry targets the latest choice.
 [Browser confirmation](../operations/WEB_HOSTING.md#language-persistence) can
 arrive later. The 15-second display preview applies only to native window changes.
