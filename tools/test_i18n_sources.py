@@ -44,6 +44,8 @@ class Sources(unittest.TestCase):
         self.put(src.CATALOG, self.catalog)
         self.choice = 'const LANGUAGES := {"zz": {"flag":"skip"}}\nconst DE := ' + json.dumps(self.language, ensure_ascii=False)
         self.put(src.LANGUAGE, self.choice)
+        self.help = (Path(__file__).resolve().parents[1] / src.HELP).read_text(encoding="utf-8")
+        self.put(src.HELP, self.help)
         self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
         self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
 
@@ -62,7 +64,8 @@ class Sources(unittest.TestCase):
         self.assertEqual(before, model.encode(rows, locale="de"))
         self.assertEqual([r["key"] for r in rows], sorted(
             ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
-            + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]))
+            + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]
+            + ["ui.help." + k for k in src._dictionary(self.help, src.HELP, "DE")]))
         for row, entry in zip(rows, self.categories):
             self.assertEqual(row["kind"], "category")
             self.assertEqual(row["text"], entry["name"])
@@ -143,6 +146,22 @@ class Sources(unittest.TestCase):
             with self.subTest(new=new):
                 self.put(src.LANGUAGE, self.choice.replace(old, new))
                 self.reject(src.LANGUAGE, message)
+
+    def test_help_roles_and_invalid_bindings(self):
+        rows = [r for r in src.extract(self.root) if r["key"].startswith("ui.help.")]
+        self.assertEqual(len(rows), 85)
+        self.assertTrue(all(r["hint"] and r["context"] and r["location"].startswith(src.HELP)
+                            and not r["variables"] and r["plural"] is None for r in rows))
+        for old, new in [('"basics.picture.heading"', '"basics.unknown"'),
+                         ('"controls.erase.effect"', '"controls.extra"'),
+                         ('"caption:e3-first"', '"caption:e3-last"'),
+                         ('"repeat:e1"', '"caption:e1"'),
+                         ('"action:fill"', '"action:erase"'),
+                         ('"tips.tab"', '"missing.tips.tab')]:
+            self.put(src.HELP, self.help.replace(old, new, 1))
+            self.reject(src.HELP, "")
+        self.put(src.HELP, self.help + " " * 1048576)
+        self.reject(src.HELP, "1 MiB")
 
     def test_title_errors(self):
         original = self.assets

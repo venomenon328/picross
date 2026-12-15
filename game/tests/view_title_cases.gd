@@ -112,7 +112,7 @@ static func help_register(r: SceneTree, u: float) -> void:
 	for i: int in range(4):
 		var button: Button = panel.buttons[i]
 		fixed.append(button.get_global_rect())
-		r.check(button.text == panel.TITLES[i] and button.size.x >= 44*u and button.size.y >= 44*u,"HIL-REG: full measured chapter targets")
+		r.check(button.text == ["Spielprinzip","Farbige Rätsel","Bedienung","Lösungstipps"][i] and button.size.x >= 44*u and button.size.y >= 44*u,"HIL-REG: full measured chapter targets")
 		r.check(not scroll.is_ancestor_of(button) and panel.get_global_rect().encloses(button.get_global_rect()),"HIL-REG: register outside article and inside paper")
 		r.check(not button.get_global_rect().intersects(scroll.get_global_rect()),"HIL-REG: article never covers register")
 		for j: int in range(i): r.check(not button.get_global_rect().intersects(fixed[j]),"HIL-REG: compact entries do not overlap")

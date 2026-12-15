@@ -283,12 +283,25 @@ untere Informationsbuttons werden nicht zusätzlich gezeichnet.
 ## Spielerhilfe · HIL-1 / #500
 
 Der gemeinsame `help_panel` enthält vier direkt anwählbare Kapitel, kurze
-Absätze und passive Lehrdiagramme aus `ui/help_panel.gd`, `help_examples.gd`
+Absätze und passive Lehrdiagramme aus `ui/help_panel.gd`, `help_text.gd`, `help_examples.gd`
 und `help_example.gd`. Die rechte eigene Scroll-/Clipfläche, Papier-/Falzränder,
 obere Rücknavigation und der Meldungsraum aus `information.gd` bleiben Grundlage.
 Ein neuer Informationsbesuch setzt Hilfe auf Spielprinzip zurück. Die Kapitelwahl
 zeigt dessen Anfang; ein Pan zu Einstellungen und zurück erhält Kapitel und
 Scrollstand. Das ist transienter Besuchskontext, kein Saveformat oder neue Option.
+
+**Localised help.** [HelpText](../../game/ui/help_text.gd) owns German copy and
+the ordered teaching blocks. [Offline resources](../tools/I18N_MODEL.md#offline-previews)
+supply the English text. The language preference alone controls availability.
+Refresh the existing tabs, accessible names, tooltips and labels in all chapters
+on a language change. Recompute font advances, wrapping, tab and underline widths
+and scroll limits even at the same viewport and scale. Preserve the active
+chapter, its independently focused tab and the top visible block with the
+relative offset within it, clamped to the available range. Leave focus on
+settings until the return pan. Restore the reading position after container
+layout and before capturing help. A new selection or visit cancels pending
+restoration. The illustrated title, outer navigation and active puzzle hints
+are separate from the four chapters.
 
 **HIL-REG-A / #548:** Die vier Kapitelzugänge stehen außerhalb des Artikelclips
 in einem festen, linksbündigen Register. Bei ausreichend gemessener Papierbreite

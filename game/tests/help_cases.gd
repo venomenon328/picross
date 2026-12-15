@@ -35,7 +35,29 @@ static func forced(values: Array, hints: Array, index: int, value: int) -> bool:
 	var possible: Array = candidates(values,hints)
 	return not possible.is_empty() and possible.all(func(line: Array) -> bool: return line[index] == value)
 
+static func check_preview(t: Object) -> void:
+	const Help = preload("res://ui/help_text.gd")
+	var reader := Help.new()
+	var doc := {"format":"picross-help-preview/v1", "locale":"en", "overrides":{
+		"basics.tab":"Basics", "controls.tab":" ", "colours.tab":false, "tips.tab":"{bad}",
+		"controls.fill.heading":["Fill"], "unknown":"Ignored"}}
+	var raw := JSON.stringify(doc)
+	reader.replace("en", raw.to_utf8_buffer())
+	t.check(reader.overrides == {"basics.tab":"Basics"} and reader.resolve("controls.tab") == "Bedienung",
+		"HIL: only known valid scalars override the corresponding German row")
+	for bad: PackedByteArray in [
+		PackedByteArray(), raw.to_utf8_buffer()+PackedByteArray([255]),
+		raw.replace("help-preview","catalog-preview").to_utf8_buffer(),
+		raw.replace('"en"', '"fr"').to_utf8_buffer(),
+		raw.replace('"Basics"', '"First","basics.tab":"Basics"').to_utf8_buffer(),
+		raw.replace('"format":', '"extra":0,"format":').to_utf8_buffer(),
+		(raw.left(-1)+",}").to_utf8_buffer(), raw.replace("Ignored","x\ny").to_utf8_buffer()]:
+		reader.replace("en", raw.to_utf8_buffer())
+		reader.replace("en", bad)
+		t.check(reader.resolve("basics.tab") == "Spielprinzip", "HIL: damaged or absent envelope clears old text")
+
 static func run(t: Object) -> void:
+	check_preview(t)
 	var data: Dictionary = Examples.all()
 	var e1: Dictionary = data.e1
 	t.check(candidates([-1,-1,-1,-1,-1,-1,-1],e1.rows[0]) == e1.cells,"HIL E1 unique seven-cell 3 3")

@@ -344,7 +344,9 @@ vorhandenes Symbol und Wirkung; die Anzeigenlegende erklärt auch Hinweiszustän
 Leerlinienzeichen und Überlaufmarker. Diese Markierungen bestätigen keine Lösung.
 
 Jeder neue Besuch beginnt bei Spielprinzip, jede Kapitelwahl oben. Zwischen Hilfe
-und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten. Der
+und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten.
+Die englische Spielerhilfe ist bereits enthalten. Bis zur Freigabe der gesamten
+Sprache kannst du im Spiel nur Deutsch wählen. Der
 Rückpfeil oben rechts führt zum gebundenen Katalog oder Rätsel zurück.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 

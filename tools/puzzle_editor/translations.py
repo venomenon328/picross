@@ -9,6 +9,7 @@ from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import Aborted, exact_keys
 from .stock import write_atomic
 
+ENGLISH = "content/i18n/en.json"
 DRAFT = "picross-pe-catalog-titles-v1"
 LIMIT = model.LIMIT + 1024
 CONFLICT = "Bestand oder Entwurf geändert. Eingaben sichern, Sprache neu öffnen und neu auswählen."
@@ -101,6 +102,16 @@ class Translations:
     def open(self, directory, locale, create=None):
         name = filename(locale)
         raw = io.read(directory, name, LIMIT, missing=True)
+        # Existing local drafts always win, including partial work from older versions.
+        if raw is None and locale == "en":
+            published = io.read(self.root, ENGLISH, model.LIMIT, missing=True)
+            if published is not None:
+                forms = ["one", "other"]
+                if create is not None:
+                    model._policy(locale, create["forms"])
+                    require(set(create["forms"]) == set(forms), "Englisch benötigt one und other.")
+                german = model.encode(sources.extract(self.root, read=read_source), locale="de")
+                return edit.Stock(german, published, locale, forms)
         if create is not None:
             require(raw is None, "Sprache bereits vorhanden. Bitte öffnen.")
             forms = create["forms"]
@@ -140,6 +151,8 @@ class Translations:
                         locale = path.name[6:-5]
                         require(filename(locale) == path.name, "Unbekannte Entwurfsdatei.")
                         locales.append(locale)
+                if "en" not in locales and io.read(self.root, ENGLISH, model.LIMIT, missing=True) is not None:
+                    locales.append("en")
                 return dict(locales=sorted(locales))
             if action == "create":
                 exact_keys(body, {"locale", "forms"})

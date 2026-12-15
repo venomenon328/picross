@@ -1,6 +1,6 @@
 extends RefCounted
 ## Local catalog vocabulary. Overrides belong to one catalog instance.
-const Recent = preload("res://model/recent_puzzle.gd")
+const LocalText = preload("res://ui/local_text.gd")
 const Registry = preload("res://model/content_registry.gd")
 const Filter = preload("res://model/catalog_filter.gd")
 const DE := {
@@ -96,7 +96,7 @@ func replace(locale: String, data: PackedByteArray, names: PackedByteArray = Pac
 	_overrides.clear()
 	_names.clear()
 	if locale == "de": return
-	var messages := _read(data, "picross-catalog-preview/v1", locale)
+	var messages := LocalText.read_preview(data, "picross-catalog-preview/v1", locale)
 	for key: String in DE:
 		if not messages.has(key): continue
 		var candidate: Variant = messages[key]
@@ -105,7 +105,7 @@ func replace(locale: String, data: PackedByteArray, names: PackedByteArray = Pac
 			if not _valid(candidate.get("one"), DE[key].one) or not _valid(candidate.get("other"), DE[key].other): continue
 		elif not _valid(candidate, DE[key]): continue
 		_overrides[key] = candidate
-	var translated := _read(names, "picross-categories-preview/v1", locale)
+	var translated := LocalText.read_preview(names, "picross-categories-preview/v1", locale)
 	for category: Dictionary in Registry.categories():
 		var name: Variant = translated.get(category.id)
 		if _text(name): _names[category.id] = name
@@ -124,23 +124,6 @@ func _valid(value: Variant, source: String) -> bool:
 		if value.count(token.get_string()) != 1: return false
 	var rest := _placeholder.sub(value, "", true)
 	return not ("{" in rest or "}" in rest)
-
-static func _read(data: PackedByteArray, format: String, locale: String) -> Dictionary:
-	if data.is_empty() or not Recent.valid_utf8(data): return {}
-	var raw := data.get_string_from_utf8()
-	var parser := JSON.new()
-	if raw.to_utf8_buffer() != data or parser.parse(raw) != OK or not Registry.unique_keys(raw): return {}
-	# Godot accepts trailing commas and raw control characters in strings.
-	# Mask valid strings first so punctuation in a translation stays literal.
-	var structure := RegEx.create_from_string(r'"(?:[^"\\\x00-\x1f]++|\\.)*"').sub(raw, "0", true)
-	if '"' in structure or RegEx.create_from_string(r',\s*[\]}]').search(structure) != null: return {}
-	var doc: Variant = parser.data
-	if (not doc is Dictionary or doc.size() != 3
-			or not doc.get("format") is String or doc.format != format
-			or not doc.get("locale") is String or doc.locale != locale
-			or not doc.get("overrides") is Dictionary):
-		return {}
-	return doc.overrides
 
 func resolve(key: String, values: Dictionary = {}) -> String:
 	var template: Variant = _overrides.get(key, DE[key])
