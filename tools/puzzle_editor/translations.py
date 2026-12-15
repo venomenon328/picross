@@ -4,9 +4,9 @@ import json
 import secrets
 
 from tools import i18n_edit as edit, i18n_model as model, i18n_sources as sources
-from tools.puzzle_production import catalog_io as io
+from tools.puzzle_production import catalog_io as io, categories
 from tools.puzzle_production.authoring_package import require
-from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production.contract import Aborted, exact_keys
 from .stock import write_atomic
 
 DRAFT = "picross-pe-catalog-titles-v1"
@@ -15,7 +15,11 @@ CONFLICT = "Bestand oder Entwurf geändert. Eingaben sichern, Sprache neu öffne
 
 
 def read_source(root, path):
-    raw = io.read(root, path, 1024 * 1024, missing=True)
+    limit = categories.MAX_BYTES if path == categories.PATH else 1024 * 1024
+    try:
+        raw = io.read(root, path, limit, missing=True)
+    except (OSError, Aborted) as error:
+        raise ValueError(f"Übersetzungsquelle nicht lesbar oder größer als {limit} Bytes: {path}") from error
     require(raw is not None, f"Übersetzungsquelle fehlt: {path}")
     try:
         return raw.decode("utf-8").replace("\r\n", "\n")
