@@ -1,0 +1,43 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-KAT-A",
+  "modules": [
+    "native.catalog"
+  ],
+  "purpose": "Check catalog cards, filter IDs, layout and navigation with alternate labels in existing synthetic cases.",
+  "omitted": "No save, sync, completion, rendering algorithm or platform changes. Browser language switching and translated art belong to later packages.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exact filter matrix, collisions, fallback and counts"
+    },
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Replay grid opening, return and recovery using alternate labels"
+    },
+    {
+      "path": "game/tests/kat2_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Attempt, reset and redo facts without label comparisons"
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Stable drawing identifiers and canonical sheet captions"
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Neutral sheet independent of title separators"
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

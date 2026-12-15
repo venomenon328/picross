@@ -125,8 +125,11 @@ func visible_cells() -> Array[int]:
 		result[change.index] = change.after
 	return result
 
+func sheet_ordinal() -> int:
+	return DefinitionRegistry.ordinal(str(definition.id))
+
 func neutral_title() -> String:
-	var number: String = "%02d" % DefinitionRegistry.ordinal(str(definition.id))
+	var number: String = "%02d" % sheet_ordinal()
 	return "Blatt %s · %d × %d" % [number, player.width, player.height]
 
 func album_title() -> String:

@@ -1,5 +1,6 @@
 extends RefCounted
 ## K-A: one session selection; no persistence or derived difficulty ratings.
+const State = preload("res://model/catalog_state.gd")
 const DEFAULTS: Dictionary = {"category":"", "status":"all", "mode":"all", "lower":0, "upper":0, "width":0, "height":0}
 const STATUSES: Array[String] = ["all", "open", "new", "started", "solved"]
 const MODES: Array[String] = ["all", "mono", "color"]
@@ -25,13 +26,9 @@ static func validate(category: String, status: String, mode: String, lower: int,
 	if vertical.has("error"): return vertical
 	return {"selection":{"category":category, "status":status, "mode":mode, "lower":lower, "upper":upper, "width":horizontal.value, "height":vertical.value}}
 
-static func matches(selection: Dictionary, category: String, status: String, color: bool, width: int, height: int, difficulty: Variant) -> bool:
+static func matches(selection: Dictionary, category: String, state: State, color: bool, width: int, height: int, difficulty: Variant) -> bool:
 	if not str(selection.category).is_empty() and selection.category != category: return false
-	match selection.status:
-		"open":
-			if not status in ["new", "started"]: return false
-		"new", "started", "solved":
-			if selection.status != status: return false
+	if not state.matches_status(selection.status): return false
 	if selection.mode == "mono" and color or selection.mode == "color" and not color: return false
 	if selection.width > 0 and width > selection.width: return false
 	if selection.height > 0 and height > selection.height: return false

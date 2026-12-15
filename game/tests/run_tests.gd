@@ -318,7 +318,7 @@ func test_scene() -> void:
 	for i: int in range(mini(app.sessions.size(), expected_catalog.size())):
 		var definition: Dictionary = app.sessions[i].definition
 		check(str(definition.id) == expected_catalog[i], "album includes correct sheet in position " + str(i))
-		check(app.choices[i].caption.text == app.sessions[i].neutral_title().split(" · ")[0] and app.choices[i].accessibility_name.contains("Blatt"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
+		check(app.choices[i].caption.text == ("Blatt %02d" % app.sessions[i].sheet_ordinal()) and app.choices[i].accessibility_name.contains("Blatt"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
 	if app.sessions.size() >= 3:
 		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Blatt 03", "synthetic third sheet has a neutral title")
 	app.show_information("settings")

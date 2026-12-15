@@ -934,7 +934,7 @@ func catalog_labels() -> void:
 			check(card.difficulty.position.x+card.difficulty.size.x+9*app.ui_scale <= card.mode_tip.position.x,"KU-A single-line difficulty and mode never overlap")
 			check(card.dimensions.position.y == card.difficulty.position.y and card.mode_tip.position.y == card.dimensions.position.y,"KU-A metadata shares one row")
 			check(card.dimensions.position.x+card.dimensions.size.x < card.difficulty_icon.position.x and card.difficulty_icon.position.x+card.difficulty_icon.size.x < card.difficulty.position.x,"KU-A dimension, filled circle and text have distinct gaps")
-			check(card.note.position.y == card.status_icon.position.y and card.status_icon.kind == card.note.text,"KL-CARD status drawing matches label beside category")
+			check(card.note.position.y == card.status_icon.position.y and card.status_icon.kind == "new" and card.note.text == "Neu","KL-CARD status drawing matches label beside category")
 			check(card.note.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and card.note.position.x >= card.status_icon.position.x+card.status_icon.size.x,"KL-CARD status follows its separate symbol")
 			check(card.size.x >= card.minimum_card_width(app.ui_scale),"KU-A measured common width is respected")
 			var marks := Rect2()
@@ -1071,7 +1071,7 @@ func fixed_cards() -> void:
 		var u: float = app.ui_scale
 		for card: Control in app.choices:
 			check(card.size == app.choices[0].size and card.get_parent().size == app.choices[0].get_parent().size,"KK shared actual card AND grid cell dimensions")
-			check(card.caption.text == app.album.items[card.action_id].neutral_title().split(" · ")[0] and card.text.is_empty(),"KL-CARD neutral leaf heading; no native hidden caption")
+			check(card.caption.text == ("Blatt %02d" % Registry.ordinal(card.action_id)) and card.text.is_empty(),"KL-CARD neutral leaf heading; no native hidden caption")
 			check(card.caption.get_theme_font("font") == app.WORK_TITLE_FONT and card.caption.get_theme_font_size("font_size") < app.title.get_theme_font_size("font_size"),"KK original smaller Bakso role")
 			check(card.caption.max_lines_visible == 2 and card.caption.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,"KK two-line bounded ellipsis")
 			check(not card.reset.visible and card.reset.focus_mode == Control.FOCUS_NONE,"KK new reset invisible and unfocusable")
@@ -1110,7 +1110,7 @@ func fixed_cards() -> void:
 		app.show_album()
 		await frames()
 		check(card_geometry() == initial and app.choices[0].original_title == item.definition.reveal.name and app.choices[0].accessibility_name.begins_with(item.definition.reveal.name + " · "),"KK completion adds earned title without moving following rows")
-		check(app.choices[0].note.text == "Gelöst" and app.choices[0].status_icon.kind == "Gelöst","KU-A validated completion selects the check-mark drawing")
+		check(app.choices[0].note.text == "Gelöst" and app.choices[0].status_icon.kind == "solved","KU-A validated completion selects the check-mark drawing")
 		# The fixed card footer can extend below the compact book's clip area.
 		# Compare actual visible pixels, then restore the geometry under test.
 		var previous_scroll: int = app.album.scroll.scroll_vertical
@@ -1122,7 +1122,7 @@ func fixed_cards() -> void:
 		app.choices[0].status_icon.kind = "test-only-no-symbol"
 		app.choices[0].status_icon.queue_redraw()
 		check(check_pixels != await button_pixels(app.choices[0].status_icon),"KU-A solved check mark really contributes native pixels")
-		app.choices[0].status_icon.kind = "Gelöst"
+		app.choices[0].status_icon.kind = "solved"
 		app.choices[0].status_icon.queue_redraw()
 		app.album.scroll.scroll_vertical = previous_scroll
 		await shot("solved-%d" % spec[0])
@@ -1185,7 +1185,7 @@ func fixed_cards() -> void:
 		await frames()
 		check(app.album.visible and not app.sessions[0].completed and save_bytes("t01") == foreign,"KK confirmed catalog reset remains catalog and owns only captured slot")
 		await choose("")
-		check(card_geometry() == initial and app.choices[0].caption.text == item.neutral_title().split(" · ")[0] and not app.choices[0].reset.visible,"KL-CARD reset returns neutral leaf and exact original geometry with no stale hit")
+		check(card_geometry() == initial and app.choices[0].caption.text == ("Blatt %02d" % Registry.ordinal(str(item.definition.id))) and not app.choices[0].reset.visible,"KL-CARD reset returns neutral leaf and exact original geometry with no stale hit")
 		await shot("reset-%d" % spec[0])
 		kk_measurements.append({"surface":spec,"initial":initial,"after_reset":card_geometry(),"columns":app.album.grid.columns})
 		catalog_case("kk-reset-target-foreign-slots")
