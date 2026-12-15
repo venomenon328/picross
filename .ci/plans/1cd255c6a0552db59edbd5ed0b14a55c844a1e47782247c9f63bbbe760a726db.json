@@ -19,7 +19,7 @@
     {
       "path": "game/tests/hz_b_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Check the enlarged icon inventory and intrinsic flag dimensions alongside the existing controls."
+      "reason": "Check the enlarged icon inventory, intrinsic flag dimensions and white margins on all four arms of the imported Union Flag."
     },
     {
       "path": "game/tests/content_pack_probe.gd",

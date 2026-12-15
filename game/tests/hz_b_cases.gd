@@ -32,6 +32,7 @@ static func run(runner: Object) -> void:
 		var texture: Texture2D = load("res://art/book/"+id+".svg")
 		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
 		var image: Image = texture.get_image()
+		if id == "flag-gb" and image.get_size() == Vector2i(108,56): check_union_flag(runner, image)
 		runner.check(image.is_invisible() == (id == "check-empty"),"HZ-B only native unselected placeholder has no ink "+id)
 	runner.check(load("res://art/book/reset.svg").get_image().get_data() != load("res://art/book/undo.svg").get_image().get_data(),"HZ-B reset visually differs from undo")
 	runner.check(Controls.icon("checkbox-checked",1.0).get_image().get_data() != Controls.icon("checkbox-empty",1.0).get_image().get_data(),"HZ-B checkbox state has shape difference")
@@ -42,3 +43,22 @@ static func run(runner: Object) -> void:
 			var hover: PackedByteArray = popup.get_icon(arrow+"_highlight","VScrollBar").get_image().get_data()
 			var pressed: PackedByteArray = popup.get_icon(arrow+"_pressed","VScrollBar").get_image().get_data()
 			runner.check(normal != hover and hover != pressed and normal != pressed,"HZ-B scrollbar arrow states retain distinct actual pixels")
+
+static func check_union_flag(runner: Object, image: Image) -> void:
+	# Slice each arm clear of the frame and central cross. With the hoist
+	# on the left, the broader white band is above red only on that side.
+	for x: int in [18, 90]:
+		for top: int in [3, 38]:
+			var above := 0
+			var below := 0
+			var red := 0
+			for y: int in range(top, top + 15):
+				var pixel := image.get_pixel(x, y)
+				if pixel.r > 0.6 and pixel.g < 0.5:
+					red += 1
+				elif pixel.g > 0.75:
+					if red == 0: above += 1
+					else: below += 1
+			var correct := above > below if x == 18 else below > above
+			runner.check(red > 0 and mini(above, below) > 0 and correct,
+				"HZ-B Union Flag white margins at x=%d y=%d (above=%d below=%d)" % [x, top, above, below])
