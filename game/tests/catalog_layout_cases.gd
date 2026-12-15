@@ -314,8 +314,7 @@ static func performance_cases(probe) -> void:
 			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
 				"STERN-A a never-solved sheet uses just its neutral title")
 	FilterCases.matrix(probe, ids)
-	album.labels.overrides = FilterCases.EN
-	album._render(0)
+	FilterCases.switch(probe, FilterCases.EN)
 	for index: int in [1,3,6]:
 		var card: Card = album.choices[index]
 		var id: String = ids[index]
@@ -331,6 +330,11 @@ static func performance_cases(probe) -> void:
 	check_image(probe, backup, backup.recovery)
 	probe.check(backup.repair != null and backup.repair_label.accessibility_name == "Backup übernehmen" and not backup.picture.payload.is_empty(),
 		"KAT-REPLAY-A backup action takes priority over an earned reveal")
+	app.language.choose("de")
+	probe.check(backup.repair.accessibility_name.ends_with("Blatt 02 · Neu"), "I18N repair name returns to German")
+	app.language.choose("en")
+	probe.check(backup.repair.accessibility_name.ends_with("02 sheet · Fresh")
+		and backup.reset.accessibility_name.ends_with("02 sheet · Fresh"), "I18N repair and reset follow current language")
 	album.statuses[ids[1]] = "backup_invalid"
 	album._render(0)
 	backup = album.choices[1]
@@ -365,7 +369,7 @@ static func performance_cases(probe) -> void:
 	for i: int in [1,2]:
 		app.sessions[app.session_indices[ids[i]]] = original[ids[i]]
 	app._bind_session(app.session_indices[ids[2]])
-	album.labels.overrides = {}
+	app.language.choose("de")
 	category.name = old_name
 	album.items = original
 	album.statuses = statuses

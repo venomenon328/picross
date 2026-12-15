@@ -527,6 +527,28 @@ Blattangabe verwendet dieselbe mindestens zweistellige Registry-Nummer wie
 der neutrale Langtitel. Weder Titeltext noch Sortierung oder Seite bestimmen
 die Identität.
 
+## Live catalog language
+
+The [player](../../game/ui/main.gd) applies the [active language](PROTOTYPE_P1.md#player-language-preference)
+before building the catalog and once per actual change, including an unsaved
+choice. Reselection and storage confirmation leave the controls alone. Only
+German is released. The local source maps exact language IDs to byte arrays.
+Only isolated tests supply English and external [preview bytes](../tools/I18N_MODEL.md#offline-catalog-preview).
+
+Replace the whole mapping on each change. Missing data, an invalid envelope or
+a different locale gives German throughout. Resolve only the short keys in
+`CatalogText.DE`. A missing, blank, non-string or malformed entry falls back
+individually. Only the sheet label takes a variable, exactly one `{number}`
+anywhere in the text, with no other braces.
+
+The eleven entries cover four card states, five status choices (three shared),
+four accessible opening actions and the short sheet label. Update live cards,
+reset and repair names, selected status and menu, and measure both card layouts
+again. Retain the filter draft, focus, applied criteria, order, IDs, page and
+both offsets within their new ranges. Invalidate older deferred restores and
+prepared spreads. Hidden pages use current text before capture. Counts,
+diagnostic sentences, categories, illustrated headings and other UI stay German.
+
 ## Versuche und Bestleistung
 
 A completed attempt opens the completion view; a replay opens the current grid.

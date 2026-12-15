@@ -73,6 +73,7 @@ func _build() -> void:
 	page.remove_child(old_album)
 	old_album.free()
 	album = CatalogSpread.new()
+	album.labels = catalog_text
 	page.add_child(album)
 	album.opened.connect(select_by_id)
 	album.reset_requested.connect(_ask_reset_id)

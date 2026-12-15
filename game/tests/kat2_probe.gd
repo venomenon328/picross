@@ -5,6 +5,20 @@ const Session = preload("res://model/session.gd")
 const Registry = preload("res://model/content_registry.gd")
 const Store = preload("res://model/save_store.gd")
 const Card = preload("res://ui/catalog_card.gd")
+const BookFixture = preload("res://tests/book_fixture.gd")
+const FilterCases = preload("res://tests/catalog_filter_cases.gd")
+
+class PagesLanguage extends Main.LanguagePreference:
+	var fail_write := false
+
+	func _write() -> bool:
+		return not fail_write and super._write()
+
+class PagesContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
+		catalog_sources.en = FilterCases.resource(FilterCases.EN)
+
 var app: Main
 var surface: SubViewport
 var output: String
@@ -135,7 +149,7 @@ func new_app() -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
-	app = preload("res://tests/book_fixture.gd").attach(surface)
+	app = BookFixture.attach(surface, PagesContent if mode == "pages" else null)
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
 	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
@@ -178,6 +192,14 @@ func run() -> void:
 		check(app.album.visible and app.session == null, "empty/error settings and return usable")
 		check(save_bytes().is_empty(), "empty/error path writes no saves")
 	elif mode == "pages":
+		# The preceding restart can leave the added-date sort in this profile.
+		check(app.language.active == "en" and app.album.filter_panel.status.text == "Any"
+			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24,
+			"I18N active English on first presentation")
+		for card: Card in app.choices:
+			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
+				"I18N first spread uses the registry number for " + card.action_id)
+		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
 		catalog_case("catalog-layout")
@@ -809,6 +831,56 @@ func prepared_page_handoff() -> void:
 	await frames()
 	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
 
+func language_handoff() -> void:
+	var book = app.book
+	book.target_page = 1
+	book.direction = 1
+	book._begin("page")
+	while book.state == book.State.PREPARING: await process_frame
+	check(book._prepared_page_valid(), "I18N prepared German spread")
+	app.language.choose("en")
+	check(not book._prepared_page_valid(), "I18N language invalidates prepared spread")
+	await frames()
+	check(app.album.page_index == 1 and app.choices[1].caption.text == "26 sheet"
+		and book.queued_page == -1, "I18N no stale handoff")
+	var album = app.album
+	album.selected_id = album.visible_ids[1]
+	album.scroll_vertical = 70
+	album.right_scroll.scroll_vertical = 140
+	album.open_filters()
+	var panel = album.filter_panel
+	panel.status.select(2)
+	panel.width_input.text = "17"
+	panel.height_input.text = "05"
+	panel.width_input.grab_focus()
+	await frames()
+	var before := save_bytes()
+	var hits: Array = album.filtered_ids.duplicate()
+	var apply_size: Vector2 = panel.actions.get_child(0).size
+	var card: Card = album.choices[1]
+	var generation: int = album.generation
+	album.restore_positions(Vector2i.ZERO, generation)
+	var language: PagesLanguage = app.language
+	language.fail_write = true
+	language.choose("de")
+	check(language.pending == "de" and card.caption.text == "Blatt 26", "I18N unsaved choice is immediate")
+	language.fail_write = false
+	language.retry()
+	language.choose("de")
+	await frames()
+	check(language.confirmed == "de" and album.generation == generation+1 and panel.visible and panel.width_input.has_focus()
+		and panel.width_input.text == "17" and panel.height_input.text == "05"
+		and panel.status.selected == 2 and panel.status.text == "Neu"
+		and panel.actions.get_child(0).size == apply_size, "I18N one live refresh with focused draft and stable footer")
+	check(album.choices[1] == card and card.caption.text == "Blatt 26" and card.caption.accessibility_name == "Blatt 26"
+		and album.positions() == Vector2i(70,140) and album.selected_id == card.action_id and album.page_index == 1
+		and album.filtered_ids == hits and album.filters == album.Filter.DEFAULTS and album.preference.criterion == "size"
+		and album.preference.direction == "asc" and save_bytes() == before, "I18N stable selection, order, offsets and saves")
+	panel.hide()
+	await frames()
+	album.turn_page(-1)
+	await frames()
+
 func pages() -> void:
 	# Equal areas recover the canonical ordering needed by the pre-existing
 	# page/reset assertions; sorting() separately covers editorial/default order.
@@ -816,6 +888,7 @@ func pages() -> void:
 	check(app.sessions.size() == 54 and app.album.categories.size() == 20, "54 synthetic sessions and twenty categories")
 	check(app.album.summary.text == "54 Treffer · 27 von 54 gelöst" and app.choices.size() == 24, "valid saved completions counted across all pages")
 	await prepared_page_handoff()
+	await language_handoff()
 	await shot("first-page")
 	var before: Dictionary = save_bytes()
 	var released: Array[WeakRef] = []

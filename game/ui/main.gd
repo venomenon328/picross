@@ -30,6 +30,8 @@ const HelpPanel = preload("res://ui/help_panel.gd")
 const ClueTypography = preload("res://ui/clue_typography.gd")
 const LanguagePreference = preload("res://model/language_preference.gd")
 var language: LanguagePreference
+var catalog_sources: Dictionary[String, PackedByteArray] = {}
+var catalog_text := CatalogView.CatalogText.new()
 const ClueFontPreference = preload("res://model/clue_font_preference.gd")
 const ClueFontPreview = preload("res://ui/clue_font_preview.gd")
 var clue_font_preference: ClueFontPreference = ClueFontPreference.new()
@@ -136,6 +138,10 @@ func puzzle_definitions() -> Array[Dictionary]:
 func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
+func _apply_language(locale: String) -> void:
+	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()))
+	if album != null: album.refresh_text()
+
 func _ready() -> void:
 	get_tree().node_added.connect(_scrollbar_added)
 	if OS.has_feature("web"):
@@ -144,6 +150,8 @@ func _ready() -> void:
 		web_lifecycle_callback = JavaScriptBridge.create_callback(_web_lifecycle)
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
 	if language == null: language = LanguagePreference.new()
+	_apply_language(language.active)
+	language.language_changed.connect(_apply_language)
 	clue_font_preference.load_selection()
 	ClueTypography.active_face = clue_font_preference.selection
 	ClueTypography.active_contour = clue_font_preference.contour
@@ -316,6 +324,7 @@ func _build() -> void:
 	stress_label = label("UI-Testdatensatz – Rätselqualität nicht abgenommen", 14)
 	page.add_child(stress_label)
 	album = CatalogView.new()
+	album.labels = catalog_text
 	page.add_child(album)
 	album.opened.connect(select_by_id)
 	album.reset_requested.connect(_ask_reset_id)
