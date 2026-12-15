@@ -24,6 +24,8 @@ class Sources(unittest.TestCase):
         self.language = {key: "Kurz" for key in src.LANGUAGE_METADATA}
         self.language["language.accessible"] = "{name} gewählt"
         self.assets = [dict(file=f"{k}.png", title=v) for k, v in self.titles.items()]
+        self.categories = [dict(id="z", name="Vögel {鳥}", order=1),
+                           dict(id="a", name="Vögel {鳥}", order=2)]
         self.output = self.root / "sample.json"
         self.write()
 
@@ -33,6 +35,7 @@ class Sources(unittest.TestCase):
         target.write_text(text, encoding="utf-8")
 
     def write(self):
+        self.put(src.categories.PATH, json.dumps(dict(format=src.categories.FORMAT, categories=self.categories)))
         words = json.dumps(self.words, ensure_ascii=False, indent=2)
         filters = json.dumps(src.FILTERS)
         self.catalog = f"const DE := {words}\nconst FILTER_KEYS := {filters}\n"
@@ -49,12 +52,21 @@ class Sources(unittest.TestCase):
         self.titles = dict(reversed(self.titles.items()))
         self.language = dict(reversed(self.language.items()))
         self.assets.reverse()
+        self.categories.reverse()
+        for order, entry in enumerate(self.categories, 1):
+            entry["order"] = order
         self.write()
         rows = src.extract(self.root)
         self.assertEqual(before, model.encode(rows, locale="de"))
         self.assertEqual([r["key"] for r in rows], sorted(
             ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
-            + ["ui.settings." + k for k in self.language]))
+            + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]))
+        for row, entry in zip(rows, self.categories):
+            self.assertEqual(row["kind"], "category")
+            self.assertEqual(row["text"], entry["name"])
+            self.assertIn(f"id={entry['id']}", row["location"])
+            self.assertTrue(row["context"] and row["hint"])
+            self.assertEqual(row["variables"], [])
         for row in rows:
             if row["key"].startswith("ui.settings."):
                 key = row["key"].removeprefix("ui.settings.")
@@ -73,6 +85,22 @@ class Sources(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, path + ".*" + message):
             src.export(self.root, self.output)
         self.assertFalse(self.output.exists())
+
+    def test_category_read_boundary(self):
+        path = self.root / src.categories.PATH
+        raw = path.read_bytes()
+        path.unlink()
+        self.reject(src.categories.PATH, "")
+        for data, reason in [
+            (raw.replace(b'"id":', b'"id":"b","id":'), "duplicate"),
+            (raw.replace(b'"z"', b'"1z"'), "ID"),
+            (raw.replace(b'"order": 1', b'"order": true'), "order"),
+            (raw + b"\r\n" * 65536, "131072"),
+            (b"\xff", "utf-8"),
+        ]:
+            with self.subTest(reason=reason):
+                path.write_bytes(data)
+                self.reject(src.categories.PATH, reason)
 
     def test_catalog_errors(self):
         for old, new, message in [

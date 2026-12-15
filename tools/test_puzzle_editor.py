@@ -48,8 +48,8 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(code, status, raw)
         return json.loads(raw)
 
-    def test_language_source_and_old_draft(self):
-        from tools import i18n_sources as src, i18n_model as model
+    def translation_sources(self):
+        from tools import i18n_sources as src
 
         words = {key: "Test" for key in src.CONTEXT}
         words["sheet"] = "Nr. {number}"
@@ -64,6 +64,12 @@ class EditorHTTPTests(unittest.TestCase):
         (self.root/src.TITLES).write_text("const TITLES = " + json.dumps(titles))
         assets = [dict(file=file, title=role) for role, file in src.ART.items()]
         write_json(self.root/src.MANIFEST, dict(format="picross-view-title-art-v1", assets=assets))
+        return language, choice
+
+    def test_language_source_and_old_draft(self):
+        from tools import i18n_sources as src, i18n_model as model
+
+        language, choice = self.translation_sources()
         policy = dict(locale="en", forms=["one", "other"])
         area = "ui.settings.language"
         old = [r for r in src.extract(self.root) if not r["key"].startswith(area + ".")]
@@ -99,6 +105,54 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(rows[key]["target"], result["rows"][key]["target"])
         choice.unlink()
         self.assertIn(src.LANGUAGE, self.translation("open", 409, locale="en")["error"])
+        self.assertEqual(draft.read_bytes(), before)
+
+    def test_category_draft_and_conflicts(self):
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        before = draft.read_bytes()
+        path = self.root/"content/categories.json"
+        entry = dict(id="birds", name="Vögel", order=1)
+        source = dict(format="picross-categories-v1", categories=[entry])
+        write_json(path, source)
+        key = "category.birds.name"
+        current = self.translation("open", locale="en")
+        self.assertNotEqual(opened["revision"], current["revision"])
+        self.assertTrue(current["rows"][key]["status"]["missing"])
+        self.assertEqual(draft.read_bytes(), before)
+        select = dict(locale="en", revision=current["revision"])
+        group = self.translation("group", **select, filters=dict(area="category", missing=True),
+                                 index=0, glossary=None)
+        self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]], [key])
+        view = self.translation("direct", **select, key=key, text="Birds")
+        entry["order"] = 2
+        write_json(path, source)
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        before = draft.read_bytes()
+        view = self.translation("direct", locale="en", revision=saved["revision"], key=key, text="Avian")
+        apply = dict(job=view["job"], preview=view["preview"], choices={key: dict(review=True, confirm=True)})
+        raw = path.read_bytes()
+        for bad in (raw.replace(b'"id":', b'"id":"b","id":'), raw + b"\r\n" * 65536):
+            path.write_bytes(bad)
+            self.assertIn("content/categories.json", self.translation("apply", 409, **apply)["error"])
+            self.assertEqual(draft.read_bytes(), before)
+        entry["name"] = "Vogelwelt"
+        write_json(path, source)
+        self.assertIn("Bestand", self.translation("apply", 409, **apply)["error"])
+        reopened = self.translation("open", locale="en")
+        row = reopened["rows"][key]
+        self.assertTrue(row["status"]["stale"])
+        self.assertEqual(row["target"], saved["rows"][key]["target"])
+        view = self.translation("direct", locale="en", revision=reopened["revision"], key=key, text="Birds")
+        self.assertTrue(view["changes"][key]["protected"])
+        entry.update(id="other", name="Vögel")
+        write_json(path, source)
+        self.translation("apply", 409, job=view["job"], preview=view["preview"], choices=apply["choices"])
+        reopened = self.translation("open", locale="en")
+        self.assertEqual(reopened["retired"], [row["target"]])
+        self.assertTrue(reopened["rows"]["category.other.name"]["status"]["missing"])
         self.assertEqual(draft.read_bytes(), before)
 
     def test_partial_drafts_scoped_to_language_and_session(self):

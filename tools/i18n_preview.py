@@ -1,4 +1,4 @@
-"""Export reviewed catalog or language choice overrides from a copy of a partial PE draft."""
+"""Export reviewed catalog, category or language choice overrides from a copy of a partial PE draft."""
 import argparse
 import json
 import os
@@ -12,10 +12,11 @@ else:
     import i18n_sources as sources
 
 ROOT = Path(__file__).resolve().parents[1]
-# Selection prefix, runtime prefix to remove, wire format.
+# Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
-    "catalog": ("ui.catalog.", "ui.catalog.", "picross-catalog-preview/v1"),
-    "language": ("ui.settings.language.", "ui.settings.", "picross-language-preview/v1"),
+    "catalog": ("ui.catalog.", "ui.catalog.", "", "picross-catalog-preview/v1"),
+    "language": ("ui.settings.language.", "ui.settings.", "", "picross-language-preview/v1"),
+    "categories": ("category.", "category.", ".name", "picross-categories-preview/v1"),
 }
 LIMIT = model.LIMIT + 1024
 
@@ -42,7 +43,7 @@ def _decode(raw, locale, forms):
 def _project(current, targets, locale, forms, scope):
     if scope not in SCOPES:
         raise ValueError(f"Unknown preview scope: {scope}")
-    area, prefix, wire_format = SCOPES[scope]
+    area, prefix, suffix, wire_format = SCOPES[scope]
     states, retired = model.evaluate(current, targets, locale=locale, forms=forms)
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
@@ -59,7 +60,7 @@ def _project(current, targets, locale, forms, scope):
             omitted[key] = ["non_scalar"]
         else:
             included[key] = "current_reviewed"
-            overrides[key.removeprefix(prefix)] = texts[key]
+            overrides[key.removeprefix(prefix).removesuffix(suffix)] = texts[key]
     report = dict(included=included, omitted=omitted, titles=titles, retired=retired,
                   counts=dict(included=len(included), omitted=len(omitted)))
     preview = dict(format=wire_format, locale=locale, overrides=overrides)

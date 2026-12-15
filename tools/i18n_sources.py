@@ -1,4 +1,4 @@
-"""Extract the German catalog, language choice and illustrated headings offline."""
+"""Extract the German catalog, category names, language choice and illustrated headings offline."""
 import argparse
 import json
 from pathlib import Path
@@ -6,8 +6,10 @@ import re
 
 if __package__:
     from . import i18n_model as model
+    from .puzzle_production import categories
 else:
     import i18n_model as model
+    from puzzle_production import categories
 
 CATALOG = "game/ui/catalog_text.gd"
 LANGUAGE = "game/ui/language_choice.gd"
@@ -43,6 +45,8 @@ LANGUAGE_METADATA = {
 
 def _read(root, path):
     try:
+        if path == categories.PATH:
+            return categories.source_bytes(root / path).decode("utf-8")
         return (root / path).read_text(encoding="utf-8")
     except (OSError, UnicodeError) as error:
         raise ValueError(f"{path}: {error}") from error
@@ -154,11 +158,25 @@ def _titles(source, manifest):
             raise ValueError(f"{location}: {error}") from error
 
 
+def _categories(source):
+    data = categories.validate(json.loads(source, object_pairs_hook=_unique))
+    for entry in data["categories"]:
+        identifier = entry["id"]
+        yield dict(model.category(identifier, entry["name"]),
+                   location=f"{categories.PATH}:categories[id={identifier}].name",
+                   context="Puzzle category in the catalog and its filter",
+                   hint="Keep the category label short.")
+
+
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
     rows.extend(_titles(read(root, TITLES), read(root, MANIFEST)))
     language = _dictionary(read(root, LANGUAGE), LANGUAGE, "DE")
     rows.extend(_ui(language, LANGUAGE, "ui.settings.", LANGUAGE_METADATA))
+    try:
+        rows.extend(_categories(read(root, categories.PATH)))
+    except (ValueError, RecursionError, OSError) as error:
+        raise ValueError(f"{categories.PATH}: {error}") from error
     return sorted(rows, key=lambda row: row["key"])
 
 
@@ -183,7 +201,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, categories, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

@@ -79,6 +79,9 @@ class Preview(unittest.TestCase):
         rows = [model.translation(source, text, "manual", reviewed=source != retry, **EN)
                 for source, text in [(self.sheet, "Page {number}"), (name, "選択 {name}"),
                                      (label, "Language"), (retry, "Retry")]]
+        category = model.category("category-name", "Tiere")
+        self.current.append(category)
+        rows.append(model.translation(category, "Pets", "manual", reviewed=True, **EN))
         label["text"] = "Auswahl"
         self.copy.write_bytes(draft(rows))
         catalog = preview.export(self.copy, self.out, **EN)
@@ -89,10 +92,18 @@ class Preview(unittest.TestCase):
         report = preview.export(self.copy, other, scope="language", **EN)
         self.assertEqual(json.loads(other.read_bytes()), dict(format="picross-language-preview/v1",
                          locale="en", overrides={"language.accessible": "選択 {name}"}))
+        self.assertEqual(other.read_bytes(), ('{"format":"picross-language-preview/v1","locale":"en",'
+                         '"overrides":{"language.accessible":"選択 {name}"}}\n').encode())
+        categories = self.folder / "categories"
+        names = preview.export(self.copy, categories, scope="categories", **EN)
+        self.assertEqual(json.loads(categories.read_bytes())["overrides"], {"category-name": "Pets"})
+        self.assertEqual(names["titles"], catalog["titles"])
+        for result in (catalog, report):
+            self.assertEqual(result["omitted"][category["key"]], ["outside_scope"])
         self.assertEqual(report["titles"], catalog["titles"])
         self.assertEqual(report["retired"], [])
         self.assertEqual(report["included"], {name["key"]: "current_reviewed"})
-        self.assertEqual(report["counts"], dict(included=1, omitted=8))
+        self.assertEqual(report["counts"], dict(included=1, omitted=9))
         for key in (self.sheet["key"], "ui.settings.other"):
             self.assertEqual(report["omitted"][key], ["outside_scope"])
         self.assertEqual(report["omitted"][label["key"]], ["stale"])
@@ -102,7 +113,31 @@ class Preview(unittest.TestCase):
         report = preview.export(self.copy, empty, scope="language", **EN)
         self.assertEqual(json.loads(empty.read_bytes())["overrides"], {})
         self.assertEqual(report["omitted"][name["key"]], ["missing"])
-        self.assertEqual(report["counts"], dict(included=0, omitted=9))
+        self.assertEqual(report["counts"], dict(included=0, omitted=10))
+
+    def test_category_ids_and_omissions(self):
+        current = model.category("category-name", "Tiere")
+        stale = model.category("old", "Alt")
+        unchecked = model.category("new", "Neu")
+        gone = model.category("gone", "Neu")
+        self.current.extend([current, stale, unchecked])
+        rows = [model.translation(source, "Pets {猫}", "manual", reviewed=source != unchecked, **EN)
+                for source in (current, stale, unchecked, gone)]
+        stale["text"] = "Anders"
+        self.copy.write_bytes(draft(rows))
+        report = preview.export(self.copy, self.out, scope="categories", **EN)
+        self.assertEqual(json.loads(self.out.read_bytes()), dict(format="picross-categories-preview/v1",
+                         locale="en", overrides={"category-name": "Pets {猫}"}))
+        self.assertEqual(report["retired"], [gone["key"]])
+        self.assertEqual(report["counts"], dict(included=1, omitted=7))
+        self.assertEqual(report["omitted"][self.sheet["key"]], ["outside_scope"])
+        self.assertEqual(report["omitted"][stale["key"]], ["stale"])
+        self.assertEqual(report["omitted"][unchecked["key"]], ["unchecked"])
+        self.copy.write_bytes(draft(rows[1:]))
+        empty = self.folder / "empty"
+        report = preview.export(self.copy, empty, scope="categories", **EN)
+        self.assertEqual(json.loads(empty.read_bytes())["overrides"], {})
+        self.assertEqual(report["omitted"][current["key"]], ["missing"])
 
     def test_empty_and_collisions(self):
         raw = draft([])
