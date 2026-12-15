@@ -534,9 +534,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "132e2fcf4b1b87f77afc64d1a53b16fca3cee82a5c1060de136ca240d9c0d5dc",
-      "source": "ae1e0786306d406e6a4246f09fbf84db4f666a7129ebaebcd6f5a401960c6a8b",
-      "text": "Click the X at the top right of the catalogue to quit. Hover to see the quit tooltip. The game saves pending changes first. If saving fails, the game stays open so you can try again.",
+      "review": "f7f06b8b3404421412f179485ef2820d417c64f7a8c99c201789e2ebfce91b6a",
+      "source": "b5e73fa2811919e7f38f071bab4f722749718b219334bba3e4fa54cce323a03a",
+      "text": "When you quit, the game saves any pending changes. If saving fails, the game stays open.",
       "variables": []
     },
     {
@@ -545,9 +545,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "dd3b251651f5b30fbc00dd21295f6a3da3b4f5aaaa5d22af2f347d7b6198b88c",
-      "source": "99b4893de4c907294f7e50fec1d73164e635f256573f7e96434e68871bfcdffa",
-      "text": "Quit",
+      "review": "830f8995f259099bd2a4e2065b56977f9a42070cf8561c91ed14782ca8952adb",
+      "source": "ccc3d62fee9632ae20cfa1564a9dcd0abbf00346ef3f78ba65d37aeaba9dde71",
+      "text": "Saving on exit",
       "variables": []
     },
     {
@@ -578,9 +578,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b82cbc0746eb53a949e088927b1056c31f3af0dd427eb8c0fa5a582b20d69627",
-      "source": "3a5adbcc092fc7eea66251111205ba73c9dafda22daefd1d3279753fb3478021",
-      "text": "The left arrow in the top right group takes you back to the catalogue or puzzle you opened help from. Hover over it to see the destination. The arrow in the puzzle header returns to the catalogue. The game saves your work locally, including undo and redo, so you can pick up where you left off. The two bottom arrows in the catalogue turn a whole spread.",
+      "review": "001e601d168377f38339f196c19c62f9ab4330b5c5a5a81a7d65fa282dd3ecf8",
+      "source": "35b45415b266650e0402d929bd2998db3b536ed67b6a9ad0d724aad0d45ed000",
+      "text": "Your progress is saved locally. When you reopen the puzzle, you can still undo and redo earlier moves.",
       "variables": []
     },
     {
@@ -589,9 +589,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "64a96ab6da5587b1343d7c24726b05658ad387b6a4e901a67189ab8e6530fe19",
-      "source": "d8c5037fb5cbba8ed7afd0e66b6753cc037ac4312ddff6b22408f2a3917c8882",
-      "text": "Going back and resuming later",
+      "review": "ed2c2a652fdcc7fe5b9d24adc4ee70a2f8a0e52a63a6f5737cbe59ffbb5b0b1c",
+      "source": "e7d1058855a7b88585cf4af909f0e880061364d4fb5070300d372a249c3b067a",
+      "text": "Picking up where you left off",
       "variables": []
     },
     {
@@ -666,9 +666,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f0fb9c5d12771660057de0dc97700816ddcd5b1aa267413e84718056646bb77b",
-      "source": "1fef4de49e307d92d6bdd9058e8751addd8e36cb168a2b91de46d9643b533505",
-      "text": "The cog at the top right opens settings on the left page. Choose a UI scale of 100% or 125% and a puzzle view. The overview shows all clues and may need smaller cells. The question mark beside the cog opens help. A double border marks the current page. Your place on each page is kept throughout your visit.",
+      "review": "cdc52fee9c8dfc7d4169451c50f9301817e7bc45a6f181af7fed653193f6687d",
+      "source": "82a1c97ebd4ca2d643973853371c65cd00619e72ff0f9992086232e96a359c63",
+      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. The full view shows all clues at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -677,9 +677,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "010f8fbd085ebf5d6c75c9a0f6b89a4c5681ee4b1c2b1e8314bbbabd2d2192a1",
-      "source": "572bf279e185cf244b1d15dd5f951379e7af6556158848796267173636c97d62",
-      "text": "Settings",
+      "review": "959789e659c06548013d2926379d43d8b518be46e717a6ffa672cb608b91a7f5",
+      "source": "98eb24562f9c051f549fce442e5049a4143ccd8fec82930cecdf1167d5566c62",
+      "text": "Grid or all clues in view",
       "variables": []
     },
     {
