@@ -2,6 +2,42 @@
 
 [Python API](../../tools/i18n_edit.py) for one local editing session using the [model](I18N_MODEL.md). Keep the Python process and job open during external translation. No network, automatic imports, game data access or file replacement.
 
+## Local editor goal
+
+The planned local editor uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. The editor itself is pending.
+
+## Partial German export
+
+Run the [extractor](../../tools/i18n_sources.py) from the checkout root with Python 3.11+. Choose a new file in an existing directory outside the checkout.
+
+```sh
+python -m tools.i18n_sources ../catalog-de.json
+```
+
+The command reports the subset and count. It validates before exclusive creation and writes sorted UTF-8 `i18n-source/v1` rows. Regenerate on demand. Never commit the extract or treat it as a complete inventory. **Use a separate empty target or a draft dedicated to this subset only.** A full language file would make unrelated keys appear retired. Never compare, merge or replace it with this sample.
+
+- [CatalogText](../../game/ui/catalog_text.gd) supplies DE and FILTER_KEYS. Each short key has one context and one row even if a filter shares it. Maintain the extractor metadata and expected filter mapping when adding or removing entries. The sheet number arrives formatted.
+- [TITLES](../../game/ui/view_title.gd) supplies illustrated headings. The [v1 manifest](../../game/art/drawing/view_titles/manifest.json) must have one matching asset each for catalog → catalog.png, help → help.png and settings → settings.png. Compare exact wording by this fixed mapping. No image bytes are inspected.
+- Each named dictionary occurs once as a top-level `const NAME = {` or `const NAME := {` with the opening brace on that line. Use comma-separated pairs of plain double-quoted strings separated by a colon. Whitespace, line breaks between tokens, a trailing comma and a comment after the closing brace are allowed. No escapes, expressions or internal comments. Keep both files free of triple quotes and continued lines. Unsupported declarations, duplicate keys, missing metadata and invalid references or placeholders stop export. Other game code is neither interpreted nor checked.
+
+In a Python session at the same root, create a disposable target and print a copyable translation request. The example locale is illustrative. Keep the session open and copy only the request JSON to the chat.
+
+```python
+from pathlib import Path
+from tools import i18n_edit as edit, i18n_model as m
+
+policy = dict(locale="ja", forms=["other"])
+source = Path("../catalog-de.json")
+target = m.encode([], **policy)
+stock = edit.Stock(source.read_bytes(), target, **policy)
+rows, retired = stock.inventory()
+print(len(rows), rows["ui.title.help"]["status"]["image"])
+job, = stock.groups(key="ui.catalog.sheet")
+print(job.prompt().decode("utf-8"))
+```
+
+Use the same job with fresh subset bytes for [preview and decisions](#decisions).
+
 ## Selection
 
 Build `Stock(german, target, locale, forms)` from independent policy and UTF-8 document bytes. For a new language encode an empty target list. Document reads validate both through the model. Rebuild Stock from fresh bytes for preview and again for output.
