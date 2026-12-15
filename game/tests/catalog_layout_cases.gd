@@ -194,20 +194,25 @@ static func run(probe) -> void:
 	await card_ink(probe)
 	await performance_cases(probe)
 
+static func check_image(probe, card: Card, expected: Control) -> void:
+	for layer: Control in [card.recovery, card.picture, card.preview, card.unknown]:
+		probe.check(layer.visible == (layer == expected),
+			"KAT-REPLAY-A only the expected image layer is visible for " + card.action_id + " / " + card.note.text)
+
 static func performance_cases(probe) -> void:
 	var app = probe.app
 	var album = app.album
 	var original: Dictionary = album.items.duplicate()
 	var statuses: Dictionary = album.statuses.duplicate()
 	var bytes: Dictionary = probe.save_bytes()
-	var ids: Array = Array(album.visible_ids).slice(0,6)
+	var ids: Array = Array(album.visible_ids).slice(0,9)
 	var category: Dictionary
 	for entry: Dictionary in album.categories:
 		if entry.id == album.metadata[ids[0]].category_id: category = entry
 	var old_name: String = category.name
 	category.name = "Gebäude und historische Bauwerke"
-	var expected := [1, 2, 3, 0, 0, 0]
-	var status := ["Gelöst", "Neu", "Begonnen", "Neu", "Gelöst", "Ungültig"]
+	var expected := [1, 2, 3, 0, 0, 0, 0, 0, 0]
+	var status := ["Gelöst", "Neu", "Begonnen", "Neu", "Gelöst", "Ungültig", "Begonnen", "Begonnen", "Begonnen"]
 	for index: int in range(ids.size()):
 		var id: String = ids[index]
 		var item := Session.new(original[id].definition)
@@ -234,9 +239,14 @@ static func performance_cases(probe) -> void:
 				item = Session.new(item.definition)
 				older.apply(data, item)
 				album.items[id] = item
-		elif index == 2:
+		elif index in [2,7,8]:
 			item.gesture.begin(item.player, Vector2i.ZERO, 0)
 			item.finish()
+			if index == 8: item.undo() # Only redo history remains.
+		elif index == 6:
+			# Deliberately wrong fill on a blank in this private session.
+			item.definition.solution[0][0] = 0
+			item.player.commit([{"index":0,"before":-1,"after":1}])
 		elif index == 5:
 			item.best_stars = 3
 			album.statuses[id] = "error"
@@ -264,6 +274,20 @@ static func performance_cases(probe) -> void:
 					"STERN-A validated best value is independent of the current attempt status")
 				probe.check(card.detail.text == category.name and card.accessibility_name.contains("Bestleistung:") == (expected[index] > 0),
 					"STERN-A visible category and accessible rating remain separate")
+				if index == 5:
+					check_image(probe, card, card.recovery)
+					probe.check(card.disabled and card.reset.visible, "KAT-REPLAY-A invalid save stays locked and resettable")
+				elif index == 3:
+					check_image(probe, card, card.unknown)
+				elif index >= 6:
+					check_image(probe, card, card.preview)
+					probe.check(card.preview.cells == album.items[ids[index]].player.cells
+						and card.preview.cells[0] == [1,0,-1][index-6], "KAT-REPLAY-A wrong fill, X and redo retain own cells")
+				else:
+					check_image(probe, card, card.picture)
+				if index in [3,5,6,7,8]:
+					probe.check(card.picture.payload.is_empty() and card.picture.artwork == null and card.original_title == card.sheet_number,
+						"KAT-REPLAY-A no unearned or invalid reveal")
 				if not card.stars.visible: continue
 				probe.check(card.accessibility_name.contains("%d von 3 Sternen" % expected[index]) and not card.picture.payload.is_empty(),
 					"STERN-A earned reveal and accessible best survive replay")
@@ -287,6 +311,24 @@ static func performance_cases(probe) -> void:
 				"STERN-A a two-line category stays independent of the narrow status fit")
 			probe.check(album.choices[3].original_title == album.choices[3].sheet_number,
 				"STERN-A a never-solved sheet uses just its neutral title")
+	for index: int in [1,3,6]:
+		var card: Card = album.choices[index]
+		var id: String = ids[index]
+		var previous: String = album.errors[id]
+		var content: Control = {1:card.picture, 3:card.unknown, 6:card.preview}[index]
+		album.show_error(id, "Test")
+		check_image(probe, card, card.recovery)
+		album.show_error(id, previous)
+		check_image(probe, card, content)
+	album.statuses[ids[1]] = "recovered"
+	album._render(0)
+	var backup: Card = album.choices[1]
+	check_image(probe, backup, backup.recovery)
+	probe.check(backup.repair != null and not backup.picture.payload.is_empty(),
+		"KAT-REPLAY-A backup action takes priority over an earned reveal")
+	album.statuses[ids[1]] = "loaded"
+	album._render(0)
+	await probe.frames()
 	var replay: Card = album.choices[2]
 	album.ensure_control_visible(replay)
 	await probe.frames()
