@@ -2,7 +2,6 @@
 
 import base64
 from contextlib import contextmanager
-import time
 from start_perf import build
 from web_tests.serve import serve
 
@@ -86,13 +85,15 @@ def navigation(ctx, url, case, files):
             timing = page.evaluate("""() => ({
                  start_ms:window.firstSP, browser:navigator.userAgent,dpr:devicePixelRatio,
                  browser_marks:performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]),
-                 webgl:!!canvas.getContext('webgl2'),visible:document.visibilityState,
+                 webgl:!!document.getElementById("canvas").getContext('webgl2'),visible:document.visibilityState,
                  resources:performance.getEntriesByType('resource').map(e=>[e.name.split('/').pop(),e.startTime,e.responseEnd,e.transferSize]),
                  wasm_bytes:window.spWasm,js_heap:performance.memory?.usedJSHeapSize
             })""")
-        if row["action"] in ("done", "failed"):
+        if row["action"] in ("done", "failed", "switch_only"):
             page.remove_listener("console", log)
-            timing["browser_version"] = ctx.browser.version
+            timing["browser_version"] = (
+                ctx.browser.version if ctx.browser else timing["browser"]
+            )
             timing["final_js_heap"] = page.evaluate(
                 "performance.memory?.usedJSHeapSize"
             )

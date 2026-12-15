@@ -1,7 +1,6 @@
 """Private measurement projects. Use the same debug presets and shell as build_web_player."""
 
 from pathlib import Path
-import os
 import shutil
 import subprocess
 import sys
@@ -83,6 +82,13 @@ def seed(engine, folder, size):
     game = folder / "game"
     args = [engine, "--headless", "--path", game]
     run([*args, "--import"], environment(folder.parent))
+    missing = [
+        p
+        for p in (game / "art").rglob("*.png")
+        if not p.with_suffix(".png.import").exists()
+    ]
+    if missing:
+        raise ValueError(f"Incomplete import: {missing[0].name}")
     for state in ("fresh", "played"):
         env = environment(folder / state)
         result = run(

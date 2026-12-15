@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from start_perf import recipe, build, driver, web
@@ -23,7 +22,11 @@ def pairs():
                     state = ("played", "fresh")[(i + rep) % 2]
                     profile = ("guest", "account")[(i // 2 + rep) % 2]
                     modes = ["on"]
-                    if size == 510 and state == "played" and profile == "guest":
+                    if (
+                        size == 510
+                        and state == "played"
+                        and profile == ("account" if platform == "web" else "guest")
+                    ):
                         modes = ["on", "off"] if rep % 2 == 0 else ["off", "on"]
                     for mode in modes:
                         yield rep, size, platform, state, profile, mode
@@ -52,6 +55,13 @@ def manifest(folder, commit):
         "seed": recipe.SEED,
         "size": int(folder.name),
         "mix": [recipe.mix(i) for i in range(30)],
+        "categories": recipe.CATEGORIES,
+        "name_lengths": [len(recipe.mix(i)["name"]) for i in range(30)],
+        "shapes": recipe.SHAPES,
+        "blocks": int(folder.name) // 30,
+        "reveals": [384, 112, 140],
+        "sharing": "one distinct RGBA set per id",
+        "guest": "00000000-0000-4000-8000-000000000000",
         "sort": "category asc, ordinal asc",
         "server": recipe.SERVER,
         "account": recipe.ACCOUNT,
@@ -81,11 +91,19 @@ def manifest(folder, commit):
 
 def measure(base, results, commit):
     for rep, size, platform, state, profile, mode in pairs():
+        if (results / "STOP").exists():
+            raise InterruptedError("Stopped between pairs")
         folder = base / str(size)
         binding = results / f"{size}.json"
         data = json.loads(binding.read_bytes())
         if (
             data["source"] != commit
+            or data["tools"]
+            != {
+                k: v
+                for k, v in build.inventory(build.HERE).items()
+                if k.endswith((".py", ".gd"))
+            }
             or data[state] != build.inventory(build.snapshot(folder, state))
             or data[platform] != build.inventory(folder / platform)
         ):
@@ -115,7 +133,8 @@ def measure(base, results, commit):
                             row.update(web.navigation(*context, case, files))
                     except Exception as exc:
                         row.update(action="aborted", reason=type(exc).__name__)
-                        raise
+                        print(type(exc).__name__, str(exc)[:650], flush=True)
+                        break
                     finally:
                         recipe.write(results / f"{group}-{cache}.json", row)
                         print(case, row.get("action"), row.get("start_ms"), flush=True)

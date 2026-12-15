@@ -57,12 +57,17 @@ func mark(tag: String) -> void:
 	elif tag == "back": stage = "back"
 	elif tag == "open": stage = "open"
 	marks[tag] = Time.get_ticks_usec()
+	if tag in ["autoload","catalog","grid","saved","settings","returned"]:
+		audit[tag+"StaticBytes"] = OS.get_static_memory_usage()
+		audit[tag+"PeakBytes"] = OS.get_static_memory_peak_usage()
+	if tag in ["catalog","grid","settings","returned"]: stage = "outside"
 	if size > 0 and OS.has_feature("web") and tag in ["autoload","catalog","grid","saved","settings","returned"]:
 		JavaScriptBridge.eval("performance.mark('"+tag+"');window.spWasm=typeof HEAPU8==='undefined'?null:HEAPU8.byteLength")
 
 func send(action: String, point := Vector2.ZERO) -> void:
 	var row := {"action":action,"x":roundi(point.x),"y":roundi(point.y)}
-	if action in ["done","failed"]:
+	if action in ["done","failed","switch_only"]:
+		audit.depth = stack.size()
 		row.merge({"marks":marks,"spans":spans,"audit":audit,"requests":requests,"detail":detail})
 		RenderingServer.frame_post_draw.disconnect(after_draw)
 		RenderingServer.frame_pre_draw.disconnect(before_draw)
@@ -154,7 +159,9 @@ func after_draw() -> void:
 			step = 4
 			click(button)
 		4:
-			if active == account: return
+			if active == account:
+				if marks.has("switch"): fail("switch refused")
+				return
 			if book.state != book.State.INFORMATION or not a.information.visible or a.info.section != "settings": return fail("settings")
 			mark("settings")
 			step = 5
@@ -167,10 +174,13 @@ func after_draw() -> void:
 			step = 6
 			click(a.album.filter_button)
 		6:
-			if a.album.filter_panel.visible: send("done")
+			if a.album.filter_panel.visible: send("switch_only" if audit.has("recheck") else "done")
 		7:
 			if not a.account_profile._awaiting.is_empty() and Time.get_ticks_msec() < timed_out: return
 			mark("recheck")
 			audit.disabled = a.album.choices[0].disabled
 			catalog(a,"recheck",account)
-			fail("start state")
+			if not switching or account or not a.account_profile._awaiting.is_empty(): return fail("start state")
+			# From the failed guest catalog only a separate switch can still succeed.
+			step = 3
+			click(a.album.direction_button.get_parent().get_child(a.album.direction_button.get_index()+1))

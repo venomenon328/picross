@@ -18,7 +18,7 @@ CATEGORIES = ["Kreise", "Quadrate und Linien", "Muster"]
 
 
 def mix(i):
-    w, h = SHAPES[(i + i // 5) % 5]
+    w, h = SHAPES[(i + i % 30 // 5) % 5]
     return dict(
         width=w,
         height=h,

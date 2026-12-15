@@ -2,14 +2,10 @@
 
 import ctypes
 import json
-from pathlib import Path
 import queue
-import shutil
 import subprocess
-import tempfile
 import threading
 import time
-from contextlib import contextmanager
 from start_perf import build, recipe
 
 
@@ -87,6 +83,12 @@ def native(folder, work, case, files):
         raise ValueError("Restore mismatch")
     events = queue.Queue()
     diagnostics = []
+    if case.split("-")[3] == "warm":
+        import shutil
+
+        prior = build.snapshot(work.parent, "cold").parent / "shader_cache"
+        if prior.is_dir():
+            shutil.copytree(prior, dest.parent / "shader_cache")
     start = time.perf_counter_ns()
     proc = subprocess.Popen(
         [folder / "windows/picross.exe"],
