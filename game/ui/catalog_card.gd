@@ -150,13 +150,15 @@ func label(value: String, font_size: int, wrap: bool = true) -> Label:
 	add_child(result)
 	return result
 
-func set_diagnosis(message: String, reset_allowed: bool) -> void:
+func set_diagnosis(message: String, reset_allowed: bool, has_moves: bool) -> void:
 	recovery_armed = false
 	diagnosis.text = message
 	recovery.visible = not message.is_empty()
-	unknown.visible = message.is_empty() and note.text == "Neu" and not disabled
-	preview.visible = message.is_empty() and picture.payload.is_empty() and not disabled and not unknown.visible
-	picture.visible = message.is_empty() and not picture.payload.is_empty()
+	# A fresh replay still owns its reveal, regardless of the current status label.
+	var available := not recovery.visible and not disabled
+	picture.visible = available and not picture.payload.is_empty()
+	preview.visible = available and not picture.visible and has_moves
+	unknown.visible = available and not picture.visible and not has_moves
 	status_icon.kind = note.text
 	status_icon.queue_redraw()
 	if reset != null:

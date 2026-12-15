@@ -313,9 +313,12 @@ func _update_feedback() -> void:
 	feedback.text = messages[0] + (" · %d weitere Speicherprobleme" % (messages.size()-1) if messages.size()>1 else "") if not messages.is_empty() else ""
 	feedback.visible = not messages.is_empty()
 
+static func _has_moves(item: Session) -> bool:
+	return not item.player.history.is_empty() or item.player.cells.count(-1) != item.player.cells.size()
+
 static func progress(item: Session) -> String:
 	if item.completed: return "Gelöst"
-	if not item.player.history.is_empty() or item.player.cells.count(-1) != item.player.cells.size(): return "Begonnen"
+	if _has_moves(item): return "Begonnen"
 	return "Neu"
 
 func _render(position: int) -> void:
@@ -389,7 +392,7 @@ func _diagnose(card: Card, id: String) -> void:
 	elif state == "backup_invalid": message = "Backup beschädigt. Zum Speichern bitte erneuern."
 	if not str(errors[id]).is_empty():
 		message += ("\n" if not message.is_empty() else "") + "Speicherfehler: " + str(errors[id])
-	card.set_diagnosis(message, reset_allowed(items[id],state,str(errors[id])))
+	card.set_diagnosis(message, reset_allowed(item,state,str(errors[id])), _has_moves(item))
 	var action: String = "Öffnen gesperrt" if state == "error" else "Ansehen" if item.completed else "Fortsetzen" if card.note.text == "Begonnen" else "Spielen"
 	card.accessibility_name = "%s · %s · %s · %s · %s · %s" % [card.original_title,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text]
 	if card.original_title != card.sheet_number:
