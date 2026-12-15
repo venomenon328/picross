@@ -1,4 +1,4 @@
-"""Extract the German catalog, category names, language choice and illustrated headings offline."""
+"""Extract the German catalog, category names, player help, language choice and illustrated headings offline."""
 import argparse
 import json
 from pathlib import Path
@@ -12,6 +12,7 @@ else:
     from puzzle_production import categories
 
 CATALOG = "game/ui/catalog_text.gd"
+HELP = "game/ui/help_text.gd"
 LANGUAGE = "game/ui/language_choice.gd"
 TITLES = "game/ui/view_title.gd"
 MANIFEST = "game/art/drawing/view_titles/manifest.json"
@@ -137,7 +138,11 @@ def _read(root, path):
     try:
         if path == categories.PATH:
             return categories.source_bytes(root / path).decode("utf-8")
-        return (root / path).read_text(encoding="utf-8")
+        with (root / path).open("rb") as stream:
+            raw = stream.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise ValueError(f"{path}: exceeds 1 MiB")
+        return raw.decode("utf-8").replace("\r\n", "\n")
     except (OSError, UnicodeError) as error:
         raise ValueError(f"{path}: {error}") from error
 
@@ -234,6 +239,96 @@ def _ui(words, path, prefix, metadata, selectors=None):
             raise ValueError(f"{location}: {error}") from error
 
 
+# Independent of the checkout's ordered blocks. Check every role and asset
+# before deriving the keys used by HelpPanel, including the uncaptioned repeat.
+HELP_CHAPTERS = {"basics": "How to play", "colours": "Colour puzzles",
+                 "controls": "Controls", "tips": "Solving tips"}
+HELP_BLOCKS = {
+    "basics.tab": ("tab", ""),
+    "basics.picture": ("section", ""),
+    "basics.blocks": ("section", "Keep the block length 3 and the reading directions."),
+    "basics.states": ("section", "Keep X for a cell marked empty."),
+    "basics.unknown": ("legend:unknown", "An unmarked cell is undecided."),
+    "basics.filled": ("legend:filled", "One filled cell."),
+    "basics.empty": ("legend:empty", "Keep X for a cell marked empty."),
+    "basics.exact": ("section", "Two blocks of 3 separated by one empty cell fill a row of 7."),
+    "basics.exact_line": ("caption:e1", "3 filled + 1 empty + 3 filled = 7."),
+    "basics.crossings": ("section", "The next three diagrams show the same 5 × 5 puzzle."),
+    "basics.cross": ("caption:e2-cross", "Step 1. Centre row and column have clue 5."),
+    "basics.outer": ("caption:e2-empty", "Step 2. Mark the remaining cells on all four edges empty."),
+    "basics.complete": ("caption:e2-finish", "Step 3. Two blocks of 3 complete the picture."),
+    "basics.solved": ("section", ""),
+    "colours.tab": ("tab", ""),
+    "colours.clues": ("section", ""),
+    "colours.spacing": ("section", "3 red, 1 empty, 2 red."),
+    "colours.same_colour": ("caption:e4-same", "3 red, 1 empty, 2 red."),
+    "colours.contact": ("section", "3 red and 2 blue may touch."),
+    "colours.adjacent": ("caption:e4-touch", "Red 1–3, blue 4–5, empty 6."),
+    "colours.gap": ("caption:e4-gap", "Red 1–3, empty 4, blue 5–6."),
+    "colours.intersections": ("paragraph", ""),
+    "controls.tab": ("tab", ""),
+    "controls.tools": ("section", ""),
+    "controls.fill": ("action:fill", "Keep F for fill and X for empty. Left click."),
+    "controls.right_click": ("legend:empty", "Right click toggles X or replaces a fill with X."),
+    "controls.erase": ("action:erase", "Keep R for the eraser. Right click still uses X."),
+    "controls.stroke": ("section", ""),
+    "controls.protection": ("paragraph", ""),
+    "controls.preview": ("paragraph", ""),
+    "controls.ruler": ("section", "Middle button or Shift + left button. Escape cancels."),
+    "controls.cancel": ("section", "Keep Escape and the opposite mouse button."),
+    "controls.palette": ("action:fill", "Keep 1–8 and Ctrl + left click."),
+    "controls.undo": ("action:undo", "Keep Ctrl+Z."),
+    "controls.redo": ("action:redo", "Keep Ctrl+Y and Ctrl+Shift+Z."),
+    "controls.zoom_out": ("action:minus", "Minus or wheel down."),
+    "controls.zoom_in": ("action:plus", "Plus or wheel up."),
+    "controls.scrolling": ("section", "Left drag along the clue line."),
+    "controls.settings": ("action:menu", "Contrast the visible grid with seeing all clues at once. Cells may be smaller."),
+    "controls.display": ("section", ""),
+    "controls.markers": ("paragraph", "Keep – for an empty line and … for hidden clues."),
+    "controls.clue_states": ("paragraph", ""),
+    "controls.open": ("legend:clue-open", "Dark clue."),
+    "controls.filled": ("legend:clue-filled", "Faded clue."),
+    "controls.closed": ("legend:clue-closed", "Faded clue crossed out with X."),
+    "controls.toggle": ("paragraph", ""),
+    "controls.resume": ("action:nav-work", "Undo and redo remain available when resuming the puzzle."),
+    "controls.quit": ("action:quit", "Pending moves are saved on exit. A failed save keeps the game open."),
+    "controls.saving": ("paragraph", ""),
+    "tips.tab": ("tab", ""),
+    "tips.fit": ("section", "Keep 3 3 in seven cells and 5 in five."),
+    "tips.full_line": ("repeat:e1", ""),
+    "tips.overlap": ("section", "A block of 5 in seven cells."),
+    "tips.leftmost": ("caption:e3-first", "Cells 1–5."),
+    "tips.rightmost": ("caption:e3-last", "Cells 3–7."),
+    "tips.certain": ("caption:e3-overlap", "Only 3–5 are certain. Do not mark the rest with X."),
+    "tips.boundaries": ("section", ""),
+    "tips.crossings": ("paragraph", "Refer to the chapter named by basics.tab."),
+}
+
+
+def _help(source):
+    blocks = _dictionary(source, HELP, "BLOCKS")
+    if list(blocks.items()) != [(key, role) for key, (role, _) in HELP_BLOCKS.items()]:
+        raise ValueError(f"{HELP}:BLOCKS missing, unknown or mismatched teaching block")
+    metadata = {}
+    for key, block in blocks.items():
+        role, _, asset = block.partition(":")
+        chapter = key.partition(".")[0]
+        context = f"Player help / {HELP_CHAPTERS[chapter]} / "
+        hint = HELP_BLOCKS[key][1] or "Keep the explanation concise."
+        if role == "repeat":
+            continue
+        if role in ("section", "action"):
+            metadata[key + ".heading"] = (context + role + " heading", "Short heading.", [])
+            suffix = "body" if role == "section" else "effect"
+            metadata[key + "." + suffix] = (context + role + " " + suffix, hint, [])
+        elif role == "tab":
+            metadata[key] = (context + "chapter tab and accessible name", "Short single line.", [])
+        else:
+            detail = f"{role} for diagram {asset}" if asset else role
+            metadata[key] = (context + detail, hint, [])
+    yield from _ui(_dictionary(source, HELP, "DE"), HELP, "ui.help.", metadata)
+
+
 def _titles(source, manifest):
     titles = _dictionary(source, TITLES, "TITLES")
     if titles.keys() != ART.keys():
@@ -278,6 +373,7 @@ def _categories(source):
 
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
+    rows.extend(_help(read(root, HELP)))
     rows.extend(_titles(read(root, TITLES), read(root, MANIFEST)))
     language = _dictionary(read(root, LANGUAGE), LANGUAGE, "DE")
     rows.extend(_ui(language, LANGUAGE, "ui.settings.", LANGUAGE_METADATA))
@@ -309,7 +405,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, categories, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, categories, player help, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

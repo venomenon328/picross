@@ -178,6 +178,10 @@ func run() -> void:
 		check(material != null and material.get_width() == provenance.size[0] and material.get_height() == provenance.size[1], "PCK imported material and rights "+name)
 	for name: String in ["help_panel","help_example","help_examples"]:
 		check(ResourceLoader.exists("res://ui/"+name+".gd"),"PCK passive help dependency "+name)
+	var help_text = load("res://ui/help_text.gd").new()
+	help_text.replace("en", load("res://ui/local_text.gd").bundled("help", "en"))
+	check(help_text.overrides.size() == 85 and help_text.overrides.size() == help_text.DE.size()
+		and help_text.resolve("basics.tab") == "How to play", "PCK complete English player help")
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()

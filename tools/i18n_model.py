@@ -53,7 +53,7 @@ def _hash(value):
     return sha256(_bytes(value)).hexdigest()
 
 
-def _check_text(kind, value, variables, plural, forms, path):
+def _check_text(key, kind, value, variables, plural, forms, path):
     if kind != "ui":
         _require(variables == [] and plural is None, path, "literal text only")
         _string(value, path)
@@ -68,6 +68,9 @@ def _check_text(kind, value, variables, plural, forms, path):
     for form, sentence in variants.items():
         where = path if form is None else f"{path}.{form}"
         _string(sentence, where)
+        if key.startswith("ui.help.") and key.endswith(".tab"):
+            _require("\n" not in sentence and "\t" not in sentence, where,
+                     "Kapitelregister dürfen keinen Zeilenumbruch oder Tabulator enthalten")
         _require(not re.search("[{}]", TOKEN.sub("", sentence))
                  and sorted(TOKEN.findall(sentence)) == sorted(variables),
                  where, f"expected each named placeholder once: {variables}")
@@ -103,7 +106,7 @@ def _entry(row, source, forms, path):
             if field == "source" or row[field] is not None:
                 _string(row[field], path + "." + field, "[0-9a-f]{64}")
         _require(kind == "title" or row["image"] is None, path, "unexpected image")
-    _check_text(kind, row["text"], variables, row["plural"], forms, path + ".text")
+    _check_text(key, kind, row["text"], variables, row["plural"], forms, path + ".text")
 
 
 def _source(key, kind, text, context, *, location=None, hint=None, variables=None, plural=None, role=None):

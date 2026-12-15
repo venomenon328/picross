@@ -33,6 +33,9 @@ var language: LanguagePreference
 const LanguageChoice = preload("res://ui/language_choice.gd")
 var language_choice: LanguageChoice
 var language_sources: Dictionary[String, Dictionary] = {}
+const LocalText = preload("res://ui/local_text.gd")
+var help_text := HelpPanel.HelpText.new()
+var help_sources: Dictionary[String, PackedByteArray] = {}
 var category_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_text := CatalogView.CatalogText.new()
@@ -145,6 +148,8 @@ func validate_definition(data: Dictionary) -> String:
 func _apply_language(locale: String) -> void:
 	catalog_text.replace(locale, catalog_sources.get(locale, PackedByteArray()),
 		category_sources.get(locale, PackedByteArray()))
+	help_text.replace(locale, help_sources[locale] if help_sources.has(locale) else LocalText.bundled("help", locale))
+	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
 	if language_choice != null: language_choice.sync()
 

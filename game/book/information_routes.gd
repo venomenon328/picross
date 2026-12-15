@@ -119,6 +119,12 @@ func prepare(token: int) -> void:
 	if target in ["settings","help"]:
 		for endpoint: String in ["settings","help"]:
 			present(endpoint)
+			# The app cannot process while capturing. Settle the translated page
+			# after container sorts, before taking the texture used for the pan.
+			if endpoint == "help" and not book.app.help_panel.reading_anchor.is_empty():
+				await RenderingServer.frame_post_draw
+				if not book.valid_motion(token): return
+				book.app.help_panel.restore_reading()
 			await book.get_tree().process_frame
 			if not book.valid_motion(token): return
 			await RenderingServer.frame_post_draw

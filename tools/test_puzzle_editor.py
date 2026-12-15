@@ -61,6 +61,7 @@ class EditorHTTPTests(unittest.TestCase):
         choice = self.root/src.LANGUAGE
         choice.parent.mkdir(parents=True)
         choice.write_text("const DE = " + json.dumps(language))
+        (self.root/src.HELP).write_bytes((Path(__file__).resolve().parents[1]/src.HELP).read_bytes())
         (self.root/src.CATALOG).write_text(f"const DE = {json.dumps(words)}\n"
                                           f"const FILTER_KEYS = {json.dumps(src.FILTERS)}")
         (self.root/src.TITLES).write_text("const TITLES = " + json.dumps(titles))
@@ -75,7 +76,7 @@ class EditorHTTPTests(unittest.TestCase):
         policy = dict(locale="en", forms=["one", "other"])
         area = "ui.settings.language"
         old = [r for r in src.extract(self.root)
-               if not r["key"].startswith(area + ".") and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
+               if not r["key"].startswith((area + ".", "ui.help.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
         old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
         saved = [model.translation(r, r["text"], "manual", reviewed=True,
                                    illustrated=r["kind"] == "title", **policy) for r in old]
@@ -85,7 +86,7 @@ class EditorHTTPTests(unittest.TestCase):
         before = draft.read_bytes()
         opened = self.translation("open", locale="en")
         self.assertEqual(draft.read_bytes(), before)
-        for missing in ("ui.catalog.best", "ui.catalog.page"):
+        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab"):
             self.assertTrue(opened["rows"][missing]["status"]["missing"])
         select = dict(locale="en", revision=opened["revision"])
         group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
@@ -111,6 +112,89 @@ class EditorHTTPTests(unittest.TestCase):
         choice.unlink()
         self.assertIn(src.LANGUAGE, self.translation("open", 409, locale="en")["error"])
         self.assertEqual(draft.read_bytes(), before)
+
+    def test_published_english_starts_private_editing_without_overwriting_drafts(self):
+        from tools import i18n_model as model, i18n_sources as src
+
+        self.translation_sources()
+        key = "ui.help.basics.tab"
+        row = next(r for r in src.extract(self.root) if r["key"] == key)
+        policy = dict(locale="en", forms=["one", "other"])
+        path = self.root/"content/i18n/en.json"
+        path.parent.mkdir()
+        target = model.translation(row, "First", "manual", reviewed=True, **policy)
+        path.write_bytes(model.encode([target], **policy))
+        self.assertEqual(self.translation("list")["locales"], ["en"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        opened = self.translation("open", locale="en")
+        self.assertFalse(draft.exists())
+        self.assertEqual(opened["rows"][key]["target"], target)
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text="Local")
+        apply = dict(job=view["job"], preview=view["preview"], choices={key: dict(review=True, confirm=True)})
+        path.write_bytes(model.encode([], **policy))
+        self.translation("apply", 409, **apply)
+        self.assertFalse(draft.exists())
+        path.write_bytes(model.encode([target], **policy))
+        self.translation("apply", **apply)
+        self.assertEqual(path.read_bytes(), model.encode([target], **policy))
+        self.assertEqual(self.translation("open", locale="en")["rows"][key]["target"]["text"], "Local")
+
+    def test_help_exchange_and_source_conflict(self):
+        from tools import i18n_sources as src
+
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        before = draft.read_bytes()
+        binding = dict(locale="en", revision=opened["revision"])
+        job = self.translation("group", **binding, filters=dict(area="ui.help", size=100, missing=True),
+                               index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertEqual(len(prompt["german"]), 85)
+        self.assertTrue(all(r["key"].startswith("ui.help.") and "location" not in r for r in prompt["german"]))
+        reply = prompt["reply"]
+        for row in reply["entries"]:
+            row["text"] = "Example"
+        row["text"] = "{bad}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        self.assertEqual(draft.read_bytes(), before)
+        row["text"] = "Corrected"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        tabs = [entry for entry in reply["entries"] if entry["key"].endswith(".tab")]
+        self.assertEqual(len(tabs), 4)
+        for tab in tabs:
+            key = tab["key"]
+            for invalid in ("How to\nplay", "How to\tplay"):
+                with self.subTest(key=key, text=invalid):
+                    direct = self.translation("direct", 409, **binding, key=key, text=invalid)
+                    original_text = tab["text"]
+                    tab["text"] = invalid
+                    group = self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+                    tab["text"] = original_text
+                    revised = self.translation("revise", 409, job=view["job"], preview=view["preview"],
+                                               edits={key: invalid})
+                    for error in (direct, group, revised):
+                        self.assertIn(key, error["error"])
+                    self.assertEqual(draft.read_bytes(), before)
+        choices = dict.fromkeys(view["changes"])
+        choices[row["key"]] = dict(review=True, confirm=False)
+        path = self.root/src.HELP
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b'Spielprinzip', b'Prinzip', 1))
+        self.translation("apply", 409, job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(draft.read_bytes(), before)
+        current = self.translation("open", locale="en")
+        key = "ui.help.basics.tab"
+        manual = self.translation("direct", locale="en", revision=current["revision"], key=key, text="Basics")
+        self.translation("apply", job=manual["job"], preview=manual["preview"],
+                         choices={key: dict(review=True, confirm=False)})
+        path.write_bytes(original)
+        stale = self.translation("open", locale="en")
+        self.assertTrue(stale["rows"][key]["status"]["stale"])
+        edit = self.translation("direct", locale="en", revision=stale["revision"], key=key, text="Rules")
+        self.assertTrue(edit["changes"][key]["protected"])
+        path.write_bytes(original + b" " * 1048576)
+        self.assertIn(src.HELP, self.translation("open", 409, locale="en")["error"])
 
     def test_catalog_plural_group_and_export(self):
         from tools import i18n_preview

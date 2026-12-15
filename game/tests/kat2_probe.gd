@@ -33,6 +33,7 @@ class GermanContent extends BookFixture.ImmediateContent:
 
 class SettingsContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
+		help_sources.en = preload("res://tests/help_language_cases.gd").english()
 		language = ReversedLanguage.new(["de","en"], GermanContent.LOCATION)
 		catalog_sources.en = FilterCases.resource(FilterCases.EN)
 		language_sources.en = {
@@ -423,6 +424,7 @@ func language_settings() -> void:
 	DirAccess.remove_absolute(foreign)
 	await new_app(SettingsContent)
 	check(app.language_choice.text == "English" and not FileAccess.file_exists(path), "Automatic test English does not write")
+	await preload("res://tests/help_language_cases.gd").run(self)
 	await new_app()
 
 func choose_scale(index: int) -> void:

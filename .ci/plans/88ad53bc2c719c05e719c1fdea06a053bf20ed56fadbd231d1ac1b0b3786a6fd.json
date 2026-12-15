@@ -1,0 +1,62 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-HILFE-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "tools.production",
+    "tools.editor",
+    "native.export"
+  ],
+  "purpose": "Check startup, fallback and teaching examples in native.core, book layout and switching in native.catalog, extraction and projection in tools.production, editing and exchange in tools.editor and the bundled resource in native.export.",
+  "omitted": "Rendering technology, browser bridge and persistence are unchanged. Chromium editing, English book interaction and the book lifecycle are one-off checks outside CI.",
+  "test_changes": [
+    {
+      "path": "game/tests/help_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify envelope rejection and per-entry fallback alongside teaching deductions."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise English on startup inside the existing information process."
+    },
+    {
+      "path": "game/tests/help_language_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check all help bindings, diagram associations, focus, reading position, and rapid changes."
+    },
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the four original German tab expectations independent of the source."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Load the complete English help from the exported player pack."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Check German help metadata, roles, references and bounds."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Compare all reviewed English entries to the player bytes and check scope separation."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Cover old and published stock, private edits, invalid replies and source conflicts."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

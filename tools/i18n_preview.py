@@ -1,4 +1,4 @@
-"""Export reviewed catalog, category or language choice overrides from a copy of a partial PE draft."""
+"""Export reviewed catalog, category, help or language choice overrides from a copy of a partial PE draft."""
 import argparse
 import json
 import os
@@ -14,6 +14,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
+    "help": ("ui.help.", "ui.help.", "", "picross-help-preview/v1"),
     "catalog": ("ui.catalog.", "ui.catalog.", "", "picross-catalog-preview/v1"),
     "language": ("ui.settings.language.", "ui.settings.", "", "picross-language-preview/v1"),
     "categories": ("category.", "category.", ".name", "picross-categories-preview/v1"),
@@ -33,9 +34,7 @@ def _decode(raw, locale, forms):
         model._policy(locale, doc["forms"])
         if set(forms) != set(doc["forms"]):
             raise ValueError("forms: draft differs from expected categories")
-        if locale == "en" and set(forms) != {"one", "other"}:
-            raise ValueError("forms: en requires one and other")
-        return model.decode(model._bytes(doc["target"]) + b"\n", locale=locale, forms=forms)
+        return model._bytes(doc["target"]) + b"\n"
     except RecursionError as error:
         raise ValueError("PE draft: excessive JSON nesting") from error
 
@@ -65,6 +64,14 @@ def _project(current, targets, locale, forms, scope):
     return model._bytes(preview) + b"\n", report
 
 
+def project(target: bytes, *, locale: str, forms, scope: str):
+    """Build the player resource and report from a versioned i18n-target/v1."""
+    rows = model.decode(target, locale=locale, forms=forms)
+    if locale == "en" and set(forms) != {"one", "other"}:
+        raise ValueError("forms: en requires one and other")
+    return _project(sources.extract(ROOT), rows, locale, forms, scope)
+
+
 def export(draft: Path, destination: Path, *, locale: str,
            forms: list[str] | tuple[str, ...], scope: str = "catalog"):
     """Read the explicit copy and this checkout's live sources. Return only diagnostics."""
@@ -72,8 +79,8 @@ def export(draft: Path, destination: Path, *, locale: str,
     if parent.is_relative_to(ROOT):
         raise ValueError("destination must be outside the checkout")
     with draft.open("rb") as stream:
-        targets = _decode(stream.read(LIMIT + 1), locale, forms)
-    data, report = _project(sources.extract(ROOT), targets, locale, forms, scope)
+        target = _decode(stream.read(LIMIT + 1), locale, forms)
+    data, report = project(target, locale=locale, forms=forms, scope=scope)
     # Link only the completed, closed file. Even a concurrent creator wins safely.
     stage = NamedTemporaryFile(dir=parent, delete=False)
     try:

@@ -49,6 +49,8 @@ func positions() -> Vector2i:
 
 func focus_navigation() -> void:
 	var control: Control = app.ui_scale_choice if section == "settings" else app.information.get_node("settings-access")
+	if section == "help" and app.help_panel.focused_tab != null:
+		control = app.help_panel.focused_tab
 	control.focus_mode = Control.FOCUS_ALL
 	control.grab_focus()
 

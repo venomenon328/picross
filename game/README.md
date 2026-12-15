@@ -294,11 +294,7 @@ offen schraffierte Graphit-Schriftzugbilder der freigegebenen V2-rev1-Familie; d
 Bakso-Überschriften. Die Titel stehen fest über dem scrollbaren Inhalt.
 Der **Rückpfeil oben rechts** auf Einstellungen und Hilfe kehrt zum Besuchsursprung
 zurück. Tooltip und Zugänglichkeitsname erläutern das jeweilige Katalog-/Rätselziel.
-Daneben stehen **Zahnrad** und **?** fest am Kopf der sichtbaren Papierseite,
-auch auf der linken Einstellungsseite. Ein Doppelrahmen kennzeichnet die offene
-Ansicht. Ein Klick darauf erhält Kapitel und Lesestelle. Im Katalog steht ein
-handgezeichnetes **X** rechts neben Zahnrad und Hilfe. Tooltip und zugänglicher Name
-lauten **Beenden**.
+Im Katalog steht das **X** für **Beenden** rechts neben Zahnrad und Hilfe.
 Diese Zugänge funktionieren auch ohne laufendes Rätsel.
 Unten links blättert **←** die ganze Doppelseite zurück, unten rechts **→** weiter.
 Die separaten Worte **Seite n von m** stehen neben dem linken Pfeil. Die Tooltips
@@ -344,8 +340,9 @@ vorhandenes Symbol und Wirkung; die Anzeigenlegende erklärt auch Hinweiszustän
 Leerlinienzeichen und Überlaufmarker. Diese Markierungen bestätigen keine Lösung.
 
 Jeder neue Besuch beginnt bei Spielprinzip, jede Kapitelwahl oben. Zwischen Hilfe
-und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten. Der
-Rückpfeil oben rechts führt zum gebundenen Katalog oder Rätsel zurück.
+und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten.
+Die englische Spielerhilfe ist bereits enthalten. Bis zur Freigabe der gesamten
+Sprache kannst du im Spiel nur Deutsch wählen.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
 ## Bearbeiten und zurücknehmen
@@ -403,7 +400,7 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
 - Offene Hinweise bleiben kräftig. Eindeutig vollständig gesetzte Zahlen werden
   deutlich blasser; sind ihre Blöcke zusätzlich an beiden Enden abgegrenzt, bleibt
-  die Zahl gleich blass und erhält ein handschriftliches X über die ganze Zahl.
+  die Zahl gleich blass und erhält ein X über die ganze Zahl.
   X, echter Linienrand und direkt andere Füllfarbe begrenzen; unbekannte Nachbarn
   nicht. Beide Achsen und der vollständige Tooltip zeigen dieselben Zustände.
   „Erfüllte Hinweise markieren“ gilt für die Sitzung: Aus zeigt normale Zahlen,

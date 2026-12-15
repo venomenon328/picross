@@ -20,6 +20,19 @@ def draft(rows):
                            target=json.loads(model.encode(rows, **EN)))).encode()
 
 
+class IntegratedHelp(unittest.TestCase):
+    def test_published_help_matches_every_current_binding(self):
+        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
+        data, report = preview.project(target, scope="help", **EN)
+        self.assertEqual(len(report["included"]), 85)
+        self.assertFalse(any(key.startswith("ui.help.") for key in report["omitted"]))
+        self.assertEqual((preview.ROOT / "game/data/i18n-help-en.json").read_bytes(), data)
+        words = json.loads(data)["overrides"]
+        self.assertIn("Press F", words["controls.fill.effect"])
+        self.assertIn("Press R", words["controls.erase.effect"])
+        self.assertIn(words["basics.tab"], words["tips.crossings"])
+
+
 class Preview(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -70,6 +83,44 @@ class Preview(unittest.TestCase):
         other = self.folder / "second"
         self.assertEqual(preview.export(self.copy, other, **EN), report)
         self.assertEqual(other.read_bytes(), data)
+
+    def test_help_tab_rejects_bad_draft_before_export_but_paragraph_keeps_whitespace(self):
+        tab = model.ui("ui.help.basics.tab", "Spielprinzip", "Tab")
+        body = model.ui("ui.help.basics.picture.body", "Bild", "Paragraph")
+        self.current.extend([tab, body])
+        text = "A picture\non a\tgrid"
+        raw = draft([model.translation(row, value, "ai", reviewed=True, **EN)
+                     for row, value in [(tab, "Basics"), (body, text)]])
+        for bad in ("How to\nplay", "How to\tplay"):
+            doc = json.loads(raw)
+            entry = doc["target"]["entries"][0]
+            entry["text"] = bad
+            entry["review"] = model._review("en", entry)
+            self.copy.write_bytes(json.dumps(doc).encode())
+            with self.assertRaisesRegex(ValueError, r"ui\.help\.basics\.tab"):
+                preview.export(self.copy, self.out, scope="help", **EN)
+            self.assertFalse(self.out.exists())
+        self.copy.write_bytes(raw)
+        preview.export(self.copy, self.out, scope="help", **EN)
+        self.assertEqual(json.loads(self.out.read_bytes())["overrides"]["basics.picture.body"], text)
+
+    def test_help_is_separate_from_title_and_catalog(self):
+        rows = [model.ui("ui.help." + key, "Grundlagen", "Tab")
+                for key in ("basics.tab", "controls.tab", "tips.tab", "colours.tab")]
+        title = next(r for r in self.current if r["key"] == "ui.title.help")
+        self.current.extend(rows)
+        self.copy.write_bytes(draft([model.translation(r, "Basics …", "manual", reviewed=r != rows[1], **EN)
+                                     for r in [self.current[1], title, *rows[:3]]]))
+        rows[2]["text"] = "Neu"
+        report = preview.export(self.copy, self.out, scope="help", **EN)
+        self.assertEqual(json.loads(self.out.read_bytes()), dict(format="picross-help-preview/v1",
+                         locale="en", overrides={"basics.tab": "Basics …"}))
+        for row, reason in zip(rows[1:], ("unchecked", "stale", "missing")):
+            self.assertEqual(report["omitted"][row["key"]], [reason])
+        self.assertTrue(report["titles"]["ui.title.help"]["text_ready"])
+        self.assertEqual(report["omitted"]["ui.catalog.status.new"], ["outside_scope"])
+        self.assertEqual(preview.export(self.copy, self.folder/"catalog", **EN)["omitted"][rows[0]["key"]],
+                         ["outside_scope"])
 
     def test_separate_scopes(self):
         name = model.ui("ui.settings.language.accessible", "{name} gewählt", "Name", variables=["name"])
