@@ -1,5 +1,6 @@
 extends RefCounted
 ## Local catalog vocabulary. Overrides belong to one catalog instance.
+const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const Filter = preload("res://model/catalog_filter.gd")
 const DE := {
@@ -15,13 +16,19 @@ var _overrides: Dictionary[String, String] = {}
 
 func replace(locale: String, data: PackedByteArray) -> void:
 	_overrides.clear()
-	if locale == "de" or data.is_empty(): return
+	if locale == "de" or data.is_empty() or not Recent.valid_utf8(data): return
 	var raw := data.get_string_from_utf8()
 	var parser := JSON.new()
 	if raw.to_utf8_buffer() != data or parser.parse(raw) != OK or not Registry.unique_keys(raw): return
+	# Godot accepts trailing commas and raw control characters in strings.
+	# Mask valid strings first so punctuation in a translation stays literal.
+	var structure := RegEx.create_from_string(r'"(?:[^"\\\x00-\x1f]++|\\.)*"').sub(raw, "0", true)
+	if '"' in structure or RegEx.create_from_string(r',\s*[\]}]').search(structure) != null: return
 	var doc: Variant = parser.data
-	if (not doc is Dictionary or doc.size() != 3 or doc.get("format") != "picross-catalog-preview/v1"
-			or doc.get("locale") != locale or not doc.get("overrides") is Dictionary):
+	if (not doc is Dictionary or doc.size() != 3
+			or not doc.get("format") is String or doc.format != "picross-catalog-preview/v1"
+			or not doc.get("locale") is String or doc.locale != locale
+			or not doc.get("overrides") is Dictionary):
 		return
 	for key: String in DE:
 		var value: Variant = doc.overrides.get(key)

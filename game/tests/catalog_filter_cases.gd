@@ -25,7 +25,11 @@ static func switch(probe, words: Dictionary) -> void:
 static func fallbacks(probe) -> void:
 	var app = probe.app
 	var labels = app.album.labels
-	for bytes: PackedByteArray in [PackedByteArray(), "{".to_utf8_buffer(), resource({}), resource(EN, "fr"),
+	for bytes: PackedByteArray in [PackedByteArray(), PackedByteArray([255]), "{".to_utf8_buffer(),
+			resource({}), resource(EN, "fr"),
+			'{"format":0,"locale":"en","overrides":{"filter.all":"Any"}}'.to_utf8_buffer(),
+			'{"format":"picross-catalog-preview/v1","locale":[],"overrides":{"filter.all":"Any"}}'.to_utf8_buffer(),
+			'{"format":"picross-catalog-preview/v1","locale":"en","overrides":{"filter.all":"Any"},}'.to_utf8_buffer(),
 			'{"format":"bad","locale":"en","overrides":{"filter.all":"Any"}}'.to_utf8_buffer(),
 			'{"format":"picross-catalog-preview/v1","locale":"en","overrides":[]}'.to_utf8_buffer()]:
 		app.language.choose("de")
