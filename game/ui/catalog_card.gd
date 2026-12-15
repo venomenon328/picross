@@ -15,6 +15,8 @@ class CardLabel extends Label:
 	# Label otherwise offers its clipped text as a replacement tooltip.
 	func _get_tooltip(_at_position: Vector2) -> String: return ""
 var caption: Label
+var facts: CatalogState
+var laid_out_title: String
 var original_title: String
 var detail: Label
 var sheet_number: String
@@ -154,6 +156,7 @@ func label(value: String, font_size: int, wrap: bool = true) -> Label:
 	return result
 
 func set_diagnosis(message: String, state: CatalogState) -> void:
+	facts = state
 	recovery_armed = false
 	diagnosis.text = message
 	recovery.visible = not message.is_empty()
@@ -278,7 +281,9 @@ func layout_content() -> void:
 	var text_width: float = size.x-inset-text_x
 	caption.position = Vector2(text_x, inset)
 	var caption_width: float = maxf(1, text_width-hit-gap)
-	if scale_changed or caption.custom_maximum_size.x != caption_width:
+	if scale_changed or caption.custom_maximum_size.x != caption_width or laid_out_title != original_title:
+		laid_out_title = original_title
+		caption.accessibility_name = original_title
 		caption.text = "\n".join(LineBreak.new(caption, caption_width).lines(original_title, 2))
 	caption.custom_maximum_size = Vector2(caption_width, title_height)
 	caption.size = caption.custom_maximum_size

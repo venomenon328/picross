@@ -82,6 +82,7 @@ func refresh_status() -> void:
 	var entries := labels.filters()
 	for index: int in range(entries.size()):
 		status.set_item_text(index, entries[index])
+	if status.selected >= 0: status.text = entries[status.selected]
 
 func _label(title: String, parent: Container) -> Label:
 	var label := Label.new()

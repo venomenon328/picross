@@ -372,9 +372,20 @@ func _restore_scroll(position: int, expected_generation: int) -> void:
 	# Container sorting precedes deferred calls; a stale rebuild cannot move a newer page.
 	if generation == expected_generation: scroll_vertical = position
 
+func refresh_text() -> void:
+	# Invalidate deferred scroll restores and prepared spreads, but keep the
+	# live controls, focus, filter draft and independently clamped scrollbars.
+	generation += 1
+	filter_panel.refresh_status()
+	for card: Card in choices:
+		var item: Session = items[card.action_id]
+		card.sheet_number = labels.sheet(item.sheet_ordinal())
+		if not card.facts.earned: card.original_title = card.sheet_number
+		_label_card(card)
+	_layout_cards()
+
 func _diagnose(card: Card, state: State) -> void:
 	card.disabled = state.locked
-	card.note.text = labels.resolve("status." + state.status)
 	card.stars.earned = state.stars
 	card.stars.visible = card.stars.earned > 0
 	var message: String = ""
@@ -384,6 +395,12 @@ func _diagnose(card: Card, state: State) -> void:
 	if not state.save_error.is_empty():
 		message += ("\n" if not message.is_empty() else "") + "Speicherfehler: " + state.save_error
 	card.set_diagnosis(message, state)
+	_label_card(card)
+
+func _label_card(card: Card) -> void:
+	var state := card.facts
+	card.status_labels = labels.statuses()
+	card.note.text = labels.resolve("status." + state.status)
 	var action := labels.resolve("action." + state.action)
 	card.accessibility_name = "%s · %s · %s · %s · %s · %s" % [card.original_title,card.detail.text,card.dimensions.text,card.mode_tip.tooltip_text,card.difficulty.text,card.note.text]
 	if state.earned:
@@ -412,7 +429,6 @@ func _add_card(id: String, facts: State) -> void:
 		card.add_theme_stylebox_override(state, paper)
 	# Native focus still drives keyboard input. Only the card overlay is empty.
 	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	card.status_labels = labels.statuses()
 	column.add_child(card)
 	choices.append(card)
 	var leaf: String = labels.sheet(item.sheet_ordinal())

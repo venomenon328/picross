@@ -12,6 +12,36 @@ const EN := {
 	"action.view":"View", "action.blocked":"Locked", "sheet":"{number} sheet",
 }
 
+static func resource(words: Dictionary, locale: String = "en") -> PackedByteArray:
+	return JSON.stringify({"format":"picross-catalog-preview/v1", "locale":locale, "overrides":words}).to_utf8_buffer()
+
+static func switch(probe, words: Dictionary) -> void:
+	var app = probe.app
+	app.language.choose("de")
+	if not words.is_empty():
+		app.catalog_sources.en = resource(words)
+		app.language.choose("en")
+
+static func fallbacks(probe) -> void:
+	var app = probe.app
+	var labels = app.album.labels
+	for bytes: PackedByteArray in [PackedByteArray(), "{".to_utf8_buffer(), resource({}), resource(EN, "fr"),
+			'{"format":"bad","locale":"en","overrides":{"filter.all":"Any"}}'.to_utf8_buffer(),
+			'{"format":"picross-catalog-preview/v1","locale":"en","overrides":[]}'.to_utf8_buffer()]:
+		app.language.choose("de")
+		app.catalog_sources.en = bytes
+		app.language.choose("en")
+		probe.check(app.album.filter_panel.status.text == "Alle" and labels.sheet(3) == "Blatt 03",
+			"I18N absent, empty, foreign or broken resource falls back")
+	for sheet: String in ["Sheet", "{n}", "{number} {number}", "{number}}"]:
+		switch(probe, {"sheet":sheet, "status.new":5, "status.started":"  ", "filter.all":"Any",
+			"status.solved":"Solved {x}", "ui.catalog.action.play":"Wrong"})
+		probe.check(labels.filters() == ["Any","Noch offen","Neu","Begonnen","Gelöst"]
+			and labels.sheet(103) == "Blatt 103" and labels.resolve("action.play") == "Spielen",
+			"I18N independent fallback with intact neighbor")
+	app.catalog_sources.en = resource(EN)
+	app.language.choose("de")
+
 static func matrix(probe, ids: Array) -> void:
 	var album = probe.app.album
 	var all_items: Dictionary = album.items
@@ -25,15 +55,15 @@ static func matrix(probe, ids: Array) -> void:
 	var collision := EN.duplicate()
 	collision["status.started"] = "Fresh"
 	collision.erase("action.view")
+	album._render(0)
 	for words: Dictionary in [{}, EN, collision]:
 		var german := words.is_empty()
 		var started := "Begonnen" if german else str(words["status.started"])
 		var menu := ["Alle","Noch offen","Neu","Begonnen","Gelöst"] if german else ["Any","Unsolved","Fresh",started,"Solved"]
 		var actions := ["Ansehen","Spielen","Fortsetzen","Öffnen gesperrt"] if german else [words.get("action.view","Ansehen"),"Play","Continue","Locked"]
-		album.labels.overrides = words
+		switch(probe, words)
 		var captions := {"new":menu[2], "started":started, "solved":menu[4], "invalid":"Ungültig" if german else "Invalid"}
 		var expected_actions := [0,1,2,1,0,3,2,2,2]
-		album._render(0)
 		for key: String in Filter.STATUSES:
 			var option := Filter.STATUSES.find(key)
 			probe.check(album.filter_panel.status.get_item_text(option) == menu[option], "I18N filter caption " + key)
@@ -65,7 +95,7 @@ static func matrix(probe, ids: Array) -> void:
 					and card.recovery.visible == (i == 5), "I18N content gates " + card.action_id)
 		album.reset_filters()
 	album.items = all_items
-	album.labels.overrides = EN
+	switch(probe, EN)
 	album.commit_page(1)
 	var target: String = album.visible_ids[0]
 	var before: String = album.choices[0].accessibility_name
@@ -75,8 +105,7 @@ static func matrix(probe, ids: Array) -> void:
 	probe.check(same.sheet_number == ("%02d sheet" % Session.DefinitionRegistry.ordinal(target))
 		and same.accessibility_name == before, "I18N sheet and action survive paging and sorting")
 	album.choose_sort("size")
-	album.labels.overrides = {}
-	album._render(0)
+	probe.app.language.choose("de")
 
 static func rules(probe) -> void:
 	var album = probe.app.album
@@ -211,8 +240,12 @@ static func navigation(probe) -> void:
 	await probe.frames()
 	probe.check(album.positions() == pair and album.generation == generation,"K-A same filter is a true no-op for both scrolls and live cards")
 	app.show_information()
+	app.language.choose("en")
 	app.return_to_work()
 	await probe.frames()
+	probe.check(album.choices[0].sheet_number.ends_with(" sheet") and album.filtered_ids == ids,
+		"I18N hidden switch updates first returned spread without changing applied hits")
+	app.language.choose("de")
 	probe.check(album.filters.status == "open" and album.positions() == pair,"K-A information return preserves both offsets and filters")
 	album.ensure_control_visible(album.choices[13])
 	await probe.frames()

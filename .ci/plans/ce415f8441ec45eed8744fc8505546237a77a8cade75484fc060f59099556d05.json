@@ -1,0 +1,40 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-KAT-B",
+  "modules": [
+    "native.catalog",
+    "native.core",
+    "tools.production"
+  ],
+  "purpose": "Check live catalog text, book navigation, startup and preference behavior, German extraction and the offline preview contract.",
+  "omitted": "Unchanged browser bridge, persistence, rendering technology and packaging. Render the book with an external partial English preview once outside CI. No language release.",
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise startup, prepared spread invalidation, deferred offsets and live filter focus in the existing pages process."
+    },
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Use real language switches for the status matrix, per-entry fallback and hidden return."
+    },
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise translated reset, recovery and replay controls using the active preference."
+    },
+    {
+      "path": "game/tests/navigation_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check the exact locked zoom tooltip and name from #1195 in the existing catalog and information inventory. The old expectation fails on the base."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
