@@ -88,6 +88,8 @@ var album_button: Button
 var undo_button: Button
 var redo_button: Button
 var coordinate: Label
+var check_note: Label
+var help_request := 0
 var completion_ratings: Control
 var attempt_rating_label: Label
 var best_rating_label: Label
@@ -229,6 +231,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	save_error = ""
 	account_profile = profile
 	board.help_locked = false
+	_clear_check_feedback()
 	store = profile._store if profile else create_store()
 	_load_profile_slots()
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
@@ -700,6 +703,8 @@ func _notification(what: int) -> void:
 
 func _clear_check_feedback() -> void:
 	board.error_cells.clear()
+	check_note.hide()
+	check_note.text = ""
 	coordinate.text = "Zeile – · Spalte –" if board.hover.x < 0 else "Zeile %d · Spalte %d" % [board.hover.y+1,board.hover.x+1]
 
 func _on_commit() -> void:
@@ -1078,6 +1083,13 @@ func _build_work() -> void:
 	coordinate = label("Zeile – · Spalte –",13)
 	coordinate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sidebar.add_child(coordinate)
+	check_note = label("",15)
+	check_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	check_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	check_note.hide()
+	work.add_child(check_note)
+	# Both book and plain navigation hide work only after a successful flush.
+	work.hidden.connect(_clear_check_feedback)
 	layout_warning = label("",12)
 	work.add_child(layout_warning)
 	palette_row = Control.new()
@@ -1131,7 +1143,9 @@ func _request_help(kind: String) -> void:
 		board.cancel_gesture()
 		errors = session.checked_errors()
 	board.help_locked = true
-	var confirmed := _help_confirmed.bind(session, kind, errors, index, board.reveal_context)
+	help_request += 1
+	var confirmed := _help_confirmed.bind(session, kind, errors, index, board.reveal_context,
+		session.attempt_id, help_request)
 	var ticket := account_profile.request_help(session, kind, index, confirmed)
 	if ticket <= 0:
 		board.help_locked = false
@@ -1139,13 +1153,20 @@ func _request_help(kind: String) -> void:
 		_update_status()
 	refresh()
 
-func _help_confirmed(_ticket: int, owner: Session, kind: String, errors: Array[int], index: int, context: int) -> void:
-	if session != owner: return
+func _help_confirmed(ticket: int, owner: Session, kind: String, errors: Array[int], index: int,
+		context: int, attempt: String, request: int) -> void:
+	if session != owner or not help_pending(): return
+	# The callback may run synchronously. A previous check on this same
+	# attempt must never unlock or replace a newer pending result.
+	if kind == "check" and (attempt != owner.attempt_id or request != help_request
+			or ticket != owner.slot_generation or not account_profile._current_session(owner)): return
 	board.help_locked = false
 	slot_status[sessions.find(session)] = "loaded"
 	if kind == "check":
-		board.error_cells = errors
-		coordinate.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
+		if work.visible and not owner.completed:
+			board.error_cells = errors
+			check_note.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
+			check_note.show()
 	else:
 		_clear_check_feedback()
 		if application_focused:
@@ -1468,13 +1489,16 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_place(palette_row,Rect2(palette_pos,palette_extent))
 	for i: int in range(palette_row.get_child_count()):
 		_place(palette_row.get_child(i),Rect2(Vector2(i%palette_columns,i/palette_columns)*54*u,Vector2.ONE*hit))
-	# The former bottom toolbar now holds only conditional non-numeric notices.
-	# Both notices share the cleared footer horizontally. Stacking them would
-	# cross the sloped paper edge on taller canvases; the board keeps its budget.
-	var notice_left: float = maxf(left,w*0.03125+2*u)
+	# Reserve the result independently of visibility, outside the board and its hit areas.
+	var notice_left: float = maxf(left,w*0.12)
 	var notice_width: float = rail-notice_left-24*u
-	var warning_width: float = notice_width*0.42
-	_place(layout_warning,Rect2(o+Vector2(notice_left,bottom-6*u),Vector2(warning_width,24*u)))
+	var warning_width: float = 176*u
+	var note_width: float = 164*u
+	var footer := o+Vector2(notice_left,bottom-6*u)
+	_place(layout_warning,Rect2(footer,Vector2(warning_width,24*u)))
+	_place(check_note,Rect2(footer+Vector2(warning_width+8*u,0),Vector2(note_width,24*u)))
+	var stress_offset := warning_width+note_width+16*u
+	_place(stress_label,Rect2(footer+Vector2(stress_offset,0),Vector2(notice_width-stress_offset,24*u)))
 	layout_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var tools_top: float = palette_pos.y+palette_extent.y+40*u
 	var tools_extent: Vector2 = Vector2(92,188 if has_campaign_help() else 140)*u
@@ -1505,7 +1529,6 @@ func _layout_book(prepare_board: bool = false) -> void:
 		title.add_theme_font_override("font",heading)
 	_place(title,Rect2(o+Vector2(w*0.043,h*0.039),Vector2(w*0.6,45*u)))
 	stress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_place(stress_label,Rect2(o+Vector2(notice_left+warning_width+12*u,bottom-6*u),Vector2(notice_width-warning_width-12*u,24*u)))
 	album.ui_scale = u
 	view_choice.ui_scale = u
 	# The narrow UI125 toolbar needs the measured 15/19 text and native arrows.

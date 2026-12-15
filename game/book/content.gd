@@ -231,6 +231,10 @@ func _layout_book(prepare_board: bool = false) -> void:
 		var paper_top: float = book.projected_paper(true).position.y if book != null else 0.0
 		title_origin.y = maxf(title_origin.y,paper_top+12*ui_scale)
 		title.position = title_origin
+		if work.visible and status_label.visible:
+			var message_top := title_origin.y + 45*ui_scale
+			status_label.position.y = message_top
+			status_label.size.y = work_repair_button.position.y - message_top
 		var axis: float = actions["menu"].position.x
 		album_button.position.x = axis-58*ui_scale
 		actions["help"].position.x = axis+58*ui_scale
@@ -342,7 +346,7 @@ func _layout_marginalia() -> void:
 			marginalia.arrange(key,Rect2(),size,ui_scale,hard,soft)
 			return
 		paper = book.projected_paper(true)
-		controls.append_array([title,coordinate,tools_scroll])
+		controls.append_array([title,coordinate,check_note,tools_scroll])
 		for id: String in ["help","menu","nav-information"]: controls.append(actions[id])
 		hard.append_array([surface.card,surface.palette])
 		hard.append_array(surface.wells)
@@ -389,7 +393,8 @@ func activate(id: String) -> bool:
 func set_ui_scale(value: float) -> void:
 	scale_changing.emit()
 	super.set_ui_scale(value)
-	if info != null: info.layout()
+	# A hidden information page must not reposition the shared save error over the grid.
+	if info != null and information.visible: info.layout()
 
 func _build_information() -> void:
 	super._build_information()
