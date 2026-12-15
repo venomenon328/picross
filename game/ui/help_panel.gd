@@ -180,6 +180,8 @@ func choose(index: int) -> void:
 	restore_frames = 0
 	set_process(false)
 	scroll.scroll_vertical = 0
+	# Let the new chapter invalidate the article minimum before updating the range.
+	scroll.queue_sort.call_deferred()
 
 func begin_visit() -> void:
 	focused_tab = null

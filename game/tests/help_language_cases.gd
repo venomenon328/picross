@@ -38,6 +38,13 @@ static func run(r: SceneTree) -> void:
 	await r.frames()
 	r.click(panel.buttons[2])
 	await r.frames()
+	panel.choose(3)
+	await r.frames()
+	scroll.scroll_vertical = 100
+	panel.choose(2)
+	await r.frames()
+	r.check(scroll.scroll_vertical == 0 and scroll.get_v_scroll_bar().max_value >= panel.chapters[2].size.y-1,
+		"HIL: returning to a longer chapter updates the range before the first scroll")
 	var tab: Button = panel.buttons[2]
 	var width := tab.size.x
 	var line: Dictionary = tab.underline()
