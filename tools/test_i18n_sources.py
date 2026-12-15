@@ -1,0 +1,111 @@
+"""Small synthetic checkouts for the German vocabulary exporter."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+if __package__:
+    from . import i18n_sources as src, i18n_model as model, i18n_edit as edit
+else:
+    import i18n_sources as src
+    import i18n_model as model
+    import i18n_edit as edit
+
+
+class Sources(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.root = Path(temp.name)
+        self.addCleanup(lambda: self.assertFalse(self.root.exists()))
+        self.addCleanup(temp.cleanup)
+        self.words = {key: "Übung 漢字" for key in src.CONTEXT}
+        self.words["sheet"] = "Nr. {number}"
+        self.titles = {"help": "Rat", "settings": "Optionen", "catalog": "Bücher"}
+        self.assets = [dict(file=f"{k}.png", title=v) for k, v in self.titles.items()]
+        self.output = self.root / "sample.json"
+        self.write()
+
+    def put(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def write(self):
+        words = json.dumps(self.words, ensure_ascii=False, indent=2)
+        filters = json.dumps(src.FILTERS)
+        self.catalog = f"const DE := {words}\nconst FILTER_KEYS := {filters}\n"
+        self.put(src.CATALOG, self.catalog)
+        self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
+        self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
+
+    def test_order_and_exclusive_output(self):
+        src.export(self.root, self.output)
+        before = self.output.read_bytes()
+        self.words = dict(reversed(self.words.items()))
+        self.titles = dict(reversed(self.titles.items()))
+        self.assets.reverse()
+        self.write()
+        rows = src.extract(self.root)
+        self.assertEqual(before, model.encode(rows, locale="de"))
+        self.assertEqual([r["key"] for r in rows], sorted(
+            ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]))
+        self.assertIn("Übung 漢字", before.decode())
+        self.assertEqual({r["role"]: r["text"] for r in rows if r["role"]}, self.titles)
+        self.output.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            src.export(self.root, self.output)
+        self.assertEqual(self.output.read_bytes(), b"keep")
+
+    def reject(self, path, message):
+        with self.assertRaisesRegex(ValueError, path + ".*" + message):
+            src.export(self.root, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_catalog_errors(self):
+        for old, new, message in [
+            ("{number}", "{n}", "sheet"),
+            ("{number}", "{number}{number}", "sheet"),
+            ('"sheet":', '"extra":"X","sheet":', "extra"),
+            ('"sheet":', '"sheet":"X","sheet":', "duplicate"),
+            ('"sheet":', '"sheet": get_text() +', "literal"),
+            ('"all": "filter.all"', '"all": "unknown"', "all"),
+            ("const FILTER_KEYS", "const OTHER", "FILTER_KEYS"),
+            ("const DE", "const DE = {}\nconst DE", "DE"),
+            ("}\nconst FILTER", "} + {}\nconst FILTER", "suffix"),
+            ("{\n", "{\n# skipped?\n", "literal"),
+        ]:
+            with self.subTest(new=new):
+                self.put(src.CATALOG, self.catalog.replace(old, new))
+                self.reject(src.CATALOG, message)
+
+    def test_title_errors(self):
+        original = self.assets
+        for change in [original[:-1], original + original[:1],
+                       [dict(original[0], file="other.png"), *original[1:]],
+                       [dict(original[0], title="Wrong"), *original[1:]],
+                       [dict(original[0], role="catalog"), *original[1:]]]:
+            with self.subTest(change=change):
+                self.assets = change
+                self.write()
+                self.reject(src.MANIFEST, "")
+        self.put(src.MANIFEST, '{"assets": [], "assets": []}')
+        self.reject(src.MANIFEST, "duplicate")
+        for extra in ['', ',"other":"X"', ',"catalog":"Y"']:
+            self.put(src.TITLES, 'const TITLES = {"catalog":"X","settings":"Z"' + extra + '}')
+            self.reject(src.TITLES, "TITLES")
+
+    def test_only_changed_entry_stales(self):
+        policy = dict(locale="zz", forms=["other"])
+        saved = [model.translation(r, r["text"], "manual", reviewed=True, **policy)
+                 for r in src.extract(self.root)]
+        self.words["sheet"] = "Seite {number}"
+        self.write()
+        src.export(self.root, self.output)
+        stock = edit.Stock(self.output.read_bytes(), model.encode(saved, **policy), **policy)
+        rows, retired = stock.inventory()
+        self.assertFalse(retired)
+        self.assertEqual([k for k, v in rows.items() if v["status"]["stale"]], ["ui.catalog.sheet"])
+        self.assertEqual([r["target"] for r in rows.values()], saved)
+        job, = stock.groups(stale=True)
+        _, view = job.direct(stock, "Page {number}")
+        self.assertTrue(view["ui.catalog.sheet"]["confirm"])
