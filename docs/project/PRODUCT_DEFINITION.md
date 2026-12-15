@@ -129,6 +129,7 @@ Regionenbedingungen würden zusätzliche Bedingungen für markierte Bereiche erg
 - **MUSS:** reguläre Darstellung nach [Vollsichtstrategie](../game/VS1_DECISION.md) und [Spielvertrag](../game/PROTOTYPE_P1.md) ausführen. Fenstergröße, UI-Skalierung und Rasterzoom sind verschiedene Größen.
 - **MUSS:** Maus und Tastatur als primäre Produktausrichtung sowie Controller als geplante alternative Eingabe berücksichtigen. Der tatsächlich verpflichtende Entwicklungs-Eingabepfad steht im Projektprofil; daraus folgt keine bereits gelieferte Controllersteuerung.
 - **MUSS:** komfortables Undo/Redo ermöglichen. Die Abgrenzung zwischen wertungsneutraler Bedienung und lösungsverratenden Hilfen steht im [Kampagnenvertrag](../game/CAMPAIGN.md).
+- **MUST** (approved target, [#1166](https://github.com/venomenon328/picross/issues/1166)): Players can choose the interface language in Settings on Windows and Web without an account or an open puzzle. The [language dropdown](../game/HAND_DRAWN_UI.md#language-dropdown) must remain usable when the current language is unfamiliar. Changing language keeps the current game and progress intact. The choice survives a restart.
 
 | Konkrete Regel | Einzige Fachautorität |
 | --- | --- |
