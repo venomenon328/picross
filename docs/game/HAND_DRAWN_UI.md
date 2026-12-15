@@ -177,6 +177,19 @@ Popupereignisse dürfen keine darunterliegende Karte oder Rasteraktion auslösen
 Schließen, Resize, UI-/Ansichtswechsel und Neuaufbau hinterlassen keine veralteten
 Popups, Tooltips oder unsichtbaren Trefferbereiche. Die Persistenz der Rätselansicht folgt dem Einstellungsvertrag.
 
+### Language dropdown
+
+Approved target for [#1166](https://github.com/venomenon328/picross/issues/1166).
+Use the HZ-D04 dropdown in Settings. List every available language by its own
+name alongside a matching national flag drawn in the game's hand-drawn style.
+Apply HZ-D05 to the flag artwork. Keep each name readable and accessible even
+if the flag is missing. Bind selection to the language ID. The flag is a visual
+cue and has no separate action.
+
+Check the open list on the actual book paper at UI100 and UI125, including
+narrow layouts. Keep the flag, name and selection checkmark distinct through
+hover, focus and scrolling. Verify that players can switch back by name.
+
 ## HZ-D05 · Vollständige Piktogrammfamilie
 
 Alle auf Buttons verwendeten Piktogramme wirken erkennbar handgezeichnet: leicht asymmetrische
