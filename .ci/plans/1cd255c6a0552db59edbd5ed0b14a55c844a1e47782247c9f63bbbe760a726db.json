@@ -25,6 +25,11 @@
       "path": "game/tests/content_pack_probe.gd",
       "disposition": "change-scoped",
       "reason": "Require both flag textures in the actual Windows and web packs and check their manifest entries."
+    },
+    {
+      "path": "game/tests/h1_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Scroll the real clue checkbox into view below the new language row at 1280x720 before testing the existing pointer action and persistence assertions."
     }
   ],
   "core_change": null,
