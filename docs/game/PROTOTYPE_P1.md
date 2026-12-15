@@ -406,6 +406,38 @@ Im Album zeigt jedes ungelöste Blatt ausschließlich seine eigene gespeicherte
 Spielerminiatur unter neutralem Blattnamen; ein bereits verdienter Bildzugang bleibt im v3-Raum auch bei Wiederholung erhalten.
 
 
+## Player language preference
+
+The running [player](../../game/ui/main.gd) owns one typed
+[language](../../game/model/language_preference.gd) across view rebuilds,
+navigation and guest/account switches. It loads before building the UI, after
+[storage attachment on web](../operations/WEB_HOSTING.md#language-persistence).
+It is independent of puzzle slots, progress spaces, sync and other settings.
+
+- `available()` returns a copy of the explicitly released IDs. Require `de`
+  and accept additional exact [target IDs](../tools/I18N_MODEL.md#wire-contract).
+  Ignore invalid IDs. Without the required base, use German only. Only German
+  is released today. Drafts, labels, list order and system locale have no effect.
+- Prefer a valid, available explicit choice. Otherwise start in English when
+  `en` is fully released, German in all other cases. German remains the fallback
+  for individual resources. The selector and resource projection are separate work.
+- `choose(locale)` returns acceptance. Reject unavailable IDs without side effects.
+  Even choosing the implicit default explicitly records the choice.
+  `active` changes immediately and emits `language_changed(locale)` once per
+  actual change, including on write failure. Reselection and `retry()` never
+  repeat the notification.
+- `confirmed` holds the last confirmed ID, `pending` the latest unsaved ID and
+  `error` the storage message. Empty strings mean none. Retry targets the latest
+  choice. A failed native write is retried on exit and blocks exit if still pending.
+
+`user://p1/language-preference.txt` contains exactly two ASCII lines with
+final LF, `picross-language-v1` then the locale ID, at most 64 bytes total.
+Loading ignores missing, malformed, oversized, unknown-version and unavailable
+choices without writing. Flush, close and verify the sibling `.tmp` before
+replacement. Rotate a valid record to `.bak` first and restore it if replacement
+fails. Only a missing primary permits reading the backup after interruption.
+Never load the temporary file.
+
 ## K-B: unabhängiger Fortsetzen-Merker
 
 [Paketentscheidung #485](https://github.com/venomenon328/picross/issues/485#issuecomment-6705799391).
