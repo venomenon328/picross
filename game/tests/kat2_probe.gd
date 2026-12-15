@@ -17,7 +17,7 @@ class PagesLanguage extends Main.LanguagePreference:
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
-		catalog_sources.en = FilterCases.resource(FilterCases.EN)
+		catalog_sources.en = FilterCases.resource(FilterCases.EN.merged({"save.retry":"Retry saving"}))
 		category_sources.en = FilterCases.category_preview({"voegel":"Aves"})
 
 class ReversedLanguage extends PagesLanguage:
@@ -223,6 +223,7 @@ func run() -> void:
 		for card: Card in app.choices:
 			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
 				"I18N first spread uses the registry number for " + card.action_id)
+		retry_language()
 		app.category_sources.clear()
 		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
@@ -915,6 +916,37 @@ func prepared_page_handoff() -> void:
 	app.album.turn_page(-1)
 	await frames()
 	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
+
+func retry_language() -> void:
+	var retry: Button = app.save_retry
+	var german := "Speichern erneut versuchen"
+	var english := "Retry saving"
+	# Inject only the displayed failure. Clear it before real navigation or saving.
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en")
+	check(not retry.visible, "I18N retry hidden before late failure")
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en")
+	app.select_puzzle(1)
+	retry_failure(retry, app.page, german)
+	app.show_album()
+	retry_failure(retry, app.album.notices, english)
+
+func retry_failure(retry: Button, parent: Node, expected: String, after_switch: String = "") -> void:
+	var index := app.sessions.find(app.session)
+	var previous := app.slot_errors[index]
+	app.slot_errors[index] = "TEST ONLY"
+	app._update_status()
+	check_retry(retry, parent, expected)
+	if not after_switch.is_empty():
+		app.language.choose("de")
+		check_retry(retry, parent, after_switch)
+	app.slot_errors[index] = previous
+	app._update_status()
+
+func check_retry(retry: Button, parent: Node, expected: String) -> void:
+	check(retry.is_visible_in_tree() and retry.get_parent() == parent and retry.text == expected
+		and retry.accessibility_name == retry.text, "I18N visible retry and accessible name: " + expected)
 
 func language_handoff() -> void:
 	var book = app.book

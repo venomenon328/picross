@@ -256,6 +256,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 	if accounts != null and accounts.dialog != null: accounts.dialog.layout(ui_scale)
 	if save_retry != null:
 		save_retry.text = catalog_text.resolve("save.retry") if album.visible else CatalogSpread.CatalogText.DE["save.retry"]
+		save_retry.accessibility_name = save_retry.text
 		save_retry.visible = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
 		if album.visible:
 			# Also reachable when a blocked slot is outside the current filter.
