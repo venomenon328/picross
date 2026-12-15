@@ -1,0 +1,77 @@
+# Offline translation model
+
+[Python API](../../tools/i18n_model.py) for German source exchange, one target language and read-only review status. Python 3.11+ standard library. The [package decision](https://github.com/venomenon328/picross/issues/1166#issuecomment-7735113871) covers the codec only.
+
+## Minimal example
+
+Run from the repository root with Python. All examples use synthetic data.
+
+```python
+from tools import i18n_model as m
+
+policy = dict(locale="ja", forms=["other"])
+page = m.ui("ui.catalog.sheet", "Seite {number}", "Page label", variables=["number"])
+name, info = m.puzzle("pz-demo", "Kō", "Ein Absatz.\n\nNoch einer.")
+de = m.decode(m.encode([page, name, info], locale="de"), locale="de")
+entry = m.translation(page, "{number}ページ", "manual", reviewed=True, **policy)
+data = m.encode([entry], **policy)
+saved = m.decode(data, **policy)
+states, retired = m.evaluate(de, saved, **policy)
+assert states[page["key"]]["ready"] and states[info["key"]]["missing"]
+assert not retired and m.encode(saved, **policy) == data
+```
+
+Other constructors and an explicit plural contract
+
+```python
+heading = m.title("help", "Anleitung")
+label = m.category("demo", "Beispiel")
+count = m.ui("ui.demo.items", {"one": "{n} Teil", "other": "{n} Teile"},
+             "Total items", location="example.gd", hint="Short", variables=["n"], plural="n")
+draft = m.translation(count, {"other": "{n}個"}, "ai", **policy)
+```
+
+## Ownership and handoff
+
+| Kind | Stable key | German source |
+| --- | --- | --- |
+| ui | `ui.<area>.<short key>` | Caller supplies whole UI strings. Prefix every [CatalogText.DE](../../game/ui/catalog_text.gd) key with `ui.catalog.` verbatim. Keep shared status/filter entries shared. Pass the already formatted sheet number as `{number}` later. |
+| title | `ui.title.<role>` | [Page headings](../../game/ui/view_title.gd) by explicit role catalog, help or settings |
+| category | `category.<id>.name` | Category data, with ordering kept outside this model |
+| name, info | `puzzle.<id>.name`, `puzzle.<id>.info` | [Leading record](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority) under `content/puzzles/<id>.json` |
+
+Keep technical IDs unchanged. Never derive them from display text, paths, positions, save slots or revisions. Generate German exchange data from the owners on demand. Keep research, prompts, approvals and private data outside both formats.
+
+[Motif information M5](https://github.com/venomenon328/picross/issues/1179) will add approved German player prose to the leading record through a versioned reader and projection change. Supply that prose to `puzzle` alongside the existing name. Missing legacy prose is null. German production can proceed independently of target readiness. Text edits leave identity, raster, progress and assets intact. Record v1 and registry v9 stay unchanged here.
+
+Future editors own one UTF-8 target file per language at `content/i18n/<locale>.json`. Keep it separate from source exchange and generated assets. A future offline projection for Windows and web may use only current, approved player content with German fallback. Preserve the earned reveal boundary for names, info, images and indirect access including search and accessibility. No files are installed or projected by this API.
+
+## Wire contract
+
+Both formats use closed JSON objects. Every listed field is required. Only explicitly nullable fields accept null. Duplicate fields or entry keys are errors. Input is UTF-8 bytes without BOM, at most 16 MiB per document. Output preserves array order and exact strings, sorts object keys and adds one final LF. Whitespace outside strings has no meaning.
+
+| Object | Exact fields |
+| --- | --- |
+| Envelope | `format` = `i18n-source/v1` for `de` or `i18n-target/v1` for one target, `locale` string, `entries` array of 0–50000 rows |
+| Both row types | `key`, `kind` strings as above, `text` string or plural object, `variables` array, `plural` selector string or null |
+| Source only | `context` semantic description, `location` reference string or null, `hint` usage or brevity string or null, `role` exact title role or null for all other kinds. Only source info may have null text. |
+| Target only | `source` German version digest, `origin` = `manual` or `ai`, `review` review digest or null, `image` illustration digest or null (mandatory null outside titles) |
+
+- Strings have 1–16384 Unicode scalar values, contain non-whitespace and exclude C0 controls except tab and LF. No trimming or normalization. Digests are 64 lowercase hex characters.
+- Target locale syntax is `[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?` excluding German and its variants. This is a syntactic subset without registry lookup. Pass the expected locale independently. For targets always supply the language's required `forms` as a list or tuple of unique categories from zero, one, two, few, many, other including other. German uses one and other with no policy argument.
+- UI key segments after `ui.` match `[a-z][a-z0-9_-]*` with at least two segments. Area title is reserved. Category IDs match `[a-z0-9][a-z0-9-]{0,63}`, puzzle IDs `pz-[a-z0-9][a-z0-9-]{0,59}`.
+- Only UI messages interpret braces. Declare 0–32 distinct names matching `[A-Za-z_][A-Za-z_0-9]{0,63}`. Each whole sentence must use each `{name}` exactly once in any order, with no other braces. A non-null selector names a declared variable and requires an object mapping exactly the language's categories to sentences. Otherwise use a single string. Literal kinds use an empty array and null selector. Target rows retain the variable and selector contract of their bound version so stale and retired rows remain readable.
+
+## Versions and review
+
+Hash the compact UTF-8 JSON value with SHA-256 using Python `json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))` without final LF. For `version(row)` hash the source row with variables sorted and location omitted. All remaining fields count, including nulls, semantic context, hints, exact paragraphs, forms and role. Keep paths in location and timestamps, ordering and asset revisions out of the row. Missing prose has no version.
+
+`translation` binds a new target to the supplied source. The boolean flags `reviewed` and `illustrated` default to false. Set them only for an intentional review or confirmed title illustration. Review binds the array `[locale,key,source,origin,text]`, illustration binds `[locale,key,text]` using the same hash. These are change detectors, not signatures. An old digest cannot approve edited text. Preserve existing rows when sources change. Never regenerate their bindings on load.
+
+`evaluate` returns a map by current key and a sorted list of retired target keys. Retain all rows in the language file for possible return under the same ID.
+
+- `missing_source` flags absent German prose. `missing` means a source exists without a target. Identical names are allowed.
+- `stale` means a stored source digest differs from the current version (including disappearance). Independently, `unchecked` marks a target without a matching review. `text_ready` needs a present source and current, reviewed translation.
+- `image` is null outside titles, otherwise missing, stale or current according to the supplied illustration binding. `ready` also requires a current binding for titles. File existence and artwork checks belong to later integration.
+
+Use lists of rows. Decode and encode validate the individual document. Evaluate both together to check current contracts before any replacement. Invalid inputs raise `ValueError` with field, row or parser location. No operation repairs data, writes files or modifies the input. Callers must stage successful results before replacing any existing file.
