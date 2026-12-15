@@ -123,7 +123,7 @@ def profile(data, size, account, played):
         "Profile",
     )
     ids = data["visible"]
-    require(len(ids) == len(set(ids)) == 24 and ids[0] == FIRST, "Page")
+    require(ids == [f"pz-sp-{i // 10 * 30 + i % 10:03}" for i in range(24)], "Page")
 
 
 def durations(marks, names):
@@ -141,7 +141,7 @@ def motion(result, data, marks, start, end):
 
 
 def timing(result, spans, stages, size, detail):
-    require(bool(spans) == detail, "Detail")
+    require(isinstance(spans, dict) and bool(spans) == detail, "Detail")
     if not detail:
         return
     used = defaultdict(float)
@@ -173,6 +173,7 @@ def metrics(row, size, platform, state, who, cache, mode):
     played = state == "played"
     audit = row["audit"]
     marks = row["marks"]
+    require(audit["step"] == (6 if cache == "cold" else 2), "Input sequence")
     require(
         row["detail"] is (mode == "on")
         and audit["depth"] == 0
@@ -212,8 +213,9 @@ def metrics(row, size, platform, state, who, cache, mode):
     else:
         require(
             (platform, state, who, cache) == ("web", "played", "guest", "cold")
-            and audit["start"]["errors"]
-            and audit["recheck"]["errors"],
+            and audit["start"]["errors"] == audit["recheck"]["errors"] == size
+            and audit["recheck"]["pending"] == 0
+            and audit["disabled"] is True,
             "Fallback",
         )
         stages["guest"] = durations(marks, "autoload catalog")
@@ -238,6 +240,19 @@ def metrics(row, size, platform, state, who, cache, mode):
         browser = unique(row["browser_marks"])
         for name, value in browser.items():
             result["browser." + name] = number(value)
+        for key, first, last in (
+            ("openDB", "locked", "dbOpen"),
+            ("hydrateDB", "hydrate", "hydrated"),
+            ("engine", "dbOpen", "engineReady"),
+            ("afterEngine", "engineReady", "catalog"),
+        ):
+            result["browser." + key] = number(browser[last] - browser[first])
+        for file in ("index.wasm", "index.pck"):
+            [(_, begin, end, transferred)] = [
+                r for r in row["resources"] if r[0] == file
+            ]
+            result[file + ".download"] = number(number(end) - number(begin))
+            result[file + ".transferBytes"] = number(transferred)
         for key in ("js_heap", "final_js_heap", "wasm_bytes"):
             if row.get(key) is not None:
                 result[key] = number(row[key])

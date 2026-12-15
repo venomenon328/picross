@@ -79,7 +79,7 @@ class ReaderTests(unittest.TestCase):
             errors=0,
             loaded=0,
             recent="",
-            visible=[f"pz-sp-{i:03}" for i in range(24)],
+            visible=[f"pz-sp-{i // 10 * 30 + i % 10:03}" for i in range(24)],
         )
         self.row = dict(
             action="done",
@@ -87,6 +87,7 @@ class ReaderTests(unittest.TestCase):
             requests=0,
             start_ms=110,
             audit=dict(
+                step=2,
                 depth=0,
                 start=self.catalog,
                 edit=[0, 1, 1, 1, 0, 1],
