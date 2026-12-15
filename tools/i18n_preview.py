@@ -1,0 +1,95 @@
+"""Export reviewed catalog overrides from a copy of a partial PE draft."""
+import argparse
+import json
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+if __package__:
+    from . import i18n_model as model, i18n_sources as sources
+else:
+    import i18n_model as model
+    import i18n_sources as sources
+
+ROOT = Path(__file__).resolve().parents[1]
+PREFIX = "ui.catalog."
+LIMIT = model.LIMIT + 1024
+
+
+def _decode(raw, locale, forms):
+    if len(raw) > LIMIT:
+        raise ValueError(f"PE draft exceeds {LIMIT} bytes")
+    try:
+        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=sources._unique)
+        model._fields(doc, "format forms target", "PE draft")
+        if doc["format"] != "picross-pe-catalog-titles-v1":
+            raise ValueError("format: expected partial PE catalog draft")
+        model._policy(locale, forms)
+        model._policy(locale, doc["forms"])
+        if set(forms) != set(doc["forms"]):
+            raise ValueError("forms: draft differs from expected categories")
+        if locale == "en" and set(forms) != {"one", "other"}:
+            raise ValueError("forms: en requires one and other")
+        return model.decode(model._bytes(doc["target"]) + b"\n", locale=locale, forms=forms)
+    except RecursionError as error:
+        raise ValueError("PE draft: excessive JSON nesting") from error
+
+
+def _project(current, targets, locale, forms):
+    states, retired = model.evaluate(current, targets, locale=locale, forms=forms)
+    texts = {row["key"]: row["text"] for row in targets}
+    overrides, included, omitted, titles = {}, {}, {}, {}
+    for key, state in states.items():
+        reasons = [flag for flag in ("missing_source", "missing", "stale", "unchecked") if state[flag]]
+        if key.startswith("ui.title."):
+            titles[key] = dict(text_ready=state["text_ready"], reasons=reasons,
+                               image_binding=state["image"])
+        elif key.startswith(PREFIX):
+            if not state["text_ready"]:
+                omitted[key] = reasons
+            elif not isinstance(texts[key], str):
+                omitted[key] = ["non_scalar"]
+            else:
+                included[key] = "current_reviewed"
+                overrides[key.removeprefix(PREFIX)] = texts[key]
+    report = dict(included=included, omitted=omitted, titles=titles, retired=retired,
+                  counts=dict(included=len(included), omitted=len(omitted)))
+    preview = dict(format="picross-catalog-preview/v1", locale=locale, overrides=overrides)
+    return model._bytes(preview) + b"\n", report
+
+
+def export(draft: Path, destination: Path, *, locale: str, forms: list[str] | tuple[str, ...]):
+    """Read the explicit copy and this checkout's live sources. Return only diagnostics."""
+    parent = destination.parent.resolve(strict=True)
+    if parent.is_relative_to(ROOT):
+        raise ValueError("destination must be outside the checkout")
+    with draft.open("rb") as stream:
+        targets = _decode(stream.read(LIMIT + 1), locale, forms)
+    data, report = _project(sources.extract(ROOT), targets, locale, forms)
+    # Link only the completed, closed file. Even a concurrent creator wins safely.
+    stage = NamedTemporaryFile(dir=parent, delete=False)
+    try:
+        with stage:
+            stage.write(data)
+        os.link(stage.name, parent / destination.name)
+    finally:
+        Path(stage.name).unlink()
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("draft", type=Path, help="copy of a saved PE draft")
+    parser.add_argument("destination", type=Path, help="new file outside the checkout")
+    parser.add_argument("--locale", required=True)
+    parser.add_argument("--forms", nargs="+", required=True)
+    args = parser.parse_args()
+    try:
+        report = export(**vars(args))
+    except (ValueError, OSError, RuntimeError) as error:
+        parser.error(str(error))
+    print(json.dumps(report, sort_keys=True, indent=2))
+
+
+if __name__ == "__main__":
+    main()
