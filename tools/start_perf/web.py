@@ -67,6 +67,7 @@ def navigation(ctx, url, case, files):
             if msg.text[:240] not in errors and len(errors) < 15:
                 errors.append(msg.text[:240])
 
+    timing = {}
     page.goto(url + "prepare.html")
     page.on("console", log)
     page.evaluate(
@@ -79,7 +80,13 @@ def navigation(ctx, url, case, files):
                 "window.sp?.length > 0", timeout=1800000 if not index else 600000
             )
         except Exception as exc:
-            raise RuntimeError("Event", index, errors[:8]) from exc
+            page.remove_listener("console", log)
+            return dict(
+                action="aborted",
+                reason=f"Event {index} {type(exc).__name__}",
+                engine_log=errors[:8],
+                **timing,
+            )
         row = page.evaluate("sp.shift()")
         if index == 0:
             timing = page.evaluate("""() => ({

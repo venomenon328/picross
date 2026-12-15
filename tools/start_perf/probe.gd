@@ -68,6 +68,7 @@ func send(action: String, point := Vector2.ZERO) -> void:
 	var row := {"action":action,"x":roundi(point.x),"y":roundi(point.y)}
 	if action in ["done","failed","switch_only"]:
 		audit.depth = stack.size()
+		audit.step = step
 		row.merge({"marks":marks,"spans":spans,"audit":audit,"requests":requests,"detail":detail})
 		RenderingServer.frame_post_draw.disconnect(after_draw)
 		RenderingServer.frame_pre_draw.disconnect(before_draw)
@@ -123,7 +124,7 @@ func after_draw() -> void:
 			if not catalog(a,"start",account):
 				if OS.has_feature("web") and played and a.slot_status.has("error"):
 					step = 7
-					timed_out = Time.get_ticks_msec()+120000
+					timed_out = Time.get_ticks_msec()+600000
 					send("observe")
 					return
 				return fail("start state")
@@ -183,4 +184,4 @@ func after_draw() -> void:
 			if not switching or account or not a.account_profile._awaiting.is_empty(): return fail("start state")
 			# From the failed guest catalog only a separate switch can still succeed.
 			step = 3
-			click(a.album.direction_button.get_parent().get_child(a.album.direction_button.get_index()+1))
+			click(a.album.settings_button)

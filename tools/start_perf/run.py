@@ -17,7 +17,7 @@ from start_perf import recipe, build, driver, web
 def pairs():
     for rep in range(5):
         for size in recipe.SIZES[rep % 3 :] + recipe.SIZES[: rep % 3]:
-            for platform in ["windows", "web"] if rep % 2 == 0 else ["web", "windows"]:
+            for platform in ["web", "windows"] if rep % 2 == 0 else ["windows", "web"]:
                 for i in range(4):
                     state = ("played", "fresh")[(i + rep) % 2]
                     profile = ("guest", "account")[(i // 2 + rep) % 2]
@@ -131,6 +131,8 @@ def measure(base, results, commit):
                             row.update(driver.native(folder, work / cache, case, files))
                         else:
                             row.update(web.navigation(*context, case, files))
+                            if row["action"] == "aborted":
+                                break
                     except Exception as exc:
                         row.update(action="aborted", reason=type(exc).__name__)
                         print(type(exc).__name__, str(exc)[:650], flush=True)
