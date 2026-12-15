@@ -8,13 +8,15 @@ führt K01–K08, T01–T03, unabhängiges Review A01 und persönliche Bedienpro
 
 ## Übersetzungen
 
-Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Eingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Entwürfe gelten nur für den deutschen Teilauszug aus Katalog und drei Bildtiteln. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
+Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Eingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Entwürfe gelten nur für den deutschen Teilauszug aus Katalog, Sprachwahl und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
 
 1. Unter **Sprache anlegen** die Kennung (z. B. `en`) und die Mehrzahlformen wählen. `other` gehört immer dazu. Eine vorhandene Sprache mit **Öffnen / aktualisieren** laden.
-2. Bereich und Prüfbedarf eingrenzen. Alle gesetzten Filter müssen zutreffen. Unter dem Schlüssel stehen Kontext, Fundstelle und Hinweise. **Bearbeiten** öffnet den Zieltext. Platzhalter wie `{number}` je Form genau einmal verwenden. Auch zur reinen Prüfung eines gespeicherten Textes **Vorschau erstellen** wählen.
+2. Bereich und Prüfbedarf eingrenzen. Wähle **Sprachwahl** für die Texte der Spracheinstellung. Beim zugänglichen Namen steht `{name}` für die unveränderte Eigenbezeichnung. Du kannst den Platzhalter im Satz verschieben. Alle gesetzten Filter müssen zutreffen. Unter dem Schlüssel stehen Kontext, Fundstelle und Hinweise. **Bearbeiten** öffnet den Zieltext. Platzhalter wie `{number}` je Form genau einmal verwenden. Auch zur reinen Prüfung eines gespeicherten Textes **Vorschau erstellen** wählen.
 3. Für externe Hilfe **KI-Auftrag aus der gefilterten Tabelle** öffnen. Aktuelle geprüfte Texte sind zunächst ausgenommen. Gruppe auswählen, bei Bedarf ein Glossar ohne private Angaben ergänzen und **Auftrag erstellen**. Nur **Auftrag kopieren** und selbst in den Chat einfügen. Den Tab und den PE offen lassen. Die vollständige Antwort ohne Markdown einfügen und **Antwort prüfen**. Bei Fehlern die Antwort korrigieren lassen. Bei zu großen Antworten kleinere Gruppen neu beauftragen.
 4. Bisherigen Text, Vorschlag und Ergebnis für jede Form vergleichen. Nach **Korrigieren** erst **Korrekturen erneut prüfen**. Jede Zeile annehmen oder verwerfen. Ersetzen geprüfter Handarbeit und erneutes Binden eines unveränderten veralteten Textes ausdrücklich bestätigen. **Als geprüft markieren** ist eine eigene Entscheidung. **Entscheidungen speichern** übernimmt die Gruppe zusammen. Der Bildbedarf bleibt unabhängig davon sichtbar.
 5. Bei Konflikten Eingaben zuerst separat sichern. Sprache neu öffnen, geänderte Quellen und alte Texte vergleichen und neu auswählen. Entfallene Texte bleiben unten lesbar. Bei einem Quellfehler die angezeigte Ursache im Bestand klären und erneut öffnen. Nach einem Verbindungsabbruch zuerst den gespeicherten Stand prüfen.
+
+Für die [Offline-Vorschau](../../docs/tools/I18N_MODEL.md#offline-catalog-preview) eine Kopie des Entwurfs verwenden. Mit `--scope language` erhältst du die Sprachwahl, ohne diese Option den Katalog.
 
 ## Windowsstart
 
