@@ -46,6 +46,12 @@ var clue_font_preference: ClueFontPreference = ClueFontPreference.new()
 var clue_font_preview: ClueFontPreview
 var clue_font_feedback: Label
 var clue_font_retry: Button
+const SettingsText = preload("res://ui/settings_text.gd")
+var settings_text := SettingsText.new()
+var settings_sources: Dictionary[String, PackedByteArray] = {}
+var clue_font_choice: BookChoice
+var clue_contour_choice: BookChoice
+const CONTOURS := ["contour.legacy","contour.fine","contour.bold"]
 const SettingsGroup = preload("res://ui/settings_group.gd")
 const SettingsField = preload("res://ui/settings_field.gd")
 const DisplaySettings = preload("res://ui/display_settings.gd")
@@ -151,11 +157,21 @@ func _apply_language(locale: String) -> void:
 		LocalText.source("categories", locale, category_sources))
 	help_text.replace(locale, LocalText.source("help", locale, help_sources))
 	language_text = LanguageChoice.resolve(locale, LocalText.source("language", locale, language_sources))
+	settings_text.replace(locale, LocalText.source("settings", locale, settings_sources))
+	if OS.has_feature("web"):
+		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
+		storage.setLabels(settings_text.resolve("web.pending"), settings_text.resolve("web.saved"),
+			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
+			settings_text.resolve("clues.browser"), language_text["language.error"])
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
 	if language_choice != null:
 		language_choice.messages = language_text
+		BookButton.dismiss_all(get_tree())
+		BookChoice.dismiss_all(get_tree())
 		language_choice.sync()
+		_refresh_settings_text()
+		_layout_settings(info_scroll.size.x)
 
 func _ready() -> void:
 	get_tree().node_added.connect(_scrollbar_added)
@@ -402,7 +418,8 @@ func _build() -> void:
 	ending.add_child(completion_switch)
 	completion_switch.toggled.connect(_select_completion)
 
-	minimum_message = label("Mindestens 1280 × 720 logische Fensterfläche benötigt.\nBitte das Fenster vergrößern oder die Anzeigeskalierung prüfen.", 20)
+	minimum_message = label(_minimum_text(), 20)
+	minimum_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	minimum_message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	minimum_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	minimum_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1216,10 +1233,10 @@ func _build_information() -> void:
 	information.mouse_filter = Control.MOUSE_FILTER_STOP
 	page.add_child(information)
 	_icon_button("nav-work",return_to_work,information)
-	var settings_access: Button = _text_button("Einstellungen",_information_section.bind("settings"))
+	var settings_access: Button = _text_button("settings",_information_section.bind("settings"))
 	settings_access.name = "settings-access"
 	information.add_child(settings_access)
-	var help_access: Button = _text_button("Hilfe",_information_section.bind("help"))
+	var help_access: Button = _text_button("help",_information_section.bind("help"))
 	help_access.name = "help-access"
 	information.add_child(help_access)
 	info_scroll = ScrollContainer.new()
@@ -1235,7 +1252,7 @@ func _build_information() -> void:
 	settings_title.add_theme_font_override("font",WORK_TITLE_FONT)
 	settings_panel.add_child(settings_title)
 	info_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: BookButton.dismiss_all(get_tree()))
-	display_group = _settings_group("Anzeige", "display-options")
+	display_group = _settings_group("", "display-options")
 	language_choice = LanguageChoice.new()
 	language_choice.name = "language"
 	var field := _settings_field("",language_choice)
@@ -1252,37 +1269,36 @@ func _build_information() -> void:
 	ui_scale_choice.add_item("100 %")
 	ui_scale_choice.add_item("125 %")
 	ui_scale_choice.item_selected.connect(func(index: int) -> void: set_ui_scale(1.25 if index == 1 else 1.0))
-	display_group.add_child(_settings_field("UI-Skalierung",ui_scale_choice))
-	var puzzle_group: VBoxContainer = _settings_group("Rätselansicht", "puzzle-options")
+	display_group.add_child(_settings_field("",ui_scale_choice))
+	var puzzle_group: VBoxContainer = _settings_group("", "puzzle-options")
 	view_choice = BookChoice.new()
 	view_choice.name = "puzzle-view"
-	view_choice.add_item("Rasteransicht")
-	view_choice.add_item("Gesamtansicht mit allen Hinweisen")
+	view_choice.add_item("")
+	view_choice.add_item("")
 	view_choice.item_selected.connect(set_puzzle_view)
-	puzzle_group.add_child(_settings_field("Rätselansicht",view_choice,"Rasteransicht hält das ganze Raster sichtbar; lange Hinweise lassen sich einzeln verschieben. Die Gesamtansicht zeigt alle Hinweise und kann kleinere Zellen benötigen."))
-	var clue_font_choice: BookChoice = BookChoice.new()
+	puzzle_group.add_child(_settings_field("",view_choice,settings_text.resolve("view.help")))
+	clue_font_choice = BookChoice.new()
 	clue_font_choice.name = "clue-font"
 	for caption: String in ClueTypography.LABELS:
 		clue_font_choice.add_item(caption)
 	clue_font_choice.select(clue_font_preference.selection)
 	clue_font_choice.item_selected.connect(set_clue_typeface)
-	puzzle_group.add_child(_settings_field("Schrift für Hinweiszahlen", clue_font_choice))
-	var clue_contour_choice: BookChoice = BookChoice.new()
+	puzzle_group.add_child(_settings_field("", clue_font_choice))
+	clue_contour_choice = BookChoice.new()
 	clue_contour_choice.name = "clue-contour"
-	for caption: String in ClueTypography.CONTOUR_LABELS:
-		clue_contour_choice.add_item(caption)
+	for key: String in CONTOURS:
+		clue_contour_choice.add_item(key)
 	clue_contour_choice.select(clue_font_preference.contour)
 	clue_contour_choice.item_selected.connect(set_clue_contour)
-	puzzle_group.add_child(_settings_field("Kontur der Hinweiszahlen", clue_contour_choice))
+	puzzle_group.add_child(_settings_field("", clue_contour_choice))
 	clue_font_preview = ClueFontPreview.new()
 	clue_font_preview.configure(ui_scale)
 	puzzle_group.add_child(clue_font_preview)
 	clue_font_feedback = label("", 16)
 	clue_font_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	puzzle_group.add_child(clue_font_feedback)
-	clue_font_retry = _text_button("Erneut versuchen", _save_clue_typeface)
+	clue_font_retry = _text_button("clue-retry", _save_clue_typeface)
 	puzzle_group.add_child(clue_font_retry)
-	_update_clue_typeface_feedback()
 	if OS.has_feature("web"):
 		var preference_timer := Timer.new()
 		preference_timer.wait_time = 0.2
@@ -1291,13 +1307,11 @@ func _build_information() -> void:
 		preference_timer.timeout.connect(language_choice.update_feedback)
 		add_child(preference_timer)
 	clue_completion_toggle = CheckBox.new()
-	clue_completion_toggle.text = "Erfüllte Hinweise markieren"
 	clue_completion_toggle.button_pressed = mark_completed_clues
 	clue_completion_toggle.add_theme_color_override("font_color",BookButton.INK)
 	clue_completion_toggle.toggled.connect(set_clue_completion)
 	puzzle_group.add_child(clue_completion_toggle)
 	animation_toggle = CheckBox.new()
-	animation_toggle.text = "Zellanimationen"
 	animation_toggle.button_pressed = true
 	animation_toggle.add_theme_color_override("font_color", BookButton.INK)
 	animation_toggle.toggled.connect(func(enabled: bool) -> void: board.set_animations(enabled))
@@ -1306,7 +1320,49 @@ func _build_information() -> void:
 	content.add_child(help_panel)
 	help_panel.configure(self)
 	information.hide()
+	_refresh_settings_text()
 	_information_section("settings")
+
+func _minimum_text() -> String:
+	return settings_text.resolve("minimum", {"width":1280, "height":720})
+
+func _choice_labels(choice: OptionButton, keys: Array) -> void:
+	for index: int in range(keys.size()):
+		choice.set_item_text(index, settings_text.resolve(keys[index]))
+	if choice.selected >= 0: choice.text = choice.get_item_text(choice.selected)
+
+func _refresh_settings_text() -> void:
+	if minimum_message != null: minimum_message.text = _minimum_text()
+	for id: String in ["display","puzzle"]:
+		var group: SettingsGroup = settings_panel.get_node(id+"-options")
+		group.heading.text = settings_text.resolve("display.title" if id == "display" else "view.title")
+		group.accessibility_name = group.heading.text
+		group.queue_redraw()
+	ui_scale_choice.get_parent().refresh_text(settings_text.resolve("scale"))
+	view_choice.get_parent().refresh_text(settings_text.resolve("view.title"),
+		settings_text.resolve("view.help"), settings_text.resolve("view.explain"))
+	_choice_labels(view_choice, ["view.grid","view.full"])
+	clue_font_choice.get_parent().refresh_text(settings_text.resolve("font"))
+	clue_contour_choice.get_parent().refresh_text(settings_text.resolve("contour.title"))
+	_choice_labels(clue_contour_choice, CONTOURS)
+	clue_font_preview.accessibility_name = settings_text.resolve("clues.preview")
+	clue_completion_toggle.text = settings_text.resolve("clues.mark")
+	animation_toggle.text = settings_text.resolve("animate")
+	clue_font_retry.text = catalog_text.resolve("retry")
+	for button: Button in [clue_completion_toggle,animation_toggle,clue_font_retry]:
+		button.accessibility_name = button.text
+	_update_clue_typeface_feedback()
+	if display_settings != null: display_settings.refresh_text()
+	_navigation_text(actions.menu, catalog_text.resolve("nav.settings"))
+	_navigation_text(actions.help, catalog_text.resolve("nav.help"))
+	_navigation_text(album_button, settings_text.resolve("nav.catalog"))
+	for id: String in ["settings","help"]:
+		var access: Button = information.get_node(id+"-access")
+		if access.image == null: access.text = catalog_text.resolve("nav."+id)
+
+func _navigation_text(button: Button, caption: String) -> void:
+	button.tooltip_text = caption
+	button.accessibility_name = caption
 
 func _settings_group(caption: String, id: String) -> VBoxContainer:
 	var group := SettingsGroup.new()
@@ -1397,7 +1453,7 @@ func set_clue_typeface(index: int) -> void:
 	_apply_clue_appearance()
 
 func set_clue_contour(index: int) -> void:
-	if index < 0 or index >= ClueTypography.CONTOUR_LABELS.size():
+	if index < 0 or index >= ClueFontPreference.CONTOUR_IDS.size():
 		return
 	clue_font_preference.contour = index
 	_apply_clue_appearance()
@@ -1418,12 +1474,12 @@ func _save_clue_typeface() -> void:
 	_update_clue_typeface_feedback()
 
 func _update_clue_typeface_feedback() -> void:
-	var message: String = clue_font_preference.message()
+	var key: String = clue_font_preference.message()
+	var message: String = "" if key.is_empty() else settings_text.resolve(key)
 	if clue_font_feedback.text != message:
 		clue_font_feedback.text = message
 	clue_font_feedback.visible = not message.is_empty()
-	clue_font_retry.visible = not clue_font_preference.error.is_empty() or (
-		OS.has_feature("web") and bool(JavaScriptBridge.eval("Boolean(window.picrossStorage.clueFontError)", true)))
+	clue_font_retry.visible = key in ["clues.failed","clues.browser"]
 
 func set_puzzle_view(index: int) -> void:
 	_cancel_interaction()

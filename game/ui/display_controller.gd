@@ -9,7 +9,7 @@ var active: Dictionary = Preference.defaults()
 var confirmed: Dictionary = {}
 var saved: Dictionary = {}
 var monitor: Dictionary = {}
-var message: String = ""
+var message_key: String = ""
 var preview: bool = false
 var applying: bool = false
 var deadline: int = 0
@@ -25,7 +25,7 @@ func start(server: RefCounted, storage: RefCounted) -> void:
 	backend = server
 	preference = storage
 	saved = preference.load_selection()
-	message = preference.error
+	message_key = preference.error_key
 	monitor = backend.context()
 	_begin(saved,"start")
 
@@ -39,17 +39,17 @@ func _begin(selection: Dictionary, reason: String) -> void:
 	settle_deadline = Time.get_ticks_msec()+1000
 	active = backend.apply(selection)
 	if active != selection:
-		message = "Fenstergröße passt nicht in den Arbeitsbereich. Sichere Anzeige aktiv; gespeicherte Präferenz bleibt erhalten."
+		message_key = "display.fallback"
 	changed.emit()
 
 func request(mode: String, preset: String) -> void:
 	if applying or preview or mode not in Preference.MODES or preset not in Preference.PRESETS: return
 	if mode == "window" and preset not in Policy.available(backend.context()):
-		message = "Diese Fenstergröße passt samt Rahmen nicht in den aktuellen Arbeitsbereich."
+		message_key = "display.size_error"
 		changed.emit()
 		return
 	confirmed = active.duplicate()
-	message = ""
+	message_key = ""
 	recovery_failed = false
 	fallback_stage = 0
 	_begin({"mode":mode,"preset":preset},"preview")
@@ -67,23 +67,23 @@ func confirm() -> void:
 		cancel()
 		return
 	if not matches():
-		message = "Anzeige hat sich geändert. Vorherige Anzeige wird wiederhergestellt."
+		message_key = "display.changed"
 		cancel(false)
 		return
 	if not preference.save_selection(active):
-		message = preference.error
+		message_key = preference.error_key
 		cancel(false)
 		return
 	saved = active.duplicate()
 	confirmed = active.duplicate()
 	preview = false
-	message = "Anzeige gespeichert."
+	message_key = ""
 	changed.emit()
 
 func cancel(clear_message: bool = true) -> void:
 	if not preview: return
 	preview = false
-	if clear_message: message = "Vorherige Anzeige wiederhergestellt."
+	if clear_message: message_key = "display.restored"
 	fallback_stage = 0
 	_begin(confirmed,"restore")
 
@@ -105,7 +105,7 @@ func advance(now: int) -> void:
 			else: confirmed = active.duplicate()
 			changed.emit()
 		elif now >= settle_deadline:
-			message = "Anzeigemodus nicht verfügbar. Sichere Anzeige wird wiederhergestellt."
+			message_key = "display.unavailable"
 			preview = false
 			fallback_stage += 1
 			# Prefer real borderless; if that fails, restore the prior working mode.
@@ -119,7 +119,7 @@ func advance(now: int) -> void:
 				recovery_failed = true
 				var actual: Dictionary = backend.observed()
 				active.mode = actual.mode
-				message = "Anzeige konnte nicht angewandt werden. Bitte eine andere Einstellung wählen."
+				message_key = "display.failed"
 				changed.emit()
 		return
 	if recovery_failed: return
@@ -137,7 +137,7 @@ func advance(now: int) -> void:
 		monitor = current
 		if preview:
 			preview = false
-			message = "Monitor oder Arbeitsbereich geändert. Vorherige Anzeige wird sicher wiederhergestellt."
+			message_key = "display.monitor"
 			_begin(confirmed,"restore")
 		else:
 			_begin(active,"restore")

@@ -17,10 +17,16 @@ func configure(app: Control, title: String, selector: OptionButton, explanation:
 	if not explanation.is_empty():
 		help = Help.new()
 		help.tooltip_text = explanation
-		help.accessibility_name = title+" erklären"
 		add_child(help)
 	choice.get_popup().about_to_popup.connect(func() -> void: Buttons.dismiss_all(get_tree()))
 	choice.get_popup().popup_hide.connect(func() -> void: Buttons.dismiss_all(get_tree()))
+
+func refresh_text(title: String, explanation: String = "", accessible: String = "") -> void:
+	caption.text = title
+	choice.accessibility_name = title
+	if help != null:
+		help.tooltip_text = explanation
+		help.accessibility_name = accessible
 
 func set_columns(label_width: float, scale_value: float) -> void:
 	add_theme_constant_override("separation",roundi(10*scale_value))

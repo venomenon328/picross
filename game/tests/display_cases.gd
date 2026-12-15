@@ -24,6 +24,86 @@ class Server extends RefCounted:
 static func settle(control: Controller) -> void:
 	for i: int in range(3): control.advance(Time.get_ticks_msec())
 
+static func translated(r: SceneTree) -> void:
+	var app: Control = r.app
+	r.check(app.language.active == "en" and app.settings_text.overrides.size() == 49
+		and app.actions.menu.tooltip_text == "Open settings" and app.actions.help.accessibility_name == "Open help"
+		and app.album_button.tooltip_text == "Back to the catalogue","Settings and work navigation use bundled English at startup")
+	app.show_information()
+	await r.frames()
+	r.information_back_labels("Back to the catalogue")
+	var choice: OptionButton = app.view_choice
+	var initial := choice.selected
+	app.language.choose("de")
+	app.ui_scale_choice.grab_focus()
+	app.language.choose("en")
+	for scale: float in [1.25,1.0]:
+		app.set_ui_scale(scale)
+		app.info.layout()
+		await r.frames()
+		var current: Button = app.information.get_node("settings-access")
+		r.check(current.selected and current.tooltip_text == "Settings (current view)" and current.accessibility_name == current.tooltip_text
+			and choice.selected == initial and choice.text == "Grid view" and app.ui_scale_choice.has_focus()
+			and app.clue_contour_choice.get_item_text(2) == "All around (thick)", "Settings survive repeated layout")
+	app.show_information("help")
+	app.language.choose("de")
+	r.information_back_labels("Zurück zum Katalog")
+	app.settings_sources.en = PackedByteArray()
+	app.language.choose("en")
+	r.check(app.settings_text.overrides.is_empty() and app.info.section == "help"
+		and app.information.get_node("help-access").tooltip_text == "Hilfe (aktuelle Ansicht)"
+		and app.actions.help.tooltip_text == "Open help","Explicit empty settings isolate fallback")
+	app.settings_sources.en = JSON.stringify({"format":"picross-settings-preview/v1","locale":"en","overrides":{
+		"scale":"Scale","size.desktop":"{width} x {wrong}","display.countdown":{"one":"Only {count}"}}}).to_utf8_buffer()
+	app._apply_language("en")
+	r.check(app.settings_text.overrides == {"scale":"Scale"} and app.settings_text.resolve("display.countdown",{"count":1}).contains("1 Sekunde "), "Reject bad variables and entire partial plural")
+	app.settings_sources.clear()
+	app._apply_language("en")
+	app.return_to_work()
+	app.select_puzzle(0)
+	app.show_information()
+	r.information_back_labels("Back to the puzzle")
+	var storage := Preference.new("user://bundled/display.json")
+	var control := Controller.new()
+	var panel := Settings.new()
+	app.display_group.add_child(panel)
+	app.display_settings = panel
+	panel.configure(app,control)
+	control.start(Server.new(),storage)
+	settle(control)
+	control.request("exclusive","1920x1080")
+	r.check(panel.shield.visible and panel.accept.disabled and panel.prompt.text == "Checking display settings …","Checking blocks acceptance")
+	settle(control)
+	var deadline := control.deadline
+	app.language.choose("de")
+	r.check(control.preview and panel.shield.visible and panel.mode_choice.disabled and panel.accept.text == "Beibehalten","Preview stays locked on switch")
+	app.language.choose("en")
+	r.check(control.deadline == deadline and control.active.mode == "exclusive" and panel.size_choice.text == "2560 × 1440 (desktop)","Language leaves deadline and desktop unchanged")
+	for seconds: int in [15,1,0]:
+		panel.refresh(deadline-seconds*1000)
+		r.check(panel.prompt.text.contains(str(seconds)+(" second or" if seconds == 1 else " seconds or")),"English countdown "+str(seconds))
+	control.advance(deadline)
+	settle(control)
+	r.check(control.active.mode == "window" and panel.feedback.text == "Previous display settings restored.","Timeout feedback")
+	control.request("borderless","1920x1080")
+	settle(control)
+	panel.reject.pressed.emit()
+	settle(control)
+	r.check(not panel.shield.visible and control.active.mode == "window" and not FileAccess.file_exists(storage.path),"Cancel without writing")
+	control.request("borderless","1920x1080")
+	settle(control)
+	panel.accept.pressed.emit()
+	r.check(not panel.feedback.visible and storage.load_selection().mode == "borderless","No success message")
+	storage.fail_write = true
+	control.request("window","1600x900")
+	settle(control)
+	control.confirm()
+	settle(control)
+	r.check(panel.feedback.text.begins_with("Could not save") and control.active.mode == "borderless","Localized write failure and rollback")
+	app.language.choose("de")
+	r.check(panel.feedback.text.contains("nicht gespeichert") and not control.preview and storage.load_selection().mode == "borderless","Existing failure relocalizes without writing")
+	control.free()
+
 static func run(r: SceneTree) -> void:
 	var context: Dictionary = Server.new().context()
 	r.check(Policy.available(context) == ["1280x720","1366x768","1600x900","1920x1080","1920x1200"],"ANZ: actual decorations and taskbar filter presets")
@@ -46,7 +126,7 @@ static func run(r: SceneTree) -> void:
 	r.check(storage.save_selection(valid) and storage.load_selection() == valid,"ANZ: closed, validated preference roundtrip")
 	var original: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	storage.fail_write = true
-	r.check(not storage.save_selection(Preference.defaults()) and FileAccess.get_file_as_bytes(path) == original and not storage.error.is_empty(),"ANZ: failed write preserves previous valid bytes")
+	r.check(not storage.save_selection(Preference.defaults()) and FileAccess.get_file_as_bytes(path) == original and not storage.error_key.is_empty(),"ANZ: failed write preserves previous valid bytes")
 	storage.fail_write = false
 	storage.fail_replace = true
 	r.check(not storage.save_selection(Preference.defaults()) and FileAccess.get_file_as_bytes(path) == original,"ANZ: publication failure after rotation restores previous valid primary")
@@ -64,7 +144,7 @@ static func run(r: SceneTree) -> void:
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	file.store_string("bad preference")
 	file.close()
-	r.check(storage.load_selection() == Preference.defaults() and not storage.error.is_empty(),"ANZ: invalid file gives visible safe default")
+	r.check(storage.load_selection() == Preference.defaults() and not storage.error_key.is_empty(),"ANZ: invalid file gives visible safe default")
 	var backend := Server.new()
 	var control := Controller.new()
 	r.root.add_child(control)
@@ -100,7 +180,7 @@ static func run(r: SceneTree) -> void:
 	settle(control)
 	control.confirm()
 	settle(control)
-	r.check(control.active.mode == "borderless" and control.message.contains("nicht gespeichert") and storage.load_selection().mode == "borderless","ANZ: failed acceptance rolls back with honest error")
+	r.check(control.active.mode == "borderless" and control.message_key == "display.write_error" and storage.load_selection().mode == "borderless","ANZ: failed acceptance rolls back with honest error")
 	storage.fail_write = false
 	backend.reject = "exclusive"
 	control.request("exclusive","1920x1080")
@@ -108,7 +188,7 @@ static func run(r: SceneTree) -> void:
 	control.advance(control.settle_deadline+1)
 	control.advance(control.settle_deadline+1)
 	settle(control)
-	r.check(control.active.mode == "borderless" and not control.preview and control.message.contains("nicht verfügbar"),"ANZ: unsupported exclusive falls back honestly without saving")
+	r.check(control.active.mode == "borderless" and not control.preview and control.message_key == "display.unavailable","ANZ: unsupported exclusive falls back honestly without saving")
 	backend.reject = ""
 	control.request("window","1920x1080")
 	settle(control)

@@ -92,19 +92,11 @@ var _overrides: Dictionary = {}
 var _names: Dictionary[String, String] = {}
 
 func replace(locale: String, data: PackedByteArray, names: PackedByteArray = PackedByteArray()) -> void:
-	_overrides.clear()
+	_overrides = {}
 	_names.clear()
 	if locale == "de": return
 	var messages := LocalText.read_preview(data, "picross-catalog-preview/v1", locale)
-	for key: String in DE:
-		if not messages.has(key): continue
-		var candidate: Variant = messages[key]
-		if DE[key] is Dictionary:
-			if not candidate is Dictionary or candidate.size() != 2: continue
-			if not LocalText.valid_message(candidate.get("one"), DE[key].one): continue
-			if not LocalText.valid_message(candidate.get("other"), DE[key].other): continue
-		elif not LocalText.valid_message(candidate, DE[key]): continue
-		_overrides[key] = candidate
+	_overrides = LocalText.overrides(messages, DE)
 	var translated := LocalText.read_preview(names, "picross-categories-preview/v1", locale)
 	for category: Dictionary in Registry.categories():
 		var name: Variant = translated.get(category.id)
@@ -114,17 +106,7 @@ func category_name(category: Dictionary) -> String:
 	return _names.get(category.id, category.name)
 
 func resolve(key: String, values: Dictionary = {}) -> String:
-	var template: Variant = _overrides.get(key, DE[key])
-	if template is Dictionary:
-		template = template.one if values.count == 1 else template.other
-	if values.is_empty(): return template
-	# Substitute once. User-facing values (including braces) stay literal.
-	var result := ""
-	var start := 0
-	for token: RegExMatch in LocalText.placeholder.search_all(template):
-		result += template.substr(start, token.get_start() - start) + str(values[token.get_string(1)])
-		start = token.get_end()
-	return result + template.substr(start)
+	return LocalText.render(_overrides.get(key, DE[key]), values)
 
 func levels() -> Array[String]:
 	return [resolve("level.l1"), resolve("level.l2"), resolve("level.l3"), resolve("level.l4"), resolve("level.l5")]

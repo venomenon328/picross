@@ -86,6 +86,9 @@ async function confirm(t, error = null) {
 
   t = setup(); await confirm(t);
   t.store.clueFontChanged(); await tick();
+  t.store.setLabels('Saving', 'Saved', 'Retry', 'Write failed', 'Flush failed', 'Language failed');
+  assert.equal(t.label.textContent, 'Saving');
+  assert.equal(t.retry.textContent, 'Retry');
   t.store.clueFontChanged(); t.store.clueFontChanged();
   await confirm(t, Error('superseded write'));
   assert.equal(t.store.clueFontError, '');
@@ -94,12 +97,16 @@ async function confirm(t, error = null) {
   await confirm(t, Error('current write'));
   assert.ok(t.store.clueFontError);
   assert.equal(t.store.clueFontSaved, 0);
+  assert.equal(t.label.textContent, 'Flush failed');
+  t.store.setLabels('Saving', 'Saved', 'Retry', 'Write failed', 'New error', 'Language failed');
+  assert.equal(t.label.textContent, 'New error');
   t.store.clueFontRetry(); await tick();
   t.store.clueFontChanged();
   await confirm(t);
   assert.equal(t.store.clueFontPending, true, 'stale success cannot confirm the current pair');
   await confirm(t);
   assert.equal(t.store.clueFontSaved, 4);
+  assert.equal(t.label.textContent, 'Saved');
   assert.equal(t.store.clueFontPending, false);
   assert.equal(t.store.clueFontError, '');
   t.store.clueFontChanged(); await tick();

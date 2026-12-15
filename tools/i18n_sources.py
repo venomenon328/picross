@@ -1,4 +1,4 @@
-"""Extract the German catalog, category names, player help, language choice and illustrated headings offline."""
+"""Extract the German catalog, category names, player help, settings, language choice and illustrated headings offline."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ else:
 
 CATALOG = "game/ui/catalog_text.gd"
 HELP = "game/ui/help_text.gd"
+SETTINGS = "game/ui/settings_text.gd"
 LANGUAGE = "game/ui/language_choice.gd"
 TITLES = "game/ui/view_title.gd"
 MANIFEST = "game/art/drawing/view_titles/manifest.json"
@@ -124,6 +125,63 @@ VARIABLES = {
 SELECTORS = {"summary": "count", "save.more": "count", "best": "count"}
 
 
+SETTINGS_SELECTORS = {"display.countdown": "count"}
+SETTINGS_METADATA = {
+    "display.title": ("Display group heading", "Keep concise.", []),
+    "scale": ("Interface scale in per cent", "Keep concise.", []),
+    "view.title": ("Puzzle group and view selector", "Keep concise.", []),
+    "view.grid": ("Keep the full grid visible", "Keep concise.", []),
+    "view.full": ("Show all clues at once", "Keep concise.", []),
+    "view.explain": ("Accessible name of the view help button", "Keep concise.", []),
+    "view.help": ("Puzzle view tooltip", "Explain both modes.", []),
+    "font": ("Font selector", "Keep concise.", []),
+    "contour.title": ("Clue outline selector", "Keep concise.", []),
+    "contour.legacy": ("Default outline", "Keep concise.", []),
+    "contour.fine": ("Thin outline on all sides", "Keep concise.", []),
+    "contour.bold": ("Thick outline on all sides", "Keep concise.", []),
+    "clues.preview": ("Accessible name of the two-size preview", "Keep concise.", []),
+    "clues.mark": ("Session toggle for satisfied clues", "Keep concise.", []),
+    "animate": ("Session toggle for cell effects", "Keep concise.", []),
+    "clues.pending": ("Waiting for browser confirmation", "Keep concise.", []),
+    "clues.failed": ("Writing clue appearance failed", "Keep concise.", []),
+    "clues.browser": ("Browser flush failed", "Keep concise.", []),
+    "web.pending": ("Browser status while saving", "Keep concise.", []),
+    "web.saved": ("Browser status after confirmation", "Keep concise.", []),
+    "minimum": ("Minimum window size warning",
+                     "Keep {width} and {height} in pixels.", ["width", "height"]),
+    "mode.title": ("Windows mode selector", "Keep concise.", []),
+    "mode.window": ("Movable window", "Keep concise.", []),
+    "mode.borderless": ("Borderless full screen at desktop resolution", "Keep concise.", []),
+    "mode.exclusive": ("Exclusive mode at desktop resolution", "Keep concise.", []),
+    "size.title": ("Window preset selector", "Keep concise.", []),
+    "size.desktop": ("Read-only desktop resolution",
+                     "Keep {width} and {height} in pixels.", ["width", "height"]),
+    "size.explain": ("Accessible name of the window size help button", "Keep concise.", []),
+    "size.help": ("Window size tooltip", "Explain both modes.", []),
+    "display.apply": ("Start confirmation of the current fallback", "Keep concise.", []),
+    "display.title_confirm": ("Display confirmation card heading", "Keep concise.", []),
+    "display.checking": ("Waiting for the display to settle", "Keep concise.", []),
+    "display.countdown": ("Display preview time remaining",
+                          "Keep {count} seconds in both forms.", ["count"]),
+    "display.keep": ("Confirm and save display settings", "Keep concise.", []),
+    "display.cancel": ("Revert the display preview", "Keep concise.", []),
+    "display.fallback": ("Temporary fallback to a safe size", "Keep concise.", []),
+    "display.size_error": ("Unavailable window preset", "Keep concise.", []),
+    "display.changed": ("Display changed during confirmation", "Keep concise.", []),
+    "display.restored": ("Cancelled or expired preview", "Keep concise.", []),
+    "display.unavailable": ("Failed mode check", "Keep concise.", []),
+    "display.failed": ("No working fallback found", "Keep concise.", []),
+    "display.monitor": ("Monitor changed during preview", "Keep concise.", []),
+    "display.backup": ("Startup from display backup", "Keep concise.", []),
+    "display.unreadable": ("Invalid display preference on startup", "Keep concise.", []),
+    "display.write_error": ("Display write failed", "Keep concise.", []),
+    "nav.catalog": ("Return from puzzle or information to catalogue", "Keep concise.", []),
+    "nav.puzzle": ("Return to puzzle or completion", "Keep concise.", []),
+    "nav.settings": ("Active settings icon", "Keep concise.", []),
+    "nav.help": ("Active help icon", "Explain both modes.", []),
+}
+
+
 LANGUAGE_METADATA = {
     "language.label": ("Settings language selector", "Short field label.", []),
     "language.accessible": ("Accessible name of the language selector",
@@ -185,7 +243,8 @@ def _dictionary(source, path, name):
             value = json.loads(value, object_pairs_hook=_unique)
         except ValueError as error:
             raise ValueError(f"{where}[{key}]: {error}") from error
-        if isinstance(value, dict) and (path != CATALOG or name != "DE" or key not in SELECTORS):
+        selectors = {CATALOG: SELECTORS, SETTINGS: SETTINGS_SELECTORS}
+        if isinstance(value, dict) and (name != "DE" or key not in selectors.get(path, {})):
             raise ValueError(f"{where}[{key}]: unexpected forms")
         pairs.append((key, value))
         if separator == "}":
@@ -373,6 +432,8 @@ def _categories(source):
 
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
+    settings = _dictionary(read(root, SETTINGS), SETTINGS, "DE")
+    rows.extend(_ui(settings, SETTINGS, "ui.options.", SETTINGS_METADATA, SETTINGS_SELECTORS))
     rows.extend(_help(read(root, HELP)))
     rows.extend(_titles(read(root, TITLES), read(root, MANIFEST)))
     language = _dictionary(read(root, LANGUAGE), LANGUAGE, "DE")
@@ -405,7 +466,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, categories, player help, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, categories, player help, settings, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

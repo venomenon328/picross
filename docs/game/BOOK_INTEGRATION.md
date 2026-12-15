@@ -81,6 +81,14 @@ bleibt eben. Dieser Sicherheitsrand verkleinert keine funktionalen Budgets.
 
 ### NAV-A · Kopf und Katalogfuß
 
+Use the [catalogue](../../game/ui/catalog_text.gd) open actions throughout the book.
+[Settings](../../game/ui/settings_text.gd) supplies whole current-view and return
+messages. Update tooltips and accessible names together at creation, language
+change and layout. The return destination follows the visit origin, including
+the puzzle after completion. Preserve section, focus and both scroll positions
+within the new bounds. Illustrated titles and their fallback labels stay separate.
+The German wording below remains binding.
+
 Auf der sicheren sichtbaren Papierseite steht eine ortsfeste Kopfgruppe:
 
 | Ansicht | Gruppe und Lage |

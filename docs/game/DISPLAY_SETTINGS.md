@@ -172,6 +172,18 @@ vermieden. Ein Abbruch in der Veröffentlichungslücke lädt `.bak`; ein Fehler
 versucht die Rücknahme, ohne die gültige vorherige Fassung zu vernichten. `.tmp`
 ist nie Ladequelle. Dieser eigene transaktionale Weg ändert keine P1-Saves.
 
+## Live settings text
+
+[SettingsText](../../game/ui/settings_text.gd) resolves display and puzzle options
+from the [settings projection](../tools/I18N_MODEL.md#bundled-text). A language
+change refreshes captions, selected item labels, help, accessible names and
+visible feedback in place. Keep font names, numeric presets and percentages.
+Resolve controller and preference errors by key. Successful confirmation clears
+the message. Render the remaining seconds with `one` at 1 and `other` otherwise.
+Relabeling leaves the active mode, modal lock, deadline and stored values intact.
+Browser clue feedback follows pending, local failure and flush failure separately.
+The browser has no Windows controls.
+
 ## Herkunft und Nachweise
 
 Fachentscheidungen und tatsächliche Review-/Abnahmeergebnisse: [#527](https://github.com/venomenon328/picross/issues/527) und die dort gebundenen Produkt-PRs.

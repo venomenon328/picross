@@ -231,11 +231,20 @@ class PicrossStorage {
       if (!error && this.saved !== this.generation) this.sync();
     });
   }
+  setLabels(pending, saved, retry, clueWrite, clueFlush, language) {
+    this.labels = {pending, saved, clueWrite, clueFlush, language};
+    this.retry.textContent = retry;
+    this.render();
+  }
   render() {
     this.error = this.syncError || Object.values(this.localErrors)[0] || '';
-    const message = this.error || this.recentError || this.clueFontError || this.languageError;
+    const labels = this.labels || {};
+    const message = this.error || this.recentError ||
+      (this.clueFontWriteError && labels.clueWrite) ||
+      (this.clueFontFlushError && labels.clueFlush) || this.clueFontError ||
+      (this.languageError && labels.language) || this.languageError;
     const busy = this.pending || this.recentPending || this.clueFontPending || this.languagePending;
-    this.label.textContent = message || (busy ? 'Speichern läuft …' : 'Im Browser gespeichert');
+    this.label.textContent = message || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
     this.retry.hidden = !message;
   }
 }
