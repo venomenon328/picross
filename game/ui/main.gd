@@ -161,6 +161,11 @@ func _ready() -> void:
 		get_window().position = bounded_position(usable, get_window().size, decorations, client_offset)
 	_load_profile_slots()
 	_build()
+	if board is FullViewBoard:
+		board.zoom_allowed = work_input_available
+		# Focus, modal windows and release barriers can change without a
+		# board edit or pointer motion, even while the book suspends input.
+		get_tree().process_frame.connect(_update_zoom)
 	if DisplaySettings.supported(self):
 		display_controller = DisplaySettings.Controller.new()
 		add_child(display_controller)
@@ -576,10 +581,6 @@ func refresh() -> void:
 	mini.view_rect = board.view.normalized_view()
 	mini.queue_redraw()
 	board.queue_redraw()
-	layout_warning.text = ""
-	if board is FullViewBoard and (not board.layout_valid or board.glyph_risk or board.view.cell_size < 16):
-		layout_warning.text = ("Zu wenig Platz" if not board.layout_valid else "Kleine / eng stehende Hinweise")
-	layout_warning.visible = not layout_warning.text.is_empty()
 	undo_button.disabled = help_pending() or session.completed or session.gesture.active or session.player.cursor == 0
 	redo_button.disabled = help_pending() or session.completed or session.gesture.active or session.player.cursor == session.player.history.size()
 	if session.completed and (work.visible or ending.visible) and not reveal_view.active:
@@ -1390,9 +1391,44 @@ func set_puzzle_view(index: int) -> void:
 
 var waiting_for_help_flush: bool = false
 
+const ZoomLimit = FullViewBoard.ZoomLimit
+const ZOOM_REASONS := {
+	ZoomLimit.NONE: "",
+	ZoomLimit.MINIMUM: "Kleinste Zoomstufe erreicht",
+	ZoomLimit.MAXIMUM: "Größte Zoomstufe erreicht",
+	ZoomLimit.SPACE: "Zoom durch Platz begrenzt",
+	ZoomLimit.LOCKED: "Zoom vorübergehend gesperrt",
+}
+
+func _zoom_button(item: BookButton, limit: int) -> void:
+	var reason: String = ZOOM_REASONS[limit]
+	if item.accessibility_description == reason and item.disabled == (limit != ZoomLimit.NONE): return
+	item.dismiss_tooltip()
+	item.disabled = limit != ZoomLimit.NONE
+	item.accessibility_description = reason
+	item.tooltip_text = item.accessibility_name if reason.is_empty() else item.accessibility_name + "\n" + reason
+
+func _update_zoom() -> void:
+	if not board is FullViewBoard or not actions.has("plus") or not is_inside_tree(): return
+	var locked: bool = board.zoom_locked()
+	var upper: int = board.zoom_decision(1).limit
+	_zoom_button(actions.plus, ZoomLimit.LOCKED if locked else upper)
+	_zoom_button(actions.minus, ZoomLimit.LOCKED if locked else board.zoom_decision(-1).limit)
+	var warning := ""
+	if not board.layout_valid or board.size.x <= 1 or board.size.y <= 1:
+		warning = "Zu wenig Platz"
+	elif board.glyph_risk or board.view.cell_size < 16:
+		warning = "Kleine / eng stehende Hinweise"
+	elif upper == ZoomLimit.SPACE:
+		warning = ZOOM_REASONS[ZoomLimit.SPACE]
+	if layout_warning.text != warning:
+		layout_warning.text = warning
+	layout_warning.visible = not warning.is_empty()
+
 func _update_actions() -> void:
 	if board == null:
 		return
+	_update_zoom()
 	var campaign := has_campaign_help()
 	waiting_for_help_flush = campaign and not account_profile.flush_confirmed()
 	for kind: String in ["check","reveal"]:
