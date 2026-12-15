@@ -117,6 +117,13 @@ Windowspakets und der normalen Zusatzmodule. Auswahl und Freigaben folgen dem
 [Issue #612](https://github.com/venomenon328/picross/issues/612), einschließlich
 der ursprünglichen [APP-A-Kriterien K01–K10](https://github.com/venomenon328/picross/issues/612#issuecomment-6834815644).
 
+When a change alters which dependencies an installed app bundles or excludes,
+require the affected app's non-publishing Windows installer diagnostic on the
+final PR head before merge. Record the source SHA, run and attempt, actual
+input audit and MSI comparison in the PR for independent review. This remains
+a separate check. Neither the Package CI player build nor installer unit tests
+establish that the app packages successfully.
+
 Reguläre technische Prüfungen verwenden synthetische Identitäten und Negativfälle.
 Diagnose-Dispatches bauen fixierte echte Windowskandidaten ohne Veröffentlichung;
 private Testschlüssel existieren nur im Prozess. Vor Veröffentlichung werden die

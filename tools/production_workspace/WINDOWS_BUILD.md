@@ -30,10 +30,22 @@ behalten ihre damalige Bindung, einschließlich des gelieferten 0.1.0-Installers
 Launcherbau und regulärer Windows-Spieler der Package-CI bleiben getrennt.
 Das Nonogramm-Icon ist unter [assets](assets/README.md) gebunden.
 
-Der lokale Schlusscontroller verwendet im eingefrorenen PW-Paket den gebundenen
-PR- und Attempt-Reader. PyInstaller schließt das nur vom CLI-Einstieg verwendete
-Modul `tools.production_remote_status` aus. Die Modulprüfung vergleicht auch
-diesen Ausschluss mit dem tatsächlich erzeugten PYZ.
+## PW frozen imports
+
+The local completion controller needs the bound PR and attempt reader.
+Exclude the CLI-only `tools.production_remote_status` and reject it in the
+actual PYZ. The PW publisher
+needs `forbidden` and `SHA` from `tools.ci_growth` and the shared plan modules.
+Keep these runtime dependencies in the fingerprint, Analysis and PYZ.
+
+Under [PW-FROZEN-CI-FIX](https://github.com/venomenon328/picross/issues/1189), exclude both
+`ci_modular` and `tools.ci_modular` from PW collection and reject either name
+in the actual PYZ. PyInstaller can follow imports inside functions, including
+the PR-only import in `ci_growth.main`. Check those imports in writer regressions
+against selected inputs and explicit exclusions. Keep `tools/ci_modular.py`
+out of the fingerprint. The Analysis audit must still reject it if collected.
+The [pre-merge diagnostic requirement](../../docs/tools/PRODUCTION_UPDATES.md#4-prüf--und-abnahmegrenzen)
+applies to changes to this dependency set.
 
 PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
 Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.

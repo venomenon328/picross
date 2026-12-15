@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1189",
+  "package": "PW-FROZEN-CI-FIX",
+  "modules": [],
+  "purpose": "Record the approved PW import boundary and installer diagnostic gate. Check documentation and plan integrity only.",
+  "omitted": "Specification only. Select tools.updates when implementation and regression tests land on this branch. The separate PW diagnostic is required at the final implementation head.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
