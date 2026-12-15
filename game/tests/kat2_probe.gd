@@ -192,9 +192,13 @@ func run() -> void:
 		check(app.album.visible and app.session == null, "empty/error settings and return usable")
 		check(save_bytes().is_empty(), "empty/error path writes no saves")
 	elif mode == "pages":
-		var third: int = app.album.visible_ids.find("pz-test-kat2-002")
-		check(third >= 0 and app.language.active == "en" and app.album.filter_panel.status.text == "Any"
-			and app.choices[third].sheet_number == "03 sheet", "I18N active English on first presentation")
+		# The preceding restart can leave the added-date sort in this profile.
+		check(app.language.active == "en" and app.album.filter_panel.status.text == "Any"
+			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24,
+			"I18N active English on first presentation")
+		for card: Card in app.choices:
+			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
+				"I18N first spread uses the registry number for " + card.action_id)
 		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
