@@ -547,6 +547,8 @@ func _style_controls(parent: Node) -> void:
 			if node.content_surface: continue
 			node.add_theme_font_override("font", Card.UiText.small_font(Card.UiText.small_size(ui_scale)))
 			node.add_theme_font_size_override("font_size", Card.UiText.small_size(ui_scale))
+			# The filter dialog sizes its own footer when opened.
+			if filter_panel != null and filter_panel.is_ancestor_of(node): continue
 			node.custom_minimum_size = Vector2(44,44)*ui_scale if node.text.is_empty() else Vector2(maxf(44*ui_scale,Card.UiText.width(node.get_theme_font("font"),node.text,Card.UiText.small_size(ui_scale))+(56 if node.image != null else 16)*ui_scale),44*ui_scale)
 
 func ensure_control_visible(control: Control) -> void:

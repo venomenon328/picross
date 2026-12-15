@@ -852,6 +852,7 @@ func language_handoff() -> void:
 	await frames()
 	var before := save_bytes()
 	var hits: Array = album.filtered_ids.duplicate()
+	var apply_size: Vector2 = panel.actions.get_child(0).size
 	var card: Card = album.choices[1]
 	var generation: int = album.generation
 	album.restore_positions(Vector2i.ZERO, generation)
@@ -865,7 +866,8 @@ func language_handoff() -> void:
 	await frames()
 	check(language.confirmed == "de" and album.generation == generation+1 and panel.visible and panel.width_input.has_focus()
 		and panel.width_input.text == "17" and panel.height_input.text == "05"
-		and panel.status.selected == 2 and panel.status.text == "Neu", "I18N one live refresh with focused draft")
+		and panel.status.selected == 2 and panel.status.text == "Neu"
+		and panel.actions.get_child(0).size == apply_size, "I18N one live refresh with focused draft and stable footer")
 	check(album.choices[1] == card and card.caption.text == "Blatt 26" and card.caption.accessibility_name == "Blatt 26"
 		and album.positions() == Vector2i(70,140) and album.selected_id == card.action_id and album.page_index == 1
 		and album.filtered_ids == hits and album.filters == album.Filter.DEFAULTS and album.preference.criterion == "size"
