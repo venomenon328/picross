@@ -918,6 +918,8 @@ class AppReleaseTests(unittest.TestCase):
         methods = payload.pw_method_files(lambda name: (source / name).read_bytes())
         for name in sorted(methods):
             write(name, (source / name).read_bytes())
+        for name in ('tools/ci_modular.py', 'tools/ci_growth.py'):
+            write(name, (source / name).read_bytes())
         write('tools/puzzle_production/reader.py', b'reader=1\n'); commit()
         first = payload.fingerprint(root)
         self.assertTrue(methods <= {row['file'] for row in first['files']})
@@ -1085,39 +1087,52 @@ class AppReleaseTests(unittest.TestCase):
                 build_windows.verify_no_production_writers({'tools.work_refs'}, app)
         self.assertEqual(build_windows.frozen_excludes(PG), build_windows.FROZEN_EXCLUDES)
 
+    def test_pw_excludes_ci_runner_only(self):
+        from tools.app_products import PG
+        from tools.production_workspace import build_windows
+
+        required = {'tools.ci_growth', 'tools.publish_git', 'tools.ci_plan',
+                    'tools.ci_paths', 'tools.ci_production_plan'}
+        self.assertLessEqual(required, payload.PW_WRITER_MODULES)
+        build_windows.verify_no_production_writers(payload.PW_WRITER_MODULES, PW)
+        for name in ('ci_modular', 'tools.ci_modular'):
+            with self.subTest(name=name):
+                self.assertIn(name, build_windows.frozen_excludes(PW))
+                self.assertNotIn(name, build_windows.frozen_excludes(PE))
+                self.assertNotIn(name, build_windows.frozen_excludes(PG))
+                with self.assertRaisesRegex(RuntimeError, 'Produktionswriter'):
+                    build_windows.verify_no_production_writers(required | {name}, PW)
+
     def test_writer_module_imports_are_fingerprinted(self):
-        """A tools module imported at module level by a frozen PW writer must be a selected input (#1052 drift).
-
-        Function-level imports serve worker-only paths and stay outside the frozen graph.
-        """
+        """PyInstaller also follows imports inside functions such as ci_growth.main."""
         import ast
-        from tools.app_products import PW
-        tools = Path(__file__).resolve().parent
-        missing = []
+        from tools.production_workspace import build_windows
 
-        def module_level(tree):
-            pending = list(tree.body)
-            while pending:
-                node = pending.pop()
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
-                    continue
-                yield node
-                pending.extend(ast.iter_child_nodes(node))
-        for module in sorted(payload.PW_WRITER_MODULES):
-            source = tools / (module.split('.', 1)[1] + '.py')
-            for node in module_level(ast.parse(source.read_text(encoding='utf-8'))):
-                names = []
-                if isinstance(node, ast.ImportFrom) and node.level == 1:
-                    names = [node.module] if node.module else [a.name for a in node.names]
-                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and node.module.startswith('tools.'):
-                    names = [node.module.split('.')[1]]
-                elif isinstance(node, ast.Import):
-                    names = [a.name for a in node.names if (tools / (a.name + '.py')).is_file()]
-                for name in names:
-                    top = name.split('.')[0]
-                    if (tools / (top + '.py')).is_file() and not payload.selected(f'tools/{top}.py', app=PW):
-                        missing.append(f'{module} -> tools/{top}.py')
-        self.assertEqual(missing, [])
+        def imports(tree):
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    yield from (alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    prefix = 'tools.' if node.level else ''
+                    if node.module is None or node.module == 'tools':
+                        yield from ('tools.' + alias.name for alias in node.names)
+                    else:
+                        yield prefix + node.module
+
+        unselected = set()
+        for module in payload.PW_WRITER_MODULES:
+            source = ROOT / (module.replace('.', '/') + '.py')
+            for name in imports(ast.parse(source.read_bytes())):
+                path = 'tools/' + name.removeprefix('tools.').replace('.', '/') + '.py'
+                if (ROOT / path).is_file() and not payload.selected(path, app=PW):
+                    unselected.add((module, name))
+
+        def missing(excludes):
+            return {(module, name) for module, name in unselected if name not in excludes}
+
+        excludes = set(build_windows.frozen_excludes(PW))
+        self.assertEqual(missing(excludes - {'ci_modular'}), {('tools.ci_growth', 'ci_modular')})
+        self.assertEqual(missing(excludes), set())
 
     def test_unknown_inputs_and_actual_collector_drift_are_errors(self):
         from tools.production_workspace import build_windows
@@ -1141,6 +1156,11 @@ class AppReleaseTests(unittest.TestCase):
         unknown = self.root / 'outside.py'; unknown.write_bytes(b'not fingerprinted')
         toc.write_text(repr([('entry', str(entry), 'PYSOURCE'), ('new', str(unknown), 'PYMODULE')]))
         with self.assertRaisesRegex(ValueError, 'absent'):
+            payload.audit_analysis(self.root, toc, {'sha256': 'x', 'files': [row]}, [])
+        runner = self.root / 'tools/ci_modular.py'
+        runner.write_bytes(b'CI only')
+        toc.write_text(repr([('entry', str(entry), 'PYSOURCE'), ('ci_modular', str(runner), 'PYMODULE')]))
+        with self.assertRaisesRegex(ValueError, r'^Frozen input absent from fingerprint: tools/ci_modular[.]py$'):
             payload.audit_analysis(self.root, toc, {'sha256': 'x', 'files': [row]}, [])
         # The exact failure observed in the real Windows PyInstaller Analysis.
         leaked = self.root / 'tests/puzzle_production/current_fixtures.py'
