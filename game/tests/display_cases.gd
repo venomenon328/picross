@@ -102,6 +102,23 @@ static func translated(r: SceneTree) -> void:
 	r.check(panel.feedback.text.begins_with("Could not save") and control.active.mode == "borderless","Localized write failure and rollback")
 	app.language.choose("de")
 	r.check(panel.feedback.text.contains("nicht gespeichert") and not control.preview and storage.load_selection().mode == "borderless","Existing failure relocalizes without writing")
+	var original_size: Vector2i = r.surface.size
+	r.surface.size = Vector2i(1280,720)
+	app.set_ui_scale(1.25)
+	await r.frames()
+	app.info_scroll.scroll_vertical = 500
+	await r.frames()
+	var reading: int = app.info_scroll.scroll_vertical
+	app.language.choose("en")
+	await r.frames()
+	r.check(reading > 0 and app.info_scroll.scroll_vertical == reading, "Relabeling preserves settings scroll")
+	app.show_information("help")
+	await r.frames()
+	app.show_information()
+	await r.frames()
+	r.check(app.info_scroll.scroll_vertical == reading and app.information.get_node("settings-access").has_focus(),
+		"Returning from help keeps the reading position and a visible focus target")
+	r.surface.size = original_size
 	control.free()
 
 static func run(r: SceneTree) -> void:

@@ -157,7 +157,7 @@ SETTINGS_METADATA = {
     "size.desktop": ("Read-only desktop resolution",
                      "Keep {width} and {height} in pixels.", ["width", "height"]),
     "size.explain": ("Accessible name of the window size help button", "Keep concise.", []),
-    "size.help": ("Window size tooltip", "Explain both modes.", []),
+    "size.help": ("Window size tooltip", "Explain desktop resolution and the remembered window preset.", []),
     "display.apply": ("Start confirmation of the current fallback", "Keep concise.", []),
     "display.title_confirm": ("Display confirmation card heading", "Keep concise.", []),
     "display.checking": ("Waiting for the display to settle", "Keep concise.", []),
@@ -178,7 +178,7 @@ SETTINGS_METADATA = {
     "nav.catalog": ("Return from puzzle or information to catalogue", "Keep concise.", []),
     "nav.puzzle": ("Return to puzzle or completion", "Keep concise.", []),
     "nav.settings": ("Active settings icon", "Keep concise.", []),
-    "nav.help": ("Active help icon", "Explain both modes.", []),
+    "nav.help": ("Active help icon", "Keep concise.", []),
 }
 
 

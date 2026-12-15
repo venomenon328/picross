@@ -2536,8 +2536,8 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "08d132f496d3d94324ab3355325556222230474384d633a2c2da5722390d81a4",
-      "source": "1b7d33ae3a68cdf1c6f8c5ab3aff7ea198cf1ec48d769363508a8fe9a5da47cf",
+      "review": "3d772d28774388dd431d3ea14a7b446f12c4b9dfc92ed76ff333a456db5e9e42",
+      "source": "d54de2f10d964070518932dc4abc2133e9cc0f7402c31a06b0770479a649249f",
       "text": "Help (current view)",
       "variables": []
     },
@@ -2605,8 +2605,8 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "768d27f939d482e744ee61ad6b083b651057176f320dd23a0ad05e587719a2ea",
-      "source": "52a41dfeda27f00d9fcb1c2d9201609321570b6081db207333f30dd028602b51",
+      "review": "21ac5ca3531c9318c8657b438ac39344df051e5c5f4b9e0950bd459b4b74074b",
+      "source": "7fa41207ef6e34ad9a24b42846115f4ccef970f93da5a8106ecd86faf0f72d49",
       "text": "Borderless and exclusive full screen modes use your desktop resolution. Your chosen window size applies again when you switch back to windowed mode.",
       "variables": []
     },

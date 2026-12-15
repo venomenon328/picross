@@ -56,6 +56,9 @@ func positions() -> Vector2i:
 
 func focus_navigation() -> void:
 	var control: Control = app.ui_scale_choice if section == "settings" else app.information.get_node("settings-access")
+	# Following focus must not scroll a returning reader back to UI scale.
+	if section == "settings" and app.info_scroll.scroll_vertical > 0 and not app.info_scroll.get_global_rect().encloses(control.get_global_rect()):
+		control = app.information.get_node("settings-access")
 	if section == "help" and app.help_panel.focused_tab != null:
 		control = app.help_panel.focused_tab
 	control.focus_mode = Control.FOCUS_ALL

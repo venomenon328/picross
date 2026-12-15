@@ -86,7 +86,8 @@ Use the [catalogue](../../game/ui/catalog_text.gd) open actions throughout the b
 messages. Update tooltips and accessible names together at creation, language
 change and layout. The return destination follows the visit origin, including
 the puzzle after completion. Preserve section, focus and both scroll positions
-within the new bounds. Illustrated titles and their fallback labels stay separate.
+within the new bounds. On return from help, focus the fixed settings icon
+if focusing the scale selector would scroll the reader back up. Illustrated titles and their fallback labels stay separate.
 The German wording below remains binding.
 
 Auf der sicheren sichtbaren Papierseite steht eine ortsfeste Kopfgruppe:
