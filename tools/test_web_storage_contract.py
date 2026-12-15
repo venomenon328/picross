@@ -24,6 +24,7 @@ class StorageContractTests(unittest.TestCase):
                 'PASS isolated preference error, latest change and retry',
                 'PASS recent callback ownership, isolation and retry',
                 'PASS latest clue font, stale callbacks and retry',
+                'PASS language generations, isolated errors, retry and exit',
                 'PASS account persistence ticket ownership and retry',
             ],
         )

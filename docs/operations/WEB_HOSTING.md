@@ -238,6 +238,23 @@ WEB-D01 prüft vor erstem Live-Deployment tatsächliches Zielsystem, Benutzer,
 Hostschlüssel, Pfad, URL/TLS und öffentliche oder geschützte Auslieferung.
 Persönliche Probe, Mergefreigabe und Live-Deployment bleiben separate Aufträge.
 
+## Language persistence
+
+Load the [player language](../game/PROTOTYPE_P1.md#player-language-preference)
+only after acquiring the origin lock, hydrating `/userfs` and successfully
+attaching [PicrossStorage](../../game/web/storage.js). Use the same serialized
+IDBFS queue for every language write. A local file replacement starts a generation.
+A failed local write also invalidates older callbacks and requires a fresh write.
+Only the matching successful callback confirms the current generation. Other
+saves and preferences cannot clear its error or be confirmed by it.
+
+The browser header and unload warning include pending and failed language writes.
+Focus loss, visibility loss, page hide and the retry button retry the latest
+request. The book exit path through `quit_after_flush()` and `leave_app()`
+waits up to 15 seconds in the shared browser flush phase. A language error
+or timeout keeps the game open for retry. Abrupt termination can lose an
+unconfirmed choice. Reload requires the same browser profile and origin.
+
 ## Optionale Konten
 
 Die Betreiberkonfiguration picross/sync/api_base im Godot-Projekt bestimmt

@@ -22,11 +22,22 @@ class PicrossStorage {
     this.clueFontRunning = false;
     this.clueFontWriteError = '';
     this.clueFontFlushError = '';
+    this.languageGeneration = 0;
+    this.languageSaved = 0;
+    this.languageRunning = false;
+    this.languageWriteError = '';
+    this.languageFlushError = '';
     this.recentGeneration = 0;
     this.recentSaved = 0;
     this.recentRunning = false;
     this.recentError = '';
-    retry.onclick = () => { if (window.picrossLifecycle) window.picrossLifecycle(); this.recentRetry(); this.clueFontRetry(); this.changed(); };
+    retry.onclick = () => {
+      if (window.picrossLifecycle) window.picrossLifecycle();
+      this.recentRetry();
+      this.clueFontRetry();
+      this.languageRetry();
+      this.changed();
+    };
   }
   attach(fs, godotFS, idbfs) {
     if (!godotFS.is_persistent()) return false;
@@ -136,6 +147,59 @@ class PicrossStorage {
       if (generation !== this.clueFontGeneration) this.clueFontSync();
     });
   }
+  get languagePending() { return this.languageSaved !== this.languageGeneration; }
+  get languageError() { return this.languageWriteError || this.languageFlushError; }
+  languageWriteFailed(message) {
+    // Invalidate any earlier callback even though no new file can be flushed.
+    this.languageGeneration++;
+    this.languageWriteError = message;
+    this.languageFlushError = '';
+    this.render();
+  }
+  languageChanged() {
+    this.languageGeneration++;
+    this.languageWriteError = '';
+    this.languageFlushError = '';
+    this.render();
+    queueMicrotask(() => this.languageRetry());
+    return this.languageGeneration;
+  }
+  languageRetry() {
+    if (!this.ready || this.languageRunning || this.languageWriteError || !this.languagePending) return;
+    this.languageRunning = true;
+    const generation = this.languageGeneration;
+    this.languageFlushError = '';
+    this.render();
+    this.fs.syncfs(false, error => {
+      this.languageRunning = false;
+      if (generation !== this.languageGeneration) {
+        this.languageRetry();
+        return;
+      }
+      if (!error) this.languageSaved = generation;
+      this.languageFlushError = error ? 'Sprache konnte nicht im Browser gespeichert werden.' : '';
+      this.render();
+    });
+  }
+  get exitPending() {
+    return this.pending || this.preferencePending || this.clueFontPending || this.languagePending;
+  }
+  get exitError() {
+    return this.error || this.preferenceError || this.clueFontError || this.languageError;
+  }
+  exitStatus(timedOut) {
+    if (this.exitError) return 'failed';
+    if (this.exitPending) {
+      if (!timedOut) return 'waiting';
+      const message = 'Beenden nicht möglich. Sicherung ausstehend. Erneut versuchen.';
+      if (this.languagePending) this.languageFlushError = message;
+      else this.syncError = message;
+      this.render();
+      return 'failed';
+    }
+    // A marker alone is best effort. Recheck all mandatory writes while waiting.
+    return this.recentPending && !this.recentError && !timedOut ? 'waiting' : 'ready';
+  }
   finished(slot, error) {
     if (error) this.localErrors[slot] = error;
     else delete this.localErrors[slot];
@@ -169,7 +233,9 @@ class PicrossStorage {
   }
   render() {
     this.error = this.syncError || Object.values(this.localErrors)[0] || '';
-    this.label.textContent = this.error || this.recentError || this.clueFontError || (this.pending || this.recentPending || this.clueFontPending ? 'Speichern läuft …' : 'Im Browser gespeichert');
-    this.retry.hidden = !(this.error || this.recentError || this.clueFontError);
+    const message = this.error || this.recentError || this.clueFontError || this.languageError;
+    const busy = this.pending || this.recentPending || this.clueFontPending || this.languagePending;
+    this.label.textContent = message || (busy ? 'Speichern läuft …' : 'Im Browser gespeichert');
+    this.retry.hidden = !message;
   }
 }

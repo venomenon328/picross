@@ -47,6 +47,7 @@ func run() -> void:
 	preload("res://tests/hz_c_cases.gd").run(self)
 	preload("res://tests/help_cases.gd").run(self)
 	test_clue_font_preference()
+	test_language_preference()
 	print("PHASE test_definition()")
 	test_definition()
 	print("PHASE test_gesture()")
@@ -140,6 +141,53 @@ func test_clue_font_preference() -> void:
 	restarted.load_selection()
 	check(restarted.selection == 1 and restarted.contour == 2, "valid backup recovers both choices after interrupted publication")
 	DirAccess.remove_absolute(path + ".bak")
+
+func test_language_preference() -> void:
+	const Language = preload("res://model/language_preference.gd")
+	var path := SaveStore.test_root_override.path_join("language-preference.txt")
+	var released: Array[String] = ["en", "de"]
+	var initial := Language.new(Language.RELEASED, path)
+	check(initial.available() == ["de"] and initial.active == "de", "only German released")
+	check(not initial.choose("en") and not FileAccess.file_exists(path), "no implicit save or unavailable choice")
+	check(Language.new(released, path).active == "en", "English starts after release without an explicit choice")
+	check(Language.new(["en"], path).active == "de", "missing base language fails safely")
+	var invalid := Language.new(["de", "de-AT", "EN", "en_US", "en\n", "../en"], path)
+	check(invalid.available() == ["de"], "only exact model IDs, no German variants")
+	check(initial.choose("de") and initial.confirmed == "de", "explicit German persists even as default")
+	var previous := FileAccess.get_file_as_bytes(path)
+	var pref := Language.new(released, path)
+	var changes: Array[String] = []
+	pref.language_changed.connect(func(locale: String) -> void: changes.append(locale))
+	check(pref.active == "de" and pref.confirmed == "de", "explicit German wins after English release")
+	check(not pref.choose("fr") and changes.is_empty() and pref.pending.is_empty(), "rejected choice has no effect")
+	# A directory in the backup position prevents replacement on Windows and POSIX.
+	DirAccess.make_dir_absolute(path + ".bak")
+	check(pref.choose("en") and pref.active == "en" and pref.pending == "en", "failed write keeps session choice")
+	check(pref.confirmed == "de" and not pref.error.is_empty() and changes == ["en"], "only prior choice confirmed")
+	check(FileAccess.get_file_as_bytes(path) == previous, "failed replacement preserves last bytes")
+	DirAccess.remove_absolute(path + ".bak")
+	pref.retry()
+	check(pref.error.is_empty() and pref.pending.is_empty() and pref.confirmed == "en", "retry confirms latest choice")
+	check(pref.choose("en") and changes == ["en"], "retry and reselection emit no duplicate")
+	check(Language.new(released, path).active == "en" and Language.new(["de"], path).active == "de", "release withdrawal")
+	DirAccess.remove_absolute(path)
+	check(Language.new(released, path).confirmed == "de" and not FileAccess.file_exists(path), "rename gap reads backup without repair")
+	for bad: String in ["", "picross-language-v2\nde\n", "picross-language-v1\nde", "picross-language-v1\nfr\n",
+			"picross-language-v1\nde\nextra\n", "picross-language-v1\nde\n".repeat(4)]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(bad)
+		file.close()
+		var loaded := Language.new(released, path)
+		check(loaded.active == "en" and loaded.confirmed.is_empty(), "unusable primary uses release default")
+		check(FileAccess.get_file_as_bytes(path) == bad.to_ascii_buffer(), "no repairs on load")
+	var other := path.get_base_dir().path_join("unrelated.txt")
+	var foreign := FileAccess.open(other, FileAccess.WRITE)
+	foreign.store_string("unchanged")
+	foreign.close()
+	check(pref.choose("de") and changes == ["en", "de"] and Language.new(released, path).confirmed == "de", "return to German")
+	check(FileAccess.get_file_as_string(other) == "unchanged", "other data untouched")
+	for location: String in [path, path + ".bak", other]:
+		DirAccess.remove_absolute(location)
 
 func test_definition() -> void:
 	check(Definition.validate(fixture).is_empty(), "T-01 validates")

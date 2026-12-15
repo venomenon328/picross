@@ -28,6 +28,8 @@ const WORK_TITLE_FONT = preload("res://art/drawing/BaksoDaging-Regular.ttf")
 const UiText = preload("res://ui/ui_text.gd")
 const HelpPanel = preload("res://ui/help_panel.gd")
 const ClueTypography = preload("res://ui/clue_typography.gd")
+const LanguagePreference = preload("res://model/language_preference.gd")
+var language: LanguagePreference
 const ClueFontPreference = preload("res://model/clue_font_preference.gd")
 const ClueFontPreview = preload("res://ui/clue_font_preview.gd")
 var clue_font_preference: ClueFontPreference = ClueFontPreference.new()
@@ -141,6 +143,7 @@ func _ready() -> void:
 			return
 		web_lifecycle_callback = JavaScriptBridge.create_callback(_web_lifecycle)
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
+	if language == null: language = LanguagePreference.new()
 	clue_font_preference.load_selection()
 	ClueTypography.active_face = clue_font_preference.selection
 	ClueTypography.active_contour = clue_font_preference.contour
@@ -936,6 +939,9 @@ func _repair_selected() -> void:
 
 func leave_app() -> void:
 	if web_leaving: return
+	if not OS.has_feature("web"):
+		language.retry()
+		if not language.pending.is_empty(): return
 	_cancel_interaction()
 	if _flush_current():
 		if recent != null: recent.retry()
@@ -943,18 +949,17 @@ func leave_app() -> void:
 			web_leaving = true
 			get_tree().paused = true
 			WebStorage.changed()
-			JavaScriptBridge.eval("window.picrossStorage.preferenceRetry(); window.picrossStorage.clueFontRetry()", true)
+			var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
+			storage.preferenceRetry()
+			storage.clueFontRetry()
 			var deadline: int = Time.get_ticks_msec() + 15000
-			while JavaScriptBridge.eval("window.picrossStorage.pending || window.picrossStorage.preferencePending || window.picrossStorage.clueFontPending", true):
-				if not str(JavaScriptBridge.eval("window.picrossStorage.error || window.picrossStorage.preferenceError || window.picrossStorage.clueFontError", true)).is_empty() or Time.get_ticks_msec() > deadline:
-					JavaScriptBridge.eval("if (!picrossStorage.preferenceError && !picrossStorage.clueFontError) { picrossStorage.syncError = 'Beenden nicht möglich: Sicherung ausstehend. Erneut versuchen.'; picrossStorage.render(); }", true)
+			while true:
+				var status: String = storage.exitStatus(Time.get_ticks_msec() >= deadline)
+				if status == "ready": break
+				if status != "waiting":
 					get_tree().paused = false
 					web_leaving = false
 					return
-				await get_tree().create_timer(0.05).timeout
-			# A marker-only failure must not turn a successful slot flush into a
-			# blocked exit. Wait for its actual callback, but keep errors separate.
-			while JavaScriptBridge.eval("window.picrossStorage.recentPending && !window.picrossStorage.recentError",true) and Time.get_ticks_msec() <= deadline:
 				await get_tree().create_timer(0.05).timeout
 		get_tree().quit()
 
@@ -964,6 +969,7 @@ func _web_lifecycle(_arguments: Array) -> void:
 	_cancel_interaction()
 	_flush_current()
 	if recent != null: recent.retry()
+	language.retry()
 	if not clue_font_preference.error.is_empty():
 		_save_clue_typeface()
 	JavaScriptBridge.eval("window.picrossStorage.clueFontRetry()", true)
