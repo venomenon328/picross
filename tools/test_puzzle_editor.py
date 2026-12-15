@@ -52,7 +52,9 @@ class EditorHTTPTests(unittest.TestCase):
         from tools import i18n_sources as src
 
         words = {key: "Test" for key in src.CONTEXT}
-        words["sheet"] = "Nr. {number}"
+        for key, names in src.VARIABLES.items():
+            value = "Nr. " + " ".join("{" + name + "}" for name in names)
+            words[key] = dict(one=value, other=value) if key in src.SELECTORS else value
         titles = {role: role for role in src.ART}
         language = {key: "Wahl" for key in src.LANGUAGE_METADATA}
         language["language.accessible"] = "Auswahl {name}"
@@ -72,7 +74,8 @@ class EditorHTTPTests(unittest.TestCase):
         language, choice = self.translation_sources()
         policy = dict(locale="en", forms=["one", "other"])
         area = "ui.settings.language"
-        old = [r for r in src.extract(self.root) if not r["key"].startswith(area + ".")]
+        old = [r for r in src.extract(self.root)
+               if not r["key"].startswith(area + ".") and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
         old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
         saved = [model.translation(r, r["text"], "manual", reviewed=True,
                                    illustrated=r["kind"] == "title", **policy) for r in old]
@@ -82,6 +85,8 @@ class EditorHTTPTests(unittest.TestCase):
         before = draft.read_bytes()
         opened = self.translation("open", locale="en")
         self.assertEqual(draft.read_bytes(), before)
+        for missing in ("ui.catalog.best", "ui.catalog.page"):
+            self.assertTrue(opened["rows"][missing]["status"]["missing"])
         select = dict(locale="en", revision=opened["revision"])
         group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
         self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]],
@@ -106,6 +111,36 @@ class EditorHTTPTests(unittest.TestCase):
         choice.unlink()
         self.assertIn(src.LANGUAGE, self.translation("open", 409, locale="en")["error"])
         self.assertEqual(draft.read_bytes(), before)
+
+    def test_catalog_plural_group_and_export(self):
+        from tools import i18n_preview
+        from unittest.mock import patch
+
+        self.translation_sources()
+        policy = dict(locale="en", forms=["one", "other"])
+        draft = self.translation("create", **policy)
+        key = "ui.catalog.best"
+        group = self.translation("group", locale="en", revision=draft["revision"],
+                                 filters=dict(area="ui.catalog", size=50), index=0, glossary=None)
+        reply = json.loads(group["prompt"])["reply"]
+        for row in reply["entries"]:
+            row["text"] = draft["rows"][row["key"]]["de"]["text"]
+        rating = next(row for row in reply["entries"] if row["key"] == key)
+        for bad in ({"other": "{count} stars"}, {"one": "{n} star", "other": "{count} stars"}):
+            rating["text"] = bad
+            self.translation("reply", 409, job=group["job"], raw=json.dumps(reply))
+            self.assertEqual(draft, self.translation("open", locale="en"))
+        rating["text"] = {"one": "{count} star", "other": "{count} stars"}
+        view = self.translation("reply", job=group["job"], raw=json.dumps(reply))
+        choices = dict.fromkeys(view["changes"])
+        choices[key] = dict(review=True, confirm=False)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        source = self.home/"settings/catalog-translations/draft-en.json"
+        output = self.home/"preview.json"
+        with patch.object(i18n_preview, "ROOT", self.root):
+            report = i18n_preview.export(source, output, **policy)
+        self.assertEqual(report["counts"]["included"], 1)
+        self.assertEqual(json.loads(output.read_bytes())["overrides"], {"best": rating["text"]})
 
     def test_category_draft_and_conflicts(self):
         self.translation_sources()

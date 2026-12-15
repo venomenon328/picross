@@ -1,0 +1,51 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-KATALOG-C",
+  "modules": [
+    "native.catalog",
+    "native.core",
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Check live book layout, sorting, filters and card actions in native.catalog, startup and language preferences in native.core, extraction and preview projection in tools.production, and editing, review and exchange in tools.editor.",
+  "omitted": "Rendering technology, browser bridge, packaging and persistence are unchanged. No other modules are affected.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check independent fallback, plural messages, literal names, cross-page focus and filter drafts on live switches."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Inject isolated language sources for catalog tests, including startup."
+    },
+    {
+      "path": "game/tests/ku_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Use explicit name-based order expectations, stable ties and mixed fallback in both directions."
+    },
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check singular and plural star captions in the existing earned-rating matrix."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Check literal extraction, selector metadata and invalid nested forms."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Cover old drafts and atomic AI review through real plural preview export."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

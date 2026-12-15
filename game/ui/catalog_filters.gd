@@ -9,6 +9,8 @@ signal submitted(status: String, mode: String, lower: int, upper: int, width: St
 signal reset_requested
 const CatalogText = preload("res://ui/catalog_text.gd")
 var labels: CatalogText
+var captions: Dictionary[Label, String] = {}
+var error_key := ""
 var status: Choice
 var mode_choice: Choice
 var lower: Choice
@@ -40,25 +42,23 @@ func _ready() -> void:
 	form.columns = 2
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(form)
-	status = _choice("Status", labels.filters(), "catalog-filter-Status")
-	mode_choice = _choice("Modus", ["Alle", "Monochrom", "Farbe"], "catalog-filter-Modus")
+	status = _choice("filter.status", labels.filters(), "catalog-filter-Status")
+	mode_choice = _choice("filter.mode", _modes(), "catalog-filter-Modus")
 	# Shared columns keep each narrow dimension field against the right edge
 	# of its difficulty dropdown, with no pixel offsets or stretched inputs.
 	var pairs := GridContainer.new()
 	pairs.columns = 5
 	pairs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(pairs)
-	main_labels.append(_label("Schwierigkeit", pairs))
-	var levels: Array = ["Ohne Grenze", "Sehr leicht", "Leicht", "Mittel", "Schwer", "Sehr schwer"]
-	lower = _choice("Von", levels, "catalog-filter-Von", pairs)
-	upper = _choice("Bis", levels, "catalog-filter-Bis", pairs)
-	lower.accessibility_name = "Schwierigkeit von"
-	upper.accessibility_name = "Schwierigkeit bis"
+	main_labels.append(_label("difficulty", pairs))
+	var levels := _bounds()
+	lower = _choice("filter.from", levels, "catalog-filter-Von", pairs)
+	upper = _choice("filter.to", levels, "catalog-filter-Bis", pairs)
 	lower.item_selected.connect(func(_index: int) -> void: _bounds_changed(true))
 	upper.item_selected.connect(func(_index: int) -> void: _bounds_changed(false))
-	main_labels.append(_label("Maximale Größe", pairs))
-	width_input = _dimension("Breite", "catalog-filter-Breite", pairs)
-	height_input = _dimension("Höhe", "catalog-filter-Höhe", pairs)
+	main_labels.append(_label("filter.maximum", pairs))
+	width_input = _dimension("filter.width", "catalog-filter-Breite", pairs)
+	height_input = _dimension("filter.height", "catalog-filter-Höhe", pairs)
 	error = Label.new()
 	error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	error.add_theme_color_override("font_color", Color("863c32"))
@@ -68,25 +68,50 @@ func _ready() -> void:
 	actions = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	outer.add_child(actions)
-	for spec: Array in [["Übernehmen", submit, "catalog-filter-Übernehmen"], ["Zurücksetzen", func() -> void: reset_requested.emit(), "catalog-filter-reset"], ["Schließen", hide, "catalog-filter-Schließen"]]:
+	for spec: Array in [["filter.apply", submit, "catalog-filter-Übernehmen"], ["filter.reset", func() -> void: reset_requested.emit(), "catalog-filter-reset"], ["filter.close", hide, "catalog-filter-Schließen"]]:
 		var button := BookButton.new()
-		button.text = spec[0]
+		button.set_meta("caption_key", spec[0])
 		button.action_id = spec[2]
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.pressed.connect(spec[1])
 		actions.add_child(button)
-	actions.get_child(1).tooltip_text = "Kategorie und alle Filter zurücksetzen; Sortierung behalten"
+	refresh_text()
 	get_parent().get_viewport().size_changed.connect(hide)
 
-func refresh_status() -> void:
-	var entries := labels.filters()
+func _modes() -> Array[String]:
+	return [labels.resolve("filter.all"), labels.resolve("mode.mono"), labels.resolve("mode.color")]
+
+func _bounds() -> Array[String]:
+	var result := labels.levels()
+	result.push_front(labels.resolve("filter.unlimited"))
+	return result
+
+func _refresh_choice(choice: Choice, key: String, entries: Array[String]) -> void:
+	choice.accessibility_name = labels.resolve(key)
 	for index: int in range(entries.size()):
-		status.set_item_text(index, entries[index])
-	if status.selected >= 0: status.text = entries[status.selected]
+		choice.set_item_text(index, entries[index])
+	if choice.selected >= 0: choice.text = entries[choice.selected]
+
+func refresh_text() -> void:
+	for label: Label in captions: label.text = labels.resolve(captions[label])
+	_refresh_choice(status, "filter.status", labels.filters())
+	_refresh_choice(mode_choice, "filter.mode", _modes())
+	_refresh_choice(lower, "filter.lower", _bounds())
+	_refresh_choice(upper, "filter.upper", _bounds())
+	width_input.accessibility_name = labels.resolve("filter.width_hint")
+	height_input.accessibility_name = labels.resolve("filter.height_hint")
+	for field: LineEdit in [width_input, height_input]:
+		field.placeholder_text = labels.resolve("filter.all")
+	for button: BookButton in actions.get_children():
+		button.text = labels.resolve(button.get_meta("caption_key"))
+		button.accessibility_name = button.text
+	actions.get_child(1).tooltip_text = labels.resolve("filter.reset_tip")
+	if not error_key.is_empty(): error.text = labels.resolve(error_key)
+	if visible: _measure()
 
 func _label(title: String, parent: Container) -> Label:
 	var label := Label.new()
-	label.text = title
+	captions[label] = title
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(label)
 	return label
@@ -97,7 +122,6 @@ func _choice(title: String, entries: Array, identifier: String, parent: Containe
 	if parent == form: main_labels.append(label)
 	var choice := Choice.new()
 	choice.name = identifier
-	choice.accessibility_name = title
 	choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choice.fit_to_longest_item = false
 	for title_text: String in entries: choice.add_item(title_text)
@@ -108,8 +132,6 @@ func _dimension(title: String, identifier: String, parent: Container) -> LineEdi
 	_label(title, parent)
 	var field := LineEdit.new()
 	field.name = identifier
-	field.accessibility_name = "Maximale " + title + " (1 bis 99, leer ohne Grenze)"
-	field.placeholder_text = "Alle"
 	field.max_length = 2
 	field.add_theme_constant_override("minimum_character_width", 2)
 	field.add_theme_color_override("font_color", Color("293e3d"))
@@ -165,15 +187,19 @@ func open(selection: Dictionary, anchor: Rect2, scale: float) -> void:
 					frame.paper = Color.TRANSPARENT
 					frame.ink = Color("376a60")
 				node.add_theme_stylebox_override(state,frame)
+	_measure()
+	var viewport_size := Vector2i(get_parent().get_viewport().get_visible_rect().size)
+	position = Vector2i(clampi(roundi(anchor.position.x),16,viewport_size.x-size.x-16),clampi(roundi(anchor.end.y+8*scale),16,viewport_size.y-size.y-16))
+	popup()
+	status.grab_focus()
+
+func _measure() -> void:
+	var fs := Text.small_size(ui_scale)
 	var label_width: float = 0
 	for label: Label in main_labels: label_width = maxf(label_width,Text.width(Text.small_font(fs),label.text,fs))
 	for label: Label in main_labels: label.custom_minimum_size.x = ceilf(label_width)
 	min_size = Vector2i.ZERO
 	_fit_content()
-	var viewport_size := Vector2i(get_parent().get_viewport().get_visible_rect().size)
-	position = Vector2i(clampi(roundi(anchor.position.x),16,viewport_size.x-size.x-16),clampi(roundi(anchor.end.y+8*scale),16,viewport_size.y-size.y-16))
-	popup()
-	status.grab_focus()
 
 func _fit_content() -> void:
 	var viewport_size := Vector2i(get_parent().get_viewport().get_visible_rect().size)
@@ -202,8 +228,9 @@ func submit() -> void:
 	_bounds_changed(true)
 	submitted.emit(Filter.STATUSES[status.selected], Filter.MODES[mode_choice.selected], lower.selected, upper.selected, width_input.text, height_input.text)
 
-func invalid(message: String) -> void:
-	error.text = message
+func invalid(key: String) -> void:
+	error_key = key
+	error.text = labels.resolve(key)
 	error.show()
 	_reveal_error.call_deferred()
 

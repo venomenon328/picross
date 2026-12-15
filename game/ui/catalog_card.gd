@@ -35,7 +35,8 @@ var label_area: Rect2
 var unknown: Ink
 var paper: Ink
 var mode_icon: Ink
-var status_labels := CatalogText.new().statuses()
+var labels: CatalogText
+var status_labels: Array[String] = []
 var status_icon: Ink
 var dimensions: Label
 var difficulty: Label
@@ -57,6 +58,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 
 func _ready() -> void:
 	super._ready()
+	if labels == null: labels = CatalogText.new()
+	status_labels = labels.statuses()
 	clip_contents = true
 	resized.connect(layout_content)
 
@@ -175,8 +178,9 @@ func set_diagnosis(message: String, state: CatalogState) -> void:
 func set_metadata(width: int, height: int, colored: bool, assessment: Variant) -> void:
 	dimensions.text = "%d × %d" % [width, height]
 	mode_icon.kind = "color" if colored else "mono"
-	mode_tip.tooltip_text = "Farbiges Rätsel" if colored else "Monochromes Rätsel"
-	difficulty.text = "Nicht eingestuft" if assessment == null else Difficulty.LABELS[Difficulty.LEVELS.find(assessment.level)]
+	mode_tip.tooltip_text = labels.resolve("tip." + mode_icon.kind)
+	mode_tip.accessibility_name = mode_tip.tooltip_text
+	difficulty.text = labels.resolve("level.unrated" if assessment == null else "level." + str(assessment.level).to_lower())
 	difficulty_icon.ink_color = Color("85857f") if assessment == null else Difficulty.accent(assessment)
 	difficulty_icon.queue_redraw()
 	mode_icon.queue_redraw()
@@ -185,15 +189,18 @@ func add_repair(button: Button, value: String) -> void:
 	repair = button
 	# The native button owns input/focus; a passive wrapping caption prevents
 	# its one-line minimum from widening the fixed diagnostic/image column.
-	repair.set_meta("caption",value)
 	repair_label = label(value,small_text_size,false)
-	repair_label.accessibility_name = value
+	set_repair_caption(value)
 	repair_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	repair_label.reparent(repair)
 	repair_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	repair_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	repair_label.max_lines_visible = -1
 	repair.resized.connect(_layout_repair)
+
+func set_repair_caption(value: String) -> void:
+	repair.set_meta("caption", value)
+	repair_label.accessibility_name = value
 
 func _layout_repair() -> void:
 	if repair_label == null: return
@@ -214,8 +221,8 @@ func metadata_widths(u: float) -> Vector2:
 	# requested role's padding here instead of reading a stale UI100 override.
 	var margins: float = UiText.label_style(u).get_minimum_size().x
 	var font: Font = UiText.small_font(pixels)
-	var longest: float = UiText.width(font, "Nicht eingestuft", pixels) + margins
-	for value: String in Difficulty.LABELS:
+	var longest: float = UiText.width(font, labels.resolve("level.unrated"), pixels) + margins
+	for value: String in labels.levels():
 		longest = maxf(longest, UiText.width(font, value, pixels) + margins)
 	return Vector2(UiText.dimensions_width(pixels) + margins, ceilf(longest))
 

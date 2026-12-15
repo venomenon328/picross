@@ -17,7 +17,8 @@ class PagesLanguage extends Main.LanguagePreference:
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
-		catalog_sources.en = FilterCases.resource(FilterCases.EN)
+		catalog_sources.en = FilterCases.resource(FilterCases.EN.merged({"save.retry":"Retry saving"}))
+		category_sources.en = FilterCases.category_preview({"voegel":"Aves"})
 
 class ReversedLanguage extends PagesLanguage:
 	func available() -> Array[String]:
@@ -215,11 +216,15 @@ func run() -> void:
 	elif mode == "pages":
 		# The preceding restart can leave the added-date sort in this profile.
 		check(app.language.active == "en" and app.album.filter_panel.status.text == "Any"
-			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24,
+			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24
+			and app.album.category_choice.get_item_metadata(1) == "voegel"
+			and app.album.category_choice.get_item_text(1) == "Aves (6)",
 			"I18N active English on first presentation")
 		for card: Card in app.choices:
 			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
 				"I18N first spread uses the registry number for " + card.action_id)
+		retry_language()
+		app.category_sources.clear()
 		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
@@ -912,6 +917,37 @@ func prepared_page_handoff() -> void:
 	await frames()
 	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
 
+func retry_language() -> void:
+	var retry: Button = app.save_retry
+	var german := "Speichern erneut versuchen"
+	var english := "Retry saving"
+	# Inject only the displayed failure. Clear it before real navigation or saving.
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en")
+	check(not retry.visible, "I18N retry hidden before late failure")
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en")
+	app.select_puzzle(1)
+	retry_failure(retry, app.page, german)
+	app.show_album()
+	retry_failure(retry, app.album.notices, english)
+
+func retry_failure(retry: Button, parent: Node, expected: String, after_switch: String = "") -> void:
+	var index := app.sessions.find(app.session)
+	var previous := app.slot_errors[index]
+	app.slot_errors[index] = "TEST ONLY"
+	app._update_status()
+	check_retry(retry, parent, expected)
+	if not after_switch.is_empty():
+		app.language.choose("de")
+		check_retry(retry, parent, after_switch)
+	app.slot_errors[index] = previous
+	app._update_status()
+
+func check_retry(retry: Button, parent: Node, expected: String) -> void:
+	check(retry.is_visible_in_tree() and retry.get_parent() == parent and retry.text == expected
+		and retry.accessibility_name == retry.text, "I18N visible retry and accessible name: " + expected)
+
 func language_handoff() -> void:
 	var book = app.book
 	book.target_page = 1
@@ -964,12 +1000,13 @@ func language_handoff() -> void:
 
 func pages() -> void:
 	# Equal areas recover the canonical ordering needed by the pre-existing
-	# page/reset assertions; sorting() separately covers editorial/default order.
+	# page/reset assertions; sorting() separately covers alphabetical order.
 	app.album.choose_sort("size")
 	check(app.sessions.size() == 54 and app.album.categories.size() == 20, "54 synthetic sessions and twenty categories")
 	check(app.album.summary.text == "54 Treffer · 27 von 54 gelöst" and app.choices.size() == 24, "valid saved completions counted across all pages")
 	await prepared_page_handoff()
 	await language_handoff()
+	await FilterCases.localized_pages(self)
 	await shot("first-page")
 	var before: Dictionary = save_bytes()
 	var released: Array[WeakRef] = []
@@ -1392,7 +1429,7 @@ func recovery_pointer_cases() -> void:
 		check(card_geometry() == stable,"KK "+state+": fixed card and grid geometry")
 		check(card.reset.visible and card.recovery.visible,"KK "+state+": reset and diagnosis visible")
 		check(card.note.text == ("Ungültig" if state == "error" else "Neu"),"KK "+state+": short validated progress")
-		check(card.diagnosis.text.contains("TEST ONLY"),"KK "+state+": complete storage diagnosis")
+		check(card.diagnosis.text.contains("Speicherfehler") and not card.diagnosis.text.contains("TEST ONLY"),"KK "+state+": localized storage diagnosis without raw details")
 		check(card.diagnosis.get_line_count() > 2,"KK "+state+": long diagnosis wraps")
 		var bar: VScrollBar = card.recovery.get_v_scroll_bar()
 		var inner_range: float = bar.max_value-bar.page
@@ -1525,8 +1562,8 @@ func empty_write_error() -> void:
 	var card: Card = app.choices[0]
 	check(card.reset.visible and not card.reset.disabled,"KK empty write failure exposes enabled reset")
 	check(card.note.text == "Neu" and app.session.player.history.is_empty() and not app.session.completed,"KK empty write failure never invents progress")
-	check(card.recovery.visible and card.diagnosis.text.contains(app.slot_errors[0]) and not app.slot_errors[0].is_empty(),"KK empty write failure has actual storage diagnosis")
-	check(app.album.feedback.visible and app.album.feedback.text.contains(app.slot_errors[0]),"KK empty write failure has global feedback")
+	check(card.recovery.visible and card.diagnosis.text.contains("Speicherfehler") and card.facts.save_error == app.slot_errors[0] and not app.slot_errors[0].is_empty(),"KK empty write failure has actual storage diagnosis")
+	check(app.album.feedback.visible and app.album.feedback.text.contains("nicht gespeichert") and not app.album.feedback.text.contains(app.slot_errors[0]),"KK empty write failure has global feedback")
 	check(not FileAccess.file_exists(app.store.path_for("t01")) and FileAccess.file_exists(app.store.path_for("t01",".tmp")),"KK empty failed save has temp only")
 	var original: Dictionary = save_bytes()
 	var foreign: FileAccess = FileAccess.open(app.store.path_for("t02"),FileAccess.WRITE)

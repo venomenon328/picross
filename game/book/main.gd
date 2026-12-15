@@ -79,6 +79,7 @@ func _ready() -> void:
 	app.album.page_requested.connect(request_page)
 	app.album.diagnosis_changed.connect(func() -> void: interrupt("catalog-change"))
 	app.catalog_shown.connect(_catalog)
+	app.language.language_changed.connect(_catalog_language_changed)
 	app.scale_changing.connect(func() -> void: interrupt("ui-scale"))
 	app.exit_requested.connect(request_quit)
 	get_viewport().size_changed.connect(_resize)
@@ -206,6 +207,17 @@ func _pose(progress: float) -> void:
 		catalog_materials(target_page)
 	if motion_kind == "page" and progress >= 1.0: catalog_materials(target_page)
 
+func _catalog_language_changed(_locale: String) -> void:
+	# Return contexts capture scroll and selection separately from live controls.
+	# Follow only an ID that belonged to that spread before the language change.
+	if app.album.preference.criterion != "category": return
+	for visit: Dictionary in [return_context, information_routes.origin.get("catalog", {})]:
+		if visit.is_empty(): continue
+		var anchor: String = visit.get("anchor", "")
+		var index: int = app.album.filtered_ids.find(anchor)
+		if index >= 0: visit.page = floori(index / float(app.album.PAGE_SIZE))
+	if motion_kind == "page" and prepared_generation >= 0: target_page = app.album.page_index
+
 func _catalog() -> void:
 	if settling: return
 	if prepared_generation >= 0: _clear_page_buttons()
@@ -227,7 +239,8 @@ func _resize() -> void:
 	app._layout_book()
 
 func context() -> Dictionary:
-	return {"page":app.album.page_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
+	return {"anchor":app.album.selected_id if app.album.selected_id in app.album.visible_ids else "",
+		"page":app.album.page_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
 		"criterion":app.album.preference.criterion,"direction":app.album.preference.direction,
 		"selection":app.album.selected_id,"session":str(app.session.definition.id) if app.session != null else ""}
 
@@ -259,6 +272,7 @@ func request_open(id: String) -> bool:
 	app.begin_background_visit()
 	selected_id = id
 	return_context = prior.duplicate(true)
+	if id in app.album.visible_ids: return_context.anchor = id
 	direction = 1
 	_begin("open",prior)
 	return true

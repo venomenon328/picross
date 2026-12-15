@@ -19,7 +19,7 @@ func duration() -> float:
 func profile_changed() -> void:
 	var app = book.app
 	var catalog: Dictionary = book.context()
-	catalog.merge({"page":0,"scroll":0,"right_scroll":0,"selection":"","session":""},true)
+	catalog.merge({"anchor":"","page":0,"scroll":0,"right_scroll":0,"selection":"","session":""},true)
 	origin = {"kind":"catalog","id":"","catalog":catalog}
 	app.information_origin = "album"
 

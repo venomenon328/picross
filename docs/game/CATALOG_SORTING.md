@@ -30,15 +30,14 @@ UI-Konfigurationen erreichbar.
 
 | Auswahl | Primärer Sortierwert | Anfangsrichtung bei neu gewähltem Kriterium |
 | --- | --- | --- |
-| Kategorie | Redaktionelles `category.order` aus der validierten Kategorienquelle | Kategorienfolge aufsteigend |
+| Kategorie | Angezeigter Kategoriename nach Sprachrückfall | A–Z |
 | Größe | Zellzahl `Breite × Höhe` | Kleinste zuerst |
 | Schwierigkeit | Vorhandene Stufe L1 bis L5 | Sehr leicht zuerst |
 | Hinzugefügt | UTC-Zeitpunkt nach KU-B-D04/D05 | Neueste zuerst |
 
 Der Richtungsumschalter kehrt ausschließlich den Primärvergleich um. Seine
-zugängliche Beschriftung benennt die aktuelle Bedeutung: Kategorienfolge oder
-umgekehrte Kategorienfolge, kleinste/größte, sehr leichte/sehr schwere oder
-neueste/älteste zuerst. „Kategorie“ behauptet keine alphabetische Reihenfolge.
+zugängliche Beschriftung nennt das Kriterium und die wirksame Richtung
+(A–Z oder Z–A, kleinste/größte, sehr leichte/sehr schwere oder neueste/älteste zuerst).
 Das Entfernen des Schwierigkeitstooltips aus KU-A verbietet keine kurze
 Bedienerklärung dieses eigenständigen Umschalters.
 
@@ -57,6 +56,15 @@ Zuerst den gesamten gültigen sichtbaren Bestand nach allen gemeinsam aktiven
 Treffer sortieren und erst danach Seiten mit höchstens 24 Karten bilden. Nur die
 aktuelle Seite zu sortieren erfüllt den Vertrag nicht. Leerbestand, leere Kategorie
 und ungültiger Katalog bleiben unterscheidbar; K-A ändert keine Sortierwerte.
+
+Compare effective category names without counts or system locale. Lowercase
+and fold ä/ö/ü to a/o/u and ß to ss. The menu always starts with all puzzles,
+then every category (even empty ones) ascending, breaking ties by ID. Cards use
+the same primary name, with the selected direction and canonical sheet order
+for ties. Equal labels never collapse IDs. On a
+[language change](CATALOG_PRESENTATION.md#live-catalog-language), only this
+criterion can reorder hits. The validated editorial `category.order` remains
+part of the source and projection.
 
 Bei gleichen Primärwerten entscheidet immer die unveränderte kanonische Blattfolge
 aufsteigend. Dieser Gleichstandsvergleich wird durch den Richtungsumschalter nicht

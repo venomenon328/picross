@@ -535,19 +535,32 @@ choice. Reselection and storage confirmation leave the controls alone. Only
 German is released. The local source maps exact language IDs to byte arrays.
 Only isolated tests supply English and external [preview bytes](../tools/I18N_MODEL.md#offline-catalog-preview).
 
-Replace the whole mapping on each change. Missing data, an invalid envelope or
-a different locale gives German throughout. Resolve only the short keys in
-`CatalogText.DE`. A missing, blank, non-string or malformed entry falls back
-individually. Only the sheet label takes a variable, exactly one `{number}`
-anywhere in the text, with no other braces.
+Load the [catalog and category previews](../tools/I18N_MODEL.md#offline-catalog-preview)
+independently. Replace both maps on every change. An invalid UTF-8/JSON envelope,
+duplicate key, wrong format or foreign locale discards that source. A missing,
+blank, mistyped or malformed entry falls back individually to German. Require
+each named variable once per form. Select `one` for 1, `other` otherwise in
+German and English. Treat substituted text and category names as literals.
 
-The eleven entries cover four card states, five status choices (three shared),
-four accessible opening actions and the short sheet label. Update live cards,
-reset and repair names, selected status and menu, and measure both card layouts
-again. Retain the filter draft, focus, applied criteria, order, IDs, page and
-both offsets within their new ranges. Invalidate older deferred restores and
-prepared spreads. Hidden pages use current text before capture. Counts,
-diagnostic sentences, categories, illustrated headings and other UI stay German.
+Catalog-owned navigation, counts, filters, validation, sorting, page labels,
+empty states, card metadata, status, ratings, recovery, tooltips and accessible
+names use the same local vocabulary. Resolve details before building accessible
+names. Keep diagnostic causes internally. Show localized load, save, locked slot,
+backup and preference messages without raw paths or external error text.
+Illustrated headings, motif names, account, recent panel, cross-view dialogs and
+other views have separate owners.
+
+Update both open and closed choices, including popup tooltips at unchanged size.
+Measure both card layouts with the effective names, sheet labels, status and
+difficulty text. Keep the draft, raw inputs, focus, validation state, applied
+filters, hit membership, selection ID and sort pair. After
+[category reordering](CATALOG_SORTING.md#ku-b-d02--reihenfolge-seiten-und-identität),
+follow the focused card or its action, then the selected ID if previously on
+this spread. Otherwise keep the page. Clamp both offsets independently and
+reveal the focused control. Invalidate older deferred restores and prepared
+spreads. Refresh hidden destinations before capture, including returns from
+settings. Never retarget an outstanding confirmation or write a sort preference
+on language change.
 
 ## Versuche und Bestleistung
 

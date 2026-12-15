@@ -19,7 +19,9 @@ class Sources(unittest.TestCase):
         self.addCleanup(lambda: self.assertFalse(self.root.exists()))
         self.addCleanup(temp.cleanup)
         self.words = {key: "Übung 漢字" for key in src.CONTEXT}
-        self.words["sheet"] = "Nr. {number}"
+        for key, names in src.VARIABLES.items():
+            value = "Nr. " + " ".join("{" + name + "}" for name in names)
+            self.words[key] = dict(one=value, other=value) if key in src.SELECTORS else value
         self.titles = {"help": "Rat", "settings": "Optionen", "catalog": "Bücher"}
         self.language = {key: "Kurz" for key in src.LANGUAGE_METADATA}
         self.language["language.accessible"] = "{name} gewählt"
@@ -74,6 +76,9 @@ class Sources(unittest.TestCase):
                 self.assertEqual(row["variables"], ["name"] if key == "language.accessible" else [])
                 self.assertEqual(row["location"], f"{src.LANGUAGE}:DE[{key}]")
                 self.assertTrue(row["context"] and row["hint"])
+        best = next(row for row in rows if row["key"] == "ui.catalog.best")
+        self.assertEqual((best["plural"], best["variables"], best["text"]),
+                         ("count", ["count"], dict(one="Nr. {count}", other="Nr. {count}")))
         self.assertIn("Übung 漢字", before.decode())
         self.assertEqual({r["role"]: r["text"] for r in rows if r["role"]}, self.titles)
         self.output.write_bytes(b"keep")
@@ -104,6 +109,9 @@ class Sources(unittest.TestCase):
 
     def test_catalog_errors(self):
         for old, new, message in [
+            ('"one": "Nr. {count}"', '"few": "Nr. {count}"', "missing or unexpected fields"),
+            ('"one": "Nr. {count}"', '"other": "Nr. {count}"', "duplicate"),
+            ('"sheet": "Nr. {number}"', '"sheet": {"other": "Nr. {number}"}', "unexpected forms"),
             ("{number}", "{n}", "sheet"),
             ("{number}", "{number}{number}", "sheet"),
             ('"sheet":', '"extra":"X","sheet":', "extra"),
@@ -153,7 +161,7 @@ class Sources(unittest.TestCase):
             self.reject(src.TITLES, "TITLES")
 
     def test_only_changed_entry_stales(self):
-        policy = dict(locale="zz", forms=["other"])
+        policy = dict(locale="zz", forms=["one", "other"])
         saved = [model.translation(r, r["text"], "manual", reviewed=True, **policy)
                  for r in src.extract(self.root)]
         self.words["sheet"] = "Seite {number}"
