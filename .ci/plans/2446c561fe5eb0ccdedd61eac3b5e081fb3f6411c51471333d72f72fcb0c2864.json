@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-PFLEGE-A",
+  "modules": ["tools.production"],
+  "purpose": "Exercise offline editing, conflict protection, model compatibility and runner inventory.",
+  "omitted": "No CI selection logic, runtime, browser or production integration changes. Run the synthetic exchange example once outside CI.",
+  "test_changes": [
+    {
+      "path": "tools/test_i18n_edit.py",
+      "disposition": "change-scoped",
+      "reason": "Keep small synthetic round trips, malformed replies and concurrent edits out of core."
+    }
+  ],
+  "core_change": null,
+  "evidence": {"mode": "none", "purpose": null, "expires": null}
+}

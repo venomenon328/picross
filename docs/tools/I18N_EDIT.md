@@ -1,0 +1,96 @@
+# Offline translation editing
+
+[Python API](../../tools/i18n_edit.py) for one local editing session using the [model](I18N_MODEL.md). Keep the Python process and job open during external translation. No network, automatic imports, game data access or file replacement.
+
+## Selection
+
+Build `Stock(german, target, locale, forms)` from independent policy and UTF-8 document bytes. For a new language encode an empty target list. Document reads validate both through the model. Rebuild Stock from fresh bytes for preview and again for output.
+
+- `inventory()` returns a key map and sorted retired target keys. Each value holds `de` (full source including location), `target` (full saved row or null) and `status` (all model flags including missing_source and image).
+- `groups(size=10)` returns local jobs in lexical key order, 1–100 rows each. Optional `area` matches a dotted prefix such as ui.demo followed by a dot. `key` matches exactly. Optional booleans `missing`, `stale`, `unchecked` intersect independently. Missing German and retired keys never qualify. Set `include_reviewed=True` to include current reviewed text even when a title image is missing.
+- Each job freezes the selected rows, policy and a fresh random UUID4 in 32 lowercase hex digits. Trust only locally created jobs. Never send snapshots or accept replacements from a translator.
+
+## Exchange
+
+Use `job.template()` for manual entry and the German rows of `job.prompt(glossary=None)` for context. For an external chat copy only the decoded prompt. Supply only editorial text in sources, context, hints and glossary. The export excludes locations, saved translations, decisions and unselected rows. Check free text for private information before copying.
+
+Both exports and the reply use UTF-8 JSON bytes without BOM, at most 16 MiB each. Objects are closed, every field required. Model string, variable and form rules apply. Only the template contains blank strings. Split oversized groups. No Markdown fences in replies.
+
+| Object | Fields |
+| --- | --- |
+| Request | `format` = i18n-request/v1, `instruction` string, `forms` array of target categories, `glossary` string or null, `german` array, `reply` template |
+| German item | Model source fields `key kind text context hint variables plural` with their original types and null rules |
+| Template and response | `format` = i18n-reply/v1, `job` local ID, `locale` exact target language, `entries` array covering every selected key exactly once in any order |
+| Entry | `key` string, `source` model version digest, `text` whole target string or exact target plural object. Fill each blank, preserving each declared UI placeholder once per sentence. |
+
+## Decisions
+
+1. Call `job.preview(stock, raw, origin="ai", edits=None)` with the complete reply. Use local origin `manual` for a hand-filled template. For one selected key, `raw, view = job.direct(stock, text)` gives the manual pair without any external exchange. Pass the existing target text to review it.
+2. Inspect the returned key map. Each inventory row gains `suggestion`, `proposed_origin`, `after` (candidate target), `resulting_status` before optional review, `changed_forms` (sorted changed, removed or added categories, empty string for a scalar) and local decision tokens. To correct a valid suggestion pass `edits` mapping selected keys to complete replacement texts and preview again. Changed suggestions become manual. Identical current text keeps all bindings and origin. A deliberate rebind of identical stale text retains origin. Changes start unchecked. The previous illustration digest is retained and evaluated against the candidate wording. No illustration is approved here.
+3. Build a local dictionary keyed by accepted IDs. Omit rejected or undecided keys. Each value has exactly the following fields. Tokens are local SHA-256 change detectors for the job, language, old row, suggestion and candidate, not credentials. Never derive decisions from a reply.
+
+| Field | Explicit action |
+| --- | --- |
+| `accept` | Copy this preview's accept token for the exact candidate. |
+| `confirm` | Null unless a token is shown. Copy that separate token only to authorize replacing reviewed manual work (including stale work) or rebinding unchanged stale text. |
+| `review` | Null by default. Copy the separate review token only after checking this exact version. |
+
+4. Call `job.apply(fresh_stock, raw, decisions, origin=..., edits=...)` with the same origin and edits. It rebuilds the preview for the entire job, checks decisions, preserves unrelated and retired rows, evaluates the full result and returns new validated target bytes. Stage in a new file. The caller owns concurrent file access after reading.
+
+Invalid documents, duplicate fields, unexpected IDs, policy or version mismatches, malformed forms, invalid decisions and size violations raise ValueError with a field, key or parser location. Any selected source version or saved row change, including creation or review, invalidates the batch. Start a fresh selection on conflict. No partial result or input mutation.
+
+## Executable example
+
+Run from the repository root with Python 3.11+. This simulated exchange uses only temporary files.
+
+```python
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from tools import i18n_edit as edit, i18n_model as m
+
+policy = dict(locale="ja", forms=["other"])
+page = m.ui("ui.demo.page", "Blatt {number}", "Page", variables=["number"],
+            location="local-only.gd", hint="Short")
+title = m.title("help", "Hilfe")
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    (root / "de.json").write_bytes(m.encode([page, title], locale="de"))
+    (root / "empty.json").write_bytes(m.encode([], **policy))
+
+    def read(name):
+        return edit.Stock((root / "de.json").read_bytes(), (root / name).read_bytes(), **policy)
+
+    empty = read("empty.json")
+    hand, = empty.groups(key=title["key"])
+    raw, view = hand.direct(empty, "ヘルプ")
+    decision = {title["key"]: dict(accept=view[title["key"]]["accept"], confirm=None, review=None)}
+    (root / "draft.json").write_bytes(hand.apply(empty, raw, decision, origin="manual"))
+    job, = read("draft.json").groups(missing=True)
+    (root / "template.json").write_bytes(job.template())
+    prompt = job.prompt("Blatt = ページ").decode()
+    print(prompt)
+    assert all(x not in prompt for x in ("local-only.gd", "ヘルプ", "ui.title.help"))
+    reply = json.loads(prompt)["reply"]
+    assert reply == json.loads((root / "template.json").read_bytes())
+    for text in ("ページ", "{number}ページ"):
+        reply["entries"][0]["text"] = text
+        raw = json.dumps(reply, ensure_ascii=False).encode()
+        try:
+            view = job.preview(read("draft.json"), raw)
+        except ValueError as error:
+            assert text == "ページ" and "placeholder" in str(error)
+            print(error)
+            continue
+        assert text == "{number}ページ"
+        key = page["key"]
+        print(view[key]["target"], view[key]["after"])
+        choices = {key: dict(accept=view[key]["accept"], confirm=None, review=None)}
+        result = job.apply(read("draft.json"), raw, choices)
+        with (root / "next.json").open("xb") as output:
+            output.write(result)
+    rows, retired = read("next.json").inventory()
+    assert rows[key]["target"]["origin"] == "ai" and rows[key]["status"]["unchecked"]
+    assert rows[title["key"]]["target"]["text"] == "ヘルプ" and not retired
+assert not root.exists()
+```

@@ -1,6 +1,7 @@
 # Offline translation model
 
 [Python API](../../tools/i18n_model.py) for German source exchange, one target language and read-only review status. Python 3.11+ standard library. The [package decision](https://github.com/venomenon328/picross/issues/1166#issuecomment-7735113871) covers the codec only.
+See [Offline translation editing](I18N_EDIT.md) for selection, exchange and explicit decisions.
 
 ## Minimal example
 

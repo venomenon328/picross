@@ -60,6 +60,7 @@ TOOL_GROUPS = {
         'test_catalog_difficulty.py',
         'test_categories.py',
         'test_i18n_model.py',
+        'test_i18n_edit.py',
         'test_content_registry.py',
         'test_background_import.py',
         'test_background_web_contract.py',
