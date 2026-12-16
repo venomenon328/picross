@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
 import unittest
 from unittest.mock import patch
 
@@ -134,23 +135,63 @@ class Editorial(unittest.TestCase):
 
 
 class Inventory(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.db = self.enterContext(info.session(self.root / "desk.db"))
+        categories = [dict(id="test", name="Test", order=1)]
+        self.write(info.categories.PATH, info.encode(dict(
+            format=info.categories.FORMAT, categories=categories)).encode())
+        fixture = info.ROOT / "tests/puzzle_production/fixtures/catalog/ci-record.json"
+        template = fixture.read_text(encoding="utf-8")
+        rows = []
+        for key in (A, B):
+            record = json.loads(template.replace("pz-synthetic", key))["record"]
+            image = record["reveal"]["asset"]["file"]
+            self.write(image, key.encode())
+            record["reveal"]["asset"] = info.current_content.ref(image, key.encode())
+            if key == A:
+                record["background"] = dict(status="selected", image_revision=1,
+                    asset=info.current_content.ref(f"game/art/backgrounds/{key}.png", b"background"))
+                self.record = record
+            self.write(info.puzzle_record.path(key), info.puzzle_record.encode(record))
+            rows.append(info.puzzle_record.runtime_row(record))
+        runtime = dict(format=info.current_content.RUNTIME_FORMAT, categories=categories, entries=rows)
+        self.write(info.current_content.RUNTIME, info.encode(runtime).encode())
+
+    def write(self, name, data):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+    def test_invalid_path_is_local_to_one_record(self):
+        self.assertEqual(set(info.inventory(self.root)[0]), {A, B})
+        reveal = self.record["reveal"]
+        paths = {"reveal.asset": reveal["asset"], "definition": self.record["definition"],
+                 "background.asset": self.record["background"]["asset"]}
+        for index, profile in enumerate(reveal["catalog"]["profiles"]):
+            paths[f"reveal.catalog.profiles[{index}].asset"] = profile["asset"]
+        for field, asset in paths.items():
+            with self.subTest(field=field), patch.dict(asset, file=None):
+                self.write(info.puzzle_record.path(A), info.puzzle_record.encode(self.record))
+                desk = info.Desk(self.db, self.root)
+                reason = f"Invalid {field}.file"
+                self.assertEqual(desk.report(state="error"),
+                                 [dict(id=A, status="error", context=None, reason=reason)])
+                desk.edit(B, STORY)
+                desk.review(B, desk.show(B)["revision"])
+                data, omitted = desk.export()
+                self.assertEqual(omitted, {A: reason})
+                self.assertEqual([row["id"] for row in data["player"]], [B])
+
     def test_missing_extra_and_mismatched_record(self):
-        with TemporaryDirectory() as folder:
-            root = Path(folder)
-            directory = root / info.puzzle_record.DIRECTORY
-            directory.mkdir(parents=True)
-            for key in (A, C):
-                (directory / (key + ".json")).write_bytes(b"{}")
-            rows = [{"id": A}, {"id": B}]
-            with (patch.object(info.categories, "validate"),
-                  patch.object(info.catalog_io, "read", return_value=b"{}"),
-                  patch.object(info.catalog_io, "json_bytes", return_value=dict(entries=rows, categories=[])),
-                  patch.object(info.puzzle_catalog, "validate_runtime"),
-                  patch.object(info.puzzle_record, "decode", return_value={}),
-                  patch.object(info.puzzle_record, "runtime_row", return_value={"id": C})):
-                stock, errors = info.inventory(root)
-            self.assertFalse(stock)
-            self.assertEqual(set(errors), {A, B, C})
-            self.assertIn("differs", errors[A])
-            self.assertIn("Missing", errors[B])
-            self.assertIn("absent", errors[C])
+        self.record["name"] = "Changed"
+        self.write(info.puzzle_record.path(A), info.puzzle_record.encode(self.record))
+        (self.root / info.puzzle_record.path(B)).rename(self.root / info.puzzle_record.path(C))
+        stock, errors = info.inventory(self.root)
+        self.assertFalse(stock)
+        self.assertEqual(set(errors), {A, B, C})
+        self.assertIn("differs", errors[A])
+        self.assertIn("Missing", errors[B])
+        self.assertIn("absent", errors[C])

@@ -84,6 +84,22 @@ def validate(context, draft):
     return row, i18n_model.version(row)
 
 
+def check_projection_paths(record):
+    """runtime_row strips the game/ prefix from each of these paths."""
+    def check_file(ref, field):
+        path = ref.get("file") if isinstance(ref, dict) else None
+        check(isinstance(path, str) and path.strip(), f"Invalid {field}.file")
+
+    check_file(record["definition"], "definition")
+    reveal = record["reveal"]
+    check_file(reveal["asset"], "reveal.asset")
+    for index, profile in enumerate(reveal["catalog"]["profiles"]):
+        check_file(profile["asset"], f"reveal.catalog.profiles[{index}].asset")
+    background = record["background"]["asset"]
+    if background is not None:
+        check_file(background, "background.asset")
+
+
 @catalog_io.bounded
 def inventory(root):
     ids = puzzle_record.inventory(root)
@@ -103,6 +119,7 @@ def inventory(root):
             check(key in ids, "Missing puzzle record")
             raw = catalog_io.read(root, puzzle_record.path(key), puzzle_record.LIMIT)
             record = puzzle_record.decode(raw, key)
+            check_projection_paths(record)
             check(puzzle_record.runtime_row(record) == entry, "Record differs from registry")
             reveal = record["reveal"]
             current_content.reference(reveal["asset"], limit=32 * 1024**2)
