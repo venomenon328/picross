@@ -4,11 +4,13 @@
 
 ## Local editor goal
 
-The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. Opening the workspace extracts the subset directly from the bound checkout. Drafts are local to PE state, separate from puzzle selection, maintenance and publication.
+The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. Opening the workspace extracts the player texts directly from the bound checkout. Drafts are local to PE state, separate from puzzle selection, maintenance and publication.
 
 For English without a private draft, the PE opens the [public target](../../content/i18n/en.json) for all nine areas. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Use a fresh PE state to compare the baseline. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. English remains unavailable to players.
 
-## Partial German export
+<a id="partial-german-export"></a>
+
+## German player text export
 
 Run the [extractor](../../tools/i18n_sources.py) from the checkout root with Python 3.11+. Choose a new file in an existing directory outside the checkout.
 
@@ -16,13 +18,14 @@ Run the [extractor](../../tools/i18n_sources.py) from the checkout root with Pyt
 python -m tools.i18n_sources ../catalog-de.json
 ```
 
-The command reports the subset and count. It validates before exclusive creation and writes sorted UTF-8 `i18n-source/v1` rows. Regenerate on demand. Never commit the extract or treat it as a complete inventory. **Use a separate empty target or a draft dedicated to this subset only.** A full language file would make unrelated keys appear retired. Never compare, merge or replace it with this sample.
+The command validates before exclusive creation and writes sorted UTF-8 `i18n-source/v1` rows for all supported areas. Regenerate on demand. Keep private drafts separate. Use the [inventory comparison](I18N_MODEL.md#bundled-text) to check active keys, retired rows, artwork and packaged bytes.
 
 - [CatalogText](../../game/ui/catalog_text.gd) supplies DE and FILTER_KEYS. Each short key has one context and one row even if a filter shares it. Maintain the extractor metadata and expected filter mapping when adding or removing entries. The sheet number arrives formatted. Maintain VARIABLES and SELECTORS with the German declaration. `summary`, `save.more` and `best` use `count`; each form includes every variable once. Keep the summary short enough for the right page.
 - [PlayText.DE](../../game/ui/play_text.gd) supplies `ui.play`. Maintain PLAY_METADATA and PLAY_SELECTORS with the declarations. Translate both forms of `help.check_left`, `help.reveal_left`, `check.marked` and `rating.value` together. Use `count` for the selector. Preserve keys and shortcuts, check the two recovery directions and allow long literal names in confirmations.
 - [HelpText.DE](../../game/ui/help_text.gd) supplies all four chapters. `BLOCKS` declares ordered tabs, sections (heading and body), actions (heading and effect), standalone paragraphs, legends and captions. The repeated seven-cell example has no caption in tips. Match the complete sequence, roles and asset references against `HELP_BLOCKS` before extracting the 85 scalar keys. Maintain semantic IDs independently of order and diagram names. Keep F and R unchanged and check cell ranges, colours, gaps, X and chapter references. Select `area="ui.help"` independently of the illustrated heading.
 - [LanguageChoice.DE](../../game/ui/language_choice.gd) supplies the language selector. Prefix the original keys with `ui.settings.` and maintain matching context, length guidance and variables in the extractor. Only `language.accessible` takes a variable. Use `{name}` exactly once in any position for the unchanged endonym. Language IDs, endonyms and flags in LANGUAGES stay outside the export.
 - [SettingsText.DE](../../game/ui/settings_text.gd) supplies display and puzzle options, browser feedback and book navigation. Select `area="ui.options"` for manual edits and AI groups. Preserve font names, numeric choices and IDs outside the messages. Keep both dimensions movable and use `{count}` in both forms of the confirmation countdown.
+- Select `ui.options.web` within the settings area for the browser shell. Keep `{product}`, `{build}` and `{percent}` once each where declared. Supply the percent sign in the text. Reuse the catalogue retry action and the existing play, language and settings feedback for the storage bridge.
 - [AccountMessages.DE](../../game/model/account_messages.gd) supplies `ui.account` for account actions, local profiles, recovery, catalogue status and sync. Preserve each declared placeholder exactly once. Move `{name}` (username), `{effect}` (recovery explanation), `{detail}` (status) and `{conflict}` (separate conflict message) as needed. Translate whole messages. Never include account data, credentials, codes or server responses in examples or prompts.
 - [Category data](../../content/categories.json) supplies every name, even for unused categories. Both CLI and PE enforce the [category contract](../game/CATEGORIES.md#2-geschlossene-kategorienquelle) on at most 131072 original bytes. Duplicate JSON keys and invalid sources stop the whole operation.
 - Select `area="puzzle"` for motif names. CLI and PE check the [current index](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority) against the category list and flat record inventory. Use guarded reads for the v9 registry (16 MiB) and at most 10,000 canonical records (128 KiB each). Include hidden IDs. Check ID, name, category and visibility against the index. Extract only the leading record's `name`, including its literal braces. No definition, save, motif artwork or historical production data enters the request. Stop on any conflict and reopen after correcting the source.
@@ -47,7 +50,7 @@ job, = stock.groups(key="ui.catalog.best")
 print(job.prompt().decode("utf-8"))
 ```
 
-Use the same job with fresh subset bytes for [preview and decisions](#decisions).
+Use the same job with fresh source bytes for [preview and decisions](#decisions).
 
 ## Selection
 

@@ -5710,6 +5710,119 @@
     },
     {
       "image": null,
+      "key": "ui.options.web.build",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1b314127d4eac745ae8339b9ed4d34e35bb78e3406658823dd533de3e17c5172",
+      "source": "48cd19249391a108242dc77ea9d96fc922f1735fa3f26544337a8086d03fc725",
+      "text": "{product} · Development · {build}",
+      "variables": [
+        "product",
+        "build"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.canvas",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a6131fb69ad1340b24663ea7f2ee06a23e8bbd3f95f4ec17d088d45db830e7f3",
+      "source": "7762a7af628a210ede46d3f7bd35f1b168e04a49f8a4f7bdd7478da1cfc26587",
+      "text": "WebGL 2 and WebAssembly are required.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.checking",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c8ca41427ea518a04b672d0bfdbecbb2bafb8c40fdcfd4f33aeb8bf6c343a986",
+      "source": "46d95cd75d879f977bb41fcdec152159c1cc09c59f3c90fd7182cab67c48232a",
+      "text": "Checking storage …",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.crash",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a3a5b1170cdd7e74c59dd34c6a1adb8bffc49731a782998d16eec9d2d21f19ff",
+      "source": "429fe202b324e2fe0edfc08d5952ebb2b6fefd9acaac6f010a7193280ddd5ecd",
+      "text": "The game closed unexpectedly. Please reload this page.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.denied",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e9ddc370d35eeeeb176e76718c64f27282273cdcf442e0eed1e6c5c3717f4dac",
+      "source": "d3e1c2b40607444c93f292c3f73e099b3049554818cdabc2268008e546b836e3",
+      "text": "Browser storage is unavailable. Allow site data and reload this page.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.ended",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2fd9fee2c32726bbfda358244905057d7e2acb60de93a95d765e0905f75e4ca3",
+      "source": "48f65c4c04224bcbb6aeac039d28b50b0a7d7a1e04ba9d20ddc34c9936092d04",
+      "text": "Game closed. Reload this page to play again.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d56da2e65eb5f53a390fbea52c514ba86175aedc0531605afb17bf05fe76fb0b",
+      "source": "d58f54cca04ef478cb77a237d5facb68db4da500e8f0e783fdbe2ad5e457f934",
+      "text": "The game could not start. Please reload this page.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.fullscreen",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3907617251a7427c3d730cbb2ff7cfd93e6ed6574873ee9d6bfab903cf8cc0ac",
+      "source": "f3c1e3ce48cc7800926710b6a598d5a705cfe4be74f4546de8c8ce86e66a50b8",
+      "text": "Full screen",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.guide",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6634ab5e752e20fa11aa0986a6ac2b2f5da5ac8edf5b760c1762bd7e9f87928f",
+      "source": "cf70893c218166972ac29b1a289792fe9edeb0a681643f552b4f6833cb440867",
+      "text": "Game guide",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.loading",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "adfdc0db332ef3e6284a2cee59985cfc75c8e4d6ccffea24ce3b987d503515d8",
+      "source": "48cdfe8a33a6a2dd520832f1e5f3d6757e644da1ab5faf46bd9815defbddb5df",
+      "text": "Loading game …",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.options.web.pending",
       "kind": "ui",
       "origin": "ai",
@@ -5721,6 +5834,19 @@
     },
     {
       "image": null,
+      "key": "ui.options.web.progress",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e5837b668fc6f5bd5f4dd16295a7556082a03d7ff3de8d117dc101fd4527c3d0",
+      "source": "7c0698e470eca8e8a77ff450ffaa0a36f7ec616f0561d2e27a29dd52da1f844a",
+      "text": "Loading game: {percent}%",
+      "variables": [
+        "percent"
+      ]
+    },
+    {
+      "image": null,
       "key": "ui.options.web.saved",
       "kind": "ui",
       "origin": "ai",
@@ -5728,6 +5854,54 @@
       "review": "949539afb54eb7dafbdb541ac258b8648f4ec1b2ea1ff6956ce6b7befe9b52ff",
       "source": "85f3eb7bb462e8a7621b1fee4bd78998eb67a887530901be42356c066b81090d",
       "text": "Saved in this browser",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.secure",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "35677c3c9845d84678a2b10179dc694c9dac5e6b5246533b11b31a044d8dca1e",
+      "source": "694a15edafdb31f42967b3f90b7a3711911756196734b378f9fd202abd35c778",
+      "text": "HTTPS and a browser that supports Web Locks are required.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.tab",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0e467ef844d5b3e592259dab1352ccd297036b692d3bf7d7921f396a135f8f85",
+      "source": "e475d9c3badb2b291094938c3aa2778e4cad04adf683af0e3624c075d59feea1",
+      "text": "{product} is already open in another tab. Close that tab and reload this page.",
+      "variables": [
+        "product"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "85714eb867e3e2a06aabbeea10900c04e05fd42094192730d1d47e7fc583322d",
+      "source": "e03bafa8878fca73124ee6ea0232587eeeb4dd85d718432088d0420aa1a402cb",
+      "text": "{product} · Development build",
+      "variables": [
+        "product"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.web.unavailable",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ddef83de18bc9599c192a02e3ce018a82c143a4f0b915883c6593fb8d243b393",
+      "source": "4816dcc91eae5416923723e34f390705e83c347b6880b0d8e048bdf6558b68e2",
+      "text": "Full screen is unavailable in this browser. Please reload this page.",
       "variables": []
     },
     {

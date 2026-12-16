@@ -125,6 +125,10 @@ class Translations:
                 if create is not None:
                     model._policy(locale, create["forms"])
                     require(set(create["forms"]) == set(forms), "Englisch benötigt one und other.")
+                    # Creation persists a compact private copy. Return the revision
+                    # of those exact bytes so the first edit works without reopening.
+                    policy = dict(locale=locale, forms=forms)
+                    published = model.encode(model.decode(published, **policy), **policy)
                 german = model.encode(sources.extract(self.root, read=read_source), locale="de")
                 return edit.Stock(german, published, locale, forms)
         if create is not None:

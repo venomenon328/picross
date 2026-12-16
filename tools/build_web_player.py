@@ -13,6 +13,7 @@ import zipfile
 
 import p1_preflight as tc
 import web_bundle
+import i18n_web
 
 
 def extract_web_templates(archive: Path, destination: Path) -> None:
@@ -113,6 +114,7 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
             if path.name != 'index.html':
                 shutil.copyfile(path, version/path.name)
         html = (exported/'index.html').read_text(encoding='utf-8').replace('@@BUILD@@', build_id).replace('@@SHORT@@', commit[:12])
+        html = i18n_web.embed(html, root)
         (output/'index.html').write_text(html, encoding='utf-8', newline='\n')
         (version/'entry.html').write_text(html, encoding='utf-8', newline='\n')
         shutil.copyfile(root/'game/web/storage.js', version/'storage.js')

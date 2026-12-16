@@ -345,7 +345,7 @@ Das Spiel enthält bereits englische Texte für Katalog, Kategorien, Sprachwahl,
 Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
 Auch Fortsetzen, Arbeitsblatt, Wiederherstellung und Abschluss sind übersetzt.
 Verdiente Motivnamen sind ebenfalls übersetzt. Fehlt eine aktuelle Übersetzung, erscheint der deutsche Name.
-Auch „Puzzle Catalogue“, „Help“ und „Settings“ sind als Schriftzüge enthalten.
+Der Webrahmen enthält die englischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“, „Help“ und „Settings“ sind als Schriftzüge enthalten.
 Bis zur Freigabe der gesamten Sprache kannst du im Spiel
 nur Deutsch wählen.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.

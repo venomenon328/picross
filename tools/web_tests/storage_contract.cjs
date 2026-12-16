@@ -8,9 +8,9 @@ const sandbox = {window: {}, queueMicrotask};
 vm.runInNewContext(source + '\nthis.Storage = PicrossStorage;', sandbox);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function setup(persistent = true) {
+function setup(persistent = true, language) {
   const label = {}, retry = {}, calls = [];
-  const store = new sandbox.Storage(label, retry);
+  const store = new sandbox.Storage(label, retry, language);
   const bridge = {syncfs: (populate, callback) => calls.push({populate, callback})};
   const idb = {reconcile: () => { throw new Error('transaction construction'); }};
   const attached = store.attach(bridge, {is_persistent: () => persistent}, idb);
@@ -23,7 +23,65 @@ async function confirm(t, error = null) {
   await tick();
 }
 
+// Exercise the real shell and button handler, including promises settled after startup.
+async function fullscreenContract() {
+  const html = fs.readFileSync(require('node:path').join(process.argv[2], '..', 'shell.html'), 'utf8');
+  const script = html.split('<script>')[1].split('</script>')[0];
+  const handler = html.match(/document\.getElementById\('fullscreen'\)\.onclick = [\s\S]*?\n};/)[0];
+  const keys = ['title', 'build', 'guide', 'fullscreen', 'canvas', 'checking', 'loading',
+    'progress', 'unavailable', 'failed', 'tab', 'denied', 'ended', 'crash'];
+  const words = locale => Object.fromEntries(keys.map(key => [key, locale + ':' + key]));
+  const messages = JSON.stringify({de: words('de'), en: words('en')});
+  function page() {
+    const nodes = {};
+    let reject;
+    const document = {
+      documentElement: {lang: 'de'},
+      getElementById: id => nodes[id] ??= {hidden: id === 'fullscreenNotice'},
+      body: {requestFullscreen: () => new Promise((_, fail) => { reject = fail; })}
+    };
+    const shell = vm.runInNewContext(script.replace('@@MESSAGES@@', messages) + '\n' + handler + '\nshell', {document});
+    return {shell, nodes, deny: () => reject(Error('private'))};
+  }
+  const {shell, nodes, deny} = page();
+  shell.progress(1, 2);
+  const early = nodes.fullscreen.onclick();
+  deny();
+  await early;
+  assert.equal(nodes.message.textContent, 'de:progress');
+  shell.language('en');
+  assert.equal(nodes.fullscreenNotice.textContent, 'en:unavailable');
+  shell.progress(2, 2);
+  const late = nodes.fullscreen.onclick();
+  shell.ready();
+  assert.equal(nodes.message.hidden, true);
+  assert.equal(nodes.fullscreenNotice.hidden, true);
+  deny();
+  await late;
+  shell.language('de');
+  shell.progress(1, 2);
+  assert.equal(nodes.message.hidden, true);
+  assert.equal(nodes.fullscreenNotice.textContent, 'de:unavailable');
+  shell.error('ended');
+  assert.equal(nodes.fullscreenNotice.hidden, true);
+
+  for (const key of ['failed', 'tab', 'denied', 'ended', 'crash']) {
+    const p = page();
+    const pending = p.nodes.fullscreen.onclick();
+    p.shell.error(key);
+    p.deny();
+    await pending;
+    p.shell.progress(2, 2);
+    p.shell.ready();
+    p.shell.language('en');
+    assert.equal(p.nodes.message.hidden, false);
+    assert.equal(p.nodes.message.textContent, 'en:' + key);
+    assert.equal(p.nodes.fullscreenNotice.hidden, true);
+  }
+}
+
 (async () => {
+  await fullscreenContract();
   let t = setup(false);
   assert.equal(t.attached, false);
   assert.equal(t.store.ready, false);
@@ -128,6 +186,28 @@ async function confirm(t, error = null) {
 
   t = setup(); await confirm(t);
   const s = t.store;
+  const changes = [];
+  const live = setup(true, locale => changes.push(locale));
+  const labels = locale => live.store.setLabels(locale + ' pending', locale + ' saved', locale + ' retry',
+    '', '', locale + ' failed', '', locale + ' browser', '', '', locale);
+  labels('de');
+  live.store.languageChanged();
+  await tick();
+  labels('en');
+  assert.equal(live.label.textContent, 'en pending');
+  await confirm(live);
+  await confirm(live, Error('private'));
+  assert.equal(live.label.textContent, 'en failed');
+  labels('de');
+  assert.equal(live.label.textContent, 'de failed');
+  assert.equal(live.retry.textContent, 'de retry');
+  assert.equal(live.calls.length, 0);
+  live.retry.onclick();
+  labels('en');
+  await confirm(live);
+  await confirm(live);
+  assert.equal(live.label.textContent, 'en saved');
+  assert.deepEqual(changes, ['de','en','de','en']);
   assert.equal(s.languageChanged(), 1);
   await tick();
   s.clueFontChanged(); s.changed(); s.languageChanged();

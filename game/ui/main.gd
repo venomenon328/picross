@@ -171,7 +171,7 @@ func _apply_language(locale: String) -> void:
 			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
 			settings_text.resolve("clues.browser"), language_text["language.error"],
 			play_text.resolve("save.failed"), play_text.resolve("save.browser"),
-			play_text.resolve("recent.browser"), play_text.resolve("save.exit"))
+			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), locale)
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
 	if language_choice != null:

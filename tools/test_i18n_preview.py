@@ -8,10 +8,12 @@ import unittest
 from unittest.mock import patch
 
 if __package__:
-    from . import i18n_preview as preview, i18n_model as model
+    from . import i18n_preview as preview, i18n_model as model, i18n_audit, i18n_web
 else:
     import i18n_preview as preview
     import i18n_model as model
+    import i18n_audit
+    import i18n_web
 
 
 EN = dict(locale="en", forms=["one", "other"])
@@ -23,6 +25,44 @@ def draft(rows):
 
 
 class IntegratedEnglish(unittest.TestCase):
+    def test_inventory_routing_and_independent_diagnostics(self):
+        root = preview.ROOT
+        local = (root / "game/ui/local_text.gd").read_text(encoding="utf-8")
+        editor = (root / "tools/puzzle_editor/ui/index.html").read_text(encoding="utf-8")
+        current = preview.sources.extract(root)
+        for scope, (area, _, _, _) in preview.SCOPES.items():
+            self.assertIn(f'"{scope}": {{"en": "res://data/i18n-{scope}-en.json"}}', local)
+            self.assertIn(f'value="{area[:-1]}"', editor)
+        # Exercise diagnostics on an altered in-memory inventory. No publication
+        # gate on later additions/renames to the German puzzle collection.
+        current.append(model.ui("ui.new.message", "Neu", "New area"))
+        current.remove(next(row for row in current if row["key"] == "ui.options.web.guide"))
+        next(row for row in current if row["key"] == "ui.options.web.title")["text"] += "!"
+        with patch.object(preview.sources, "extract", return_value=current):
+            result = i18n_audit.audit(**EN)
+        self.assertIn("ui.new.message", result["unmapped"])
+        self.assertIn("ui.new.message", result["missing"])
+        self.assertIn("ui.options.web.title", result["stale"])
+        self.assertIn("ui.options.web.guide", result["retired"])
+        self.assertIn("i18n-settings-en.json", result["different"])
+        self.assertFalse(result["complete"])
+
+    def test_shell_before_attachment(self):
+        root = preview.ROOT
+        shell = (root / "game/web/shell.html").read_text(encoding="utf-8")
+        script = 'const RELEASED: Array[String] = '
+        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en"], "en")]:
+            self.assertEqual(i18n_web.start_language(script + json.dumps(ids)), expected)
+        messages = i18n_web.messages(root)
+        self.assertEqual(messages["de"].keys(), messages["en"].keys())
+        self.assertEqual(messages["en"]["progress"], "Loading game: {percent}%")
+        messages["en"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
+        with patch.object(i18n_web, "messages", return_value=messages):
+            html = i18n_web.embed(shell, root)
+        data = html.split("const messages = ", 1)[1].split(";\n", 1)[0]
+        self.assertNotIn("<", data)
+        self.assertEqual(json.loads(data), messages)
+
     def test_public_target_and_player_files_cover_the_same_reviewed_sources(self):
         target = (preview.ROOT / "content/i18n/en.json").read_bytes()
         current = preview.sources.extract(preview.ROOT)

@@ -194,7 +194,8 @@
     const forms = [...field('forms').querySelectorAll('input:checked')].map(box => box.value);
     const data = await call('create', {locale: field('locale').value, forms});
     field('locale').value = '';
-    field('local').add(new Option(data.locale, data.locale));
+    if (![...field('local').options].some(option => option.value === data.locale))
+      field('local').add(new Option(data.locale, data.locale));
     field('open').disabled = false;
     field('new').open = false;
     showDraft(data);
