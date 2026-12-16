@@ -29,7 +29,7 @@ class IntegratedEnglish(unittest.TestCase):
         by_key = {row["key"]: row["text"] for row in rows}
         for scope, prefix, suffix in (("catalog", "ui.catalog.", ""), ("categories", "category.", ".name"),
                                       ("language", "ui.settings.", ""), ("help", "ui.help.", ""),
-                                      ("settings", "ui.options.", "")):
+                                      ("settings", "ui.options.", ""), ("account", "ui.account.", "")):
             with self.subTest(scope=scope):
                 keys = {r["key"] for r in current if r["key"].startswith(prefix)}
                 data, report = preview.project(target, scope=scope, **EN)

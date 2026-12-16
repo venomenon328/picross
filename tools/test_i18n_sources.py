@@ -48,8 +48,19 @@ class Sources(unittest.TestCase):
         self.put(src.HELP, self.help)
         self.settings = (Path(__file__).resolve().parents[1] / src.SETTINGS).read_text(encoding="utf-8")
         self.put(src.SETTINGS, self.settings)
+        self.account = (Path(__file__).resolve().parents[1] / src.ACCOUNT).read_text(encoding="utf-8")
+        self.put(src.ACCOUNT, self.account)
         self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
         self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
+
+    def test_account_rejects_bad_names_and_untracked_messages(self):
+        for changed in ("{user}", "{name}{name}", ""):
+            self.put(src.ACCOUNT, self.account.replace("{name}", changed, 1))
+            with self.assertRaisesRegex(ValueError, "account_messages"):
+                src.extract(self.root)
+        self.put(src.ACCOUNT, self.account.replace('"copy":', '"extra": "X", "copy":'))
+        with self.assertRaisesRegex(ValueError, "missing translation metadata"):
+            src.extract(self.root)
 
     def test_settings_require_both_forms_and_exact_variables(self):
         for old, new in (('"other":', '"few":'), ("{width}", "{count}"), ("{count}", "{width}")):
@@ -73,6 +84,7 @@ class Sources(unittest.TestCase):
         self.assertEqual([r["key"] for r in rows], sorted(
             ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
             + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]
+            + ["ui.account." + k for k in src.ACCOUNT_CONTEXT]
             + ["ui.options." + k for k in src.SETTINGS_METADATA]
             + ["ui.help." + k for k in src._dictionary(self.help, src.HELP, "DE")]))
         for row, entry in zip(rows, self.categories):

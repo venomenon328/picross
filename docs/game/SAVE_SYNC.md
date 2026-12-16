@@ -531,6 +531,12 @@ abgelehnte Fassungen den angebotenen Fortschritt. Unverbrauchte
 Sequenzfehler und eine andere Servergeneration sperren automatische Wiederholung.
 Der spätere Bestandsabgleich entscheidet ausdrücklich über die weitere Verwendung.
 
+### Account messages
+
+[AccountMessages.DE](../../game/model/account_messages.gd) defines the stable keys and German defaults. Keep action feedback, profile and sync state separate. Resolve known local, protocol and transport failures by key. Use a generic account error for an unknown reason. Never display raw responses or credentials. Combine a conflict with another status exactly once.
+
+The profile keeps the blocking reason as a key in memory. Existing save callers still receive the German diagnostic through `last_error()`. Recovery keeps the original German effect in the archive and supplies its key separately to the book. Language changes have no effect on persistence, request bytes, session binding or epoch checks. Resolve delayed results in the current language.
+
 In „Spielerkonto“ stehen abgemeldet die direkten Aktionen Anmelden,
 Registrieren und Passwort wiederherstellen bereit. Die Auswahl öffnet nur das
 jeweilige Formular. Bei gültiger Sitzung stehen Abmelden und Neuerzeugung eines

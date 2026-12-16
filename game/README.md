@@ -342,8 +342,8 @@ Leerlinienzeichen und Überlaufmarker. Diese Markierungen bestätigen keine Lös
 Jeder neue Besuch beginnt bei Spielprinzip, jede Kapitelwahl oben. Zwischen Hilfe
 und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten.
 Das Spiel enthält bereits englische Texte für Katalog, Kategorien, Sprachwahl,
-Spielerhilfe, Anzeige, Rätselansicht und die Navigation zu diesen Seiten.
-Die Bildtitel und der Kontobereich bleiben deutsch. Bis zur Freigabe der gesamten Sprache kannst du im Spiel
+Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
+Die Bildtitel bleiben deutsch. Bis zur Freigabe der gesamten Sprache kannst du im Spiel
 nur Deutsch wählen.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 

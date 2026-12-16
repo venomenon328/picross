@@ -1,4 +1,4 @@
-"""Extract the German catalog, category names, player help, settings, language choice and illustrated headings offline."""
+"""Extract the German catalog, category names, player help, settings, accounts, language choice and illustrated headings offline."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ else:
 
 CATALOG = "game/ui/catalog_text.gd"
 HELP = "game/ui/help_text.gd"
+ACCOUNT = "game/model/account_messages.gd"
 SETTINGS = "game/ui/settings_text.gd"
 LANGUAGE = "game/ui/language_choice.gd"
 TITLES = "game/ui/view_title.gd"
@@ -298,6 +299,151 @@ def _ui(words, path, prefix, metadata, selectors=None):
             raise ValueError(f"{location}: {error}") from error
 
 
+ACCOUNT_CONTEXT = {
+    "title": "Settings group heading",
+    "login": "Open or submit sign-in form",
+    "register": "Open or submit registration",
+    "recover": "Open or submit password reset",
+    "recovery-code": "Signed-in action and form submission",
+    "logout": "Return to guest profile",
+    "username": "Field and accessible name",
+    "password": "Sign-in or registration field",
+    "password.new": "Password reset field",
+    "password.current": "Confirm code replacement",
+    "password.help": "Password tooltip",
+    "password.explain": "Accessible name of help icon",
+    "invitation": "Registration field",
+    "code": "Field or issued code",
+    "code.notice": "One-time notice",
+    "copy": "Copy only the issued code",
+    "copy.pending": "Waiting for clipboard",
+    "copy.success": "Clipboard confirmed",
+    "copy.manual": "Clipboard fallback",
+    "code.close": "Dismiss one-time notice",
+    "local.open": "Saved profile button",
+    "local.guest": "Leave local account",
+    "local.retry": "Settings button",
+    "catalog.retry": "Catalogue button",
+    "reconcile": "Start recovery checks",
+    "abandon": "Open confirmation",
+    "confirm.title": "Modal title",
+    "confirm.ok": "Proceed with action",
+    "confirm.cancel": "Dismiss without acting",
+    "confirm.abandon": "Confirm cancelling a request",
+    "confirm.device": "Confirm replacing device",
+    "confirm.recovery": "Confirm protected recovery after explaining the effect",
+    "effect.damaged": "Recovery with unreadable journal",
+    "effect.compare": "Recovery without a request",
+    "effect.expired": "Old device or server generation",
+    "effect.receipt": "Previous request processed",
+    "effect.abandon": "Pending original request",
+    "action.flush": "Profile change blocked",
+    "action.opening": "Offline access",
+    "action.unreadable": "Credentials unreadable",
+    "action.open_failed": "Profile unavailable",
+    "action.length": "Password validation",
+    "action.binding": "Device mismatch",
+    "action.login": "Sign-in pending",
+    "action.register": "Registration pending",
+    "action.recover": "Password reset pending",
+    "action.renew": "Code replacement pending",
+    "action.invalid": "Invalid response",
+    "action.changed": "Reset does not sign in",
+    "action.renewed": "Code replacement succeeded",
+    "action.created": "Registration and local activation succeeded",
+    "action.signed_in": "Sign-in succeeded",
+    "action.created_reconcile": "Registration succeeded, recovery available",
+    "action.created_retry": "Registration succeeded, activation blocked",
+    "action.activate_reconcile": "Sign-in failed, recovery available",
+    "action.activate_retry": "Sign-in blocked",
+    "action.unavailable": "Transport error",
+    "action.password": "Session still valid",
+    "action.expired": "Session invalid",
+    "action.credentials": "Generic authentication failure",
+    "action.invitation": "Registration rejected",
+    "action.sign_in": "New reconciliation required",
+    "action.input": "Invalid form",
+    "action.limit": "Rate limit",
+    "action.inspect": "Recovery check in progress",
+    "action.checked": "Recovery confirmation required",
+    "action.mismatch": "Recovery check failed",
+    "action.restoring": "Recovery pending",
+    "action.restored": "Recovery complete",
+    "action.pending": "Recovery incomplete",
+    "action.logout": "Sign-out pending",
+    "action.logout_failed": "Local sign-out failed",
+    "action.local_logout": "Server sign-out pending",
+    "action.logged_out": "Server sign-out confirmed",
+    "action.unconfirmed": "Server sign-out unconfirmed",
+    "catalog.guest": "Catalogue without account",
+    "catalog.guest_problem": "Catalogue with an account error",
+    "catalog.profile": "Catalogue profile and sync state",
+    "profile.guest": "Guest profile",
+    "profile.online": "Active session",
+    "profile.local": "Local account without session",
+    "sync.status": "Settings sync line",
+    "sync.none": "Guest status",
+    "sync.disabled": "Missing service",
+    "sync.choice": "Local profile selection",
+    "sync.protocol": "Unsupported sync version",
+    "sync.offline": "Network down",
+    "sync.generation": "Changed or missing server generation",
+    "sync.login": "Session expired",
+    "sync.checkpoint": "Device checkpoint",
+    "sync.unknown": "Puzzle missing locally",
+    "sync.revision": "Grid mismatch",
+    "sync.device": "Receipt mismatch",
+    "sync.inventory": "Inventory pending",
+    "sync.abandon": "Cancellation response",
+    "sync.receipt": "Mutation response",
+    "sync.pending": "Waiting for sync",
+    "sync.failed": "Storage failure",
+    "sync.busy": "Sync in progress",
+    "sync.saving": "Unconfirmed local save",
+    "sync.conflict": "No version selection available",
+    "sync.combined": "Concurrent status and conflict",
+    "sync.unconfirmed": "No successful receipt",
+    "sync.upload": "Waiting for upload",
+    "sync.review": "Unresolved inventory",
+    "sync.success": "Fully synced",
+    "sync.exit": "Exit blocked",
+    "sync.error": "Unknown account error",
+    "blocked.closed": "Unopened profile",
+    "blocked.inventory": "Profile cannot open",
+    "blocked.legacy": "Legacy journal",
+    "blocked.base": "Legacy edit base",
+    "blocked.changed": "Concurrent access",
+    "blocked.journal": "Journal publication failed",
+    "blocked.generation": "Server restored",
+    "blocked.interrupted": "Interrupted write",
+    "blocked.intent": "Save differs from pending write",
+    "blocked.sequence": "Sequence mismatch",
+}
+ACCOUNT_VARIABLES = {
+    "local.open": ["name"],
+    "confirm.recovery": ["effect"],
+    "catalog.guest_problem": ["detail"],
+    "catalog.profile": ["name", "detail"],
+    "profile.online": ["name"],
+    "profile.local": ["name"],
+    "sync.status": ["detail"],
+    "sync.combined": ["detail", "conflict"],
+}
+
+
+def _account(source):
+    metadata = {}
+    for key, context in ACCOUNT_CONTEXT.items():
+        variables = ACCOUNT_VARIABLES.get(key, [])
+        hint = "Keep short for the book. Never include personal data or codes."
+        if "name" in variables:
+            hint = "Leave room for a username of up to 32 characters. Keep {name} literal."
+        elif variables:
+            hint = "Insert each complete localised message once. Keep the result compact."
+        metadata[key] = (context, hint, variables)
+    yield from _ui(_dictionary(source, ACCOUNT, "DE"), ACCOUNT, "ui.account.", metadata)
+
+
 # Independent of the checkout's ordered blocks. Check every role and asset
 # before deriving the keys used by HelpPanel, including the uncaptioned repeat.
 HELP_CHAPTERS = {"basics": "How to play", "colours": "Colour puzzles",
@@ -432,6 +578,7 @@ def _categories(source):
 
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
+    rows.extend(_account(read(root, ACCOUNT)))
     settings = _dictionary(read(root, SETTINGS), SETTINGS, "DE")
     rows.extend(_ui(settings, SETTINGS, "ui.options.", SETTINGS_METADATA, SETTINGS_SELECTORS))
     rows.extend(_help(read(root, HELP)))
@@ -466,7 +613,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, categories, player help, settings, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, categories, player help, settings, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

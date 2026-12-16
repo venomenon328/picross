@@ -1,0 +1,52 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-KONTO-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.export",
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Check account profile, journal and scheduler invariants, localized book controls, bundled resources, German extraction, reviewed projections and private editing.",
+  "omitted": "Service, protocol, storage bridge, history, rendering and completion are unchanged. Exercise Windows layouts, browser callbacks and the private PE workflow separately.",
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Start the existing account cases with bundled English."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check language changes during real actions and delayed synthetic responses in information."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify the bundled account messages in the exported player."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Verify account keys and parameter metadata."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Require reviewed account coverage and exact projection bytes."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Check protected private edits, AI exchange and invalid parameters."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

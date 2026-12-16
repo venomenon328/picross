@@ -657,6 +657,8 @@ U01-/T01-Läufe sind Baselines ihrer tatsächlichen Commits, keine heutige Vollt
 
 ## Kontoeinstellungen · SYNC-UX-CLEANUP / #821
 
+The same information process starts the account cases with bundled English and checks German and English switching, isolated fallback, unchanged requests and journal, form focus and selection, issued codes, delayed and stale replies, local failures, concurrent conflicts, profile choices and both confirmation outcomes. The export probe checks the account resource. Browser clipboard and delayed storage callbacks remain separate checks.
+
 Im vorhandenen Informationsprozess prüft sync_account_cases.gd die direkten
 Kontoaktionen, Sitzungswechsel, Codeanzeige und Fokus, Fehler beim lokalen
 Speichern, laufende Aktionen, veraltete Antworten und ungelösten Konfliktstatus.
