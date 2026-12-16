@@ -2,6 +2,11 @@
 
 ## Geltung und Zuständigkeit
 
+The German examples below are defaults. Resolve tools, active coordinates,
+palette, help counts, disabled reasons, warnings and check results through
+[PlayText](../../game/ui/play_text.gd). Refresh the current values even without
+a new hover or count change. Preserve warning priority, note lifetime and hit areas.
+
 Dieser Vertrag führt die gemeinsame Sidebargeometrie und ihre drei Rasterrahmen.
 Die Regeln im aktuellen Git-Stand sind vom Nachweis einer konkreten Lieferung zu
 unterscheiden; Review und persönliche Abnahme stehen in Issue/PR.

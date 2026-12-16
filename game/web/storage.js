@@ -1,5 +1,6 @@
 /* The only persistence backend is Godot's IDBFS /userfs mount. */
 class PicrossStorage {
+  static EXIT_TIMEOUT = 'Beenden nicht möglich. Sicherung ausstehend. Erneut versuchen.';
   constructor(label, retry) {
     this.label = label;
     this.retry = retry;
@@ -191,7 +192,7 @@ class PicrossStorage {
     if (this.exitError) return 'failed';
     if (this.exitPending) {
       if (!timedOut) return 'waiting';
-      const message = 'Beenden nicht möglich. Sicherung ausstehend. Erneut versuchen.';
+      const message = PicrossStorage.EXIT_TIMEOUT;
       if (this.languagePending) this.languageFlushError = message;
       else this.syncError = message;
       this.render();
@@ -231,15 +232,19 @@ class PicrossStorage {
       if (!error && this.saved !== this.generation) this.sync();
     });
   }
-  setLabels(pending, saved, retry, clueWrite, clueFlush, language) {
-    this.labels = {pending, saved, clueWrite, clueFlush, language};
+  setLabels(pending, saved, retry, clueWrite, clueFlush, language, failed, browser, recent, exit) {
+    this.labels = {pending, saved, clueWrite, clueFlush, language, failed, browser, recent, exit};
     this.retry.textContent = retry;
     this.render();
   }
   render() {
     this.error = this.syncError || Object.values(this.localErrors)[0] || '';
     const labels = this.labels || {};
-    const message = this.error || this.recentError ||
+    // Keep diagnostic causes private. Late confirmations use the live language.
+    const message = (this.exitError === PicrossStorage.EXIT_TIMEOUT && labels.exit) ||
+      (this.syncError && (labels.browser || this.syncError)) ||
+      (this.error && (labels.failed || 'Speicherfehler. Bitte erneut speichern.')) ||
+      (this.recentError && (labels.recent || this.recentError)) ||
       (this.clueFontWriteError && labels.clueWrite) ||
       (this.clueFontFlushError && labels.clueFlush) || this.clueFontError ||
       (this.languageError && labels.language) || this.languageError;

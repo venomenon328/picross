@@ -802,6 +802,8 @@ static func clue_navigation_routes(t: SceneTree, app: Main, longest_row: int, lo
 	var row_point_b: Vector2 = clue_point(b, "row", row_b)
 	var column_point_a: Vector2 = clue_point(b, "column", column_a)
 	var column_point_b: Vector2 = clue_point(b, "column", column_b)
+	check_clue_title(t, app, "row", row_a, row_point_a)
+	check_clue_title(t, app, "column", column_a, column_point_a)
 	var rows_before: Array[int] = b.row_clue_steps.duplicate()
 	var columns_before: Array[int] = b.column_clue_steps.duplicate()
 	var row_b_window_before: Array = window_signature(b.clue_layout("row", row_b))
@@ -937,6 +939,33 @@ static func clue_navigation_routes(t: SceneTree, app: Main, longest_row: int, lo
 	app.select_puzzle(3)
 	t.check(b.row_clue_reads == switch_reads.row_clue_reads and b.column_clue_reads == switch_reads.column_clue_reads, "P1.3 fixture switch retains each semantic clue view across capacity changes")
 	t.check(b.clue_layout("row", longest_row).end > b.clue_layout("row", longest_row).start and b.clue_layout("column", longest_column).end > b.clue_layout("column", longest_column).start, "J-03 mapping remains valid after route sequence")
+
+static func check_clue_title(t: SceneTree, app: Main, axis: String, index: int, point: Vector2) -> void:
+	var b := app.board
+	t.mouse_motion(point, false)
+	t.check(b.clue_hover_axis == axis and b.clue_hover_index == index, "Full clue opens on overflow " + axis)
+	if b.clue_hover_axis.is_empty(): return
+	var original := b.tooltip_geometry().duplicate(true)
+	var entries := b.tooltip_entries(axis, index)
+	var english := Main.LocalText.bundled("play", "en")
+	var preview := {"format":"picross-play-preview/v1", "locale":"en", "overrides":{}}
+	var missing := JSON.stringify(preview).to_utf8_buffer()
+	preview.overrides["clue.title"] = "{bad}"
+	var invalid := JSON.stringify(preview).to_utf8_buffer()
+	# Keep the narrow test board and pointer fixed while rebinding the live controls.
+	for source: PackedByteArray in [english, invalid, english, missing, english]:
+		app.play_text.replace("en", source)
+		app._refresh_play_text()
+		var g := b.clue_overlay_geometry
+		var title := "Full clue" if source == english else "Vollständiger Hinweis"
+		var ink := Board.ClueOverlay.ink(Board.ClueOverlay.title_font(), title, g.title_size).grow(0.5)
+		t.check(g.title == title and g.title_box.size == ink.size and b.clue_tooltip_rect == g.rect
+			and b.tooltip_entries(axis, index) == entries and g.boxes.size() == entries.size()
+			and g.boxes[0].position.y >= g.title_box.end.y + 10 * b.ui_scale - 0.01,
+			"Full clue remeasured without moving pointer " + axis + " " + title)
+	app.play_text.replace("de", PackedByteArray())
+	app._refresh_play_text()
+	t.check(b.tooltip_geometry() == original, "Full clue restores German geometry " + axis)
 
 static func visible_overflowing_lines(board: Control, axis: String) -> Array[int]:
 	var result: Array[int] = []

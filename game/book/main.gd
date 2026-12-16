@@ -208,6 +208,10 @@ func _pose(progress: float) -> void:
 	if motion_kind == "page" and progress >= 1.0: catalog_materials(target_page)
 
 func _catalog_language_changed(_locale: String) -> void:
+	# A captured source page has immutable pixels. Settle the already accepted
+	# navigation on its live destination instead of replaying obsolete text.
+	if state in [State.PREPARING, State.OPENING] and motion_kind != "page":
+		interrupt("language")
 	# Return contexts capture scroll and selection separately from live controls.
 	# Follow only an ID that belonged to that spread before the language change.
 	if app.album.preference.criterion != "category": return

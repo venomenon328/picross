@@ -111,6 +111,17 @@ static func help_presentation(r: SceneTree) -> void:
 	app._on_commit()
 	app.refresh()
 	await check_snapshot(r,"1 Fehler markiert",[0])
+	var journal: int = profile.status().local
+	var history: Array = item.player.history.duplicate(true)
+	var view_before: Dictionary = app.board.capture_view()
+	var attempt: String = item.attempt_id
+	for locale: String in ["en","de"]:
+		app.language.choose(locale)
+		r.check(app.check_note.text == ("1 mistake marked" if locale == "en" else "1 Fehler markiert")
+			and app.board.error_cells == [0] and app.coordinate.text == app.play_text.coordinates(app.board.hover)
+			and app.session == item and item.attempt_id == attempt and item.player.history == history
+			and app.board.capture_view() == view_before and profile.status().local == journal,
+			"I18N live check without charge, edit or view save")
 	var preview_point: Vector2 = app.board.global_position + app.board.view.cell_rect(Vector2i(4,4)).get_center()
 	r.pointer_button(preview_point,MOUSE_BUTTON_LEFT,true,MOUSE_BUTTON_MASK_LEFT)
 	r.check(item.gesture.active,"preview started")
@@ -123,6 +134,13 @@ static func help_presentation(r: SceneTree) -> void:
 	app._redo()
 	r.check(cleared(app),"redo clears clean check")
 	await check_snapshot(r,"1 Fehler markiert",[0])
+	app.language.choose("en")
+	r.check(app.actions["help-check"].disabled and app.actions["help-check"].accessibility_name.ends_with("0 uses left")
+		and app.actions["help-check"].accessibility_description == "No uses left."
+		and app.play_text.result(0) == "No mistakes found" and app.play_text.result(2) == "2 mistakes marked"
+		and app.play_text.resolve("help.reveal_left", {"count":1}).ends_with("1 use left")
+		and app.actions["help-reveal"].accessibility_name.ends_with("3 uses left"), "I18N zero, singular and plural")
+	app.language.choose("de")
 	var reveal_button: Button = app.actions["help-reveal"]
 	await r.frames()
 	var cursor: int = item.player.cursor
@@ -223,6 +241,10 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	r.check(app.session.help_count == recovery_count, "KR-C02 guarded recovery action spends nothing")
 	app.show_album()
 	app._ask_repair_id(id)
+	app.language.choose("en")
+	r.check(app.repair_id == id and app.repair_dialog.dialog_text.contains("valid backup will replace")
+		and app.repair_dialog.get_ok_button().text == "Restore backup", "I18N backup to primary")
+	app.language.choose("de")
 	app.repair_dialog.get_cancel_button().pressed.emit()
 	app.repair_dialog.hide()
 	r.check(app.repair_id.is_empty() and FileAccess.get_file_as_string(primary) == "broken primary","cancel keeps damaged primary")
@@ -237,6 +259,10 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	writer.write(backup,"damaged")
 	app.rebind_profile(profile)
 	app._ask_reset_id(id)
+	app.language.choose("en")
+	r.check(app.reset_id == id and app.reset_dialog.dialog_text.contains("best result will be kept")
+		and app.reset_dialog.get_ok_button().text == "New attempt", "I18N restart keeps best")
+	app.language.choose("de")
 	app.reset_dialog.get_cancel_button().pressed.emit()
 	app.reset_dialog.hide()
 	r.check(app.reset_id.is_empty() and FileAccess.get_file_as_string(primary) == "unreadable" and FileAccess.get_file_as_string(backup) == "damaged","cancel keeps both originals")

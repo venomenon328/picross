@@ -31,6 +31,7 @@ var catalog_title: ViewTitle
 var recent_panel: BookButton
 var recent_retry: BookButton
 var recent_signature: String = ""
+var confirmation_failed := false
 var marginalia: Marginalia
 var puzzle_background: PuzzleBackground
 var background_visit: int = 0
@@ -61,14 +62,16 @@ func _apply_language(locale: String) -> void:
 	if info != null:
 		info.help_heading.refresh(locale, title_words)
 		info.settings_heading.refresh(locale, title_words)
+	recent_signature = ""
 	super._apply_language(locale)
+	if recent_retry != null: _refresh_marker()
 	if info != null: info.refresh_text()
 	if accounts != null:
 		accounts.dialog.refresh_text()
 		accounts.refresh_status()
 		_layout_book()
 		return
-	if save_retry != null and album.visible:
+	if save_retry != null:
 		_layout_book()
 
 func configure_catalog(_catalog: Control) -> void: pass
@@ -135,7 +138,8 @@ func _build() -> void:
 	page.add_child(recent_panel)
 	recent_panel.pressed.connect(resume_recent)
 	recent_panel.hide()
-	recent_retry = _text_button("Fortsetzen-Merker: erneut versuchen",func() -> void: recent.retry())
+	recent_retry = _text_button(play_text.resolve("recent.retry"),func() -> void: recent.retry())
+	recent_retry.action_id = "recent-retry"
 	recent_retry.paper_transparent = true
 	album.notices.add_child(recent_retry)
 	recent_retry.hide()
@@ -207,16 +211,22 @@ func open_puzzle() -> void:
 func _process(_delta: float) -> void:
 	if recent_retry == null: return
 	if waiting_for_help_flush and account_profile != null and account_profile.flush_confirmed(): _update_actions()
-	if help_pending() and account_profile != null and account_profile.local_failed():
-		save_error = "Hilfe noch nicht lokal bestätigt."
-		slot_errors[sessions.find(session)] = save_error
-		if not save_retry.visible: _layout_book()
-	var message: String = recent.message()
-	recent_retry.visible = not message.is_empty()
-	recent_retry.tooltip_text = message
+	if confirmation_failed != _confirmation_failed():
+		confirmation_failed = _confirmation_failed()
+		_update_status()
+		_update_actions()
+	_refresh_marker()
 	# Both marker errors and retry are separate from save-slot diagnostics.
 	# They remain reachable on returning to the catalog, without blocking work.
 	if _refresh_recent_panel(): _layout_book()
+
+func _refresh_marker() -> void:
+	recent_retry.visible = not recent.message().is_empty()
+	recent_retry.text = play_text.resolve("recent.retry")
+	recent_retry.accessibility_name = recent_retry.text
+	var key := "recent.browser" if recent.error.is_empty() else "recent.error"
+	recent_retry.tooltip_text = play_text.resolve(key) if recent_retry.visible else ""
+	recent_retry.accessibility_description = recent_retry.tooltip_text
 
 func _refresh_recent_panel() -> bool:
 	if recent_panel == null: return false
@@ -231,7 +241,7 @@ func _refresh_recent_panel() -> bool:
 	# Compare the owned cell snapshot, not just a hash or a mutable array alias.
 	if recent_signature == signature and recent_panel.preview.cells == item.player.cells: return false
 	recent_signature = signature
-	recent_panel.present(item)
+	recent_panel.present(item, play_text)
 	return true
 
 func resume_recent() -> void:
@@ -281,9 +291,9 @@ func _layout_book(prepare_board: bool = false) -> void:
 	if information.visible: info.layout()
 	if accounts != null and accounts.dialog != null: accounts.dialog.layout(ui_scale)
 	if save_retry != null:
-		save_retry.text = catalog_text.resolve("save.retry") if album.visible else CatalogSpread.CatalogText.DE["save.retry"]
+		save_retry.text = catalog_text.resolve("save.retry")
 		save_retry.accessibility_name = save_retry.text
-		save_retry.visible = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
+		save_retry.visible = _show_save_retry()
 		if album.visible:
 			# Also reachable when a blocked slot is outside the current filter.
 			if save_retry.get_parent() != album.notices: save_retry.reparent(album.notices)
@@ -454,6 +464,13 @@ func present_album() -> void:
 func _schedule_view_save() -> void:
 	if not presentation_locked: super._schedule_view_save()
 
+func _show_save_retry() -> bool:
+	if session == null or work_repair_button.visible: return false
+	# A pending profile confirmation is independent of a failed slot write.
+	# In the catalogue the account already has its own local retry.
+	return not slot_errors[sessions.find(session)].is_empty() or (
+		_confirmation_failed() and (not album.visible or account_profile == guest_profile))
+
 func _save_action_visible() -> bool:
 	return super._save_action_visible() or (save_retry != null and save_retry.visible)
 
@@ -466,7 +483,7 @@ func _update_status() -> void:
 		status_label.hide()
 		if work_repair_button != null: work_repair_button.hide()
 	if save_retry != null:
-		var visible_retry: bool = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
+		var visible_retry: bool = _show_save_retry()
 		if prior_retry and not visible_retry and album.visible:
 			# A successful catalog retry must clear both the summary feedback and
 			# the card diagnosis without changing filter, page or either offset.

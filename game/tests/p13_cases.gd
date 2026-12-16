@@ -201,6 +201,10 @@ static func run(t: SceneTree) -> void:
 	await t.process_frame
 	t.check(recovery_ui.slot_status[0] == "backup_invalid" and recovery_ui.choices[recovery_ui.album.visible_ids.find("T-01")].diagnosis.text.contains("Backup beschädigt") and recovery_ui.album.repair_buttons.has("T-01"), "P1.3 broken backup visibly reported at startup")
 	recovery_ui._ask_repair()
+	recovery_ui._apply_language("en")
+	t.check(recovery_ui.repair_dialog.dialog_text.contains("valid main save will replace the damaged backup")
+		and recovery_ui.repair_dialog.get_ok_button().text == "Replace backup"
+		and recovery_ui.repair_id == "T-01", "I18N renew from primary with stable target")
 	recovery_ui.repair_dialog.confirmed.emit()
 	t.check(recovery_ui.store.load_slot(t01).status == "loaded" and recovery_ui.status_label.text.is_empty(), "P1.3 confirmed backup renewal restores saving")
 	var broken_primary: FileAccess = FileAccess.open(recovery_ui.store.path_for("t01"), FileAccess.WRITE)

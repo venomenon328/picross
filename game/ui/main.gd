@@ -39,6 +39,11 @@ var help_text := HelpPanel.HelpText.new()
 var help_sources: Dictionary[String, PackedByteArray] = {}
 var category_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
+const PlayText = preload("res://ui/play_text.gd")
+var play_text := PlayText.new()
+var play_sources: Dictionary[String, PackedByteArray] = {}
+var revision_notice: AcceptDialog
+var repair_state := ""
 var catalog_text := CatalogView.CatalogText.new()
 const ClueFontPreference = preload("res://model/clue_font_preference.gd")
 const ClueFontPreview = preload("res://ui/clue_font_preview.gd")
@@ -155,6 +160,7 @@ func validate_definition(data: Dictionary) -> String:
 func _apply_language(locale: String) -> void:
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
 		LocalText.source("categories", locale, category_sources))
+	play_text.replace(locale, LocalText.source("play", locale, play_sources))
 	help_text.replace(locale, LocalText.source("help", locale, help_sources))
 	language_text = LanguageChoice.resolve(locale, LocalText.source("language", locale, language_sources))
 	settings_text.replace(locale, LocalText.source("settings", locale, settings_sources))
@@ -162,7 +168,9 @@ func _apply_language(locale: String) -> void:
 		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
 		storage.setLabels(settings_text.resolve("web.pending"), settings_text.resolve("web.saved"),
 			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
-			settings_text.resolve("clues.browser"), language_text["language.error"])
+			settings_text.resolve("clues.browser"), language_text["language.error"],
+			play_text.resolve("save.failed"), play_text.resolve("save.browser"),
+			play_text.resolve("recent.browser"), play_text.resolve("save.exit"))
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
 	if language_choice != null:
@@ -170,6 +178,7 @@ func _apply_language(locale: String) -> void:
 		BookButton.dismiss_all(get_tree())
 		BookChoice.dismiss_all(get_tree())
 		language_choice.sync()
+		_refresh_play_text()
 		_refresh_settings_text()
 		_layout_settings(info_scroll.size.x)
 
@@ -281,6 +290,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	_clear_check_feedback()
 	store = profile._store if profile else create_store()
 	_load_profile_slots()
+	_refresh_play_text()
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
 	else: board.session = null
 	if not information.visible: present_album()
@@ -295,13 +305,52 @@ func _profile_error() -> String:
 	return detail if not detail.is_empty() else "Kontostand konnte nicht gespeichert werden."
 
 func _show_revision_notice() -> void:
-	var notice := AcceptDialog.new()
-	notice.title = "Rätsel überarbeitet"
-	notice.dialog_text = "Ein überarbeitetes Rätsel beginnt neu. Sein bisheriger Fortschritt wurde zurückgesetzt."
-	notice.confirmed.connect(notice.queue_free)
-	notice.canceled.connect(notice.queue_free)
-	add_child(notice)
-	notice.popup_centered()
+	revision_notice = AcceptDialog.new()
+	revision_notice.dialog_autowrap = true
+	revision_notice.confirmed.connect(revision_notice.queue_free)
+	revision_notice.canceled.connect(revision_notice.queue_free)
+	add_child(revision_notice)
+	_refresh_dialogs()
+	_popup_dialog(revision_notice)
+
+func _dialog_text(dialog: AcceptDialog, heading: String, body: String, action: String) -> void:
+	dialog.title = heading
+	dialog.dialog_text = body
+	dialog.get_ok_button().text = action
+	dialog.get_ok_button().accessibility_name = action
+	if dialog is ConfirmationDialog:
+		var cancel := settings_text.resolve("display.cancel")
+		dialog.get_cancel_button().text = cancel
+		dialog.get_cancel_button().accessibility_name = cancel
+	if dialog.visible:
+		dialog.size.y = 0
+		dialog.move_to_center()
+
+func _dialog_name(id: String) -> String:
+	var index: int = session_indices[id]
+	var item := sessions[index]
+	if slot_status[index] != "error" and (item.completed or item.best_stars > 0):
+		return item.album_title()
+	return play_text.sheet(item)
+
+func _restart_keeps_best() -> bool:
+	return account_profile != null and not account_profile._space.is_empty()
+
+func _refresh_dialogs() -> void:
+	if is_instance_valid(revision_notice):
+		_dialog_text(revision_notice, play_text.resolve("revision.title"),
+			play_text.resolve("revision.body"), play_text.resolve("revision.ok"))
+	if session_indices.has(reset_id):
+		var action := "restart" if _restart_keeps_best() else "reset"
+		_dialog_text(reset_dialog, play_text.resolve(action+".title"),
+			play_text.resolve(action+".body", {"name":_dialog_name(reset_id)}),
+			catalog_text.resolve("action."+action))
+	if session_indices.has(repair_id):
+		var action := "renew" if repair_state == "backup_invalid" else "adopt"
+		_dialog_text(repair_dialog, play_text.resolve(action+".title"),
+			play_text.resolve(action+".body", {"name":_dialog_name(repair_id)}),
+			catalog_text.resolve("action."+action))
+
 
 func _build() -> void:
 	theme = Theme.new()
@@ -352,7 +401,7 @@ func _build() -> void:
 	status_label = label("", 14)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(status_label)
-	stress_label = label("UI-Testdatensatz – Rätselqualität nicht abgenommen", 14)
+	stress_label = label(play_text.resolve("layout.stress"), 14)
 	page.add_child(stress_label)
 	album = CatalogView.new()
 	album.labels = catalog_text
@@ -364,21 +413,17 @@ func _build() -> void:
 	album.quit_requested.connect(leave_app)
 	reset_dialog = ConfirmationDialog.new()
 	reset_dialog.dialog_autowrap = true
-	reset_dialog.title = "Arbeitsstand zurücksetzen?"
-	reset_dialog.dialog_text = "Nur das ausgewählte Blatt wird vollständig zurückgesetzt."
-	reset_dialog.confirmed.connect(_reset_selected)
+	reset_dialog.confirmed.connect(func() -> void:
+		if not reset_id.is_empty():
+			_reset_selected()
+			_cancel_reset())
 	reset_dialog.canceled.connect(_cancel_reset)
 	add_child(reset_dialog)
-	reset_dialog.get_ok_button().text = "Zurücksetzen"
-	reset_dialog.get_cancel_button().text = "Abbrechen"
 	repair_dialog = ConfirmationDialog.new()
 	repair_dialog.dialog_autowrap = true
-	repair_dialog.title = "Backup übernehmen?"
-	repair_dialog.dialog_text = "Der beschädigte Primärstand dieses Blatts wird durch das gültige Backup ersetzt."
 	repair_dialog.confirmed.connect(_repair_selected)
 	repair_dialog.canceled.connect(func() -> void: repair_id = "")
 	add_child(repair_dialog)
-	repair_dialog.get_cancel_button().text = "Abbrechen"
 	_build_work()
 	_build_information()
 	ending = Control.new()
@@ -402,8 +447,8 @@ func _build() -> void:
 	completion_ratings = Control.new()
 	completion_ratings.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ending.add_child(completion_ratings)
-	attempt_rating_label = label("Dieser Versuch", 17)
-	best_rating_label = label("Bestleistung", 15)
+	attempt_rating_label = label("", 17)
+	best_rating_label = label("", 15)
 	for role: Label in [attempt_rating_label, best_rating_label]:
 		role.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		role.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -413,7 +458,6 @@ func _build() -> void:
 	completion_ratings.add_child(attempt_stars)
 	completion_ratings.add_child(best_stars)
 	completion_reset = _icon_button("reset", func() -> void: _ask_reset_id(str(session.definition.id), "ending"), ending)
-	completion_reset.tooltip_text = "Neuer Versuch" if account_profile != null else "Rätsel zurücksetzen"
 	completion_switch = preload("res://ui/completion_switch.gd").new()
 	ending.add_child(completion_switch)
 	completion_switch.toggled.connect(_select_completion)
@@ -427,6 +471,7 @@ func _build() -> void:
 	# Recovery must remain above either page, including a failed N1 return flush.
 	page.move_child(status_label,page.get_child_count()-1)
 	page.move_child(work_repair_button,page.get_child_count()-1)
+	_refresh_play_text()
 	_update_palette()
 	resized.connect(_layout_book)
 	_layout_book()
@@ -537,10 +582,35 @@ func _update_palette() -> void:
 	for entry: Dictionary in session.definition.palette if session != null else []:
 		var item: BookButton = _icon_button("color-%d" % int(entry.id), select_color.bind(int(entry.id)), palette_row)
 		item.swatch = Color(entry.color)
-		item.tooltip_text = "Farbe %d wählen (Taste %d) · aktiviert Füllen" % [entry.id, entry.id]
-		item.accessibility_name = item.tooltip_text
+		_colour_text(item, int(entry.id))
 	_update_actions()
 	_layout_book()
+
+func _colour_text(item: BookButton, number: int) -> void:
+	_navigation_text(item, play_text.resolve("colour", {"number":number,"key":number}))
+
+func _refresh_play_text() -> void:
+	stress_label.text = play_text.resolve("layout.stress")
+	board.clue_title = play_text.resolve("clue.title")
+	if session != null and _puzzle_view_active(): title.text = play_text.sheet(session)
+	coordinate.text = play_text.coordinates(board.hover)
+	if check_note.visible: check_note.text = play_text.result(board.error_cells.size())
+	if board is FullViewBoard:
+		board.space_warning = play_text.resolve("layout.board")
+		board.queue_redraw()
+	if actions.has("nav-album"):
+		_navigation_text(actions["nav-information"], catalog_text.resolve("nav.info"))
+	_navigation_text(actions["nav-work"], settings_text.resolve("nav.catalog" if information_origin == "album" else "nav.puzzle"))
+	for id: String in TOOL_IDS:
+		_navigation_text(actions[id], play_text.resolve("tool."+id))
+	for id: String in actions:
+		if id.begins_with("color-"): _colour_text(actions[id], int(id.trim_prefix("color-")))
+	attempt_rating_label.text = play_text.resolve("rating.attempt")
+	best_rating_label.text = play_text.resolve("rating.best")
+	_navigation_text(completion_reset, catalog_text.resolve("action.restart" if _restart_keeps_best() else "action.reset"))
+	_update_completion_switch()
+	_refresh_dialogs()
+	_update_actions()
 
 func select_by_id(id: String) -> void:
 	if session_indices.has(id): select_puzzle(int(session_indices[id]))
@@ -608,7 +678,7 @@ func open_puzzle() -> void:
 	work.visible = not session.completed
 	ending.visible = session.completed
 	stress_label.visible = session.definition.get("stress", false)
-	title.text = session.neutral_title()
+	title.text = play_text.sheet(session)
 	completion_title.text = session.album_title() if session.completed else ""
 	_layout_book()
 	refresh()
@@ -683,8 +753,10 @@ func _layout_completion_ratings(center_x: float) -> float:
 	var u := ui_scale
 	attempt_stars.earned = AccountProfile.Protocol.stars_for(session.completion_help_count)
 	best_stars.earned = session.best_stars
-	attempt_rating_label.accessibility_name = PerformanceStars.rating_text(attempt_rating_label.text, attempt_stars.earned)
-	best_rating_label.accessibility_name = PerformanceStars.rating_text(best_rating_label.text, best_stars.earned)
+	attempt_rating_label.accessibility_name = play_text.resolve("rating.value",
+		{"role":attempt_rating_label.text, "count":attempt_stars.earned})
+	best_rating_label.accessibility_name = play_text.resolve("rating.value",
+		{"role":best_rating_label.text, "count":best_stars.earned})
 	var attempt_size := PerformanceStars.row_size(25*u)
 	var best_size := PerformanceStars.row_size(18*u)
 	var attempt_height := maxf(attempt_rating_label.get_minimum_size().y, attempt_size.y)
@@ -710,7 +782,7 @@ func _update_completion_switch() -> void:
 	completion_switch.visible = not reveal_view.active and session != null and session.completed
 	completion_switch.disabled = reveal_view.active
 	completion_switch.set_pressed_no_signal(reveal_view.grid_selected)
-	completion_switch.queue_redraw()
+	completion_switch.refresh_text(play_text)
 
 func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	# Protected clues leave with the active work view before its group fade
@@ -750,7 +822,7 @@ func _clear_check_feedback() -> void:
 	board.error_cells.clear()
 	check_note.hide()
 	check_note.text = ""
-	coordinate.text = "Zeile – · Spalte –" if board.hover.x < 0 else "Zeile %d · Spalte %d" % [board.hover.y+1,board.hover.x+1]
+	coordinate.text = play_text.coordinates(board.hover)
 
 func _on_commit() -> void:
 	_clear_check_feedback()
@@ -848,15 +920,26 @@ func _update_status() -> void:
 	var previous_repair: bool = work_repair_button.visible if work_repair_button != null else false
 	var state: String = slot_status[sessions.find(session)]
 	var error: String = slot_errors[sessions.find(session)]
-	status_label.text = "Speicherfehler: " + error if not error.is_empty() else ("Backup geladen; Primärstand beschädigt. Vor weiterem Speichern Backup bewusst übernehmen." if state == "recovered" else ("Backup beschädigt; gültiger Primärstand geladen. Backup vor weiterem Speichern bewusst erneuern." if state == "backup_invalid" else ("Speicherdaten ungültig. Nur bestätigter Reset dieses Blatts ist möglich." if state == "error" else "")))
+	if help_pending() and (not error.is_empty() or _confirmation_failed()):
+		status_label.text = play_text.resolve("save.help")
+	elif state in ["recovered","backup_invalid"]:
+		status_label.text = play_text.resolve("save.adopt" if state == "recovered" else "save.renew")
+	elif not error.is_empty() or _confirmation_failed():
+		status_label.text = play_text.resolve("save.failed")
+	else:
+		status_label.text = catalog_text.resolve("save.locked") if state == "error" else ""
 	status_label.visible = not status_label.text.is_empty() and not album.visible
 	if album.visible and not error.is_empty(): album.show_error(str(session.definition.id), error)
 	status_label.add_theme_color_override("font_color", Color("682e24"))
 	if work_repair_button != null:
 		work_repair_button.visible = state in ["recovered", "backup_invalid"] and not album.visible
-		work_repair_button.text = "Backup erneuern" if state == "backup_invalid" else "Backup zum Speichern übernehmen"
+		work_repair_button.text = catalog_text.resolve("action.renew" if state == "backup_invalid" else "action.adopt")
+		work_repair_button.accessibility_name = work_repair_button.text
 	if work != null and (work.visible or ending.visible) and (previous_visibility != status_label.visible or previous_repair != work_repair_button.visible):
 		_layout_book()
+
+func _confirmation_failed() -> bool:
+	return account_profile != null and account_profile.local_failed()
 
 func _save_action_visible() -> bool:
 	return work_repair_button != null and work_repair_button.visible
@@ -873,11 +956,7 @@ func _ask_reset_id(id: String, origin: String = "album") -> void:
 	_cancel_interaction()
 	reset_id = id
 	reset_origin = origin
-	reset_dialog.dialog_text = sessions[int(session_indices[id])].album_title() + " vollständig zurücksetzen? Nur dieses Blatt wird verändert."
-	if account_profile != null and not account_profile._space.is_empty():
-		reset_dialog.title = "Neuer Versuch?"
-		reset_dialog.dialog_text = "Dieses Raster neu beginnen? Die Bestleistung bleibt erhalten."
-		reset_dialog.get_ok_button().text = "Neuer Versuch"
+	_refresh_dialogs()
 	_popup_dialog(reset_dialog)
 
 func _reset_selected() -> void:
@@ -929,13 +1008,12 @@ func _ask_repair() -> void:
 
 func _ask_repair_id(id: String) -> void:
 	if help_pending() or not session_indices.has(id): return
+	var state := slot_status[int(session_indices[id])]
+	if state not in ["recovered", "backup_invalid"]: return
 	_cancel_interaction()
 	repair_id = id
-	var index: int = int(session_indices[id])
-	var renew: bool = slot_status[index] == "backup_invalid"
-	repair_dialog.title = "Backup erneuern?" if renew else "Backup übernehmen?"
-	repair_dialog.dialog_text = sessions[index].album_title() + "\n" + ("Das beschädigte Backup wird aus dem gültigen Primärstand neu erstellt." if renew else "Der beschädigte oder fehlende Primärstand wird durch das gültige Backup ersetzt.")
-	repair_dialog.get_ok_button().text = "Erneuern" if renew else "Übernehmen"
+	repair_state = state
+	_refresh_dialogs()
 	_popup_dialog(repair_dialog)
 
 func _popup_dialog(dialog: AcceptDialog) -> void:
@@ -945,9 +1023,11 @@ func _popup_dialog(dialog: AcceptDialog) -> void:
 	dialog.popup_centered()
 
 func _repair_selected() -> void:
-	var id: String = repair_id if not repair_id.is_empty() else (str(session.definition.id) if session != null else "")
+	var id := repair_id
+	repair_id = ""
 	if not session_indices.has(id): return
 	var index: int = int(session_indices[id])
+	if slot_status[index] != repair_state: return
 	var target: Session = sessions[index]
 	if target != session and not _flush_current(): return
 	var renew: bool = slot_status[index] == "backup_invalid"
@@ -975,7 +1055,6 @@ func _repair_selected() -> void:
 	else:
 		slot_errors[index] = error
 		if target == session: save_error = error
-	repair_id = ""
 	show_album()
 
 func leave_app() -> void:
@@ -1096,8 +1175,6 @@ func _icon_button(id: String, action: Callable, parent: Control) -> BookButton:
 	item.name = id
 	if not id.begins_with("color-"):
 		item.image = load("res://art/book/" + id + ".svg")
-		var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-		item.tooltip_text = icons[id][1]
 	item.pressed.connect(action)
 	parent.add_child(item)
 	actions[id] = item
@@ -1119,7 +1196,7 @@ func _build_work() -> void:
 	board.color_picked.connect(select_color)
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
-	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1])
+	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = play_text.coordinates(cell))
 	work.add_child(board)
 	sidebar = Control.new()
 	sidebar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1128,7 +1205,7 @@ func _build_work() -> void:
 	mini.interactive = false
 	mini.draw_frame = false
 	sidebar.add_child(mini)
-	coordinate = label("Zeile – · Spalte –",13)
+	coordinate = label(play_text.coordinates(Vector2i(-1,-1)),13)
 	coordinate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sidebar.add_child(coordinate)
 	check_note = label("",15)
@@ -1166,7 +1243,7 @@ func _build_work() -> void:
 	_icon_button("nav-information",show_information.bind("settings"),work)
 	album_button = _icon_button("nav-album",show_album,page)
 	# Kept on the visible page even when a failed flush blocks access to N1.
-	work_repair_button = button("Backup zum Speichern übernehmen",_ask_repair)
+	work_repair_button = button(catalog_text.resolve("action.adopt"),_ask_repair)
 	page.add_child(work_repair_button)
 	work_repair_button.hide()
 
@@ -1197,7 +1274,8 @@ func _request_help(kind: String) -> void:
 	var ticket := account_profile.request_help(session, kind, index, confirmed)
 	if ticket <= 0:
 		board.help_locked = false
-		save_error = account_profile.last_error()
+		save_error = _profile_error()
+		slot_errors[sessions.find(session)] = save_error
 		_update_status()
 	refresh()
 
@@ -1210,10 +1288,13 @@ func _help_confirmed(ticket: int, owner: Session, kind: String, errors: Array[in
 			or ticket != owner.slot_generation or not account_profile._current_session(owner)): return
 	board.help_locked = false
 	slot_status[sessions.find(session)] = "loaded"
+	save_error = ""
+	slot_errors[sessions.find(session)] = ""
+	_update_status()
 	if kind == "check":
 		if work.visible and not owner.completed:
 			board.error_cells = errors
-			check_note.text = "Keine Fehler gefunden" if errors.is_empty() else "%d Fehler markiert" % errors.size()
+			check_note.text = play_text.result(errors.size())
 			check_note.show()
 	else:
 		_clear_check_feedback()
@@ -1423,7 +1504,7 @@ func show_information(section: String = "settings") -> void:
 	information.show()
 	album_button.hide()
 	_information_section(section)
-	title.text = "Information" if information_origin == "album" else "Information / " + str(session.definition.id)
+	title.text = catalog_text.resolve("nav.info")
 	_layout_book()
 
 func _information_section(section: String) -> void:
@@ -1492,19 +1573,20 @@ var waiting_for_help_flush: bool = false
 const ZoomLimit = FullViewBoard.ZoomLimit
 const ZOOM_REASONS := {
 	ZoomLimit.NONE: "",
-	ZoomLimit.MINIMUM: "Kleinste Zoomstufe erreicht",
-	ZoomLimit.MAXIMUM: "Größte Zoomstufe erreicht",
-	ZoomLimit.SPACE: "Zoom durch Platz begrenzt",
-	ZoomLimit.LOCKED: "Zoom vorübergehend gesperrt",
+	ZoomLimit.MINIMUM: "zoom.minimum",
+	ZoomLimit.MAXIMUM: "zoom.maximum",
+	ZoomLimit.SPACE: "zoom.space",
+	ZoomLimit.LOCKED: "zoom.locked",
 }
 
 func _zoom_button(item: BookButton, limit: int) -> void:
-	var reason: String = ZOOM_REASONS[limit]
-	if item.accessibility_description == reason and item.disabled == (limit != ZoomLimit.NONE): return
+	var reason := "" if limit == ZoomLimit.NONE else play_text.resolve(ZOOM_REASONS[limit])
+	var tip: String = item.accessibility_name if reason.is_empty() else item.accessibility_name + "\n" + reason
+	if item.tooltip_text == tip and item.accessibility_description == reason and item.disabled == (limit != ZoomLimit.NONE): return
 	item.dismiss_tooltip()
 	item.disabled = limit != ZoomLimit.NONE
 	item.accessibility_description = reason
-	item.tooltip_text = item.accessibility_name if reason.is_empty() else item.accessibility_name + "\n" + reason
+	item.tooltip_text = tip
 
 func _update_zoom() -> void:
 	if not board is FullViewBoard or not actions.has("plus") or not is_inside_tree(): return
@@ -1514,11 +1596,11 @@ func _update_zoom() -> void:
 	_zoom_button(actions.minus, ZoomLimit.LOCKED if locked else board.zoom_decision(-1).limit)
 	var warning := ""
 	if not board.layout_valid or board.size.x <= 1 or board.size.y <= 1:
-		warning = "Zu wenig Platz"
+		warning = play_text.resolve("layout.space")
 	elif board.glyph_risk or board.view.cell_size < 16:
-		warning = "Kleine / eng stehende Hinweise"
+		warning = play_text.resolve("layout.clues")
 	elif upper == ZoomLimit.SPACE:
-		warning = ZOOM_REASONS[ZoomLimit.SPACE]
+		warning = play_text.resolve("zoom.space")
 	if layout_warning.text != warning:
 		layout_warning.text = warning
 	layout_warning.visible = not warning.is_empty()
@@ -1536,19 +1618,20 @@ func _update_actions() -> void:
 		if campaign:
 			var bound := session != null and account_profile._current_session(session)
 			item.remaining = session.remaining_help(kind) if account_profile._owns_session(session) else 0
-			var caption := "Fehler prüfen" if kind == "check" else "Feld aufdecken"
 			var reason := ""
-			if help_pending() or waiting_for_help_flush: reason = "Lokale Sicherung ausstehend."
-			elif not bound or session.completed: reason = "Kein laufender Versuch."
-			elif item.remaining == 0: reason = "Vorrat erschöpft."
-			elif session.gesture.active: reason = "Zeichengeste beenden."
-			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "Noch keine bestätigten Einträge."
+			if help_pending() or waiting_for_help_flush: reason = "help.pending"
+			elif not bound or session.completed: reason = "help.inactive"
+			elif item.remaining == 0: reason = "help.empty"
+			elif session.gesture.active: reason = "help.stroke"
+			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "help.blank"
 			elif kind == "reveal":
-				if slot_status[sessions.find(session)] not in ["fresh","loaded"]: reason = "Lokalen Spielstand prüfen."
-				elif not board.layout_valid or not session.has_reveal_candidate(): reason = "Kein geeignetes Feld."
+				if slot_status[sessions.find(session)] not in ["fresh","loaded"]: reason = "help.save"
+				elif not board.layout_valid or not session.has_reveal_candidate(): reason = "help.none"
 			item.disabled = not reason.is_empty()
-			item.accessibility_name = "%s · %d Einsätze übrig" % [caption,item.remaining]
-			item.tooltip_text = "Falsche Einträge markieren" if kind == "check" else "Zufälliges gefülltes Feld aufdecken"
+			item.accessibility_description = "" if reason.is_empty() else play_text.resolve(reason)
+			item.accessibility_name = play_text.resolve("help."+kind+"_left", {"count":item.remaining})
+		item.tooltip_text = play_text.resolve("help."+kind)
+		if not campaign: item.accessibility_name = item.tooltip_text
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):
@@ -1698,7 +1781,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 	if layout_work and session != null and board is FullViewBoard and board.layout_valid:
 		var occupied: Rect2 = board.composition_envelope()
 		occupied.position += board.position
-		var coordinate_text: String = "Zeile %d · Spalte %d" % [session.player.height,session.player.width]
+		var coordinate_text := play_text.coordinates(Vector2i(session.player.width-1,session.player.height-1))
 		var coordinate_width: float = coordinate.get_theme_font("font").get_string_size(coordinate_text,HORIZONTAL_ALIGNMENT_LEFT,-1,coordinate.get_theme_font_size("font_size")).x+2
 		var coordinate_ink: Rect2 = Rect2(Vector2(axis-coordinate_width/2,coordinate.position.y),Vector2(coordinate_width,coordinate.size.y))
 		var clearance: float = 0

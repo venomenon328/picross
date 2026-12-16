@@ -210,6 +210,7 @@ func run() -> void:
 	surface.notify_mouse_entered()
 	if mode == "pages":
 		await new_app(BundledContent)
+		play_language()
 		FilterCases.bundled(self)
 	await new_app()
 	if mode in ["empty", "invalid"]:
@@ -941,6 +942,42 @@ func prepared_page_handoff() -> void:
 	await frames()
 	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
 
+func play_language() -> void:
+	var words := app.play_text
+	check(words.overrides.size() == words.DE.size() and app.actions.fill.tooltip_text.contains("Fill (F)")
+		and app.actions.redo.accessibility_name.contains("Ctrl+Shift+Z"), "I18N startup with bundled tools")
+	var data := {"format":"picross-play-preview/v1", "locale":"en", "overrides":{
+		"check.marked":{"one":"{count} error", "other":"{bad} errors"},
+		"sheet":"Sheet {number}", "tool.fill":" ", "view.picture":"Photo"}}
+	var preview := Main.PlayText.new()
+	preview.replace("en", JSON.stringify(data).to_utf8_buffer())
+	check(preview.result(1) == "1 Fehler markiert" and preview.result(2) == "2 Fehler markiert"
+		and preview.sheet(app.session).begins_with("Blatt ") and preview.resolve("tool.fill").contains("Füllen")
+		and preview.resolve("view.picture") == "Photo", "I18N one bad form rejects the whole entry only")
+	preview.replace("fr", JSON.stringify(data).to_utf8_buffer())
+	check(preview.overrides.is_empty(), "I18N reject wrong play locale")
+	app.select_puzzle(1)
+	var before := save_bytes()
+	var id: String = app.session.definition.id
+	var title := words.sheet(app.session)
+	app._ask_reset_id(id)
+	for locale: String in ["de","en","de"]:
+		app.language.choose(locale)
+		var en := locale == "en"
+		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)
+			and app.reset_dialog.dialog_text.contains(app.title.text)
+			and app.reset_dialog.get_cancel_button().text == ("Cancel" if en else "Abbrechen")
+			and app.reset_dialog.get_ok_button().text == ("Reset puzzle" if en else "Rätsel zurücksetzen")
+			and app.actions.plus.accessibility_name == ("Zoom in" if en else "Raster vergrößern")
+			and app.actions.plus.tooltip_text.contains(app.actions.plus.accessibility_name),
+			"I18N live reset and locked zoom " + locale)
+	app.reset_dialog.hide()
+	app.reset_dialog.canceled.emit()
+	app.language.choose("en")
+	check(app.reset_id.is_empty() and save_bytes() == before and app.title.text == title,
+		"I18N cancellation and language leave slot bytes untouched")
+	app.show_album()
+
 func retry_language() -> void:
 	var retry: Button = app.save_retry
 	var german := "Speichern erneut versuchen"
@@ -952,7 +989,8 @@ func retry_language() -> void:
 	retry_failure(retry, app.album.notices, english, german)
 	app.language.choose("en")
 	app.select_puzzle(1)
-	retry_failure(retry, app.page, german)
+	retry_failure(retry, app.page, english, german)
+	app.language.choose("en")
 	app.show_album()
 	retry_failure(retry, app.album.notices, english)
 
@@ -962,6 +1000,8 @@ func retry_failure(retry: Button, parent: Node, expected: String, after_switch: 
 	app.slot_errors[index] = "TEST ONLY"
 	app._update_status()
 	check_retry(retry, parent, expected)
+	check(not app.status_label.text.contains("TEST ONLY") and app.slot_errors[index] == "TEST ONLY",
+		"I18N raw cause kept private")
 	if not after_switch.is_empty():
 		app.language.choose("de")
 		check_retry(retry, parent, after_switch)

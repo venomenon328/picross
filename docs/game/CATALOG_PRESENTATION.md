@@ -548,8 +548,12 @@ names use the same local vocabulary. Resolve details before building accessible
 names. Keep diagnostic causes internally. Show localized load, save, locked slot,
 backup and preference messages without raw paths or external error text.
 Illustrated headings, motif names, account, recent panel, cross-view dialogs and
-other views have separate owners. The shared save retry button uses the active
-language in the catalog and German on the worksheet.
+other views have separate owners. Use the active language on both pages for the shared
+save retry button. [PlayText](../../game/ui/play_text.gd) also supplies the resume
+caption, accessible description, marker feedback and separate marker retry.
+Recompute the neutral heading from the registry number (at least two digits)
+and grid dimensions, even when ID and cells are unchanged. Keep only the
+player's own marks in the preview.
 
 Update both open and closed choices, including popup tooltips at unchanged size.
 Measure both card layouts with the effective names, sheet labels, status and

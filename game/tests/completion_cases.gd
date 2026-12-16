@@ -77,6 +77,19 @@ static func run(p: SceneTree) -> Array:
 		if rated: check_ratings(p,app)
 		var before: String = snapshot(app)
 		var bytes: Dictionary = p.save_bytes()
+		if result.is_empty():
+			var started: int = view.started_usec
+			app._select_completion(true)
+			app._apply_language("en")
+			p.check(app.completion_switch.captions == ["Picture","Grid"]
+				and app.completion_switch.accessibility_description == "Selected: Grid"
+				and app.attempt_rating_label.accessibility_name == "This attempt: 1 star out of 3"
+				and app.best_rating_label.accessibility_name == "Best: 3 stars out of 3"
+				and view.grid_selected and not view.active and view.started_usec == started
+				and snapshot(app) == before and p.save_bytes() == bytes, "I18N rated grid stays selected and unchanged")
+			app._apply_language("de")
+			app._select_completion(false)
+			check_ratings(p,app)
 		var row := {"window":context.slice(1),"width":app.session.player.width,"height":app.session.player.height,
 			"palette":app.session.definition.palette.duplicate(true),"cells":app.session.player.cells.duplicate(),"samples":[],
 			"gated":gated,"initial_image":not view.grid_selected,"selections":[],"slider_positions":[]}
