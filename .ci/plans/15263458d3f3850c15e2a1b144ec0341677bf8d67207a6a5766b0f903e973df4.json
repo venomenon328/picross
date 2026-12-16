@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1191",
+  "package": "WEB-GASTSTART-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "tools.ci"
+  ],
+  "purpose": "Check journal tickets, deferred guest binding, resume, profile boundaries and serialized browser storage. Verify played guest reload and failure separately in visible Windows Chrome.",
+  "omitted": "No server, export matrix, full history, graphics or browser dispatch. The targeted reload covers redo and history. Regular Windows build by path.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise delayed binding, switch guard, foreign, failed, retried and duplicate confirmations in the existing account cases."
+    },
+    {
+      "path": "tools/web_tests/storage_contract.cjs",
+      "disposition": "change-scoped",
+      "reason": "Exercise guest feedback and retry in the existing serialized storage contract."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

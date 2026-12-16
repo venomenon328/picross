@@ -269,6 +269,11 @@ Der bestehende Web-Lock schützt die Hydration und den einzigen schreibenden Tab
 Die Kontoaufträge nutzen denselben serialisierten IDBFS-Weg. Jeder Callback
 bestätigt nur das zugehörige Ticket. Ein Fehler lässt die Übertragung ausstehend.
 
+Beim Gaststart zeigen Buch und Webrahmen die ausstehende Bestätigung,
+einen lokalen Fehler mit Wiederholung oder ein gesperrtes Profil getrennt an.
+Ein erfolgreicher Engine- oder Präferenzauftrag gibt keine Gaststände frei.
+Nur eine bewusste Wiederholung startet fehlgeschlagene Gasttickets erneut.
+
 ## Browser save feedback
 
 The book supplies localized labels to [storage.js](../../game/web/storage.js).

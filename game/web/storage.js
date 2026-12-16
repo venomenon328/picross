@@ -34,7 +34,7 @@ class PicrossStorage {
     this.recentRunning = false;
     this.recentError = '';
     retry.onclick = () => {
-      if (window.picrossLifecycle) window.picrossLifecycle();
+      if (window.picrossLifecycle) window.picrossLifecycle('retry');
       this.recentRetry();
       this.clueFontRetry();
       this.languageRetry();
@@ -69,18 +69,24 @@ class PicrossStorage {
   accountSync(ticket) {
     if (!this.ready || this.accountJobs.has(ticket)) return false;
     this.accountJobs.set(ticket, 'pending');
+    this.render();
     this.fs.syncfs(false, error => {
       if (this.accountJobs.get(ticket) === 'pending')
         this.accountJobs.set(ticket, error ? 'failed' : 'saved');
     });
     return true;
   }
+  guestStatus(message, failed) {
+    this.guestMessage = message;
+    this.guestFailed = failed;
+    this.render();
+  }
   get accountPending() {
-    return Array.from(this.accountJobs.values()).some(state => state !== 'saved');
+    return this.guestFailed || Array.from(this.accountJobs.values()).some(state => state !== 'saved');
   }
   accountResult(ticket) {
     const result = this.accountJobs.get(ticket) || 'missing';
-    if (result !== 'pending') this.accountJobs.delete(ticket);
+    if (result !== 'pending' && this.accountJobs.delete(ticket)) this.render();
     return result;
   }
   viewChanged() { this.viewPending = true; this.pending = true; this.render(); }
@@ -252,8 +258,8 @@ class PicrossStorage {
       (this.clueFontWriteError && labels.clueWrite) ||
       (this.clueFontFlushError && labels.clueFlush) || this.clueFontError ||
       (this.languageError && labels.language) || this.languageError;
-    const busy = this.pending || this.recentPending || this.clueFontPending || this.languagePending;
-    this.label.textContent = message || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
-    this.retry.hidden = !message;
+    const busy = this.accountJobs.size || this.pending || this.recentPending || this.clueFontPending || this.languagePending;
+    this.label.textContent = message || this.guestMessage || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
+    this.retry.hidden = !message && !this.guestFailed;
   }
 }

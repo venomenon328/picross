@@ -372,6 +372,42 @@ static func pending_upload(r: SceneTree, fixture: Replies) -> void:
 	app.show_album()
 	await r.frames()
 
+static func guest_binding(r: SceneTree, guest: RefCounted) -> void:
+	var app: Control = r.app
+	var item = app.sessions[0]
+	var id: String = item.definition.id
+	var adapter := preload("res://tests/sync_cases.gd").Deferred.new()
+	guest._adapter = adapter
+	guest._confirm(item.slot_generation)
+	app.rebind_profile(guest)
+	var first: Array = adapter.deliveries[0]
+	r.check(app.session == null and app.choices.is_empty() and not app.recent_panel.visible and not app.accounts.safe_switch(),
+		"Reopening a guest offers neither replacement play nor reset before confirmation")
+	var foreign: Dictionary = first[0].duplicate(true)
+	foreign.context.server = "https://foreign.invalid"
+	first[1].call(foreign,true)
+	await r.frames()
+	r.check(app.sessions.is_empty() and not guest.flush_confirmed(),"Foreign completion cannot release slots")
+	first[1].call(first[0],false)
+	await r.frames()
+	r.check(app.choices.is_empty() and app.save_retry.is_visible_in_tree(),"Failed reopen offers local retry")
+	if not app.save_retry.is_visible_in_tree(): return
+	app.save_retry.pressed.emit()
+	first[1].call(first[0],true)
+	await r.frames()
+	r.check(app.session == null and adapter.deliveries.size() == 2,"Old success cannot acknowledge retry")
+	var retry: Array = adapter.deliveries[1]
+	retry[1].call(retry[0],true)
+	await r.frames()
+	var bound = app.session
+	r.check(bound != null and app.slot_status[0] == "loaded" and app.album.items.get(id) == bound
+		and bound.player.cells == item.player.cells and guest._current_session(bound),
+		"Matching retry automatically binds the saved guest and card")
+	retry[1].call(retry[0],false)
+	await r.frames()
+	r.check(app.session == bound and guest.flush_confirmed(),"Late duplicate never rebuilds play")
+	guest._adapter = guest._journal
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	var client: Node = app.accounts
@@ -681,6 +717,7 @@ static func run(r: SceneTree) -> void:
 	app.rebind_profile(guest)
 	await help_presentation(r)
 	await recovery(r,guest)
+	await guest_binding(r,guest)
 	app.rebind_profile(null)
 	client.transport = original_transport
 	client.access = original_access

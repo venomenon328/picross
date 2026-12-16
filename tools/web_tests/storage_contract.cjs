@@ -295,6 +295,7 @@ async function fullscreenContract() {
   t = setup(); await confirm(t);
   for (const ticket of ['A/save/1','B/request/1','A/receipt/2']) assert.ok(t.store.accountSync(ticket));
   assert.equal(t.store.accountSync('A/save/1'), false);
+  assert.match(t.label.textContent, /läuft/);
   await confirm(t);
   assert.equal(t.store.accountResult('A/save/1'), 'saved');
   assert.equal(t.store.accountResult('B/request/1'), 'pending');
@@ -306,5 +307,18 @@ async function fullscreenContract() {
   assert.equal(t.store.accountResult('A/save/1'), 'missing');
   assert.equal(t.store.accountResult('A/receipt/2'), 'saved');
   assert.equal(t.store.accountResult('B/request/retry-2'), 'saved');
+  assert.match(t.label.textContent, /gespeichert/);
+  t.store.guestStatus('guest failure', true);
+  assert.equal(t.label.textContent, 'guest failure');
+  assert.ok(t.store.accountPending && !t.retry.hidden);
+  let reason;
+  sandbox.window.picrossLifecycle = action => { reason = action; };
+  t.retry.onclick();
+  assert.equal(reason, 'retry');
+  await confirm(t);
+  assert.equal(t.label.textContent, 'guest failure', 'engine flush cannot clear guest failure');
+  t.store.guestStatus('blocked inventory', false);
+  assert.ok(t.retry.hidden && !t.store.accountPending);
+  assert.equal(t.label.textContent, 'blocked inventory');
   console.log('PASS account persistence ticket ownership and retry');
 })().catch(error => { console.error(error); process.exitCode = 1; });

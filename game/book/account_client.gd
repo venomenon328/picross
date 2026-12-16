@@ -47,13 +47,15 @@ func _startup(id: String) -> void:
 	if OS.has_feature("web"):
 		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
 		while storage.pending and storage.error == "": await get_tree().process_frame
-	while app.presentation_locked: await get_tree().process_frame
+	while app.presentation_locked or (app.waiting_profile != null and not app._confirmation_failed()):
+		await get_tree().process_frame
 	if epoch == 0 and not changing: await resume_local(id)
 
 func safe_switch() -> bool:
 	if app.presentation_locked or app.help_pending(): return false
 	app._cancel_interaction()
 	if not app._flush_current(): return false
+	if app.waiting_profile != null or app.guest_flush_pending(): return false
 	if profile != null and not profile.flush_confirmed():
 		profile.retry_local()
 		return false
@@ -481,7 +483,7 @@ func next_request() -> Dictionary:
 	return profile.prepare(int(chosen.local),int(chosen.base_server_revision))
 
 func send_batch() -> void:
-	if transport_busy or changing or profile == null or not profile.flush_confirmed() or not signed_in(): return
+	if transport_busy or changing or app.waiting_profile != null or profile == null or not profile.flush_confirmed() or not signed_in(): return
 	transport_busy = true
 	var stamp := epoch
 	schedule.due = INF
@@ -537,10 +539,14 @@ func refresh_status() -> void:
 	if app == null or dialog == null or app.account_status == null: return
 	var authenticated := signed_in()
 	var server_conflict := inventory.values().any(func(row: Dictionary) -> bool: return row.conflict_count > 0)
-	var key := [app.account_revision,feedback_key,profile._blocked if profile else "",epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved_inventory,transport_busy,authenticated,server_conflict,
+	var guest_issue: String = app.guest_problem()
+	var key := [app.account_revision,guest_issue,feedback_key,profile._blocked if profile else "",epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved_inventory,transport_busy,authenticated,server_conflict,
 		profile._journal.digest if profile else "",profile.flush_confirmed() if profile else true,profile.local_failed() if profile else false]
 	if key == status_key: return
 	status_key = key
+	if OS.has_feature("web"):
+		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
+		storage.guestStatus(words(guest_issue),guest_issue == "sync.failed")
 	app.account_retry.visible = profile != null and profile.local_failed()
 	var value := words("catalog.guest")
 	var mode := words("profile.guest")
@@ -555,8 +561,8 @@ func refresh_status() -> void:
 		if conflict and reason != "sync.conflict":
 			detail = words("sync.combined", {"detail":detail, "conflict":words("sync.conflict")})
 		value = words("catalog.profile", {"name":identity.username, "detail":detail})
-	elif not problem.is_empty():
-		detail = words(problem)
+	elif not guest_issue.is_empty() or not problem.is_empty():
+		detail = words(guest_issue if not guest_issue.is_empty() else problem)
 		value = words("catalog.guest_problem", {"detail":detail})
 	if access.server.is_empty(): detail = words("sync.disabled")
 	dialog.profile_status.text = mode

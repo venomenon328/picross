@@ -83,6 +83,7 @@ var laying_out: bool = false
 var sessions: Array[Session] = []
 const AccountProfile = preload("res://model/account_profile.gd")
 var account_profile: AccountProfile
+var waiting_profile: AccountProfile
 var store: SaveStore
 var slot_status: Array[String] = []
 var slot_errors: Array[String] = []
@@ -248,6 +249,15 @@ func _load_profile_slots() -> void:
 	slot_errors.clear()
 	revision_reset_ids.clear()
 	pending_edits.clear()
+	waiting_profile = null
+	# Opening a progress space can enqueue real IDBFS writes. A pending
+	# inventory has no slot diagnosis yet, including for absent slots.
+	if account_profile != null and not account_profile._space.is_empty() and not account_profile.flush_confirmed():
+		session = null
+		recent = account_profile._recent
+		catalog_error = "profile"
+		if account_profile._blocked.is_empty(): waiting_profile = account_profile
+		return
 	var definitions: Array[Dictionary] = puzzle_definitions()
 	catalog_error = Registry.load_error
 	for data: Dictionary in definitions:

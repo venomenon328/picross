@@ -401,7 +401,7 @@ func _refresh_header(solved: int) -> void:
 		if str(category_choice.get_item_metadata(index)) == category_id: category_choice.select(index)
 	category_choice.accessibility_name = category_label.text + " · " + category_choice.text
 	empty_message.text = labels.resolve("empty.load" if not load_error.is_empty() else "empty.stock" if items.is_empty() else "empty.matches")
-	empty_message.visible = not load_error.is_empty() or filtered_ids.is_empty()
+	empty_message.visible = load_error != "profile" and (not load_error.is_empty() or filtered_ids.is_empty())
 	page_label.text = labels.resolve("page", {"page":page_index+1, "pages":page_count})
 	previous_button.disabled = page_index == 0
 	next_button.disabled = page_index + 1 >= page_count
