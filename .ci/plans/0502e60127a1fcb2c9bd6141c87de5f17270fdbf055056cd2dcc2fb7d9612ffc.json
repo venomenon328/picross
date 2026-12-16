@@ -1,0 +1,58 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-MOTIVNAMEN-A",
+  "modules": [
+    "tools.production",
+    "tools.editor",
+    "native.catalog",
+    "native.completion",
+    "native.core",
+    "native.export"
+  ],
+  "purpose": "Verify guarded name extraction and projection, PE drafts, earned catalog and completion labels, dialog binding and Windows player contents. Check native and local web mouse interaction separately.",
+  "omitted": "No changes to history, graphics, adapters, server or deployment procedures. No extra matrices. English remains test-only.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Protect new, locked, replay and completed card captions, accessibility and fallback on existing controls."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check the live earned caption and retained grid, rating and saves across language changes."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify the bundled motif resource through the actual player pack."
+    },
+    {
+      "path": "game/tests/p13_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the pending reset target and hide unearned names in confirmations."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Compare reviewed ID sets and projected bytes and exercise invalid, stale and identical literals."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Require a matching synthetic runtime index for German source extraction."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Test a new record in an older draft, rename, retirement, AI validation and manual protection."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

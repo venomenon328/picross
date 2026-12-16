@@ -90,17 +90,30 @@ const FILTER_KEYS := {
 }
 var _overrides: Dictionary = {}
 var _names: Dictionary[String, String] = {}
+var _motifs: Dictionary = {}
+static var invalid_name := RegEx.create_from_string(r"[\t\n\x7f-\x9f\x{2028}\x{2029}]")
 
-func replace(locale: String, data: PackedByteArray, names: PackedByteArray = PackedByteArray()) -> void:
+func replace(locale: String, data: PackedByteArray, names: PackedByteArray = PackedByteArray(),
+		motifs: PackedByteArray = PackedByteArray()) -> void:
 	_overrides = {}
 	_names.clear()
+	_motifs = {}
 	if locale == "de": return
+	_motifs = LocalText.read_preview(motifs, "picross-names-preview/v1", locale)
 	var messages := LocalText.read_preview(data, "picross-catalog-preview/v1", locale)
 	_overrides = LocalText.overrides(messages, DE)
 	var translated := LocalText.read_preview(names, "picross-categories-preview/v1", locale)
 	for category: Dictionary in Registry.categories():
 		var name: Variant = translated.get(category.id)
 		if LocalText.valid_text(name): _names[category.id] = name
+
+# Only called after checking the slot and the player's earned reveal.
+func earned_name(id: String, german: String) -> String:
+	var row: Variant = _motifs.get(id)
+	if not row is Dictionary or row.size() != 2 or not row.get("source") is String: return german
+	if row.source != ("puzzle." + id + ".name\n" + german).sha256_text(): return german
+	if not LocalText.valid_text(row.get("text")) or row.text.length() > 128: return german
+	return german if invalid_name.search(row.text) != null else row.text
 
 func category_name(category: Dictionary) -> String:
 	return _names.get(category.id, category.name)

@@ -41,6 +41,7 @@ var category_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
 const PlayText = preload("res://ui/play_text.gd")
 var play_text := PlayText.new()
+var name_sources: Dictionary[String, PackedByteArray] = {}
 var play_sources: Dictionary[String, PackedByteArray] = {}
 var revision_notice: AcceptDialog
 var repair_state := ""
@@ -159,7 +160,7 @@ func validate_definition(data: Dictionary) -> String:
 
 func _apply_language(locale: String) -> void:
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
-		LocalText.source("categories", locale, category_sources))
+		LocalText.source("categories", locale, category_sources), LocalText.source("names", locale, name_sources))
 	play_text.replace(locale, LocalText.source("play", locale, play_sources))
 	help_text.replace(locale, LocalText.source("help", locale, help_sources))
 	language_text = LanguageChoice.resolve(locale, LocalText.source("language", locale, language_sources))
@@ -330,7 +331,7 @@ func _dialog_name(id: String) -> String:
 	var index: int = session_indices[id]
 	var item := sessions[index]
 	if slot_status[index] != "error" and (item.completed or item.best_stars > 0):
-		return item.album_title()
+		return catalog_text.earned_name(id, item.album_title())
 	return play_text.sheet(item)
 
 func _restart_keeps_best() -> bool:
@@ -590,6 +591,7 @@ func _colour_text(item: BookButton, number: int) -> void:
 	_navigation_text(item, play_text.resolve("colour", {"number":number,"key":number}))
 
 func _refresh_play_text() -> void:
+	_refresh_completion_title()
 	stress_label.text = play_text.resolve("layout.stress")
 	board.clue_title = play_text.resolve("clue.title")
 	if session != null and _puzzle_view_active(): title.text = play_text.sheet(session)
@@ -679,7 +681,7 @@ func open_puzzle() -> void:
 	ending.visible = session.completed
 	stress_label.visible = session.definition.get("stress", false)
 	title.text = play_text.sheet(session)
-	completion_title.text = session.album_title() if session.completed else ""
+	_refresh_completion_title()
 	_layout_book()
 	refresh()
 
@@ -700,7 +702,6 @@ func refresh() -> void:
 	if session.completed and (work.visible or ending.visible) and not reveal_view.active:
 		work.hide()
 		ending.show()
-		completion_title.text = session.album_title()
 		_layout_completion()
 		reveal_view.finish()
 		surface.work_visible = false
@@ -708,8 +709,18 @@ func refresh() -> void:
 	elif not session.completed:
 		reveal_view.clear()
 
+func _refresh_completion_title() -> void:
+	var name_text := ""
+	if session != null and session.completed:
+		var id := str(session.definition.id)
+		if session_indices.has(id) and slot_status[session_indices[id]] != "error":
+			name_text = catalog_text.earned_name(id, session.album_title())
+	completion_title.text = name_text
+	completion_title.accessibility_name = name_text
+
 func _layout_completion() -> void:
 	if reveal_view == null or session == null: return
+	_refresh_completion_title()
 	var paper: Rect2 = surface.material_rect()
 	var u := ui_scale
 	var left := paper.position.x + 100*u
@@ -850,7 +861,6 @@ func _present_commit(save_edit: bool) -> void:
 	if save_edit: _save_current()
 	if animate:
 		ending.show()
-		completion_title.text = session.album_title()
 		_layout_completion()
 		board.marks.hide_fills = true
 		reveal_view.begin(origin,commands,board.marks.ink_material)
@@ -992,6 +1002,7 @@ func _reset_selected() -> void:
 		board.hover = Vector2i(-1, -1)
 		_clear_check_feedback()
 		session = sessions[index]
+		_refresh_completion_title()
 		board.session = session
 		board.restore_view(session.view_state)
 		session.view_state = board.capture_view()

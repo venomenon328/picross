@@ -201,6 +201,8 @@ func run() -> void:
 		and catalog.resolve("best", {"count":2}) == "Best: 2 stars out of 3", "PCK English catalog")
 	var names: Dictionary = local.read_preview(local.bundled("categories", "en"), "picross-categories-preview/v1", "en")
 	check(names.get("voegel") == "Birds", "PCK English category resource")
+	var motifs: Dictionary = local.read_preview(local.bundled("names", "en"), "picross-names-preview/v1", "en")
+	check(not motifs.is_empty(), "PCK English motif resource")
 	var selector = load("res://ui/language_choice.gd")
 	var words: Dictionary = selector.resolve("en", local.bundled("language", "en"))
 	for key: String in selector.DE:

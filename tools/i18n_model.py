@@ -57,6 +57,9 @@ def _check_text(key, kind, value, variables, plural, forms, path):
     if kind != "ui":
         _require(variables == [] and plural is None, path, "literal text only")
         _string(value, path)
+        if kind == "name":
+            _require(len(value) <= 128 and not re.search(r"[\t\n\x7f-\x9f\u2028\u2029]", value),
+                     path, "Motivname muss einzeilig sein und darf höchstens 128 Zeichen enthalten")
         return
     if plural is None:
         variants = {None: value}

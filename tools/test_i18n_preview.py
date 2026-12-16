@@ -43,6 +43,35 @@ class IntegratedEnglish(unittest.TestCase):
                                                        locale="en", overrides=expected))
                 self.assertEqual((preview.ROOT / f"game/data/i18n-{scope}-en.json").read_bytes(), data)
 
+    def test_reviewed_names_match_current_records_by_id(self):
+        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
+        data, report = preview.project(target, scope="names", **EN)
+        actual = json.loads(data)["overrides"]
+        registry = json.loads((preview.ROOT / "game/data/registry.json").read_bytes())
+        names = {row["id"]: row["name"] for row in registry["entries"]}
+        current = preview.sources.extract(preview.ROOT)
+        self.assertEqual({row["key"]: row["text"] for row in current if row["kind"] == "name"},
+                         {f"puzzle.{identifier}.name": name for identifier, name in names.items()})
+        rows = model.decode(target, **EN)
+        states, _ = model.evaluate(current, rows, **EN)
+        translations = {row["key"]: row["text"] for row in rows}
+        # German publication may precede translation. Compare only still-bound player rows.
+        bundled = (preview.ROOT / "game/data/i18n-names-en.json").read_bytes()
+        live = json.loads(bundled)["overrides"]
+        expected, bound = {}, {}
+        for identifier, name in names.items():
+            key = f"puzzle.{identifier}.name"
+            source = sha256(f"{key}\n{name}".encode()).hexdigest()
+            if live.get(identifier, {}).get("source") == source:
+                bound[identifier] = live[identifier]
+            if states[key]["text_ready"]:
+                self.assertEqual(report["included"][key], "current_reviewed")
+                expected[identifier] = dict(text=translations[key], source=source)
+        self.assertEqual(actual, expected)
+        self.assertEqual(bound, expected)
+        if live == bound:
+            self.assertEqual(bundled, data)
+
     def test_play_omits_stale_message_as_one_unit(self):
         target = (preview.ROOT / "content/i18n/en.json").read_bytes()
         rows = preview.sources.extract(preview.ROOT)
@@ -171,6 +200,24 @@ class Preview(unittest.TestCase):
                         model.ui("ui.catalog.filter.all", "Alle", "Filter"),
                         *[model.title(role, role) for role in ("help", "catalog", "settings")]]
         self.extract = self.enterContext(patch.object(preview.sources, "extract", return_value=self.current))
+
+    def test_literal_names_do_not_share_review_or_leak_info(self):
+        first, info = model.puzzle("pz-a", "Kō {x}", "Secret")
+        second, _ = model.puzzle("pz-b", first["text"])
+        self.current.extend([first, second, info])
+        literal = "Ā {x}" + "a" * 123
+        for bad in (literal + "x", "a\tb", "a\nb", "a\u2028b", "a\x85b", {"one": "x"}):
+            with self.assertRaisesRegex(ValueError, "puzzle.pz-a.name"):
+                model.translation(first, bad, "manual", **EN)
+        rows = [model.translation(source, text, "manual", reviewed=True, **EN)
+                for source, text in [(first, literal), (second, "Other"), (info, "Secret")]]
+        self.copy.write_bytes(draft(rows))
+        second["text"] = "New"
+        report = preview.export(self.copy, self.out, scope="names", **EN)
+        self.assertEqual(report["omitted"][second["key"]], ["stale"])
+        self.assertEqual(report["omitted"][info["key"]], ["outside_scope"])
+        self.assertEqual(json.loads(self.out.read_bytes())["overrides"], {
+            "pz-a": dict(text=literal, source=sha256("puzzle.pz-a.name\nKō {x}".encode()).hexdigest())})
 
     def test_projection(self):
         rows = [model.translation(source, text, "manual", reviewed=True, **EN)
