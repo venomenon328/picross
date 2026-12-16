@@ -46,8 +46,16 @@ class Sources(unittest.TestCase):
         self.put(src.LANGUAGE, self.choice)
         self.help = (Path(__file__).resolve().parents[1] / src.HELP).read_text(encoding="utf-8")
         self.put(src.HELP, self.help)
+        self.settings = (Path(__file__).resolve().parents[1] / src.SETTINGS).read_text(encoding="utf-8")
+        self.put(src.SETTINGS, self.settings)
         self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
         self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
+
+    def test_settings_require_both_forms_and_exact_variables(self):
+        for old, new in (('"other":', '"few":'), ("{width}", "{count}"), ("{count}", "{width}")):
+            self.put(src.SETTINGS, self.settings.replace(old, new, 1))
+            with self.assertRaisesRegex(ValueError, "settings_text"):
+                src.extract(self.root)
 
     def test_order_and_exclusive_output(self):
         src.export(self.root, self.output)
@@ -65,6 +73,7 @@ class Sources(unittest.TestCase):
         self.assertEqual([r["key"] for r in rows], sorted(
             ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
             + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]
+            + ["ui.options." + k for k in src.SETTINGS_METADATA]
             + ["ui.help." + k for k in src._dictionary(self.help, src.HELP, "DE")]))
         for row, entry in zip(rows, self.categories):
             self.assertEqual(row["kind"], "category")

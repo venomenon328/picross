@@ -61,6 +61,7 @@ class EditorHTTPTests(unittest.TestCase):
         choice = self.root/src.LANGUAGE
         choice.parent.mkdir(parents=True)
         choice.write_text("const DE = " + json.dumps(language))
+        (self.root/src.SETTINGS).write_bytes((Path(__file__).resolve().parents[1]/src.SETTINGS).read_bytes())
         (self.root/src.HELP).write_bytes((Path(__file__).resolve().parents[1]/src.HELP).read_bytes())
         (self.root/src.CATALOG).write_text(f"const DE = {json.dumps(words)}\n"
                                           f"const FILTER_KEYS = {json.dumps(src.FILTERS)}")
@@ -144,7 +145,7 @@ class EditorHTTPTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         public = "content/i18n/en.json"
-        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.TITLES, src.MANIFEST, "content/categories.json", public):
+        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.TITLES, src.MANIFEST, "content/categories.json", public):
             (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_bytes((root/name).read_bytes())
         baseline = (self.root/public).read_bytes()
@@ -166,6 +167,35 @@ class EditorHTTPTests(unittest.TestCase):
                 self.assertTrue(row["status"]["missing"], key)
         self.assertEqual(draft.read_bytes(), original)
         self.assertEqual((self.root/public).read_bytes(), baseline)
+
+    def test_settings_area_edits_and_plural_exchange(self):
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        key = "ui.options.display.countdown"
+        binding = dict(locale="en", revision=opened["revision"])
+        job = self.translation("group", **binding, filters=dict(area="ui.options", size=100),
+                               index=0, glossary=None)
+        reply = json.loads(job["prompt"])["reply"]
+        self.assertEqual({row["key"] for row in reply["entries"]},
+                         {k for k in opened["rows"] if k.startswith("ui.options.")})
+        for row in reply["entries"]:
+            row["text"] = opened["rows"][row["key"]]["de"]["text"]
+        count = next(row for row in reply["entries"] if row["key"] == key)
+        count["text"] = {"one": "{count} second"}
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        count["text"]["other"] = "{count} seconds"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        choices = dict.fromkeys(view["changes"])
+        choices[key] = dict(review=True, confirm=False)
+        result = self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(result["rows"][key]["target"]["origin"], "ai")
+        manual = dict(one="Only {count} second", other="Only {count} seconds")
+        view = self.translation("direct", locale="en", revision=result["revision"], key=key, text=manual)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices={key: choices[key]})
+        saved = self.translation("open", locale="en")["rows"][key]
+        self.assertEqual(saved["target"]["origin"], "manual")
+        self.assertEqual(saved["target"]["text"], manual)
+        self.assertTrue(saved["status"]["text_ready"])
 
     def test_help_exchange_and_source_conflict(self):
         from tools import i18n_sources as src

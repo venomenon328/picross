@@ -304,6 +304,10 @@ Außenkontur und Innenkontur folgen HZ-D03. Positionen und Rückwege stehen im
 Every icon-only game button needs a nonempty tooltip and an accessible name,
 including when disabled. The table gives German wording. For the catalog,
 [localize](CATALOG_PRESENTATION.md#live-catalog-language) both together.
+Use the same open actions on puzzle and completion pages. For active views
+and return arrows, use the whole [book navigation message](BOOK_INTEGRATION.md#nav-a--kopf-und-katalogfuß).
+Refresh the [settings fields](DISPLAY_SETTINGS.md#live-settings-text), help icons
+and confirmation card without changing the selected values.
 Remeasure short and full sort labels and refresh each category tooltip even if
 the window and UI scale have stayed the same.
 

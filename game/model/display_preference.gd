@@ -5,7 +5,7 @@ const FORMAT: String = "picross-display-preference-v1"
 const MODES: Array[String] = ["window", "borderless", "exclusive"]
 const PRESETS: Array[String] = ["1280x720", "1366x768", "1600x900", "1920x1080", "1920x1200", "2560x1440", "2560x1600", "3840x2160"]
 var path: String
-var error: String = ""
+var error_key: String = ""
 var fail_write: bool = false
 var fail_replace: bool = false
 
@@ -37,15 +37,15 @@ static func decode(text: String) -> Dictionary:
 	return {"mode": value.mode, "preset": value.preset}
 
 func load_selection() -> Dictionary:
-	error = ""
+	error_key = ""
 	var selection: Dictionary = read(path)
 	if not selection.is_empty(): return selection
 	selection = read(path+".bak")
 	if not selection.is_empty():
-		error = "Vorherige Anzeige-Präferenz wiederhergestellt."
+		error_key = "display.backup"
 		return selection
 	if not FileAccess.file_exists(path) and not FileAccess.file_exists(path+".bak"): return defaults()
-	error = "Anzeige-Präferenz nicht lesbar. Sichere Starteinstellung wird verwendet."
+	error_key = "display.unreadable"
 	return defaults()
 
 static func read(location: String) -> Dictionary:
@@ -58,7 +58,7 @@ func save_selection(selection: Dictionary) -> bool:
 	value["format"] = FORMAT
 	if not valid(value): return false
 	var temporary: String = path + ".tmp"
-	error = "Anzeige konnte nicht gespeichert werden. Die vorherige Einstellung bleibt erhalten."
+	error_key = "display.write_error"
 	if fail_write or DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK: return false
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null: return false
@@ -90,5 +90,5 @@ func save_selection(selection: Dictionary) -> bool:
 		if rotated: DirAccess.rename_absolute(backup,path)
 		DirAccess.remove_absolute(temporary)
 		return false
-	error = ""
+	error_key = ""
 	return true

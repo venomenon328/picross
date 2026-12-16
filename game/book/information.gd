@@ -35,8 +35,7 @@ func _init(owner: Control) -> void:
 		button.text = ""
 		button.image = load("res://art/book/"+("menu" if id == "settings" else "help")+".svg")
 		button.action_id = "information-"+id
-		button.tooltip_text = ("Einstellungen" if id == "settings" else "Hilfe")+" öffnen"
-		button.accessibility_name = button.tooltip_text
+	refresh_text()
 	settings_heading = ViewTitle.new()
 	app.information.add_child(settings_heading)
 	settings_heading.configure("settings",app.settings_title)
@@ -44,11 +43,22 @@ func _init(owner: Control) -> void:
 	app.information.add_child(help_heading)
 	help_heading.configure("help",app.label("Hilfe",28))
 
+func refresh_text() -> void:
+	app._navigation_text(right_return,app.settings_text.resolve("nav.catalog" if app.information_origin == "album" else "nav.puzzle"))
+	for id: String in ["settings","help"]:
+		var button: BookButton = app.information.get_node(id+"-access")
+		button.selected = section == id
+		var key := "nav."+id
+		app._navigation_text(button,app.settings_text.resolve(key) if button.selected else app.catalog_text.resolve(key))
+
 func positions() -> Vector2i:
 	return Vector2i(app.info_scroll.scroll_vertical,help_scroll.scroll_vertical)
 
 func focus_navigation() -> void:
 	var control: Control = app.ui_scale_choice if section == "settings" else app.information.get_node("settings-access")
+	# Following focus must not scroll a returning reader back to UI scale.
+	if section == "settings" and app.info_scroll.scroll_vertical > 0 and not app.info_scroll.get_global_rect().encloses(control.get_global_rect()):
+		control = app.information.get_node("settings-access")
 	if section == "help" and app.help_panel.focused_tab != null:
 		control = app.help_panel.focused_tab
 	control.focus_mode = Control.FOCUS_ALL
@@ -87,17 +97,11 @@ func layout() -> void:
 		app._place(app.status_label,Rect2(Vector2(x,bottom+8*u),Vector2(edge-x,64*u)))
 		app._place(app.work_repair_button,Rect2(Vector2(x,bottom+76*u),Vector2(340,44)*u))
 	var hit: float = 44*u
-	var caption: String = "Zurück zum Katalog" if app.information_origin == "album" else "Zurück zum Rätsel"
+	refresh_text()
 	var buttons: Array[Button] = [right_return,app.information.get_node("settings-access"),app.information.get_node("help-access")]
 	for i: int in range(buttons.size()):
 		var button: Button = buttons[i]
-		var active: bool = i > 0 and section == ["","settings","help"][i]
-		var name: String = "Einstellungen" if i == 1 else "Hilfe"
-		button.text = ""
-		button.tooltip_text = caption if i == 0 else name+(" (aktuelle Ansicht)" if active else " öffnen")
-		button.accessibility_name = button.tooltip_text
 		button.ui_scale = u
-		button.selected = active
 		button.show()
 		button.custom_minimum_size = Vector2.ONE*hit
 		app._place(button,Rect2(Vector2(edge-(160-i*58)*u,top),Vector2.ONE*hit))

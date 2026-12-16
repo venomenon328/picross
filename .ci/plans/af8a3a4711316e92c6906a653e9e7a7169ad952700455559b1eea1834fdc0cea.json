@@ -1,0 +1,53 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-EINSTELLUNGEN-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.export",
+    "tools.production",
+    "tools.editor",
+    "tools.ci"
+  ],
+  "purpose": "Check startup and preferences, navigation and display confirmation in the book, packaged resources, projection, editing and storage header rendering. Include tools.ci for the bridge contract.",
+  "omitted": "Rendering, history, completion logic, adapters and storage protocol are unchanged. Test actual mouse interaction, web callbacks and private editing once in isolated profiles.",
+  "test_changes": [
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise localized display transitions and settings fallback in the existing information process."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Use a bundled English start for information without changing the shipped release list."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Read the complete settings resource from the exported player."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Require distinct German settings sources and countdown metadata."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Check complete reviewed keys and projection bytes for each scope."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Cover settings edits and private draft precedence."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

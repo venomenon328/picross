@@ -79,7 +79,7 @@ func save_selection() -> bool:
 	return true
 
 func write_failed() -> bool:
-	error = "Hinweiseinstellungen konnten nicht gespeichert werden."
+	error = "clues.failed"
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.picrossStorage.clueFontWriteFailed()", true)
 	return false
@@ -106,5 +106,8 @@ func message() -> String:
 	if not error.is_empty():
 		return error
 	if OS.has_feature("web"):
-		return str(JavaScriptBridge.eval("window.picrossStorage.clueFontError || (window.picrossStorage.clueFontPending ? 'Hinweiseinstellungen werden gespeichert …' : '')", true))
+		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
+		if not str(storage.clueFontWriteError).is_empty(): return "clues.failed"
+		if not str(storage.clueFontFlushError).is_empty(): return "clues.browser"
+		if storage.clueFontPending: return "clues.pending"
 	return ""

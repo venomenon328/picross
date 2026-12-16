@@ -7,6 +7,7 @@ const RESOURCES := {
 	"catalog": {"en": "res://data/i18n-catalog-en.json"},
 	"categories": {"en": "res://data/i18n-categories-en.json"},
 	"language": {"en": "res://data/i18n-language-en.json"},
+	"settings": {"en": "res://data/i18n-settings-en.json"},
 	"help": {"en": "res://data/i18n-help-en.json"},
 }
 static var placeholder := RegEx.create_from_string(r"\{([a-z]+)\}")
@@ -53,3 +54,30 @@ static func read_preview(data: PackedByteArray, format: String, locale: String) 
 			or not doc.get("overrides") is Dictionary):
 		return {}
 	return doc.overrides
+
+# Validate both forms together. A partially valid countdown or rating must
+# stay in the same language when the number changes.
+static func overrides(messages: Dictionary, defaults: Dictionary) -> Dictionary:
+	var result := {}
+	for key: String in defaults:
+		if not messages.has(key): continue
+		var candidate: Variant = messages[key]
+		if defaults[key] is Dictionary:
+			if not candidate is Dictionary or candidate.size() != 2: continue
+			if not valid_message(candidate.get("one"), defaults[key].one): continue
+			if not valid_message(candidate.get("other"), defaults[key].other): continue
+		elif not valid_message(candidate, defaults[key]): continue
+		result[key] = candidate
+	return result
+
+static func render(template: Variant, values: Dictionary) -> String:
+	if template is Dictionary:
+		template = template.one if values.count == 1 else template.other
+	if values.is_empty(): return template
+	# Substitute once. User-facing values (including braces) stay literal.
+	var result := ""
+	var start := 0
+	for token: RegExMatch in placeholder.search_all(template):
+		result += template.substr(start, token.get_start() - start) + str(values[token.get_string(1)])
+		start = token.get_end()
+	return result + template.substr(start)

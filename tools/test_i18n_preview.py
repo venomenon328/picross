@@ -28,7 +28,8 @@ class IntegratedEnglish(unittest.TestCase):
         states, _ = model.evaluate(current, rows, **EN)
         by_key = {row["key"]: row["text"] for row in rows}
         for scope, prefix, suffix in (("catalog", "ui.catalog.", ""), ("categories", "category.", ".name"),
-                                      ("language", "ui.settings.", ""), ("help", "ui.help.", "")):
+                                      ("language", "ui.settings.", ""), ("help", "ui.help.", ""),
+                                      ("settings", "ui.options.", "")):
             with self.subTest(scope=scope):
                 keys = {r["key"] for r in current if r["key"].startswith(prefix)}
                 data, report = preview.project(target, scope=scope, **EN)

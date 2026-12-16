@@ -41,6 +41,7 @@ func create_store() -> SaveStore:
 
 func _apply_language(locale: String) -> void:
 	super._apply_language(locale)
+	if info != null: info.refresh_text()
 	if save_retry != null and album.visible:
 		_layout_book()
 
@@ -68,8 +69,7 @@ func _build() -> void:
 	album_button.action_id = "nav-work"
 	album_button.name = "catalog-return"
 	album_button.image = load("res://art/book/nav-work.svg")
-	album_button.tooltip_text = "Zurück zum Katalog"
-	album_button.accessibility_name = "Zurück zum Katalog"
+	_navigation_text(album_button,settings_text.resolve("nav.catalog"))
 	for id: String in ["help","menu","nav-information"]:
 		var button: BookButton = actions[id]
 		button.top_navigation = true
