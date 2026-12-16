@@ -16,7 +16,8 @@ main{position:relative;flex:1;min-height:0} canvas{display:block;width:100%;heig
 </head>
 <body data-build="@@BUILD@@">
 <header><span id="build"></span><a id="guide" href="SPIELANLEITUNG.md"></a>
-<button id="fullscreen"></button><span id="storage" role="status"></span><button id="retry" hidden></button></header>
+<button id="fullscreen"></button>
+<span id="fullscreenNotice" role="status" hidden></span><span id="storage" role="status"></span><button id="retry" hidden></button></header>
 <main id="surface"><canvas id="canvas" tabindex="0"></canvas><div id="message" role="status"></div></main>
 <script>
 "use strict";
@@ -24,6 +25,7 @@ const shell = (() => {
   const messages = @@MESSAGES@@;
   const element = id => document.getElementById(id);
   const message = element('message');
+  const notice = element('fullscreenNotice');
   const values = {product:'picross', build:'@@SHORT@@', percent:0};
   let status = 'loading';
   let words;
@@ -33,17 +35,24 @@ const shell = (() => {
     message.hidden = false;
     message.textContent = text(key);
   }
+  // Fullscreen is optional. Its promise can settle during loading or after exit.
+  function fullscreenNotice(failed) {
+    notice.hidden = !failed || (status !== null && status !== 'loading' && status !== 'progress');
+    notice.textContent = notice.hidden ? '' : text('unavailable');
+  }
   function language(locale) {
     document.documentElement.lang = locale;
     words = messages[locale] ?? messages.de;
     document.title = text('title');
     for (const id of ['build', 'guide', 'fullscreen', 'canvas']) element(id).textContent = text(id);
     if (status) show(status);
+    if (!notice.hidden) fullscreenNotice(true);
   }
   language(document.documentElement.lang);
   element('storage').textContent = text('checking');
   return {
     language,
+    fullscreenSucceeded() { fullscreenNotice(false); },
     progress(done, total) {
       if (status !== 'loading' && status !== 'progress') return;
       if (total) values.percent = Math.round(done / total * 100);
@@ -54,10 +63,13 @@ const shell = (() => {
       document.title = text('title');
       if (status !== 'loading' && status !== 'progress') return;
       status = null;
+      fullscreenNotice(false);
       message.hidden = true;
       message.textContent = '';
     },
     error(key) {
+      if (key === 'unavailable') return fullscreenNotice(true);
+      fullscreenNotice(false);
       if (status !== 'ended' && status !== 'crash') show(key);
     }
   };
@@ -85,6 +97,7 @@ document.getElementById('fullscreen').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.body.requestFullscreen();
+    shell.fullscreenSucceeded();
   } catch (_) { shell.error('unavailable'); }
 };
 window.picrossLifecycle = null;
