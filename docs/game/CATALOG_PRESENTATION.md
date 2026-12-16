@@ -531,9 +531,9 @@ die Identität.
 
 The [player](../../game/ui/main.gd) applies the [active language](PROTOTYPE_P1.md#player-language-preference)
 before building the catalog and once per actual change, including an unsaved
-choice. Reselection and storage confirmation leave the controls alone. Only
-German is released. The [bundled English resources](../tools/I18N_MODEL.md#bundled-text)
-are available for testing by enabling the locale in an isolated player.
+choice. Reselection and storage confirmation leave the controls alone. Windows
+and web use the [bundled English resources](../tools/I18N_MODEL.md#bundled-text)
+on first use and whenever the active choice is English.
 
 Load catalog messages, category names and [motif names](../tools/I18N_MODEL.md#offline-previews)
 independently. Replace all three maps on every change. An invalid UTF-8/JSON envelope,

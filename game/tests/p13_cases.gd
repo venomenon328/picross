@@ -185,18 +185,19 @@ static func run(t: SceneTree) -> void:
 	app.name_sources.en = JSON.stringify({"format":"picross-names-preview/v1", "locale":"en",
 		"overrides":{target_id:{"source":binding,"text":"Wētā {name}"}}}).to_utf8_buffer()
 	app.session.best_stars = 2
+	app.language.choose("de")
 	app._ask_reset()
-	app._apply_language("en")
+	app.language.choose("en")
 	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains("Wētā {name}"),
 		"I18N earned literal on the same pending reset")
-	app._apply_language("de")
+	app.language.choose("de")
 	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains(german_name),
 		"I18N reset restores the German name")
 	app.session.best_stars = 0
-	app._apply_language("en")
+	app.language.choose("en")
 	t.check(app.reset_id == target_id and not app.reset_dialog.dialog_text.contains("Wētā")
 		and not app.reset_dialog.dialog_text.contains(german_name), "I18N neutral first attempt")
-	app._apply_language("de")
+	app.language.choose("de")
 	app.store.fail_step = "reset"
 	app.reset_dialog.confirmed.emit()
 	t.check(app.status_label.text.contains("Speicherfehler") and app.session.player.cells[0] == 1, "P1.3 failed confirmed reset is visible")
@@ -218,7 +219,7 @@ static func run(t: SceneTree) -> void:
 	await t.process_frame
 	t.check(recovery_ui.slot_status[0] == "backup_invalid" and recovery_ui.choices[recovery_ui.album.visible_ids.find("T-01")].diagnosis.text.contains("Backup beschädigt") and recovery_ui.album.repair_buttons.has("T-01"), "P1.3 broken backup visibly reported at startup")
 	recovery_ui._ask_repair()
-	recovery_ui._apply_language("en")
+	recovery_ui.language.choose("en")
 	t.check(recovery_ui.repair_dialog.dialog_text.contains("valid main save will replace the damaged backup")
 		and recovery_ui.repair_dialog.get_ok_button().text == "Replace backup"
 		and recovery_ui.repair_id == "T-01", "I18N renew from primary with stable target")
@@ -230,6 +231,7 @@ static func run(t: SceneTree) -> void:
 	preload("res://tests/book_fixture.gd").dispose(recovery_ui,true)
 	await t.process_frame
 	var backup_ui: Main = preload("res://tests/book_fixture.gd").attach(t.root)
+	backup_ui.language.choose("de")
 	await t.process_frame
 	t.check(backup_ui.slot_status[0] == "recovered" and backup_ui.choices[backup_ui.album.visible_ids.find("T-01")].diagnosis.text.contains("Backup geladen") and backup_ui.album.repair_buttons.has("T-01"), "P1.3 backup recovery visibly reported at startup")
 	backup_ui._ask_repair()

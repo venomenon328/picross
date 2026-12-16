@@ -145,17 +145,23 @@ func test_clue_font_preference() -> void:
 func test_language_preference() -> void:
 	const Language = preload("res://model/language_preference.gd")
 	var path := SaveStore.test_root_override.path_join("language-preference.txt")
-	var released: Array[String] = ["en", "de"]
 	var initial := Language.new(Language.RELEASED, path)
-	check(initial.available() == ["de"] and initial.active == "de", "only German released")
-	check(not initial.choose("en") and not FileAccess.file_exists(path), "no implicit save or unavailable choice")
-	check(Language.new(released, path).active == "en", "English starts after release without an explicit choice")
+	check(initial.available() == ["de", "en"] and initial.active == "en" and initial.confirmed.is_empty(),
+		"both released, English is implicit")
+	check(not FileAccess.file_exists(path) and initial.choose("en") and initial.confirmed == "en",
+		"only explicit reselection saves the default")
+	check(Language.new(Language.RELEASED, path).confirmed == "en", "explicit English survives restart")
+	DirAccess.remove_absolute(path)
+	var legacy := Language.new(["de"], path)
+	check(legacy.available() == ["de"] and legacy.active == "de" and not legacy.choose("en")
+		and not FileAccess.file_exists(path), "German-only release rejects English without writing")
+	check(Language.new(["en", "de"], path).active == "en", "release order does not set the default")
 	check(Language.new(["en"], path).active == "de", "missing base language fails safely")
 	var invalid := Language.new(["de", "de-AT", "EN", "en_US", "en\n", "../en"], path)
 	check(invalid.available() == ["de"], "only exact model IDs, no German variants")
-	check(initial.choose("de") and initial.confirmed == "de", "explicit German persists even as default")
+	check(legacy.choose("de") and legacy.confirmed == "de", "explicit German persists even as default")
 	var previous := FileAccess.get_file_as_bytes(path)
-	var pref := Language.new(released, path)
+	var pref := Language.new(Language.RELEASED, path)
 	var changes: Array[String] = []
 	pref.language_changed.connect(func(locale: String) -> void: changes.append(locale))
 	check(pref.active == "de" and pref.confirmed == "de", "explicit German wins after English release")
@@ -169,22 +175,22 @@ func test_language_preference() -> void:
 	pref.retry()
 	check(pref.error.is_empty() and pref.pending.is_empty() and pref.confirmed == "en", "retry confirms latest choice")
 	check(pref.choose("en") and changes == ["en"], "retry and reselection emit no duplicate")
-	check(Language.new(released, path).active == "en" and Language.new(["de"], path).active == "de", "release withdrawal")
+	check(Language.new(Language.RELEASED, path).active == "en" and Language.new(["de"], path).active == "de", "release withdrawal")
 	DirAccess.remove_absolute(path)
-	check(Language.new(released, path).confirmed == "de" and not FileAccess.file_exists(path), "rename gap reads backup without repair")
+	check(Language.new(Language.RELEASED, path).confirmed == "de" and not FileAccess.file_exists(path), "rename gap reads backup without repair")
 	for bad: String in ["", "picross-language-v2\nde\n", "picross-language-v1\nde", "picross-language-v1\nfr\n",
 			"picross-language-v1\nde\nextra\n", "picross-language-v1\nde\n".repeat(4)]:
 		var file := FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(bad)
 		file.close()
-		var loaded := Language.new(released, path)
+		var loaded := Language.new(Language.RELEASED, path)
 		check(loaded.active == "en" and loaded.confirmed.is_empty(), "unusable primary uses release default")
 		check(FileAccess.get_file_as_bytes(path) == bad.to_ascii_buffer(), "no repairs on load")
 	var other := path.get_base_dir().path_join("unrelated.txt")
 	var foreign := FileAccess.open(other, FileAccess.WRITE)
 	foreign.store_string("unchanged")
 	foreign.close()
-	check(pref.choose("de") and changes == ["en", "de"] and Language.new(released, path).confirmed == "de", "return to German")
+	check(pref.choose("de") and changes == ["en", "de"] and Language.new(Language.RELEASED, path).confirmed == "de", "return to German")
 	check(FileAccess.get_file_as_string(other) == "unchanged", "other data untouched")
 	for location: String in [path, path + ".bak", other]:
 		DirAccess.remove_absolute(location)
@@ -362,13 +368,14 @@ func test_scene() -> void:
 	var expected_catalog: Array[String] = ["T-01", "T-02", "T-04", "T-06", "T-08", "T-09"]
 	check(app.sessions.size() == expected_catalog.size() and app.choices.size() == expected_catalog.size(), "album offers exactly six technical sheets")
 	var catalog_heading: Label = app.album.summary
-	check(catalog_heading != null and catalog_heading.text == "6 Treffer · 0 von 6 gelöst", "album heading reflects the current catalog")
+	check(app.language.active == "en" and app.language.confirmed.is_empty() and catalog_heading != null
+		and catalog_heading.text == "6 matches · 0 of 6 solved", "album heading reflects the current catalog")
 	for i: int in range(mini(app.sessions.size(), expected_catalog.size())):
 		var definition: Dictionary = app.sessions[i].definition
 		check(str(definition.id) == expected_catalog[i], "album includes correct sheet in position " + str(i))
-		check(app.choices[i].caption.text == ("Blatt %02d" % app.sessions[i].sheet_ordinal()) and app.choices[i].accessibility_name.contains("Blatt"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
+		check(app.choices[i].caption.text == ("Sheet %02d" % app.sessions[i].sheet_ordinal()) and app.choices[i].accessibility_name.contains("Sheet"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
 	if app.sessions.size() >= 3:
-		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Blatt 03", "synthetic third sheet has a neutral title")
+		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Sheet 03", "synthetic third sheet has a neutral title")
 	app.show_information("settings")
 	var choice: OptionButton = app.find_child("clue-font", true, false)
 	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 14, "all three fonts and both samples are reachable from catalog settings")
@@ -433,7 +440,7 @@ func test_scene() -> void:
 	await process_frame
 	await process_frame
 	check(app.ending.visible and not app.work.visible and app.completion_title.text == fixture.reveal.name, "real completion scene and name")
-	check(app.title.get_theme_font("font") == app.WORK_TITLE_FONT and app.title.text == app.session.neutral_title(), "EA earned page keeps neutral Bakso heading")
+	check(app.title.get_theme_font("font") == app.WORK_TITLE_FONT and app.title.text == "Sheet 01 · 20 × 20", "EA earned page keeps neutral Bakso heading")
 	check(app.completion_reset.get_global_rect().end.y <= 697, "1280x720 completion leaves footer visible")
 	check(not app.reveal_view.payload.is_empty(), "real completion artwork")
 	app.show_album()
@@ -443,7 +450,7 @@ func test_scene() -> void:
 		"completed album entry retains the full motif name across display lines")
 	check(app.album_reveals[0].visible and not app.album_previews[0].visible and app.album_reveals[0].payload == fixture.reveal, "completed album has colored earned image")
 	if app.sessions.size() >= 3:
-		check(app.choices[2].caption.text == "Blatt 03", "album refresh preserves the neutral session title")
+		check(app.choices[2].caption.text == "Sheet 03", "album refresh preserves the neutral session title")
 	preload("res://tests/book_fixture.gd").dispose(app,true)
 	await process_frame
 

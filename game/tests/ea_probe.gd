@@ -88,6 +88,8 @@ func run() -> void:
 	root.add_child(surface)
 	surface.notify_mouse_entered()
 	await new_app()
+	# The neutral heading and rating cases start from the German wording.
+	app.language.choose("de")
 	if mode == "restart":
 		app.select_puzzle(2)
 		await frames()

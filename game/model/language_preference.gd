@@ -4,7 +4,7 @@ signal language_changed(locale: String)
 
 const PATH := "user://p1/language-preference.txt"
 const FORMAT := "picross-language-v1"
-const RELEASED: Array[String] = ["de"]
+const RELEASED: Array[String] = ["de", "en"]
 const WRITE_ERROR := "Sprache konnte nicht gespeichert werden."
 
 var _available: Array[String] = ["de"]

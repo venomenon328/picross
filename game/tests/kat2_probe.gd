@@ -16,22 +16,22 @@ class PagesLanguage extends Main.LanguagePreference:
 
 class BundledContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
-		language = PagesLanguage.new(["de","en"], "user://bundled/language.txt")
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/language.txt")
 
 # The preceding pages process ends in German in the shared user directory.
 # Exercise an independent first start without changing that saved choice.
 class BundledSettingsContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
-		language = PagesLanguage.new(["de","en"], "user://bundled/settings-language.txt")
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/settings-language.txt")
 
 # Account startup must also be independent of both earlier language cases.
 class BundledAccountContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
-		language = PagesLanguage.new(["de","en"], "user://bundled/account-language.txt")
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/account-language.txt")
 
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
-		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://pages/language.txt")
 		help_sources.en = PackedByteArray()
 		language_sources.en = PackedByteArray()
 		catalog_sources.en = FilterCases.resource(FilterCases.EN.merged({"save.retry":"Retry saving"}))
@@ -43,15 +43,25 @@ class ReversedLanguage extends PagesLanguage:
 		ids.reverse()
 		return ids
 
-class GermanContent extends BookFixture.ImmediateContent:
+# Only the regular and restart processes share this explicit choice.
+class RegularContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, "user://regular/language.txt")
+
+class GermanLabelsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, "user://labels/language.txt")
+		language.choose("de")
+
+class GermanOnlyContent extends BookFixture.ImmediateContent:
 	const LOCATION := "user://wahl/language.txt"
 	func _init() -> void:
-		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, LOCATION)
+		language = Main.LanguagePreference.new(["de"], LOCATION)
 
 class SettingsContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		help_sources.en = preload("res://tests/help_language_cases.gd").english()
-		language = ReversedLanguage.new(["de","en"], GermanContent.LOCATION)
+		language = ReversedLanguage.new(Main.LanguagePreference.RELEASED, GermanOnlyContent.LOCATION)
 		catalog_sources.en = FilterCases.resource(FilterCases.EN)
 		category_sources.en = PackedByteArray()
 
@@ -185,7 +195,12 @@ func new_app(content: Script = null) -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
-	app = BookFixture.attach(surface, PagesContent if mode == "pages" and content == null else content)
+	if content == null:
+		if mode == "pages": content = PagesContent
+		elif mode in ["regular", "restart"]: content = RegularContent
+		elif mode in ["information", "kb", "kk", "ke"]: content = GermanLabelsContent
+	app = BookFixture.attach(surface, content)
+	if mode == "regular": app.language.choose("de")
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
 	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
@@ -216,7 +231,7 @@ func run() -> void:
 	if mode in ["empty", "invalid"]:
 		check(app.session == null and app.choices.is_empty(), "no fake session for absent catalog")
 		check(app.catalog_error.is_empty() == (mode == "empty"), "valid empty and invalid registry distinguished")
-		check(app.album.empty_message.text.contains("noch keine") if mode == "empty" else app.album.empty_message.text.contains("nicht geladen"), "explicit empty/error message")
+		check(app.album.empty_message.text == ("No puzzles yet" if mode == "empty" else "Could not load the catalogue. Check the game files."), "explicit empty/error message")
 		await shot("catalog")
 		check(app.album.navigation.is_visible_in_tree() and app.album.quit_button.is_visible_in_tree(),"NAV-A: empty/invalid header and quit reachable")
 		click(app.album.help_button)
@@ -225,7 +240,15 @@ func run() -> void:
 		click(app.information.get_node("settings-access"))
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
-		check(app.language_choice.is_visible_in_tree() and not app.language_choice.disabled, "Language reachable without a puzzle")
+		var selector := app.language_choice
+		check(selector.is_visible_in_tree() and not selector.disabled and selector.item_count == 2
+			and selector.get_item_text(0) == "Deutsch" and selector.get_item_icon(0) != null
+			and selector.get_item_text(1) == "English" and selector.get_item_icon(1) != null
+			and selector.accessibility_name == "Language: English" and app.language.confirmed.is_empty(),
+			"Both released languages reachable without a puzzle on first start")
+		if mode == "invalid":
+			await choose_option(selector, 1)
+			check(app.language.confirmed == "en", "Pointer reselection saves implicit English")
 		app.show_information()
 		app.set_ui_scale(1.25)
 		app.set_puzzle_view(1)
@@ -295,7 +318,7 @@ func run() -> void:
 	elif mode == "restart":
 		check(app.album.category_id.is_empty() and app.album.page_index == 0, "real process restart defaults to All page one")
 		check(app.album.filters == app.album.Filter.DEFAULTS and app.album.positions() == Vector2i.ZERO, "K-A new process has no additional filters or scroll state")
-		check(app.album.notes[0].text == "Neu" and app.album.notes[1].text == "Begonnen" and app.album.notes[5].text == "Gelöst", "empty, redo-only and solved saves survive real process restart")
+		check(app.language.confirmed == "de" and app.album.notes[0].text == "Neu" and app.album.notes[1].text == "Begonnen" and app.album.notes[5].text == "Gelöst", "empty, redo-only and solved saves survive real process restart")
 		check(app.sessions[1].player.cursor == 0 and app.sessions[1].player.history.size() == 1, "redo history restored from disk")
 		await choose("gebaeude-bauwerke")
 		click(app.choices[0])
@@ -345,7 +368,7 @@ func transparent_reveals() -> void:
 	click_at(app.board.global_position+app.board.view.cell_rect(Vector2i(2,2)).get_center())
 	app.show_album()
 	await frames()
-	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "Begonnen", "AT begun card shows only own fill")
+	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "Started", "AT begun card shows only own fill")
 	var item = app.sessions[2]
 	for y: int in range(item.player.height):
 		for x: int in range(item.player.width):
@@ -391,8 +414,8 @@ func caption_button(parent: Node, caption: String) -> Button:
 	return null
 
 func language_settings() -> void:
-	var path := GermanContent.LOCATION
-	await new_app(GermanContent)
+	var path := GermanOnlyContent.LOCATION
+	await new_app(GermanOnlyContent)
 	var foreign := Store.test_root_override.path_join("wahl-foreign.bin")
 	var marker := FileAccess.open(foreign, FileAccess.WRITE)
 	marker.store_string("unchanged")

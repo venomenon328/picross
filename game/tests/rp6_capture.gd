@@ -43,7 +43,7 @@ func shot(name: String) -> void:
 		check(app.board.clue_font().get_font_name() == "Delight Coffee", "bound regular clue font")
 		check(not app.minimum_message.visible and app.work.visible, "work and critical controls accessible")
 		if not app.board.layout_valid:
-			check(app.layout_warning.text.contains("Zu wenig Platz") and not app.board.marks.visible,"invalid geometry is explicit and has no marks")
+			check(app.layout_warning.text.contains("Not enough room") and not app.board.marks.visible,"invalid geometry is explicit and has no marks")
 		for control: Control in [app.palette_row,app.mini,app.tools_scroll]:
 			check(Rect2(Vector2.ZERO,Vector2(surface.size)).encloses(control.get_global_rect()), "controls on surface")
 		var scroll_before: int = app.tools_scroll.scroll_vertical

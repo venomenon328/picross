@@ -422,10 +422,11 @@ It is independent of puzzle slots, progress spaces, sync and other settings.
 
 - `available()` returns a copy of the explicitly released IDs. Require `de`
   and accept additional exact [target IDs](../tools/I18N_MODEL.md#wire-contract).
-  Ignore invalid IDs. Without the required base, use German only. Only German
-  is released today. Drafts, labels, list order and system locale have no effect.
-- Prefer a valid, available explicit choice. Otherwise start in English when
-  `en` is fully released, German in all other cases. German remains the fallback
+  Ignore invalid IDs. Without the required base, use German only. The released IDs are
+  `de` and `en`. Drafts, labels, list order and system locale have no effect.
+- Honor an explicit v1 choice, including German from an older installation.
+  Without a valid choice, start in English (German if English is unavailable).
+  An earlier implicit default creates no preference. Never migrate or write on load. German remains the fallback
   for individual resources. The [selector](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz) uses this same preference.
 - `choose(locale)` returns acceptance. Reject unavailable IDs without side effects.
   Even choosing the implicit default explicitly records the choice.
@@ -492,8 +493,8 @@ stehen in [P1_PREFLIGHT](../ci/TOOLCHAIN.md). Kein ungeprüftes `latest`, keine 
 Installation oder eingecheckte Enginearchive.
 
 Raster-/Aktionsmodell, Ansichtskoordinaten und Speicherung bleiben getrennt
-testbar. Deutsche UI; keine Abstraktionsplattform für hypothetische Engines
-oder vollständige Lokalisierungsinfrastruktur.
+testbar. The Windows and web players use the same [language preference](#player-language-preference)
+and [bundled translations](../tools/I18N_MODEL.md#bundled-text).
 
 ### 7.2 Ausführbarer Befehlsvertrag
 

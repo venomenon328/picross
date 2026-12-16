@@ -273,6 +273,7 @@ func run() -> void:
 	canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(canvas)
 	app = preload("res://tests/book_fixture.gd").attach(canvas)
+	app.language.choose("de") # text_ok checks removed German labels.
 	await settle()
 	check(title_ok(),"KB catalog explicitly uses original Bakso")
 	var font = app.WORK_TITLE_FONT
