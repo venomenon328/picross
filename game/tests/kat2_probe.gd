@@ -261,6 +261,7 @@ func run() -> void:
 		preload("res://tests/hz_c_cases.gd").run(self)
 		await language_settings()
 		await new_app(BundledSettingsContent)
+		await preload("res://tests/view_title_cases.gd").translated(self)
 		await preload("res://tests/display_cases.gd").translated(self)
 		await new_app()
 		await preload("res://tests/display_cases.gd").run(self)

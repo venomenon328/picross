@@ -85,10 +85,10 @@ Die einmalige Windows-Originalsicht für N03-R04 erzeugt keine neue Dauerfamilie
 
 BTI-C / #533 ersetzt die abgelösten sichtbaren Bakso-Seitentitelannahmen
 durch Bildtitel-/Fallbackrollen. Eine kleine Probe im bestehenden
-`catalog/information`-Prozess prüft die drei lokalen Ressourcen, semantischen
+`catalog/information`-Prozess prüft für Deutsch und Englisch je drei lokale Ressourcen, semantische
 Titel, unveränderte V2-rev1-Ressourcen, optisch zentrierte proportionale Titelbereiche, getrennte obere Navigation und
 erreichbare Scrollenden bei UI100/125 sowie 16:10. Keine neue Prozess- oder
-Screenshotfamilie; echte Windowsdarstellungen und Bewegungs-/PCK-Nachweise
+Screenshotfamilie. Der vorhandene Exporttest prüft im PCK die sechs importierten Titel, beide Manifeste, Herkunft und englische Zuordnung. Echte Windowsdarstellungen und Bewegungsnachweise
 bleiben einmalige paketgebundene Belege.
 
 Der Windowsbau des **CI-Kerns** außerhalb reiner Dokument-/Rätselinhaltsänderungen

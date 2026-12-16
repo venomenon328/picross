@@ -142,7 +142,7 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), model.encode([target], **policy))
         self.assertEqual(self.translation("open", locale="en")["rows"][key]["target"]["text"], "Local")
 
-    def test_real_english_baseline_and_private_help_only_draft(self):
+    def copy_english(self):
         from tools import i18n_sources as src
 
         root = Path(__file__).resolve().parents[1]
@@ -150,6 +150,51 @@ class EditorHTTPTests(unittest.TestCase):
         for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.TITLES, src.MANIFEST, "content/categories.json", public):
             (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_bytes((root/name).read_bytes())
+        folder = Path(src.MANIFEST).parent
+        for path in [root/folder/"manifest-en.json", *(root/folder).glob("*.png")]:
+            (self.root/folder/path.name).write_bytes(path.read_bytes())
+        return public
+
+    def test_title_file_and_private_manual_and_ai_edits(self):
+        public = self.root/self.copy_english()
+        baseline = public.read_bytes()
+        opened = self.translation("open", locale="en")
+        key = "ui.title.help"
+        before = opened["rows"][key]
+        self.assertTrue(before["status"]["ready"])
+        path = self.root/"game/art/drawing/view_titles/help-en.png"
+        data = path.read_bytes()
+        path.write_bytes(b"")
+        bad = self.translation("open", locale="en")["rows"][key]["status"]
+        self.assertEqual((bad["image"], bad["artwork"]["file"], bad["ready"]), ("current", "invalid", False))
+        path.write_bytes(data)
+        for action, text in (("direct", "Guide"), ("group", "Instructions")):
+            binding = dict(locale="en", revision=opened["revision"])
+            if action == "direct":
+                view = self.translation(action, **binding, key=key, text=text)
+            else:
+                job = self.translation(action, **binding, filters=dict(area="ui.title", include_reviewed=True),
+                                       index=0, glossary=None)
+                reply = json.loads(job["prompt"])["reply"]
+                for entry in reply["entries"]:
+                    entry["text"] = text
+                view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+            status = view["changes"][key]["resulting_status"]
+            self.assertEqual((status["image"], status["artwork"]["matches"]), ("stale", False))
+            choices = dict.fromkeys(view["changes"])
+            choices[key] = dict(review=True, confirm=True)
+            self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+            opened = self.translation("open", locale="en")
+            row = opened["rows"][key]
+            self.assertEqual(row["target"]["image"], before["target"]["image"])
+            self.assertEqual(row["target"]["text"], text)
+            self.assertTrue(row["status"]["text_ready"])
+            self.assertFalse(row["status"]["ready"])
+            self.assertEqual(row["status"]["image"], "stale")
+        self.assertEqual(public.read_bytes(), baseline)
+
+    def test_real_english_baseline_and_private_help_only_draft(self):
+        public = self.copy_english()
         baseline = (self.root/public).read_bytes()
         draft = self.home/"settings/catalog-translations/draft-en.json"
         opened = self.translation("open", locale="en")["rows"]

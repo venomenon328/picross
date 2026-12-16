@@ -5,7 +5,17 @@
   const field = name => $('tr-' + name);
   const call = (action, body) => api('translations/' + action, body);
   const origin = {manual: 'Handarbeit', ai: 'KI'};
-  const image = {missing: 'Bild fehlt', stale: 'Bild veraltet', current: 'Bild aktuell'};
+  const binding = {missing: 'Bindung fehlt', stale: 'Bindung veraltet', current: 'Bindung aktuell'};
+  const files = {missing: 'Datei fehlt', invalid: 'Datei ungültig', verified: 'Datei geprüft',
+    manifest_missing: 'Verzeichnis fehlt', manifest_invalid: 'Verzeichnis ungültig',
+    unregistered: 'Keine Bildquelle'};
+  function artwork(status) {
+    if (!status.image) return '—';
+    const describeFile = item => files[item.file] +
+      (item.wording && !item.matches ? ' („' + item.wording + '“)' : '');
+    return ['DE ' + describeFile(status.german), binding[status.image], describeFile(status.artwork),
+      status.ready ? 'Vollständig' : 'Offen'].join(' · ');
+  }
   const flags = ['missing', 'stale', 'unchecked'];
   let draft, selection, preview, groups = [], decisions = [], corrections = [];
 
@@ -101,7 +111,7 @@
       start.setAttribute('aria-label', 'Bearbeiten · ' + key);
       edit.append(start);
       tr.append(de, node('td', display(row.target?.text), 'tr-text'), node('td', status(row)),
-        node('td', image[row.status.image] || '—'), edit);
+        node('td', artwork(row.status)), edit);
       rows.append(tr);
     }
     field('count').textContent = rows.childElementCount + ' von ' + Object.keys(draft.rows).length + ' Texten';
@@ -304,7 +314,7 @@
       card.append(node('strong', key + ' · ' + display(row.de.text)), node('p', describe(row.de), 'muted tr-text'),
         comparison(row), node('p', status(row) + ' → ' + origin[row.after.origin] +
           ' · ' + (row.resulting_status.unchecked ? 'Ungeprüft' : 'Geprüft') +
-          (row.resulting_status.image ? ' · ' + image[row.resulting_status.image] : '')));
+          (row.resulting_status.image ? ' · ' + artwork(row.resulting_status) : '')));
       const correction = node('details');
       correction.append(node('summary', 'Korrigieren'));
       const read = inputs(correction, 'Korrektur', row.de, row.after.text, edited);

@@ -116,7 +116,9 @@ class EditTests(unittest.TestCase):
         raw, view = job.direct(current, old["text"])
         checked = job.apply(current, raw, {key: choose(view[key], review=True)}, origin="manual")
         row = edit.Stock(data.german, checked, **JA).inventory()[0][key]
-        self.assertTrue(row["status"]["ready"])
+        self.assertTrue(row["status"]["text_ready"])
+        self.assertEqual(row["status"]["image"], "current")
+        self.assertFalse(row["status"]["ready"])  # no artwork in the draft
         self.assertEqual(row["target"]["origin"], "manual")
 
     def test_invalid_batch(self):

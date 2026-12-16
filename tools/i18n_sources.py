@@ -1,15 +1,18 @@
 """Extract the German catalog, category names, player help, settings, accounts, language choice and illustrated headings offline."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 
 if __package__:
     from . import i18n_model as model
-    from .puzzle_production import categories
+    from .puzzle_production import categories, catalog_io
+    from .puzzle_production.contract import Aborted
 else:
     import i18n_model as model
-    from puzzle_production import categories
+    from puzzle_production import categories, catalog_io
+    from puzzle_production.contract import Aborted
 
 CATALOG = "game/ui/catalog_text.gd"
 HELP = "game/ui/help_text.gd"
@@ -19,6 +22,13 @@ LANGUAGE = "game/ui/language_choice.gd"
 TITLES = "game/ui/view_title.gd"
 MANIFEST = "game/art/drawing/view_titles/manifest.json"
 ART = {"catalog": "catalog.png", "help": "help.png", "settings": "settings.png"}
+# Pin the inventories independently of editable text and of the PNGs themselves.
+TITLE_MANIFESTS = {
+    "de": (MANIFEST, "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"),
+    "en": ("game/art/drawing/view_titles/manifest-en.json",
+           "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"),
+}
+PNG_LIMIT = 4 * 1024 * 1024  # Largest measured RGBA original is just under 2.5 MiB.
 FILTERS = {"all": "filter.all", "open": "filter.open", "new": "status.new",
            "started": "status.started", "solved": "status.solved"}
 CONTEXT = {
@@ -532,6 +542,44 @@ def _help(source):
             detail = f"{role} for diagram {asset}" if asset else role
             metadata[key] = (context + detail, hint, [])
     yield from _ui(_dictionary(source, HELP, "DE"), HELP, "ui.help.", metadata)
+
+
+def _title_file(root, name, limit, digest):
+    try:
+        raw = catalog_io.read(root, name, limit, missing=True)
+    except (OSError, Aborted):
+        return "invalid", None
+    if raw is None:
+        return "missing", None
+    if sha256(raw).hexdigest() != digest:
+        return "invalid", None
+    return "verified", raw
+
+
+def title_stock(root, locale):
+    """Only registered, byte-pinned manifests can supply file names and artwork."""
+    if locale not in TITLE_MANIFESTS:
+        return {key: dict(file="unregistered", wording=None) for key in ART}
+    name, digest = TITLE_MANIFESTS[locale]
+    status, raw = _title_file(root, name, 1024 * 1024, digest)
+    if raw is None:
+        return {key: dict(file="manifest_" + status, wording=None) for key in ART}
+    result = {}
+    for asset in json.loads(raw)["assets"]:
+        role = asset.get("role", Path(asset["file"]).stem)
+        path = (Path(name).parent / asset["file"]).as_posix()
+        status, _ = _title_file(root, path, PNG_LIMIT, asset["sha256"])
+        result[role] = dict(file=status, wording=asset["title"], sha256=asset["sha256"])
+    return result
+
+
+def title_status(state, source, text, german, target):
+    role = source["role"]
+    original, drawing = german[role], target[role]
+    matches = text is not None and drawing["wording"] == text
+    ready = state["text_ready"] and state["image"] == "current" and matches and drawing["file"] == "verified"
+    return dict(state, ready=ready, german=dict(original, text=source["text"],
+                matches=original["wording"] == source["text"]), artwork=dict(drawing, text=text, matches=matches))
 
 
 def _titles(source, manifest):
