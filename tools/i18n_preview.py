@@ -1,4 +1,4 @@
-"""Export reviewed catalog, category, help, settings, account or language choice overrides from a copy of a partial PE draft."""
+"""Export reviewed text and illustrated title overrides from a copy of a partial PE draft."""
 import argparse
 import json
 import os
@@ -14,6 +14,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
+    "titles": ("ui.title.", "ui.title.", "", "picross-titles-preview/v1"),
     "account": ("ui.account.", "ui.account.", "", "picross-account-preview/v1"),
     "settings": ("ui.options.", "ui.options.", "", "picross-settings-preview/v1"),
     "help": ("ui.help.", "ui.help.", "", "picross-help-preview/v1"),
@@ -48,18 +49,27 @@ def _project(current, targets, locale, forms, scope):
     states, retired = model.evaluate(current, targets, locale=locale, forms=forms)
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
+    german = sources.title_stock(ROOT, "de")
+    target = sources.title_stock(ROOT, locale)
+    by_key = {row["key"]: row for row in current}
     for key, state in states.items():
         reasons = [flag for flag in ("missing_source", "missing", "stale", "unchecked") if state[flag]]
         if key.startswith("ui.title."):
-            titles[key] = dict(text_ready=state["text_ready"], reasons=reasons,
-                               image_binding=state["image"])
-        elif not key.startswith(area):
+            state = sources.title_status(state, by_key[key], texts.get(key), german, target)
+            titles[key] = dict(text_ready=state["text_ready"], reasons=reasons, ready=state["ready"],
+                               image_binding=state["image"], german=state["german"], artwork=state["artwork"])
+            if scope != "titles":
+                continue
+        if not key.startswith(area):
             omitted[key] = ["outside_scope"]
         elif not state["text_ready"]:
             omitted[key] = reasons
         else:
             included[key] = "current_reviewed"
-            overrides[key.removeprefix(prefix).removesuffix(suffix)] = texts[key]
+            value = texts[key]
+            if scope == "titles":
+                value = dict(text=value, sha256=state["artwork"]["sha256"] if state["ready"] else None)
+            overrides[key.removeprefix(prefix).removesuffix(suffix)] = value
     report = dict(included=included, omitted=omitted, titles=titles, retired=retired,
                   counts=dict(included=len(included), omitted=len(omitted)))
     preview = dict(format=wire_format, locale=locale, overrides=overrides)

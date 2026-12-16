@@ -1,45 +1,88 @@
 extends Control
 ## Three local illustrated headings; semantic text survives a missing resource.
 const TITLES = {"catalog":"Rätselkatalog", "help":"Hilfe", "settings":"Einstellungen"}
-# Measured alpha >=16 envelopes of the immutable V2-rev1 originals (manifest).
-# Alpha-1 remnants can reach an image edge; they must not centre the lettering.
-const OPTICAL_INK = {
-	"catalog": Rect2(37,75,2096,597),
-	"help": Rect2(88,102,1361,858),
-	"settings": Rect2(50,86,2093,604)
+const LocalText = preload("res://ui/local_text.gd")
+const DIRECTORY := "res://art/drawing/view_titles/"
+# The same immutable inventories as i18n_sources. No paths from translation data.
+const MANIFESTS := {
+	"de": ["manifest.json", "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"],
+	"en": ["manifest-en.json", "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"],
+}
+# Lossless Godot imports fix RGB at transparent edges. Check the decoded
+# base level separately from the original PNG digest, including same-size swaps.
+const RGBA := {
+	"catalog.png": "f3cc847cb42e4c96a6a381ee633e682d6dab4db4dccfd8083a5fc280d2638f02",
+	"help.png": "4e4eac8bceb8d80b6297ede54b66693a68de2c1e7edcf0dc84a3dbd7bd4f3711",
+	"settings.png": "9673b2dd41ef4e715b589cc5c22c9cebfa580f8a3fa7921262b6d28a1de142d3",
+	"catalog-en.png": "e7e1245c49a5ebaef1fddc0cb04bfc742eba87bb3f751b35363cb866fbcfa47c",
+	"help-en.png": "adcf7c62a4fd98b9df7be614ed133100ab146844fee396abb2efe059603726ed",
+	"settings-en.png": "2cccecbf1f12a28df112c564234861718151238314643e58c6c8d3a6cc607edf",
 }
 var role: String
 var texture: Texture2D
 var ink: Rect2
 var fallback: Label
 
-func configure(value: String, label: Label) -> void:
+func configure(value: String, label: Label, locale: String, words: Dictionary) -> void:
 	role = value
 	name = "title-"+role
-	accessibility_name = TITLES[role]
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	fallback = label
 	if fallback.get_parent() != null: fallback.reparent(self)
 	else: add_child(fallback)
-	fallback.text = TITLES[role]
 	fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fallback.mouse_filter = MOUSE_FILTER_IGNORE
 	fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	load_art("res://art/drawing/view_titles/"+role+".png")
+	refresh(locale, words)
 	resized.connect(queue_redraw)
 
-func load_art(path: String) -> void:
-	texture = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
+static func inventory(locale: String) -> Dictionary:
+	if not MANIFESTS.has(locale): return {}
+	var path: String = DIRECTORY + MANIFESTS[locale][0]
+	if not FileAccess.file_exists(path): return {}
+	var raw := FileAccess.get_file_as_string(path)
+	if raw.sha256_text() != MANIFESTS[locale][1]: return {}
+	var result := {}
+	for entry: Dictionary in JSON.parse_string(raw).assets:
+		result[entry.get("role", entry.file.get_basename())] = entry
+	return result
+
+func refresh(locale: String, words: Dictionary, directory := DIRECTORY) -> void:
+	var candidate: Variant = words.get(role)
+	var text: String = TITLES[role]
+	var entry: Dictionary
+	if locale != "de" and candidate is Dictionary and LocalText.valid_message(candidate.get("text"), text):
+		text = candidate.text
+		entry = inventory(locale).get(role, {})
+		if candidate.get("sha256") != entry.get("sha256"): entry = {}
+	else:
+		entry = inventory("de").get(role, {})
+	accessibility_name = text
+	fallback.text = text
+	texture = null
 	ink = Rect2()
-	if texture != null:
-		var source: Image = texture.get_image()
-		if source != null and source.get_used_rect().has_area(): ink = OPTICAL_INK[role]
-	if not ink.has_area(): texture = null
+	if entry.get("title") == text:
+		_load_art(directory + entry.file, entry)
 	fallback.visible = texture == null
 	queue_redraw()
+
+func _load_art(path: String, entry: Dictionary) -> void:
+	if not ResourceLoader.exists(path, "Texture2D"): return
+	var drawing := load(path) as Texture2D
+	if drawing == null or drawing.get_size() != Vector2(entry.width, entry.height): return
+	var source := drawing.get_image()
+	if source == null or source.is_empty() or not source.has_mipmaps(): return
+	source.convert(Image.FORMAT_RGBA8)
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(source.get_data().slice(0, source.get_width()*source.get_height()*4))
+	if hash.finish().hex_encode() != RGBA.get(entry.file): return
+	var bounds: Array = entry.optical_bounds
+	ink = Rect2(bounds[0], bounds[1], bounds[2]-bounds[0], bounds[3]-bounds[1])
+	texture = drawing
 
 func image_rect() -> Rect2:
 	if texture == null: return Rect2()

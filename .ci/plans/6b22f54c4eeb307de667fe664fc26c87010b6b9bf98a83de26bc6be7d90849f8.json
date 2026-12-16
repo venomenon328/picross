@@ -1,0 +1,56 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-BILDTITEL-A",
+  "modules": [
+    "native.catalog",
+    "native.export",
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Verify illustrated titles, book controls, offline export, language projections and private drafts.",
+  "omitted": "Unchanged renderer, game logic, history, server and deployment. Exercise actual Windows and local browser layouts separately.",
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise existing book pages at English startup in information."
+    },
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check live title controls, optical bounds, language switches and independent fallbacks."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify both sets of imported textures, mappings and provenance in the actual pack."
+    },
+    {
+      "path": "tools/test_i18n_model.py",
+      "disposition": "change-scoped",
+      "reason": "Distinguish a current wording digest from verified artwork."
+    },
+    {
+      "path": "tools/test_i18n_edit.py",
+      "disposition": "change-scoped",
+      "reason": "Keep review and wording checks without crediting unverified files."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Check actual originals, envelopes, projection and invalid or substituted files."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Reopen private manual and AI title edits and detect missing artwork."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

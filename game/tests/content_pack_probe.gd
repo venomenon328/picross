@@ -179,6 +179,22 @@ func run() -> void:
 	for name: String in ["help_panel","help_example","help_examples"]:
 		check(ResourceLoader.exists("res://ui/"+name+".gd"),"PCK passive help dependency "+name)
 	var local = load("res://ui/local_text.gd")
+	var titles = load("res://ui/view_title.gd")
+	var translations: Dictionary = local.read_preview(local.bundled("titles","en"),"picross-titles-preview/v1","en")
+	check(translations.size() == 3, "PCK reviewed title mapping")
+	for name: String in ["NOTICE.txt", "provenance.json"]:
+		check(FileAccess.file_exists(titles.DIRECTORY + name), "PCK title provenance " + name)
+	for locale: String in ["de", "en"]:
+		var art: Dictionary = titles.inventory(locale)
+		check(art.size() == 3, "PCK bound title manifest " + locale)
+		for role: String in titles.TITLES:
+			var heading = titles.new()
+			heading.configure(role, Label.new(), locale, translations)
+			check(heading.texture != null and not heading.fallback.visible
+				and heading.accessibility_name == art.get(role, {}).get("title")
+				and (locale == "de" or heading.accessibility_name != titles.TITLES[role]),
+				"PCK imported title and correct language " + locale + "/" + role)
+			heading.free()
 	var catalog = load("res://ui/catalog_text.gd").new()
 	catalog.replace("en", local.bundled("catalog", "en"), local.bundled("categories", "en"))
 	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Sheet 03"

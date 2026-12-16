@@ -14,6 +14,8 @@ signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
 const AccountMessages = preload("res://model/account_messages.gd")
+var title_sources: Dictionary[String, PackedByteArray] = {}
+var title_words := {}
 var account_sources: Dictionary[String, PackedByteArray] = {}
 var account_overrides := {}
 var account_revision := 0
@@ -53,6 +55,12 @@ func _apply_language(locale: String) -> void:
 	var words := {} if locale == "de" else LocalText.read_preview(data, "picross-account-preview/v1", locale)
 	account_overrides = LocalText.overrides(words, AccountMessages.DE)
 	account_revision += 1
+	var titles := LocalText.source("titles", locale, title_sources)
+	title_words = LocalText.read_preview(titles, "picross-titles-preview/v1", locale)
+	if catalog_title != null: catalog_title.refresh(locale, title_words)
+	if info != null:
+		info.help_heading.refresh(locale, title_words)
+		info.settings_heading.refresh(locale, title_words)
 	super._apply_language(locale)
 	if info != null: info.refresh_text()
 	if accounts != null:
@@ -77,7 +85,7 @@ func _build() -> void:
 	page.add_child(catalog_title)
 	var catalog_fallback: Label = label("Rätselkatalog",28)
 	catalog_fallback.add_theme_font_override("font",WORK_TITLE_FONT)
-	catalog_title.configure("catalog",catalog_fallback)
+	catalog_title.configure("catalog", catalog_fallback, language.active, title_words)
 	# Reuse the three existing right slots and their sidebar axis.
 	album_button.free()
 	actions.erase("nav-album")

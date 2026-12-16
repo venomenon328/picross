@@ -95,7 +95,8 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(state(target)["image"], "missing")
         self.assertFalse(state(target)["ready"])
         art = model.translation(title, "Guide", "manual", reviewed=True, illustrated=True, **EN)
-        self.assertTrue(state(art)["ready"])
+        self.assertEqual(state(art)["image"], "current")
+        self.assertFalse(state(art)["ready"])  # no file evidence in the codec
         changed = self.roundtrip([dict(art, text="Help")], **EN)[0]
         self.assertTrue(state(changed)["unchecked"])
         self.assertEqual(state(changed)["image"], "stale")

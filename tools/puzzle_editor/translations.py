@@ -34,8 +34,22 @@ def filename(locale):
     return f"draft-{locale}.json"
 
 
-def inventory(stock, revision):
+def check_titles(root, locale, rows):
+    titles = [row for row in rows.values() if row["de"]["kind"] == "title"]
+    if not titles:
+        return
+    german = sources.title_stock(root, "de")
+    drawings = sources.title_stock(root, locale)
+    for row in titles:
+        for field, value in (("status", "target"), ("resulting_status", "after")):
+            if field in row:
+                text = row[value]["text"] if row[value] else None
+                row[field] = sources.title_status(row[field], row["de"], text, german, drawings)
+
+
+def inventory(root, stock, revision):
     rows, retired = stock.inventory()
+    check_titles(root, stock.locale, rows)
     saved = {t["key"]: t for t in model.decode(stock.target, **stock.policy)} if retired else {}
     return dict(**stock.policy, revision=revision, rows=rows,
                 retired=[saved[key] for key in retired])
@@ -51,13 +65,14 @@ class Selection:
     preview: str | None = None
     changes: dict | None = None
 
-    def show(self, raw, edits, changes):
+    def show(self, root, raw, edits, changes):
         self.raw, self.edits, self.changes = raw, edits, changes
         self.preview = secrets.token_hex(16)
         rows = {}
         for key, change in changes.items():
             public = {k: v for k, v in change.items() if k not in ("accept", "confirm", "review")}
             rows[key] = dict(**public, protected=change["confirm"] is not None)
+        check_titles(root, self.job.locale, rows)
         return dict(job=self.job.id, preview=self.preview, changes=rows)
 
     def apply(self, stock, choices):
@@ -127,7 +142,7 @@ class Translations:
         return edit.Stock(german, target, locale, forms)
 
     def save(self, directory, stock, previous=None):
-        result = inventory(stock, self.revision(stock))
+        result = inventory(self.root, stock, self.revision(stock))
         raw = model._bytes(dict(format=DRAFT, forms=stock.forms, target=json.loads(stock.target))) + b"\n"
         require(len(raw) <= LIMIT, "Teilentwurf zu groß.")
         if previous is not None:
@@ -160,7 +175,7 @@ class Translations:
             if action == "open":
                 exact_keys(body, {"locale"})
                 stock = self.open(directory, body["locale"])
-                return inventory(stock, self.revision(stock))
+                return inventory(self.root, stock, self.revision(stock))
             if action in ("direct", "group"):
                 return self.select(directory, action, body)
             require(action in ("reply", "revise", "apply"), "Unbekannte Übersetzungsaktion.")
@@ -173,13 +188,13 @@ class Translations:
             if action == "reply":
                 require(selection.origin == "ai" and isinstance(body["raw"], str), "Antworttext erwartet.")
                 raw = body["raw"].encode()
-                return selection.show(raw, None, selection.job.preview(stock, raw))
+                return selection.show(self.root, raw, None, selection.job.preview(stock, raw))
             require(selection.preview and selection.preview == body["preview"], "Vorschau fehlt oder veraltet.")
             if action == "revise":
                 edits = body["edits"]
                 require(isinstance(edits, dict), "Korrekturen fehlen.")
                 changes = selection.job.preview(stock, selection.raw, origin=selection.origin, edits=edits)
-                return selection.show(selection.raw, edits, changes)
+                return selection.show(self.root, selection.raw, edits, changes)
             target = selection.apply(stock, body["choices"])
             result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision)
             del self.selections[selection.job.id]
@@ -198,7 +213,7 @@ class Translations:
             job = jobs[0]
             raw, changes = job.direct(stock, body["text"])
             selection = Selection(revision, job, "manual")
-            result = selection.show(raw, None, changes)
+            result = selection.show(self.root, raw, None, changes)
         else:
             options, index = body["filters"], body["index"]
             require(isinstance(options, dict) and options.keys() <=

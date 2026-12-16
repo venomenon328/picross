@@ -288,6 +288,10 @@ Kontoaktion zurück.
 Ressourcen, optische Zentrierung, Titelvorrang und Fallbacks stehen ausschließlich
 in [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Navigation folgt NAV-A oben; historische
 untere Informationsbuttons werden nicht zusätzlich gezeichnet.
+Beim Start und beim Sprachwechsel erhalten auch verdeckte Seiten ihren
+aktuellen Schriftzug samt Hülle, Namen und Ersatzlabel vor der nächsten
+Buchaufnahme. Der Wechsel erhält Controls, Lesestelle, Kapitel und Rückweg.
+Der Blatttitel der Partie bleibt Text.
 
 ## Spielerhilfe · HIL-1 / #500
 

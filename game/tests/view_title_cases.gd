@@ -1,6 +1,56 @@
 extends RefCounted
 const Text = preload("res://ui/ui_text.gd")
 ## Cheap layout/resource regression in the existing catalog/information process.
+static func translated(r: SceneTree) -> void:
+	var app: Control = r.app
+	var headings := [app.catalog_title, app.info.help_heading, app.info.settings_heading]
+	var english := {"catalog":"Puzzle Catalogue", "help":"Help", "settings":"Settings"}
+	var bounds := {"catalog":Rect2(70,167,2038,410), "help":Rect2(54,49,1428,922), "settings":Rect2(134,74,1666,662)}
+	r.check(app.language.active == "en", "BTI: English startup")
+	for locale: String in ["en", "de", "en", "de", "en"]:
+		app.language.choose(locale)
+		await r.frames()
+		for heading: Control in headings:
+			var role: String = heading.role
+			var text: String = english[role] if locale == "en" else heading.TITLES[role]
+			var file := role + ("-en.png" if locale == "en" else ".png")
+			r.check(heading.accessibility_name == text and heading.fallback.text == text
+				and heading.texture != null and heading.texture.resource_path.ends_with("/" + file)
+				and not heading.fallback.visible, "BTI: live and hidden titles " + file)
+			if locale == "en": r.check(heading.ink == bounds[role], "BTI: own optical bounds " + role)
+			if role != "catalog": app.show_information(role)
+			await r.frames()
+			var image: Rect2 = heading.image_rect()
+			r.check(heading.is_visible_in_tree() and image.has_area()
+				and Rect2(Vector2.ZERO, heading.size).grow(-3.99).encloses(image)
+				and heading.ink_rect().get_center().distance_to(heading.size/2) < 0.01,
+				"BTI: visible, centred with full reserve " + file)
+		app.return_to_work()
+	var words: Dictionary = app.title_words.duplicate(true)
+	words.catalog.sha256 = words.help.sha256
+	words.help.text = "Guide"
+	words.settings.text = " "
+	app.catalog_title.refresh("en", words)
+	app.info.help_heading.refresh("en", words, "res://missing/")
+	app.info.settings_heading.refresh("en", words)
+	for heading: Control in headings.slice(0, 2):
+		r.check(heading.texture == null and not heading.ink.has_area() and heading.fallback.visible
+			and heading.fallback.text == words[heading.role].text and heading.fallback.text == heading.accessibility_name,
+			"BTI: mismatched binding selects target label " + heading.role)
+	var settings: Control = headings[2]
+	r.check(settings.accessibility_name == "Einstellungen" and settings.texture != null
+		and settings.texture.resource_path.ends_with("/settings.png"), "BTI: invalid text restores German art")
+	settings.refresh("en", app.title_words, "res://missing/")
+	r.check(settings.texture == null and settings.fallback.visible and settings.fallback.text == "Settings",
+		"BTI: unavailable English resource retains English")
+	app.title_sources.en = '{"format":"picross-titles-preview/v1","locale":"fr","overrides":{}}'.to_utf8_buffer()
+	app._apply_language("en")
+	for heading: Control in headings:
+		r.check(heading.texture != null and heading.accessibility_name == heading.TITLES[heading.role],
+			"BTI: foreign preview restores all German headings")
+	app.title_sources.clear()
+	app._apply_language("en")
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	for heading: Control in [app.catalog_title,app.info.help_heading,app.info.settings_heading]:
@@ -95,9 +145,9 @@ static func run(r: SceneTree) -> void:
 	panel.layout_content()
 	# Missing files do not create an empty heading or hard preload failure.
 	for heading: Control in [app.catalog_title,app.info.help_heading,app.info.settings_heading]:
-		heading.load_art("res://art/drawing/view_titles/missing.png")
+		heading.refresh("de", {}, "res://missing/")
 		r.check(heading.texture == null and heading.fallback.visible and heading.fallback.text == heading.TITLES[heading.role] and heading.fallback.get_theme_font_size("font_size") >= 28,"BTI: missing resource selects exact readable local fallback "+heading.role)
-		heading.load_art("res://art/drawing/view_titles/"+heading.role+".png")
+		heading.refresh("de", {})
 		r.check(heading.texture != null and not heading.fallback.visible,"BTI: restored resource removes duplicate text")
 	r.surface.size = Vector2i(1920,1080)
 	app.size = Vector2(1920,1080)

@@ -16,7 +16,7 @@ LICENSES = {'resources.json', 'Chalkboard-NOTICES.md', 'Bakso-NOTICES.md',
 ADDITIONAL_LICENSES = {'KB-168-NOTICE.txt', 'tidy-hand/NOTICE.txt', 'HZ-B-284-NOTICE.txt',
                        'Book-paper.json', 'Book-leather.json', 'Book-table.json',
                        'dancing-script/OFL.txt', 'pangolin/NOTICE.txt', 'pangolin/OFL.txt',
-                       'ViewTitles-NOTICE.txt', 'ViewTitles-manifest.json',
+                       'ViewTitles-NOTICE.txt', 'ViewTitles-manifest.json', 'ViewTitles-manifest-en.json',
                        'ViewTitles-provenance.json', 'Margins-NOTICE.txt', 'Margins-provenance.json',
                        'GermanHyphenation-MIT.txt', 'balsamiq-sans/OFL.txt', 'patrick-hand/OFL.txt'}
 

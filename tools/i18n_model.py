@@ -212,7 +212,7 @@ def evaluate(sources, targets, *, locale, forms):
         ready = digest is not None and target is not None and not stale and not unchecked
         states[key] = dict(missing_source=digest is None, missing=digest is not None and target is None,
                            stale=stale, unchecked=unchecked, text_ready=ready, image=image,
-                           ready=ready and image in (None, "current"))
+                           ready=ready and image is None)
     return states, sorted(saved.keys() - current.keys())
 
 

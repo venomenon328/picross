@@ -1,5 +1,7 @@
 """Partial PE drafts and current synthetic catalog sources."""
 import json
+from hashlib import sha256
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -39,6 +41,92 @@ class IntegratedEnglish(unittest.TestCase):
                 self.assertEqual(json.loads(data), dict(format=f"picross-{scope}-preview/v1",
                                                        locale="en", overrides=expected))
                 self.assertEqual((preview.ROOT / f"game/data/i18n-{scope}-en.json").read_bytes(), data)
+
+    def test_title_originals_and_projection(self):
+        from PIL import Image
+
+        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
+        data, report = preview.project(target, scope="titles", **EN)
+        self.assertEqual((preview.ROOT / "game/data/i18n-titles-en.json").read_bytes(), data)
+        words = json.loads(data)["overrides"]
+        self.assertEqual({key: value["text"] for key, value in words.items()},
+                         dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
+        seen = set()
+        for locale, (name, digest) in preview.sources.TITLE_MANIFESTS.items():
+            path = preview.ROOT / name
+            self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
+            manifest = json.loads(path.read_bytes())
+            self.assertEqual(manifest.get("locale", "de"), locale)
+            roles = []
+            for entry in manifest["assets"]:
+                role = entry["role"] if locale != "de" else Path(entry["file"]).stem
+                roles.append(role)
+                title = report["titles"]["ui.title." + role]
+                self.assertTrue(title["ready"])
+                binding = title["german" if locale == "de" else "artwork"]
+                self.assertTrue(binding["matches"])
+                self.assertEqual(binding["file"], "verified")
+                self.assertEqual(binding["text"], entry["title"])
+                if locale == "en":
+                    self.assertEqual(words[role]["sha256"], entry["sha256"])
+                png = path.parent / entry["file"]
+                self.assertNotIn(entry["sha256"], seen)
+                seen.add(entry["sha256"])
+                self.assertEqual(png.stat().st_size, entry["bytes"])
+                self.assertEqual(sha256(png.read_bytes()).hexdigest(), entry["sha256"])
+                config = png.with_suffix(".png.import").read_text(encoding="utf-8").splitlines()
+                self.assertIn("compress/mode=0", config)
+                self.assertIn("mipmaps/generate=true", config)
+                with Image.open(png) as image:
+                    self.assertEqual((image.format, image.mode), ("PNG", "RGBA"))
+                    self.assertEqual(image.size, (entry["width"], entry["height"]))
+                    alpha = image.getchannel("A")
+                    self.assertEqual(list(alpha.getextrema()), entry["alpha_extrema"])
+                    self.assertEqual(list(alpha.getbbox()), entry["alpha_bounds"])
+                    self.assertEqual(entry["optical_alpha_min"], 16)
+                    self.assertEqual(list(alpha.point(lambda x: 255 if x >= 16 else 0).getbbox()),
+                                     entry["optical_bounds"])
+            self.assertCountEqual(roles, ["catalog", "help", "settings"])
+
+    def test_title_digest_cannot_substitute_for_bound_file(self):
+        root = preview.ROOT
+        current = preview.sources.extract(root)
+        rows = model.decode((root / "content/i18n/en.json").read_bytes(), **EN)
+        key = "ui.title.help"
+        folder = Path(preview.sources.MANIFEST).parent
+        with TemporaryDirectory() as work, patch.object(preview, "ROOT", Path(work)):
+            directory = shutil.copytree(root / folder, Path(work) / folder)
+
+            def audit(expected, text="Help"):
+                data, report = preview._project(current, rows, "en", EN["forms"], "titles")
+                row = report["titles"][key]
+                self.assertEqual(row["artwork"]["file"], expected)
+                self.assertFalse(row["ready"])
+                self.assertEqual(json.loads(data)["overrides"]["help"], dict(text=text, sha256=None))
+                self.assertTrue(report["titles"]["ui.title.catalog"]["ready"] or expected.startswith("manifest"))
+
+            path = directory / "help-en.png"
+            original = path.read_bytes()
+            path.unlink()
+            audit("missing")
+            for raw in (b"", original[:-1], (directory / "help.png").read_bytes(),
+                        (directory / "catalog-en.png").read_bytes()):
+                path.write_bytes(raw)
+                audit("invalid")
+            path.write_bytes(original)
+            manifest = directory / "manifest-en.json"
+            raw = manifest.read_bytes()
+            for before, after in ((b'"en"', b'"de"'), (b'"help"', b'"catalog"'),
+                                  (b'help-en.png', b'../other.png')):
+                manifest.write_bytes(raw.replace(before, after))
+                audit("manifest_invalid")
+            manifest.write_bytes(raw)
+            help_row = next(row for row in rows if row["key"] == key)
+            help_row["image"] = "0" * 64
+            audit("verified")
+            source = next(row for row in current if row["key"] == key)
+            help_row.update(model.translation(source, "Guide", "manual", reviewed=True, illustrated=True, **EN))
+            audit("verified", "Guide")
 
     def test_published_help_matches_every_current_binding(self):
         target = (preview.ROOT / "content/i18n/en.json").read_bytes()
@@ -90,8 +178,10 @@ class Preview(unittest.TestCase):
                                              "ui.catalog.filter.open": ["unchecked"],
                                              "ui.catalog.filter.all": ["missing"]})
         self.assertEqual(report["retired"], ["ui.catalog.gone", "ui.other.sheet"])
-        self.assertEqual(report["titles"]["ui.title.help"],
-                         dict(text_ready=True, reasons=[], image_binding="missing"))
+        title = report["titles"]["ui.title.help"]
+        self.assertEqual((title["text_ready"], title["reasons"], title["image_binding"]), (True, [], "missing"))
+        self.assertFalse(title["ready"])
+        self.assertEqual(title["artwork"]["file"], "manifest_missing")
         self.assertEqual(len(report["titles"]), 3)
         data = self.out.read_bytes()
         self.assertIn("頁".encode(), data)

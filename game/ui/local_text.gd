@@ -4,6 +4,7 @@ extends RefCounted
 const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const RESOURCES := {
+	"titles": {"en": "res://data/i18n-titles-en.json"},
 	"account": {"en": "res://data/i18n-account-en.json"},
 	"catalog": {"en": "res://data/i18n-catalog-en.json"},
 	"categories": {"en": "res://data/i18n-categories-en.json"},

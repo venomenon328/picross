@@ -38,10 +38,10 @@ func _init(owner: Control) -> void:
 	refresh_text()
 	settings_heading = ViewTitle.new()
 	app.information.add_child(settings_heading)
-	settings_heading.configure("settings",app.settings_title)
+	settings_heading.configure("settings", app.settings_title, app.language.active, app.title_words)
 	help_heading = ViewTitle.new()
 	app.information.add_child(help_heading)
-	help_heading.configure("help",app.label("Hilfe",28))
+	help_heading.configure("help", app.label("Hilfe",28), app.language.active, app.title_words)
 
 func refresh_text() -> void:
 	app._navigation_text(right_return,app.settings_text.resolve("nav.catalog" if app.information_origin == "album" else "nav.puzzle"))

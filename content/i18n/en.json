@@ -4070,6 +4070,39 @@
       "source": "24369fb6928610df9162a86e98590f515d668e59a5754e6ed40b8200315e7db3",
       "text": "Retry saving language choice",
       "variables": []
+    },
+    {
+      "image": "62005f682bfd419250d0b5510fe33ab1a242a72f5411454fc9486a1ece52bd2b",
+      "key": "ui.title.catalog",
+      "kind": "title",
+      "origin": "manual",
+      "plural": null,
+      "review": "9db9c2ec7ace41d5f2f89f5feac02afee17794203115cc858ee968b17e66c043",
+      "source": "6b7780452e108a373a66e468f98b24c1961634716757572d1b67f4cc20661827",
+      "text": "Puzzle Catalogue",
+      "variables": []
+    },
+    {
+      "image": "b3f033b1db1824aa3db94ec7f72a99cf1d94e7f01d766551b4c723c4d055ff7c",
+      "key": "ui.title.help",
+      "kind": "title",
+      "origin": "manual",
+      "plural": null,
+      "review": "cd63ef12111debc2698badb1a3f709b37c9e469e5e3f94ca506889681179649d",
+      "source": "fddf07b21baf103df37e26e461a70f4b910c6e5b0882ad41d331e150cc105c56",
+      "text": "Help",
+      "variables": []
+    },
+    {
+      "image": "0e1347e50433b9dfadba494cf63afbcdd5cd0284715da9059ab69d95efc16be7",
+      "key": "ui.title.settings",
+      "kind": "title",
+      "origin": "manual",
+      "plural": null,
+      "review": "4466ba3375bc794727d090d07f5cbf81b469c9d0dabff42a06b58ebb02524b77",
+      "source": "20e551248073c0f5a17f4565bc522ca12b1c9e55f1167e7d889428fe4cb8b73c",
+      "text": "Settings",
+      "variables": []
     }
   ],
   "format": "i18n-target/v1",
