@@ -591,6 +591,7 @@ func _colour_text(item: BookButton, number: int) -> void:
 
 func _refresh_play_text() -> void:
 	stress_label.text = play_text.resolve("layout.stress")
+	board.clue_title = play_text.resolve("clue.title")
 	if session != null and _puzzle_view_active(): title.text = play_text.sheet(session)
 	coordinate.text = play_text.coordinates(board.hover)
 	if check_note.visible: check_note.text = play_text.result(board.error_cells.size())

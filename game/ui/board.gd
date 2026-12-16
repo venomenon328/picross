@@ -33,6 +33,16 @@ var book_layout: bool = false
 var book_inset: Vector2 = Vector2(210,126)
 var book_grid_size: Vector2 = Vector2(720,720)
 var clue_tooltip_rect: Rect2
+var clue_title: String = preload("res://ui/play_text.gd").DE["clue.title"]:
+	set(value):
+		if clue_title == value: return
+		clue_title = value
+		clue_overlay_key = ""
+		clue_overlay_geometry = {}
+		if not clue_hover_axis.is_empty():
+			tooltip_geometry()
+			queue_redraw()
+
 var clue_overlay_geometry: Dictionary = {}
 var clue_overlay_key: String = ""
 var clue_pointer_global: Vector2
@@ -1126,7 +1136,7 @@ func _draw_clue_tooltip() -> void:
 	var geometry: Dictionary = tooltip_geometry()
 	var box: Rect2 = geometry.rect
 	ClueOverlay.paint(self, box, ui_scale)
-	draw_string(ClueOverlay.title_font(), box.position + geometry.title_baseline, ClueOverlay.TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, geometry.title_size, INK)
+	draw_string(ClueOverlay.title_font(), box.position + geometry.title_baseline, geometry.title, HORIZONTAL_ALIGNMENT_LEFT, -1, geometry.title_size, INK)
 	for i: int in range(entries.size()):
 		draw_clue_number(clue_font(), box.position + geometry.positions[i], entries[i].text, geometry.font_size, entries[i].color, entries[i].get("status", ClueCompletion.Status.OPEN), clue_identity(clue_hover_axis, clue_hover_index, i))
 

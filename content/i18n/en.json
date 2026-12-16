@@ -4067,6 +4067,17 @@
     },
     {
       "image": null,
+      "key": "ui.play.clue.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "97ae7366dffba802dca828b4056ff6a13928a1ce12aae4f6fa9bbb2ca53b7abe",
+      "source": "b9e25b3268c292b2b8f4da74e633a56b63a41eb5ea098ffe072a053eb87a358a",
+      "text": "Full clue",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.play.colour",
       "kind": "ui",
       "origin": "ai",

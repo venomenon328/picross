@@ -57,6 +57,11 @@
       "path": "tools/test_puzzle_editor.py",
       "disposition": "change-scoped",
       "reason": "Cover old drafts, manual changes and AI exchange for play."
+    },
+    {
+      "path": "game/tests/p12_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check live full clue titles and fallback on existing row and column overflows."
     }
   ],
   "core_change": null,

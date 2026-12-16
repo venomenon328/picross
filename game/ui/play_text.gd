@@ -20,6 +20,7 @@ const DE := {
 	"zoom.space": "Zoom durch Platz begrenzt",
 	"zoom.locked": "Zoom vorübergehend gesperrt",
 	"layout.space": "Zu wenig Platz",
+	"clue.title": "Vollständiger Hinweis",
 	"layout.clues": "Kleine / eng stehende Hinweise",
 	"layout.board": "Zu wenig Platz für Raster und Hinweise. Fenster vergrößern oder UI / Rätselansicht in Einstellungen ändern.",
 	"layout.stress": "UI-Testdatensatz – Rätselqualität nicht abgenommen",

@@ -157,6 +157,7 @@ PLAY_METADATA = {
     "zoom.space": ("Zoom limited by grid fit", "Keep concise.", []),
     "zoom.locked": ("Zoom input blocked", "Keep concise.", []),
     "layout.space": ("Highest priority layout warning", "Keep concise.", []),
+    "clue.title": ("Heading above the full sequence of a clipped row or column clue", "Short, single line on the worksheet.", []),
     "layout.clues": ("Clue legibility warning", "Keep concise.", []),
     "layout.board": ("Grid cannot fit in the window", "Wrap inside the board.", []),
     "layout.stress": ("Test fixture warning", "Keep concise.", []),
