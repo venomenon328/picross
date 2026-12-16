@@ -26,7 +26,7 @@ static func settle(control: Controller) -> void:
 
 static func translated(r: SceneTree) -> void:
 	var app: Control = r.app
-	r.check(app.language.active == "en" and app.settings_text.overrides.size() == 49
+	r.check(app.language.active == "en" and app.settings_text.overrides.size() == app.settings_text.DE.size()
 		and app.actions.menu.tooltip_text == "Open settings" and app.actions.help.accessibility_name == "Open help"
 		and app.album_button.tooltip_text == "Back to the catalogue","Settings and work navigation use bundled English at startup")
 	app.show_information()

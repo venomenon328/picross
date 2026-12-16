@@ -8,9 +8,9 @@ const sandbox = {window: {}, queueMicrotask};
 vm.runInNewContext(source + '\nthis.Storage = PicrossStorage;', sandbox);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function setup(persistent = true) {
+function setup(persistent = true, language) {
   const label = {}, retry = {}, calls = [];
-  const store = new sandbox.Storage(label, retry);
+  const store = new sandbox.Storage(label, retry, language);
   const bridge = {syncfs: (populate, callback) => calls.push({populate, callback})};
   const idb = {reconcile: () => { throw new Error('transaction construction'); }};
   const attached = store.attach(bridge, {is_persistent: () => persistent}, idb);
@@ -128,6 +128,28 @@ async function confirm(t, error = null) {
 
   t = setup(); await confirm(t);
   const s = t.store;
+  const changes = [];
+  const live = setup(true, locale => changes.push(locale));
+  const labels = locale => live.store.setLabels(locale + ' pending', locale + ' saved', locale + ' retry',
+    '', '', locale + ' failed', '', locale + ' browser', '', '', locale);
+  labels('de');
+  live.store.languageChanged();
+  await tick();
+  labels('en');
+  assert.equal(live.label.textContent, 'en pending');
+  await confirm(live);
+  await confirm(live, Error('private'));
+  assert.equal(live.label.textContent, 'en failed');
+  labels('de');
+  assert.equal(live.label.textContent, 'de failed');
+  assert.equal(live.retry.textContent, 'de retry');
+  assert.equal(live.calls.length, 0);
+  live.retry.onclick();
+  labels('en');
+  await confirm(live);
+  await confirm(live);
+  assert.equal(live.label.textContent, 'en saved');
+  assert.deepEqual(changes, ['de','en','de','en']);
   assert.equal(s.languageChanged(), 1);
   await tick();
   s.clueFontChanged(); s.changed(); s.languageChanged();

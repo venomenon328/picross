@@ -133,6 +133,7 @@ def export(engine, folder, commit):
         .replace("@@BUILD@@", name)
         .replace("@@SHORT@@", commit[:12])
     )
+    html = build_web_player.i18n_web.embed(html, ROOT)
     (web / "prepare.html").write_text(
         '<!doctype html><link rel="icon" href="data:,"><title>Restore</title>',
         encoding="utf8",

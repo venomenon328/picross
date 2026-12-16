@@ -80,7 +80,7 @@ class EditorHTTPTests(unittest.TestCase):
         policy = dict(locale="en", forms=["one", "other"])
         area = "ui.settings.language"
         old = [r for r in src.extract(self.root)
-               if not r["key"].startswith((area + ".", "ui.help.", "ui.play.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
+               if not r["key"].startswith((area + ".", "ui.help.", "ui.play.", "ui.options.web.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
         old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
         saved = [model.translation(r, r["text"], "manual", reviewed=True,
                                    illustrated=r["kind"] == "title", **policy) for r in old]
@@ -90,12 +90,16 @@ class EditorHTTPTests(unittest.TestCase):
         before = draft.read_bytes()
         opened = self.translation("open", locale="en")
         self.assertEqual(draft.read_bytes(), before)
-        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab", "ui.play.sheet"):
+        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab", "ui.play.sheet", "ui.options.web.progress"):
             self.assertTrue(opened["rows"][missing]["status"]["missing"])
         select = dict(locale="en", revision=opened["revision"])
         group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
         self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]],
                          sorted("ui.settings." + key for key in language))
+        web = self.translation("group", **select, filters=dict(area="ui.options.web", missing=True, size=100),
+                               index=0, glossary=None)
+        self.assertEqual({row["key"] for row in json.loads(web["prompt"])["german"]},
+                         {key for key in opened["rows"] if key.startswith("ui.options.web.")})
         key = area + ".label"
         view = self.translation("direct", **select, key=key, text="Language")
         choices = {key: dict(review=True, confirm=False)}
@@ -157,6 +161,15 @@ class EditorHTTPTests(unittest.TestCase):
         for path in [root/folder/"manifest-en.json", *(root/folder).glob("*.png")]:
             (self.root/folder/path.name).write_bytes(path.read_bytes())
         return public
+
+    def test_private_creation_uses_saved_revision_for_first_web_edit(self):
+        public = self.root/self.copy_english()
+        baseline = public.read_bytes()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        self.assertEqual(opened["revision"], self.translation("open", locale="en")["revision"])
+        self.translation("direct", locale="en", revision=opened["revision"],
+                         key="ui.options.web.guide", text="Quick guide")
+        self.assertEqual(public.read_bytes(), baseline)
 
     def test_title_file_and_private_manual_and_ai_edits(self):
         public = self.root/self.copy_english()

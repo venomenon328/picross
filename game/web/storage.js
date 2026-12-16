@@ -1,7 +1,8 @@
 /* The only persistence backend is Godot's IDBFS /userfs mount. */
 class PicrossStorage {
   static EXIT_TIMEOUT = 'Beenden nicht möglich. Sicherung ausstehend. Erneut versuchen.';
-  constructor(label, retry) {
+  constructor(label, retry, language) {
+    this.language = language;
     this.label = label;
     this.retry = retry;
     this.ready = false;
@@ -232,13 +233,16 @@ class PicrossStorage {
       if (!error && this.saved !== this.generation) this.sync();
     });
   }
-  setLabels(pending, saved, retry, clueWrite, clueFlush, language, failed, browser, recent, exit) {
+  setLabels(pending, saved, retry, clueWrite, clueFlush, language, failed, browser, recent, exit, locale) {
+    if (this.ready && this.language) this.language(locale);
     this.labels = {pending, saved, clueWrite, clueFlush, language, failed, browser, recent, exit};
     this.retry.textContent = retry;
     this.render();
   }
   render() {
     this.error = this.syncError || Object.values(this.localErrors)[0] || '';
+    // Attach starts a transaction before the book supplies its first labels.
+    if (this.language && !this.labels) return;
     const labels = this.labels || {};
     // Keep diagnostic causes private. Late confirmations use the live language.
     const message = (this.exitError === PicrossStorage.EXIT_TIMEOUT && labels.exit) ||

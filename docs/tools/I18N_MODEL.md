@@ -45,7 +45,7 @@ Keep technical IDs unchanged. Never derive them from display text, paths, positi
 
 [Motif information M5](https://github.com/venomenon328/picross/issues/1179) will add approved German player prose to the leading record through a versioned reader and projection change. Supply that prose to `puzzle` alongside the existing name. Missing legacy prose is null. German production can proceed independently of target readiness. Text edits leave identity, raster, progress and assets intact. Record v1 and registry v9 stay unchanged here.
 
-Keep one public UTF-8 target per language at `content/i18n/<locale>.json`. [English](../../content/i18n/en.json) covers the catalogue, category names, language selector, player help, display and puzzle settings, book navigation, account messages, play, motif names and illustrated titles. Keep partial PE drafts outside the repository. Project only current, reviewed player text with German fallback. Preserve the earned reveal boundary for names, info, images and indirect access including search and accessibility. No files are installed or projected by this API.
+Keep one public UTF-8 target per language at `content/i18n/<locale>.json`. [English](../../content/i18n/en.json) covers the catalogue, category names, language selector, player help, display and puzzle settings, book navigation, account messages, play, motif names, browser shell and illustrated titles. Keep partial PE drafts outside the repository. Project only current, reviewed player text with German fallback. Preserve the earned reveal boundary for names, info, images and indirect access including search and accessibility. No files are installed or projected by this API.
 
 ## Wire contract
 
@@ -101,7 +101,7 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 - All nine outputs are compact sorted UTF-8 JSON with final LF and exactly `format`, `locale` and `overrides`. Only current, reviewed translations in the selected area qualify. Strings retain Unicode and placeholders. An empty map is valid.
 - Default `catalog` uses `picross-catalog-preview/v1` and removes `ui.catalog.` from catalog keys. Shared status and filter labels appear once. Keep scalar values such as `"sheet": "Sheet {number}"` unchanged. The plural keys `best`, `summary` and `save.more` carry the complete target form object. For example, `"best": {"one":"Best: {count} star out of 3","other":"Best: {count} stars out of 3"}`. The English reader selects by count and rejects a bad form set as one entry. Older scalar-only previews still work. Missing overrides fall back to German.
 - `language` uses `picross-language-preview/v1`. Select `ui.settings.language.*` and remove only `ui.settings.`. Require exactly one movable `{name}` in `language.accessible` and no other placeholders in this scope.
-- `settings` uses `picross-settings-preview/v1`. Strip only `ui.options.`. The desktop and minimum sizes take `{width}` and `{height}`. Both forms of `display.countdown` take `{count}`. The selector belongs exclusively to `language`.
+- `settings` uses `picross-settings-preview/v1`. Strip only `ui.options.`. The desktop and minimum sizes take `{width}` and `{height}`. Both forms of `display.countdown` take `{count}`. The selector belongs exclusively to `language`. The [web shell](../operations/WEB_HOSTING.md#language-persistence) uses `web.*` from this same projection.
 - `names` uses `picross-names-preview/v1`. Each bare puzzle ID maps to exactly `{source, text}`. After checking review, hash the full key `puzzle.<id>.name`, one LF and the exact German name as UTF-8 with SHA-256 (lowercase hex). This player binding in `source` lets the game reject an obsolete row after German maintenance without reading editorial data. Compare against the earned name from the current session. A mismatch or invalid literal affects only that ID. Keep old translations in editorial storage. Puzzle publication needs no translation update.
 - `play` uses `picross-play-preview/v1`. Strip `ui.play.` for resume, worksheet, recovery and completion. Project both forms together for remaining uses, marked errors and star ratings. Supply the padded sheet number and dimensions separately. Insert earned names as literal values only where already visible.
 - `account` uses `picross-account-preview/v1`. Strip `ui.account.` from the scalar messages. The book substitutes names and translated status or recovery fragments only at display time. Check placeholders against the German message before substitution.
@@ -113,22 +113,21 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 
 ### Bundled text
 
-For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. Regenerate all nine English resources together from the repository root. The same projection and wire formats serve offline review and the player.
+For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. Regenerate affected English resources with the same projection used for offline review. For example, after a reviewed settings or browser text change run
 
 ```python
 from pathlib import Path
 from tools.i18n_preview import project
-
 target = Path("content/i18n/en.json").read_bytes()
-for scope in ("catalog", "categories", "language", "help", "settings", "account", "titles", "play", "names"):
-    data, report = project(target, locale="en", forms=["one", "other"], scope=scope)
-    assert all(reason == ["outside_scope"] for reason in report["omitted"].values())
-    assert all(row["ready"] for row in report["titles"].values())
-    Path(f"game/data/i18n-{scope}-en.json").write_bytes(data)
+data, report = project(target, locale="en", forms=["one", "other"], scope="settings")
+assert all(reason == ["outside_scope"] for reason in report["omitted"].values())
+Path("game/data/i18n-settings-en.json").write_bytes(data)
 ```
+
+Run `python -m tools.i18n_audit` from the repository root for the public English comparison. For another versioned target supply `--locale` and `--forms`. The read-only report compares current keys with their target and all projected bytes with the build inputs. It lists missing, stale, unchecked, retired, unmapped and multiply assigned keys, title problems by language, unexpected and differing files. Retired entries remain available for reuse. Active gaps, bad artwork or mismatched files give a nonzero exit. This is an editorial check on demand. Publishing German puzzle changes remains independent. Check the actual display paths, artwork and wording separately.
 
 [LocalText](../../game/ui/local_text.gd) maps each scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all nine sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `play_sources`, `name_sources`, `title_sources` and `help_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
 
-Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. Only German is released. Cross-area checks and language release remain separate work.
+Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. Only German is released. Language release is a separate decision.
 
 Keep private draft previews outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.
