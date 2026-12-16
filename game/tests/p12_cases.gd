@@ -942,6 +942,8 @@ static func clue_navigation_routes(t: SceneTree, app: Main, longest_row: int, lo
 
 static func check_clue_title(t: SceneTree, app: Main, axis: String, index: int, point: Vector2) -> void:
 	var b := app.board
+	app.play_text.replace("de", PackedByteArray())
+	app._refresh_play_text()
 	t.mouse_motion(point, false)
 	t.check(b.clue_hover_axis == axis and b.clue_hover_index == index, "Full clue opens on overflow " + axis)
 	if b.clue_hover_axis.is_empty(): return

@@ -12,6 +12,12 @@ mit unverändertem Gruppeninhalt und unabhängigem Originalreader aus. Bestehend
 Phasenberichte liefern alle 30 Sekunden Gruppe, aktive Phase und Anzahl tatsächlich
 abgeschlossener Checks im Joblog; diese Aktivitätsanzeige ersetzt kein Ergebnis.
 
+The core checks start with the production German and English release list,
+including implicit English, explicit reselection and a persisted German choice
+from a German-only release. Catalog checks distinguish a fresh book from
+fixtures with language-specific expectations. The restricted release list is
+a compatibility case.
+
 ## Geltung und Auswahl
 
 Die sieben Module `native.core/history/catalog/completion/adapters/graphics/export`

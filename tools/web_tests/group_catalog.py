@@ -15,8 +15,8 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     assert data['hz']['standard'] == 'Pangolin' and data['hz']['local_only'] and data['hz']['notice']
     assert data['hz_b']['notice']
     assert data['sort']['criterion'] == 'category' and data['sort']['direction'] == 'asc'
-    assert all(x['unknown'] and not x['reveal'] and x['status'] == 'Neu' for x in data['labels'])
-    assert {x['difficulty'] for x in data['labels']} == {'Nicht eingestuft','Sehr leicht','Leicht','Mittel','Schwer','Sehr schwer'}
+    assert all(x['unknown'] and not x['reveal'] and x['status'] == 'New' and x['status_kind'] == 'new' for x in data['labels'])
+    assert {x['difficulty'] for x in data['labels']} == {'Unrated','Very easy','Easy','Medium','Hard','Very hard'}
     evidence['typography'] = [typography(page, 1)]
     page.screenshot(path=str(output/f'{name}-catalog.png'))
     control(page, name='catalog-category'); wait(page, 'picrossProbe.hz.menu.visible')

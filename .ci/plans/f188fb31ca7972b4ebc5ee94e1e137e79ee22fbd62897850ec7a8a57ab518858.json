@@ -1,0 +1,115 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-FREIGABE-A",
+  "modules": [
+    "tools.production",
+    "tools.ci",
+    "delivery",
+    "native.core",
+    "native.catalog",
+    "native.history",
+    "native.completion",
+    "native.export"
+  ],
+  "purpose": "Check sources and projections, web storage and delivery, player startup, book language changes, restart with redo, completion and bundled resources. Run audit and visible player checks separately.",
+  "omitted": "No editor, adapter, drawing, server or installer change. No browser dispatch or deployment.",
+  "test_changes": [
+    {
+      "path": "game/tests/book_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify the neutral English sheet heading in the book."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Set German for the German reveal heading comparison."
+    },
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Check English reveal tooltip and accessible stock."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Check both released options on a fresh book and retain isolated German and withdrawal cases."
+    },
+    {
+      "path": "game/tests/p12_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Establish the German reference before measuring localized clue geometry."
+    },
+    {
+      "path": "game/tests/p13_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Switch languages explicitly while testing pending recovery and reset dialogs."
+    },
+    {
+      "path": "game/tests/rp6_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "Check the English warning for an undersized layout."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Check actual release defaults, explicit choices, compatibility and first-run scene."
+    },
+    {
+      "path": "game/tests/vs2_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Check English zoom states and accessible descriptions."
+    },
+    {
+      "path": "game/tests/vs2_v3_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Select German for the removed German controls check."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Check the regular English web shell before storage attaches."
+    },
+    {
+      "path": "tools/web_tests/group_catalog.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/group_completion.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/group_export.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/group_input.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/group_persistence.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/hz_c_cases.py",
+      "disposition": "change-scoped",
+      "reason": "Use the released English labels and current controls in the existing manual browser scenario."
+    },
+    {
+      "path": "tools/web_tests/probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Read current sheet, type and guest storage fields without changing the technical export state."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

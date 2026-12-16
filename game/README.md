@@ -285,10 +285,13 @@ Feldname und Auswahl stehen nebeneinander. Die rahmenlosen Fragezeichen bei
 Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
 Anzeigemodus, Sprache und UI-Skalierung nutzen ohne Fragezeichen die volle Zeilenbreite.
-Unter **Anzeige → Sprache** kannst du auch als Gast Deutsch ausdrücklich wählen.
-Derzeit ist nur Deutsch verfügbar. Die Wahl gilt für Gäste und Spielkonten im selben
-Windows-Benutzerprofil bzw. im selben Browserprofil auf derselben Website. Falls das Speichern fehlschlägt,
-wähle **Sprachwahl erneut speichern**.
+Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**
+oder **English** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
+Wahl startet das Spiel auf Englisch. Ein bereits gewähltes Deutsch bleibt erhalten.
+Die Auswahl gilt sofort für Gäste und Spielkonten im selben Windows-Benutzerprofil
+bzw. Browserprofil auf derselben Website. Auch eine erneute Wahl von English speichert
+diese Sprache. Warte im Browser auf die Speicherbestätigung. Bei einem Fehler wähle
+**Sprachwahl erneut speichern** oder **Retry saving language choice**.
 Die drei großen Seitentitel **Rätselkatalog**, **Hilfe** und **Einstellungen** sind
 offen schraffierte Graphit-Schriftzugbilder der freigegebenen V2-rev1-Familie; die Einstellungsgruppen behalten ihre
 Bakso-Überschriften. Die Titel stehen fest über dem scrollbaren Inhalt.
@@ -346,8 +349,7 @@ Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
 Auch Fortsetzen, Arbeitsblatt, Wiederherstellung und Abschluss sind übersetzt.
 Verdiente Motivnamen sind ebenfalls übersetzt. Fehlt eine aktuelle Übersetzung, erscheint der deutsche Name.
 Der Webrahmen enthält die englischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“, „Help“ und „Settings“ sind als Schriftzüge enthalten.
-Bis zur Freigabe der gesamten Sprache kannst du im Spiel
-nur Deutsch wählen.
+Die Sprache wechselst du über das Zahnrad.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
 ## Bearbeiten und zurücknehmen

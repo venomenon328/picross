@@ -176,7 +176,7 @@ func run() -> void:
 		root.add_child(book)
 		await frames()
 		check(book.app.session == null and book.context().session == "","null session context")
-		check(book.app.album.empty_message.text.begins_with("Katalog konnte" if invalid else "Hier gibt"),"empty and invalid catalogs distinct")
+		check(book.app.album.empty_message.text.begins_with("Could not load the catalogue" if invalid else "No puzzles yet"),"empty and invalid catalogs distinct")
 		check(book.information_routes.request("settings"),"null session settings reachable")
 		await settled()
 		check(book.information_routes.request("help"),"null session help reachable")

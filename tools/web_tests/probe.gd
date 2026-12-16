@@ -46,20 +46,21 @@ func observe(delta: float) -> void:
 		var difficulty_center: Vector2 = card.difficulty.get_global_rect().get_center()
 		var mode_center: Vector2 = card.mode_tip.get_global_rect().get_center()
 		var centers: Dictionary = {}
-		for part: String in ["dimensions","difficulty_icon","difficulty","mode_tip","paper","leaf","status_icon","note"]:
+		for part: String in ["dimensions","difficulty_icon","difficulty","mode_tip","paper","caption","status_icon","note"]:
 			var center: Vector2 = card.get(part).get_global_rect().get_center()
 			centers[part] = [center.x,center.y]
 		var fits: bool = true
-		for label: Label in [card.dimensions,card.difficulty,card.note,card.leaf]:
+		for label: Label in [card.dimensions,card.difficulty,card.note,card.detail]:
 			fits = fits and UiText.label_width(label,label.text,label.get_theme_font_size("font_size")) <= label.size.x
 		labels.append({"difficulty":card.difficulty.text,"status":card.note.text,
-			"hzc_sizes":[card.detail.get_theme_font_size("font_size"),card.dimensions.get_theme_font_size("font_size"),card.difficulty.get_theme_font_size("font_size"),card.note.get_theme_font_size("font_size"),card.leaf.get_theme_font_size("font_size")],
+			"hzc_sizes":[card.detail.get_theme_font_size("font_size"),card.dimensions.get_theme_font_size("font_size"),card.difficulty.get_theme_font_size("font_size"),card.note.get_theme_font_size("font_size")],
+			"caption_size":card.caption.get_theme_font_size("font_size"),
 			"hzc_category_y":card.detail.position.y,
 			"hzc_body_center":UiText.line_baseline(card.note.get_theme_font("font"),card.note.get_theme_font_size("font_size"),card.note.size.y)+UiText.ink(card.note.get_theme_font("font"),UiText.BODY_SAMPLE,card.note.get_theme_font_size("font_size")).get_center().y,
 			"hzc_footer_height":card.note.size.y,
 			"centers":centers,"text_fits":fits,"status_kind":card.status_icon.kind,
 			"single_line":card.dimensions.position.y == card.difficulty.position.y and card.mode_tip.position.y == card.dimensions.position.y,
-			"footer":card.note.position.y == card.leaf.position.y and card.label_area.end.y < card.leaf.position.y,
+			"footer":card.note.position.y == card.status_icon.position.y and card.label_area.position.y >= card.note.get_rect().end.y,
 			"fallback_tip":card.difficulty.get_tooltip(),
 			"mode_popup":card.mode_tip.tooltip_ref != null and card.mode_tip.tooltip_ref.get_ref() != null and card.mode_tip.tooltip_ref.get_ref().is_visible_in_tree(),
 			"unknown":card.unknown.visible,"reveal":card.picture.artwork != null,
@@ -123,7 +124,7 @@ func observe(delta: float) -> void:
 		"dimensions": [session.player.width, session.player.height], "gesture": session.gesture.active,
 		"canvas": [size.x, size.y], "ui_scale": ui_scale,
 		"viewport": [get_viewport_rect().size.x, get_viewport_rect().size.y],
-		"root": ProjectSettings.globalize_path("user://p1/saves"),
+		"root": ProjectSettings.globalize_path(store.root),
 		"rows": session.definition.rows, "columns": session.definition.columns,
 		"row_steps": board.row_clue_steps, "column_steps": board.column_clue_steps,
 		"row_capacity": board.clue_capacity("row"), "column_capacity": board.clue_capacity("column"),
@@ -156,7 +157,7 @@ func _probe_controls(node: Node, result: Array[Dictionary]) -> void:
 		var box: Rect2 = node.get_global_rect()
 		var caption: String = node.text if node is Button else ""
 		if node is Card:
-			caption = node.leaf.text + " · " + node.accessibility_name
+			caption = node.sheet_number + " · " + node.accessibility_name
 			box = node.caption.get_global_rect()
 		if node.get_window() != get_tree().root:
 			box.position += Vector2(node.get_window().position)

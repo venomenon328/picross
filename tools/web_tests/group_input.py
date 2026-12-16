@@ -7,7 +7,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     passed = session.passed
     context = session.launch()
     page, errors = open_page(context, url)
-    control(page, text='Blatt 01'); wait(page, 'picrossProbe.work')
+    control(page, text='Sheet 01'); wait(page, 'picrossProbe.work')
     draw(page, (2,2), (8,2), retract=(5,2))
     data = state(page, 'cells', 'cursor')
     assert data['cells'][42:46] == [1]*4 and data['cells'][46] == -1 and data['cursor'] == 1
@@ -41,7 +41,10 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     evidence['viewports'] = []
     evidence['typography'] = []
     for width, height, scale in ((1280,720,1.25),(1920,1080,1.0)):
-        control(page, name='menu'); control(page, text='UI ')
+        control(page, name='menu'); control(page, name='ui-scale')
+        page.keyboard.press('End' if scale == 1.25 else 'Home')
+        page.keyboard.press('Enter')
+        wait(page, f'picrossProbe.hz_c.small_size === {19 if scale == 1.25 else 15}')
         control(page, name='nav-work'); wait(page, 'picrossProbe.work')
         game_viewport(page, width, height)
         evidence['typography'].append(typography(page, scale))

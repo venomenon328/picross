@@ -197,15 +197,15 @@ func zoom_limits() -> void:
 	var plus: Button = app.actions.plus
 	app.board.restore_view(app.board.capture_view().merged({"zoom":12},true))
 	await process_frame
-	check(minus.disabled and not plus.disabled and minus.accessibility_name == "Raster verkleinern" and minus.accessibility_description == "Kleinste Zoomstufe erreicht" and minus.tooltip_text.ends_with(minus.accessibility_description), "minimum has accessible reason")
+	check(minus.disabled and not plus.disabled and minus.accessibility_name == "Zoom out" and minus.accessibility_description == "Already zoomed all the way out" and minus.tooltip_text.ends_with(minus.accessibility_description), "minimum has accessible reason")
 	var p := point(Vector2i(2,2))
 	mouse(p,MOUSE_BUTTON_MIDDLE,true)
 	await process_frame
-	check(plus.disabled and minus.disabled and plus.accessibility_description == "Zoom vorübergehend gesperrt", "ruler blocks both controls")
+	check(plus.disabled and minus.disabled and plus.accessibility_description == "Zoom temporarily locked", "ruler blocks both controls")
 	app.board.zoom(1,Vector2.ZERO)
 	mouse(p,MOUSE_BUTTON_MIDDLE,false)
 	await process_frame
-	check(app.board.requested_cell == 12 and not plus.disabled and plus.accessibility_description.is_empty() and plus.tooltip_text == "Raster vergrößern" and minus.disabled, "release restores geometry without replay")
+	check(app.board.requested_cell == 12 and not plus.disabled and plus.accessibility_description.is_empty() and plus.tooltip_text == "Zoom in" and minus.disabled, "release restores geometry without replay")
 
 func native_clue_boundaries() -> void:
 	var oracle = preload("res://tests/p12_cases.gd")

@@ -59,6 +59,7 @@ class IntegratedEnglish(unittest.TestCase):
         messages["en"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
         with patch.object(i18n_web, "messages", return_value=messages):
             html = i18n_web.embed(shell, root)
+        self.assertIn('<html lang="en">', html)
         data = html.split("const messages = ", 1)[1].split(";\n", 1)[0]
         self.assertNotIn("<", data)
         self.assertEqual(json.loads(data), messages)
