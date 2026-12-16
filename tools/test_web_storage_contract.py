@@ -26,5 +26,6 @@ class StorageContractTests(unittest.TestCase):
                 'PASS latest clue font, stale callbacks and retry',
                 'PASS language generations, isolated errors, retry and exit',
                 'PASS account persistence ticket ownership and retry',
+                'PASS guest exit waits for profile confirmation, cancellation and timeout',
             ],
         )

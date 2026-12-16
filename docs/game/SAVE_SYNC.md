@@ -31,6 +31,13 @@ Schema 1 unter `user://p1/saves/` gehört zum früheren Gastprofil. Windows und 
 Browserorigins/-profile bleiben getrennt. Kein Syncrequest, Registrierungszwang
 oder neues Onlinegate für Rätsel, Speichern und Wiederaufnahme.
 
+Beim erneuten Öffnen im Web wartet das Buch für jede unterschiedliche
+lokale Version aus Slots und Einträgen auf das eigene IDBFS-Ticket.
+Der Gast kann bis zur Bestätigung nicht in ein Konto wechseln.
+Nach einem Fehler fordert die lokale Wiederholung nur offene, fehlgeschlagene
+Versionen mit neuen Tickets an. Alte oder fremde Antworten geben die
+Bindung nicht frei. Ein Profilwechsel ersetzt den bisherigen Wartezustand.
+
 ### SYNC-G02: getrennte Kontoprofile und Offlinebetrieb
 
 Eine Anmeldung aktiviert ein gesondertes lokales Profil, gebunden an

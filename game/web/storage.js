@@ -33,8 +33,11 @@ class PicrossStorage {
     this.recentSaved = 0;
     this.recentRunning = false;
     this.recentError = '';
+    this.cancelGuestExit = event => {
+      if (event.key === 'Escape') this.guestExitCancelled = true;
+    };
     retry.onclick = () => {
-      if (window.picrossLifecycle) window.picrossLifecycle();
+      if (window.picrossLifecycle) window.picrossLifecycle('retry');
       this.recentRetry();
       this.clueFontRetry();
       this.languageRetry();
@@ -69,18 +72,24 @@ class PicrossStorage {
   accountSync(ticket) {
     if (!this.ready || this.accountJobs.has(ticket)) return false;
     this.accountJobs.set(ticket, 'pending');
+    this.render();
     this.fs.syncfs(false, error => {
       if (this.accountJobs.get(ticket) === 'pending')
         this.accountJobs.set(ticket, error ? 'failed' : 'saved');
     });
     return true;
   }
+  guestStatus(message, failed) {
+    this.guestMessage = message;
+    this.guestFailed = failed;
+    this.render();
+  }
   get accountPending() {
-    return Array.from(this.accountJobs.values()).some(state => state !== 'saved');
+    return this.guestFailed || Array.from(this.accountJobs.values()).some(state => state !== 'saved');
   }
   accountResult(ticket) {
     const result = this.accountJobs.get(ticket) || 'missing';
-    if (result !== 'pending') this.accountJobs.delete(ticket);
+    if (result !== 'pending' && this.accountJobs.delete(ticket)) this.render();
     return result;
   }
   viewChanged() { this.viewPending = true; this.pending = true; this.render(); }
@@ -189,9 +198,15 @@ class PicrossStorage {
   get exitError() {
     return this.error || this.preferenceError || this.clueFontError || this.languageError;
   }
-  exitStatus(timedOut) {
-    if (this.exitError) return 'failed';
-    if (this.exitPending) {
+  watchGuestExit(active) {
+    this.guestExitCancelled = false;
+    if (active) window.addEventListener('keydown', this.cancelGuestExit, true);
+    else window.removeEventListener('keydown', this.cancelGuestExit, true);
+  }
+  exitStatus(timedOut, guest = '') {
+    if (this.guestExitCancelled || this.exitError || (guest && !['pending', 'confirmed'].includes(guest))) return 'failed';
+    // The guest may have completed while a background tab's timer was suspended.
+    if (this.exitPending || guest === 'pending' || (guest && timedOut)) {
       if (!timedOut) return 'waiting';
       const message = PicrossStorage.EXIT_TIMEOUT;
       if (this.languagePending) this.languageFlushError = message;
@@ -199,6 +214,7 @@ class PicrossStorage {
       this.render();
       return 'failed';
     }
+    if (guest === 'confirmed' && this.guestMessage) this.guestStatus('', false);
     // A marker alone is best effort. Recheck all mandatory writes while waiting.
     return this.recentPending && !this.recentError && !timedOut ? 'waiting' : 'ready';
   }
@@ -252,8 +268,8 @@ class PicrossStorage {
       (this.clueFontWriteError && labels.clueWrite) ||
       (this.clueFontFlushError && labels.clueFlush) || this.clueFontError ||
       (this.languageError && labels.language) || this.languageError;
-    const busy = this.pending || this.recentPending || this.clueFontPending || this.languagePending;
-    this.label.textContent = message || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
-    this.retry.hidden = !message;
+    const busy = this.accountJobs.size || this.pending || this.recentPending || this.clueFontPending || this.languagePending;
+    this.label.textContent = message || this.guestMessage || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
+    this.retry.hidden = !message && !this.guestFailed;
   }
 }

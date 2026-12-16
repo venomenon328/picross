@@ -64,6 +64,13 @@ Ansichtspending, Fehler/Retry und getrennte Präferenz-/Savefehler. Das sind kei
 IndexedDB-Nachweise; diese liefern C06–C08. Node kommt vom vorhandenen Runner,
 keine npm-Pakete, kein neuer Job. Native History-/Bildmengen werden hier nicht gekürzt.
 
+Der Node-Test prüft auch den Gaststatus bei offenen Tickets, nach Fehler
+und bei blockiertem Journal sowie das explizite Wiederholungssignal.
+Für Beenden prüft er die Entscheidung der Brücke bei ausstehender, erfolgreicher
+und fehlgeschlagener Bestätigung sowie bei Escape und Fristablauf.
+Den X-Klick und den tatsächlichen Webabschluss belegt der sichtbare Browserlauf.
+C06–C08 ersetzen keinen Kalt- und Warmstart mit gespieltem Gastprofil.
+
 Der Gruppenprozess hat einen 360-s-Hängerschutz. Das frühere vier-/siebenminütige
 Joblimit sowie das verpflichtende Acht-Minuten-Gesamtziel gelten nicht mehr.
 Zehn Minuten sind gemäß [CI_WORKFLOW_V2](CI_WORKFLOW_V2.md) ein weiches Ziel;

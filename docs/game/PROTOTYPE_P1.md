@@ -370,6 +370,12 @@ Fortsetzen-Merker. Der [Syncvertrag](SAVE_SYNC.md) beschreibt die übertragenen
 Raster-, Versuchs- und Leistungsdaten. History, Cursor, Werkzeug, Farbe und
 Ansicht bleiben lokal. Jeder geladene Stand wird gegen die Definition geprüft.
 
+Beim Wiederöffnen erscheinen Karten und Fortsetzen erst nach Bestätigung
+des aktiven Raums. Bis dahin gibt es weder Ersatzpartie noch Reset.
+Die einmalige Bindung lädt dann auch History, Cursor und Bestleistung.
+Ein nicht lesbares Journal sperrt den Bestand. Einzelne defekte Slots
+durchlaufen erst nach der Freigabe die normale Schadens- und Backupprüfung.
+
 WEB-1 ergänzt für den Browser die bestätigte IDBFS-Synchronisation, Einzeltab-
 Schreibsperre und eigene Beenden-Aktion gemäß [Webvertrag](../operations/WEB_HOSTING.md).
 Schema/Validierung/Recovery bleiben gleich. Browsergesteuertes Schließen kann

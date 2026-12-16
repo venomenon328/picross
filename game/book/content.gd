@@ -42,8 +42,9 @@ func create_store() -> SaveStore:
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
 	var root := "user://p1/guest-spaces/v3".path_join(space)
-	guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root))
 	account_profile = guest_profile
+	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root)):
+		return null
 	return guest_profile._store
 
 func account_text(key: String, values: Dictionary = {}) -> String:
@@ -208,11 +209,24 @@ func open_puzzle() -> void:
 	super.open_puzzle()
 	if accounts: accounts.schedule.enter()
 
+func guest_problem() -> String:
+	if account_profile == null or not account_profile._guest: return ""
+	if not account_profile._blocked.is_empty(): return account_profile._blocked
+	if account_profile.local_failed(): return "sync.failed"
+	return "sync.saving" if waiting_profile != null else ""
+
 func _process(_delta: float) -> void:
 	if recent_retry == null: return
+	if (waiting_profile != null and waiting_profile == account_profile
+			and not presentation_locked and not accounts.changing and waiting_profile.flush_confirmed()):
+		# Rebinding consumes the wait. Later saves never reload a live session.
+		rebind_profile(account_profile,false)
+		accounts.refresh_status()
+		if not revision_reset_ids.is_empty(): _show_revision_notice()
 	if waiting_for_help_flush and account_profile != null and account_profile.flush_confirmed(): _update_actions()
 	if confirmation_failed != _confirmation_failed():
 		confirmation_failed = _confirmation_failed()
+		accounts.refresh_status()
 		_update_status()
 		_update_actions()
 	_refresh_marker()
@@ -465,6 +479,7 @@ func _schedule_view_save() -> void:
 	if not presentation_locked: super._schedule_view_save()
 
 func _show_save_retry() -> bool:
+	if waiting_profile != null: return waiting_profile._guest and waiting_profile.local_failed()
 	if session == null or work_repair_button.visible: return false
 	# A pending profile confirmation is independent of a failed slot write.
 	# In the catalogue the account already has its own local retry.
@@ -484,7 +499,7 @@ func _update_status() -> void:
 		if work_repair_button != null: work_repair_button.hide()
 	if save_retry != null:
 		var visible_retry: bool = _show_save_retry()
-		if prior_retry and not visible_retry and album.visible:
+		if prior_retry and not visible_retry and album.visible and session != null:
 			# A successful catalog retry must clear both the summary feedback and
 			# the card diagnosis without changing filter, page or either offset.
 			album.present(sessions,slot_status,slot_errors,catalog_error,album.selected_id)
@@ -498,6 +513,8 @@ func leave_app() -> void: exit_requested.emit()
 func quit_after_flush() -> void:
 	if accounts != null and accounts.navigation_locked(): return
 	if not _flush_current(): return
+	# Web waits for the guest in the same bounded phase as other local writes.
+	if not OS.has_feature("web") and guest_flush_pending(): return
 	if accounts and accounts.profile:
 		if OS.has_feature("web"):
 			var deadline := Time.get_ticks_msec()+15000
@@ -512,6 +529,8 @@ func quit_after_flush() -> void:
 
 func _web_lifecycle(arguments: Array) -> void:
 	book.interrupt("leave")
+	if arguments == ["retry"] and _confirmation_failed() and account_profile._guest:
+		account_profile.retry_local()
 	super._web_lifecycle(arguments)
 
 func work_input_available() -> bool:
