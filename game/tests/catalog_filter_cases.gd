@@ -199,6 +199,12 @@ static func matrix(probe, ids: Array) -> void:
 	var all_items: Dictionary = album.items
 	album.items = {}
 	for id: String in ids: album.items[id] = all_items[id]
+	var names := {}
+	for id: String in ids:
+		var source: String = album.items[id].definition.reveal.name
+		names[id] = {"source":("puzzle." + id + ".name\n" + source).sha256_text(), "text":"Wētā {x}"}
+	var preview := {"format":"picross-names-preview/v1", "locale":"en", "overrides":names}
+	probe.app.name_sources.en = JSON.stringify(preview).to_utf8_buffer()
 	var icons := ["solved","new","started","new","solved","invalid","started","started","started"]
 	var cases := {
 		"all":[0,1,2,3,4,5,6,7,8], "open":[3,6,7,8], "new":[3],
@@ -213,7 +219,10 @@ static func matrix(probe, ids: Array) -> void:
 		var started := "Begonnen" if german else str(words["status.started"])
 		var menu := ["Alle","Noch offen","Neu","Begonnen","Gelöst"] if german else ["Any","Unsolved","Fresh",started,"Solved"]
 		var actions := ["Ansehen","Spielen","Fortsetzen","Öffnen gesperrt"] if german else [words.get("action.view","Ansehen"),"Play","Continue","Locked"]
+		var first = album.choices[0]
 		switch(probe, words)
+		probe.check(first == album.choices[0] and first.caption.accessibility_name == first.original_title
+			and (german or first.original_title == "Wētā {x}"), "I18N existing earned card relabelled")
 		var captions := {"new":menu[2], "started":started, "solved":menu[4], "invalid":"Ungültig" if german else "Invalid"}
 		var expected_actions := [0,1,2,1,0,3,2,2,2]
 		for key: String in Filter.STATUSES:
@@ -240,12 +249,31 @@ static func matrix(probe, ids: Array) -> void:
 					and card.accessibility_name.contains(" · " + action) and card.accessibility_name.contains(leaf)
 					and card.disabled == (i == 5) and card.reset.visible == (i not in [1,3]),
 					"I18N action and status " + card.action_id)
-				probe.check(card.original_title == (item.definition.reveal.name if earned else leaf)
-					and card.accessibility_name.contains(item.definition.reveal.name) == earned
+				var permitted: String = item.definition.reveal.name if german else "Wētā {x}"
+				probe.check(card.original_title == (permitted if earned else leaf)
+					and card.caption.accessibility_name == card.original_title and card.caption.get_tooltip().is_empty()
+					and card.accessibility_name.contains(item.definition.reveal.name) == (earned and german)
+					and card.accessibility_name.contains("Wētā {x}") == (earned and not german)
+					and (earned or card.caption.text.replace("\n"," ") == leaf)
 					and card.stars.earned == [1,2,3,0,0,0,0,0,0][i] and card.picture.visible == earned
 					and card.unknown.visible == (i == 3) and card.preview.visible == (i >= 6)
 					and card.recovery.visible == (i == 5), "I18N content gates " + card.action_id)
 		album.reset_filters()
+	var labels = album.labels
+	var source: String = album.items[ids[0]].definition.reveal.name
+	probe.check(labels.earned_name(ids[0], "Renamed") == "Renamed", "I18N old file after German rename")
+	for bad: Variant in [null, 1, "", " ", "line\nbreak", "a".repeat(129)]:
+		names[ids[0]].text = bad
+		labels.replace("en", resource(EN), PackedByteArray(), JSON.stringify(preview).to_utf8_buffer())
+		probe.check(labels.earned_name(ids[0], source) == source
+			and labels.earned_name(ids[1], album.items[ids[1]].definition.reveal.name) == "Wētā {x}",
+			"I18N invalid name isolated")
+	preview.locale = "fr"
+	for data: PackedByteArray in [JSON.stringify(preview).to_utf8_buffer(), PackedByteArray([255])]:
+		labels.replace("en", resource(EN), PackedByteArray(), data)
+		probe.check(labels.earned_name(ids[1], source) == source and labels.resolve("action.play") == "Play",
+			"I18N bad file isolated")
+	probe.app.name_sources.erase("en")
 	album.items = all_items
 	switch(probe, EN)
 	album.commit_page(1)

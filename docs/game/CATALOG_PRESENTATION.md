@@ -535,8 +535,8 @@ choice. Reselection and storage confirmation leave the controls alone. Only
 German is released. The [bundled English resources](../tools/I18N_MODEL.md#bundled-text)
 are available for testing by enabling the locale in an isolated player.
 
-Load catalog messages and literal category names
-independently. Replace both maps on every change. An invalid UTF-8/JSON envelope,
+Load catalog messages, category names and [motif names](../tools/I18N_MODEL.md#offline-previews)
+independently. Replace all three maps on every change. An invalid UTF-8/JSON envelope,
 duplicate key, wrong format or foreign locale discards that source. A missing,
 blank, mistyped or malformed entry falls back individually to German. Require
 each named variable once per form. Select `one` for 1, `other` otherwise in
@@ -547,7 +547,12 @@ empty states, card metadata, status, ratings, recovery, tooltips and accessible
 names use the same local vocabulary. Resolve details before building accessible
 names. Keep diagnostic causes internally. Show localized load, save, locked slot,
 backup and preference messages without raw paths or external error text.
-Illustrated headings, motif names, account, recent panel, cross-view dialogs and
+Resolve motif names only for earned, unlocked cards, including replays.
+On creation and refresh, reflow the current full title and update its
+accessible labels together. Keep the caption free of tooltips, even when
+shortened. Never use names for searching, ordering or resume.
+
+Illustrated headings, account, recent panel, cross-view dialogs and
 other views have separate owners. Use the active language on both pages for the shared
 save retry button. [PlayText](../../game/ui/play_text.gd) also supplies the resume
 caption, accessible description, marker feedback and separate marker retry.

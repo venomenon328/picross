@@ -1,4 +1,4 @@
-"""Extract the German catalog, category names, player help, settings, play, accounts, language choice and illustrated headings offline."""
+"""Extract the German catalog, motif and category names, player help, settings, play, accounts, language choice and illustrated headings offline."""
 import argparse
 from hashlib import sha256
 import json
@@ -7,11 +7,11 @@ import re
 
 if __package__:
     from . import i18n_model as model
-    from .puzzle_production import categories, catalog_io
+    from .puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
     from .puzzle_production.contract import Aborted
 else:
     import i18n_model as model
-    from puzzle_production import categories, catalog_io
+    from puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
     from puzzle_production.contract import Aborted
 
 CATALOG = "game/ui/catalog_text.gd"
@@ -678,14 +678,40 @@ def _titles(source, manifest):
             raise ValueError(f"{location}: {error}") from error
 
 
-def _categories(source):
-    data = categories.validate(json.loads(source, object_pairs_hook=_unique))
+def _categories(data):
     for entry in data["categories"]:
         identifier = entry["id"]
         yield dict(model.category(identifier, entry["name"]),
                    location=f"{categories.PATH}:categories[id={identifier}].name",
                    context="Puzzle category in the catalog and its filter",
                    hint="Keep the category label short.")
+
+
+@catalog_io.bounded
+def _names(root, catalog):
+    # The registry bounds membership. Only the leading record supplies copy.
+    path = current_content.RUNTIME
+    try:
+        ids = puzzle_record.inventory(root)
+        limit = current_content.RUNTIME_LIMIT
+        runtime = catalog_io.json_bytes(catalog_io.read(root, path, limit), limit)
+        puzzle_catalog.validate_runtime(runtime, catalog, ids)
+        result = []
+        for entry in runtime["entries"]:
+            identifier = entry["id"]
+            path = puzzle_record.path(identifier)
+            raw = catalog_io.read(root, path, puzzle_record.LIMIT)
+            record = puzzle_record.decode(raw, identifier)
+            for field in puzzle_record.METADATA:
+                if type(record[field]) is not type(entry[field]) or record[field] != entry[field]:
+                    raise ValueError(f"{field} differs from {current_content.RUNTIME}")
+            name, _ = model.puzzle(identifier, record["name"])
+            result.append(dict(name, location=path + ":name",
+                               context="Earned motif title on the album card, completion page and in confirmations",
+                               hint="One short line, max 128 characters. Keep proper names and literal braces."))
+        return result
+    except (Aborted, ValueError, OSError, TypeError, KeyError) as error:
+        raise ValueError(f"{path}: {error}") from error
 
 
 def extract(root, *, read=_read):
@@ -700,9 +726,11 @@ def extract(root, *, read=_read):
     language = _dictionary(read(root, LANGUAGE), LANGUAGE, "DE")
     rows.extend(_ui(language, LANGUAGE, "ui.settings.", LANGUAGE_METADATA))
     try:
-        rows.extend(_categories(read(root, categories.PATH)))
+        catalog = categories.validate(json.loads(read(root, categories.PATH), object_pairs_hook=_unique))
+        rows.extend(_categories(catalog))
     except (ValueError, RecursionError, OSError) as error:
         raise ValueError(f"{categories.PATH}: {error}") from error
+    rows.extend(_names(root, catalog))
     return sorted(rows, key=lambda row: row["key"])
 
 
@@ -727,7 +755,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, categories, player help, settings, play, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, motif names, categories, player help, settings, play, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

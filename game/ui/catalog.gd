@@ -477,7 +477,7 @@ func _label_card(card: Card) -> void:
 	var item: Session = items[card.action_id]
 	var entry: Dictionary = metadata.get(card.action_id, {})
 	card.sheet_number = labels.sheet(item.sheet_ordinal())
-	if not state.earned: card.original_title = card.sheet_number
+	card.original_title = labels.earned_name(card.action_id, item.album_title()) if state.earned else card.sheet_number
 	for category: Dictionary in categories:
 		if category.id == entry.get("category_id"): card.detail.text = labels.category_name(category)
 	card.set_metadata(item.player.width, item.player.height, item.definition.palette.size() > 1, entry.get("difficulty"))
@@ -517,7 +517,7 @@ func _add_card(id: String, facts: State) -> void:
 	column.add_child(card)
 	choices.append(card)
 	var leaf: String = labels.sheet(item.sheet_ordinal())
-	card.configure(item.album_title() if facts.earned else leaf,"",leaf)
+	card.configure(leaf,"",leaf)
 	var reset: BookButton = _button("",func() -> void: reset_requested.emit(id))
 	reset.action_id = "reset"
 	reset.name = "reset-" + id

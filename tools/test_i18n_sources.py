@@ -38,6 +38,8 @@ class Sources(unittest.TestCase):
 
     def write(self):
         self.put(src.categories.PATH, json.dumps(dict(format=src.categories.FORMAT, categories=self.categories)))
+        self.put("game/data/registry.json", json.dumps(dict(format="picross-runtime-registry-v9",
+                 categories=sorted(self.categories, key=lambda row: row["order"]), entries=[])))
         words = json.dumps(self.words, ensure_ascii=False, indent=2)
         filters = json.dumps(src.FILTERS)
         self.catalog = f"const DE := {words}\nconst FILTER_KEYS := {filters}\n"

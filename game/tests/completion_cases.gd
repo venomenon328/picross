@@ -80,7 +80,14 @@ static func run(p: SceneTree) -> Array:
 		if result.is_empty():
 			var started: int = view.started_usec
 			app._select_completion(true)
+			var id: String = app.session.definition.id
+			var german: String = app.session.album_title()
+			var names := {id:{"source":("puzzle." + id + ".name\n" + german).sha256_text(), "text":"Giant Wētā"}}
+			app.name_sources.en = JSON.stringify({"format":"picross-names-preview/v1",
+				"locale":"en", "overrides":names}).to_utf8_buffer()
 			app._apply_language("en")
+			p.check(app.completion_title.text == "Giant Wētā" and app.completion_title.accessibility_name == "Giant Wētā",
+				"I18N localized completion title on existing grid")
 			p.check(app.completion_switch.captions == ["Picture","Grid"]
 				and app.completion_switch.accessibility_description == "Selected: Grid"
 				and app.attempt_rating_label.accessibility_name == "This attempt: 1 star out of 3"
@@ -88,6 +95,8 @@ static func run(p: SceneTree) -> Array:
 				and view.grid_selected and not view.active and view.started_usec == started
 				and snapshot(app) == before and p.save_bytes() == bytes, "I18N rated grid stays selected and unchanged")
 			app._apply_language("de")
+			p.check(app.completion_title.text == german and app.completion_title.accessibility_name == german,
+				"I18N German completion restored")
 			app._select_completion(false)
 			check_ratings(p,app)
 		var row := {"window":context.slice(1),"width":app.session.player.width,"height":app.session.player.height,

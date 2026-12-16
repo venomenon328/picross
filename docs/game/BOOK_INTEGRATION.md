@@ -364,7 +364,7 @@ Refresh [account messages](SAVE_SYNC.md#account-messages) in place on language c
 Use [PlayText](../../game/ui/play_text.gd) for the neutral worksheet heading,
 tools, feedback and confirmations. Resolve visible and hidden pages at startup
 and on language changes. Discard stale page captures. Refresh open dialogs
-without confirming or retargeting them. Keep earned names literal. Distinguish
+without confirming or retargeting them. After the slot and completion check, use the [current motif name](../tools/I18N_MODEL.md#offline-previews) for the completion caption and its accessible name. Refresh on both views, language changes behind settings, layout and reopening. Insert the same literal in confirmations only when earned for the dialog's own ID. Keep the worksheet and resume text neutral. Distinguish
 a guest reset from a new account attempt that preserves the best result.
 Adopting a backup replaces the damaged primary. Renewing a backup copies the
 valid primary. Keep diagnostic detail internal and marker, slot and sync retries

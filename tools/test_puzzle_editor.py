@@ -151,6 +151,8 @@ class EditorHTTPTests(unittest.TestCase):
         for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.PLAY, src.TITLES, src.MANIFEST, "content/categories.json", public):
             (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_bytes((root/name).read_bytes())
+        write_json(self.root/"game/data/registry.json", dict(format="picross-runtime-registry-v9",
+                   entries=[], categories=json.loads((self.root/"content/categories.json").read_bytes())["categories"]))
         folder = Path(src.MANIFEST).parent
         for path in [root/folder/"manifest-en.json", *(root/folder).glob("*.png")]:
             (self.root/folder/path.name).write_bytes(path.read_bytes())
@@ -369,6 +371,57 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(report["counts"]["included"], 1)
         self.assertEqual(json.loads(output.read_bytes())["overrides"], {"best": rating["text"]})
 
+    def test_motif_lifecycle_in_bound_checkout(self):
+        import shutil
+        from tests.puzzle_production.catalog_fixtures import registered
+        from tools.puzzle_production import puzzle_record
+
+        self.translation_sources()
+        self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        old = draft.read_bytes()
+        registered(self.home, stem="demo", save_slot="demo")
+        key = "puzzle.pz-current.name"
+        path = puzzle_record.path("pz-current")
+        registry = "game/data/registry.json"
+        for name in ("content/categories.json", registry, path):
+            (self.root/name).parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(self.home/"base"/name, self.root/name)
+        opened = self.translation("open", locale="en")
+        self.assertTrue(opened["rows"][key]["status"]["missing"])
+        self.assertEqual(draft.read_bytes(), old)
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text="Hen {a}")
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        before = draft.read_bytes()
+        record = json.loads((self.root/path).read_bytes())
+        runtime = json.loads((self.root/registry).read_bytes())
+        record["name"] = "Huhn {a}"
+        (self.root/path).write_bytes(puzzle_record.encode(record))
+        self.assertIn(path, self.translation("open", 409, locale="en")["error"])
+        runtime["entries"][0]["name"] = record["name"]
+        write_json(self.root/registry, runtime)
+        current = self.translation("open", locale="en")
+        self.assertTrue(current["rows"][key]["status"]["stale"])
+        self.assertEqual(current["rows"][key]["target"], saved["rows"][key]["target"])
+        job = self.translation("group", locale="en", revision=current["revision"],
+                               filters=dict(area="puzzle", stale=True), index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertEqual([row["key"] for row in prompt["german"]], [key])
+        for private in (path, "Hen {a}", "definition", "difficulty", "save_slot"):
+            self.assertNotIn(private, job["prompt"])
+        reply = prompt["reply"]
+        reply["entries"][0]["text"] = "Chicken {a}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(dict(reply, locale="fr")))
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        self.assertTrue(view["changes"][key]["protected"])
+        self.translation("apply", 409, job=job["job"], preview=view["preview"],
+                         choices={key: dict(review=True, confirm=False)})
+        (self.root/path).unlink()
+        write_json(self.root/registry, dict(runtime, entries=[]))
+        self.assertEqual(self.translation("open", locale="en")["retired"], [saved["rows"][key]["target"]])
+        self.assertEqual(draft.read_bytes(), before)
+
     def test_category_draft_and_conflicts(self):
         self.translation_sources()
         opened = self.translation("create", locale="en", forms=["one", "other"])
@@ -377,7 +430,13 @@ class EditorHTTPTests(unittest.TestCase):
         path = self.root/"content/categories.json"
         entry = dict(id="birds", name="Vögel", order=1)
         source = dict(format="picross-categories-v1", categories=[entry])
-        write_json(path, source)
+
+        def write_categories():
+            write_json(path, source)
+            write_json(self.root/"game/data/registry.json", dict(format="picross-runtime-registry-v9",
+                       entries=[], categories=[entry]))
+
+        write_categories()
         key = "category.birds.name"
         current = self.translation("open", locale="en")
         self.assertNotEqual(opened["revision"], current["revision"])
@@ -389,7 +448,7 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]], [key])
         view = self.translation("direct", **select, key=key, text="Birds")
         entry["order"] = 2
-        write_json(path, source)
+        write_categories()
         saved = self.translation("apply", job=view["job"], preview=view["preview"],
                                  choices={key: dict(review=True, confirm=False)})
         before = draft.read_bytes()
@@ -401,7 +460,7 @@ class EditorHTTPTests(unittest.TestCase):
             self.assertIn("content/categories.json", self.translation("apply", 409, **apply)["error"])
             self.assertEqual(draft.read_bytes(), before)
         entry["name"] = "Vogelwelt"
-        write_json(path, source)
+        write_categories()
         self.assertIn("Bestand", self.translation("apply", 409, **apply)["error"])
         reopened = self.translation("open", locale="en")
         row = reopened["rows"][key]
@@ -410,7 +469,7 @@ class EditorHTTPTests(unittest.TestCase):
         view = self.translation("direct", locale="en", revision=reopened["revision"], key=key, text="Birds")
         self.assertTrue(view["changes"][key]["protected"])
         entry.update(id="other", name="Vögel")
-        write_json(path, source)
+        write_categories()
         self.translation("apply", 409, job=view["job"], preview=view["preview"], choices=apply["choices"])
         reopened = self.translation("open", locale="en")
         self.assertEqual(reopened["retired"], [row["target"]])

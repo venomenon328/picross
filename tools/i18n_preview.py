@@ -1,5 +1,6 @@
 """Export reviewed text and illustrated title overrides from a copy of a partial PE draft."""
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
+    "names": ("puzzle.", "puzzle.", ".name", "picross-names-preview/v1"),
     "play": ("ui.play.", "ui.play.", "", "picross-play-preview/v1"),
     "titles": ("ui.title.", "ui.title.", "", "picross-titles-preview/v1"),
     "account": ("ui.account.", "ui.account.", "", "picross-account-preview/v1"),
@@ -61,13 +63,16 @@ def _project(current, targets, locale, forms, scope):
                                image_binding=state["image"], german=state["german"], artwork=state["artwork"])
             if scope != "titles":
                 continue
-        if not key.startswith(area):
+        if not key.startswith(area) or not key.endswith(suffix):
             omitted[key] = ["outside_scope"]
         elif not state["text_ready"]:
             omitted[key] = reasons
         else:
             included[key] = "current_reviewed"
             value = texts[key]
+            if scope == "names":
+                binding = key + "\n" + by_key[key]["text"]
+                value = dict(source=sha256(binding.encode()).hexdigest(), text=value)
             if scope == "titles":
                 value = dict(text=value, sha256=state["artwork"]["sha256"] if state["ready"] else None)
             overrides[key.removeprefix(prefix).removesuffix(suffix)] = value

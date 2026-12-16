@@ -179,7 +179,24 @@ static func run(t: SceneTree) -> void:
 	t.check(app.session.player.commit(first_action), "P1.3 UI second slot action")
 	app._save_current()
 	app.show_album()
+	var target_id: String = app.session.definition.id
+	var german_name: String = app.session.definition.reveal.name
+	var binding := ("puzzle." + target_id + ".name\n" + german_name).sha256_text()
+	app.name_sources.en = JSON.stringify({"format":"picross-names-preview/v1", "locale":"en",
+		"overrides":{target_id:{"source":binding,"text":"Wētā {name}"}}}).to_utf8_buffer()
+	app.session.best_stars = 2
 	app._ask_reset()
+	app._apply_language("en")
+	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains("Wētā {name}"),
+		"I18N earned literal on the same pending reset")
+	app._apply_language("de")
+	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains(german_name),
+		"I18N reset restores the German name")
+	app.session.best_stars = 0
+	app._apply_language("en")
+	t.check(app.reset_id == target_id and not app.reset_dialog.dialog_text.contains("Wētā")
+		and not app.reset_dialog.dialog_text.contains(german_name), "I18N neutral first attempt")
+	app._apply_language("de")
 	app.store.fail_step = "reset"
 	app.reset_dialog.confirmed.emit()
 	t.check(app.status_label.text.contains("Speicherfehler") and app.session.player.cells[0] == 1, "P1.3 failed confirmed reset is visible")
