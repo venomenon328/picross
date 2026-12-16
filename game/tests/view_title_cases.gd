@@ -50,6 +50,37 @@ static func translated(r: SceneTree) -> void:
 			"BTI: foreign preview restores all German headings")
 	app.title_sources.clear()
 	app._apply_language("en")
+	substitute_bindings(r, english, bounds)
+	app.return_to_work()
+
+static func substitute_bindings(r: SceneTree, english: Dictionary, bounds: Dictionary) -> void:
+	var app: Control = r.app
+	var heading: Control = app.info.help_heading
+	var words: Dictionary = app.title_words.duplicate(true)
+	app.show_information("help")
+	for invalid: Variant in [123, {}, [], false, null, "wrong"]:
+		app.language.choose("de")
+		r.check(heading.texture != null and heading.texture.resource_path.ends_with("/help.png")
+			and heading.ink.has_area() and heading.accessibility_name == "Hilfe"
+			and not heading.fallback.visible, "BTI: German art before malformed binding")
+		words.help.sha256 = invalid
+		app.title_sources.en = JSON.stringify({
+			"format":"picross-titles-preview/v1", "locale":"en", "overrides":words
+		}).to_utf8_buffer()
+		app.language.choose("en")
+		r.check(heading.texture == null and heading.ink == Rect2() and heading.fallback.is_visible_in_tree()
+			and heading.fallback.text == "Help" and heading.accessibility_name == "Help",
+			"BTI: malformed binding keeps English text " + type_string(typeof(invalid)))
+		for other: Control in [app.catalog_title, app.info.settings_heading]:
+			r.check(other.texture != null and other.texture.resource_path.ends_with("/" + other.role + "-en.png")
+				and other.accessibility_name == english[other.role] and other.ink == bounds[other.role]
+				and not other.fallback.visible, "BTI: malformed help binding isolated from " + other.role)
+	app.language.choose("de")
+	app.title_sources.clear()
+	app.language.choose("en")
+	r.check(heading.texture != null and heading.texture.resource_path.ends_with("/help-en.png")
+		and heading.ink == bounds.help and heading.accessibility_name == "Help" and not heading.fallback.visible,
+		"BTI: bundled English art restored on the same control")
 
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app

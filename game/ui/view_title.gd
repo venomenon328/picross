@@ -57,7 +57,8 @@ func refresh(locale: String, words: Dictionary, directory := DIRECTORY) -> void:
 	if locale != "de" and candidate is Dictionary and LocalText.valid_message(candidate.get("text"), text):
 		text = candidate.text
 		entry = inventory(locale).get(role, {})
-		if candidate.get("sha256") != entry.get("sha256"): entry = {}
+		var binding: Variant = candidate.get("sha256")
+		if not binding is String or binding != entry.get("sha256"): entry = {}
 	else:
 		entry = inventory("de").get(role, {})
 	accessibility_name = text
