@@ -209,9 +209,6 @@ func open_puzzle() -> void:
 	super.open_puzzle()
 	if accounts: accounts.schedule.enter()
 
-func guest_flush_pending() -> bool:
-	return account_profile != null and account_profile._guest and account_profile._blocked.is_empty() and not account_profile.flush_confirmed()
-
 func guest_problem() -> String:
 	if account_profile == null or not account_profile._guest: return ""
 	if not account_profile._blocked.is_empty(): return account_profile._blocked
@@ -516,7 +513,8 @@ func leave_app() -> void: exit_requested.emit()
 func quit_after_flush() -> void:
 	if accounts != null and accounts.navigation_locked(): return
 	if not _flush_current(): return
-	if guest_flush_pending(): return
+	# Web waits for the guest in the same bounded phase as other local writes.
+	if not OS.has_feature("web") and guest_flush_pending(): return
 	if accounts and accounts.profile:
 		if OS.has_feature("web"):
 			var deadline := Time.get_ticks_msec()+15000

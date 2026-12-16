@@ -66,6 +66,9 @@ keine npm-Pakete, kein neuer Job. Native History-/Bildmengen werden hier nicht g
 
 Der Node-Test prüft auch den Gaststatus bei offenen Tickets, nach Fehler
 und bei blockiertem Journal sowie das explizite Wiederholungssignal.
+Für Beenden prüft er die Entscheidung der Brücke bei ausstehender, erfolgreicher
+und fehlgeschlagener Bestätigung sowie bei Escape und Fristablauf.
+Den X-Klick und den tatsächlichen Webabschluss belegt der sichtbare Browserlauf.
 C06–C08 ersetzen keinen Kalt- und Warmstart mit gespieltem Gastprofil.
 
 Der Gruppenprozess hat einen 360-s-Hängerschutz. Das frühere vier-/siebenminütige

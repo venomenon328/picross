@@ -7,7 +7,7 @@
     "native.catalog",
     "tools.ci"
   ],
-  "purpose": "Check journal tickets, deferred guest binding, resume, profile boundaries and serialized browser storage. Verify played guest reload and failure separately in visible Windows Chrome.",
+  "purpose": "Check journal tickets, deferred guest binding, resume, profile boundaries and serialized browser storage. Verify played guest reload, failure and single-click exit with delayed success, cancellation and timeout in visible Windows Chrome.",
   "omitted": "No server, export matrix, full history, graphics or browser dispatch. The targeted reload covers redo and history. Regular Windows build by path.",
   "test_changes": [
     {
@@ -16,9 +16,14 @@
       "reason": "Exercise delayed binding, switch guard, foreign, failed, retried and duplicate confirmations in the existing account cases."
     },
     {
+      "path": "tools/test_web_storage_contract.py",
+      "disposition": "change-scoped",
+      "reason": "Require the guest exit regression result in the existing bridge check."
+    },
+    {
       "path": "tools/web_tests/storage_contract.cjs",
       "disposition": "change-scoped",
-      "reason": "Exercise guest feedback and retry in the existing serialized storage contract."
+      "reason": "Check guest feedback, retry and the exit decision on pending, failed, confirmed, cancelled or expired waits."
     }
   ],
   "core_change": null,

@@ -1078,6 +1078,9 @@ func _repair_selected() -> void:
 		if target == session: save_error = error
 	show_album()
 
+func guest_flush_pending() -> bool:
+	return account_profile != null and account_profile._guest and account_profile._blocked.is_empty() and not account_profile.flush_confirmed()
+
 func leave_app() -> void:
 	if web_leaving: return
 	if not OS.has_feature("web"):
@@ -1093,15 +1096,28 @@ func leave_app() -> void:
 			var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
 			storage.preferenceRetry()
 			storage.clueFontRetry()
+			var guest: AccountProfile
+			if guest_flush_pending():
+				guest = account_profile
+				storage.watchGuestExit(true)
 			var deadline: int = Time.get_ticks_msec() + 15000
-			while true:
-				var status: String = storage.exitStatus(Time.get_ticks_msec() >= deadline)
-				if status == "ready": break
-				if status != "waiting":
-					get_tree().paused = false
-					web_leaving = false
-					return
-				await get_tree().create_timer(0.05).timeout
+			var status := "waiting"
+			while status == "waiting":
+				# SyncJournal polls process_frame even while gameplay is paused.
+				# Only the same profile can attest to its own matching tickets.
+				var confirmation := ""
+				if guest != null:
+					if guest != account_profile or not guest._blocked.is_empty() or guest.local_failed():
+						confirmation = "failed"
+					else:
+						confirmation = "confirmed" if guest.flush_confirmed() else "pending"
+				status = storage.exitStatus(Time.get_ticks_msec() >= deadline, confirmation)
+				if status == "waiting": await get_tree().create_timer(0.05).timeout
+			if guest != null: storage.watchGuestExit(false)
+			if status != "ready":
+				get_tree().paused = false
+				web_leaving = false
+				return
 		get_tree().quit()
 
 func _web_lifecycle(_arguments: Array) -> void:

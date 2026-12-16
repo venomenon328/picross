@@ -202,6 +202,13 @@ bei Fehler bleibt ein sichtbarer Retryweg. Ansichtsänderungen werden bis zu
 Gesten. Die eigene Beenden-Aktion wartet auf Persistenz; bei Fehler bleibt sie
 offen. Erfolg zeigt einen beendeten Zustand mit Neuladehinweis.
 
+Ein Klick auf X genügt auch bei noch offenen Gastbestätigungen, einschließlich
+der Wiederöffnung ohne gebundene Partie. Das aktive Gastprofil muss innerhalb
+derselben 15 Sekunden wie die übrigen Pflichtschreibvorgänge bestätigen.
+Escape bricht diesen Beenden-Wunsch ab. Nach Abbruch, Speicherfehler oder
+Fristablauf bleibt das Spiel offen. Eine spätere Bestätigung oder erfolgreiche
+Wiederholung beendet das Spiel nicht von selbst. Dafür ist ein neuer Klick auf X nötig.
+
 [Hinweisschrift und Kontur](../game/DISPLAY_SETTINGS.md) werden erst nach Erwerb
 des Locks und Hydration aus dem lokalen Browserprofil geladen. Bei schnellen
 verschachtelten Wechseln speichert jede Veröffentlichung beide aktuellen Werte

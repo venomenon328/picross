@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(process.argv[2], 'utf8');
-const sandbox = {window: {}, queueMicrotask};
+const sandbox = {window: new EventTarget(), queueMicrotask};
 vm.runInNewContext(source + '\nthis.Storage = PicrossStorage;', sandbox);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -321,4 +321,21 @@ async function fullscreenContract() {
   assert.ok(t.retry.hidden && !t.store.accountPending);
   assert.equal(t.label.textContent, 'blocked inventory');
   console.log('PASS account persistence ticket ownership and retry');
+
+  t = setup(); await confirm(t);
+  assert.equal(t.store.exitStatus(false, 'pending'), 'waiting', 'guest still owns the exit gate');
+  assert.equal(t.store.exitStatus(false, 'failed'), 'failed');
+  assert.equal(t.store.exitStatus(false, 'confirmed'), 'ready');
+  assert.equal(t.store.exitStatus(true, 'pending'), 'failed');
+  assert.ok(!t.retry.hidden && t.label.textContent.includes('Beenden'));
+  t.retry.onclick(); await confirm(t);
+  assert.equal(t.store.exitStatus(false, 'pending'), 'waiting', 'ordinary sync cannot release a guest');
+  assert.equal(t.store.exitStatus(false, 'confirmed'), 'ready');
+  t.store.watchGuestExit(true);
+  sandbox.window.dispatchEvent(Object.assign(new Event('keydown'), {key: 'Escape'}));
+  assert.equal(t.store.exitStatus(false, 'confirmed'), 'failed', 'late reply cannot undo cancellation');
+  t.store.watchGuestExit(false);
+  assert.equal(t.store.exitStatus(false, 'confirmed'), 'ready');
+  assert.equal(t.store.exitStatus(true, 'confirmed'), 'failed', 'no late exit after deadline');
+  console.log('PASS guest exit waits for profile confirmation, cancellation and timeout');
 })().catch(error => { console.error(error); process.exitCode = 1; });
