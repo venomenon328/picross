@@ -289,6 +289,8 @@ func pointer_press(point: Vector2, button: MouseButton) -> void:
 	if layout_valid:
 		super.pointer_press(point, button)
 
+var space_warning: String = preload("res://ui/play_text.gd").DE["layout.board"]
+
 func _draw() -> void:
 	if not layout_valid:
 		if marks != null:
@@ -298,7 +300,7 @@ func _draw() -> void:
 		var paragraph := TextParagraph.new()
 		paragraph.width = maxf(1, size.x - 24 * ui_scale)
 		paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		paragraph.add_string("Zu wenig Platz für Raster und Hinweise.\nFenster vergrößern oder UI / Rätselansicht in Einstellungen ändern.", font, fs)
+		paragraph.add_string(space_warning, font, fs)
 		paragraph.draw(get_canvas_item(), Vector2.ONE * 12 * ui_scale, INK)
 		return
 	super._draw()

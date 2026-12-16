@@ -45,7 +45,7 @@ Keep technical IDs unchanged. Never derive them from display text, paths, positi
 
 [Motif information M5](https://github.com/venomenon328/picross/issues/1179) will add approved German player prose to the leading record through a versioned reader and projection change. Supply that prose to `puzzle` alongside the existing name. Missing legacy prose is null. German production can proceed independently of target readiness. Text edits leave identity, raster, progress and assets intact. Record v1 and registry v9 stay unchanged here.
 
-Keep one public UTF-8 target per language at `content/i18n/<locale>.json`. [English](../../content/i18n/en.json) covers the catalogue, category names, language selector, player help, display and puzzle settings, book navigation, account messages and illustrated titles. Keep partial PE drafts outside the repository. Project only current, reviewed player text with German fallback. Preserve the earned reveal boundary for names, info, images and indirect access including search and accessibility. No files are installed or projected by this API.
+Keep one public UTF-8 target per language at `content/i18n/<locale>.json`. [English](../../content/i18n/en.json) covers the catalogue, category names, language selector, player help, display and puzzle settings, book navigation, account messages, play and illustrated titles. Keep partial PE drafts outside the repository. Project only current, reviewed player text with German fallback. Preserve the earned reveal boundary for names, info, images and indirect access including search and accessibility. No files are installed or projected by this API.
 
 ## Wire contract
 
@@ -91,15 +91,17 @@ python -m tools.i18n_preview ../draft-en.json ../help.json --locale en --forms o
 python -m tools.i18n_preview ../draft-en.json ../settings.json --locale en --forms one other --scope settings
 python -m tools.i18n_preview ../draft-en.json ../account.json --locale en --forms one other --scope account
 python -m tools.i18n_preview ../draft-en.json ../titles.json --locale en --forms one other --scope titles
+python -m tools.i18n_preview ../draft-en.json ../play.json --locale en --forms one other --scope play
 ```
 
 The Python equivalent is `report = export(Path("../draft-en.json"), Path("../preview.json"), locale="en", forms=["one", "other"])` with `export` from `tools.i18n_preview` and `Path` from `pathlib`. Add `scope="language"` for the second output or `scope="categories"` for the third, each with a fresh destination. Supply the expected target policy independently. Form order is immaterial. English requires exactly one and other.
 
 - Input is a UTF-8 PE copy of at most 16 MiB plus 1024 bytes with exactly `format` = `picross-pe-catalog-titles-v1`, `forms` (array) and `target` (the target object above). Duplicate keys, malformed rows and policy mismatches fail. The [extractor](../../tools/i18n_sources.py) reads current German sources on every call.
-- All seven outputs are compact sorted UTF-8 JSON with final LF and exactly `format`, `locale` and `overrides`. Only current, reviewed translations in the selected area qualify. Strings retain Unicode and placeholders. An empty map is valid.
+- All eight outputs are compact sorted UTF-8 JSON with final LF and exactly `format`, `locale` and `overrides`. Only current, reviewed translations in the selected area qualify. Strings retain Unicode and placeholders. An empty map is valid.
 - Default `catalog` uses `picross-catalog-preview/v1` and removes `ui.catalog.` from catalog keys. Shared status and filter labels appear once. Keep scalar values such as `"sheet": "Sheet {number}"` unchanged. The plural keys `best`, `summary` and `save.more` carry the complete target form object. For example, `"best": {"one":"Best: {count} star out of 3","other":"Best: {count} stars out of 3"}`. The English reader selects by count and rejects a bad form set as one entry. Older scalar-only previews still work. Missing overrides fall back to German.
 - `language` uses `picross-language-preview/v1`. Select `ui.settings.language.*` and remove only `ui.settings.`. Require exactly one movable `{name}` in `language.accessible` and no other placeholders in this scope.
 - `settings` uses `picross-settings-preview/v1`. Strip only `ui.options.`. The desktop and minimum sizes take `{width}` and `{height}`. Both forms of `display.countdown` take `{count}`. The selector belongs exclusively to `language`.
+- `play` uses `picross-play-preview/v1`. Strip `ui.play.` for resume, worksheet, recovery and completion. Project both forms together for remaining uses, marked errors and star ratings. Supply the padded sheet number and dimensions separately. Insert earned names as literal values only where already visible.
 - `account` uses `picross-account-preview/v1`. Strip `ui.account.` from the scalar messages. The book substitutes names and translated status or recovery fragments only at display time. Check placeholders against the German message before substitution.
 - `categories` uses `picross-categories-preview/v1`. Each override maps the bare category ID to its literal translation. Strip only the leading `category.` and trailing `.name`. There is no ordering field. In isolated game tests pass the bytes as `category_sources[locale]` alongside `catalog_sources[locale]`. Only known IDs can override names. Braces are literal, even when a name is substituted into the menu caption.
 - `help` uses `picross-help-preview/v1`. Strip `ui.help.` from scalar overrides. The image role `ui.title.help` stays in the title report.
@@ -109,22 +111,22 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 
 ### Bundled text
 
-For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. Regenerate all seven English resources together from the repository root. The same projection and wire formats serve offline review and the player.
+For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. Regenerate all eight English resources together from the repository root. The same projection and wire formats serve offline review and the player.
 
 ```python
 from pathlib import Path
 from tools.i18n_preview import project
 
 target = Path("content/i18n/en.json").read_bytes()
-for scope in ("catalog", "categories", "language", "help", "settings", "account", "titles"):
+for scope in ("catalog", "categories", "language", "help", "settings", "account", "titles", "play"):
     data, report = project(target, locale="en", forms=["one", "other"], scope=scope)
     assert all(reason == ["outside_scope"] for reason in report["omitted"].values())
     assert all(row["ready"] for row in report["titles"].values())
     Path(f"game/data/i18n-{scope}-en.json").write_bytes(data)
 ```
 
-[LocalText](../../game/ui/local_text.gd) maps each scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all seven sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `title_sources` and `help_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
+[LocalText](../../game/ui/local_text.gd) maps each scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all eight sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `play_sources`, `title_sources` and `help_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
 
-Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. Only German is released. These seven areas leave the rest of the UI and motif names for separate work.
+Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. Only German is released. Motif names, cross-area checks and language release remain separate work.
 
 Keep private draft previews outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.

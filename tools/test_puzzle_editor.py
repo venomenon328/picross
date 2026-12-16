@@ -62,6 +62,7 @@ class EditorHTTPTests(unittest.TestCase):
         choice.parent.mkdir(parents=True)
         choice.write_text("const DE = " + json.dumps(language))
         (self.root/src.ACCOUNT).parent.mkdir(exist_ok=True)
+        (self.root/src.PLAY).write_bytes((Path(__file__).resolve().parents[1]/src.PLAY).read_bytes())
         (self.root/src.ACCOUNT).write_bytes((Path(__file__).resolve().parents[1]/src.ACCOUNT).read_bytes())
         (self.root/src.SETTINGS).write_bytes((Path(__file__).resolve().parents[1]/src.SETTINGS).read_bytes())
         (self.root/src.HELP).write_bytes((Path(__file__).resolve().parents[1]/src.HELP).read_bytes())
@@ -79,7 +80,7 @@ class EditorHTTPTests(unittest.TestCase):
         policy = dict(locale="en", forms=["one", "other"])
         area = "ui.settings.language"
         old = [r for r in src.extract(self.root)
-               if not r["key"].startswith((area + ".", "ui.help.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
+               if not r["key"].startswith((area + ".", "ui.help.", "ui.play.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
         old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
         saved = [model.translation(r, r["text"], "manual", reviewed=True,
                                    illustrated=r["kind"] == "title", **policy) for r in old]
@@ -89,7 +90,7 @@ class EditorHTTPTests(unittest.TestCase):
         before = draft.read_bytes()
         opened = self.translation("open", locale="en")
         self.assertEqual(draft.read_bytes(), before)
-        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab"):
+        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab", "ui.play.sheet"):
             self.assertTrue(opened["rows"][missing]["status"]["missing"])
         select = dict(locale="en", revision=opened["revision"])
         group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
@@ -147,7 +148,7 @@ class EditorHTTPTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         public = "content/i18n/en.json"
-        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.TITLES, src.MANIFEST, "content/categories.json", public):
+        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.PLAY, src.TITLES, src.MANIFEST, "content/categories.json", public):
             (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_bytes((root/name).read_bytes())
         folder = Path(src.MANIFEST).parent
@@ -247,16 +248,21 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(rows[other]["target"]["origin"], "ai")
         self.assertTrue(rows[other]["status"]["text_ready"])
 
-    def test_settings_area_edits_and_plural_exchange(self):
+    def test_play_and_settings_area_edits_and_plural_exchange(self):
         self.translation_sources()
-        opened = self.translation("create", locale="en", forms=["one", "other"])
-        key = "ui.options.display.countdown"
+        self.translation("create", locale="en", forms=["one", "other"])
+        for area, key in (("ui.options", "ui.options.display.countdown"), ("ui.play", "ui.play.check.marked")):
+            with self.subTest(area=area):
+                self.exercise_plural_area(area, key)
+
+    def exercise_plural_area(self, area, key):
+        opened = self.translation("open", locale="en")
         binding = dict(locale="en", revision=opened["revision"])
-        job = self.translation("group", **binding, filters=dict(area="ui.options", size=100),
+        job = self.translation("group", **binding, filters=dict(area=area, size=100),
                                index=0, glossary=None)
         reply = json.loads(job["prompt"])["reply"]
         self.assertEqual({row["key"] for row in reply["entries"]},
-                         {k for k in opened["rows"] if k.startswith("ui.options.")})
+                         {k for k in opened["rows"] if k.startswith(area + ".")})
         for row in reply["entries"]:
             row["text"] = opened["rows"][row["key"]]["de"]["text"]
         count = next(row for row in reply["entries"] if row["key"] == key)

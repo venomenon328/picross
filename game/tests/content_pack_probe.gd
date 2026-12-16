@@ -213,6 +213,10 @@ func run() -> void:
 	settings.replace("en", local.bundled("settings", "en"))
 	check(settings.overrides.size() == 49 and settings.overrides.size() == settings.DE.size()
 		and settings.resolve("display.countdown", {"count":1}).contains("1 second or"), "PCK complete English settings")
+	var play = load("res://ui/play_text.gd").new()
+	play.replace("en", local.bundled("play", "en"))
+	check(play.overrides.size() == play.DE.size() and play.result(2) == "2 mistakes marked"
+		and play.resolve("view.grid") == "Grid", "PCK complete English play messages")
 	var account = load("res://model/account_messages.gd")
 	var messages: Dictionary = local.read_preview(local.bundled("account","en"),"picross-account-preview/v1","en")
 	check(local.overrides(messages,account.DE).size() == account.DE.size()

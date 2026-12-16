@@ -26,9 +26,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
 
-static func rating_text(role: String, value: int) -> String:
-	return "%s: %d von 3 Sternen" % [role, value]
-
 static func row_size(diameter: float) -> Vector2:
 	return Vector2(diameter * 3.24, diameter)
 

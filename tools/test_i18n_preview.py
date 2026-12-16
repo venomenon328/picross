@@ -31,7 +31,8 @@ class IntegratedEnglish(unittest.TestCase):
         by_key = {row["key"]: row["text"] for row in rows}
         for scope, prefix, suffix in (("catalog", "ui.catalog.", ""), ("categories", "category.", ".name"),
                                       ("language", "ui.settings.", ""), ("help", "ui.help.", ""),
-                                      ("settings", "ui.options.", ""), ("account", "ui.account.", "")):
+                                      ("settings", "ui.options.", ""), ("account", "ui.account.", ""),
+                                      ("play", "ui.play.", "")):
             with self.subTest(scope=scope):
                 keys = {r["key"] for r in current if r["key"].startswith(prefix)}
                 data, report = preview.project(target, scope=scope, **EN)
@@ -41,6 +42,18 @@ class IntegratedEnglish(unittest.TestCase):
                 self.assertEqual(json.loads(data), dict(format=f"picross-{scope}-preview/v1",
                                                        locale="en", overrides=expected))
                 self.assertEqual((preview.ROOT / f"game/data/i18n-{scope}-en.json").read_bytes(), data)
+
+    def test_play_omits_stale_message_as_one_unit(self):
+        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
+        rows = preview.sources.extract(preview.ROOT)
+        stale = next(row for row in rows if row["key"] == "ui.play.check.marked")
+        stale["text"]["other"] += "!"
+        with patch.object(preview.sources, "extract", return_value=rows):
+            data, report = preview.project(target, scope="play", **EN)
+        self.assertEqual(report["omitted"][stale["key"]], ["stale"])
+        messages = json.loads(data)["overrides"]
+        self.assertNotIn("check.marked", messages)
+        self.assertEqual(messages["check.clean"], "No mistakes found")
 
     def test_title_originals_and_projection(self):
         from PIL import Image

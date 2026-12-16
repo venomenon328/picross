@@ -264,3 +264,10 @@ Loopback-Test. Der Dienst benötigt die konkrete Web-Origin in SYNC_ORIGINS.
 Der bestehende Web-Lock schützt die Hydration und den einzigen schreibenden Tab.
 Die Kontoaufträge nutzen denselben serialisierten IDBFS-Weg. Jeder Callback
 bestätigt nur das zugehörige Ticket. Ein Fehler lässt die Übertragung ausstehend.
+
+## Browser save feedback
+
+The book supplies localized labels to [storage.js](../../game/web/storage.js).
+Resolve the current message at render time, including late confirmations after
+a language change. Keep storage diagnostics internal and separate the resume
+marker, browser flush and preference errors. Updating labels never retries a write.

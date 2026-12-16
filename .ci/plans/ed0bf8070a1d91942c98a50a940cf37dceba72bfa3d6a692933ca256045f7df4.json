@@ -1,0 +1,68 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-PARTIE-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.completion",
+    "native.export",
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Check offline play text, live book states, recovery, completion and the PE translation workflow. Exercise mouse layouts and delayed browser confirmation separately on isolated profiles.",
+  "omitted": "History stress, graphics matrix, adapters, server and deployment procedures are unchanged. Only the displayed messages change in browser storage.",
+  "test_changes": [
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Refresh drawn views and accessible ratings without replaying completion."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Read the actual play translation from the exported pack."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Switch live worksheet text and verify isolated fallback and protected state."
+    },
+    {
+      "path": "game/tests/p13_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify backup renewal wording and target."
+    },
+    {
+      "path": "game/tests/recent_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Rebind resume text with unchanged player marks and marker."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check localized help, retry and recovery across account state changes."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Check complete reviewed projection and scope isolation."
+    },
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Guard play declarations, metadata and plural forms."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Cover old drafts, manual changes and AI exchange for play."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

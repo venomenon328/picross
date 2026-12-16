@@ -1,4 +1,4 @@
-"""Extract the German catalog, category names, player help, settings, accounts, language choice and illustrated headings offline."""
+"""Extract the German catalog, category names, player help, settings, play, accounts, language choice and illustrated headings offline."""
 import argparse
 from hashlib import sha256
 import json
@@ -16,6 +16,7 @@ else:
 
 CATALOG = "game/ui/catalog_text.gd"
 HELP = "game/ui/help_text.gd"
+PLAY = "game/ui/play_text.gd"
 ACCOUNT = "game/model/account_messages.gd"
 SETTINGS = "game/ui/settings_text.gd"
 LANGUAGE = "game/ui/language_choice.gd"
@@ -136,6 +137,68 @@ VARIABLES = {
 SELECTORS = {"summary": "count", "save.more": "count", "best": "count"}
 
 
+PLAY_SELECTORS = {"help.check_left": "count", "help.reveal_left": "count", "check.marked": "count", "rating.value": "count"}
+PLAY_METADATA = {
+    "sheet": ("Neutral heading in work and resume", "Keep the padded number and grid dimensions.", ["number", "width", "height"]),
+    "recent.open": ("Catalogue resume tile and tooltip", "One short line above sheet and size.", []),
+    "recent.retry": ("Retry the marker alone", "Keep concise.", []),
+    "recent.error": ("Failed to save resume marker", "Keep concise.", []),
+    "recent.browser": ("Browser confirmation failed for the marker", "Keep concise.", []),
+    "tool.fill": ("Fill tool", "Keep F and mouse buttons.", []),
+    "tool.erase": ("Eraser", "Keep R.", []),
+    "tool.undo": ("Undo stroke", "Keep Ctrl+Z.", []),
+    "tool.redo": ("Redo stroke", "Keep both shortcuts.", []),
+    "tool.minus": ("Zoom out button", "Keep concise.", []),
+    "tool.plus": ("Zoom in button", "Keep concise.", []),
+    "colour": ("Palette swatch and keyboard shortcut", "The colour number and digit key are separate values.", ["number", "key"]),
+    "coordinate": ("One-based hovered cell", "One short line under the thumbnail. Dashes when idle.", ["row", "column"]),
+    "zoom.minimum": ("Zoom out unavailable", "Keep concise.", []),
+    "zoom.maximum": ("Zoom in unavailable", "Keep concise.", []),
+    "zoom.space": ("Zoom limited by grid fit", "Keep concise.", []),
+    "zoom.locked": ("Zoom input blocked", "Keep concise.", []),
+    "layout.space": ("Highest priority layout warning", "Keep concise.", []),
+    "layout.clues": ("Clue legibility warning", "Keep concise.", []),
+    "layout.board": ("Grid cannot fit in the window", "Wrap inside the board.", []),
+    "layout.stress": ("Test fixture warning", "Keep concise.", []),
+    "help.check": ("Check mistakes tooltip", "Keep concise.", []),
+    "help.reveal": ("Reveal tooltip", "Keep concise.", []),
+    "help.check_left": ("Accessible check allowance", "Keep concise.", ["count"]),
+    "help.reveal_left": ("Accessible reveal allowance", "Keep concise.", ["count"]),
+    "help.pending": ("Help blocked by pending save", "Keep concise.", []),
+    "help.inactive": ("Help unavailable", "Keep concise.", []),
+    "help.empty": ("Help exhausted", "Keep concise.", []),
+    "help.stroke": ("Help during gesture", "Keep concise.", []),
+    "help.blank": ("Check on untouched grid", "Keep concise.", []),
+    "help.save": ("Reveal blocked by save state", "Keep concise.", []),
+    "help.none": ("No eligible cell", "Keep concise.", []),
+    "check.clean": ("Check result without mistakes", "Keep concise.", []),
+    "check.marked": ("Number of mistakes highlighted", "Short footer. Include the number in both forms.", ["count"]),
+    "save.failed": ("Worksheet or completion save failure", "Keep concise.", []),
+    "save.help": ("Unconfirmed help transaction", "Keep concise.", []),
+    "save.browser": ("Browser save confirmation failed", "Keep concise.", []),
+    "save.exit": ("Exit blocked by pending save", "Keep concise.", []),
+    "save.adopt": ("Loaded backup", "Keep concise.", []),
+    "save.renew": ("Loaded primary", "Keep concise.", []),
+    "revision.title": ("Revision notification", "Keep concise.", []),
+    "revision.body": ("Previous progress was reset", "Keep concise.", []),
+    "revision.ok": ("Dismiss revision notice", "Keep concise.", []),
+    "reset.title": ("Confirm erasing a single sheet", "Keep concise.", []),
+    "reset.body": ("Reset without keeping progress", "Allow a long literal name or neutral sheet heading.", ["name"]),
+    "restart.title": ("Confirm new attempt", "Keep concise.", []),
+    "restart.body": ("Restart preserving best result", "Allow a long literal name or neutral sheet heading.", ["name"]),
+    "adopt.title": ("Confirm restoring the main save", "Keep concise.", []),
+    "adopt.body": ("Use the valid backup as the main save", "Keep the direction from backup to main save.", ["name"]),
+    "renew.title": ("Confirm replacing the backup", "Keep concise.", []),
+    "renew.body": ("Use the valid main save as the backup", "Keep the direction from main save to backup.", ["name"]),
+    "view.picture": ("Left switch label", "Very short, beside slider.", []),
+    "view.grid": ("Right switch label", "Very short, beside slider.", []),
+    "view.name": ("Completion toggle accessible name", "Keep concise.", []),
+    "view.selected": ("Completion toggle selection", "Keep concise.", ["view"]),
+    "rating.attempt": ("Current attempt star row", "Keep concise.", []),
+    "rating.best": ("Best result star row", "Keep concise.", []),
+    "rating.value": ("Accessible star rating for each role", "Include the translated role and earned count.", ["role", "count"]),
+}
+
 SETTINGS_SELECTORS = {"display.countdown": "count"}
 SETTINGS_METADATA = {
     "display.title": ("Display group heading", "Keep concise.", []),
@@ -254,7 +317,7 @@ def _dictionary(source, path, name):
             value = json.loads(value, object_pairs_hook=_unique)
         except ValueError as error:
             raise ValueError(f"{where}[{key}]: {error}") from error
-        selectors = {CATALOG: SELECTORS, SETTINGS: SETTINGS_SELECTORS}
+        selectors = {CATALOG: SELECTORS, SETTINGS: SETTINGS_SELECTORS, PLAY: PLAY_SELECTORS}
         if isinstance(value, dict) and (name != "DE" or key not in selectors.get(path, {})):
             raise ValueError(f"{where}[{key}]: unexpected forms")
         pairs.append((key, value))
@@ -627,6 +690,8 @@ def _categories(source):
 def extract(root, *, read=_read):
     rows = list(_catalog(read(root, CATALOG)))
     rows.extend(_account(read(root, ACCOUNT)))
+    play = _dictionary(read(root, PLAY), PLAY, "DE")
+    rows.extend(_ui(play, PLAY, "ui.play.", PLAY_METADATA, PLAY_SELECTORS))
     settings = _dictionary(read(root, SETTINGS), SETTINGS, "DE")
     rows.extend(_ui(settings, SETTINGS, "ui.options.", SETTINGS_METADATA, SETTINGS_SELECTORS))
     rows.extend(_help(read(root, HELP)))
@@ -661,7 +726,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, categories, player help, settings, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, categories, player help, settings, play, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

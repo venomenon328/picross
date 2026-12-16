@@ -14,6 +14,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
+    "play": ("ui.play.", "ui.play.", "", "picross-play-preview/v1"),
     "titles": ("ui.title.", "ui.title.", "", "picross-titles-preview/v1"),
     "account": ("ui.account.", "ui.account.", "", "picross-account-preview/v1"),
     "settings": ("ui.options.", "ui.options.", "", "picross-settings-preview/v1"),

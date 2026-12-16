@@ -4016,6 +4016,685 @@
     },
     {
       "image": null,
+      "key": "ui.play.adopt.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "25d5553ea95a1e24e445d57eb36086e7ad24fece1009a04ce561fafe4932b227",
+      "source": "dc8d94f07f16a7f3d4ee8b5130d670ad22cd83521392f00c804765dea8be4486",
+      "text": "{name} – The valid backup will replace the damaged or missing main save.",
+      "variables": [
+        "name"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.adopt.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d7ebdfcd25e9e9064f2ee88239f4d992cdbce628f2837984ce6b56eb92186293",
+      "source": "0c301e017d68f21d234ee4d4fc54432684f032059a26985a7dc3d94cb2c5acce",
+      "text": "Restore backup?",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.check.clean",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6014244c01356f7ab5390dc2aaf5fc9b568f4a1db021259fe854bb530acd2658",
+      "source": "2eed41234a2cc35132e9703ffa96c5030ca5e805a89aa1f80c0252b7a2334a09",
+      "text": "No mistakes found",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.check.marked",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "743643011564e25d4bc127d9e50e51c23cf72378e242fab3c2e3e949f97eca6b",
+      "source": "aa77accbbac8c7aead6b4a5a1aed4c3517e89a8add1e1b5ab097535942a7e19e",
+      "text": {
+        "one": "{count} mistake marked",
+        "other": "{count} mistakes marked"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2c1b4b5734ff41b9afdda53e725b8bbbd0a96a0ab007c8c7e0a1faf6a1101291",
+      "source": "900eab56ff27ce7e32e631fa203521844678333570f017087881d18132d3faaa",
+      "text": "Select colour {number} (key {key}) · activates Fill",
+      "variables": [
+        "number",
+        "key"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.coordinate",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "46ec6e792b704ff2c1d316137e74454d3df3dc40a7c6868e6edc12c95a890742",
+      "source": "44f258497f5df49afd65222cccc5e5476b7920fcbf8cebf3ffe556a519d7711d",
+      "text": "Row {row} · Column {column}",
+      "variables": [
+        "row",
+        "column"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.blank",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f4588f0a7a37f43fa8fd31f65b616cec1cc9d7d39169541e5c9b4af1ba3403aa",
+      "source": "180432f8762c549178d854547ef7d815900bd4ed807bb09e5e315a2d4fc71dce",
+      "text": "No confirmed entries yet.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.check",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "48916d22ca8bd3fb2536d8f5ab34253b69faec8a53ed53b6180925755e775767",
+      "source": "082b8efcbba95445c7ee6cd105abdc920a7a5bf8e2f0ce55d401ca754c652246",
+      "text": "Mark incorrect entries",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.check_left",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "b32a7067a409210e074c8ef8ae229da9955dbf4c9b548dc447bfbee22f697203",
+      "source": "3fb99a053216034138d83abdbcb21682edc3e1329a1a096a904f3886bc647ea9",
+      "text": {
+        "one": "Check for mistakes · {count} use left",
+        "other": "Check for mistakes · {count} uses left"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.empty",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2ad2b8921cc91e5b9ee4e261030cde1d2882a196d3f8356e79628d03773c67b0",
+      "source": "7e0a0975c70ce0988657a1a3c8e6b19822658d9335f507a99ab39a74676f8829",
+      "text": "No uses left.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.inactive",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bb0ade23562168b95ec87dd48ac2b64e29d955e380a4a562b8c0b621b5125f1b",
+      "source": "26c9726f98537ae160d1f62454268892732c1d1c0a945d489a6c3cd61d1c5b6a",
+      "text": "No active attempt.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.none",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d25007109d2d2f21e5c2d73429b9c3c31745a66e6bd62af332471ab591b2cd90",
+      "source": "3fb85285fc0ae3a8871804acf785e56cbb1bd33000715e820836ae53b63cdefc",
+      "text": "No cell to reveal.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.pending",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "51ac518d4bfb745368d80fcfec1e2027706dafe236c1bf1ed41cbe87af9e04bf",
+      "source": "4e66ab21b581f5dd2ceb2a71b68ba78b68c730838206073f8da54b49a96ffd5c",
+      "text": "Waiting for the local save.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.reveal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8be73c8cb7984a24d3affe800a3d297ab5e491bd3b062007f1af2aa0d42f520a",
+      "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
+      "text": "Reveal a random filled cell",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.reveal_left",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "89d26d5465b8821f36496f91212fad71b51c2660eda68e928a9929472df4b8d4",
+      "source": "194b7ff4a59741f1a4d76b2da9eabee5a8de6e893fda21bfb0d2b482d41015ed",
+      "text": {
+        "one": "Reveal a cell · {count} use left",
+        "other": "Reveal a cell · {count} uses left"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.save",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "40595611bbb42c2f27bdfdbdef80082dee00e35c7cdbe119d00e305e0d0ff0dd",
+      "source": "a0099eccf0b669787f0e47bb2639b4fc608718d6c81da48e93715143c6aa2466",
+      "text": "Check your local save.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.help.stroke",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7a936f866d3d6367d0b82b47c55bffdc28bfa566acf88db422c85da0b316cc78",
+      "source": "818e3571491826a6302fe67f12c244ce87c20671e2bec8614b66bceace9c8e53",
+      "text": "Finish your stroke first.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.layout.board",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "89a942026902c900f6ae14aadc735080f88ed33ab131f23f19fc313437870ef4",
+      "source": "d9acbc15c23ef0f7524de5da368882844550409a61922552008ad59066e40288",
+      "text": "Not enough room for the grid and clues. Enlarge the window or change the UI scale or puzzle view in Settings.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.layout.clues",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "20021a4f18eada6dced3feb88b28c789105e56f2e17bbd454ad9ffb0555b8dd9",
+      "source": "0f11d29d90db59af9c0eef7c5c7cacb2cdc4435d2891eff6510dd67d54c612c8",
+      "text": "Small or crowded clues",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.layout.space",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f2a1cb86b3c559063862b56795287b9a3175e3ac9f1a3b024899831c3ec831bf",
+      "source": "564e12a2632b39484808f131eef6333fe997f4af9aa7337d2be895cd0a852d62",
+      "text": "Not enough space",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.layout.stress",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1b298131044c20c287c918331a93f5b3bf591535bd4962f1049c45bdab61038f",
+      "source": "3f165711fff1a71d5e03166dde044991d8028f6bc4daa198e21cca141792e5e8",
+      "text": "UI test puzzle · quality not verified",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.rating.attempt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ea3b687ee38952c982159f781bcb5d1321a008728e6894c27b245ee622af5726",
+      "source": "5cf927ec8e1c88ba78014790a0bcbe98db96ba650ed87aa126f6e93f0be708de",
+      "text": "This attempt",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.rating.best",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "44163270ca97dddc731d1212474841a4fac8ea3788f509b4d82250877d5b10c0",
+      "source": "7f90016369497272e41a40549e3159ff3dcf64c86f57023956df8b125465ec9f",
+      "text": "Best",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.rating.value",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "34fb7b9bdebfc0175d9cd3823ec50cb0ccd808c3bbb267a8706cc3e9ede42562",
+      "source": "49502a704bfdb353bc5440e55ed1e2369a21c76a473f0a75ae57b6c2f1b63ad9",
+      "text": {
+        "one": "{role}: {count} star out of 3",
+        "other": "{role}: {count} stars out of 3"
+      },
+      "variables": [
+        "role",
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.recent.browser",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6e784dbb5de41250d07212d46ce38b0be1ffcb9bb4f16a4e798ad4f5a51ebf08",
+      "source": "ac83f4f95f4ec49af092a5168e21039dba34f379c21217e5370015861b36c837",
+      "text": "Your browser couldn’t save your resume point. Try again.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.recent.error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "93ccc93ff671b1fccf216924d4d161539d480a2b47dec590ad0df83617d47cdb",
+      "source": "1bcb52e948b2f9b4a5ba8d222be173939984afc22e120e7aacf88e2f0e5fc029",
+      "text": "Could not save your resume point. Try again.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.recent.open",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "cdc4d72666be6482fc8ecdbb73c9769a85c8f2507ff1ec8659942b972e7d8df7",
+      "source": "09b6f11aa0c2f37482a6dec7e78e4d45b532b8641c8fe4b6075616fdc305a136",
+      "text": "Resume last puzzle",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.recent.retry",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0405114085b117dbe6dc7d2a1cff8c825aeb6d4585c8bc4aa2defc759f8e2cbb",
+      "source": "6a77932f30e9da59a1c4d23a138bbadf12489cf597b583f567ae92afa7e55640",
+      "text": "Retry saving resume point",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.renew.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2f1b65a7bd231dfd3e2011f2aa834abfbd2eb670f22f6b5dc3d728c902e11b07",
+      "source": "a109f685ced3c802a89e9d18b15c73704bb698eb4c765dff26a6c3a51328cfa9",
+      "text": "{name} – The valid main save will replace the damaged backup.",
+      "variables": [
+        "name"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.renew.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "eec21f3ff9b72c469e19887dde4cfae99d2de76ee596f824be559156acdda888",
+      "source": "f64b99202bc5769fa52757e6f5bbadf06d9f849d7d82fedd85c7a13c0c4b2532",
+      "text": "Replace backup?",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.reset.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9de49c5320a096459e4688354bc3addb3612df900dd77ba009ca6aee245d68f4",
+      "source": "c3b29a6ceab232ff1cdcca45177fad94833931a0430047fefd1e49515aabf9bf",
+      "text": "Reset all progress on {name}? Only this sheet will change.",
+      "variables": [
+        "name"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.reset.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f38bfd2bfc41e734c8fa7dedfc1a359d9b24abfde3f5a0577d515a9a5919e02a",
+      "source": "ecb033f4aa62b3523532083b9f2879f258ddd4e8adf7e2e0b4a3f6e16905bd15",
+      "text": "Reset progress?",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.restart.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ad83e27f2c0335e1f5300fa2f6eb19240a758b4dc5d7f0e20859b75457b035dd",
+      "source": "67b63c8699aec68bb285abb32ab44b1f755f8f702558e0f9cffe69887a837602",
+      "text": "Start {name} again? Your best result will be kept.",
+      "variables": [
+        "name"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.restart.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "793d0bae089b932d047d0cd5ceab34f4c2d3a1cc5ff9435047e7e8abf472fabd",
+      "source": "57a34ae3ddf79756b3d81ac76b9e1308657750af4a0cc0c1e06b82be7ac4cb26",
+      "text": "New attempt?",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.revision.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "57cd42b4070ab0e1a3a518c4b046b88d5349490e82e8f97395c1d241df452150",
+      "source": "aafc78cdcfc067ea3b14f94d2d631286ca142b5eb2946fde40c256280bf67a3d",
+      "text": "An updated puzzle starts over. Your previous progress on it has been reset.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.revision.ok",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b8fdeb6689845d04d3729300e4679007e829c5f99093fec18ece55e2d1733448",
+      "source": "af43fe0d968dff1586dc4eb96e9ac84123b1d5c02a5fd4398d7ad7483acd9f46",
+      "text": "OK",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.revision.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "82c5254f386dd3f6f2567f8ed35e4ee4577350637ce0875f4f0cfe13587e3cd4",
+      "source": "98f3e67772f20d7e432bfa67979f7f1fdc47109974fb3c2a5aa667573abece10",
+      "text": "Puzzle updated",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.adopt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "662970b0005808d1968f6ec532c23eb2d85042ce371afec0540605e3565d8556",
+      "source": "f4f0776ba624242011c1153c22138759f980be4d3e10bda5aef89a6a7b335ec2",
+      "text": "Backup loaded. The main save is missing or damaged. Restore the backup to save again.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.browser",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bcf5588b328a9a84d1ebb18302b1efe8c22950e7bfa30b806d7e974218e28b62",
+      "source": "e8ad76cc6b4b8bf24763bf086c8cf2209d2842d252d218c4d1a0220eb27a22d6",
+      "text": "Browser save failed. Keep this tab open and retry saving.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.exit",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "86cbf639d18c92b9994d0646120f02b77628a7328df92bb23425c6bcc04de0ee",
+      "source": "b05aebfebc7b3e782ec2f68a05524a51d1ca323c7903ed89e88e61429360d825",
+      "text": "Still saving. Try quitting again later.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a3c86b0eb6fef6d26abec4fc6bb8fa4a8b2feacebc576367ac2c0345443c060f",
+      "source": "2d1ec517f222bc431eed5b133e7de514ecae57a40071e1d64f165cb86c860e88",
+      "text": "Could not save. Try saving again before you quit.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.help",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a3a24d0ed585cf8b92675e78d6f78623a76079ee695d0fd77fbb088fb9046192",
+      "source": "c663a7bd0e178d0dc8b8145ebef842ed9935eee2d9543bec17c81d0968b4f069",
+      "text": "Help hasn’t been saved locally yet. Retry saving.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.save.renew",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "18bee56a19b4c6f302d8e654a5f805beb8e8eaefcf69728f19defe9e9ec56741",
+      "source": "47f51453e36471c5c875d54931b25b6f14522033b6082b5f72a4d5ef1235064a",
+      "text": "Backup damaged. Main save loaded. Replace the backup to save again.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.sheet",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a3fee666ee69bfc6064ebbe1f29c5407c45ffdb0515a4eb029f46e16f38f917e",
+      "source": "023fff4f70f6a2d3b50b82609ff60b98626a78c6e57fabcd3b98c9843ccec2aa",
+      "text": "Sheet {number} · {width} × {height}",
+      "variables": [
+        "number",
+        "width",
+        "height"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.erase",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9d9c0aa71e7417f41db7be33a6f0e35cde5c4f89fb2476c8eb9caf9be11d5aa6",
+      "source": "8a2322a38f1779a581b8f4b2b3fb250ddd9e4f1263143651ffbdb4a19e157b8e",
+      "text": "Eraser (R) · remove marks",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.fill",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1c00dfed49392d9ff2d9dc198252d1cc35eed7af54798cdf9a8a66f0781288fa",
+      "source": "bf67d4dff9b9b0d91c42039a05dc9783e2e51e1fe68bf8b7a68e9f3e9548865e",
+      "text": "Fill (F) · left-click to fill, right-click to mark empty",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.minus",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a2dd67fb6baf8ad44b159d6433741b3efc369fab5e876b7830d4a1b34b4920fc",
+      "source": "2f6b5e962487c0f7ee81468208e29d6d8fd23702800f94ee0e00c2820afb71bc",
+      "text": "Zoom out",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.plus",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "25d827f3e98d3ce6ebbdb8d6dc4fce268da843c0c3d7970509ba2d7b472a1c34",
+      "source": "db37af7a3c89cd5a6d8b65de96efd3da254eeaa8cabe087c3537054c015b5201",
+      "text": "Zoom in",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.redo",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a7dd5c99961e6de32c6c7549771e6e572bb6d1d5b1944812cc44f77ed4c4536c",
+      "source": "ef65ae25d057a4c1a88b458c9aa7d0e2ac6b8fd42d5c760f336f4f8aaaffb535",
+      "text": "Redo stroke (Ctrl+Y or Ctrl+Shift+Z)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.tool.undo",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0e482c5df45f03835b9f2bfc105234bbc54cf6ecc9ff041eae236ccb4915d474",
+      "source": "cc98f0acb2f029ebd57d1b18570ea825b6c2c2d2e9d223382692ba2679c54f77",
+      "text": "Undo last stroke (Ctrl+Z)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.view.grid",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a30004024eb1d15cce430c5952445b109760f19679dee559c6819f26a3ac37d4",
+      "source": "244ebe45da60fb573ac1edf5730a578c84c370431089682f3ac18fe2f813464e",
+      "text": "Grid",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.view.name",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "cf575ed0e45b971fed008ff9d08c3c7c0c3e9c7efbd929810faba40ee7c1ab4c",
+      "source": "7febbabc643b38fea1dd0c55f49dc4a6bef7c5d613b1e5ff6927888061e866c4",
+      "text": "Completion view: picture on the left, grid on the right",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.view.picture",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "de8a7306449bf95b283b2bc27cf792b9318e539939154849f9c899fbf5decec0",
+      "source": "595911f2af7a2eccaf7bbf1612c7b254db4df7e67a5be42a855da31ebb14909c",
+      "text": "Picture",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.view.selected",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "af9cb70df5d0efb170165436db88c4bc460b11976342867751c346335c1da3b0",
+      "source": "07031f45a813ce59671fe09ba39b9fed639458d86815b51f30e6e77136305393",
+      "text": "Selected: {view}",
+      "variables": [
+        "view"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.zoom.locked",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "5c3fb2865b774440d3f8311fb57c93f3ab186e2761c9810f1f366d970f754ad6",
+      "source": "4b6b6a84aa1cfaca04f05a8e15153f6afbb8a46b5c874264b95ae3c40cacec69",
+      "text": "Zoom temporarily locked",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.zoom.maximum",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1668e7cfa071232ceab19e91fe1bec59a490061eaa4ac9396642dbea4b8b3ef8",
+      "source": "c7557cc620aa966a4776c4bbb353fbe735d61175ea141a2616f482cad1e86d15",
+      "text": "Maximum zoom reached",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.zoom.minimum",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c6cc6c38b86769cf830507a3f8bb4fdb29034393eb9491e2209bed4d31463c13",
+      "source": "b980e0907715cdb13235fe6590ba0d006299da1871e9642005f404a87465ba03",
+      "text": "Already zoomed all the way out",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.zoom.space",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e7418a5d481015c27bcaba28470180c5b7a8b65731cdfacf2a4a3a89be8dc2e7",
+      "source": "5b7ee3673e8839d3b56608fc01337b014e17f339166e4fc914bf2924b1f0432d",
+      "text": "Zoom limited by space",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.settings.language.accessible",
       "kind": "ui",
       "origin": "ai",

@@ -46,7 +46,10 @@ async function confirm(t, error = null) {
   assert.equal(t.store.pending, false);
   console.log('PASS generations and unacknowledged view');
 
-  t = setup(); await confirm(t, new Error('quota'));
+  t = setup();
+  t.store.setLabels('Saving', 'Saved', 'Retry', '', '', '', 'Local failure', 'Browser failure', 'Marker failure', 'Exit pending');
+  await confirm(t, new Error('quota'));
+  assert.equal(t.label.textContent, 'Browser failure');
   assert.equal(t.store.pending, true);
   assert.ok(t.store.error); assert.equal(t.retry.hidden, false);
   assert.equal(t.store.saved, 0, 'failed write cannot advance durable generation');
@@ -57,6 +60,9 @@ async function confirm(t, error = null) {
   t = setup(); await confirm(t);
   t.store.finished('foreign', 'invalid revision'); await confirm(t);
   t.store.finished('own', ''); await confirm(t);
+  assert.ok(!t.label.textContent.includes('invalid revision'));
+  t.store.setLabels('Saving', 'Saved', 'Retry', '', '', '', 'Local failure', 'Browser failure', 'Marker failure', 'Exit pending');
+  assert.equal(t.label.textContent, 'Local failure');
   assert.equal(t.store.error, 'invalid revision', 'unrelated success cannot clear another slot error');
   assert.equal(t.retry.hidden, false);
   let thrown;

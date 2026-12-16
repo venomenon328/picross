@@ -359,6 +359,17 @@ bis zum bewussten Schließen erreichbar.
 
 Refresh [account messages](SAVE_SYNC.md#account-messages) in place on language changes. Invalidate both the status and profile choice caches, retaining unchanged buttons and their bindings. Update accessible names, form labels, copy result, open confirmation, catalogue header, save retry and exit feedback. Preserve focus, selection, masked input, issued code visibility and modal locks. Loading or switching [bundled text](../tools/I18N_MODEL.md#bundled-text) must never submit a form or trigger a sync.
 
+## Live play text
+
+Use [PlayText](../../game/ui/play_text.gd) for the neutral worksheet heading,
+tools, feedback and confirmations. Resolve visible and hidden pages at startup
+and on language changes. Discard stale page captures. Refresh open dialogs
+without confirming or retargeting them. Keep earned names literal. Distinguish
+a guest reset from a new account attempt that preserves the best result.
+Adopting a backup replaces the damaged primary. Renewing a backup copies the
+valid primary. Keep diagnostic detail internal and marker, slot and sync retries
+separate. A language change alone leaves play, history and saves untouched.
+
 ## Speicher- und Fehlergrenzen
 
 Vor einer Zielanimation werden gültige Ziel-ID und nötiger Flush geprüft.
@@ -405,8 +416,10 @@ nächste bestätigte Bearbeitung entfernt die Kennzeichnung.
 Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
 The completion view shows the current attempt and lasting best rating as
 separate rows of [HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars).
-Keep the visible German role labels "Dieser Versuch" and "Bestleistung"; the
-attempt's stars are larger and more prominent than the best-rating row.
+Localize both role labels (German defaults “Dieser Versuch” and “Bestleistung”)
+and their accessible ratings. Keep the current attempt's stars larger than the
+best-rating row. Update both drawn view labels and the selected view description
+in place without replaying the reveal or recording a new result.
 
 Use the existing validated attempt/completion basis and best-performance values
 from [P1](PROTOTYPE_P1.md); a worse attempt may show one earned star while the

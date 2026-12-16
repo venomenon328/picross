@@ -50,8 +50,19 @@ class Sources(unittest.TestCase):
         self.put(src.SETTINGS, self.settings)
         self.account = (Path(__file__).resolve().parents[1] / src.ACCOUNT).read_text(encoding="utf-8")
         self.put(src.ACCOUNT, self.account)
+        self.play = (Path(__file__).resolve().parents[1] / src.PLAY).read_text(encoding="utf-8")
+        self.put(src.PLAY, self.play)
         self.put(src.TITLES, "const TITLES = " + json.dumps(self.titles, ensure_ascii=False))
         self.put(src.MANIFEST, json.dumps(dict(format="picross-view-title-art-v1", assets=self.assets)))
+
+    def test_play_forms_variables_and_icon_contract(self):
+        icons = json.loads((Path(__file__).resolve().parents[1] / "game/art/book/icons.json").read_bytes())
+        words = src._dictionary(self.play, src.PLAY, "DE")
+        for tool in ("fill", "erase", "undo", "redo", "minus", "plus"):
+            self.assertEqual(words["tool." + tool], icons[tool][1])
+        for old, new in (("{key}", "{number}"), ("{role}", "{name}"), ('"other":', '"few":')):
+            self.put(src.PLAY, self.play.replace(old, new, 1))
+            self.reject(src.PLAY, "DE")
 
     def test_account_rejects_bad_names_and_untracked_messages(self):
         for changed in ("{user}", "{name}{name}", ""):
@@ -84,6 +95,7 @@ class Sources(unittest.TestCase):
         self.assertEqual([r["key"] for r in rows], sorted(
             ["ui.catalog." + k for k in self.words] + ["ui.title." + k for k in self.titles]
             + ["ui.settings." + k for k in self.language] + ["category.a.name", "category.z.name"]
+            + ["ui.play." + k for k in src.PLAY_METADATA]
             + ["ui.account." + k for k in src.ACCOUNT_CONTEXT]
             + ["ui.options." + k for k in src.SETTINGS_METADATA]
             + ["ui.help." + k for k in src._dictionary(self.help, src.HELP, "DE")]))

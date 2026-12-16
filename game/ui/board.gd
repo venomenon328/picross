@@ -59,7 +59,11 @@ var row_clue_steps: Array[int] = []
 var column_clue_steps: Array[int] = []
 var row_clue_reads: Array[Dictionary] = []
 var column_clue_reads: Array[Dictionary] = []
-var hover: Vector2i = Vector2i(-1, -1)
+var hover: Vector2i = Vector2i(-1, -1):
+	set(value):
+		var left_cell := hover.x >= 0 and value.x < 0
+		hover = value
+		if left_cell: pointed.emit(value)
 var clue_hover_axis: String = ""
 var clue_hover_index: int = -1
 var clue_context_axis: String = ""

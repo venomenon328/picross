@@ -5,7 +5,7 @@
   const field = name => $('tr-' + name);
   const call = (action, body) => api('translations/' + action, body);
   const origin = {manual: 'Handarbeit', ai: 'KI'};
-  const binding = {missing: 'Bindung fehlt', stale: 'Bindung veraltet', current: 'Bindung aktuell'};
+  const imageBinding = {missing: 'Bindung fehlt', stale: 'Bindung veraltet', current: 'Bindung aktuell'};
   const files = {missing: 'Datei fehlt', invalid: 'Datei ungültig', verified: 'Datei geprüft',
     manifest_missing: 'Verzeichnis fehlt', manifest_invalid: 'Verzeichnis ungültig',
     unregistered: 'Keine Bildquelle'};
@@ -13,7 +13,7 @@
     if (!status.image) return '—';
     const describeFile = item => files[item.file] +
       (item.wording && !item.matches ? ' („' + item.wording + '“)' : '');
-    return ['DE ' + describeFile(status.german), binding[status.image], describeFile(status.artwork),
+    return ['DE ' + describeFile(status.german), imageBinding[status.image], describeFile(status.artwork),
       status.ready ? 'Vollständig' : 'Offen'].join(' · ');
   }
   const flags = ['missing', 'stale', 'unchecked'];

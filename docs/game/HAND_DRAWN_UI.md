@@ -302,7 +302,7 @@ Außenkontur und Innenkontur folgen HZ-D03. Positionen und Rückwege stehen im
 [Buchvertrag](BOOK_INTEGRATION.md), Titelvorrang in [BTI-D04](VIEW_TITLE_ART.md).
 
 Every icon-only game button needs a nonempty tooltip and an accessible name,
-including when disabled. The table gives German wording. For the catalog,
+including when disabled. The table gives German defaults. Resolve worksheet shortcuts, disabled reasons, tooltips and accessible names together through [PlayText](../../game/ui/play_text.gd). For the catalog,
 [localize](CATALOG_PRESENTATION.md#live-catalog-language) both together.
 Use the same open actions on puzzle and completion pages. For active views
 and return arrows, use the whole [book navigation message](BOOK_INTEGRATION.md#nav-a--kopf-und-katalogfuß).
