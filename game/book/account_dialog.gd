@@ -4,12 +4,11 @@ const Paper = preload("res://ui/book_style.gd")
 const Controls = preload("res://ui/book_controls.gd")
 
 const MODES := {
-	"login": ["Anmelden", "Passwort", ""],
-	"register": ["Registrieren", "Passwort", "Einladungscode"],
-	"recover": ["Passwort wiederherstellen", "Neues Passwort", "Wiederherstellungscode"],
-	"recovery-code": ["Neuen Wiederherstellungscode erzeugen", "Aktuelles Passwort", ""],
+	"login": ["login", "password", ""],
+	"register": ["register", "password", "invitation"],
+	"recover": ["recover", "password.new", "code"],
+	"recovery-code": ["recovery-code", "password.current", ""],
 }
-const COPY_FALLBACK := "Kopieren konnte nicht bestätigt werden. Code im Feld markieren und manuell kopieren."
 
 var client: Node
 var profile_status := Label.new()
@@ -34,6 +33,11 @@ var choice_key := []
 var notice := VBoxContainer.new()
 var recovery_code := LineEdit.new()
 var copy_status := Label.new()
+var caption: Label
+var copy_key := ""
+var question: ConfirmationDialog
+var question_key := ""
+var effect_key := ""
 var layout_scale := 0.0
 var copy_stamp := 0
 var copy_callbacks: Array[JavaScriptObject] = []
@@ -49,40 +53,37 @@ func configure(owner: Node) -> void:
 		var button := settings_button(actions,MODES[id][0],set_mode.bind(id))
 		button.name = "account-"+id
 		action_buttons[id] = button
-	logout_button = settings_button(actions,"Abmelden",client.logout)
+	logout_button = settings_button(actions,"logout",client.logout)
 	logout_button.name = "account-logout"
-	username_caption = client.app.label("Benutzername",14)
+	username_caption = client.app.label("",14)
 	for control: Control in [username_caption,username,password_caption,password_row,code_caption,code]:
 		auth_form.add_child(control)
 	password.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	password_row.add_child(password)
-	password_help.tooltip_text = "Mindestens 8 Zeichen"
-	password_help.accessibility_name = "Passwortanforderung erklären"
 	password_row.add_child(password_help)
 	username.name = "account-username"
 	username.max_length = 32
-	username.accessibility_name = "Benutzername"
 	password.name = "account-password"
 	password.secret = true
 	code.name = "account-code"
 	code.secret = true
-	submit_button = settings_button(auth_form,"Anmelden",submit)
+	submit_button = settings_button(auth_form,"login",submit)
 	add_child(notice)
 	add_child(choices)
 	submit_button.name = "submit-account-action"
-	var caption: Label = client.app.label("Diesen Wiederherstellungscode sicher aufbewahren. Er wird einmal angezeigt.",16)
+	caption = client.app.label("",16)
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice.add_child(caption)
 	recovery_code.name = "issued-recovery-code"
-	recovery_code.accessibility_name = "Wiederherstellungscode"
 	recovery_code.editable = false
 	recovery_code.drag_and_drop_selection_enabled = false
 	notice.add_child(recovery_code)
 	notice.add_child(copy_status)
-	settings_button(notice,"Kopieren",copy_code)
-	settings_button(notice,"Code schließen",clear_notice)
+	settings_button(notice,"copy",copy_code)
+	settings_button(notice,"code.close",clear_notice)
 	notice.hide()
 	auth_form.hide()
+	refresh_text()
 
 func layout(value: float) -> void:
 	if is_equal_approx(layout_scale,value): return
@@ -105,27 +106,57 @@ func layout(value: float) -> void:
 			field.add_theme_color_override(role,Controls.INK)
 		field.add_theme_color_override("selection_color",Color("c5d6cd"))
 
-func settings_button(parent: Control, caption: String, action: Callable) -> Button:
-	var item: Button = client.app._text_button(caption,action)
+func settings_button(parent: Control, key: String, callback: Callable, values: Dictionary = {}) -> Button:
+	var item: Button = client.app._text_button(key,callback)
+	item.set_meta("values",values)
+	set_caption(item,client.words(key,values))
 	parent.add_child(item)
 	return item
+
+func set_caption(button: Button, value: String) -> void:
+	button.text = value
+	button.accessibility_name = value
+
+func refresh_text() -> void:
+	var group = client.app.settings_panel.get_node("account-settings")
+	group.heading.text = client.words("title")
+	group.accessibility_name = group.heading.text
+	group.queue_redraw()
+	set_caption(client.app.account_retry,client.words("catalog.retry"))
+	for button: Button in actions.get_children():
+		set_caption(button,client.words(button.action_id))
+	for item: Node in notice.get_children():
+		if item is Button: set_caption(item,client.words(item.action_id))
+	username_caption.text = client.words("username")
+	username.accessibility_name = username_caption.text
+	password_help.tooltip_text = client.words("password.help")
+	password_help.accessibility_name = client.words("password.explain")
+	if password_help.has_focus(): password_help.show_focus_tooltip.call_deferred()
+	caption.text = client.words("code.notice")
+	recovery_code.accessibility_name = client.words("code")
+	copy_status.text = client.words(copy_key)
+	refresh_form()
+	refresh_question()
+
+func refresh_form() -> void:
+	if action.is_empty(): return
+	var labels: Array = MODES[action]
+	set_caption(submit_button,client.words(labels[0]))
+	password_caption.text = client.words(labels[1])
+	password.accessibility_name = password_caption.text
+	code_caption.text = client.words(labels[2])
+	code.accessibility_name = code_caption.text
+	code_caption.visible = not labels[2].is_empty()
+	code.visible = code_caption.visible
+	username.visible = action != "recovery-code"
+	username_caption.visible = username.visible
 
 func set_mode(next_action: String) -> void:
 	if client.changing or has_code() or not client.can_authenticate(next_action): return
 	reset_form()
 	action = next_action
-	var labels: Array = MODES[action]
-	submit_button.text = labels[0]
-	submit_button.accessibility_name = labels[0]
-	password_caption.text = labels[1]
-	password.accessibility_name = labels[1]
-	code_caption.text = labels[2]
-	code.accessibility_name = labels[2]
-	code_caption.visible = not code_caption.text.is_empty()
-	code.visible = code_caption.visible
-	username.visible = action != "recovery-code"
-	username_caption.visible = username.visible
-	message.text = ""
+	refresh_form()
+	client.show_feedback("")
 	update_interaction()
 	client.app._layout_book()
 	var first: Control = username if username.visible else password
@@ -149,7 +180,7 @@ func has_code() -> bool:
 
 func show_code(value: String) -> void:
 	recovery_code.text = value
-	copy_status.text = ""
+	set_copy_status("")
 	reset_form()
 	notice.show()
 	update_interaction()
@@ -165,7 +196,7 @@ func clear_notice() -> void:
 	copy_callbacks.clear()
 	recovery_code.clear()
 	clear_secrets()
-	copy_status.text = ""
+	set_copy_status("")
 	notice.hide()
 	update_interaction()
 	focus_actions()
@@ -182,7 +213,7 @@ func copy_code() -> void:
 	if clipboard == null:
 		copy_result(false,stamp)
 		return
-	copy_status.text = "Kopieren läuft …"
+	set_copy_status("copy.pending")
 	var success := JavaScriptBridge.create_callback(func(_args: Array) -> void: copy_result(true,stamp))
 	var failure := JavaScriptBridge.create_callback(func(_args: Array) -> void: copy_result(false,stamp))
 	copy_callbacks.assign([success,failure])
@@ -190,9 +221,13 @@ func copy_code() -> void:
 	await get_tree().create_timer(3.0).timeout
 	if stamp == copy_stamp and not copy_callbacks.is_empty(): copy_result(false,stamp)
 
+func set_copy_status(key: String) -> void:
+	copy_key = key
+	copy_status.text = client.words(key)
+
 func copy_result(ok: bool, stamp: int) -> void:
 	if stamp != copy_stamp or not has_code(): return
-	copy_status.text = "Kopiert." if ok else COPY_FALLBACK
+	set_copy_status("copy.success" if ok else "copy.manual")
 	copy_callbacks.clear()
 
 func focus_actions() -> void:
@@ -230,35 +265,55 @@ func refresh_choices() -> void:
 	var accounts: Dictionary = client.access.accounts() if not signed_in else {}
 	var recovery: bool = not client.recovery_session.is_empty()
 	var has_request: bool = signed_in and not client.profile.resume_request().is_empty()
-	var key := [client.epoch,accounts,recovery,has_request,signed_in]
+	var facts := [client.epoch,accounts,recovery,has_request,signed_in]
+	var key := [facts,client.app.account_revision]
 	if key == choice_key: return
+	var same_choices: bool = not choice_key.is_empty() and choice_key[0] == facts
 	choice_key = key
+	if same_choices:
+		# Keep the focused control and the account ID bound to its callback.
+		for button: Button in choices.get_children():
+			set_caption(button,client.words(button.action_id,button.get_meta("values")))
+		return
 	for child: Node in choices.get_children():
 		choices.remove_child(child)
 		child.queue_free()
-	if recovery: settings_button(choices,"Geschützten Bestand abgleichen",client.inspect_recovery)
+	if recovery: settings_button(choices,"reconcile",client.inspect_recovery)
 	for account: String in accounts:
 		if active and accounts[account] == client.identity.account_id: continue
-		settings_button(choices,account+" lokal öffnen",client.resume_local.bind(accounts[account]))
+		settings_button(choices,"local.open",client.resume_local.bind(accounts[account]),{"name":account})
 	if active:
-		if not signed_in: settings_button(choices,"Zum Gastprofil wechseln",client.logout)
-		settings_button(choices,"Lokale Sicherung erneut versuchen",client.profile.retry_local)
-		if has_request: settings_button(choices,"Offenen Auftrag abbrechen …",abandon)
+		if not signed_in: settings_button(choices,"local.guest",client.logout)
+		settings_button(choices,"local.retry",client.profile.retry_local)
+		if has_request: settings_button(choices,"abandon",abandon)
 	update_interaction()
 	client.app._layout_book()
 
-func confirm_choice(caption: String, action: Callable) -> void:
+func refresh_question() -> void:
+	if not is_instance_valid(question) or question.is_queued_for_deletion(): return
+	question.title = client.words("confirm.title")
+	question.dialog_text = client.words(question_key, {"effect":client.words(effect_key)})
+	set_caption(question.get_ok_button(),client.words("confirm.ok"))
+	set_caption(question.get_cancel_button(),client.words("confirm.cancel"))
+	question.reset_size()
+
+func confirm_choice(key: String, callback: Callable, effect: String = "") -> void:
+	if is_instance_valid(question) and not question.is_queued_for_deletion(): return
 	var stamp: int = client.epoch
-	var question := ConfirmationDialog.new()
-	question.dialog_text = caption
+	question = ConfirmationDialog.new()
+	question_key = key
+	effect_key = effect
 	client.add_child(question)
 	question.theme = client.app.theme
+	question.dialog_autowrap = true
+	question.min_size = Vector2i(500,180)
+	refresh_question()
 	question.confirmed.connect(func() -> void:
 		question.queue_free()
-		if client.epoch == stamp: action.call())
+		if client.epoch == stamp: callback.call())
 	question.canceled.connect(question.queue_free)
 	question.popup_centered()
 
 func abandon() -> void:
 	var original: Dictionary = client.profile.resume_request()
-	if not original.is_empty(): confirm_choice("Diesen offenen Übertragungsauftrag ausdrücklich beenden? Der Spielstand bleibt lokal erhalten.",client.abandon.bind(original))
+	if not original.is_empty(): confirm_choice("confirm.abandon",client.abandon.bind(original))

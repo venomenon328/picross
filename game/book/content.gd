@@ -13,6 +13,10 @@ signal exit_requested
 signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
+const AccountMessages = preload("res://model/account_messages.gd")
+var account_sources: Dictionary[String, PackedByteArray] = {}
+var account_overrides := {}
+var account_revision := 0
 var accounts: AccountClient
 var account_status: Label
 var account_retry: BookButton
@@ -39,9 +43,23 @@ func create_store() -> SaveStore:
 	account_profile = guest_profile
 	return guest_profile._store
 
+func account_text(key: String, values: Dictionary = {}) -> String:
+	if key.is_empty(): return ""
+	if not AccountMessages.DE.has(key): key = "sync.error"
+	return LocalText.render(account_overrides.get(key, AccountMessages.DE[key]), values)
+
 func _apply_language(locale: String) -> void:
+	var data := LocalText.source("account", locale, account_sources)
+	var words := {} if locale == "de" else LocalText.read_preview(data, "picross-account-preview/v1", locale)
+	account_overrides = LocalText.overrides(words, AccountMessages.DE)
+	account_revision += 1
 	super._apply_language(locale)
 	if info != null: info.refresh_text()
+	if accounts != null:
+		accounts.dialog.refresh_text()
+		accounts.refresh_status()
+		_layout_book()
+		return
 	if save_retry != null and album.visible:
 		_layout_book()
 
@@ -120,13 +138,13 @@ func _build() -> void:
 	page.add_child(puzzle_background)
 	page.move_child(puzzle_background,1)
 	puzzle_background.hide()
-	account_status = label("Gast",18)
+	account_status = label(account_text("catalog.guest"),18)
 	account_status.add_theme_font_override("font",album.summary.get_theme_font("font"))
 	account_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(account_status)
 	accounts = AccountClient.new()
 	add_child(accounts)
-	account_retry = _text_button("Kontosicherung erneut versuchen",func() -> void:
+	account_retry = _text_button("catalog.retry",func() -> void:
 		if accounts.profile: accounts.profile.retry_local())
 	account_retry.paper_transparent = true
 	album.notices.add_child(account_retry)
@@ -460,7 +478,7 @@ func quit_after_flush() -> void:
 			var deadline := Time.get_ticks_msec()+15000
 			while not accounts.profile.flush_confirmed():
 				if Time.get_ticks_msec() >= deadline:
-					accounts.problem = "Lokale Sicherung ausstehend. Erneut versuchen."
+					accounts.problem = "sync.exit"
 					accounts.refresh_status()
 					return
 				await get_tree().process_frame

@@ -1,4 +1,4 @@
-"""Export reviewed catalog, category, help, settings or language choice overrides from a copy of a partial PE draft."""
+"""Export reviewed catalog, category, help, settings, account or language choice overrides from a copy of a partial PE draft."""
 import argparse
 import json
 import os
@@ -14,6 +14,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
+    "account": ("ui.account.", "ui.account.", "", "picross-account-preview/v1"),
     "settings": ("ui.options.", "ui.options.", "", "picross-settings-preview/v1"),
     "help": ("ui.help.", "ui.help.", "", "picross-help-preview/v1"),
     "catalog": ("ui.catalog.", "ui.catalog.", "", "picross-catalog-preview/v1"),

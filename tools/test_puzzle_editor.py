@@ -61,6 +61,8 @@ class EditorHTTPTests(unittest.TestCase):
         choice = self.root/src.LANGUAGE
         choice.parent.mkdir(parents=True)
         choice.write_text("const DE = " + json.dumps(language))
+        (self.root/src.ACCOUNT).parent.mkdir(exist_ok=True)
+        (self.root/src.ACCOUNT).write_bytes((Path(__file__).resolve().parents[1]/src.ACCOUNT).read_bytes())
         (self.root/src.SETTINGS).write_bytes((Path(__file__).resolve().parents[1]/src.SETTINGS).read_bytes())
         (self.root/src.HELP).write_bytes((Path(__file__).resolve().parents[1]/src.HELP).read_bytes())
         (self.root/src.CATALOG).write_text(f"const DE = {json.dumps(words)}\n"
@@ -145,7 +147,7 @@ class EditorHTTPTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         public = "content/i18n/en.json"
-        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.TITLES, src.MANIFEST, "content/categories.json", public):
+        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.TITLES, src.MANIFEST, "content/categories.json", public):
             (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_bytes((root/name).read_bytes())
         baseline = (self.root/public).read_bytes()
@@ -167,6 +169,38 @@ class EditorHTTPTests(unittest.TestCase):
                 self.assertTrue(row["status"]["missing"], key)
         self.assertEqual(draft.read_bytes(), original)
         self.assertEqual((self.root/public).read_bytes(), baseline)
+
+    def test_account_area_keeps_reviewed_private_edits_and_rejects_bad_placeholders(self):
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        key = "ui.account.local.open"
+        manual = "Open {name} locally"
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text=manual)
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        binding = dict(locale="en", revision=saved["revision"])
+        filters = dict(area="ui.account", include_reviewed=True, size=100)
+        job = self.translation("group", **binding, filters=filters, index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertNotIn(manual, job["prompt"])
+        reply = prompt["reply"]
+        for entry in reply["entries"]:
+            self.assertTrue(entry["key"].startswith("ui.account."))
+            entry["text"] = saved["rows"][entry["key"]]["de"]["text"]
+        local = next(row for row in reply["entries"] if row["key"] == key)
+        local["text"] = "Open {user}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        local["text"] = "Load {name}"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        self.assertTrue(view["changes"][key]["protected"])
+        choices = dict.fromkeys(view["changes"])
+        other = "ui.account.login"
+        choices[other] = dict(review=True, confirm=False)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        rows = self.translation("open", locale="en")["rows"]
+        self.assertEqual(rows[key], saved["rows"][key])
+        self.assertEqual(rows[other]["target"]["origin"], "ai")
+        self.assertTrue(rows[other]["status"]["text_ready"])
 
     def test_settings_area_edits_and_plural_exchange(self):
         self.translation_sources()

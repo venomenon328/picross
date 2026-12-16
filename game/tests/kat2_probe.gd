@@ -24,6 +24,11 @@ class BundledSettingsContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://bundled/settings-language.txt")
 
+# Account startup must also be independent of both earlier language cases.
+class BundledAccountContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(["de","en"], "user://bundled/account-language.txt")
+
 class PagesContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(["de","en"], "user://pages/language.txt")
@@ -262,6 +267,7 @@ func run() -> void:
 		await preload("res://tests/view_title_cases.gd").run(self)
 		await preload("res://tests/marginalia_cases.gd").run(self)
 		await preload("res://tests/navigation_cases.gd").work(self)
+		await new_app(BundledAccountContent)
 		await preload("res://tests/sync_account_cases.gd").run(self)
 		await new_app()
 		await information_saves()

@@ -353,6 +353,8 @@ Anmeldung im selben Profil erhält das bisherige Rückziel. Eine laufende
 Kontoaktion lässt sich abwarten. Ein ausgegebener Wiederherstellungscode bleibt
 bis zum bewussten Schließen erreichbar.
 
+Refresh [account messages](SAVE_SYNC.md#account-messages) in place on language changes. Invalidate both the status and profile choice caches, retaining unchanged buttons and their bindings. Update accessible names, form labels, copy result, open confirmation, catalogue header, save retry and exit feedback. Preserve focus, selection, masked input, issued code visibility and modal locks. Loading or switching [bundled text](../tools/I18N_MODEL.md#bundled-text) must never submit a form or trigger a sync.
+
 ## Speicher- und Fehlergrenzen
 
 Vor einer Zielanimation werden gültige Ziel-ID und nötiger Flush geprüft.

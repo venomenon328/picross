@@ -1,5 +1,6 @@
 extends RefCounted
 ## Native, explicitly opened account context. B2 supplies authenticated bindings and transport.
+const Messages = preload("res://model/account_messages.gd")
 const Store = preload("res://model/account_save_store.gd")
 const Recent = preload("res://model/recent_puzzle.gd")
 const Journal = preload("res://model/sync_journal.gd")
@@ -19,7 +20,7 @@ var _state: Dictionary = {}
 var _context: Dictionary = {}
 var _durable: Dictionary = {}
 var _awaiting: Dictionary = {}
-var _blocked := "Profil geschlossen."
+var _blocked := "blocked.closed"
 var _last_error := ""
 var _adapter: RefCounted
 var _root := ""
@@ -64,7 +65,7 @@ func open(server: String, account: String, device: String, generation: String, i
 	_journal = Journal.new(_root)
 	_journal.space = _space
 	_adapter = adapter if adapter != null else _journal
-	_blocked = "Profilbestand erfordert Abgleich."
+	_blocked = "blocked.inventory"
 	if not Recent.safe_file(_journal.path):
 		return false
 	if initialize:
@@ -86,7 +87,7 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 	else:
 		_state = _journal.read_image()
 		if _journal.legacy:
-			_blocked = "Altes Syncjournal; Originalrequest erfordert Bestandsabgleich."
+			_blocked = "blocked.legacy"
 			return false
 		if not _valid_image() or _state.context != _context:
 			return false
@@ -98,7 +99,7 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 		converted.abandon = {}
 		for entry: Dictionary in converted.entries.values():
 			if entry.local != converted.request.get("local",-1):
-				_blocked = "Bearbeitungsbasis des Altbestands erfordert Bestandsabgleich."
+				_blocked = "blocked.base"
 				return false
 			entry.base_server_revision = converted.request.base
 			entry.parent_local = 0
@@ -195,11 +196,11 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 	return not Protocol.mutation(entry,1,0,_space).is_empty()
 
 func reconciliation() -> Dictionary:
-	return {"reason":_blocked, "root":_root, "context":_context.duplicate(), "journal":_journal.path if _journal else "",
+	return {"reason":last_error() if not _blocked.is_empty() else "", "root":_root, "context":_context.duplicate(), "journal":_journal.path if _journal else "",
 		"state":_state.duplicate(true) if _state.get("context") == _context else {}}
 
 func last_error() -> String:
-	return _blocked if _blocked != "" else _last_error
+	return Messages.DE.get(_blocked, Messages.DE["sync.error"]) if _blocked != "" else _last_error
 
 func status() -> Dictionary:
 	if not _blocked.is_empty(): return {"error":_blocked}
@@ -209,14 +210,14 @@ func _begin() -> bool:
 	if _blocked != "" or not _journal.acquire():
 		return false
 	if FileAccess.get_sha256(_journal.path) != _journal.digest:
-		_blocked = "Profil wurde anderweitig verändert; erneut öffnen."
+		_blocked = "blocked.changed"
 		_journal.release()
 		return false
 	return true
 
 func _publish(next: Dictionary) -> bool:
 	if not _journal.publish(next):
-		_blocked = "Journal nicht bestätigt; Wiederanlauf erforderlich."
+		_blocked = "blocked.journal"
 		return false
 	_state = next
 	if not _space.is_empty(): _store.highs = next.highs
@@ -226,7 +227,7 @@ func _mark_generation(generation: String) -> void:
 	var next := _state.duplicate(true)
 	next.reconcile = generation
 	_publish(next)
-	_blocked = "Servergeneration geändert; Bestandsabgleich erforderlich."
+	_blocked = "blocked.generation"
 
 func observe_generation(generation: String) -> bool:
 	if not Protocol.uuid(generation) or not _begin(): return false
@@ -243,7 +244,7 @@ func _safe_slot(key: String) -> bool:
 
 func load_slot(definition: Dictionary) -> Dictionary:
 	if not _space.is_empty() and not flush_confirmed(): return {"status":"pending","error":"Lokale Sicherung ausstehend."}
-	if not _begin(): return {"status":"error","error":_blocked}
+	if not _begin(): return {"status":"error","error":last_error()}
 	var key := _store.key_for_definition(str(definition.id))
 	var result := {"status":"error","error":"Unsicherer Profilpfad."}
 	if _safe_slot(key) and definition == Definition.load_fixture(key):
@@ -467,7 +468,7 @@ func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Di
 			next.intent = {}
 			_publish(next)
 		else:
-			_blocked = "Unterbrochene Speicherung; erneut öffnen."
+			_blocked = "blocked.interrupted"
 		return 0
 	if not _recover_intent(verified): return 0
 	return int(entry.local)
@@ -497,7 +498,7 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 	if _state.intent.is_empty(): return true
 	var entry: Dictionary = _state.intent
 	if not _matches_primary(entry, verified):
-		_blocked = "Spielstand und Schreibabsicht erfordern Wiederherstellung."
+		_blocked = "blocked.intent"
 		return false
 	var next := _state.duplicate(true)
 	next.local = entry.local
@@ -715,7 +716,7 @@ func receive(original: Dictionary, generation: String, http_status: int, reply: 
 		ok = _publish(next)
 		if ok and reply.sequence_consumed: _confirm_stage("receipt",int(original.local))
 		if ok and not reply.sequence_consumed:
-			_blocked = "Gerätesequenz erfordert Abgleich."
+			_blocked = "blocked.sequence"
 	_journal.release()
 	return ok
 
