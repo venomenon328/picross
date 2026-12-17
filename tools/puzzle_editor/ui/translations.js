@@ -197,6 +197,8 @@
 
   $('workspace').onclick = run(async () => {
     if (!$('notes').hidden && !window.closeNotes()) return;
+    if (panel.hidden && plan && !await leave()) return;
+    focusAfter = $('workspace');
     panel.hidden = !panel.hidden;
     $('maintenance').hidden = $('reload').hidden = !panel.hidden;
     $('workspace').textContent = panel.hidden ? 'Übersetzungen' : 'Zur Rätselpflege';

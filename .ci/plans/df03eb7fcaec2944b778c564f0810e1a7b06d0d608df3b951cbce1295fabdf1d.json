@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-PE-1",
+  "modules": [
+    "tools.editor"
+  ],
+  "purpose": "Check PE service, stock and browser handlers together. Exercise cancellation, fresh detail, retry and the next plan in Node. Compare T5 in Chrome against an isolated PE stock separately.",
+  "omitted": "No full tools suite, native tests, production replay, installer tests or game browser diagnostics. Writers, distribution and game behavior are unchanged. The required Windows player build does not exercise PE interaction.",
+  "test_changes": [
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Run check_editor_discard.cjs with synthetic responses to catch discarded inputs returning in the next plan. No browser dependency or extra main checks."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -381,13 +381,16 @@ Bildvorbereitung erneut auszuführen. Bei Ablauf/Verwerfen/Stop eigene Daten bes
 gemeinsame Recoverydaten im Checkout niemals automatisch löschen.
 Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 
-Ungespeicherte Felder werden markiert; Auswahl-/Kategorie-/Checkoutwechsel sowie
-Refresh verlangen Übernehmen oder bewusstes Verwerfen. Prüfen schreibt keine
-Inhalte. Vorschau nennt Dateien, Änderungen und bei echter Rasterrevision den
-Neustart genau dieser ID beim nächsten Laden. Palette unveränderbar; Dimensionen
-und Hinweise deterministisch aus numerischem Text, Zellfehler 1-basiert.
-Nach Apply tatsächlichen Katalog und Detail neu laden. Git/Build/Veröffentlichung
-bleiben extern. Der aktuelle Editor bietet keine Migrationsaktion.
+**Maintenance state in the browser**
+
+- Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Übersetzungen** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
+- Checking writes no content. Show the actual changes, files and any revision reset for this ID. Apply only on explicit request. Refresh catalog and detail from the writer's confirmed local result. Publication is separate (§16).
+- With a checked plan, either workspace switch, direct discard, preview cancellation, row change by mouse or keyboard and **Neu laden** ask once about discarding the plan, inputs and imports. Cancel keeps the current selection, focus in maintenance, fields, preview and original lifetimes. Independent editorial drafts retain their own protections.
+- On confirmation, invalidate the form, derived views, upload references and plan locally. Show **Stand wird geprüft** and block editing, planning and applying until the service confirms discard and fresh local data is available. Read the catalog and use its snapshot to open the same stable ID, or the chosen destination on a row change. Clear the selection if absent. A category plan needs no puzzle ID. Ignore stale responses.
+- On failure stay in maintenance and focus retry. Only an explicit retry may resend an unconfirmed discard. After acknowledgement retry reads only. Never replay a write. Discarding a preview changes neither content nor the §16 queue. Show **Gespeichert** only after successful readback. Use the confirmed values as the baseline for the next plan.
+
+Palette unveränderbar. Dimensionen und Hinweise deterministisch aus numerischem Text,
+Zellfehler 1-basiert. Der aktuelle Editor bietet keine Migrationsaktion.
 
 Portable Windowsausgabe bindet CPython 3.13.14 x64, Pillow 12.3.0, Tcl/Tk und
 alle Fachmodule, UI, Schemata und Lizenzen. Build prüft Versionen, vollständiges
@@ -870,7 +873,7 @@ Developer checkouts use the same content transaction without a queue.
 
 ## Translation workspace
 
-Open **Übersetzungen** without selecting a puzzle. Switching workspaces preserves inputs in the tab. Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
+Open **Übersetzungen** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
 
 ### Sources and state
 

@@ -2,6 +2,7 @@
 import http.client
 import json
 import socket
+import subprocess
 from pathlib import Path
 import tempfile
 import time
@@ -17,6 +18,12 @@ def fixture(root):
     write_json(root/"content/categories.json", {"format": "picross-categories-v1", "categories": []})
     write_json(root/"game/data/registry.json", {"format": "picross-runtime-registry-v9", "categories": [], "entries": []})
     return root
+
+
+class EditorUIRegression(unittest.TestCase):
+    def test_discard_checked_plan(self):
+        subprocess.run(["node", str(Path(__file__).with_name("check_editor_discard.cjs"))],
+                       check=True, timeout=30)
 
 
 class EditorHTTPTests(unittest.TestCase):
