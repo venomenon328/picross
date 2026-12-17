@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1245",
+  "package": "MOTIVINFO-EN-A",
+  "modules": [],
+  "purpose": "Run the mandatory core and regular Windows build with its DE and EN pack comparison. A one-off audit of all registered IDs, German sources, reviewed English notes and projected values checks coverage and fallback. Compare every translation with its source and preserve all other target rows.",
+  "omitted": "No extra modules or permanent tests. Only English prose changes. The projection and loading code, puzzle data and UI are unchanged. The stock audit and pack comparison do not test visible display, platform interaction, browser behaviour or puzzle solvability.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
