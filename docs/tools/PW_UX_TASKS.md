@@ -22,7 +22,7 @@ For each layout compare compact and large viewports in light and dark at the sam
 
 ## Reading the inventory
 
-Each row identifies a control or one repeated action across equivalent cards. The task and source column locates its evidence. **UI** means exercised or observed in that task, **S** means source only, including untriggered alternatives explicitly marked S. The [issue](https://github.com/venomenon328/picross/issues/1227) links the PR step record by task. Keep IDs stable when labels change. K means keep, I improve, C combine. These are evaluation options. Usage frequency is unknown.
+Each row identifies a control or one repeated action across equivalent cards. The task and source column locates its evidence. **UI** means exercised or observed in that task, **S** means source only, including untriggered alternatives explicitly marked S. The [issue](https://github.com/venomenon328/picross/issues/1227) links the PR step record by task. Keep IDs stable when labels change. K means keep, I improve, C combine. Dispositions describe the audit rationale. Use the current entries when repeating a task. Usage frequency is unknown.
 
 Source keys are relative to [the tool](../../tools/production_workspace). D = [desktop.py](../../tools/production_workspace/desktop.py), H = [index.html](../../tools/production_workspace/ui/index.html), A = [app.js](../../tools/production_workspace/ui/app.js), W = [workflow.js](../../tools/production_workspace/ui/workflow.js), CSS = [style.css](../../tools/production_workspace/ui/style.css). Names following a key identify functions, element IDs or switches.
 
@@ -68,7 +68,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | N09 | Konkrete Quelle → select source explicitly, unlock eligible removal | T9 UI H jobSource, A open | I · even reselecting can reset input |
 | N10 | Abschlussnachbereitung → select remaining operation | T8 UI group, S direct selection, A navigationRows | K · preserves cleanup access |
 | N11 | Drive settings → expand, enter folder ID and synchronized directory, save | T5 UI H inbox, A inboxSetup | K · separate service setup |
-| N12 | Auftragsoptionen → set conditional merge default | T8 UI mirrored state, S direct edit, A merge | C · same preference as F04, retain visible scope |
+| N12 | Conditional merge preference → see F04 at the final action | T8 A finalMerge | C · one scope at the decision |
 | N13 | Active job → read step, metadata, prerequisites and source defects | T2/T7 UI A progress, open, S failed detail | K · progress is informational |
 | N14 | Published context → expand briefing and inspect wishes or approved corridor | T4/T6 UI A publishedContext | K · separates wishes from decisions |
 | N15 | Multiple parameter summaries → expand individual limits and protected features | T6 UI summaries, S expansion, A parameterSummary | K · options can differ |
@@ -84,12 +84,12 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | B04 | Referenzbild → choose or replace PNG/JPEG, verify bytes and attach separately | T3 UI A workflow, S invalid file | I · reopened file picker is empty despite retained name |
 | B05 | Reopened reference → remove saved association | T3 UI A workflow | K · explicit reset |
 | B06 | Gespeicherte Motivtexte → open saved text, copy draft when receipt is active | T3 UI A renderDrafts, S active copy | K · separate from published work |
-| B07 | Entwurf verwerfen → drop current local text | T3 S A renderDrafts | I · immediate loss without recovery |
+| B07 | Entwurf verwerfen → Verwerfen rückgängig in the same tab | T3 A renderDrafts | I · restore once before changing drafts |
 | B08 | Rastervorgaben → expand optional constraints, also in correction | T3/T4 UI A gridFields | K · supports deferred choice |
 | B09 | Breite → enter independent width | T3 UI W axisRequest | K · validates early |
 | B10 | Höhe → enter independent height | T3 S W axisRequest | K · partial size valid |
 | B11 | Achsengenauigkeit → approximate or exact | T3 UI default, S exact, A gridFields | K · affects trimming |
-| B12 | Farbmodus → open, color or mono, which clears palette | T3 UI color, S mono, A gridFields | I · switching can lose color count |
+| B12 | Farbmodus → color, mono, color → accept or decline count restoration | T3 A gridFields | I · mono carries no count |
 | B13 | Vordergrundfarben → specify count | T3 UI W colorRequest | K · separate palette wish |
 | B14 | Farbzahlvorgabe → set precision independently | T3 UI default, S exact, W colorRequest | K · affects valid counts |
 | B15 | Published width → ausdrücklich aufheben or restore | T4 S A removal in gridFields | K · clearing is ambiguous |
@@ -111,14 +111,14 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | C06 | Befund erklären → expand evidence, distinguish non-waivable checks | T4 UI A findingControls, S hard stop | K · supports informed decisions |
 | C07 | Abweichung annehmen → note acceptance or withdraw it, inspect inherited decision | T4 UI A findingControls, S published withdrawal | K · immediate eligibility feedback |
 | C08 | Umgang mit diesem Befund → edit handling, inspect automatic default | T4 UI default, S editing, A findingControls | K · candidate-specific instruction |
-| C09 | Diese Variante wählen → note reveal, motif, raster or background, change by selecting another | T4/T6–T8 UI A choose | I · action and effect can be screens apart |
+| C09 | Wählen → note reveal, motif, raster or background, change by selecting another | T4/T6–T8 UI A choose | I · action and effect can be screens apart |
 | C10 | Korrigieren on card → set basis and focus feedback | T4 UI A assetCard | K · direct route even for blocked drafts |
 | C11 | Parameteralternative → choose proposal, or use sole complete one | T6 UI A workflow, S sole, W parameterOptions | K · avoids guessing approval |
 | C12 | H-01 → inspect edges, revision and hash, expand existing exception evidence | T7 UI A rasterDiagnosis, CSS card, S evidence | I · clipped binding |
 | C13 | Technische frame-Ausnahme erklären → focus and enter reason | T7 UI A frameReason, W diagnosisOrder | K · explicit justification |
 | C14 | Gemessener Außenbeschnitt → inspect cells, lower bound and enlarge before image | T7 UI A rasterDiagnosis, assetCard | K · preserves original context |
 | C15 | Korridor ändern und Rasterwahl beabsichtigen → request new limit and conditional selection | T7 UI W diagnosisOrder | K · distinct authority |
-| O01 | Fortsetzen / Entscheidung senden → prepare due decision on current offer | T4 UI W orderTarget, prompt | I · “senden” precedes a separate copy or binding |
+| O01 | Fortsetzen → prepare due decision on current offer | T4 UI W orderTarget, prompt | I · “senden” precedes a separate copy or binding |
 | O02 | Arbeit wieder aufnehmen → prepare outstanding work in current phase | T4 UI W prompt, A startBody | I · retained and transmitted fields differ |
 | O03 | Gezielt korrigieren → switch to correction mode | T4 UI via C10, S direct dropdown, A workflow | K · also reaches earlier selections |
 | O04 | Korrekturgrundlage list or card → retarget correction by role | T4 UI card, S dropdown, W actionTargets | K · determines phase |
@@ -131,6 +131,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | O11 | Codex-Arbeitswurzel → save optional path | T3 UI A workroot | K · avoids repeated entry |
 | O12 | Auftrag ansehen → expand and select read-only prompt | T4 UI A orderControls | K · check before external send |
 | O13 | Auftrag kopieren → copy ordinary prompt or use selected text on denial | T3/T4 UI A orderControls | K · manual fallback works |
+| O13a | Zurück zur Auswahl → focus the selected card | T4 A orderControls | I · keyboard return |
 | O14 | Auftrag starten und kopieren → configure if needed, bind intake then copy | T5 UI A startBody, orderControls | I · confirmation effect needs emphasis before activation |
 | O15 | Published backgrounds awaiting preparation → resume missing preparation | T8 S W pendingBackground, A workflow | K · enables recovery without reapproval |
 
@@ -149,8 +150,8 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | E09 | Belegte Aussage → map evidence to claim | T6 S A input | K · explains relevance |
 | E10 | Quelle entfernen → remove one row | T6 S A fill | K · correct attribution |
 | E11 | Begründung → explain length or paragraph exception | T6 S A input | K · documents exception |
-| E12 | Vorschlag ins Formular übernehmen → replace editable version | T6 UI A editorialPanel | I · can overwrite outstanding edits |
-| E13 | Eingaben verwerfen → revert to current draft | T6 UI A editorialPanel | I · no intermediate undo |
+| E12 | Vorschlag ins Formular übernehmen → replace editable version or undo once | T6 UI A editorialPanel | I · can overwrite outstanding edits |
+| E13 | Eingaben verwerfen → revert to current draft or undo once | T6 A editorialPanel | I · retain evidence and reason |
 | E14 | Fassung im Arbeitsbranch speichern → request save, inspect blocked or pending publication | T6 UI conflict, S success, A inboxAction | K · separates save from publication |
 | E15 | Older input → confirm transfer or cancel | T6 UI A stale, confirm | K · preserves original binding |
 | E16 | Leave with pending text → browser warning | T6 S A beforeunload | K · last protection against loss |
@@ -162,6 +163,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | R01 | Open receipt → inspect bound brief, status and Details zur Übernahme | T5 UI A showOrder, S first unpublished brief and edit | K · status independent of Git phase |
 | R02 | Auftrag kopieren on receipt → re-copy saved text after restart | T5 UI A orderControls | K · avoids duplicate intake |
 | R03 | Automatische Übernahme abbrechen → confirm or decline during scan, staging, edit, stale or blocked state | T5 UI scan, S other states, A changeReceipt | I · lost reply can coexist with old status |
+| R03a | Originalbeleg prüfen → resolve unknown status without a new start | T5 A readInbox | I · ignore missing or conflicting receipts |
 | R04 | Cancelled first order → reopen recovered draft and reselect file if required | T5 S A recoverDraft | K · prevents repeated briefing |
 | R05 | Übernahme fortsetzen → retry same paused operation, including uncertain publication | T5 UI publish, S other pauses, A changeReceipt | K · avoids starting over |
 | R06 | Confirmed result without matching source → open import or compare newer tip on GitHub | T5 UI link, S comparison and navigation, A showOrder | K · investigate inconsistent sources |
