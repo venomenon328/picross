@@ -650,6 +650,55 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(offer_ready(motif, {'missing': [], 'findings': [{'eligible': True}]}))
         self.assertFalse(offer_ready(raster, {'missing': ['Kein Proof'], 'findings': []}))
 
+    def test_workspace_order_effect_and_payload_share_intentions(self):
+        module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
+        script = r"""
+const assert = require('node:assert/strict');
+const pw = require(process.argv[1]);
+for (const saved of [undefined, {}, {auth:'gh'}, {auth:'env'}])
+  assert.equal(pw.options(saved).auth,saved?.auth||'gh');
+const commit='a'.repeat(40);
+const value={commit,source_url:'https://github.com/fixture/test/tree/'+commit,puzzle_id:'pz-test',revision:'r01',
+ record:{file:'content/authoring/pz-test/r01/record.json'},assets:[{id:'B',role:'reveal'}],
+ offers:[{id:'B',kind:'reveal'}],facts:{state:'reveal_review',authoring_version:'0.8.0',
+ candidates:{B:{missing:[],findings:[{id:'F',binding:'proof',eligible:true}]}}}};
+const form={selection:'B',kind:'reveal',grid:{width:'17'},parameters:'Stern',
+ findings:{proof:{accepted:true,treatment:'Behalten'}}};
+for(const executor of pw.executors){
+ const options=pw.options({executors:{1:executor,2:executor}});
+ for(const action of ['continue','resume']){
+  const input={...form,action},resume=action==='resume';
+  const effect=pw.orderEffect(value,input,options);
+  assert.ok(effect.startsWith('Schritt '+(resume?1:2)+' · '+executor));
+  assert.match(effect,/17 Zellen/);
+  assert.equal(effect.includes('Bleibt lokal · Wahl B, Befunde, „Stern“'),resume);
+  assert.equal(effect.includes('Start bindet'),executor==='ChatGPT');
+  if(executor==='Codex'){
+   const prompt=pw.prompt(value,input,options);
+   assert.match(prompt,/17 Zellen/);
+   for(const word of ['Abschlussbild B','Stern','Behalten'])assert.equal(prompt.includes(word),!resume);
+  }else{
+   const body=pw.inboxInputs(value,input,action);
+   assert.match(body.grid.join(' '),/17 Zellen/);
+   assert.equal(body.parameters,resume?'':'Stern');
+   assert.deepEqual(pw.inboxFindings(value,input),resume?{}:form.findings);
+  }
+ }
+}
+value.facts={...value.facts,state:'registered',composition:{raster:'R',reveal:'B'},background_choice:'none'};
+value.assets.push({id:'R',role:'raster'});
+for(const merge of [false,true]){
+ const options=pw.options({merge});
+ const prompt=pw.prompt(value,{},options);
+ assert.match(prompt,/Git-\/PR-Abschluss/);
+ assert.equal(prompt.includes('Squash-Merge'),merge);
+ assert.equal(pw.orderEffect(value,{},options).includes('Draft-PR'),!merge);
+}
+"""
+        result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
+                                text=True, encoding='utf-8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_diagnostic_prompt_keeps_selection_and_declared_exceptions_distinct(self):
         module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
         script = r"""

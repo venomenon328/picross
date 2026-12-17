@@ -1,0 +1,33 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-PW-PRODUKTION",
+  "modules": [
+    "tools.pw.workspace"
+  ],
+  "purpose": "Verify PW order projection, source adoption, input protection, receipt recovery and the generated launcher. Run docs, the regular Windows player build and ci-required. Exercise T1–T9 once in isolated Windows profiles and deliver four private originals for A-PW-PRODUKTION-01.",
+  "omitted": "Unchanged readers, writers, publication, catalog, game, PE and installers do not need additional suites. Synthetic HTTP responses cannot prove real network or transaction races. No production orders, releases or live deletion.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Small Node probes of the actual order effects, payloads, access defaults and final scope. Existing controller trials also cover source changes, undo, palette restoration and lost replies."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Supply the current revision in the existing synthetic listing to exercise the same identity checks as a real PW source."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Align the existing PW final-order assertions with the CLI default for absent and invalid preferences. Keep both saved access choices covered."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
