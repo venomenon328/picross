@@ -1,0 +1,24 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-ARCHIV-A",
+  "modules": [
+    "native.core",
+    "native.completion"
+  ],
+  "purpose": "Exercise local archive byte round trips, atomic rejection and save regressions in native.core. Check solution and restart paths in native.completion. Compare v3 progress, history, cursor and resume metadata once for the PR review.",
+  "omitted": "No history UI, catalog, graphics, native.export, browser or server suite. Those paths are unchanged. The archive is opt-in. File durability, Windows startup and device sync remain unverified here.",
+  "test_changes": [
+    {
+      "path": "game/tests/attempt_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Detect loss of prior completions, clock resets, legacy confusion and partial imports with small synthetic cases in the existing native.core process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
