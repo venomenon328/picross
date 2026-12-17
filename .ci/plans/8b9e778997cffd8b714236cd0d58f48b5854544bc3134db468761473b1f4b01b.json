@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1179",
+  "package": "MOTIVINFO-PW-A03",
+  "modules": [
+    "tools.pw.workspace",
+    "production.adapter"
+  ],
+  "purpose": "Protect saved motif text and evidence against late inbox delivery and registration replay after a reviewed correction.",
+  "omitted": "Only synthetic tests change. Existing workspace and adapter fixtures exercise both conflicts without additional catalog, editor UI, remote, publication, solver, image, native or browser groups.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Keep restart, readback and late delivery rejection together to catch lost manual edits."
+    },
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Keep a valid registration replay after a reviewed replacement to catch overwritten record bytes and sources."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

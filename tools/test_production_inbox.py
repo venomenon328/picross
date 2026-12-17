@@ -540,11 +540,10 @@ class InboxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             contract.envelope(current.encoded(self.value), self.manifest, self.order)
 
-    def test_persisted_build_can_rebind_but_unknown_publish_cannot(self):
+    def inbox_remote(self, *, editorial=False):
         from contextlib import nullcontext
         from tests.puzzle_production.current_fixtures import checkout
         from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
-        from tools.production_worktree_publish import JOURNAL
         from tools.puzzle_production import catalog_io as io, work_assets
 
         remote = checkout(self.root / 'remote')
@@ -564,8 +563,13 @@ class InboxTests(unittest.TestCase):
         ws.git(remote, 'switch', '-qc', 'content/pw/' + job)
         path = remote / current.path(job)
         path.parent.mkdir(parents=True)
-        record = current.upgrade(brief_job(job, main))
-        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main}, test_only=False)
+        if editorial:
+            from tests.puzzle_production.test_current_authoring import with_info
+            record = with_info(brief_job(job, main))
+        else:
+            record = current.upgrade(brief_job(job, main))
+        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main},
+                      test_only=editorial and publisher.work_refs.FIXTURE)
         path.write_bytes(current.encoded(record))
         index = {'format': 'picross-authoring-index-v1',
                  'entries': [{'puzzle_id': job, 'revision': 'current', 'record': current.path(job)}]}
@@ -573,9 +577,6 @@ class InboxTests(unittest.TestCase):
         expected = commit('prior work')
         self.order['source'].update(main_commit=main, work_head=expected, record_sha256=io.checksum(path.read_bytes()))
         self.value['request']['expected'] = self.order['source']['record_sha256']
-        self.deliver()
-        (self.folder / self.filename).write_bytes(self.png)
-        self.inbox.receive(self.order, self.folder)
         # Only the transport endpoints are substituted. Refs, commits, ownership
         # bindings, locks, local drafts, staged originals and receipts use disk.
         original_git = git.git
@@ -588,11 +589,109 @@ class InboxTests(unittest.TestCase):
         self.inbox.writer.root.mkdir()
         self.service.operation = threading.Lock()
         self.service.acquire_operation = self.service.operation.acquire
+        self.enterContext(patch.object(git, 'git', side_effect=local_git))
+        self.enterContext(patch.object(publisher, 'publisher_auth', return_value=nullcontext()))
+        self.enterContext(patch.object(publisher, 'remote_record', side_effect=read_record))
+        self.enterContext(patch.object(work_assets, 'get', return_value=current.encoded(release)))
+        return path, record, commit, read_record
+
+    def test_info_restart_rejects_late_delivery_on_previous_head(self):
+        from tests.puzzle_production.test_current_authoring import judgment
+        from tools import work_publish as publisher
+        from tools.puzzle_production import catalog_io as io
+
+        job = self.order['puzzle_id']
+        path, record, commit, read_record = self.inbox_remote(editorial=True)
+        source = deepcopy(self.order['source'])
+        main, expected = source['main_commit'], source['work_head']
+        self.order['test_only'] = record['test_only']
+        previous = publisher.local_record(record)
+        offer = self.value['request']['record']
+        offer.update(source_commit=main, info=deepcopy(previous['info']), test_only=record['test_only'])
+        offer['assets'][0].update(rights=dict.fromkeys(('author', 'usage_basis', 'source', 'changes'), 'Synthetic'),
+                                  review=judgment(current.CRITERIA['reveal']))
+        late = current.encoded(self.value)
+        request = contract.envelope(late, self.manifest, self.order)['request']
+        contract.delta(self.order, request, previous)
+        # Prove the same payload builds against the hydrated predecessor before moving the ref.
+        control = self.root / 'control'
+        subprocess.run(['git', 'clone', '-q', str(self.root / 'remote'), str(control)], check=True)
+        local = current.encoded(previous)
+        (control / current.path(job)).write_bytes(local)
+        (self.folder / self.filename).write_bytes(self.png)
+        current.build(dict(request, expected=io.checksum(local)), self.folder, control)
+        self.assertEqual(json.loads((control / current.path(job)).read_bytes())['state'], 'reveal_review')
+        self.inbox.action('cancel', dict(puzzle_id=job, request_id=self.order['request_id']))
+
+        row = dict(id='row', source='remote', ref='content/pw/' + job, current_view=True, puzzle_id=job,
+                   commit=expected, _record=record, _projection=dict(record=dict(sha256=source['record_sha256'])))
+        self.service.repository.remote = 'https://github.com/venomenon328/picross.git'
+        self.service.final = None
+        self.service.selected = Mock(return_value=row)
+        self.service.status = Mock(return_value=dict(remote_confirmed=True, completion=dict(main_commit=main),
+                                                     jobs=[row], motifs=[dict(puzzle_id=job, current_job='row')]))
+        manual = dict(kind='fiction', text='Die Wolkenmaus schläft tagsüber im Mondlicht.',
+                      sources=[dict(title='Wolkenatlas', locator='S. 3', claim='Schlaf am Tag'),
+                               dict(title='Mondbuch', locator='Kap. 2', claim='Mondlicht')],
+                      exception='Kurzes synthetisches Beispiel.')
+        self.assertNotEqual(manual['text'], offer['info']['draft']['text'])
+        self.inbox.action('edit', dict(puzzle_id=job, jid='row', snapshot='initial', expected=expected,
+                                       draft=manual))
+        request_id = self.inbox.data['orders'][job]['request_id']
+        resumed = Inbox(self.service)
+        order = resumed.data['orders'][job]
+        self.assertEqual((order['request_id'], order['phase'], order['step']), (request_id, 'info', 'edit'))
+        self.assertEqual(order['source'], source)
+        self.assertEqual(order['edit'], manual)
+
+        def push(work, key, parent, **kwargs):
+            self.assertEqual((key, parent), (job, expected))
+            local = work / current.path(job)
+            built = json.loads(local.read_bytes())
+            built.update(format=record['format'], work_release=record['work_release'])
+            path.write_bytes(current.encoded(built))
+            head = commit('manual text')
+            subprocess.run(['git', '-C', str(work), 'fetch', '-q', str(self.root / 'remote'), head], check=True)
+            return head
+
+        self.service.start_refresh = Mock()
+        with patch.object(publisher, 'push_job', side_effect=push) as publish:
+            resumed.advance_job(job)
+            saved = Inbox(self.service).data['orders'][job]
+            self.assertEqual(saved['step'], 'done', saved['status'])
+            head = saved['result']['head']
+            self.assertNotEqual(head, expected)
+            raw = read_record('HEAD', job)
+            self.assertEqual(io.checksum(raw), saved['result']['record_sha256'])
+            self.assertEqual(publisher.bound_record(raw, job)['info']['draft'], manual)
+            row['commit'] = head
+            resumed.action('acknowledge', dict(puzzle_id=job, request_id=request_id))
+
+            # Replay the original envelope through intake and the writer without reactivating the cancelled order.
+            (self.folder / self.manifest).write_bytes(late)
+            received = resumed.receive(self.order, self.folder)
+            self.assertEqual(received['request'], request)
+            with self.assertRaisesRegex(ValueError, 'Arbeitsbranch ist fortgeschritten'):
+                resumed.writer.publish(self.order, received['request'], resumed.stage(self.order), resumed.save)
+            publish.assert_called_once()
+            after = read_record('HEAD', job)
+            self.assertEqual(after, raw)
+            self.assertEqual(publisher.bound_record(after, job)['info']['draft'], manual)
+
+    def test_persisted_build_can_rebind_but_unknown_publish_cannot(self):
+        from tools import production_git_workspace as ws, work_publish as publisher
+        from tools.production_worktree_publish import JOURNAL
+        from tools.puzzle_production import catalog_io as io
+
+        path, record, commit, _ = self.inbox_remote()
+        job = self.order['puzzle_id']
+        main = self.order['source']['main_commit']
+        expected = self.order['source']['work_head']
+        self.deliver()
+        (self.folder / self.filename).write_bytes(self.png)
+        self.inbox.receive(self.order, self.folder)
         binding = {k: self.order[k] for k in ('puzzle_id', 'request_id')}
-        with patch.object(git, 'git', side_effect=local_git), patch.object(publisher, 'publisher_auth', return_value=nullcontext()), \
-             patch.object(publisher, 'remote_record', side_effect=read_record), \
-             patch.object(work_assets, 'get', return_value=current.encoded(release)), \
-             patch.object(publisher, 'push_job') as push:
+        with patch.object(publisher, 'push_job') as push:
             paths = ws.prepare(self.inbox.writer.root, job, main, main, expected, inbox=True)
             work = Path(paths['job'])
             foreign = work / 'unsaved.txt'
