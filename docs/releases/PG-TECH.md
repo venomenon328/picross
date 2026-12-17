@@ -6,9 +6,9 @@ Die 30 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet de
 
 ## Ausblick
 
-**0.6.0 · Geplant nach #1176**
+**0.6.0 · Geplant nach [#1176](https://github.com/venomenon328/picross/issues/1176)**
 
-Die Option „Kurz“ aus [#1242](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) verkürzt die Bewegung beim Öffnen von 3,00 auf 1,20 s, bei der Rückkehr von 1,80 auf 0,75 s und beim Blättern von 0,85 auf 0,40 s. Die Zeiten schließen die Vorbereitung aus. Informationswechsel und Enthüllung bleiben unverändert. Vor der Freigabe alle Änderungen seit 0.5.9 prüfen und den verifizierten Build mit seinem Quellstand separat angeben.
+Die Option „Kurz“ aus [#1242](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) verkürzt die Bewegung beim Öffnen von 3,00 auf 1,20 s, bei der Rückkehr von 1,80 auf 0,75 s und beim Blättern von 0,85 auf 0,40 s. Die Zeiten schließen die Vorbereitung aus. Informationswechsel und Enthüllung bleiben unverändert. Mit [#1248](https://github.com/venomenon328/picross/commit/0d86a96d336ec8ca994e119c63e3347356f9da39) kamen englische Motivtexte in den Datenbestand. Ihre Anzeige im Spiel ist noch offen. Vor der Freigabe alle Änderungen seit 0.5.9 prüfen und den verifizierten Build mit seinem Quellstand separat angeben.
 
 **Rückblick seit dem letzten öffentlichen Build** · Sprachwahl, freigeschaltete Motivtexte und Sternfilter im Katalog gesondert aufführen. Den Sprachumfang der Texte am gewählten Build prüfen.
 

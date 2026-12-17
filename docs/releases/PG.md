@@ -6,7 +6,7 @@ Die 30 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet de
 
 ## Ausblick
 
-**0.6.0 · Geplant nach #1176**
+**0.6.0 · Geplant nach [#1176](https://github.com/venomenon328/picross/issues/1176)**
 
 Unter „Anzeige“ kannst du die Buchbewegung auf „Kurz“ stellen. Das Buch bewegt sich dann beim Öffnen eines Rätsels, bei der Rückkehr zum Katalog und beim Umblättern schneller. „Normal“ bleibt voreingestellt. Das gelöste Motiv enthüllt sich in beiden Fällen im gewohnten Tempo.
 
