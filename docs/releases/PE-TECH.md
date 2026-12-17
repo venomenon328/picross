@@ -6,11 +6,13 @@ Die 10 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet de
 
 ## Ausblick
 
-**0.9.0 · Gemeinsames Ziel nach #1227**
+**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
 
 Für den gemeinsamen Versionsstand die abgenommenen Wege für Direktpflege, Sprachansicht und Sammelauswahl dokumentieren. Entwurf, geprüfte Übernahme und Veröffentlichung getrennt ausweisen.
 
-## 0.8.1
+Voraussetzung für PW und PE sind alle vier Atelier-Pakete (UX-PE-BESTAND, UX-PW-PRODUKTION, UX-LOK und UX-DEEN) und die dokumentierte gemeinsame Bedienprobe des Eigentümers (UX-ABNAHME). Für jedes Werkzeug den verifizierten Build und den zugehörigen Quellstand getrennt angeben.
+
+## 0.6.2
 
 Rekonstruktion · 2026-12-17 · Motivtexte pflegen und Änderungen verwerfen
 
@@ -18,7 +20,7 @@ Die Motivredaktion bindet Text und Belege an das Rätsel. Nach dem Verwerfen ein
 
 Quellen · [20117067](https://github.com/venomenon328/picross/commit/2011706708c0898a590ea37f0fe197cf6b4825f2) · [eebba36e](https://github.com/venomenon328/picross/commit/eebba36e75a4c9b1f9959f1373d1cd18bc8d507d) · [8fb1e830](https://github.com/venomenon328/picross/commit/8fb1e83048f8736db8caeb397df1e5250a69419e) · [314e2b94](https://github.com/venomenon328/picross/commit/314e2b94f67175174e076eac5a40975c620ef434)
 
-## 0.8.0
+## 0.6.1
 
 Rekonstruktion · 2026-12-15 · Mehrere Übersetzungen zusammen prüfen
 
@@ -26,7 +28,7 @@ Das Offline-Modell bindet Übersetzungen an den deutschen Ausgangstext. Der Edit
 
 Quellen · [6244633a](https://github.com/venomenon328/picross/commit/6244633a8142831e516a656171b61225236c142b) · [4191ce83](https://github.com/venomenon328/picross/commit/4191ce83ce43e1926fa55b3bd7d307b016bf1e1b) · [900b3ebe](https://github.com/venomenon328/picross/commit/900b3ebecf1c82f1a795b8a4fcd009ece765513c) · [bff43453](https://github.com/venomenon328/picross/commit/bff43453db775553f3a07e65939e16ce1088d50c) · [b5b040ea](https://github.com/venomenon328/picross/commit/b5b040ea37e93788cdc85ca908c0cc2ead09242b)
 
-## 0.7.0
+## 0.6.0
 
 Rekonstruktion · 2026-12-08 · Änderungen sammeln und veröffentlichen
 
@@ -34,7 +36,7 @@ Ein eigener lokaler Bestand protokolliert Änderungen und spielt sie beim Aktual
 
 Quellen · [faa29fdb](https://github.com/venomenon328/picross/commit/faa29fdb16354111fec2d8f5f32d0b3e0baa7a91) · [90bba188](https://github.com/venomenon328/picross/commit/90bba1881e6c3654f4dd34f161b477ab466b3936) · [d61f28e2](https://github.com/venomenon328/picross/commit/d61f28e220abb8e5778f220f9a33cb70b1bc7718) · [ef537ae9](https://github.com/venomenon328/picross/commit/ef537ae9dbcb21404923896fd491fd9e5ff463a7) · [5ef28984](https://github.com/venomenon328/picross/commit/5ef28984c14b0d59a0c67ec44444b16cdf58ba54)
 
-## 0.6.0
+## 0.5.1
 
 Rekonstruktion · 2026-12-03 · Die Editorversion nachschlagen
 

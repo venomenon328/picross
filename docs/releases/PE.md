@@ -6,29 +6,31 @@ Die 10 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet de
 
 ## Ausblick
 
-**0.9.0 · Gemeinsames Ziel nach #1227**
+**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
 
 Am Rätsel sollen deutsche und englische Texte direkt nebeneinander bearbeitbar sein. Für größere Übersetzungsaufträge sollst du die gewünschten Texte über Filter und einzelne Häkchen zusammenstellen können.
 
-## 0.8.1
+Werkstatt und Editor sollen die gemeinsame Version erst erhalten, wenn alle vier Atelier-Pakete umgesetzt sind und der Eigentümer beide Werkzeuge in einer gemeinsamen Bedienprobe abgenommen hat.
+
+## 0.6.2
 
 Rekonstruktion · 2026-12-17 · Motivtexte pflegen und Änderungen verwerfen
 
 Prüfe den Infotext zu einem Rätsel direkt im Editor. Verwirfst du eine geprüfte Änderung, lädt der Editor den gespeicherten Stand neu, bevor du weiterarbeitest.
 
-## 0.8.0
+## 0.6.1
 
 Rekonstruktion · 2026-12-15 · Mehrere Übersetzungen zusammen prüfen
 
 Bearbeite Übersetzungen als lokale Entwürfe. Du kannst mehrere Texte zusammen austauschen und auch die übersetzten Kategorien vor der Übernahme prüfen.
 
-## 0.7.0
+## 0.6.0
 
 Rekonstruktion · 2026-12-08 · Änderungen sammeln und veröffentlichen
 
 Blende Rätsel aus oder wieder ein, erzeuge Rastervorschläge direkt im Editor und sammle Änderungen vor der Veröffentlichung. Für Bildaufträge kannst du einen Ausgabeordner festlegen.
 
-## 0.6.0
+## 0.5.1
 
 Rekonstruktion · 2026-12-03 · Die Editorversion nachschlagen
 

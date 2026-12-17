@@ -6,11 +6,13 @@ Die 30 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet de
 
 ## Ausblick
 
-**0.8.0 · Vorschlag nach #1176**
+**0.6.0 · Geplant nach #1176**
 
-Mit [#1242](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) integriert, als Produktversion noch offen. Die lokale Wahl verkürzt die Bewegung beim Öffnen von 3,00 auf 1,20 s, bei der Rückkehr von 1,80 auf 0,75 s und beim Blättern von 0,85 auf 0,40 s. Diese Zeiten schließen die Vorbereitung aus. Informationswechsel und Enthüllung bleiben unverändert. Vor Freigabe den tatsächlichen Build und weitere Änderungen seit dem letzten Schnitt ergänzen.
+Die Option „Kurz“ aus [#1242](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) verkürzt die Bewegung beim Öffnen von 3,00 auf 1,20 s, bei der Rückkehr von 1,80 auf 0,75 s und beim Blättern von 0,85 auf 0,40 s. Die Zeiten schließen die Vorbereitung aus. Informationswechsel und Enthüllung bleiben unverändert. Vor der Freigabe alle Änderungen seit 0.5.9 prüfen und den verifizierten Build mit seinem Quellstand separat angeben.
 
-## 0.7.5
+**Rückblick seit dem letzten öffentlichen Build** · Sprachwahl, freigeschaltete Motivtexte und Sternfilter im Katalog gesondert aufführen. Den Sprachumfang der Texte am gewählten Build prüfen.
+
+## 0.5.9
 
 Rekonstruktion · 2026-12-17 · Wo ist noch ein Stern drin?
 
@@ -18,7 +20,7 @@ Der freie Katalog wertet Beststerne profilbezogen aus und zählt Treffer vor der
 
 Quellen · [3bbc158e](https://github.com/venomenon328/picross/commit/3bbc158ef40f840559b0db13962827d5dafb5c96) · [5e54149b](https://github.com/venomenon328/picross/commit/5e54149b9e60530802790cdcc2850fb74231d37e) · [7693399d](https://github.com/venomenon328/picross/commit/7693399d050eda7993356a9db47b68ff444f8cc5)
 
-## 0.7.4
+## 0.5.8
 
 Rekonstruktion · 2026-12-17 · Was steckt hinter dem Motiv?
 
@@ -26,7 +28,7 @@ Die Offline-Projektion bindet den Textzugriff an ein freigespieltes Motiv. Der B
 
 Quellen · [00229dfb](https://github.com/venomenon328/picross/commit/00229dfba271f4c044b2162bc110c86ff75fa8d9) · [3e64799e](https://github.com/venomenon328/picross/commit/3e64799eaa84bfade772622b31b669d1b96ba2ba)
 
-## 0.7.3
+## 0.5.7
 
 Rekonstruktion · 2026-12-16 · Deutsch und Englisch
 
@@ -34,7 +36,7 @@ Beide Spieler nutzen dieselbe Sprachfreigabe. Katalog, Hilfe, Konto, Partie und 
 
 Quellen · [29e7e8f2](https://github.com/venomenon328/picross/commit/29e7e8f229e5cc0092a3ac80456216035ce6676d) · [96571e32](https://github.com/venomenon328/picross/commit/96571e3284678457bdc08f949efbacd842a31853) · [db69e771](https://github.com/venomenon328/picross/commit/db69e771b0a604902f78b046aa6e90cac5fb4f0c) · [4a74a6d6](https://github.com/venomenon328/picross/commit/4a74a6d62e6b84110cd3f03a7dbe55e03edc81da) · [6c35ebfd](https://github.com/venomenon328/picross/commit/6c35ebfd43653df435cf7358820b09f19cd1280e) · [7a372163](https://github.com/venomenon328/picross/commit/7a3721637b024e71461ed61d12e4a4f9ef9e1d5a) · [52b3c7ac](https://github.com/venomenon328/picross/commit/52b3c7ac7405577d0a6dc5674c9df815a348a119) · [0fc47123](https://github.com/venomenon328/picross/commit/0fc47123dadb8fc0898c3c9a47061487ca24250f)
 
-## 0.7.2
+## 0.5.6
 
 Rekonstruktion · 2026-12-13 · Ein Feld als Starthilfe
 
@@ -42,7 +44,7 @@ Die Hilfe wählt ein belegtes Lösungsfeld. Die Sternanzeige verwendet handgezei
 
 Quellen · [005248d2](https://github.com/venomenon328/picross/commit/005248d208c878b5c5c50cfad35b8e051bd9f230) · [49862b86](https://github.com/venomenon328/picross/commit/49862b86e599ac11b72dc3eabe580e301f34550d) · [8eb6c7dd](https://github.com/venomenon328/picross/commit/8eb6c7dd24418dbf14a585583c82ad647a3ebf6a)
 
-## 0.7.1
+## 0.5.5
 
 Rekonstruktion · 2026-12-05 · Messen und Farben aufnehmen
 
@@ -50,7 +52,7 @@ Die Arbeitsseite ergänzt ein temporäres Lineal, Tastaturkürzel und die Farbau
 
 Quellen · [4ac2d97f](https://github.com/venomenon328/picross/commit/4ac2d97f0dab2d595276cfe35ceae6756fa8b5b2) · [5be55bac](https://github.com/venomenon328/picross/commit/5be55bac7cc158ce762f34852726448e8a525e31) · [16327b66](https://github.com/venomenon328/picross/commit/16327b66d380a7450f4137718b56a6c81a7ab101)
 
-## 0.7.0
+## 0.5.4
 
 Rekonstruktion · 2026-12-01 · Sterne verdienen
 
@@ -58,7 +60,7 @@ Die Spielsession verbindet gewertete Lösungshilfen mit dem Abschluss und speich
 
 Quellen · [ed44775a](https://github.com/venomenon328/picross/commit/ed44775a25514c5c15e2cf7cbcdd078d9906541d)
 
-## 0.6.3
+## 0.5.3
 
 Rekonstruktion · 2026-12-01 · Zahlen nach deinem Geschmack
 
@@ -66,7 +68,7 @@ Die lokale Präferenz steuert die Schrift für Hinweise. Die Darstellung wählt 
 
 Quellen · [4da66388](https://github.com/venomenon328/picross/commit/4da663886aa84b9ce7fece148424f4bc1f701354) · [2adfcbf1](https://github.com/venomenon328/picross/commit/2adfcbf1d24013f4c07c5b9eb4663232a5390256)
 
-## 0.6.2
+## 0.5.2
 
 Rekonstruktion · 2026-11-24 · Mit einem Konto weiterspielen
 
@@ -74,7 +76,7 @@ Der Client synchronisiert Fortschritt über eine dauerhafte Warteschlange. Verla
 
 Quellen · [2f817f69](https://github.com/venomenon328/picross/commit/2f817f696240d834033d7a36c40e08f1b0fd56af) · [a1853370](https://github.com/venomenon328/picross/commit/a18533701f71e217854a1c9d3bd8c09ecf094565) · [135da24f](https://github.com/venomenon328/picross/commit/135da24f364495a489aa055d33d817c99563c0aa) · [59f9f6c3](https://github.com/venomenon328/picross/commit/59f9f6c30b816ad51a861074a836fb6e55541da0) · [fb481baa](https://github.com/venomenon328/picross/commit/fb481baa2abc49e9600744d448694ba0bab41ace) · [7348b785](https://github.com/venomenon328/picross/commit/7348b785943aa488cb427cbe4494b819513dedf7)
 
-## 0.6.1
+## 0.5.1
 
 Rekonstruktion · 2026-11-21 · Flüssiger im Katalog blättern
 
@@ -82,7 +84,7 @@ Die Katalognavigation übernimmt vorgemerkte Seitenwechsel und Zielkarten. Grö�
 
 Quellen · [c7760b20](https://github.com/venomenon328/picross/commit/c7760b2041456e46398d9a8ba45cb5f17d208789) · [7e8b90e8](https://github.com/venomenon328/picross/commit/7e8b90e88f342bed6ccc4be1028a44dc7f3ad78a) · [5b689e77](https://github.com/venomenon328/picross/commit/5b689e775ea89ae80ee1a3d8323b1a2c1f728f9a)
 
-## 0.6.0
+## 0.5.0
 
 Rekonstruktion · 2026-11-21 · Ein eigener Windows-Startbildschirm
 
@@ -90,7 +92,7 @@ PG erhält ein eigenes Windows-MSI und einen Launcher. Suche und Installation si
 
 Quellen · [31a4d7ae](https://github.com/venomenon328/picross/commit/31a4d7ae0f2482c20204125afa18d290d4514b11) · [01e983c2](https://github.com/venomenon328/picross/commit/01e983c2f8751463c900c8d93163d2984d50575c) · [f720fe4a](https://github.com/venomenon328/picross/commit/f720fe4a4083df06d69dd68a9060af942416fa95) · [16aca236](https://github.com/venomenon328/picross/commit/16aca236af4bc98458f31d63d9e6b6f825c2bac1)
 
-## 0.5.4
+## 0.4.4
 
 Rekonstruktion · 2026-11-10 · Zeichnungen am Seitenrand
 
@@ -98,7 +100,7 @@ Der Player lädt rätselspezifische Hintergründe bedarfsgerecht und begrenzt de
 
 Quellen · [dd58e723](https://github.com/venomenon328/picross/commit/dd58e7238de60490c043b4997f96706cf8245158)
 
-## 0.5.3
+## 0.4.3
 
 Rekonstruktion · 2026-11-08 · Vom Raster zum Bild
 
@@ -106,7 +108,7 @@ Die Abschlussansicht koppelt den Bildvergleich an das bestätigte Raster. Das Re
 
 Quellen · [f53a1cdc](https://github.com/venomenon328/picross/commit/f53a1cdc921299923a8953f81c8ee1bcfcbce068) · [6444bcc6](https://github.com/venomenon328/picross/commit/6444bcc61f38ebc248a58b77dafd5a4f3d0f0c98) · [e923b8e5](https://github.com/venomenon328/picross/commit/e923b8e59f49c39b3740257570228da3383c9aab) · [ed3cca6e](https://github.com/venomenon328/picross/commit/ed3cca6e9b58681d53584594f1048ff41387c6ea)
 
-## 0.5.2
+## 0.4.2
 
 Rekonstruktion · 2026-11-07 · Zurück zum letzten Rätsel
 
@@ -114,7 +116,7 @@ Ein separater Merker bindet Fortsetzen an ID und Revision. Sitzungsfilter wirken
 
 Quellen · [dc0b88f3](https://github.com/venomenon328/picross/commit/dc0b88f3d2a17e10543cc1989d12854c895c6cb6) · [e850e5c5](https://github.com/venomenon328/picross/commit/e850e5c5a186a0d2f254a4c6fd8cc310241b83e5) · [e71bcf5e](https://github.com/venomenon328/picross/commit/e71bcf5e0d607db0c82ee923d946cb56f65bbdc2) · [528d2b95](https://github.com/venomenon328/picross/commit/528d2b9509cf059ba27008d8da5944cefd153a14)
 
-## 0.5.1
+## 0.4.1
 
 Rekonstruktion · 2026-11-03 · Vier Kapitel zum Nachschlagen
 
@@ -122,7 +124,7 @@ Die Buchoberfläche integriert vier Hilfekapitel mit Lehrbeispielen.
 
 Quellen · [a7ba6769](https://github.com/venomenon328/picross/commit/a7ba6769aca1124aa6f7e88846a279d80c8c6646)
 
-## 0.5.0
+## 0.4.0
 
 Rekonstruktion · 2026-11-02 · Durch ein dreidimensionales Buch blättern
 
@@ -130,7 +132,7 @@ Der reguläre Windows- und Webplayer bindet die 3D-Buchszene ein. Die Spielansic
 
 Quellen · [83601b42](https://github.com/venomenon328/picross/commit/83601b429e94e9d6f844cf4f33d578a8d59002de)
 
-## 0.4.7
+## 0.3.7
 
 Rekonstruktion · 2026-10-26 · 45 Rätsel neu eingestuft
 
@@ -138,7 +140,7 @@ SD2 trennt Analyse und Kalibrierung. Die Methode 0.4 ersetzt den bisherigen Stan
 
 Quellen · [e6e50e85](https://github.com/venomenon328/picross/commit/e6e50e857782b3e9b4ec0282b70e960aa62b33dc) · [f8629e33](https://github.com/venomenon328/picross/commit/f8629e335682b6be0edb478f4d053bcaf5dc38bb) · [f88d999f](https://github.com/venomenon328/picross/commit/f88d999f2cd2b8e34a7b8a50e301c0b97465e83c)
 
-## 0.4.6
+## 0.3.6
 
 Rekonstruktion · 2026-10-21 · Handgezeichnete Bedienelemente
 
@@ -146,7 +148,7 @@ Die Oberfläche führt Tidy Hand mit gemessenen Textflächen und eine gemeinsame
 
 Quellen · [c26c8e1f](https://github.com/venomenon328/picross/commit/c26c8e1fa44994244f409014bbbb4726e4cc25e8) · [248f83db](https://github.com/venomenon328/picross/commit/248f83dbf54d206c9e42c1a5fb609de903dc4679) · [eade3fce](https://github.com/venomenon328/picross/commit/eade3fce92326762c86291728de8839ac93d42aa)
 
-## 0.4.5
+## 0.3.5
 
 Rekonstruktion · 2026-10-19 · Freigestellte Motive
 
@@ -154,7 +156,7 @@ Die Bildrevision übernimmt 26 transparente Abschlussbilder mit gebundener Quell
 
 Quellen · [7f5b0b09](https://github.com/venomenon328/picross/commit/7f5b0b0938ad8c42010be9991c9a79a842168fd2) · [6b0e0ba3](https://github.com/venomenon328/picross/commit/6b0e0ba3cf2fc187e73db023cb33da2cec309737)
 
-## 0.4.4
+## 0.3.4
 
 Rekonstruktion · 2026-10-18 · Neue Rätsel finden
 
@@ -162,7 +164,7 @@ Der Katalog speichert den Hinzufügezeitpunkt als eigenes Merkmal. Die Sortierun
 
 Quellen · [0fd73e5e](https://github.com/venomenon328/picross/commit/0fd73e5e5a41c1fa712ca78b2abb5eb5a6fbf45f) · [96090d80](https://github.com/venomenon328/picross/commit/96090d8040d1fb41773fcd56c5f323fd0ce74b0b)
 
-## 0.4.3
+## 0.3.3
 
 Rekonstruktion · 2026-10-18 · Schwierigkeit vorab einschätzen
 
@@ -170,7 +172,7 @@ Der Katalog kombiniert verdeckte Vorschauen mit einer numerischen Schwierigkeit.
 
 Quellen · [0f7f8b73](https://github.com/venomenon328/picross/commit/0f7f8b734ce9417f9ae4190048c67716b0aef4fc) · [b6831952](https://github.com/venomenon328/picross/commit/b68319521dd0257156556167ff7d5f10f683602a) · [e5be3b8c](https://github.com/venomenon328/picross/commit/e5be3b8c6097f81f6fc060aa1501b4843f0a0103)
 
-## 0.4.2
+## 0.3.2
 
 Rekonstruktion · 2026-10-16 · Die richtige Zeile im Blick
 
@@ -178,7 +180,7 @@ Die Hinweisnavigation bindet den linken Mauszug, die Cursorlinien und die vollst
 
 Quellen · [0a8f2d9a](https://github.com/venomenon328/picross/commit/0a8f2d9ab42ece75fbcf0c305bec8b724472eb43) · [6c46256e](https://github.com/venomenon328/picross/commit/6c46256e22c029a7741a5d9f72105c4e77c8d661)
 
-## 0.4.1
+## 0.3.1
 
 Rekonstruktion · 2026-10-16 · Das Bild hinter dem Raster
 
@@ -186,7 +188,7 @@ Die Abschlussansicht führt die Enthüllung auf der Buchseite aus und bietet ein
 
 Quellen · [55d45700](https://github.com/venomenon328/picross/commit/55d4570065fcac27e9674c0a3b3645b3d6e5aaeb) · [3f505c02](https://github.com/venomenon328/picross/commit/3f505c02f9a2d3d7f50aee00d7db1888475291d9) · [1d9c148d](https://github.com/venomenon328/picross/commit/1d9c148d810919846e7d6376be584712df34091b)
 
-## 0.4.0
+## 0.3.0
 
 Rekonstruktion · 2026-10-15 · Im Browser spielen
 
@@ -194,7 +196,7 @@ Der statische Webexport ergänzt den Windows-Spieler. Browserpersistenz und der 
 
 Quellen · [bbb1ddeb](https://github.com/venomenon328/picross/commit/bbb1ddeb76c217eb18e9a875b374abe02ba3cda6)
 
-## 0.3.2
+## 0.2.5
 
 Rekonstruktion · 2026-10-15 · Lange Zahlenfolgen lesen
 
@@ -202,7 +204,7 @@ Die Ansicht nutzt freie Fläche auf beiden Achsen und misst den Platz für die v
 
 Quellen · [b27be842](https://github.com/venomenon328/picross/commit/b27be842e5a360e6a7fdb46a95d3826ee6fda70a) · [8e663aa8](https://github.com/venomenon328/picross/commit/8e663aa8b6ede1580e9d0cee52821df87cb30f66)
 
-## 0.3.1
+## 0.2.4
 
 Rekonstruktion · 2026-10-14 · Zehn Motive für den Anfang
 
@@ -210,7 +212,7 @@ Die Spielauswahl entfernt F-01 bis F-09 und behält zehn redaktionelle Rätsel. 
 
 Quellen · [6133e5b0](https://github.com/venomenon328/picross/commit/6133e5b002f6e98601b524adf5a71b08094e0a6e) · [d592d75a](https://github.com/venomenon328/picross/commit/d592d75a0b4a8adf24c1b79039b1dd3810015557) · [a31a0174](https://github.com/venomenon328/picross/commit/a31a01745a5c922266011b98d941d7b34de29485) · [3df0f229](https://github.com/venomenon328/picross/commit/3df0f229237f89702185415152ebb8018c711e47) · [196f0d6c](https://github.com/venomenon328/picross/commit/196f0d6c2be65853f78d072ee7bea2852e21f28a) · [81744765](https://github.com/venomenon328/picross/commit/81744765dda0715c469057152d7baf8d0faf7221) · [5d3a30de](https://github.com/venomenon328/picross/commit/5d3a30ded5eac8bcd3b10ad86da1dd07fa7faac2)
 
-## 0.3.0
+## 0.2.3
 
 Rekonstruktion · 2026-10-12 · Den Katalog durchstöbern
 
