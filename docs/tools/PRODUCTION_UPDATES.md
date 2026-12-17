@@ -232,6 +232,27 @@ Für den freigegebenen PW-Betrieb gelten weiterhin alle Quellen-, Signatur- und
 Veröffentlichungsguards; der Betriebsentscheid steht unter „Geltung und Quellen“.
 
 
+### PG-060-B
+
+[Verified originals](https://github.com/venomenon328/picross/issues/1250#issuecomment-7823481780)
+bind the only PG exception. Keep unpublished draft 483213447 (0.1.126) and all seven
+assets permanently, without a tag. Its pinned signed manifest binds the old source,
+fingerprint and MSI. Never resume, publish or replace it. With unchanged payload
+there is no build. Only public 483172876 (0.1.125) with its pinned manifest can
+advance to 0.1.127. Continue by one thereafter, checking the historical reservation
+and rejecting any other gap. Read-only jobs can see only the public history.
+The publisher must verify the draft under the fixed PG root before signing,
+under the catalog lease and before visibility.
+
+Keep publication closed until the owner approves the exact main push, CI attempt,
+fingerprint, authority and plan. For the transition only, both gate and publisher
+require repository variable `PG_RECOVERY_PLAN_SHA256` equal to the lowercase SHA-256
+of the canonical plan.json bytes from that run. Existing flags alone cannot approve it.
+A changed plan requires fresh approval. Clear the variable after use. Before merging,
+coordinate all affected publishers because the shared release code changes PW and PE
+inputs too. Stop on lost ownership or uncertain results and reconcile by reading
+the original entries. Never roll back by deleting releases or tags.
+
 ### Historische Quellbindung bei REPO-SLIM-A
 
 Für die 23 veröffentlichten PW-Versionen bis 0.1.23 und die drei PE-Versionen

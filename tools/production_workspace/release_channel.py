@@ -289,7 +289,45 @@ def release_files(api, entry, *, app=PW, authority_record=False):
     return manifest
 
 
-def authority(api, *, app=PW, bound=False):
+# PG-060-B: the signed but superseded draft consumes one number forever.
+PG_BASE = (483172876, 'ab285c450eb0b5fa8cf1ec613b2ee7cdca1cb0102776d8ef94bb749a863a1d55')
+PG_RESERVED = (483213447, 'f8b85f4d4dd341114abcedab8a7e7fb65638ba40ddb65ebb0e435fed55a2d053',
+               '3697bc1050a33bde99615e8040ffc714dda159e7e951ea7d40f62e7d21943c86')
+PG_TRUST = '660c39f48dbc186e4a9fccdd79ddf6d618fc235728b7c70a7c5e61c7e0a8498c'
+
+
+def pg_history(api, catalog, *, public):
+    rows = [r for r in catalog if r['tag_name'].startswith('pg-')]
+    by_tag = {r['tag_name']: r for r in rows}
+    require(len(rows) == len(by_tag) == len({r['id'] for r in rows}), 'Ambiguous PG history')
+    base = by_tag.get('pg-v0.1.125')
+    require(base and base['id'] == PG_BASE[0] and base['draft'] is False, 'Missing PG predecessor')
+    published = {t for t, r in by_tag.items() if not r['draft']}
+    last = max(version_tuple(t.removeprefix(PG.prefix))[2] for t in published)
+    require(published == {f'pg-v0.1.{i}' for i in range(1, last + 1) if i != 126},
+            'Unexpected PG publication gap')
+    tag = 'pg-v0.1.126'
+    require(api.request(PREFIX + '/git/ref/tags/' + tag) is None, 'Reserved PG tag exists')
+    require(set(by_tag) - published <= {tag, f'pg-v0.1.{max(126, last) + 1}'}, 'Unexpected PG draft')
+    entry = by_tag.get(tag)
+    if entry is None and public:
+        print('PG 126 draft hidden or missing. Authenticated verification required before signing.')
+        return
+    require(entry and entry['id'] == PG_RESERVED[0] and entry['draft'] is True and
+            entry['published_at'] is None, 'Missing or changed PG reservation')
+    record = release_files(api, entry, app=PG, authority_record=True)
+    # The canonical manifest digest binds the source, fingerprint, MSI and all sidecars.
+    require((record['id'], record['sha256'], record['signature_sha256']) == PG_RESERVED and
+            entry['body'] == pg_reserved_body(record['manifest']), 'Changed PG originals')
+
+
+def pg_reserved_body(manifest):
+    return (f"PG APP-A {manifest['tag']}\nSource: {manifest['source_commit']}\n"
+            f"Fingerprint: {manifest['payload_fingerprint']}\nManifest: {PG_RESERVED[1]}\n"
+            f"Trust: {PG_TRUST}\nSignature: {PG_RESERVED[2]}")
+
+
+def authority(api, *, app=PW, bound=False, public=False):
     catalog = (release_catalog.catalog(lambda path: api.request(repository_prefix(api) + '/' + path))[0]
                if bound else api.pages('/releases'))
     if getattr(api, 'distribution', None):
@@ -303,13 +341,17 @@ def authority(api, *, app=PW, bound=False):
         require(version_tuple(entry['tag_name'][len(app.prefix):]) > version_tuple(app.anchor), 'Published version is not above the start anchor')
         require(entry['tag_name'] not in seen, 'Duplicate published version')
         seen.add(entry['tag_name'])
+    if app == PG:
+        pg_history(api, catalog, public=public)
     if not entries:
         return None
     latest = max(entries, key=lambda r: version_tuple(r['tag_name'][len(app.prefix):]))
-    if bound:
-        return release_files(api, latest, app=app, authority_record=True)
-    manifest = release_files(api, latest, app=app)
-    return {'id': latest['id'], 'manifest': manifest, 'sha256': digest(canonical(manifest))}
+    result = release_files(api, latest, app=app, authority_record=True)
+    if app == PG and result['manifest']['version'] == '0.1.125':
+        require((result['id'], result['sha256']) == PG_BASE, 'Changed PG predecessor')
+    if not bound:
+        del result['signature_sha256']
+    return result
 
 
 def next_version(inputs, previous, *, app=PW):
@@ -319,6 +361,9 @@ def next_version(inputs, previous, *, app=PW):
     if previous and previous['manifest']['payload_fingerprint'] == inputs['sha256']:
         return None
     current = previous['manifest']['version'] if previous else release(app=app)['version']
+    if app == PG and current == '0.1.125':
+        require((previous['id'], previous['sha256']) == PG_BASE, 'Unbound PG predecessor')
+        return '0.1.127'
     major, minor, patch = version_tuple(current)
     require((major, minor) == app.line and patch < 65535, 'Application publication line exhausted')
     return f'{major}.{minor}.{patch + 1}'
@@ -460,7 +505,7 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
         version = plan_version(inputs, previous, app=app)
         binding = distribution_binding(app)
     else:
-        previous = None if app == PG and run_id is None else authority(api, app=app)
+        previous = None if app == PG and run_id is None else authority(api, app=app, public=app == PG)
         version = next_version(inputs, previous, app=app)
         binding = {}
     return {**binding, 'format': 'picross-' + app.key + ('-plan-v2' if binding else '-plan-v1'), 'source_commit': source, 'run_id': run_id, 'run_attempt': attempt,
@@ -519,10 +564,10 @@ def _candidate(build, planned, *, app=PW, target=None):
     return manifest, files
 
 
-def _fresh(api, planned, *, app=PW, target=None):
+def _fresh(api, planned, *, app=PW, target=None, public=False):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
     current, draft, reservation = (distribution_authority(api, target, app) if target is not None
-                                   else (authority(api, app=app), None, None))
+                                   else (authority(api, app=app, public=public), None, None))
     require(current == planned['authority'], 'Published release authority changed; replan')
     select = plan_version if target is not None else next_version
     require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
@@ -532,11 +577,14 @@ def _fresh(api, planned, *, app=PW, target=None):
     return draft, reservation
 
 
-def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None):
+def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None, public=False):
     """Secret-free checks BEFORE a job may reference the signing environment."""
     require(enabled and signing_enabled and not planned['diagnostic'], 'Publication activation/source gate is closed')
     manifest, _ = _candidate(build, planned, app=app, target=target)
-    pending = _fresh(api, planned, app=app, target=target)
+    if app == PG and planned['version'] == '0.1.127':
+        require(os.environ.get('PG_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
+                'PG recovery needs approval for this exact plan')
+    pending = _fresh(api, planned, app=app, target=target, public=public)
     verify_tag(target if target is not None else api, manifest, allow_missing=True)
     trust = update_verifier.production_trust(app=app)
     require(trust['active_signer'] is not None, 'Production signing trust is unprovisioned')
@@ -566,11 +614,16 @@ def app_catalog_writer(api, source):
                 pass
         require(time.monotonic() < deadline, 'Catalog lease busy; retry publication')
         time.sleep(2)
-    try:
-        yield
-    finally:
+
+    def confirm():
         owner = api.request(PREFIX + '/git/ref/' + ref)
         require(owner and owner['object']['sha'] == source, 'Catalog lease changed')
+
+    try:
+        confirm()
+        yield confirm
+    finally:
+        confirm()
         api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
 
 
@@ -672,9 +725,9 @@ def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None,
             return _publish_locked(api, build, planned, enabled, signing_enabled, app,
                                    manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm)
 
-    with app_catalog_writer(api, manifest['source_commit']):
-        return _publish_locked(api, build, planned, enabled, signing_enabled, app,
-                               manifest, manifest_raw, signature_raw, files)
+    with app_catalog_writer(api, manifest['source_commit']) as confirm:
+        return _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw,
+                               signature_raw, files, confirm=confirm)
 
 
 def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw, signature_raw, files,
@@ -690,6 +743,32 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
         verify_tag(catalog_api, manifest, allow_missing=True)
 
     def mutate(path, **options):
+        if app == PG:
+            # Recheck the catalog snapshot between the two full binary round trips.
+            current_rows, duration = catalog()
+            candidates = [r for r in current_rows if r['tag_name'] == manifest['tag']]
+            require(len(candidates) <= 1, 'Ambiguous PG candidate')
+            verify_tag(api, manifest, allow_missing=True)
+            if planned['authority']:
+                verify_tag(api, planned['authority']['manifest'], allow_missing=False)
+            stable = [r for r in current_rows if r['tag_name'].startswith(PG.prefix) and r['tag_name'] != manifest['tag']]
+            require(sorted(map(pg_identity, stable)) == snapshot, 'PG catalog changed during publication')
+            require(api.request(PREFIX + '/git/ref/tags/pg-v0.1.126') is None, 'Reserved PG tag exists')
+            require(trusted_run(api, planned['run_id'], manifest['source_commit']) == planned['run_attempt'],
+                    'Source CI attempt changed')
+            active = candidates[0] if candidates else None
+            if path == '/releases':
+                require(active is None, 'PG draft appeared')
+            else:
+                require(active and active['draft'] and active['id'] == release_id and active['body'] == body and
+                        active['target_commitish'] == target_commit and not active['prerelease'], 'PG draft changed')
+                names = {a['name'] for a in active['assets']}
+                require(len(names) == len(active['assets']) and names <= uploads.keys() and
+                        all(a['state'] == 'uploaded' and a['size'] == len(uploads[a['name']]) and
+                            a['digest'] == 'sha256:' + digest(uploads[a['name']]) for a in active['assets']) and
+                        (options['method'] != 'PATCH' or names == uploads.keys()), 'Changed PG candidate assets')
+            release_catalog.capacity(current_rows, duration, manifest['tag'],
+                                     len(uploads) - (len(active['assets']) if active else 0), reserved_apps=0)
         if confirm is not None:
             confirm()
         return catalog_api.request(prefix + path, **options)
@@ -697,8 +776,17 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
     def catalog():
         return release_catalog.catalog(lambda path: catalog_api.request(prefix + '/' + path))
 
-    fresh()
     rows, elapsed = catalog()
+    fresh()
+
+    def pg_identity(row):
+        return canonical([row['tag_name'], row['id'], row['target_commitish'], row['draft'], row['prerelease'],
+                          row['body'], sorted((a['id'], a['name'], a['state'], a['size'], a['digest'])
+                                              for a in row['assets'])])
+
+    if app == PG:
+        snapshot = sorted(pg_identity(r) for r in rows if r['tag_name'].startswith(PG.prefix)
+                          and r['tag_name'] != manifest['tag'])
     # Read by tag including drafts. Never overwrite or delete a foreign draft/tag.
     matches = [r for r in rows if r['tag_name'] == manifest['tag']]
     require(len(matches) <= 1, 'Ambiguous release candidate')
@@ -807,6 +895,8 @@ def main(*, app=PW):
                 'Publisher code must match the pinned main source')
         options = {'enabled': os.environ.get(app.key.upper() + '_RELEASE_ENABLED') == 'true',
                    'signing_enabled': os.environ.get(app.key.upper() + '_UPDATE_SIGNING_ENABLED') == 'true'}
+        if app == PG and args.command == 'authorize':
+            options['public'] = True
         if app.distribution:
             options['enabled'] &= os.environ.get(app.key.upper() + '_DISTRIBUTION_ENABLED') == 'true'
             if args.command == 'publish':
