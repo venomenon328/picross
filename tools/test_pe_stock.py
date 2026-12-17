@@ -360,6 +360,71 @@ class StockTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"changed")
         self.assertEqual(len(self.stock.entries()), 1)
 
+    def drop_chain(self):
+        from tools.puzzle_editor.server import summary
+        from tools.puzzle_production.editor_image_input import validate_reveal
+        from io import BytesIO
+        from PIL import Image
+
+        def save(key, metadata, uploads=None):
+            request = dict(id=key, metadata=metadata, text=None, profile=None,
+                           reveal={"upload": "reveal"} if uploads else None, background=None)
+            with io.budget():
+                plan = edit.plan(self.stock.data, request, uploads=uploads)
+                edit.apply(self.stock.data, plan)
+            changes = {p: {k: io.checksum(edit.unpack(v)) if v else None for k, v in pair.items()}
+                       for p, pair in plan["changes"].items()}
+            imports = {"reveal": ("png", uploads["reveal"]["raw"])} if uploads else {}
+            return self.stock.record(request, imports, changes, summary(request, plan["after"]))
+
+        rename = save(None, [dict(op="category_rename", id="voegel", name="Neu")])
+        self.note("apply", **self.preview_note())
+        independent = save(None, [dict(op="category_create", id="cat-control", name="Kontrolle")])
+        stream = BytesIO()
+        Image.new("RGBA", (64, 64), "blue").save(stream, format="PNG")
+        raw = stream.getvalue()
+        image = save(self.pid, None, {"reveal": dict(raw=raw, suffix="png", checked=validate_reveal(raw, ".png"))})
+        return rename, independent, image
+
+    def test_drop_preview_cancel_stale_selection_and_confirm(self):
+        from tools.puzzle_editor.server import Service
+        service = Service(self.stock.data, state=self.stock.base.parent, stock=self.stock)
+        self.addCleanup(service.close)
+        original = self.record_bytes()
+        rename, independent, image = self.drop_chain()
+
+        def snapshot():
+            return (self.stock.state(), {p: p.read_bytes() for root in (self.stock.queue, self.stock.data)
+                                         for p in root.rglob("*") if p.is_file()})
+
+        def confirm(preview):
+            service.drop(dict(name=rename, selection=preview["selection"]))
+            thread = service.thread
+            if thread:
+                thread.join(30)
+            return service.status()["job"]
+
+        before = snapshot()
+        preview = service.preview_drop(dict(name=rename))
+        self.assertEqual([r["id"] for r in preview["affected"]], [None, self.pid, self.pid])
+        self.assertEqual([r["imports"] for r in preview["affected"]], [False, False, True])
+        self.assertIn("Abschlussbild", preview["affected"][2]["summary"])
+        self.assertEqual(snapshot(), before)  # Cancelling sends no drop.
+        self.change({"visible": False})
+        extended = snapshot()
+        self.assertIn("Auswahl erneut prüfen", confirm(preview)["error"])
+        self.assertEqual(snapshot(), extended)
+        self.assertTrue((self.stock.queue/image/"reveal.png").exists())
+        fresh = service.preview_drop(dict(name=rename))
+        result = confirm(fresh)
+        self.assertEqual(result["state"], "done", result)
+        self.assertEqual(result["result"]["dropped"], 4)
+        self.assertEqual([r["name"] for r in self.stock.entries()], [independent])
+        self.assertEqual(self.stock.state()["applied"], 1)
+        self.assertIn("Kontrolle", (self.stock.data/"content/categories.json").read_text())
+        self.assertEqual(self.record_bytes(), original)
+        self.assertFalse((self.stock.queue/image).exists())
+
     def test_info_changed_category_on_done_record_and_dependent_drop(self):
         self.note("apply", **self.preview_note())
         first = self.stock.entries()[0]["name"]

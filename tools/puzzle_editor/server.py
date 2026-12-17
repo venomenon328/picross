@@ -487,13 +487,36 @@ class Service:
         from . import publication
         return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
 
-    def drop(self, body):
-        exact_keys(body, {"name"})
+    def drop_selection(self, name):
         from . import publication
+        require(self.stock is not None, "Nur mit eigenem PE-Bestand verfügbar.")
         require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
+        rows, state = self.stock.entries(), self.stock.state()
+        names = self.stock.dependents(name)
+        affected = []
+        bindings = []
+        for row in rows:
+            if row["name"] in names:
+                entry = self.stock.entry(row["name"])
+                affected.append(dict(id=row["id"], summary=row["summary"], imports=bool(entry.get("imports"))))
+                bindings.append(digest(entry))
+        require([row["name"] for row in rows if row["name"] in names] == names,
+                "Pflegeliste geändert. Auswahl erneut prüfen.")
+        binding = encoded([state, rows, names, bindings])
+        token = hmac.digest(self.secret.encode(), binding, "sha256").hex()
+        return rows, state, names, dict(format=FORMAT, selection=token, affected=affected)
+
+    def preview_drop(self, body):
+        self.idle()
+        exact_keys(body, {"name"})
+        return self.drop_selection(body["name"])[3]
+
+    def drop(self, body):
+        from . import publication
+        exact_keys(body, {"name", "selection"})
         def run(report):
-            rows, state = self.stock.entries(), self.stock.state()
-            names = self.stock.dependents(body["name"])
+            rows, state, names, preview = self.drop_selection(body["name"])
+            require(body["selection"] == preview["selection"], "Pflegeliste geändert. Auswahl erneut prüfen.")
             if any(row["name"] in names for row in rows[:state["applied"]]):
                 # The changes are in the stock: return to its base first, then replay the rest.
                 report("Bestand zurücksetzen …")
@@ -628,6 +651,7 @@ class Handler(BaseHTTPRequestHandler):
                     info_queue.reconcile(s.stock)
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
+                if route == "stock/drop/preview": return self.reply(200, s.preview_drop(body))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":

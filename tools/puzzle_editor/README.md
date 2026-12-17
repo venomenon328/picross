@@ -68,8 +68,11 @@ etwa 1 GB, einige Minuten). Danach:
   erneut an. Ohne offene Änderungen geschieht das beim Öffnen automatisch.
 - **Änderungen veröffentlichen** legt einen PR an, wartet auf die CI und mergt.
   Anmeldung wie im PW: GitHub CLI (`gh auth login`) oder Umgebungstoken.
-- **Verwerfen** an einer Änderung entfernt sie samt späterer Änderungen an
-  denselben Dateien und baut den Bestand neu auf.
+- **Verwerfen** zeigt zuerst alle betroffenen Einträge. Eine Kategorieänderung
+  kann eine Motivinformation und darüber einen späteren Bildimport betreffen.
+  Prüfe die Rätsel-IDs und Änderungsarten. Erst die Bestätigung löscht die
+  angezeigten Einträge samt Importkopien und baut den Bestand neu auf.
+  Abbrechen erhält alles. Bei geänderter Liste die Auswahl erneut prüfen.
 
 Ein Konflikt (dasselbe Rätsel wurde inzwischen auf main geändert) wird an der
 Änderung angezeigt; sie muss verworfen und neu erstellt werden.

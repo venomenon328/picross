@@ -138,4 +138,12 @@
 <footer id="footer">Speichern ändert den lokalen Checkout und seine Runtimeprojektion. Git, Build und Veröffentlichung erfolgen anschließend außerhalb des Editors.</footer></section></main>
 </div>
 <dialog id="category-dialog"><h2>Kategorien verwalten</h2><p>Eigener Speichervorgang. Anschließend werden Rätsel und Kategorien neu geladen.</p><label>Aktion<select id="category-op"><option value="category_create">Anlegen</option><option value="category_rename">Umbenennen</option><option value="category_delete">Löschen / vollständig neu zuordnen</option></select></label><label>Bestehende Kategorie<select id="category-target"></select></label><label>Anzeigename<input id="category-name" maxlength="128"></label><label>Beim Löschen sämtliche Rätsel zuordnen zu<select id="category-reassign"><option value="">Keine Neuzuordnung (nur leere Kategorie)</option></select></label><p id="category-usage"></p><label class="check"><input id="category-confirmed" type="checkbox">Ich bestätige die vollständige Neuzuordnung und Löschung.</label><div class="actions"><button id="category-check" class="primary">Kategorieaktion prüfen</button><button id="category-close">Schließen</button></div></dialog>
+<dialog id="drop-dialog" aria-labelledby="drop-title">
+  <h2 id="drop-title">Änderungen endgültig verwerfen?</h2>
+  <p>Der erste Eintrag und alle hier aufgeführten Folgeänderungen werden gelöscht. Danach wird der Bestand aus den übrigen Einträgen neu aufgebaut.</p>
+  <ol id="drop-list"></ol>
+  <p class="banner" id="drop-imports" hidden>Die gespeicherten Importkopien werden ebenfalls gelöscht. Für einen erneuten Import brauchst du die Originaldateien.</p>
+  <button id="drop-cancel" autofocus>Abbrechen</button>
+  <button id="drop-confirm"></button>
+</dialog>
 </body></html>

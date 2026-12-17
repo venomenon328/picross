@@ -434,9 +434,31 @@ function renderStock(stock) {
     item.classList.toggle('conflict', open);
     drop.type = 'button'; drop.textContent = 'Verwerfen';
     drop.onclick = () => perform(async () => {
-      if (!confirm('Änderung „' + row.summary + '“ endgültig verwerfen? Spätere Änderungen an denselben Dateien werden mit verworfen. Der Bestand wird ohne sie neu aufgebaut.')) return;
-      if (!await leave()) return;
-      await job('stock/drop', {name: row.name}); await load(); message('Änderung verworfen.');
+      const {selection, affected} = await api('stock/drop/preview', {name: row.name});
+      const dialog = $('drop-dialog');
+      $('drop-list').replaceChildren(...affected.map(entry => {
+        const li = document.createElement('li');
+        li.textContent = [entry.id, entry.summary, entry.imports && 'inkl. Importkopie'].filter(Boolean).join(' · ');
+        return li;
+      }));
+      $('drop-imports').hidden = !affected.some(entry => entry.imports);
+      $('drop-cancel').onclick = () => dialog.close();
+      $('drop-confirm').textContent = affected.length === 1 ? 'Eintrag verwerfen' : affected.length + ' Einträge verwerfen';
+      $('drop-confirm').onclick = () => perform(async () => {
+        dialog.close();
+        if (!await leave()) return;
+        try {
+          await job('stock/drop', {name: row.name, selection});
+        } catch (error) {
+          renderStock((await api('status')).stock);
+          throw error;
+        }
+        await load();
+        message('Auswahl verworfen. Bestand neu aufgebaut.');
+      });
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      requestAnimationFrame(() => $('drop-cancel').focus({preventScroll:true}));
     });
     item.append(text, drop); list.append(item);
   });
