@@ -93,3 +93,9 @@ Standalone current image or raster changes use the targeted editor. Their select
 ## Catalog profiles for final images
 
 The first integration prepares two profiles from the chosen original. The registration journal binds seven targets, nine with a chosen background. An occupied identical entry ends as a no-op before the derivation. Recovery uses the already bound write sides and checks foreign bytes before every change.
+
+## First registration with editorial approval
+
+PW v5 emits `picross-integration-input-v3`, extending v2 with `editorial` (note, decision, binding). The digest covers the PW-B note and actual final decision together. Check the selected review, approval evidence, metadata and reveal bytes. The selection digest includes editorial. Build both sections with `motif_info.package` against the final ID, name, category and label, revision 1 and registered reveal reference. Check the 128 KiB v2 record before applying the existing journal. Completion binds info_context and info_digest. On interruption recover the same journal, then check delivery and read back. A replay cannot replace a subsequent correction. Keep registry v9 free of both sections. German source discovery needs no translation.
+
+Only the outstanding pz-eiffelturm generation (legacy_source and pinned reveal in authoring_info) retains live v1 registration. Historical evidence and isolated fixtures keep their original contracts. Stop on any other missing pair. Confirm the transition with the owner before merge.

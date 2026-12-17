@@ -246,7 +246,7 @@ def check_range(root, head, bases, *, anchor=None):
                     raise ValueError('Invalid production metadata ' + path)
                 value = json.loads(git(root, 'cat-file', 'blob', oid))
                 if path.endswith('/current/record.json'):
-                    if value.get('format') == 'picross-authoring-current-v4':
+                    if value.get('format') in ('picross-authoring-current-v4', 'picross-authoring-current-v5'):
                         if __package__:
                             from .puzzle_production import current_authoring
                         else:

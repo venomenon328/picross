@@ -1,6 +1,6 @@
 # Schritt 2: Motivvorlage
 
-**Version 0.8.0 · Dokumentrevision 16 · 14.12.2026 · PW-MOTIF-OPTIONS**
+**Version 0.8.0 · Dokumentrevision 17 · 17.12.2026 · MOTIVINFO-PW-A**
 
 Einstieg: [Arbeitskarte 2](../cards/SCHRITT_2.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen.
@@ -92,3 +92,5 @@ geschützte Merkmale und eine vollständige zulässige Parameteralternative blei
 gebunden. Eine Annahme ändert keine festen Maße, Farbzahl oder Motivgrenzen.
 Korrigierte Motivbytes benötigen ihre tatsächliche Wahl trotz zulässig
 fortgeführter Befundannahmen.
+
+Check the full German draft against the chosen original, recheck sources and revise as needed under the [editorial checklist](../../tools/MOTIF_INFO.md#editorial-checklist). Bind that reveal even when wording is unchanged. Keep a differing suggestion alongside manual edits until the owner resolves it.

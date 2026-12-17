@@ -300,3 +300,8 @@ dialog::backdrop { background: #07120fc4; }
 #view[data-final="bound"] .nextAction, #view[data-final="bound"] [data-candidate],
 #view[data-final="bound"] [data-choice],
 #view[data-final="bound"] .steps { display: none; }
+
+.motifNote { padding: 1rem; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; }
+.motifNote .noteText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.motifNote label, .motifNote details, .motifNote fieldset { display: block; margin-block: .8rem; min-width: 0; }
+.motifNote button { margin: .35rem .5rem .35rem 0; }

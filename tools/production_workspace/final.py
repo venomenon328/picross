@@ -203,13 +203,16 @@ class Final:
         self.save_view()
 
     def start_decision(self, body):
-        exact_keys(body, {'jid', 'snapshot', 'background', 'scope', 'auth', 'findings'})
+        exact_keys(body, {'jid', 'snapshot', 'background', 'scope', 'auth', 'findings'} | ({'editorial'} & body.keys()))
         row = self.service.selected(body['jid'], body['snapshot'])
         job = row['puzzle_id']
         status = self.service.status()
         require(github_identity(self.service.repository.remote) and status.get('remote_confirmed') and
                 row['source'] == 'remote' and row['ref'] == 'content/pw/' + job and row.get('current_view'),
                 'Aktuellen veröffentlichten Produktionsauftrag laden.')
+        if 'info' in row['_record']:
+            require(body.get('editorial') == row['_projection']['record']['sha256'],
+                    'Gezeigte Textfassung ausdrücklich mit der Endabnahme bestätigen.')
         facts = self.service.detail(body['jid'])['facts']
         edits = io.json_bytes(body['findings'].encode(), 16384)
         require(isinstance(edits, dict), 'Ungültige Befunderklärungen.')
@@ -232,6 +235,9 @@ class Final:
         with self.service.lock, self.lock:
             require(not self.service.stopping, 'Assistent wird beendet. Keine neue Arbeit gestartet.')
             existing = self.orders.get(job)
+            inbox = vars(self.service).get('inbox')
+            require(not inbox or not any(o['puzzle_id'] == job and o['phase'] == 'info'
+                                         for o in inbox.view['orders']), 'Textänderung zuerst abschließen.')
             if action == 'start':
                 self.service.selected(body['jid'], body['snapshot'])
                 status = self.service.status()

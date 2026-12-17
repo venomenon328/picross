@@ -33,3 +33,5 @@ Die abgenommene Kombination (Reveal, Raster, Hintergrund oder `none`/`standard`)
 
 - Mainfortschritt nach einem bestätigten Doppelpush: [Recoveryrequest](../../tools/PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main).
 - Publikationsfehler: [Diagnose](../../tools/PW_REMOTE.md#approved-publication-failure-handling).
+
+Für Aufträge mit `info` vor der Endabnahme Motivbezug, vollständigen Text und Quellen nach [Redaktionsregeln](../../tools/MOTIF_INFO.md) prüfen. Die tatsächliche Erklärung aus dem Auftrag in final übernehmen. Bei Abweichung anhalten. Nach Registrierung das v2-Paar mit Auswahl, Zielbild und deutscher Sprachzeile vergleichen. Belege bleiben intern.

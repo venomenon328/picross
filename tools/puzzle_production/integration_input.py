@@ -15,6 +15,9 @@ from .contract import exact_keys, digest, Budget
 from .editor_raster import check_end
 from .raster_parameters import frame_edges, frame_failures, require_color_count, used_foreground
 
+from . import authoring_info as notes
+
+INFO_FORMAT = "picross-integration-input-v3"
 FORMAT = "picross-integration-input-v1"
 PW_SOURCE = "pw-source.json"
 FINDING_FORMAT = "picross-integration-input-v2"
@@ -40,7 +43,7 @@ def from_current(directory, manifest, files, checked):
         return Input(directory)
     selected = job['selected']
     require(job['state'] in ('editorially_approved', 'registered')
-            and manifest['format'] == FINDING_FORMAT and manifest['approval']['selection_sha256'] == selection(manifest),
+            and manifest['format'] == (INFO_FORMAT if 'info' in job else FINDING_FORMAT) and manifest['approval']['selection_sha256'] == selection(manifest),
             'Approved current selection required')
     value = Input.__new__(Input)
     value.root, value.raw, value.value = directory, files, manifest
@@ -69,8 +72,9 @@ class Input:
         self.root = io.external(directory)
         self.raw = {}
         self.value = self.json("manifest.json", 1024*1024)
-        value = exact_keys(self.value, FIELDS)
-        require(value["format"] in (FORMAT, FINDING_FORMAT), "Current integration input required")
+        extra = {"editorial"} if self.value.get("format") == INFO_FORMAT else {"legacy_source"} if "legacy_source" in self.value else set()
+        value = exact_keys(self.value, FIELDS | extra)
+        require(value["format"] in (FORMAT, FINDING_FORMAT, INFO_FORMAT), "Current integration input required")
         content.entries([value["entry"]])
         self.entry = value["entry"]
         require(type(value["test_only"]) is bool, "Invalid fixture declaration")
@@ -98,6 +102,9 @@ class Input:
         require(background["status"] in ("standard", "none", "selected"), "Invalid background preference")
         require((background["image"] is not None) == (background["status"] == "selected"), "Missing/unexpected background image")
         self.background = self.image(background["image"], "background") if background["image"] else None
+        if value['format'] == INFO_FORMAT:
+            notes.verify(value)
+            decision(value['editorial']['decision'])
         self.quality(value["quality"])
         approval = exact_keys(value["approval"], {"actor", "timestamp_utc", "statement", "selection_sha256", "evidence", "checks"})
         decision(approval)
@@ -106,6 +113,10 @@ class Input:
         require(all(v is True for v in approval["checks"].values()), "Actual content and integration decision required")
         evidence = self.bound(approval["evidence"], 65536)
         require(evidence.decode("utf-8").strip(), "Empty decision evidence")
+        if value['format'] == INFO_FORMAT:
+            statement = value['editorial']['decision']['statement']
+            require(evidence == (statement + '\n' + approval['statement'] + '\n').encode(),
+                    'Abweichender Abnahmebeleg.')
         self.recheck()
 
     def read(self, name, limit):
@@ -145,7 +156,7 @@ class Input:
 
     def quality(self, value):
         exact_keys(value, {"review", "exceptions"})
-        structured = self.value['format'] == FINDING_FORMAT
+        structured = self.value['format'] in (FINDING_FORMAT, INFO_FORMAT)
         limit = 1024*1024 if structured else 65536
         review = io.json_bytes(self.bound(value['review'], limit), limit)
         candidate = None
@@ -153,6 +164,11 @@ class Input:
             from .finding_decisions import check_selected, matching_modes
             from . import raster_parameters
             check_selected(review, self.value)
+            if self.value['format'] == INFO_FORMAT:
+                editorial = self.value['editorial']
+                require(all(review[key] == editorial['decision'][key] for key in ('actor', 'statement', 'timestamp_utc'))
+                        and review['components']['reveal']['id'] == editorial['note']['subject']['image']['id'],
+                        'Abnahme und Bildprüfung gehören nicht zusammen.')
             require(self.entry['mode'] in matching_modes(review['parameters'], self.definition, len(self.definition['palette'])),
                     'Selected raster differs from approved parameters')
             candidate = review['components']['raster']['id']
@@ -198,7 +214,7 @@ class Input:
         require(isinstance(exceptions, list) and len(exceptions) <= 29, "Invalid quality exceptions")
         actual = []
         for exception in exceptions:
-            structured = self.value['format'] == FINDING_FORMAT
+            structured = self.value['format'] in (FINDING_FORMAT, INFO_FORMAT)
             fields = {'definition_sha256'} if structured else set()
             if structured and exception.get('criterion') == 'frame' and ('candidate_id' in exception or 'revision' in exception):
                 fields |= {'candidate_id', 'revision'}

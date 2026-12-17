@@ -559,7 +559,7 @@ class FinalTests(unittest.TestCase):
         f = case.f
         f.input = fixtures.make(f.work/'final-input')
         f.incoming = fw.io.json_bytes((f.input/'manifest.json').read_bytes(), fw.current.LIMIT)
-        f.job = fw.current.upgrade(f.job)
+        f.job = fixtures.with_info(f.job)
         f.publish()
         f.approved()
         expected = fw.pw.push_job(f.root, case.job, None)

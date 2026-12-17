@@ -781,3 +781,5 @@ These are replaced and are no current writer, recovery or replay duty. Their for
 | PW-A read-only git/image view | [Production workspace](../production_workspace/README.md), PW-B |
 | Local 0.6/0.7 batch BA-A | Removed (#1025) |
 | Verification maps RP1/RP2/RP3/RP5, SD2-A/B/C/D verification and adoption reports | [Historical docs tree](https://github.com/venomenon328/picross/tree/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs) |
+
+For new production use [PW-B](../../docs/tools/PW_B_CONTRACT.md) v5. Supply the researched draft via `current.notes.suggest` in steps 1 and 2, save manual edits via PW and inspect the exact text and sources before final approval. Use the existing [ZA-1](../../docs/production/ZA1_ADAPTER.md) commands. On stale input refresh the job and obtain a new decision.

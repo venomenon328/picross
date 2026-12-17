@@ -341,8 +341,8 @@ const PW = (()=>{
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
   }else{
-   if(!intent.brief?.trim())throw Error('Bitte zuerst dein Motiv beschreiben.');
-   lines.push(`Neues Motiv: ${intent.brief.trim()}`);
+   if(!intent.brief?.trim()&&!reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
+   lines.push(`Neues Motiv: ${intent.brief?.trim()||'Motiv der gebundenen Bildvorlage'}`);
    if(reference)lines.push(`Beigefügte Referenzdatei: ${JSON.stringify(reference)}.`);
   }
   const selected=value?.offers.find(o=>o.id===intent.selection&&o.kind===intent.kind);
@@ -416,6 +416,12 @@ const PW = (()=>{
    }else if(value.facts.state==='registered')lines.push('Schritt 5: Git-/PR-Abschluss der bereits registrierten unveränderten Lieferung fortsetzen.');
    else if(value.facts.state==='editorially_approved')lines.push('Schritt 5: Die bereits endabgenommene unveränderte Lieferung integrieren.');
    else lines.push('Schritt 5: Ich erteile die Endabnahme der gebundenen unveränderten Raster-, Reveal- und Hintergrundfassung (gegebenenfalls none) und beauftrage deren Integration.');
+  }
+  if(n===1&&['continue','resume'].includes(action))lines.push('Auch bei reiner Bildvorlage deutschen Motivtext recherchieren und mit Belegen nach docs/tools/MOTIF_INFO.md entwerfen.');
+  if(n===2&&action==='continue'&&value?.facts.originals?.record?.info)lines.push('Motivtext und Belege am gewählten Abschlussbild prüfen, bei Bedarf mit current.notes.suggest präzisieren.');
+  if(n===5&&value?.facts.originals?.record?.info&&action==='continue'&&['content_ready','background_review'].includes(value.facts.state)){
+   if(value.facts.info_error)throw Error(value.facts.info_error);
+   lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
   }
   const published=value?.facts.published;
   if(n===1&&intent.notes?.trim())lines.push(`Neue/zusätzliche Motivhinweise:\n${intent.notes.trim()}`);

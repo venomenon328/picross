@@ -85,7 +85,7 @@ Format `picross-production-inbox-v1`, with exactly these fields:
 | `puzzle_id` | Closed current PW-B ID, already bound by the order, also for a new job. |
 | `phase` | Exactly `reveal`, `motif` or `background`. |
 | `source` | Exactly `main_commit,work_head,record_sha256`: full lowercase 40-digit commit SHAs and a 64-digit SHA-256. `work_head` and `record_sha256` are null together only for a new job, otherwise both are set. |
-| `request` | The full `picross-authoring-current-request-v1` request per PW-B with `format,record,expected,files`; the local draft of the bound predecessor. For a new order, first create the empty structured draft with `current_authoring.new_draft()` and then add the originals. The regular first creation binds the external v4 role; inbox delta and writer check the same first-draft binding. `expected` equals `source.record_sha256`. |
+| `request` | The full `picross-authoring-current-request-v1` request per PW-B with `format,record,expected,files`; the local draft of the bound predecessor. For a new order, first create the empty structured draft with `current_authoring.new_draft()` and then add the originals. The regular first creation binds the external v5 production draft with the v4 asset role; inbox delta and writer check the same first-draft binding. `expected` equals `source.record_sha256`. |
 
 `source.main_commit` binds the rule and catalog base read; work head and record hash bind the job being edited. All values must match the saved local order; a matching UUID alone is not enough. The receiver checks the actual record delta against phase, intent, new inputs and declared decisions. No arbitrary fields, authority or foreign IDs may be smuggled in by replacing a whole record.
 
@@ -156,3 +156,5 @@ Mandatory sources and active descriptions are adjusted with the implementation t
 The local receiver checks at most 1024 directory entries and 32 possible manifests per pass. Beyond that, the delivery stops for clarification.
 
 Concurrently authorized inbox and FINAL orders of different jobs can progress independently up to the confirmed checkpoint. Stop and update wait for active writers and their read-backs ([coordinated writer switch](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)).
+
+For v5 use [PW-B](PW_B_CONTRACT.md) suggestions in the first reveal and motif offers. Send the actual selected image binding in step 2. Other phases preserve the component. Do not copy approval into an offer. Manual saves use the inbox phase `info` without Drive. The local order retains the edit and exact work head, main and record hash through restart. Resume readback after an unknown result. On a conflicting predecessor reload and compare before saving again. Never replay a stale delivery onto another head.

@@ -107,11 +107,21 @@ def validate(plan, changes, branch, read, *, repository, historical=False):
     record = puzzle_record.decode(read(record_path, raw=True), job)
     definition = f'data/content/{job}.json'
     reveal = runtime.get('reveal')
-    if (record["format"] != puzzle_record.FORMAT or record["save_slot"] != job or record["definition"]["file"] != "game/"+definition or
+    from tools.puzzle_production import authoring_info as notes, current_content
+    from tools import work_refs
+    if record["format"] == puzzle_record.FORMAT and not historical and repository != work_refs.TEST_REPO:
+        if job != notes.PRIOR[0] or record["reveal"]["asset"]["sha256"] != notes.PRIOR_REVEAL:
+            raise ValueError("New production requires a reviewed German note")
+    if (record["save_slot"] != job or record["definition"]["file"] != "game/"+definition or
             reveal not in (f"art/content/{job}.png", f"art/content/{job}.svg")):
         raise ValueError("Record or runtime does not match the new puzzle")
     catalog = categories.validate(read(categories.PATH))
     puzzle_record.validate(record, job, read("game/"+definition, raw=True), category_catalog=catalog)
+    puzzle_record.initial_info(record, catalog)
+    if record["format"] == puzzle_record.INFO_FORMAT or job == notes.PRIOR[0]:
+        path = "game/" + reveal
+        if current_content.ref(path, read(path, raw=True)) != record["reveal"]["asset"]:
+            raise ValueError("Wrong initial reveal bytes")
     if puzzle_record.runtime_row(record) != runtime:
         raise ValueError("Record projection does not match the new runtime row")
     new_runtime = read(RUNTIME)

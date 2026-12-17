@@ -165,8 +165,16 @@ class PullRequestBinding(unittest.TestCase):
         fixture = json.loads((ci.ROOT / 'tests/puzzle_production/fixtures/catalog/ci-record.json').read_bytes())
         record = fixture['record']
         record['background'] = {'status': 'none', 'asset': None, 'image_revision': 1}
-        row = puzzle_record.runtime_row(record)
         catalog = {'format': categories.FORMAT, 'categories': [{'id': 'test', 'name': 'Test', 'order': 1}]}
+
+        from tools.puzzle_production import authoring_info
+        ref = current_content.ref(record['reveal']['asset']['file'], b"image")
+        record['reveal']['asset'] = ref
+        context = puzzle_record.context(record, catalog)
+        note = dict(subject={**context, 'image': ref},
+                    draft=dict(text='Ein erfundenes Motiv.', kind='fiction', sources=[], exception='Test'))
+        record.update(format=puzzle_record.INFO_FORMAT, info=authoring_info.pair(context, note))
+        row = puzzle_record.runtime_row(record)
 
         def registry(*rows):
             return encoded(dict(format='picross-runtime-registry-v9', categories=catalog['categories'], entries=rows))
@@ -186,7 +194,10 @@ class PullRequestBinding(unittest.TestCase):
         merge = repo.commit(base, head, changes=merged)
         result = repo.resolve(base, head, merge, branch=branch)
         self.assertEqual(ci.execution_parts(result), ['source'])
-        for extra in ({runtime: registry(row)}, {runtime: registry(dict(foreign, name='Changed'), row)},
+        legacy = {key: value for key, value in record.items() if key != 'info'}
+        legacy['format'] = puzzle_record.FORMAT
+        for extra in ({puzzle_record.path(job): puzzle_record.encode(legacy)},
+                      {record['reveal']['asset']['file']: b'foreign image'}, {runtime: registry(row)}, {runtime: registry(dict(foreign, name='Changed'), row)},
                       {runtime: registry(foreign, {'id': 'pz-other'}, row)}, {'docs/old.md': None},
                       {'game/main.gd': b'code'}, {record['definition']['file']: b'{}'}):
             with self.subTest(extra=extra), self.assertRaises(ValueError):

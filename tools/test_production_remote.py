@@ -34,7 +34,8 @@ def background_offer(case):
     from io import BytesIO
     from PIL import Image
     f = case.f
-    f.job = current.upgrade(f.job)
+    if 'info' not in f.job:
+        f.job = current.upgrade(f.job)
     f.job['selected']['raster'] = f.job['rasters'][0]['id']
     fixtures.decide(f.job, 'raster')
     f.job['state'] = 'background_review'
@@ -338,8 +339,8 @@ class RemoteTests(unittest.TestCase):
         f.job['test_only'] = False
         f.input = make(f.work / 'current-method')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
+        f.job = fixtures.with_info(f.job)
         f.raster_ready()
-        f.job = current.upgrade(f.job)
         f.job['selected']['raster'] = 'raster-a'
         fixtures.decide(f.job, 'raster')
         f.job['state'] = 'background_review'
@@ -1096,6 +1097,7 @@ class RemoteTests(unittest.TestCase):
         f.job['test_only'] = False  # Production-shaped publication in the synthetic local repository.
         f.input = fixtures.make(f.work / 'current-input')
         f.incoming = io.json_bytes((f.input / 'manifest.json').read_bytes(), current.LIMIT)
+        f.job = fixtures.with_info(f.job)
         f.publish()
         f.raster_ready()
         before, viewed, options = background_offer(self)
@@ -1480,6 +1482,7 @@ class RemoteTests(unittest.TestCase):
     def exercise_step5(self, wire):
         f = self.f
         v2 = wire == delivery.WIRE_V2
+        f.job = fixtures.with_info(f.job)
         f.publish()
         f.raster_ready()
         first = pw.push_job(f.root, self.job, None)

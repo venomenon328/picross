@@ -62,6 +62,10 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
     if candidate and candidate.get('label'):
         lines.append('Kandidat (ID, Beschreibung): ' + json.dumps([candidate['id'], candidate['label']], ensure_ascii=False))
     lines.append(goal)
+    if role in ('reveal', 'motif') and intent == 'offer':
+        lines.append('Auch bei reiner Bildvorlage deutschen Motivtext recherchieren und mit echten Belegen '
+                     'nach docs/tools/MOTIF_INFO.md liefern. In Schritt 2 am gewählten Reveal prüfen und '
+                     'präzisieren. Bei info im Record current.notes.suggest(job, draft) verwenden.')
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
     lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; das PW prüft, veröffentlicht und zeigt sie zur Wahl.')
     lines.append('Auftragsbindung: ' + json.dumps(projected, ensure_ascii=False))
@@ -99,7 +103,7 @@ def envelope(raw, filename, order):
     require(request['format'] == current.REQUEST and request['expected'] == order['source']['record_sha256'],
             'Builderrequest ist nicht an den erwarteten Record gebunden.')
     record = request['record']
-    require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4) and
+    require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4, current.findings.LOCAL_V5) and
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
             record.get('integration') is None and 'qualification' not in record, 'Aktueller strukturierter Draft ohne fremde Prüfergebnisse erforderlich.')
     current.validate(record)
@@ -142,7 +146,7 @@ def creative_brief(inputs, role, action, *, new):
     if inputs['reference'] != '':
         require(new and role == 'reveal' and action == 'offer', 'Eine neue Anlage gehört zum ersten Abschlussbildauftrag.')
         reference_binding(inputs['reference'])
-    require(bool(inputs['brief'].strip()) == new, 'Ein neuer Auftrag benötigt das Motivbriefing. Bestehendes Briefing aus der Quelle verwenden.')
+    require(bool(inputs['brief'].strip() or inputs['reference']) == new, 'Ein neuer Auftrag benötigt das Motivbriefing. Bestehendes Briefing aus der Quelle verwenden.')
     require(bool(inputs['feedback'].strip()) == (action == 'correction'),
             'Für eine Korrektur unter „Nächste Aktion“ die gewünschte Änderung beschreiben.')
     require(not inputs['notes'] or role == 'reveal', 'Die Motivhinweise gehören zu einem Abschlussbildauftrag.')
@@ -170,7 +174,7 @@ def creative_brief(inputs, role, action, *, new):
     require(not counts or 'Rastermodus: monochrom.' not in grid and
             not ('Rastermodus: farbig.' in grid and 'Farbzahl: exakt eine Vordergrundfarbe.' in counts),
             'Rastermodus und Farbzahl widersprechen sich.')
-    parts = [inputs['brief'].strip()] if new else []
+    parts = [inputs['brief'].strip() or 'Motiv der gebundenen Bildvorlage'] if new else []
     for key, label in [('notes', 'Zusätzliche Motivhinweise'), ('parameters', 'Wünsche zur Motivvorlage'),
                        ('feedback', 'Gewünschte Korrektur'), ('context', 'Kontextwunsch')]:
         if inputs[key].strip():
@@ -308,6 +312,13 @@ def delta(order, request, previous):
     prior['instructions'] = {k: v for k, v in prior['instructions'].items() if k in current.findings.subjects(job)}
     if role == 'motif' and intent != 'assessment':
         prior['parameters']['proposed'] = job['parameters']['proposed']
+    if 'info' in prior:
+        require('info' in job, 'Motivtext im Auftrag fehlt.')
+        initial = prior['info']
+        prior['info'] = {**initial, 'subject': current.notes.subject(prior)}
+        if role in ('reveal', 'motif') and intent == 'offer':
+            supplied = job['info']
+            prior['info'] = current.notes.suggest(prior, supplied['proposal'] or supplied['draft'])
     changed = {'state', 'assets', 'findings'}
     require({k: v for k, v in job.items() if k not in changed} == {k: v for k, v in prior.items() if k not in changed},
             'Recorddelta überschreitet die Auftragsbindung.')

@@ -6,7 +6,7 @@ PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [pub
 
 The worker holds the qualified input and the catalog profiles for plan and registration in one call. For separate local execution, the adapter binds the same selection through the [job worktree](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume).
 
-The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
+The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4/v5 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
 
 [PW-IMPORT](PW_IMPORT.md) describes the bound path for new native originals in the automatically bound puzzle folder. After a background import, the resume uses the published record for prepare, original delivery and assessment. The remote operations here keep using actually published job and file bindings. After a confirmed import, step 3 in particular, and step 4 preparation and original review, can continue on the same domain core; an upload confirmation alone is not enough.
 
@@ -409,3 +409,5 @@ For a qualified, published `registered` job, the operation `recover-step5` appli
 ## Local step 5 execution
 
 The workshop uses finalizer, registration and pair publication in its own PW-LOCAL store. The unchanged main tree and its only parent bind the local origin order in the Git commit titled `PW local final v1`. Its body holds canonical JSON with `request` and `execution` (scope, actor, timestamp_utc). Recovery checks this form in addition to the existing remote invocation. The local controller binds the actual refs, completion, PR and CI at every transition. After confirmed integration, only retirement can still be open.
+
+For v5 keep [PW-B](PW_B_CONTRACT.md) info unchanged in steps 3 and 4. In step 5 retain the actual editorial consent sentence at the end of the final statement. The request binds the entire current record. After any edit discard stale decisions and prepare a fresh order. Resume confirmed publication with the original context and info digest. Do not overwrite later editorial work.
