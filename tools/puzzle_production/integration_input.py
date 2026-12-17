@@ -102,9 +102,6 @@ class Input:
         require(background["status"] in ("standard", "none", "selected"), "Invalid background preference")
         require((background["image"] is not None) == (background["status"] == "selected"), "Missing/unexpected background image")
         self.background = self.image(background["image"], "background") if background["image"] else None
-        if value['format'] == INFO_FORMAT:
-            notes.verify(value)
-            decision(value['editorial']['decision'])
         self.quality(value["quality"])
         approval = exact_keys(value["approval"], {"actor", "timestamp_utc", "statement", "selection_sha256", "evidence", "checks"})
         decision(approval)
@@ -163,12 +160,7 @@ class Input:
         if structured:
             from .finding_decisions import check_selected, matching_modes
             from . import raster_parameters
-            check_selected(review, self.value)
-            if self.value['format'] == INFO_FORMAT:
-                editorial = self.value['editorial']
-                require(all(review[key] == editorial['decision'][key] for key in ('actor', 'statement', 'timestamp_utc'))
-                        and review['components']['reveal']['id'] == editorial['note']['subject']['image']['id'],
-                        'Abnahme und Bildprüfung gehören nicht zusammen.')
+            selected = check_selected(review, self.value)
             require(self.entry['mode'] in matching_modes(review['parameters'], self.definition, len(self.definition['palette'])),
                     'Selected raster differs from approved parameters')
             candidate = review['components']['raster']['id']
@@ -188,6 +180,13 @@ class Input:
         else:
             self.legacy_review(review)
         self.exceptions(value["exceptions"], candidate=candidate)
+        if self.value['format'] == INFO_FORMAT:
+            notes.verify(self.value, selected, review=review)
+            editorial = self.value['editorial']
+            decision(editorial['decision'])
+            require(all(review[key] == editorial['decision'][key] for key in ('actor', 'statement', 'timestamp_utc'))
+                    and review['components']['reveal']['id'] == editorial['note']['subject']['image']['id'],
+                    'Abnahme und Bildprüfung gehören nicht zusammen.')
 
     @staticmethod
     def legacy_review(review):

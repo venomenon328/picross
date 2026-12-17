@@ -290,7 +290,8 @@ def selected_review(job):
 
 
 def check_selected(review_data, manifest):
-    exact_keys(review_data, {'brief', 'instructions', 'components', 'parameters', 'findings', 'actor', 'timestamp_utc', 'statement'})
+    fields = {'brief', 'instructions', 'components', 'parameters', 'findings', 'actor', 'timestamp_utc', 'statement'}
+    exact_keys(review_data, fields | ({'final'} if 'editorial' in manifest else set()))
     string(review_data['brief'], 'Current production instructions', 16384)
     components = exact_keys(review_data['components'], {'reveal', 'motif', 'raster', 'background'})
     job = {'puzzle_id': manifest['entry']['id'], 'operation': 'production', 'target': None, 'assets': [],
@@ -329,3 +330,4 @@ def check_selected(review_data, manifest):
                 all(v['result'] != 'nicht geprüft' for v in item['review'].values()), 'Incomplete selected assessment')
     validate(job, CRITERIA)
     require(all(effective(r) for r in job['findings']), 'Open selected finding')
+    return job

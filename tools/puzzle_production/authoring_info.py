@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from .authoring_package import require, sha
-from .contract import digest, exact_keys
+from .contract import digest, exact_keys, integer
 
 if __package__ == 'puzzle_production':
     import motif_info as desk
@@ -97,7 +97,40 @@ def transfer(job):
     return dict(note=note, decision=final, binding=digest([note, final]))
 
 
-def verify(value):
+def complete_review_scope(value, review, job):
+    """Complete the selected review with the inputs to the original PW final binding."""
+    from . import current_authoring, finding_decisions
+    from .reveal_source import provenance
+    final = exact_keys(review['final'], {'binding', 'motif_bytes', 'motif_rights', 'crop_protection', 'background_bytes'})
+    require(final['binding'] == value['editorial']['decision']['binding'], 'Abweichende Endabnahme im Prüfbeleg.')
+    job.update(format=finding_decisions.LOCAL_V5, title=value['metadata']['name'], brief=review['brief'],
+               category_id=value['metadata']['category_id'], info=value['editorial']['note'], decisions=[])
+    integer(final['motif_bytes'], 1, 32 * current_authoring.LIMIT, 'Motif bytes')
+    if final['motif_rights'] is not None:
+        provenance(final['motif_rights'])
+    if value['background']['status'] == 'selected':
+        integer(final['background_bytes'], 1, 32 * current_authoring.LIMIT, 'Background bytes')
+    else:
+        require(final['background_bytes'] is None, 'Unexpected background bytes')
+    if final['crop_protection'] is not None:
+        current_authoring.check_crop_protection(final['crop_protection'])
+        job['decisions'].append(dict(scope='motif', crop_protection=final['crop_protection']))
+    for asset in job['assets']:
+        role = asset['role']
+        if role == 'reveal':
+            asset.update(file=value['reveal']['asset'], rights=value['reveal']['rights'])
+        elif role == 'motif':
+            asset['file']['bytes'] = final['motif_bytes']
+            asset['rights'] = final['motif_rights']
+        else:
+            asset['file']['bytes'] = final['background_bytes']
+            asset['rights'] = value['background']['image']['rights']
+    job['rasters'][0].update(definition=value['definition'], difficulty=value['difficulty'],
+                             exceptions=value['quality']['exceptions'])
+
+
+def verify(value, job, *, review=None):
+    from .current_authoring import binding
     approval = exact_keys(value['editorial'], {'note', 'decision', 'binding'})
     note, final = approval['note'], approval['decision']
     exact_keys(final, {'scope', 'actor', 'statement', 'timestamp_utc', 'binding'})
@@ -105,6 +138,10 @@ def verify(value):
     ctx = exact_keys(note['subject'], {'id', 'source', 'name', 'category_id', 'image'})
     image = exact_keys(ctx['image'], {'id', 'sha256', 'bytes'})
     sha(final['binding'])
+    if review is not None:
+        complete_review_scope(value, review, job)
+    require(note == job['info'] and final['binding'] == binding(job, 'final'),
+            'Die Endabnahme gilt nicht für diese Fassung.')
     require(type(note['generation']) is int and note['generation'] >= 0 and
             isinstance(ctx['source'], str) and len(ctx['source']) == 40 and
             all(c in '0123456789abcdef' for c in ctx['source']), 'Ungültige Auftragsgeneration.')

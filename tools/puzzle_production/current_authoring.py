@@ -103,8 +103,10 @@ def binding(job, scope):
         final['findings'] = [r for r in job['findings'] if r['target'] in (*selected.values(), findings.COMBINATION)]
     if 'info' in job:
         final['info'] = job['info']
+    if scope == 'budget':
+        return digest(job['budgets']['limits'])
     values = {'reveal':reveal,'motif':motif,'raster':raster,'background':background,
-              'final':final,'integration':final,'budget':job['budgets']['limits']}
+              'final':final,'integration':final}
     ap.require(scope in values, 'Unknown decision scope')
     return digest(values[scope])
 
@@ -120,6 +122,13 @@ def references(job, *, include_diagnostics=True):
         if include_diagnostics and 'crop_diagnosis' in raster:
             refs.extend(raster['crop_diagnosis'][key] for key in CROP_REFS)
     return refs
+
+
+def check_crop_protection(protection):
+    ap.require(isinstance(protection, dict) and 0 < len(protection) <= 20,
+               'Invalid motif crop protection bindings')
+    for before_sha, mask_sha in protection.items():
+        ap.sha(before_sha); ap.sha(mask_sha)
 
 
 def validate(job):
@@ -261,11 +270,7 @@ def validate(job):
         extra = {'crop_protection'} if structured and scope == 'motif' and 'crop_protection' in decision else set()
         exact_keys(decision, {'scope','binding','actor','timestamp_utc','statement'} | extra)
         if extra:
-            protection = decision['crop_protection']
-            ap.require(isinstance(protection, dict) and 0 < len(protection) <= 20,
-                       'Invalid motif crop protection bindings')
-            for before_sha, mask_sha in protection.items():
-                ap.sha(before_sha); ap.sha(mask_sha)
+            check_crop_protection(decision['crop_protection'])
         ap.require(scope in SCOPES and scope not in seen, 'Invalid/duplicate decision scope')
         seen.add(scope); human(decision)
         ap.require(decision['binding']==binding(job,scope), 'Stale decision: '+scope)
@@ -1274,6 +1279,12 @@ def delivery_files(job, checked, entry=None):
     decisions={d['scope']:d for d in job['decisions']}; final=decisions['final']; order=decisions['integration']
     if job['format'] in findings.FORMATS:
         quality = {**findings.selected_review(job), **{k: final[k] for k in ('actor', 'timestamp_utc', 'statement')}}
+        if 'info' in job:
+            assets = findings.subjects(job)
+            motif = assets[selected['motif']]
+            quality['final'] = dict(binding=final['binding'], motif_bytes=motif['file']['bytes'],
+                                    motif_rights=motif['rights'], crop_protection=decisions['motif'].get('crop_protection'),
+                                    background_bytes=assets[bg]['file']['bytes'] if bg in assets else None)
     else:
         quality={'criteria':{k:{'result':{'erfüllt':'fulfilled','Warnung':'borderline','nicht erfüllt':'failed'}[raster['review'][k]['result']],
                               'accepted':raster['review'][k]['accepted'],'reason':raster['review'][k]['reason']}
@@ -1292,7 +1303,7 @@ def delivery_files(job, checked, entry=None):
               'quality':{'review':put('review.json',encoded(quality)),'exceptions':exceptions},'test_only':job['test_only']}
     if 'info' in job:
         manifest.update(format=integration_input.INFO_FORMAT, editorial=notes.transfer(job))
-        notes.verify(manifest)
+        notes.verify(manifest, job)
     elif (job['puzzle_id'], job['source_commit']) == notes.PRIOR:
         manifest['legacy_source'] = job['source_commit']
     manifest['approval']={**{k:order[k] for k in ('actor','timestamp_utc','statement')},

@@ -193,6 +193,52 @@ class CurrentAuthoringTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 current.check_transition(legacy, draft)
 
+    def test_external_editorial_approval_binds_text_and_evidence(self):
+        self.job = with_info(self.job)
+        draft = self.job['info']['draft']
+        draft.update(kind='fact', text='Ein synthetischer Testtext.',
+                     sources=[dict(title='Testquelle', locator='S. 1', claim='Erste Aussage')])
+        self.publish()
+        self.approved()
+        out = self.work/'external'
+        current.prepare(self.root, current.path('pz-current'), out)
+        self.assertFalse((out/integration_input.PW_SOURCE).exists())
+        manifest = out/'manifest.json'
+        original = manifest.read_bytes()
+        self.assertEqual(catalog_integration.integrate(out, self.root)['status'], 'planned')
+        for field in ('text', 'claim'):
+            changed = json.loads(original)
+            editorial = changed['editorial']
+            note = editorial['note']
+            if field == 'text':
+                note['draft']['text'] = 'Zweiter synthetischer Testtext.'
+            else:
+                note['draft']['sources'][0]['claim'] = 'Andere Aussage'
+            current.notes.ready(note)
+            editorial['binding'] = current.digest([note, editorial['decision']])
+            changed['approval']['selection_sha256'] = integration_input.selection(changed)
+            manifest.write_bytes(current.encoded(changed))
+            for apply in (False, True):
+                with self.subTest(field=field, apply=apply), patch.object(catalog_integration.transaction, 'execute') as write:
+                    with self.assertRaisesRegex(ValueError, 'Endabnahme'):
+                        catalog_integration.integrate(out, self.root, apply=apply)
+                    write.assert_not_called()
+        # A standalone handover without the independent review binding must fail closed.
+        changed = json.loads(original)
+        review = out/'review.json'
+        proof = review.read_bytes()
+        incomplete = json.loads(proof)
+        del incomplete['final']
+        review.write_bytes(current.encoded(incomplete))
+        changed['quality']['review'] = content.ref(review.name, review.read_bytes())
+        changed['approval']['selection_sha256'] = integration_input.selection(changed)
+        manifest.write_bytes(current.encoded(changed))
+        with self.assertRaises(InvalidInput):
+            integration_input.Input(out)
+        review.write_bytes(proof)
+        manifest.write_bytes(original)
+        self.assertEqual(catalog_integration.integrate(out, self.root, apply=True)['status'], 'registered')
+
     def test_editorial_delivery(self):
         from tools.puzzle_production import puzzle_record
         self.job = with_info(self.job)

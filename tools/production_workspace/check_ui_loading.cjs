@@ -101,6 +101,48 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+async function checkEditorialTransfer() {
+  const view=new Element('div'), calls=[];
+  let confirmed=false, prompts=0;
+  const ui=vm.createContext({...context,document:makeDocument(),view,structuredClone,
+    fetch:()=>new Promise(()=>{}),setTimeout:()=>({unref(){}}),
+    confirm:()=>{prompts++;return confirmed;},
+    send:(action,body)=>calls.push({action,...body})});
+  const read=code=>vm.runInContext(code,ui);
+  for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+  read('inboxAction=send;updatePrompt=()=>{}');
+  function show(commit,key='pz-note'){
+    const draft={kind:'fact',text:commit,sources:[{title:'Quelle',locator:'S. 1',claim:commit}],exception:null};
+    ui.value={puzzle_id:key,commit,facts:{state:'reveal_review',originals:{record:{info:{draft}}}}};
+    view.replaceChildren();
+    read('active={id:value.puzzle_id};listing={snapshot:value.commit};detail=value;editorialPanel(view,value)');
+  }
+  const field=label=>descendants(view).find(el=>el.tag==='label'&&el.textContent.startsWith(label)).children[0];
+  const click=text=>descendants(view).find(el=>el.tag==='button'&&el.textContent===text).onclick();
+  const save=()=>click('Fassung im Arbeitsbranch speichern');
+  show('A');
+  field('Spielertext').value='Entwurf A';field('Spielertext').oninput();
+  show('B');
+  field('Belegte Aussage').value='Nachtrag A';field('Belegte Aussage').oninput();
+  show('B','pz-other');show('B');
+  await save();
+  assert.equal(prompts,1);assert.equal(calls.length,0);
+  assert(descendants(view).some(el=>el.textContent?.includes('Ältere Eingabe')));
+  show('B');
+  assert.equal(field('Spielertext').value,'Entwurf A');
+  assert.equal(field('Belegte Aussage').value,'Nachtrag A');
+  confirmed=true;await save();
+  assert.equal(prompts,2);assert.equal(calls.length,1);
+  assert.equal(calls[0].action,'edit');assert.equal(calls[0].expected,'B');
+  assert.equal(calls[0].draft.text,'Entwurf A');
+  assert.equal(calls[0].draft.sources[0].claim,'Nachtrag A');
+  show('A');field('Spielertext').oninput();show('B');
+  click('Eingaben verwerfen');
+  field('Spielertext').value='Neu auf B';field('Spielertext').oninput();
+  await save();
+  assert.equal(prompts,2);assert.equal(calls[1].draft.sources[0].claim,'B');
+}
+
 async function checkReceiptCompletion() {
   // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
   // responses are synthetic. Each ordering has a fresh DOM and no live writes.
@@ -954,6 +996,7 @@ async function checkReceiptCompletion() {
     assert.equal(run('drafts.length'),1);
     run('dispose()');
     await checkReceiptCompletion();
+    await checkEditorialTransfer();
     console.log('PW-FINAL-UI-A-B01: both receipt/FINAL orderings, external completion, unrelated selection, draft and stale source response passed.');
     console.log('PW-FINAL-UI-A: source status, closed/active/remainder navigation, draft, pending snapshot and last receipt passed.');
     console.log('PW-DONE controller: bound inputs, passive refresh, explicit next/empty adoption, offline status, late detail and separate stored drafts passed.');

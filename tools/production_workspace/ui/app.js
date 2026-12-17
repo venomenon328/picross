@@ -870,10 +870,13 @@ function editorialPanel(view,value){
  form.append(node('summary','Text und Belege bearbeiten'),fields,message);
  panel.append(form);
  const saved=pendingNotes.get(key);
+ let basis=saved?.commit??value.commit;
+ const stale=()=>basis!==value.commit;
+ const warning='Ältere Eingabe zum Vergleich. Vor dem Speichern am aktuellen Stand prüfen.';
  let draft;
  function changed(){
-  pendingNotes.set(key,{commit:value.commit,draft});
-  message.textContent='Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
+  pendingNotes.set(key,{commit:basis,draft});
+  message.textContent=stale()?warning:'Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
   updatePrompt();
  }
  function input(parent,label,obj,name,rows=2){
@@ -904,18 +907,22 @@ function editorialPanel(view,value){
   input(fields,'Begründung bei abweichender Länge oder Absatzzahl',draft,'exception');
  }
  fill(saved?.draft||note.draft);
- if(saved)message.textContent=saved.commit===value.commit?'Ungespeicherte Fassung wiederhergestellt.':'Ältere Eingabe zum Vergleich. Vor dem Speichern am aktuellen Stand prüfen.';
+ if(saved)message.textContent=stale()?warning:'Ungespeicherte Fassung wiederhergestellt.';
  if(note.proposal)button(form,'Vorschlag ins Formular übernehmen',()=>{fill(note.proposal);changed();});
- button(form,'Eingaben verwerfen',()=>{fill(note.draft);pendingNotes.delete(key);message.textContent='';updatePrompt();});
+ button(form,'Eingaben verwerfen',()=>{fill(note.draft);basis=value.commit;pendingNotes.delete(key);message.textContent='';updatePrompt();});
  const save=button(form,'Fassung im Arbeitsbranch speichern',async()=>{
   if(pending||currentOrder()){message.textContent='Aktuellen Stand laden und offenen Empfang zuerst abschließen.';return;}
-  if(saved&&saved.commit!==value.commit&&!confirm('Geprüfte Eingabe auf den neueren Stand übertragen?'))return;
-  const sent=JSON.stringify(draft);
+  if(stale()&&!confirm('Geprüfte Eingabe auf den neueren Stand übertragen?'))return;
+  const sent=pendingNotes.get(key);
   save.disabled=true;
   try{
    await inboxAction('edit',{puzzle_id:key,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
-   if(JSON.stringify(pendingNotes.get(key)?.draft)===sent)pendingNotes.delete(key);
-   if(detail===value){viewEdited=pendingNotes.has(key)?1:0;message.textContent='Gesichert. Veröffentlichung läuft.';updatePrompt();}
+   if(pendingNotes.get(key)===sent){pendingNotes.delete(key);basis=value.commit;}
+   if(detail===value){
+    viewEdited=pendingNotes.has(key)?1:0;
+    if(!viewEdited)message.textContent='Gesichert. Veröffentlichung läuft.';
+    updatePrompt();
+   }
   }catch(exc){message.textContent=exc.message;}
   finally{save.disabled=false;}
  });

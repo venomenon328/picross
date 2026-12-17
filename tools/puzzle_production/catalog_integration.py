@@ -149,7 +149,9 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
     from . import authoring_info as notes
     editorial = incoming.value.get('editorial')
     if editorial is not None:
-        notes.verify(incoming.value)
+        # Both intake paths have verified the decision. Reject subsequent in-memory substitutions.
+        require(incoming.value == io.json_bytes(incoming.raw['manifest.json'], 1024*1024),
+                'Integration input differs from verified manifest')
         require(entry['reveal'] in ('art/content/' + entry['id'] + '.png', 'art/content/' + entry['id'] + '.svg'),
                 'Unexpected initial reveal target')
     elif not incoming.value['test_only']:
