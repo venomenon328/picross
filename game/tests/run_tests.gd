@@ -35,6 +35,7 @@ func run() -> void:
 	fixture = Definition.load_fixture("t01")
 	preload("res://tests/sync_cases.gd").run(self)
 	preload("res://tests/attempt_time_cases.gd").run(self)
+	preload("res://tests/time_archive_store_cases.gd").run(self)
 	preload("res://tests/native_png_cases.gd").run(self)
 	print("PHASE kat1")
 	preload("res://tests/kat1_cases.gd").run(self)
