@@ -703,7 +703,7 @@ def _categories(data):
 
 
 @catalog_io.bounded
-def _names(root, catalog):
+def _names(root, catalog, *, strict=False):
     # The registry bounds membership. Only the leading record supplies copy.
     path = current_content.RUNTIME
     try:
@@ -722,9 +722,9 @@ def _names(root, catalog):
                 if type(record[field]) is not type(entry[field]) or record[field] != entry[field]:
                     raise ValueError(f"{field} differs from {current_content.RUNTIME}")
             text = None
+            if (strict or "info" in record) and puzzle_record.runtime_row(record) != entry:
+                raise ValueError("Record projection differs from registry")
             if "info" in record:
-                if puzzle_record.runtime_row(record) != entry:
-                    raise ValueError("Record projection differs from registry")
                 saved = record["info"]
                 if saved["internal"]["context"] == puzzle_record.context(record, catalog):
                     text = saved["player"]["row"]["text"]

@@ -30,6 +30,10 @@ def verify_audit(build, audit, inputs, report):
             toolchain.sha256_file(build / 'input-audit.json') == report['export_audit_sha256'],
             'Unbound regular Windows export audit')
     staged = build / 'work/player'
+    from tools import i18n_info
+    info = i18n_info.verify(staged / 'picross-p1.pck', i18n_info.project(Path(__file__).resolve().parents[2]))
+    require(audit.get('motif_info') == info and info.keys() <= set(audit['exported_resources']),
+            'Unbound motif info in export audit')
     actual = {path.relative_to(staged).as_posix(): binding(path)
               for path in staged.rglob('*') if path.is_file()}
     expected = {row['file']: {'bytes': row['bytes'], 'sha256': row['sha256']} for row in audit['player_files']}

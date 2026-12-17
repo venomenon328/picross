@@ -25,7 +25,7 @@ SCOPES = {
     "language": ("ui.settings.language.", "ui.settings.", "", "picross-language-preview/v1"),
     "categories": ("category.", "category.", ".name", "picross-categories-preview/v1"),
 }
-# Offline only. SCOPES lists the files already consumed by the game.
+# SCOPES are source-tree resources. The info pair is generated at build time.
 PREVIEWS = {**SCOPES, "info": ("puzzle.", "puzzle.", ".info", "picross-info-preview/v1")}
 LIMIT = model.LIMIT + 1024
 
@@ -54,8 +54,9 @@ def _project(current, targets, locale, forms, scope):
     states, retired = model.evaluate(current, targets, locale=locale, forms=forms)
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
-    german = sources.title_stock(ROOT, "de")
-    target = sources.title_stock(ROOT, locale)
+    if any(row["kind"] == "title" for row in current):
+        german = sources.title_stock(ROOT, "de")
+        target = sources.title_stock(ROOT, locale)
     by_key = {row["key"]: row for row in current}
     for key, state in states.items():
         reasons = [flag for flag in ("missing_source", "missing", "stale", "unchecked") if state[flag]]

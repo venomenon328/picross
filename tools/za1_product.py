@@ -69,6 +69,8 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     from tests.puzzle_production.catalog_fixtures import pre_metadata
     pre_metadata(checkout, runtime_version=5)
     install_runtime_fixtures(root, project, append=True)
+    import i18n_info
+    info = i18n_info.fixtures(project)
     directory = output / "za1"
     directory.mkdir()
     saves = workspace / "za1-saves"
@@ -102,6 +104,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     build = project / "build/windows"
     build.mkdir(parents=True)
     run_phase("za1-windows-export",[engine,"--headless","--path",str(project),"--export-debug","P1 Windows x86_64",str(build/"picross-p1.exe")],phase_env=env)
+    i18n_info.verify(build / "picross-p1.pck", info)
     pack = audit_pack(root,engine,build/"picross-p1.exe",env,run_phase,
                       sum(e["visible"] for e in json.loads((project / "data/registry.json").read_text(encoding="utf-8"))["entries"]),"za1-pck-resources")
     if host == "Windows":

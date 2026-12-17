@@ -4,7 +4,83 @@ const Session = preload("res://model/session.gd")
 const SaveStore = preload("res://model/save_store.gd")
 const Main = preload("res://ui/main.gd")
 
+static func _info(locale: String, rows: Dictionary) -> PackedByteArray:
+	return JSON.stringify({"format":"picross-info-preview/v1", "locale":locale,
+		"overrides":rows}).to_utf8_buffer()
+
+static func _motif_info(t: SceneTree) -> void:
+	const ID := "pz-a"
+	const DE := "Öl 🌙 {x}\n\n夢"
+	const EN := "Oil {x}\n\n夢"
+	# Independently computed with i18n_model.version.
+	const VERSION := "889a5e9dbbdfaf572ac2b6b9ebfc19ecaddd1ddb5cde9adcb9479085194ec258"
+	var app := Main.new()
+	var definition := Definition.load_fixture("t01").duplicate(true)
+	definition.id = ID
+	var first := Session.new(definition)
+	var german := {"source":VERSION,"text":DE}
+	var target := {"source":VERSION,"text":EN}
+	app.sessions.append(first)
+	app.session_indices[ID] = 0
+	app.slot_status.append("fresh")
+	app.info_sources.de = _info("de", {ID:german, "pz-b":german, "pz-c":null})
+	app.info_sources.en = _info("en", {ID:target, "pz-b":target})
+	app._apply_language("en")
+	t.check(app.earned_info(ID).is_empty(), "No information before solving")
+	first.start_attempt("precampaign-v1")
+	var changes: Array[Dictionary] = []
+	for y: int in range(definition.height):
+		for x: int in range(definition.width):
+			var color: int = definition.solution[y][x]
+			if color > 0: changes.append({"index":y * definition.width + x, "before":-1, "after":color})
+	t.check(first.player.commit(changes), "Solve synthetic motif")
+	first.evaluate()
+	var store := preload("res://model/account_save_store.gd").new()
+	store.space = first.progress_space
+	var saved := store.slot_snapshot(first, first.view_state)
+	for locale: String in ["de","en","de"]:
+		app._apply_language(locale)
+		t.check(app.earned_info(ID) == (DE if locale == "de" else EN), "Earned literal " + locale)
+	t.check(saved == store.slot_snapshot(first, first.view_state), "Language preserves the solved slot")
+	first = Session.new(definition)
+	SaveStore.apply(saved, first)
+	app.sessions[0] = first
+	t.check(first.completed and app.earned_info(ID) == DE, "Restored slot keeps earned information")
+	first.start_attempt("precampaign-v1")
+	t.check(first.best_stars == 3 and app.earned_info(ID) == DE, "Replay keeps earned information")
+	app.slot_status[0] = "error"
+	t.check(app.earned_info(ID).is_empty(), "Broken slot cannot disclose")
+	app.slot_status[0] = "loaded"
+	app.sessions[0] = Session.new(definition)
+	t.check(app.earned_info(ID).is_empty(), "No permission carried to a different profile")
+	app.sessions[0] = first
+	var second := Session.new(definition)
+	second.definition.id = "pz-b"
+	second.best_stars = 2
+	app.sessions.append(second)
+	app.session_indices["pz-b"] = 1
+	app.slot_status.append("loaded")
+	t.check(app.earned_info("pz-b").is_empty(), "German source cannot move to another ID")
+	for bad: Variant in [null, {}, {"source":VERSION,"text":false}, {"source":VERSION,"text":" "},
+			{"source":VERSION,"text":EN,"internal":true}, {"source":"0".repeat(64),"text":EN}]:
+		app.info_sources.en = _info("en", {ID:bad})
+		app._apply_language("en")
+		t.check(app.earned_info(ID) == DE, "Invalid target falls back per row")
+	for bad: PackedByteArray in [PackedByteArray(), PackedByteArray([255]), _info("de",{ID:target}),
+			_info("en",{ID:target}).get_string_from_utf8().replace('"locale":','"locale":"de","locale":').to_utf8_buffer(),
+			'{"locale":"en","format":"bad","overrides":{}}'.to_utf8_buffer()]:
+		app.info_sources.en = bad
+		app._apply_language("en")
+		t.check(app.earned_info(ID) == DE and app.catalog_text.resolve("action.play") == "Play",
+			"Bad info resource isolated from other scopes")
+	app.info_sources.en = _info("en", {ID:target})
+	app.info_sources.de = _info("de", {ID:{"source":VERSION,"text":"Changed"}})
+	app._apply_language("en")
+	t.check(app.earned_info(ID).is_empty(), "No English without a valid German base")
+	app.free()
+
 static func run(t: SceneTree) -> void:
+	_motif_info(t)
 	for id: String in ["t01", "t02", "t04", "t06", "t08", "t09"]:
 		var definition: Dictionary = Definition.load_fixture(id)
 		var session: Session = Session.new(definition)

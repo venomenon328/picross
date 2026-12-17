@@ -457,7 +457,9 @@ def main(argv: list[str] | None = None) -> int:
             project = workspace / "p1"
             from product_fixtures import copy_regression_game, restore_player_catalog
             import background_import
+            import i18n_info
             copy_regression_game(root, project)
+            i18n_info.fixtures(project)
             background_import.prepare_import(project)
             evidence.report["regression_catalog"] = "fixed test catalog; independent of authoring inventory"
             evidence.report["perf_b_resources"] = python_phase("current-atlas-resources", perf_b_resources.verify_runtime)
@@ -618,13 +620,16 @@ def main(argv: list[str] | None = None) -> int:
             if args.export:
                 evidence.scope_start("export")
                 background_sources = background_import.source_inventory(root)
-                if restore_player_catalog(root, project, background_inventory=background_sources):
-                    background_import.prepare_import(project, background_sources)
-                    run("player-content-import", base + ["--import"])
+                restore_player_catalog(root, project, background_inventory=background_sources)
+                info = i18n_info.project(root)
+                i18n_info.stage(project, info)
+                background_import.prepare_import(project, background_sources)
+                run("player-content-import", base + ["--import"])
                 evidence.report["background_import"] = background_import.verify_import(project, background_sources)
                 build = project / "build/windows"
                 build.mkdir(parents=True)
                 run("windows-export", base + ["--export-debug", "P1 Windows x86_64", str(build / "picross-p1.exe")])
+                i18n_info.verify(build / "picross-p1.pck", info)
                 evidence.report["content_pack"] = za1_product.audit_pack(root, engine, build / "picross-p1.exe", environment,
                     run, sum(e["visible"] for e in registry["entries"]), "player-content-pck",
                     background_inventory=background_sources)

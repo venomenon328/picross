@@ -2,16 +2,18 @@
 import argparse
 from hashlib import sha256
 import json
+from pathlib import Path
 
 if __package__:
-    from . import i18n_preview as preview
+    from . import i18n_info, i18n_preview as preview
 else:
+    import i18n_info
     import i18n_preview as preview
 
 model = preview.model
 
 
-def audit(locale, forms):
+def audit(locale, forms, pack=None):
     root = preview.ROOT
     model._policy(locale, forms)
     if locale == "en" and set(forms) != {"one", "other"}:
@@ -44,8 +46,11 @@ def audit(locale, forms):
             info["target_sha256"] = sha256(data).hexdigest()
             info["fallback"] = sorted(k for k in report["omitted"] if k.startswith("puzzle.") and k.endswith(".info")
                                       and not states[k]["missing_source"])
-            if not path.exists():
-                continue
+            if pack is not None:
+                if locale != "en":
+                    raise ValueError("Player pack comparison requires en")
+                info["packed"] = i18n_info.verify(pack, {"de": german, "en": data})
+            continue
         files.add(path)
         if not path.is_file() or path.read_bytes() != data:
             mismatches.append(path.name)
@@ -65,6 +70,7 @@ def audit(locale, forms):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack", type=Path, help="compare generated info bytes in a Windows or web PCK")
     parser.add_argument("--locale", default="en")
     parser.add_argument("--forms", nargs="+", default=["one", "other"])
     try:
