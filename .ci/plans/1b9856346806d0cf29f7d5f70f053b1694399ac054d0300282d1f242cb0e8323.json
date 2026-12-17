@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-SPEC",
+  "modules": [],
+  "purpose": "Check the shared PW and PE usability contract and its index link with the documentation core.",
+  "omitted": "Only Markdown and this plan change. No runtime, tool or game module applies. Practical UI trials belong to the separate audits.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
