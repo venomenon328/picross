@@ -129,6 +129,31 @@ Trefferzahl, leerer Trefferbestand, gültiger leerer Katalog und Ladefehler sind
 unterscheidbar. Ein neuer Prozess startet ohne Filter, bei Alle/Seite 1/oben.
 Es gibt keine Filterpersistenz oder zusätzliche Einstellungsoption.
 
+### KAT-VORSCHAU-A · Filter preview (#1170)
+
+Opening the panel copies the applied selection, including the external category.
+Show the draft total above the fixed action row. Update it on every edit after
+adjusting the opposite difficulty limit. Use the same validation and matching
+IDs as Apply, once per accessible session before sorting and pagination.
+An invalid slot still counts under All when its metadata matches. Never consult
+unavailable sheets, load pictures, build cards or write data for this preview.
+
+For a valid zero in a nonempty catalogue, try clearing each active criterion
+independently. Category, status, mode, both difficulty endpoints together,
+width and height each have their own action. Offer only positive alternatives
+with the resulting total. Choosing one edits just that criterion, removes stale
+offers and shows “Alle Kategorien” in the panel if the category was cleared.
+Keep offers and validation messages in the scrolling area and the three equal
+actions and count in view. Localize counts, actions and accessible names together.
+
+Invalid input replaces the count and offers with a correction message and
+blocks Apply. Empty stock has its own message. A load failure disables filtering.
+Apply accepts a valid zero and commits all fields together. Closing, cancelling
+or replacing the supplied sessions discards the draft. Preview, cancellation
+and identical application preserve cards, selection, page, both scroll positions
+and sort order. The catalogue button counts applied filters only. Reset still
+clears all criteria immediately.
+
 ## KL-D01 · Responsives Katalograster (#523)
 
 Maßgeblich ist die *tatsächlich

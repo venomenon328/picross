@@ -233,10 +233,11 @@ func choose_category(id: String) -> void:
 	_apply_selection(selection)
 
 func open_filters() -> void:
-	filter_panel.open(filters, filter_button.get_global_rect(), ui_scale)
+	if not load_error.is_empty(): return
+	filter_panel.open(filters, filter_button.get_global_rect(), ui_scale, matching_states, items.is_empty())
 
-func apply_filters(status: String, mode: String, lower: int, upper: int, width: String, height: String) -> void:
-	var result: Dictionary = Filter.validate(category_id,status,mode,lower,upper,width,height)
+func apply_filters(status: String, mode: String, lower: int, upper: int, width: String, height: String, category: String = category_id) -> void:
+	var result: Dictionary = Filter.validate(category,status,mode,lower,upper,width,height)
 	if result.has("error"):
 		filter_panel.invalid(result.error)
 		return

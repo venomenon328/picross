@@ -54,6 +54,7 @@ static func bundled(probe) -> void:
 				var values := {"count":count, "solved":0, "total":count}
 				var matches := "%d match" % count if count == 1 else "%d matches" % count
 				probe.check(album.labels.resolve("summary", values) == matches+" · 0 of %d solved" % count
+					and album.labels.resolve("filter.matches", values) == matches
 					and album.labels.resolve("best", values) == ("Best: %d star out of 3" if count == 1 else "Best: %d stars out of 3") % count
 					and album.labels.resolve("save.more", values) == ("%d more save error" if count == 1 else "%d more save errors") % count,
 					"I18N bundled plurals for %d" % count)
@@ -229,7 +230,9 @@ static func matrix(probe, ids: Array) -> void:
 		for key: String in Filter.STATUSES:
 			var option := Filter.STATUSES.find(key)
 			probe.check(album.filter_panel.status.get_item_text(option) == menu[option], "I18N filter caption " + key)
-			album.filter_panel.status.select(option)
+			album.open_filters()
+			choose(album.filter_panel.status, option)
+			probe.check(album.filter_panel.preview.text == "%d Treffer" % cases[key].size(), "Draft status " + key)
 			album.filter_panel.submit()
 			var expected: Array[String] = []
 			var solved := 0
@@ -288,6 +291,119 @@ static func matrix(probe, ids: Array) -> void:
 	album.choose_sort("size")
 	probe.app.language.choose("de")
 
+static func edit(field: LineEdit, value: String) -> void:
+	field.text = value
+	field.text_changed.emit(value)
+
+static func choose(control: OptionButton, value: int) -> void:
+	control.select(value)
+	control.item_selected.emit(value)
+
+static func suggestions(probe) -> void:
+	var album = probe.app.album
+	var panel = album.filter_panel
+	var items: Dictionary = album.items
+	var ids: Array = items.keys()
+	var metadata: Dictionary = album.metadata
+	var statuses: Dictionary = album.statuses
+	album.items = {}
+	album.metadata = metadata.duplicate(true)
+	album.statuses = statuses.duplicate()
+	# Each sheet misses exactly one criterion. ID 7 has matching metadata
+	# but is outside the accessible sessions supplied to the catalog.
+	for i: int in range(8):
+		var id: String = ids[i]
+		var item := Session.new(items[id].definition)
+		item.best_stars = 2
+		if i == 2: item.definition.palette.append({"id":2,"color":"#b55848","symbol":"B"})
+		if i == 4: item.player.width = 21
+		if i == 5: item.player.height = 21
+		album.statuses[id] = "error" if i == 1 else "recovered" if i == 0 else "loaded"
+		album.metadata[id].category_id = "voegel" if i == 0 else "gebaeude-bauwerke"
+		album.metadata[id].difficulty = {"level":"L2" if i in [3,6] else "L5"}
+		if i != 7: album.items[id] = item
+	album.choose_category("gebaeude-bauwerke")
+	apply(album,"improve","mono",5,5,"20","20")
+	var initial: Dictionary = album.filters.duplicate()
+	var generation: int = album.generation
+	var expected := {"category":[ids[0]], "status":[ids[1]], "mode":[ids[2]],
+		"difficulty":[ids[3],ids[6]], "width":[ids[4]], "height":[ids[5]]}
+	for axis: String in expected:
+		album.open_filters()
+		probe.check(panel.preview.text == "0 Treffer" and panel.offers.size() == 6, "Valid zero " + axis)
+		var button: Button = panel.offers[axis]
+		var count: String = "%d Treffer" % expected[axis].size()
+		probe.check(button.visible and button.text.ends_with(count) and button.accessibility_name == button.text,
+			"Only useful single relaxation " + axis)
+		button.pressed.emit()
+		var changed := initial.duplicate()
+		if axis == "difficulty":
+			changed.lower = 0
+			changed.upper = 0
+		else:
+			changed[axis] = Filter.DEFAULTS[axis]
+		probe.check(panel._validate().selection == changed and panel.preview.text == count
+			and album.matching_states(changed).keys() == expected[axis]
+			and not panel.offers.values().any(func(b): return b.visible)
+			and album.filters == initial and album.generation == generation and album.filtered_ids.is_empty(),
+			"Exact draft difference and IDs " + axis)
+		if axis == "category":
+			probe.check(panel.all_categories.visible and panel.all_categories.text == "Alle Kategorien"
+				and album.category_choice.selected > 0, "Category only relaxed in draft")
+		panel.actions.get_child(2).pressed.emit()
+	album.open_filters()
+	probe.check(not panel.all_categories.visible and panel._validate().selection == initial, "Discard every relaxation")
+	edit(panel.width_input,"0")
+	probe.check(panel.error.visible and panel.preview.text.is_empty() and panel.actions.get_child(0).disabled
+		and not panel.offers.values().any(func(b): return b.visible), "Invalid width clears all suggestions")
+	edit(panel.width_input,"19")
+	edit(panel.height_input,"19")
+	probe.check(not panel.error.visible and panel.preview.text == "0 Treffer"
+		and not panel.offers.values().any(func(b): return b.visible), "No helpful single relaxation")
+	panel.submit()
+	probe.check(album.filters.width == 19 and album.filters.height == 19 and album.filtered_ids.is_empty(),
+		"Valid zero can be applied")
+	album.open_filters()
+	edit(panel.width_input,"20")
+	edit(panel.height_input,"20")
+	panel.offers.category.pressed.emit()
+	panel.actions.get_child(0).pressed.emit()
+	probe.check(album.category_id.is_empty() and album.category_choice.selected == 0
+		and album.filtered_ids == [ids[0]] and album.repair_buttons.has(ids[0]), "Apply category and preserve recovery")
+	album.items = items
+	album.statuses = statuses
+	album.metadata = metadata
+	album.reset_filters()
+
+static func draft_navigation(probe) -> void:
+	var album = probe.app.album
+	var panel = album.filter_panel
+	album.choose_category("gebaeude-bauwerke")
+	album.commit_page(1,70,140)
+	await probe.frames()
+	var id: String = album.visible_ids[0]
+	album.selected_id = id
+	var before: Array = album.filtered_ids.duplicate()
+	var generation: int = album.generation
+	for discard: bool in [true,false]:
+		album.open_filters()
+		probe.check(panel.preview.text == "48 Treffer" and panel.mode_choice.selected == 0, "Draft starts at applied selection")
+		if discard:
+			choose(panel.mode_choice,2)
+			probe.check(panel.preview.text == "0 Treffer" and panel.offers.mode.visible, "Mode updates immediately")
+		panel.actions.get_child(2 if discard else 0).pressed.emit()
+		await probe.frames()
+		probe.check(album.generation == generation and album.filtered_ids == before and album.selected_id == id
+			and album.page_index == 1 and album.positions() == Vector2i(70,140)
+			and album.preference.criterion == "size" and album.preference.direction == "asc",
+			"Cancel or identical apply preserves both offsets and selection")
+	album.open_filters()
+	panel.actions.get_child(1).pressed.emit()
+	await probe.frames()
+	probe.check(album.filters == Filter.DEFAULTS and album.page_index == 0 and album.positions() == Vector2i.ZERO
+		and album.selected_id == id and album.preference.criterion == "size" and album.preference.direction == "asc",
+		"Explicit reset from later spread preserves matching ID and sort")
+
 static func rules(probe) -> void:
 	var album = probe.app.album
 	var originals: Dictionary = album.items.duplicate()
@@ -297,6 +413,7 @@ static func rules(probe) -> void:
 	album.choose_sort("size")
 	var saved: Dictionary = probe.save_bytes()
 	var preference: PackedByteArray = FileAccess.get_file_as_bytes(album.preference.path)
+	suggestions(probe)
 	# Even IDs are solved. Odd IDs start fresh, then exercise cells, Redo and
 	# recovered progress separately; invalid slots cannot acquire either status.
 	for index: int in range(ids.size()):
@@ -339,6 +456,10 @@ static func rules(probe) -> void:
 	probe.check(album.filtered_ids.size() == 27,"K-A inclusive difficulty span")
 	for span: Vector2i in [Vector2i(1,0),Vector2i(0,5)]:
 		apply(album,"all","all",span.x,span.y)
+		album.open_filters()
+		probe.check(album.filter_panel.preview.text == "45 Treffer"
+			and album.filtered_ids == ids.filter(func(id): return ids.find(id) % 6 != 0), "Draft excludes only missing ratings")
+		album.filter_panel.hide()
 		probe.check(album.filtered_ids.size() == 45,"K-A either difficulty boundary excludes only unrated")
 	apply(album)
 	probe.check(album.filtered_ids.size() == 54,"K-A no bounds includes unrated")
@@ -368,7 +489,7 @@ static func rules(probe) -> void:
 	probe.check(panel.upper.selected == 5 and not panel.error.visible,"K-A raised minimum adjusts maximum without error")
 	panel.upper.select(2)
 	panel.upper.item_selected.emit(2)
-	probe.check(panel.lower.selected == 2 and panel.upper.selected == 2,"K-A lowered maximum adjusts minimum to equality")
+	probe.check(panel.lower.selected == 2 and panel.upper.selected == 2 and panel.preview.text == "0 Treffer","K-A lowered maximum adjusts minimum to equality")
 	for level: int in range(1,6):
 		probe.check(panel.upper.is_item_disabled(level) == (level<2),"K-A minimum L2 offers maxima L2-L5 only")
 	panel.upper.select(0)
@@ -434,10 +555,10 @@ static func improve_pages(probe) -> void:
 	var first = album.choices[0]
 	var before: Array = album.filtered_ids.duplicate()
 	album.open_filters()
-	panel.status.select(5)
+	choose(panel.status,5)
 	var draft: Dictionary = Filter.validate("", "improve", "all", 0, 0, "", "").selection
 	var matches: Array = album.matching_states(draft).keys()
-	probe.check(matches == ids and album.filters == Filter.DEFAULTS and album.filtered_ids == before
+	probe.check(matches == ids and panel.preview.text == "25 Treffer" and album.filters == Filter.DEFAULTS and album.filtered_ids == before
 		and album.generation == generation and album.choices[0] == first, "Improve draft reads all IDs without rebuilding")
 	panel.actions.get_child(2).pressed.emit()
 	album.open_filters()
@@ -485,6 +606,7 @@ static func navigation(probe) -> void:
 	probe.surface.size = Vector2i(1920,1080)
 	app.set_ui_scale(1.0)
 	album.choose_sort("size")
+	await draft_navigation(probe)
 	await improve_pages(probe)
 	apply(album,"open")
 	await probe.frames()

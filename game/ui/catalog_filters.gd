@@ -5,9 +5,16 @@ const Choice = preload("res://ui/book_choice.gd")
 const BookButton = preload("res://ui/book_button.gd")
 const Paper = preload("res://ui/book_style.gd")
 const Text = preload("res://ui/ui_text.gd")
-signal submitted(status: String, mode: String, lower: int, upper: int, width: String, height: String)
-signal reset_requested
 const CatalogText = preload("res://ui/catalog_text.gd")
+signal submitted(status: String, mode: String, lower: int, upper: int, width: String, height: String, category: String)
+signal reset_requested
+const AXES := ["category", "status", "mode", "difficulty", "width", "height"]
+var draft_category: String
+var matching_states: Callable
+var empty_stock: bool
+var preview: Label
+var all_categories: Label
+var offers: Dictionary[String, BookButton] = {}
 var labels: CatalogText
 var captions: Dictionary[Label, String] = {}
 var error_key := ""
@@ -32,12 +39,15 @@ func _ready() -> void:
 	outer = VBoxContainer.new()
 	add_child(outer)
 	scroller = ScrollContainer.new()
+	scroller.follow_focus = true
 	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(scroller)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroller.add_child(body)
+	all_categories = _label("filter.all_categories", body)
+	all_categories.hide()
 	form = GridContainer.new()
 	form.columns = 2
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -59,12 +69,25 @@ func _ready() -> void:
 	main_labels.append(_label("filter.maximum", pairs))
 	width_input = _dimension("filter.width", "catalog-filter-Breite", pairs)
 	height_input = _dimension("filter.height", "catalog-filter-Höhe", pairs)
+	status.item_selected.connect(func(_index: int) -> void: _preview())
+	mode_choice.item_selected.connect(func(_index: int) -> void: _preview())
+	for axis: String in AXES:
+		var offer := BookButton.new()
+		offer.action_id = "catalog-relax-" + axis
+		offer.pressed.connect(_relax.bind(axis))
+		offer.hide()
+		body.add_child(offer)
+		offers[axis] = offer
 	error = Label.new()
 	error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	error.add_theme_color_override("font_color", Color("863c32"))
 	error.hide()
 	body.add_child(error)
 	body.move_child(error,0)
+	preview = Label.new()
+	preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview.add_theme_color_override("font_color", Color("293e3d"))
+	outer.add_child(preview)
 	actions = HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	outer.add_child(actions)
@@ -107,7 +130,9 @@ func refresh_text() -> void:
 		button.accessibility_name = button.text
 	actions.get_child(1).tooltip_text = labels.resolve("filter.reset_tip")
 	if not error_key.is_empty(): error.text = labels.resolve(error_key)
-	if visible: _measure()
+	if visible:
+		_preview()
+		_measure()
 
 func _label(title: String, parent: Container) -> Label:
 	var label := Label.new()
@@ -140,20 +165,24 @@ func _dimension(title: String, identifier: String, parent: Container) -> LineEdi
 	field.add_theme_color_override("selection_color", Color("b4c6b5"))
 	field.add_theme_color_override("font_selected_color", Color("293e3d"))
 	field.size_flags_horizontal = Control.SIZE_SHRINK_END
+	field.text_changed.connect(func(_value: String) -> void: _preview())
 	field.text_submitted.connect(func(_value: String) -> void: submit())
 	parent.add_child(field)
 	return field
 
-func open(selection: Dictionary, anchor: Rect2, scale: float) -> void:
+func open(selection: Dictionary, anchor: Rect2, scale: float, evaluate: Callable, empty: bool) -> void:
+	matching_states = evaluate
+	empty_stock = empty
+	draft_category = selection.category
+	all_categories.hide()
 	ui_scale = scale
 	status.select(Filter.STATUSES.find(selection.status))
 	mode_choice.select(Filter.MODES.find(selection.mode))
 	lower.select(selection.lower)
 	upper.select(selection.upper)
-	_bounds_changed(true)
 	width_input.text = "" if selection.width == 0 else str(selection.width)
 	height_input.text = "" if selection.height == 0 else str(selection.height)
-	error.hide()
+	_bounds_changed(true)
 	scroller.scroll_vertical = 0
 	var fs: int = Text.small_size(scale)
 	var paper := Paper.make("catalog/filter-panel",scale,Color("fff8e8"))
@@ -207,7 +236,8 @@ func _fit_content() -> void:
 	var panel_width: int = mini(roundi(540*ui_scale),viewport_size.x-32)
 	var button_width: int = floori((panel_width-frame-2*actions.get_theme_constant("separation"))/3.0)
 	for button: Control in actions.get_children(): button.custom_minimum_size.x = button_width
-	var footer: float = actions.get_combined_minimum_size().y + outer.get_theme_constant("separation") + frame
+	var footer := (actions.get_combined_minimum_size().y + preview.get_combined_minimum_size().y
+			+ 2*outer.get_theme_constant("separation") + frame)
 	var content_height: float = body.get_combined_minimum_size().y
 	var panel_height: int = mini(ceili(content_height+footer),maxi(1,viewport_size.y-32))
 	scroller.custom_minimum_size = Vector2(0,maxf(1,panel_height-footer))
@@ -223,16 +253,82 @@ func _bounds_changed(changed_lower: bool) -> void:
 	for index: int in range(1,6):
 		lower.set_item_disabled(index,upper.selected > 0 and index > upper.selected)
 		upper.set_item_disabled(index,lower.selected > 0 and index < lower.selected)
+	_preview()
+
+func _validate() -> Dictionary:
+	return Filter.validate(draft_category, Filter.STATUSES[status.selected], Filter.MODES[mode_choice.selected],
+			lower.selected, upper.selected, width_input.text, height_input.text)
+
+func _preview() -> void:
+	var result := _validate()
+	if result.has("error"):
+		invalid(result.error)
+		return
+	error_key = ""
+	error.hide()
+	actions.get_child(0).disabled = false
+	var suggestions := {}
+	if empty_stock:
+		preview.text = labels.resolve("empty.stock")
+	else:
+		var selection: Dictionary = result.selection
+		var count: int = matching_states.call(selection).size()
+		preview.text = labels.resolve("filter.matches", {"count":count})
+		if count == 0: suggestions = _suggestions(selection)
+	for axis: String in AXES:
+		var offer := offers[axis]
+		offer.visible = suggestions.has(axis)
+		if offer.visible:
+			offer.text = labels.resolve("filter.relax." + axis, {"count":suggestions[axis]})
+			offer.accessibility_name = offer.text
+	preview.accessibility_name = preview.text
+	if visible: _fit_content()
+
+func _suggestions(selection: Dictionary) -> Dictionary:
+	var counts := {}
+	for axis: String in AXES:
+		var alternative := selection.duplicate()
+		if axis == "difficulty":
+			alternative.lower = 0
+			alternative.upper = 0
+		else:
+			alternative[axis] = Filter.DEFAULTS[axis]
+		if alternative == selection: continue
+		var count: int = matching_states.call(alternative).size()
+		if count > 0: counts[axis] = count
+	return counts
+
+func _relax(axis: String) -> void:
+	if not visible or not offers[axis].visible: return
+	match axis:
+		"category":
+			draft_category = ""
+			all_categories.show()
+			scroller.scroll_vertical = 0
+		"status": status.select(0)
+		"mode": mode_choice.select(0)
+		"difficulty":
+			lower.select(0)
+			upper.select(0)
+		"width": width_input.text = ""
+		"height": height_input.text = ""
+	_bounds_changed(true)
+	actions.get_child(0).grab_focus()
 
 func submit() -> void:
-	_bounds_changed(true)
-	submitted.emit(Filter.STATUSES[status.selected], Filter.MODES[mode_choice.selected], lower.selected, upper.selected, width_input.text, height_input.text)
+	if not visible: return
+	submitted.emit(Filter.STATUSES[status.selected], Filter.MODES[mode_choice.selected],
+			lower.selected, upper.selected, width_input.text, height_input.text, draft_category)
 
 func invalid(key: String) -> void:
+	for offer: BookButton in offers.values(): offer.hide()
+	preview.text = ""
+	preview.accessibility_name = ""
+	actions.get_child(0).disabled = true
 	error_key = key
 	error.text = labels.resolve(key)
 	error.show()
-	_reveal_error.call_deferred()
+	if visible: _reveal_error.call_deferred()
 
 func _reveal_error() -> void:
 	# The newly wrapped error changes the container range during its next sort.

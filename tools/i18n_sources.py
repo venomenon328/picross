@@ -97,6 +97,14 @@ CONTEXT = {
     "filter.height": "Rows",
     "filter.width_hint": "Accessible column limit",
     "filter.height_hint": "Accessible row limit",
+    "filter.all_categories": "Draft after clearing the external category",
+    "filter.matches": "Total matching sheets before applying draft filters",
+    "filter.relax.category": "Remove category limit in draft",
+    "filter.relax.status": "Remove status filter in draft",
+    "filter.relax.mode": "Remove puzzle type filter in draft",
+    "filter.relax.difficulty": "Clear both draft difficulty limits",
+    "filter.relax.width": "Remove draft column limit",
+    "filter.relax.height": "Remove draft row limit",
     "filter.apply": "Apply filters",
     "filter.reset": "Clear filters",
     "filter.close": "Discard edits",
@@ -122,12 +130,17 @@ CONTEXT = {
     "save.more": "Additional save failures",
     "best": "Best earned rating",
 }
+FILTER_COUNTS = (
+    "filter.matches", "filter.relax.category", "filter.relax.status", "filter.relax.mode",
+    "filter.relax.difficulty", "filter.relax.width", "filter.relax.height",
+)
 VARIABLES = {
     "sheet": ["number"],
     "page": ["page", "pages"],
     "category_all": ["count"],
     "category_count": ["name", "count"],
     "sort.direction": ["criterion", "direction"],
+    **{key: ["count"] for key in FILTER_COUNTS},
     "filter.active": ["count"],
     "save.failed": ["sheet"],
     "save.invalid": ["sheet"],
@@ -135,7 +148,7 @@ VARIABLES = {
     "save.more": ["count"],
     "best": ["count"],
 }
-SELECTORS = {"summary": "count", "save.more": "count", "best": "count"}
+SELECTORS = {**dict.fromkeys(FILTER_COUNTS, "count"), "summary": "count", "save.more": "count", "best": "count"}
 
 
 PLAY_SELECTORS = {"help.check_left": "count", "help.reveal_left": "count", "check.marked": "count", "rating.value": "count"}
