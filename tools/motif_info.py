@@ -13,11 +13,11 @@ import sys
 
 if __package__:
     from . import i18n_model
-    from .puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from .puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from .puzzle_production.contract import Aborted
 else:
     import i18n_model
-    from puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from puzzle_production.contract import Aborted
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,7 +101,8 @@ def check_projection_paths(record):
 
 
 @catalog_io.bounded
-def inventory(root):
+def inventory(root, *, integrated=None):
+    catalog_publication.require_idle(root)
     ids = puzzle_record.inventory(root)
     def source(path, limit):
         return catalog_io.json_bytes(catalog_io.read(root, path, limit), limit)
@@ -110,8 +111,7 @@ def inventory(root):
     runtime = source(current_content.RUNTIME, current_content.RUNTIME_LIMIT)
     registered = {row["id"] for row in runtime["entries"]}
     puzzle_catalog.validate_runtime(runtime, cats, registered)
-    labels = {c["id"]: c["name"] for c in runtime["categories"]}
-    stock = {}
+    stock, approvals = {}, {}
     errors = {key: "Record absent from registry" for key in ids - registered}
     for entry in runtime["entries"]:
         key = entry["id"]
@@ -125,11 +125,14 @@ def inventory(root):
             current_content.reference(reveal["asset"], limit=32 * 1024**2)
             rev = reveal["image_revision"]
             check(type(rev) is int and rev > 0, "Invalid reveal revision")
-            category = record["category_id"]
-            stock[key] = dict(id=key, name=record["name"], category_id=category,
-                              category=labels[category], image=reveal["asset"], revision=rev)
+            stock[key] = puzzle_record.context(record, cats)
+            if integrated is not None and "info" in record:
+                approvals[key] = record["info"]
         except ERRORS as error:
             errors[key] = str(error)
+    catalog_publication.require_idle(root)
+    if integrated is not None:
+        integrated.update(approvals)
     return stock, errors
 
 
@@ -191,7 +194,8 @@ class Desk:
     def __init__(self, db, root=ROOT):
         self.db = db
         self.root = root
-        self.stock, self.errors = inventory(root)
+        self.integrated = {}
+        self.stock, self.errors = inventory(root, integrated=self.integrated)
         self.history = {}
         for key, raw in db.execute("SELECT id,event FROM history ORDER BY rowid"):
             self.history.setdefault(key, []).append(json.loads(raw))
@@ -211,6 +215,9 @@ class Desk:
             return "error"
         if last and last["draft"] and last["context"] != self.stock[key]:
             return "conflict"
+        saved = self.integrated.get(key)
+        if saved and (not last or not last["draft"]):
+            return "integrated" if saved["internal"]["context"] == self.stock[key] else "conflict"
         return last["status"] if last else "missing"
 
     def report(self, keys=(), state=None):
@@ -306,6 +313,7 @@ class Desk:
 
     def show(self, key):
         result = self.report([key])[0]
+        result["integrated"] = self.integrated.get(key)
         result["history"] = deepcopy(self.history.get(key, []))
         last = self.latest(key)
         if last and last["draft"]:
@@ -314,7 +322,8 @@ class Desk:
         return result
 
     def export(self):
-        self.stock, self.errors = inventory(self.root)
+        self.integrated = {}
+        self.stock, self.errors = inventory(self.root, integrated=self.integrated)
         data = dict(format="motif-transfer/v1", player=[], internal=[])
         omitted = {}
         for row in self.report():
@@ -366,7 +375,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("list")
     listing.add_argument("ids", nargs="*")
-    listing.add_argument("--status", choices="missing proposed edited reviewed conflict error".split())
+    listing.add_argument("--status", choices="missing proposed edited reviewed integrated conflict error".split())
     commands.add_parser("request").add_argument("ids", nargs="+")
     for name in ("import", "verify"):
         commands.add_parser(name).add_argument("file")

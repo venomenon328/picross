@@ -435,6 +435,68 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(self.translation("open", locale="en")["retired"], [saved["rows"][key]["target"]])
         self.assertEqual(draft.read_bytes(), before)
 
+    def test_info_exchange_preserves_prose_and_review(self):
+        import shutil
+        from tests.puzzle_production.catalog_fixtures import registered
+        from tools import i18n_preview, motif_info, motif_stock
+        from tools.puzzle_production import editor_change
+        from unittest.mock import patch
+
+        self.translation_sources()
+        registered(self.home, stem="demo", save_slot="demo")
+        base = self.home / "base"
+        key = "puzzle.pz-current.info"
+        identifier = "pz-current"
+        self.translation("create", locale="en", forms=["one", "other"])
+        with motif_info.session(self.home / "desk.db") as db:
+            desk = motif_info.Desk(db, base)
+            previous = None
+            for text in ("Öl\n\n夢", "Neu\n\n夢"):
+                draft = dict(text=text, kind="fact", exception="Kurz",
+                             sources=[dict(title="PRIVAT", locator="Seite 1", claim="Beleg")])
+                desk.edit(identifier, draft)
+                revision = desk.show(identifier)["revision"]
+                desk.review(identifier, revision)
+                correction = {identifier: (previous, revision)} if previous else {}
+                result = motif_stock.process(base, db, [identifier], data=desk.export()[0],
+                                             apply=True, corrections=correction)
+                self.assertEqual(result[0]["status"], "integrated")
+                for path in ("content/categories.json", "game/data/registry.json", motif_info.puzzle_record.path(identifier)):
+                    (self.root / path).parent.mkdir(exist_ok=True, parents=True)
+                    shutil.copyfile(base / path, self.root / path)
+                opened = self.translation("open", locale="en")
+                row = opened["rows"][key]
+                self.assertEqual(row["de"]["text"], text)
+                if previous:
+                    self.assertTrue(row["status"]["stale"])
+                    self.assertEqual(row["target"]["text"], "Oil\n\n夢")
+                    break
+                self.assertTrue(row["status"]["missing"])
+                job = self.translation("group", locale="en", revision=opened["revision"],
+                                       filters=dict(area="puzzle.info"), index=0, glossary=None)
+                self.assertNotIn("PRIVAT", job["prompt"])
+                reply = json.loads(job["prompt"])["reply"]
+                reply["entries"][0]["text"] = "Oil\n\n夢"
+                view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+                private = self.home / "settings/catalog-translations/draft-en.json"
+                before = private.read_bytes()
+                lock = self.root / editor_change.LOCK
+                lock.write_bytes(b"pending")
+                blocked = self.translation("apply", 409, job=job["job"], preview=view["preview"],
+                                           choices={key: dict(review=True, confirm=False)})
+                self.assertIn("publication", blocked["error"])
+                self.assertEqual(private.read_bytes(), before)
+                destination = self.home / "info-preview.json"
+                with patch.object(i18n_preview, "ROOT", self.root), self.assertRaisesRegex(ValueError, "publication"):
+                    i18n_preview.export(None, destination, locale="de", forms=None, scope="info")
+                self.assertFalse(destination.exists())
+                self.assertEqual(lock.read_bytes(), b"pending")
+                lock.unlink()
+                saved = self.translation("apply", job=job["job"], preview=view["preview"],
+                                         choices={key: dict(review=True, confirm=False)})
+                self.assertTrue(saved["rows"][key]["status"]["ready"])
+                previous = revision
+
     def test_category_draft_and_conflicts(self):
         self.translation_sources()
         opened = self.translation("create", locale="en", forms=["one", "other"])

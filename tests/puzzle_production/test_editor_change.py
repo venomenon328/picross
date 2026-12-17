@@ -250,3 +250,221 @@ class EditorChangeTests(unittest.TestCase):
             plan=edit.plan(self.root,self.request(background={'status':status,'upload':None}))
             edit.apply(self.root,plan)
             self.assertFalse((self.root/bg.asset_path(self.entry['id'])).exists())
+
+
+class MotifChangeTests(unittest.TestCase):
+    def setUp(self):
+        from tools import motif_info, motif_stock
+        from tests.puzzle_production.current_fixtures import checkout, make
+        self.stock = motif_stock
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.root = checkout(self.home / "base")
+        self.ids = ["pz-one", "pz-two"]
+        for key in self.ids:
+            registry.registration(make(self.home / key, identifier=key), self.root, apply=True)
+        self.db = self.enterContext(motif_info.session(self.home / "desk.db"))
+        self.work = motif_info.Desk(self.db, self.root)
+        self.key = self.ids[0]
+        self.path = self.root / puzzle_record.path(self.key)
+        for key in self.ids:
+            self.approve(key)
+        self.data = self.work.export()[0]
+
+    def approve(self, key, reason="INTERNAL"):
+        self.work.edit(key, dict(text="Öl 🌙\n\n夢", sources=[], kind="fiction", exception=reason))
+        self.work.review(key, self.work.show(key)["revision"])
+
+    def publish(self, *keys, **kwargs):
+        return self.stock.process(self.root, self.db, keys or self.ids, data=self.data, apply=True, **kwargs)
+
+    def test_exact_delta_replay_and_visibility(self):
+        from tests.puzzle_production.current_fixtures import fingerprints
+        from tools.motif_info import Desk
+        before = fingerprints(self.root)
+        self.assertEqual(self.publish(self.key)[0]["status"], "integrated")
+        after = fingerprints(self.root)
+        self.assertEqual([k for k in after if after[k] != before.get(k)], [puzzle_record.path(self.key)])
+        self.assertEqual(registry.check_checkout(self.root)["entries"], 2)
+        self.assertEqual(registry.registration(self.home / self.key, self.root, apply=True)["status"], "no-op")
+        self.assertEqual(self.publish(self.key)[0]["status"], "integrated")
+        self.assertEqual(fingerprints(self.root), after)
+        with self.stock.desk.session(self.home / "empty.db") as db:
+            desk = Desk(db, self.root)
+            self.assertEqual([r["id"] for r in desk.report(state="missing")], self.ids[1:])
+        original = json.loads(self.path.read_bytes())["info"]
+        for metadata, status in [({"visible": False}, "integrated"), ({"name": "Neu"}, "recheck")]:
+            request = dict(id=self.key, metadata=metadata, text=None, profile=None, reveal=None, background=None)
+            edit.apply(self.root, edit.plan(self.root, request))
+            self.assertEqual(json.loads(self.path.read_bytes())["info"], original)
+            self.assertEqual(self.publish(self.key)[0]["status"], status)
+
+    def test_untrusted_or_stale_transfer_and_limits(self):
+        old = deepcopy(self.data)
+        self.data["internal"].reverse()
+        with self.assertRaises(ValueError):
+            self.publish()
+        self.data = old
+        self.approve(self.ids[1], "Different")
+        with self.assertRaisesRegex(ValueError, "desk review"):
+            self.publish()
+        self.assertNotIn("info", json.loads(self.path.read_bytes()))
+        self.approve(self.key, "x" * puzzle_record.LIMIT)
+        self.data = self.work.export()[0]
+        self.assertIn("128 KiB", self.publish(self.key)[0]["reason"])
+        self.assertNotIn("info", json.loads(self.path.read_bytes()))
+
+    def test_recovery_and_correction(self):
+        def stop(phase, name=None):
+            if phase == "after-target" and name == puzzle_record.path(self.ids[1]):
+                raise KeyboardInterrupt
+        with patch.object(edit, "checkpoint", stop), self.assertRaises(KeyboardInterrupt):
+            self.publish()
+        other = self.root / puzzle_record.path(self.ids[1])
+        written = other.read_bytes()
+        other.write_bytes(b"foreign")
+        with self.assertRaises(ValueError):
+            edit.recover(self.root)
+        self.assertEqual(other.read_bytes(), b"foreign")
+        self.assertTrue(edit.pending(self.root))
+        other.write_bytes(written)
+        edit.recover(self.root)
+        self.assertNotIn("info", json.loads(other.read_bytes()))
+        self.assertIn("info", json.loads(self.path.read_bytes()))
+        self.assertEqual([r["status"] for r in self.publish()], ["integrated"] * 2)
+        old = self.data["player"][0]
+        self.approve(self.key, "New reason")
+        self.data = self.work.export()[0]
+        new = self.data["player"][0]
+        self.assertEqual(old["version"], new["version"])
+        self.assertEqual(self.publish(self.key)[0]["status"], "different")
+        for prior, status in [(new, "different"), (old, "integrated")]:
+            binding = (prior["revision"], new["revision"])
+            self.assertEqual(self.publish(self.key, corrections={self.key: binding})[0]["status"], status)
+
+    def test_dependency_race_and_invalid_records(self):
+        image = self.root / self.work.context(self.key)["image"]["file"]
+
+        def race(phase, name=None):
+            if phase == "before-journal":
+                image.write_bytes(b"other")
+
+        with patch.object(edit, "checkpoint", race):
+            self.assertEqual(self.publish(self.key)[0]["status"], "error")
+        self.assertFalse(edit.pending(self.root))
+        self.assertEqual(image.read_bytes(), b"other")
+        self.assertEqual(self.publish(self.key)[0]["status"], "error")
+        record = json.loads(self.path.read_bytes())
+        note = self.stock.transfer(self.data)[self.key]
+        for bad in [dict(record, info=note), dict(record, format=puzzle_record.INFO_FORMAT),
+                    dict(record, format=puzzle_record.INFO_FORMAT, info=dict(note, extra=0))]:
+            with self.assertRaises(ValueError):
+                puzzle_record.decode(puzzle_record.encode(bad), self.key)
+
+    def test_hidden_source_and_forged_approval(self):
+        from tools import i18n_sources, i18n_model
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+
+        def source():
+            return next(r for r in i18n_sources._names(self.root, cats)
+                        if r["key"] == f"puzzle.{self.key}.info")
+
+        request = dict(id=self.key, metadata={"visible": False}, text=None, profile=None, reveal=None, background=None)
+        edit.apply(self.root, edit.plan(self.root, request))
+        self.assertIsNone(source()["text"])
+        draft = dict(self.work.latest(self.key)["draft"], text="Forged")
+        forged = deepcopy(self.data)
+        forged["player"][0], forged["internal"][0] = self.stock.desk.package(self.work.context(self.key), draft)
+        with self.assertRaisesRegex(ValueError, "desk review"):
+            self.stock.process(self.root, self.db, self.ids, data=forged, apply=True)
+        self.assertNotIn("info", json.loads(self.path.read_bytes()))
+        self.publish(self.key)
+        row = source()
+        self.assertEqual(row, self.data["player"][0]["row"])
+        self.assertEqual(i18n_model.version(row), self.data["player"][0]["version"])
+        self.assertNotIn("INTERNAL", json.dumps(row))
+        request["metadata"] = {"name": "Changed"}
+        edit.apply(self.root, edit.plan(self.root, request))
+        self.assertIsNone(source()["text"])
+
+    def test_interrupted_note_is_not_a_source_or_integrated(self):
+        from tools import i18n_sources, motif_info
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+
+        def source():
+            rows = i18n_sources._names(self.root, cats)
+            return next(r["text"] for r in rows if r["key"] == f"puzzle.{self.key}.info")
+
+        def stop(phase, name=None):
+            if phase == "after-target":
+                raise KeyboardInterrupt
+
+        with patch.object(edit, "checkpoint", stop), self.assertRaises(KeyboardInterrupt):
+            self.publish(self.key)
+        self.assertTrue(edit.pending(self.root))
+        self.assertIn("info", json.loads(self.path.read_bytes()))
+        with motif_info.session(self.home / "empty.db") as db:
+            for read in (source, lambda: motif_info.Desk(db, self.root)):
+                with self.subTest(read=read), self.assertRaisesRegex(ValueError, "publication"):
+                    read()
+            edit.recover(self.root)
+            self.assertIsNone(source())
+            self.assertEqual(motif_info.Desk(db, self.root).status(self.key), "missing")
+            self.assertEqual(self.publish(self.key)[0]["status"], "integrated")
+            self.assertEqual(source(), self.data["player"][0]["row"]["text"])
+            self.assertEqual(motif_info.Desk(db, self.root).status(self.key), "integrated")
+
+    def test_publication_started_during_read_blocks_both_consumers(self):
+        from tools import i18n_sources, motif_info
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+        decode = puzzle_record.decode
+        stage = self.root / edit.STAGE
+
+        def start(raw, key):
+            if key == self.ids[-1]:
+                stage.write_bytes(b"pending")
+            return decode(raw, key)
+
+        with patch.object(puzzle_record, "decode", start):
+            for read in (lambda: i18n_sources._names(self.root, cats), lambda: motif_info.inventory(self.root)):
+                with self.assertRaisesRegex(ValueError, "publication"):
+                    read()
+                self.assertEqual(stage.read_bytes(), b"pending")
+                stage.unlink()
+
+    def test_note_references_checked_before_projection(self):
+        from tools import i18n_sources
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+        self.publish(self.key)
+        record = json.loads(self.path.read_bytes())
+        key = self.key
+        asset = io.checksum(b"background")
+        record["background"] = dict(status="selected", image_revision=1, asset=dict(
+            file=f"game/art/backgrounds/{key}.png", bytes=10, sha256=asset))
+        runtime = json.loads((self.root / registry.RUNTIME).read_bytes())
+        runtime["entries"][0] = puzzle_record.runtime_row(record)
+        write_json(self.root / registry.RUNTIME, runtime)
+        self.path.write_bytes(puzzle_record.encode(record))
+
+        def read():
+            return i18n_sources._names(self.root, cats)
+
+        self.assertTrue(read())
+        profiles = record["reveal"]["catalog"]["profiles"]
+        for field, row in [("profiles", profiles[0]), ("profiles", profiles[1]),
+                           ("background", record["background"])]:
+            path = row["asset"]["file"]
+            for bad in (None, path.removeprefix("game/"), path.replace(key, self.ids[1])):
+                with self.subTest(path=path, bad=bad), patch.dict(row["asset"], file=bad):
+                    raw = puzzle_record.encode(record)
+                    self.path.write_bytes(raw)
+                    with self.assertRaisesRegex(ValueError, key + ".*" + field):
+                        read()
+                    with self.assertRaises(ValueError):
+                        puzzle_record.decode(raw, key)
+                    self.assertEqual(self.path.read_bytes(), raw)
+        self.path.write_bytes(puzzle_record.encode(record))
+        self.assertTrue(read())

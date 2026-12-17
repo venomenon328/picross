@@ -76,6 +76,7 @@
   }
 
   function status(row) {
+    if (row.status.missing_source) return row.target ? 'Deutsch fehlt · Veraltet' : 'Deutsch fehlt';
     if (row.status.missing) return 'Fehlend';
     return [row.status.stale && 'Veraltet', row.status.unchecked ? 'Ungeprüft' : 'Geprüft',
       origin[row.target?.origin]].filter(Boolean).join(' · ');
@@ -100,15 +101,20 @@
     rows.replaceChildren();
     for (const key of Object.keys(draft.rows).sort()) {
       const row = draft.rows[key];
-      if (f.area && !key.startsWith(f.area + '.') || flags.some(k => f[k] && !row.status[k])) continue;
+      const matches = ['puzzle.name', 'puzzle.info'].includes(f.area)
+        ? row.de.kind === f.area.slice(7) : !f.area || key.startsWith(f.area + '.');
+      if (!matches || flags.some(k => f[k] && !row.status[k])) continue;
       if (!row.status.missing_source && (!row.status.text_ready || f.include_reviewed)) eligible.push(key);
       const tr = node('tr');
       const de = node('td'), details = node('details');
       details.append(node('summary', key), node('p', describe(row.de)));
-      de.append(node('strong', display(row.de.text)), details);
+      if (row.de.kind === 'info' || row.de.kind === 'name')
+        de.append(node('div', row.de.kind === 'info' ? 'Motivinformation' : 'Motivname', 'muted'));
+      de.append(node('strong', display(row.de.text), 'tr-text'), details);
       const edit = node('td');
       const start = button('Bearbeiten', () => direct(key, row));
       start.setAttribute('aria-label', 'Bearbeiten · ' + key);
+      start.disabled = row.status.missing_source;
       edit.append(start);
       tr.append(de, node('td', display(row.target?.text), 'tr-text'), node('td', status(row)),
         node('td', artwork(row.status)), edit);
@@ -230,7 +236,7 @@
       const wrap = node('label', label + (form ? ' · ' + form : ''));
       const input = node('textarea');
       input.value = variants(text)[form] ?? '';
-      input.rows = 2;
+      input.rows = de.kind === 'info' ? 8 : 2;
       input.oninput = changed;
       fields[form] = input;
       wrap.append(input);
@@ -287,7 +293,7 @@
       const tr = node('tr');
       const changed = row.changed_forms.includes(form);
       tr.append(node('td', (form || 'Text') + (changed ? ' · geändert' : ' · gleich')));
-      values.forEach((value, i) => tr.append(node('td', value[form] ?? '—', changed && i === 2 ? 'changed' : '')));
+      values.forEach((value, i) => tr.append(node('td', value[form] ?? '—', changed && i === 2 ? 'changed tr-text' : 'tr-text')));
       table.append(tr);
     }
     return table;
@@ -312,7 +318,7 @@
     }
     for (const [key, row] of Object.entries(data.changes)) {
       const card = node('article');
-      card.append(node('strong', key + ' · ' + display(row.de.text)), node('p', describe(row.de), 'muted tr-text'),
+      card.append(node('strong', key + ' · ' + display(row.de.text), 'tr-text'), node('p', describe(row.de), 'muted tr-text'),
         comparison(row), node('p', status(row) + ' → ' + origin[row.after.origin] +
           ' · ' + (row.resulting_status.unchecked ? 'Ungeprüft' : 'Geprüft') +
           (row.resulting_status.image ? ' · ' + artwork(row.resulting_status) : '')));

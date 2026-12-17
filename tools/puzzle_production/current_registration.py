@@ -131,6 +131,7 @@ def validate(value):
         return raw
     delivery = puzzle_catalog.delivery(read,identifier,cats,row)
     record = delivery["record"]
+    require(record["format"] == puzzle_record.FORMAT, "Initial registration requires v1")
     require(all(record[k]["image_revision"] == 1 for k in ("reveal","background")) and
             record["difficulty"]["rating_revision"] == 1, "First registration requires initial revisions")
     require(record["added"]["provenance"]["kind"] == "registration", "First registration date required")

@@ -25,6 +25,8 @@ SCOPES = {
     "language": ("ui.settings.language.", "ui.settings.", "", "picross-language-preview/v1"),
     "categories": ("category.", "category.", ".name", "picross-categories-preview/v1"),
 }
+# Offline only. SCOPES lists the files already consumed by the game.
+PREVIEWS = {**SCOPES, "info": ("puzzle.", "puzzle.", ".info", "picross-info-preview/v1")}
 LIMIT = model.LIMIT + 1024
 
 
@@ -46,9 +48,9 @@ def _decode(raw, locale, forms):
 
 
 def _project(current, targets, locale, forms, scope):
-    if scope not in SCOPES:
+    if scope not in PREVIEWS:
         raise ValueError(f"Unknown preview scope: {scope}")
-    area, prefix, suffix, wire_format = SCOPES[scope]
+    area, prefix, suffix, wire_format = PREVIEWS[scope]
     states, retired = model.evaluate(current, targets, locale=locale, forms=forms)
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
@@ -73,6 +75,8 @@ def _project(current, targets, locale, forms, scope):
             if scope == "names":
                 binding = key + "\n" + by_key[key]["text"]
                 value = dict(source=sha256(binding.encode()).hexdigest(), text=value)
+            if scope == "info":
+                value = dict(source=model.version(by_key[key]), text=value)
             if scope == "titles":
                 value = dict(text=value, sha256=state["artwork"]["sha256"] if state["ready"] else None)
             overrides[key.removeprefix(prefix).removesuffix(suffix)] = value
@@ -82,22 +86,39 @@ def _project(current, targets, locale, forms, scope):
     return model._bytes(preview) + b"\n", report
 
 
-def project(target: bytes, *, locale: str, forms, scope: str):
+def german_info(current):
+    """The offline fallback. A missing approval contributes no text."""
+    texts = {row["key"].split(".")[1]: dict(source=model.version(row), text=row["text"])
+             for row in current if row["kind"] == "info" and row["text"] is not None}
+    return model._bytes(dict(format="picross-info-preview/v1", locale="de", overrides=texts)) + b"\n"
+
+
+def project(target: bytes | None, *, locale: str, forms, scope: str):
     """Build the player resource and report from a versioned i18n-target/v1."""
+    if scope == "info" and locale == "de":
+        current = sources.extract(ROOT)
+        return german_info(current), dict(missing_source=[r["key"] for r in current
+                                                          if r["kind"] == "info" and r["text"] is None])
     rows = model.decode(target, locale=locale, forms=forms)
     if locale == "en" and set(forms) != {"one", "other"}:
         raise ValueError("forms: en requires one and other")
     return _project(sources.extract(ROOT), rows, locale, forms, scope)
 
 
-def export(draft: Path, destination: Path, *, locale: str,
-           forms: list[str] | tuple[str, ...], scope: str = "catalog"):
+def export(draft: Path | None, destination: Path, *, locale: str,
+           forms: list[str] | tuple[str, ...] | None, scope: str = "catalog"):
     """Read the explicit copy and this checkout's live sources. Return only diagnostics."""
     parent = destination.parent.resolve(strict=True)
     if parent.is_relative_to(ROOT):
         raise ValueError("destination must be outside the checkout")
-    with draft.open("rb") as stream:
-        target = _decode(stream.read(LIMIT + 1), locale, forms)
+    target = None
+    if locale != "de" or scope != "info":
+        if draft is None:
+            raise ValueError("Expected a PE draft")
+        with draft.open("rb") as stream:
+            target = _decode(stream.read(LIMIT + 1), locale, forms)
+    elif draft is not None:
+        raise ValueError("German info uses the current records only")
     data, report = project(target, locale=locale, forms=forms, scope=scope)
     # Link only the completed, closed file. Even a concurrent creator wins safely.
     stage = NamedTemporaryFile(dir=parent, delete=False)
@@ -112,11 +133,11 @@ def export(draft: Path, destination: Path, *, locale: str,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("draft", type=Path, help="copy of a saved PE draft")
+    parser.add_argument("draft", type=Path, nargs="?", help="copy of a saved PE draft")
     parser.add_argument("destination", type=Path, help="new file outside the checkout")
     parser.add_argument("--locale", required=True)
-    parser.add_argument("--forms", nargs="+", required=True)
-    parser.add_argument("--scope", choices=SCOPES, default="catalog")
+    parser.add_argument("--forms", nargs="+", default=None)
+    parser.add_argument("--scope", choices=PREVIEWS, default="catalog")
     args = parser.parse_args()
     try:
         report = export(**vars(args))
