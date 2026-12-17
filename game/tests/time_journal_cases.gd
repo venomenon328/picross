@@ -37,6 +37,9 @@ static func run(t: SceneTree) -> void:
 	roundtrip(t, false)
 	roundtrip(t, true)
 	interruptions(t)
+	for existing: bool in [false, true]:
+		for recover: bool in [false, true]:
+			retry_after_temp(t, existing, recover)
 	callbacks(t)
 	compatibility(t)
 
@@ -222,6 +225,98 @@ static func interruptions(t: SceneTree) -> void:
 	s = p.new_session(t.fixture)
 	t.check(s != null and s.best_stars == 3 and not s.completed and s.slot_generation == 2
 		and s.timing.checkpoint().active_ms == 200 and p.save(s, s.view_state) == 0, "earlier clock, later best")
+
+static func retry_after_temp(t: SceneTree, existing: bool, recover: bool) -> void:
+	var server := HOST + ("/existing" if existing else "/first") + ("/recover" if recover else "/direct")
+	var p := Stop.new()
+	t.check(p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true, null, true), server)
+	var clock := Clock.new()
+	var s := p.new_session(t.fixture)
+	start(t, s, clock)
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	var temp := p._store.path_for("t01", ".tmp")
+	var original := expected_empty(s, false, 24)
+	var previous := expected_empty(s, false, 32)
+	# Derive canonical bytes before JSON decoding turns integer view fields into floats.
+	var expected := expected_empty(s, false, 40)
+	if existing:
+		clock.ticks = 100
+		t.check(p.save(s, s.view_state) == 1, "initial save")
+		clock.ticks = 200
+		s.view_state.zoom = 32
+		t.check(p.save(s, s.view_state) == 2, "establish primary and backup")
+	var prior := p.status()
+	var attempt := s.attempt_id
+	clock.ticks = 300
+	s.view_state.zoom = 36
+	var candidate := expected_empty(s, false, 36)
+	p._store.fail_step = "after_temp"
+	if recover: p.boundary = "finish"
+	t.check(p.save(s, s.view_state) == 0, "abort after verified temp")
+	if not recover: t.check(p.status() == prior, "direct failure cancels intent")
+	if recover:
+		# Replay the durable intent just before cleanup, then interrupt again
+		# between removing its temp and publishing the cancellation.
+		var journal := FileAccess.get_file_as_bytes(p._journal.path)
+		t.check(not p.reconciliation().state.intent.is_empty(), "intent survives failed cancellation")
+		Sync.write(temp, "damaged")
+		t.check(not Isolated.new().open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+			and FileAccess.get_file_as_string(temp) == "damaged", "preserve unrelated temp")
+		Sync.write(temp, candidate.get_string_from_utf8())
+		var interrupted := Stop.new()
+		interrupted.boundary = "finish"
+		t.check(not interrupted.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+			and FileAccess.get_file_as_bytes(p._journal.path) == journal, "lost cancellation keeps intent")
+	t.check(not FileAccess.file_exists(temp), "remove only verified candidate before clearing intent")
+	for _retry: int in 2:
+		p = Stop.new()
+		t.check(p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+			and p.status() == prior, "restore exact prior journal " + server)
+		s = p.new_session(t.fixture, {}, clock)
+		if s == null:
+			t.check(false, "load after cancellation")
+			return
+		if existing:
+			t.check(s.slot_generation == 2 and s.timing.checkpoint().active_ms == 200 and s.attempt_id == attempt
+				and FileAccess.get_file_as_bytes(primary) == previous and FileAccess.get_file_as_bytes(backup) == original,
+				"no rotation or elapsed time from cancelled save")
+		else:
+			t.check(s.slot_generation == 0 and s.attempt_id != attempt and not FileAccess.file_exists(primary)
+				and not FileAccess.file_exists(backup), "new attempt after cancelled first save")
+	if existing:
+		s.timing.set_playable(true)
+	else:
+		start(t, s, clock)
+		expected = expected_empty(s, false, 40)
+	clock.ticks += 57
+	s.view_state.zoom = 40
+	var version := 3 if existing else 1
+	if not recover:
+		Sync.write(temp, expected.get_string_from_utf8())
+		t.check(p.save(s, s.view_state) == 0 and p.status() == prior and FileAccess.get_file_as_bytes(temp) == expected,
+			"identical temp without an intent is not ours")
+		t.check(DirAccess.remove_absolute(temp) == OK, "remove injected test file")
+	if p.save(s, s.view_state) != version:
+		t.check(false, "save different bytes after restart " + server)
+		return
+	for _retry: int in 2:
+		p = Stop.new()
+		t.check(p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true), "reopen retry")
+		s = p.new_session(t.fixture)
+		var state := p.status()
+		t.check(s != null and s.slot_generation == version and p.locally_confirmed(version)
+			and s.timing.checkpoint().active_ms == (257 if existing else 57) and s.time_records().is_empty(),
+			"retry confirms exactly one time generation " + server)
+		t.check(FileAccess.get_file_as_bytes(primary) == expected and state.intent.is_empty(), "exact retry bytes " + server)
+		t.check(state.entries.keys() == ["1"] and state.entries["1"].value.attempt.id == s.attempt_id
+			and (not existing or state.entries == prior.entries), "one pending progress entry " + server)
+		var slot: Dictionary = state.slots[t.fixture.id]
+		if existing:
+			t.check(slot.backup == prior.slots[t.fixture.id].primary and FileAccess.get_file_as_bytes(backup) == previous,
+				"only the committed primary rotates")
+		else:
+			t.check(slot.backup == null and not FileAccess.file_exists(backup), "no backup on first save")
 
 static func callbacks(t: SceneTree) -> void:
 	var p := Isolated.new()

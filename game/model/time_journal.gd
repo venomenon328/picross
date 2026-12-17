@@ -101,27 +101,39 @@ func _matches(path: String, definition: Dictionary, ref: Variant) -> bool:
 	if ref == null: return Store.SaveRevision.hash_file(path) == null
 	return _read_session(path, definition, ref, Timing.Clock.new()).has("session")
 
-func matches_slot(key: String, primary: Variant, backup: Variant) -> bool:
+func _matches_pairs(key: String, primary: Variant, backup: Variant) -> bool:
 	var store := _profile._store
 	if not _profile._safe_slot(key) or Store.SaveRevision.pending(store, key): return false
 	var definition := Definition.load_fixture(key)
 	return _matches(store.path_for(key), definition, primary) \
 		and _matches(store.path_for(key, ".bak"), definition, backup)
 
-func _prior_intact(key: String, prior: Dictionary, entry: Dictionary) -> bool:
-	if not matches_slot(key, prior.get("primary"), prior.get("backup")): return false
-	var temporary: Variant = Store.SaveRevision.hash_file(_profile._store.path_for(key, ".tmp"))
-	return temporary == null or temporary == entry.primary_sha256
+func matches_slot(key: String, primary: Variant, backup: Variant) -> bool:
+	return _matches_pairs(key, primary, backup) \
+		and Store.SaveRevision.hash_file(_profile._store.path_for(key, ".tmp")) == null
 
-func unchanged_before_exchange(key: String, prior: Dictionary, entry: Dictionary) -> bool:
-	if not rotates(prior, entry) or not _prior_intact(key, prior, entry): return false
+# Keep the durable intent until its verified temp is gone. An interruption
+# before the journal update then leaves the same cancellable intent.
+func discard_unpublished_candidate() -> bool:
+	if not _profile._journal.locked or _profile._state.intent.is_empty(): return false
+	var entry: Dictionary = _profile._state.intent
+	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
+	var key := _profile._store.key_for_definition(entry.id)
+	if not rotates(prior, entry) or not _matches_pairs(key, prior.get("primary"), prior.get("backup")):
+		return false
 	var bytes := (JSON.stringify(entry.value, "", true, true) + "\n").to_utf8_buffer()
-	return _restore_bytes(bytes, Definition.load_fixture(key), entry.time, Timing.Clock.new()).has("session")
+	if not _restore_bytes(bytes, Definition.load_fixture(key), entry.time, Timing.Clock.new()).has("session"):
+		return false
+	var path := _profile._store.path_for(key, ".tmp")
+	var digest: Variant = Store.SaveRevision.hash_file(path)
+	if digest == null: return true
+	if digest != entry.primary_sha256: return false
+	return DirAccess.remove_absolute(path) == OK and Store.SaveRevision.hash_file(path) == null
 
 func stage(key: String, session: Session, entry: Dictionary, bytes: PackedByteArray) -> bool:
 	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
 	if not prior.is_empty() and prior.primary.binding.attempt != session.attempt_id: return false
-	if not _prior_intact(key, prior, entry): return false
+	if not matches_slot(key, prior.get("primary"), prior.get("backup")): return false
 	var result := prepare(session, entry.local, bytes, entry.value.view)
 	if result.error != OK: return false
 	entry.time = result.reference

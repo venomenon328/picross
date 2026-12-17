@@ -737,10 +737,17 @@ following closed changes.
 
 On restart without an intent use only committed references. With an intent,
 finish a verified target exactly once, including the identical-byte case.
-If a changed target was never installed and the complete prior state and
-prepared archive verify, cancel the intent and permit retry. A remaining
-slot temp must match the candidate for retry. A partial rotation, unsafe
-path or damaged required pair blocks recovery and preserves the files.
+If a changed target was never installed, use the same cancellation on
+writer failure and restart. Under the profile lock verify the complete prior
+state, the intended snapshot and its prepared archive. Remove a slot
+`.tmp` only if its full hash matches that open intent. Confirm absence
+before clearing the intent. If interrupted, the intent still identifies
+the candidate and cancellation can resume even after removal. A later
+save may use different bytes, including a new attempt ID on a fresh sheet.
+
+A temp without a matching intent blocks writes even if it matches the next
+save. A partial rotation, unsafe path, mismatched temp or damaged required
+pair blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
 lock. Help, new attempts, repair, reset and remote adoption are disabled
 in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.

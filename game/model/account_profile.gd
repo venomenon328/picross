@@ -505,7 +505,7 @@ func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Di
 	if not error.is_empty():
 		_last_error = error
 		# Only cancel when the committed files still form the complete prior state.
-		var intact := Timed.new(_root, self).unchanged_before_exchange(key, _state.slots.get(entry.id, {}), entry) if _timed else before == _slot_hashes(key)
+		var intact := Timed.new(_root, self).discard_unpublished_candidate() if _timed else before == _slot_hashes(key)
 		if intact:
 			next = _state.duplicate(true)
 			next.intent = {}
@@ -545,7 +545,7 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 	if _timed:
 		var files := Timed.new(_root, self)
 		var key := _store.key_for_definition(entry.id)
-		if reopening and not matched and files.unchanged_before_exchange(key, prior, entry):
+		if reopening and not matched and files.discard_unpublished_candidate():
 			# Restart before the exchange. Keep the entire old generation.
 			var cancelled := _state.duplicate(true)
 			cancelled.intent = {}
