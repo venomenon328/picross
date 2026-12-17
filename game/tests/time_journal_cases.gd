@@ -42,8 +42,11 @@ static func run(t: SceneTree) -> void:
 			retry_after_temp(t, existing, recover)
 	callbacks(t)
 	compatibility(t)
+	for guest: bool in [true, false]: attempts(t, guest)
+	attempt_callbacks(t)
+	attempt_interruptions(t)
 
-static func expected_empty(s: Session, guest: bool, zoom: int) -> PackedByteArray:
+static func expected_empty(s: Session, guest: bool, zoom: int, best: int = 0) -> PackedByteArray:
 	var cells := []
 	cells.resize(400)
 	cells.fill(-1)
@@ -54,7 +57,7 @@ static func expected_empty(s: Session, guest: bool, zoom: int) -> PackedByteArra
 		"progress_space": SPACE, "baseline": {"cells": cells, "undo_used": false, "completed": false},
 		"cells": cells, "history": [], "cursor": 0, "undo_used": false, "completed": false, "view": view,
 		"attempt": {"id": s.attempt_id, "help_count": 0, "uses": {}, "completion_uses": null},
-		"performance": {"best_stars": 0, "ever_solved": false}}
+		"performance": {"best_stars": best, "ever_solved": best > 0}}
 	return (JSON.stringify(expected, "", true, true) + "\n").to_utf8_buffer()
 
 static func roundtrip(t: SceneTree, guest: bool) -> void:
@@ -81,7 +84,7 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 		return
 	t.check(p.locally_confirmed(1) and FileAccess.get_file_as_bytes(primary) == a
 		and not FileAccess.file_exists(backup) and p.status().slots[id].backup == null, "A has no backup")
-	t.check(p.save(stale, stale.view_state) == 0 and p.new_attempt(s) == 0
+	t.check(p.save(stale, stale.view_state) == 0 and p.new_attempt(stale) == 0
 		and p.request_help(s, "reveal", 21, Callable()) == 0, "stale session and unsupported changes")
 	var request := {}
 	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
@@ -366,6 +369,242 @@ static func callbacks(t: SceneTree) -> void:
 		t.check(not Isolated.new().open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
 			and not old.is_empty() and FileAccess.get_file_as_bytes(path) == old
 			and not FileAccess.file_exists(p._store.path_for("t01")), "partial rotation stays blocked and preserved")
+
+class Attempts extends Stop:
+	func _profile_base() -> String:
+		return "user://attempt-test/p1"
+
+static func fresh(s: Session, version: int, stars: int) -> bool:
+	return s != null and s.slot_generation == version and not s.completed and s.best_stars == stars \
+		and s.player.history.is_empty() and s.player.cursor == 0 and not s.player.undo_used \
+		and s.player.cells.count(-1) == 400 and s.remaining_help("check") == 3 and s.remaining_help("reveal") == 3 \
+		and s.completion_uses == null and s.completion_help_count == -1 and s.timing != null \
+		and not s.timing.checkpoint().started and s.timing.checkpoint().active_ms == 0
+
+static func attempts(t: SceneTree, guest: bool) -> void:
+	var p := Attempts.new()
+	t.check(open(p, guest, true), "isolated attempt profile")
+	var clock := Clock.new()
+	var s := p.new_session(t.fixture)
+	var id: String = t.fixture.id
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	start(t, s, clock)
+	var a := s.attempt_id
+	t.check(p.new_attempt(s) == 0 and p.save(s, s.view_state) == 1, "require an existing Primary")
+	clock.ticks = 12345
+	Archive.solve(s)
+	if guest: s.undo()
+	t.check(p.new_attempt(s) == 0 and s.attempt_id == a, "unsaved completion must be saved first")
+	t.check(p.save(s, s.view_state) == 2, "commit A including completion before undo")
+	var first := s.time_records()
+	var ref: Dictionary = p.status().slots[id].primary
+	var a_bytes := FileAccess.get_file_as_bytes(primary)
+	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
+		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
+	var request := {}
+	if not guest:
+		t.check(p.bind_checkpoint(checkpoint, Sync.EPOCH), "bind A request")
+		request = p.prepare(2, 0)
+		t.check(not request.is_empty() and not request.body.contains("time"), "prepare A without time")
+	var stale := p.new_session(t.fixture)
+	var wrong := p.new_session(t.fixture)
+	wrong.timing._binding.profile = "foreign"
+	t.check(p.new_attempt(wrong) == 0, "foreign clock")
+	var unbound := p.new_session(t.fixture)
+	unbound.timing = null
+	t.check(p.new_attempt(unbound) == 0, "missing clock")
+	var forged := p.new_session(t.fixture)
+	forged.start_attempt(SPACE)
+	start(t, forged, clock)
+	t.check(p.save(forged, forged.view_state) == 0 and p.new_attempt(forged) == 0, "no substituted UUID")
+	s.view_state.zoom = 36
+	t.check(p.new_attempt(s) == 0 and FileAccess.get_file_as_bytes(primary) == a_bytes, "unsaved view")
+	s.view_state.zoom = 24
+	if p.new_attempt(s) != 3 or not fresh(s, 3, 3):
+		t.check(false, "confirmed B starts fresh")
+		return
+	var b := s.attempt_id
+	var b_bytes := FileAccess.get_file_as_bytes(primary)
+	t.check(b_bytes == expected_empty(s, guest, 24, 3), "exact new v3 slot including retained best")
+	t.check(b != a and p.locally_confirmed(3) and p.new_attempt(stale) == 0 and s.time_records() == first
+		and p.status().slots[id].backup == ref and FileAccess.get_file_as_bytes(backup) == a_bytes,
+		"B retains A and rotates its actual pair")
+	stale._records[a].active_ms = 9
+	t.check(s.time_records() == first, "archive is independent")
+	Sync.write(primary, "broken")
+	var fallback := p.new_session(t.fixture)
+	t.check(fallback != null and fallback.attempt_id == a and fallback.completed != guest
+		and fallback.time_records() == first and fallback.slot_generation == 2 and p.new_attempt(fallback) == 0,
+		"read A with its own generation and frozen time only")
+	Sync.write(primary, b_bytes.get_string_from_utf8())
+	var reopened := Attempts.new()
+	if not open(reopened, guest, false):
+		t.check(false, "restart B")
+		return
+	t.check(reopened.new_attempt(s) == 0, "foreign owner")
+	p = reopened
+	s = p.new_session(t.fixture, {}, clock)
+	s.timing.set_playable(true)
+	clock.ticks += 700
+	t.check(fresh(s, 3, 3) and s.attempt_id == b, "B does not start on reopen")
+	var missing := p.new_session(t.fixture)
+	missing._records.clear()
+	t.check(p.new_attempt(missing) == 0 and p.save(missing, missing.view_state) == 0, "reject lost A")
+	s.timing.activity(Timing.Action.ZOOM)
+	clock.ticks += 19876
+	Archive.solve(s)
+	t.check(p.save(s, s.view_state) == 4 and FileAccess.get_file_as_bytes(backup) == b_bytes, "normal B rotation")
+	t.check(p.new_attempt(s) == 5 and fresh(s, 5, 3), "start C")
+	var c := s.attempt_id
+	s.timing.set_playable(true)
+	s.timing.activity(Timing.Action.RULER)
+	clock.ticks += 271
+	t.check(p.save(s, s.view_state) == 6 and s.timing.checkpoint().active_ms == 271, "retain clock source")
+	clock.ticks += 100
+	t.check(p.new_attempt(s) == 7 and fresh(s, 7, 3), "discard unfinished C after more thought")
+	var d := s.attempt_id
+	t.check(b != c and c != a and d not in [a, b, c] and p.compact_confirmed(), "unique attempts")
+	var last := Attempts.new()
+	if not open(last, guest, false):
+		t.check(false, "restart D")
+		return
+	s = last.new_session(t.fixture)
+	var records := s.time_records()
+	t.check(fresh(s, 7, 3) and s.attempt_id == d and records.size() == 2 and records[0] == first[0]
+		and records[0].binding.attempt == a and records[0].first_solution and records[0].active_ms == 12345
+		and records[0].stars == 3 and records[1].binding.attempt == b and not records[1].first_solution
+		and records[1].active_ms == 19876 and records[1].stars == 3 and last.recent_record().is_empty(),
+		"only A and B survive in D")
+	var entries: Dictionary = last.status().entries
+	if guest:
+		t.check(entries.is_empty(), "no guest requests")
+	else:
+		t.check(last.bind_checkpoint(checkpoint, Sync.EPOCH) and last.resume_request() == request
+			and last.resume_request().body.to_utf8_buffer() == request.body.to_utf8_buffer(),
+			"identical prepared A bytes after D")
+		var expected := {"2": a, "4": b, "5": c, "7": d}
+		t.check(entries.size() == 4, "only superseded B compacted")
+		for key: String in expected:
+			t.check(entries.has(key) and entries[key].value.attempt.id == expected[key]
+				and entries[key].parent_local == (0 if key == "2" else 2) and entries[key].base_server_revision == 0,
+				"queue order and edit line " + key)
+
+		# B is no longer Backup. An unrelated UUID or edit parent still fails.
+		var original := FileAccess.get_file_as_string(last._journal.path)
+		for field: String in ["id", "parent"]:
+			var bad := last.status()
+			if field == "id": bad.entries["4"].value.attempt.id = Session.new_uuid()
+			else: bad.entries["4"].parent_local = 0
+			write_image(last, bad)
+			t.check(not open(Attempts.new(), false, false), "reject unrelated historical queue " + field)
+		Sync.write(last._journal.path, original)
+
+static func write_image(p: Profile, state: Dictionary) -> void:
+	var payload := p._journal._payload(state)
+	Sync.write(p._journal.path, JSON.stringify({"format": "picross-local-sync/v6", "payload": payload,
+		"sha256": payload.sha256_text()}) + "\n")
+
+static func attempt_callbacks(t: SceneTree) -> void:
+	var p := Attempts.new()
+	var adapter := Sync.Deferred.new()
+	t.check(p.open_space(SPACE, HOST + "/wait", Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true, adapter, true), "defer attempt")
+	var s := p.new_session(t.fixture)
+	var clock := Clock.new()
+	start(t, s, clock)
+	var old := s.attempt_id
+	clock.ticks = 321
+	t.check(p.save(s, s.view_state) == 1 and p.new_attempt(s) == 0, "wait for prior ticket")
+	var prior: Array = adapter.deliveries.back()
+	prior[1].call(prior[0], true)
+	t.check(p.new_attempt(s) == 2 and s.attempt_id == old and p.new_session(t.fixture) == null, "hide candidate")
+	var delivery: Array = adapter.deliveries.back()
+	var ref: Dictionary = p.status().slots[t.fixture.id].primary
+	var journal := FileAccess.get_file_as_bytes(p._journal.path)
+	t.check(p.new_attempt(s) == 0, "no double click while pending")
+	delivery[1].call(delivery[0], false)
+	p.retry_local()
+	p.retry_local()
+	var retry: Array = adapter.deliveries.back()
+	delivery[1].call(delivery[0], true)
+	retry[1].call(prior[0], true)
+	t.check(adapter.deliveries.size() == 3 and not p.locally_confirmed(2) and s.attempt_id == old,
+		"late and mismatched confirmations")
+	retry[1].call(retry[0], true)
+	retry[1].call(retry[0], true)
+	t.check(p.locally_confirmed(2) and fresh(s, 2, 0) and s.attempt_id == ref.binding.attempt
+		and s.attempt_id != old and s.time_records().is_empty() and FileAccess.get_file_as_bytes(p._journal.path) == journal
+		and FileAccess.get_sha256(p._store.path_for("t01")) == ref.primary_sha256
+		and FileAccess.get_sha256(Profile.Timed.new(p._root, p)._path(ref)) == ref.archive_sha256,
+		"same first unsolved switch released once")
+
+static func attempt_interruptions(t: SceneTree) -> void:
+	var server := HOST + "/switch"
+	var p := Attempts.new()
+	t.check(p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true, null, true), "switch boundaries")
+	var clock := Clock.new()
+	var s := p.new_session(t.fixture)
+	start(t, s, clock)
+	clock.ticks = 80
+	t.check(p.save(s, s.view_state) == 1, "initial switch source")
+	var a := s.attempt_id
+	p.boundary = "before"
+	t.check(p.new_attempt(s) == 0, "before intent")
+	clock.ticks += 10
+	t.check(s.timing.checkpoint().active_ms == 90 and s.attempt_id == a, "rejected switch leaves timer running")
+	p.boundary = ""
+	Archive.solve(s)
+	t.check(p.save(s, s.view_state) == 2, "save A before interruption")
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	var original := FileAccess.get_file_as_bytes(primary)
+	var state := p.status()
+	for boundary: String in ["intent", "temp", "finish"]:
+		p.boundary = "intent" if boundary == "intent" else "finish"
+		if boundary == "temp": p._store.fail_step = "after_temp"
+		t.check(p.new_attempt(s) == 0 and s.attempt_id == a, "interrupted switch " + boundary)
+		var intent: Dictionary = p.reconciliation().state.intent
+		var b: String = intent.time.binding.attempt
+		var journal := FileAccess.get_file_as_string(p._journal.path)
+		var disguised: Dictionary = p.reconciliation().state
+		disguised.intent.erase("previous_attempt")
+		write_image(p, disguised)
+		t.check(not Attempts.new().open_space(SPACE, server, Sync.ACCOUNT,
+			Sync.DEVICE, Sync.EPOCH, false, null, true), "normal intent cannot change UUID")
+		Sync.write(p._journal.path, journal)
+		if boundary == "finish":
+			# A valid v1 target with a matching hash is insufficient if it lost A.
+			var files := Profile.Timed.new(p._root, p)
+			var bad: Dictionary = p.reconciliation().state
+			var target: Dictionary = bad.intent.time
+			var data := Session.TimeArchive.decode(FileAccess.get_file_as_bytes(files._path(target)))
+			data.records.clear()
+			var bytes := JSON.stringify(data)
+			target.archive_sha256 = bytes.sha256_text()
+			Sync.write(files._path(target), bytes)
+			write_image(p, bad)
+			t.check(not Attempts.new().open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+				and FileAccess.get_file_as_string(files._path(target)) == bytes, "preserve incomplete target")
+			Sync.write(p._journal.path, journal)
+			Sync.write(backup, "broken")
+			t.check(not Attempts.new().open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+				and FileAccess.get_file_as_string(backup) == "broken", "preserve damaged predecessor")
+			Sync.write(backup, original.get_string_from_utf8())
+		for _retry: int in 2:
+			p = Attempts.new()
+			if not p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true):
+				t.check(false, "recover switch " + boundary)
+				return
+			s = p.new_session(t.fixture, {}, clock)
+			t.check(not FileAccess.file_exists(p._store.path_for("t01", ".tmp")) and p.status().intent.is_empty()
+				and s.time_records().size() == 1 and s.time_records()[0].active_ms == 90, "one archive, clean intent")
+			if boundary == "finish":
+				t.check(fresh(s, 3, 3) and s.attempt_id == b and p.status().entries.keys() == ["2", "3"]
+					and p.status().slots[t.fixture.id].primary == intent.time and FileAccess.get_file_as_bytes(backup) == original,
+					"complete switch once")
+			else:
+				t.check(p.status() == state and s.attempt_id == a and FileAccess.get_file_as_bytes(primary) == original,
+					"cancel switch before rotation")
 
 static func compatibility(t: SceneTree) -> void:
 	var p := Isolated.new()

@@ -709,6 +709,20 @@ the profile always reads under lock, even if passed a cached projection.
   same attempt and bound clock. A positive result is a generation. Wait for
   `locally_confirmed(generation)` before using it. Retry a failed confirmation
   with `retry_local()`. A zero result signals a failed save.
+- Call `new_attempt(session)` only after explicit confirmation. Finish the
+  gesture, save any changes (including the current view, a solution or undo)
+  and wait for local confirmation first. The live game and completion records
+  must match the confirmed Primary. Extra thinking time on an open attempt
+  can be discarded. A missing clock, foreign owner, stale generation,
+  recovered Backup or outstanding confirmation blocks the switch.
+- A zero result leaves the caller's session intact. Resolve any storage
+  block before trying again. For a positive generation, suspend interaction
+  until `locally_confirmed(generation)`. On failure use `retry_local()` for
+  that publication. Only the matching success replaces the attempt in the
+  same session. The new UUID starts with an empty grid and history, full
+  help stocks and a paused, unstarted clock at zero using the same clock
+  source. Keep the best and all measured completions, including those
+  followed by undo. An abandoned open attempt adds no record.
 - `load_slot` uses normal slot selection with automatic revision reset disabled.
   A valid Primary wins. A missing or invalid Primary can yield a read-only
   `recovered` Backup. Each uses its own exact bytes, reference and generation.

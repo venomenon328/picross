@@ -712,9 +712,30 @@ following closed changes.
 
 | Object | Exact change |
 | --- | --- |
-| `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle, revision and attempt. Generations are unique across slot roles. |
-| Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. |
+| `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle and revision. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
+| Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. Only an explicit attempt change adds `previous_attempt`, the canonical UUIDv4 of the confirmed Primary. |
 | Queue | Only local account snapshots and preparation of an immutable v3 request are enabled. Guest queue stays empty. No time references enter progress, queue entries, requests or receipts. |
+
+### Attempt changes
+
+An ordinary save retains the current UUID and all prior completions.
+For [a confirmed switch](PROTOTYPE_P1.md#saving-and-resuming-timed-test-sessions),
+require an existing Primary and a target UUID absent from the profile's
+attempt ledger. Verify the default fresh snapshot with the retained best,
+the unstarted checkpoint and an exact copy of the predecessor's records.
+Apply these checks both when staging and during recovery. Before exchange
+the predecessor is Primary. After exchange verify it as Backup using
+its original generation, bytes and archive. Strip the switch field and
+time reference before queuing progress.
+
+Account snapshots retain their local generation order and edit basis.
+With no receipts enabled, each attempt has a last pending snapshot matching
+its typed ledger entry. A prepared request may pin an earlier snapshot of
+the same attempt. Preserve its exact bytes and use its generation as
+`parent_local` for later snapshots of that sheet. Otherwise the parent is
+zero. The server base remains zero. Compact only within the same attempt
+and edit line. Check queued revisions and overlapping slot generations
+against their own bindings, even after another attempt has rotated out.
 
 ### Transaction and recovery
 
@@ -749,5 +770,5 @@ A temp without a matching intent blocks writes even if it matches the next
 save. A partial rotation, unsafe path, mismatched temp or damaged required
 pair blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
-lock. Help, new attempts, repair, reset and remote adoption are disabled
+lock. Help publication, repair, reset and remote adoption are disabled
 in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.

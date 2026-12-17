@@ -16,6 +16,7 @@ var _session_binding := RefCounted.new()
 var _guest := false
 var _checkpoint_seen := false
 var _pending_help := {}
+var _pending_attempt := {}
 var _store: Store
 var _recent: Recent
 var _journal: Journal
@@ -191,7 +192,11 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 			if entry.status != "pending": return false
 			if entry.operation == "snapshot":
 				fields.append("primary_sha256")
-				if _timed: fields.append("time")
+				if _timed:
+					fields.append("time")
+					if entry.has("previous_attempt"):
+						if not Protocol.uuid(entry.previous_attempt): return false
+						fields.append("previous_attempt")
 				if not Protocol.matches(entry.get("primary_sha256"),"\\A[0-9a-f]{64}\\z"): return false
 			if entry.has("received_revision"): fields.append("received_revision")
 			if entry.has("received_stars"):
@@ -550,7 +555,7 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 			var cancelled := _state.duplicate(true)
 			cancelled.intent = {}
 			return _publish(cancelled)
-		matched = matched and files.matches_slot(key, entry.time, Timed.backup_after(prior, entry))
+		matched = matched and files.matches_target(key, prior, entry)
 	if not matched:
 		_blocked = "blocked.intent"
 		return false
@@ -564,6 +569,7 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 			slot.primary = entry.time
 			slot.backup = Timed.backup_after(prior, entry)
 			entry.erase("time")
+			entry.erase("previous_attempt")
 		entry.erase("primary_sha256")
 		if not _space.is_empty():
 			Store.remember(next.highs,entry.value,_guest,int(entry.get("received_stars",-1)))
@@ -605,6 +611,8 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 	var key := str(int(expected.local))
 	if actual == expected and _awaiting.get(key) == expected:
 		_awaiting.erase(key)
+		if success and _pending_attempt.get("version") == expected.local:
+			success = _release_attempt(int(expected.local))
 		_durable[key] = success
 		if success: _release_help(int(expected.local))
 
@@ -890,8 +898,14 @@ func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 	return damaged and _publish(next)
 
 func new_attempt(session: Session) -> int:
-	if _timed: return 0
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed(): return 0
+	if _timed:
+		if session.timing == null or session.gesture.active or not locally_confirmed(session.slot_generation):
+			return 0
+		if not _begin(): return 0
+		var version := _stage_attempt(session)
+		_journal.release()
+		return _confirm(version)
 	var fresh := Session.new(session.definition)
 	fresh.start_attempt(_space)
 	fresh.best_stars = session.best_stars
@@ -902,6 +916,38 @@ func new_attempt(session: Session) -> int:
 		Store.apply(_store.slot_snapshot(fresh,fresh.view_state),session)
 		session.slot_generation = version
 	return version
+
+# Build under the same lock as the intent. The caller keeps its original
+# session (including the running clock) until the matching ticket succeeds.
+func _stage_attempt(session: Session) -> int:
+	var key := _store.key_for_definition(session.definition.id)
+	var fresh := Timed.new(_root, self).successor(key, session)
+	if fresh == null: return 0
+	var data := _store.slot_snapshot(fresh, fresh.view_state)
+	Timed.normalize_snapshot(data, fresh.definition)
+	if not _store.validate_slot(data, fresh.definition).is_empty(): return 0
+	var verified := {}
+	var entry := {"id": fresh.definition.id, "operation": "snapshot", "value": data,
+		"previous_attempt": session.attempt_id}
+	var version := _change_slot(key, entry,
+		func() -> String: return _store._write_snapshot(data, fresh.definition, verified), verified, fresh)
+	if version > 0:
+		_pending_attempt = {"version": version, "session": session, "fresh": fresh}
+	return version
+
+func _release_attempt(version: int) -> bool:
+	var session: Session = _pending_attempt.session
+	var fresh: Session = _pending_attempt.fresh
+	if not _owns_session(session) or session.definition != fresh.definition or _slot_generation(session) != version:
+		return false
+	if not _begin(): return false
+	Store.apply(_store.slot_snapshot(fresh, fresh.view_state), session)
+	session.slot_generation = version
+	session._records = fresh._records.duplicate(true)
+	session.timing = fresh.timing
+	_pending_attempt = {}
+	_journal.release()
+	return true
 
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
