@@ -31,8 +31,6 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 ## Package plan
 
-Use the [selection worksheet](CI_SELECTION_GUIDE.md) before writing or approving a plan. Map each changed guarantee to the smallest available check, combine risks across the diff and explain remaining gaps. Derive the player obligation independently. Prefer fixed fixtures or the affected delta and its dependencies. For each whole-stock pass identify the claim that a smaller input would miss. Keep current mandatory checks until their contracts change.
-
 Each PR adds one `.ci/plans/<key>.json`. Use a fresh branch and [plan_path](../../tools/ci_plan.py) with the head repository and branch. Keep it through rework. See [derivation, limits and maintenance](CI_A_SELECTION.md#branch-plans).
 
 For `pull_request`, selection, each matrix part and the growth check bind three full commit IDs from the original event.
@@ -96,7 +94,7 @@ A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-
 ## Test lifecycle
 
 - The core is only source/plan integrity, the agreed deliverable product and an honest result gate. Even core checks may be re-cut by benefit, cost and risk.
-- Modules are chosen per package and versioned with the change. A plan inherited from a finished package never stays valid silently. Shared changes need a reasoned selection, not automatically every module. Selected modules run fully; unselected ones are reported as not requested.
+- Use the [selection worksheet](CI_SELECTION_GUIDE.md) per package. Combine risks across the diff, choose the smallest sufficient groups and justify whole-stock reads. Never inherit a finished plan. Run selected modules fully and mark others as not requested.
 - Before adding a check, answer: which defect does it find, at which cheapest level, what already covers it, what are its permanent costs, and does it belong in the core, change-scoped, manual or one-off at introduction?
 - No test family, historical number, image duty or unique assertion is protected as such. A product guarantee (for example, safe saving) stays binding, but it requires no particular test chain forever. Document deliberate gaps, damage potential and alternatives briefly; a 1:1 replacement oracle of equal cost is not required.
 - Temporary checks end at their named completion, review point or date: remove them, replace them more cheaply, offer them on demand, or keep them as a small permanent regression with a concrete reason. New heavy core load is justified in the package and confirmed in review.
