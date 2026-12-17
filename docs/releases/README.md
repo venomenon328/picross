@@ -10,7 +10,7 @@ This is the editorial source for product milestones in [#1246](https://github.co
 
 ## Machine-readable policy
 
-Read the single JSON block as UTF-8. Keys are closed. Product keys select the file pair above. The initial retrospective ranges are frozen. The targets are outside those ranges.
+Read the single JSON block as UTF-8. Keys are closed. Product keys select the file pair above. The approved ranges below govern the initial numbering of the retrospective entries. The targets are outside those ranges.
 
 ```json
 {
@@ -24,23 +24,33 @@ Read the single JSON block as UTF-8. Keys are closed. Product keys select the fi
   },
   "products": {
     "PG": {
-      "retrospective": {"first": "0.1.0", "last": "0.7.5", "count": 30},
-      "target": {"version": "0.8.0", "state": "proposed", "issue": 1176},
+      "retrospective": {"first": "0.1.0", "last": "0.5.9", "count": 30},
+      "target": {"version": "0.6.0", "state": "planned", "issue": 1176},
       "current": null
     },
     "PW": {
-      "retrospective": {"first": "0.2.0", "last": "0.8.1", "count": 15},
-      "target": {"version": "0.9.0", "state": "planned", "issue": 1227},
+      "retrospective": {"first": "0.2.0", "last": "0.6.1", "count": 15},
+      "target": {"version": "0.7.0", "state": "planned", "issue": 1227},
       "current": null
     },
     "PE": {
-      "retrospective": {"first": "0.3.0", "last": "0.8.1", "count": 10},
-      "target": {"version": "0.9.0", "state": "planned", "issue": 1227},
+      "retrospective": {"first": "0.3.0", "last": "0.6.2", "count": 10},
+      "target": {"version": "0.7.0", "state": "planned", "issue": 1227},
       "current": null
     }
   }
 }
 ```
+
+## Retrospective boundaries
+
+Preserve the original cuts in chronological source order. Each row gives the number of cuts per minor line, starting at patch zero. Freeze the resulting pairs after the initial editorial review. A planned target is an approved number only. It grants no release authority.
+
+| Product | Minor lines in order | Cuts per line | First cut of the last line |
+| --- | --- | --- | --- |
+| PG | 0.1–0.5 | 1, 6, 8, 5, 10 | Ein eigener Windows-Startbildschirm |
+| PW | 0.2–0.6 | 3, 5, 2, 3, 2 | Korrekturen vergleichen |
+| PE | 0.3–0.6 | 3, 2, 2, 3 | Änderungen sammeln und veröffentlichen |
 
 ## Choosing a number
 
