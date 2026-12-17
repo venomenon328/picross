@@ -12,6 +12,19 @@ Apply the same checks to new work, manual corrections, AI suggestions and backfi
 4. Aim for 50–90 words in one or two paragraphs. The tool counts whitespace-separated words and blank-line breaks. Explain departures in `exception`. Translations can differ in length. Keep citations, prompts, judgments and explanations out of player prose.
 5. Compare the entire proposal with the previous version, image and sources. Recheck revised statements and source coverage. Only the editor can decide accuracy and suitability. Structural success grants no approval.
 
+## Editor workflow
+
+For one registered ID use [Motivinformationen](../../tools/puzzle_editor/README.md#motivinformationen).
+Follow the same checklist and exchange v1. The local image download identifies the
+actual reveal even before publication. Save manual changes before requesting a
+correction. A reply is only a proposal. Adoption creates an unreviewed edit.
+Review the exact new version, compare both complete pairs and confirm replacement
+even for evidence-only corrections. A changed context requires fresh review.
+The [PE desk and replay contract](PUZZLE_EDITOR.md#german-motif-information) owns
+private state, interrupted writes and queue recovery. Never run CLI intake on the
+managed PE stock. Translation drafts remain separate and follow the German text
+version, independently of the editorial approval digest.
+
 ## Local workflow
 
 Use Python 3.11+ from a full checkout. Keep a private local SQLite file and exchange files outside git. Use fresh output filenames and a UTF-8 preserving shell (examples use Bash). Never redirect to your database. Each command commits atomically. Reopen the same database after interruption. Back it up while closed and keep it for the history of drafts and sources.

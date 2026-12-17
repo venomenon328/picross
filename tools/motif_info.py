@@ -101,7 +101,7 @@ def check_projection_paths(record):
 
 
 @catalog_io.bounded
-def inventory(root, *, integrated=None):
+def inventory(root, *, integrated=None, hidden=None):
     catalog_publication.require_idle(root)
     ids = puzzle_record.inventory(root)
     def source(path, limit):
@@ -126,6 +126,8 @@ def inventory(root, *, integrated=None):
             rev = reveal["image_revision"]
             check(type(rev) is int and rev > 0, "Invalid reveal revision")
             stock[key] = puzzle_record.context(record, cats)
+            if hidden is not None and not record["visible"]:
+                hidden.add(key)
             if integrated is not None and "info" in record:
                 approvals[key] = record["info"]
         except ERRORS as error:
@@ -191,13 +193,28 @@ def verify(data, contexts):
 
 
 class Desk:
-    def __init__(self, db, root=ROOT):
+    def __init__(self, db, root=ROOT, *, selected=None, overview=False):
         self.db = db
         self.root = root
         self.integrated = {}
-        self.stock, self.errors = inventory(root, integrated=self.integrated)
+        self.hidden = set()
+        if selected is None:
+            options = {"hidden": self.hidden} if overview else {}
+            self.stock, self.errors = inventory(root, integrated=self.integrated, **options)
+        else:
+            record, context = selected
+            self.stock, self.errors = {context["id"]: context}, {}
+            if "info" in record:
+                self.integrated[record["id"]] = record["info"]
         self.history = {}
-        for key, raw in db.execute("SELECT id,event FROM history ORDER BY rowid"):
+        query = "SELECT id,event FROM history"
+        if overview:
+            rows = db.execute(query + " WHERE rowid IN (SELECT MAX(rowid) FROM history GROUP BY id)")
+        elif selected is not None:
+            rows = db.execute(query + " WHERE id=? ORDER BY rowid", (context["id"],))
+        else:
+            rows = db.execute(query + " ORDER BY rowid")
+        for key, raw in rows:
             self.history.setdefault(key, []).append(json.loads(raw))
 
     def context(self, key):
@@ -244,7 +261,7 @@ class Desk:
         return dict(format="motif-request/v1", brief=BRIEF, items=items,
                     response=dict(format="motif-response/v1", token=token, rows=rows))
 
-    def receive(self, data):
+    def receive(self, data, *, correction=False):
         fields(data, "format token rows")
         check(data["format"] == "motif-response/v1" and isinstance(data["rows"], list), "Bad response")
         token = string(data["token"])
@@ -280,7 +297,8 @@ class Desk:
                     accepted.append(key)
                     continue
                 check(len(self.history.get(key, [])) == item["generation"], "stale response")
-                check(self.status(key) in ("missing", "edited", "conflict"), "protected version")
+                check(self.status(key) in ("missing", "edited", "conflict") or
+                      (correction and self.status(key) in ("integrated", "reviewed")), "protected version")
                 self.append(key, event)
                 accepted.append(key)
             except ERRORS as error:

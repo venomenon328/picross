@@ -1,7 +1,61 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Picross · Bestandseditor</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/translations.js" defer></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Picross · Bestandseditor</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/translations.js" defer></script><script src="/notes.js" defer></script></head>
 <body>
-<header><div><span class="eyebrow">PICROSS · LOKALES WERKZEUG</span><h1>Bestandseditor</h1></div><div class="checkout"><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div><button id="workspace" aria-controls="translations" aria-expanded="false">Übersetzungen</button><button id="theme" aria-pressed="false">Dunkel</button><button id="reload">Neu laden</button><button id="stop">Beenden</button></header>
+<header><div><span class="eyebrow">PICROSS · LOKALES WERKZEUG</span><h1>Bestandseditor</h1></div><div class="checkout"><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div><button id="notes-toggle" aria-controls="notes" aria-expanded="false">Motivinformationen</button><button id="workspace" aria-controls="translations" aria-expanded="false">Übersetzungen</button><button id="theme" aria-pressed="false">Dunkel</button><button id="reload">Neu laden</button><button id="stop">Beenden</button></header>
+<section id="notes" hidden aria-labelledby="n-heading">
+  <div class="tr-line"><h2 id="n-heading">Motivinformationen</h2><span id="n-count" class="badge"></span>
+    <label>Zielsprache<select id="n-locale"></select></label><button id="n-refresh">Neu einlesen</button>
+    <span id="n-message" role="status"></span></div>
+  <div class="n-grid">
+    <div>
+      <label>Suche nach Name, ID oder Kategorie<input type="search" id="n-query"></label>
+      <label>Deutscher Text im Bestand<select id="n-present"><option value="">Alle</option><option value="no">Fehlt</option><option value="yes">Vorhanden</option></select></label>
+      <fieldset id="n-filters"><legend>Zusätzlich eingrenzen</legend>
+        <label><input type="checkbox" value="draft">Lokaler Entwurf</label>
+        <label><input type="checkbox" value="check">Prüfbedarf</label>
+        <label><input type="checkbox" value="conflict">Konflikt</label>
+        <label><input type="checkbox" value="missing">Übersetzung fehlt</label>
+        <label><input type="checkbox" value="unchecked">Übersetzung ungeprüft</label>
+        <label><input type="checkbox" value="stale">Übersetzung veraltet</label>
+      </fieldset>
+      <div id="n-list"></div>
+    </div>
+    <div><p id="n-empty">Wähle ein Motiv, um Bild, Text und Belege zu prüfen.</p>
+      <div id="n-detail" hidden>
+        <div class="n-context"><img id="n-image" alt="Aktuelles Abschlussbild">
+          <div><h2 id="n-name"></h2><p id="n-context"></p><small id="n-ref"></small>
+          <div class="tr-line"><a id="n-download">Aktuelles Bild speichern</a><button id="n-translate">Zur Übersetzung</button></div></div></div>
+        <div id="n-compare"></div>
+        <h3 id="n-title"></h3>
+        <p>Was ist das und was macht es besonders? Eigene Worte wählen, Überlieferungen kennzeichnen und reale Aussagen einzeln belegen. 50–90 Wörter in ein bis zwei Absätzen.</p>
+        <div id="n-form">
+          <label>Deutscher Text<textarea rows="7" id="n-text"></textarea></label>
+          <div class="tr-line"><label>Art<select id="n-kind"><option value="fact">Fakt</option><option value="mixed">Mischform</option><option value="fiction">Fiktion</option></select></label>
+          <span id="n-counts"></span></div>
+          <label>Grund für Abweichungen<textarea id="n-exception" rows="2"></textarea></label>
+          <h3>Belege · außer bei reiner Fiktion erforderlich</h3><div id="n-sources"></div>
+          <button id="n-add">Beleg hinzufügen</button>
+        </div>
+        <div class="tr-line"><button class="primary" id="n-save">Entwurf lokal speichern</button>
+          <button id="n-discard">Letzte Bearbeitung zurücknehmen</button><button id="n-reset">Eingaben zurücksetzen</button>
+          <strong id="n-state"></strong></div>
+        <details id="n-ai"><summary>Vorschlag mit ChatGPT oder Codex</summary>
+          <p>Vorher Eingaben speichern. Das oben angebotene Bild zusammen mit dem Auftrag übergeben, besonders bei unveröffentlichten Änderungen. Es erfolgt kein automatischer Abruf.</p>
+          <label>Änderungswunsch<textarea id="n-wish" rows="2"></textarea></label>
+          <div class="tr-line"><button id="n-request">Auftrag erstellen</button><button id="n-copy" hidden>Auftrag kopieren</button></div>
+          <textarea aria-label="Auftrag" id="n-prompt" rows="7" readonly hidden></textarea>
+          <label>Vollständige JSON-Antwort<textarea id="n-raw" rows="5"></textarea></label>
+          <button id="n-reply">Als Vorschlag vergleichen</button>
+        </details>
+        <div class="tr-line"><button id="n-review">Motiv und Belege geprüft</button>
+          <button id="n-preview">Übernahme prüfen</button></div>
+        <div id="n-plan" hidden><h3>Übernahme in den lokalen Bestand</h3><div id="n-delta"></div>
+          <label><input type="checkbox" id="n-replace">Genau diese bisherige Prüfung durch die neue ersetzen</label>
+          <button class="primary" id="n-apply">In Bestand übernehmen</button></div>
+      </div>
+    </div>
+  </div>
+</section>
 <section id="translations" hidden aria-labelledby="tr-title">
   <div class="tr-line">
     <h2 id="tr-title">Übersetzungen</h2>

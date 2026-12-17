@@ -75,3 +75,30 @@ aside{display:flex;flex-direction:column;min-height:0}.aside-head{position:stati
 #tr-preview { scroll-margin-top:70px }
 #tr-preview td.changed { background:var(--selected); font-weight:600 }
 @media(max-width:850px) { header { flex-wrap:wrap } #tr-work article { padding:8px } #tr-work table { font-size:12px } #tr-work td,#tr-work th { padding:6px } }
+
+/* Editorial workspace */
+header { flex-wrap:wrap; gap:14px }
+#notes { max-width:1420px; margin:auto; padding:16px clamp(14px,3vw,42px); overflow-wrap:anywhere }
+#notes .n-grid { display:grid; grid-template-columns:minmax(265px,28%) minmax(0,1fr); gap:28px }
+#notes .n-grid > div:first-child { position:sticky; top:10px; align-self:start; max-height:95vh; display:flex; flex-direction:column; gap:8px; overflow:auto }
+#notes label { margin:0 0 6px }
+#notes input[type=checkbox] { width:auto; margin-right:8px; accent-color:var(--accent) }
+#notes textarea { font:inherit; width:100%; resize:vertical; margin-top:5px }
+#notes a { color:var(--text) }
+#n-list { overflow:auto; min-height:180px }
+#n-list button { width:100%; text-align:left; white-space:pre-line; margin:3px 0; line-height:1.55; overflow-wrap:anywhere }
+#n-list [aria-pressed=true] { background:var(--selected); border-left:5px solid var(--accent) }
+#n-list small { display:block }
+#notes .n-context { display:grid; grid-template-columns:30% minmax(0,1fr); align-items:center; gap:18px }
+#n-image { width:100%; max-height:260px; object-fit:contain; background:white; border-radius:8px }
+#notes article, #notes details, #notes fieldset, #n-plan { padding:14px; border:1px solid var(--line); border-radius:7px; margin:10px 0 }
+#notes article { white-space:pre-wrap; unicode-bidi:plaintext }
+#notes summary { cursor:pointer; font-weight:600 }
+#n-message { flex:1; min-width:200px; padding:8px }
+#notes .error { background:var(--error); color:var(--error-text) }
+#n-state { color:var(--warning-text); background:var(--warning) }
+@media(max-width:800px) {
+  #notes .n-grid { grid-template-columns:1fr }
+  #notes .n-grid > div:first-child { position:static; max-height:none }
+  #n-list { max-height:32vh }
+}
