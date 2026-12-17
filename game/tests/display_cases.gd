@@ -24,6 +24,40 @@ class Server extends RefCounted:
 static func settle(control: Controller) -> void:
 	for i: int in range(3): control.advance(Time.get_ticks_msec())
 
+static func motion(r: SceneTree) -> void:
+	var app: Control = r.app
+	var choice: OptionButton = app.motion_choice
+	var book = app.book
+	var path := "user://invalid-motion.txt"
+	for data: String in ["picross-book-motion-v2\nshort\n", "picross-book-motion-v1\nshort\nextra", ""]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(data)
+		file.close()
+		r.check(app.BookMotion.new(path).selection == 0, "Invalid book motion defaults to Normal")
+	r.check(choice.selected == 0 and choice.text == "Normal" and choice.item_count == 2
+		and book._duration("open") == 3.0 and book._duration("return") == 1.8
+		and book._duration("page") == 0.85, "Default book timings")
+	choice.select(1)
+	choice.item_selected.emit(1)
+	app.language.choose("de")
+	r.check(choice.text == "Kurz" and choice.accessibility_name == "Buchbewegung"
+		and choice.tooltip_text.contains("Bildenthüllung"), "German scope and selection")
+	app.language.choose("en")
+	r.check(choice.text == "Short" and choice.accessibility_name == "Book transitions"
+		and choice.accessibility_description.contains("picture reveal")
+		and app.BookMotion.new().selection == 1, "Live relabel and fresh preference load")
+	r.check(book._duration("open") == 1.2 and book._duration("return") == 0.75
+		and book._duration("page") == 0.4, "Short book timings")
+	app.show_information("help")
+	r.check(book.duration == 0.65, "Pan duration unchanged")
+	app.show_information("settings")
+	app.return_to_work()
+	r.check(book.duration == 0.85, "Information leaf unchanged")
+	app.show_information()
+	choice.select(0)
+	choice.item_selected.emit(0)
+	r.check(app.BookMotion.new().selection == 0, "Persist Normal again")
+
 static func translated(r: SceneTree) -> void:
 	var app: Control = r.app
 	r.check(app.language.active == "en" and app.settings_text.overrides.size() == app.settings_text.DE.size()
@@ -32,6 +66,8 @@ static func translated(r: SceneTree) -> void:
 	app.show_information()
 	await r.frames()
 	r.information_back_labels("Back to the catalogue")
+	motion(r)
+	await r.frames()
 	var choice: OptionButton = app.view_choice
 	var initial := choice.selected
 	app.language.choose("de")

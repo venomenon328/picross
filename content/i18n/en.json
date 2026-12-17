@@ -5797,6 +5797,83 @@
     },
     {
       "image": null,
+      "key": "ui.options.motion.browser",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "36ce992366fc892e3c3b2940cf179a2c4c000c3d91e834b6f10b34c110f94c9f",
+      "source": "d9220f37412adfbcc684dd61f4e09e7057d4684f746307c850ac3532d8898da7",
+      "text": "Could not save the book transition setting in this browser.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d6ccfcadce15d9afb933b61bff6c9fcda12de29383c0350d94ba46de1eb26d80",
+      "source": "27cc9598dc3aa5648b8067853ce94ee178bcda1448389bd00e58e4c69431a398",
+      "text": "Could not save the book transition setting.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.help",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3397c8ee564260b5740e1a32699b5d8a87f67afccf0e3e3c440c05dd98e02b0a",
+      "source": "864d2ff8de0462f3b33e73e8685dcf9112c8a4fc0f150a94c6ce78dbfca2ceac",
+      "text": "Short speeds up opening and resuming puzzles, returning to the catalogue and turning catalogue pages. Help, settings and the picture reveal stay the same.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.normal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6331975f14911ea0edef7975bfa694fb35b3f4bf49cff82b03d5ba8e2a91e157",
+      "source": "e20497fb6f1c1abc3827e02b5a692b505183580f0d869f04b163910a371da606",
+      "text": "Normal",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.pending",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d470b2bb1cc3d8e2c8d4591ca2609f96de3d0d78d8a99ab9383f130f56bff5fa",
+      "source": "405565c2adac92c721791f8752a72599c0536ae83c3da0b02ce0d94127bde263",
+      "text": "Saving book transition setting …",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.short",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f4462be17fa6b258b3186a3ba10e0d4f1877d3ba723aba32164fb45db04aa2d8",
+      "source": "1ae8cf2aabd124bf0ef6ca5f4834952a7db3af8b6096d6d0b62bbac7bc9aad36",
+      "text": "Short",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2504823ed016894cc32a5300741afaa0c810b70bb45f53d187b2c221e1a920f8",
+      "source": "a4f63d1e7d3ef7b0d0c199f46f7c7667e94bac56157a3505957f6efbb1b58170",
+      "text": "Book transitions",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.options.nav.catalog",
       "kind": "ui",
       "origin": "ai",

@@ -4,6 +4,13 @@ extends RefCounted
 const LocalText = preload("res://ui/local_text.gd")
 const DE := {
 	"display.title": "Anzeige",
+	"motion.title": "Buchbewegung",
+	"motion.normal": "Normal",
+	"motion.short": "Kurz",
+	"motion.help": "Kurz beschleunigt das Öffnen und Fortsetzen, die Rückkehr zum Katalog und das Blättern im Katalog. Hilfe, Einstellungen und Bildenthüllung bleiben unverändert.",
+	"motion.pending": "Buchbewegung wird gespeichert …",
+	"motion.failed": "Buchbewegung konnte nicht gespeichert werden.",
+	"motion.browser": "Buchbewegung konnte nicht im Browser gespeichert werden.",
 	"scale": "UI-Skalierung",
 	"view.title": "Rätselansicht",
 	"view.grid": "Rasteransicht",

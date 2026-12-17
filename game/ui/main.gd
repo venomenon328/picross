@@ -30,6 +30,11 @@ const HelpPanel = preload("res://ui/help_panel.gd")
 const ClueTypography = preload("res://ui/clue_typography.gd")
 const LanguagePreference = preload("res://model/language_preference.gd")
 var language: LanguagePreference
+const BookMotion = preload("res://model/book_motion.gd")
+var book_motion: BookMotion
+var motion_choice: BookChoice
+var motion_feedback: Label
+var motion_retry: BookButton
 const LanguageChoice = preload("res://ui/language_choice.gd")
 var language_choice: LanguageChoice
 var language_sources: Dictionary[String, PackedByteArray] = {}
@@ -175,7 +180,8 @@ func _apply_language(locale: String) -> void:
 			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
 			settings_text.resolve("clues.browser"), language_text["language.error"],
 			play_text.resolve("save.failed"), play_text.resolve("save.browser"),
-			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), locale)
+			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), locale,
+			settings_text.resolve("motion.failed"), settings_text.resolve("motion.browser"))
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
 	if language_choice != null:
@@ -195,6 +201,7 @@ func _ready() -> void:
 		web_lifecycle_callback = JavaScriptBridge.create_callback(_web_lifecycle)
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
 	if language == null: language = LanguagePreference.new()
+	book_motion = BookMotion.new()
 	_apply_language(language.active)
 	language.language_changed.connect(_apply_language)
 	clue_font_preference.load_selection()
@@ -1097,6 +1104,20 @@ func leave_app() -> void:
 	if web_leaving: return
 	if not OS.has_feature("web"):
 		language.retry()
+		if book_motion.failed:
+			_retry_motion()
+			if book_motion.failed:
+				# A window close can come from any page, with the settings row offscreen.
+				var notice := AcceptDialog.new()
+				notice.title = settings_text.resolve("motion.title")
+				notice.dialog_text = motion_feedback.text
+				notice.ok_button_text = motion_retry.text
+				notice.confirmed.connect(_retry_motion)
+				notice.visibility_changed.connect(func() -> void:
+					if not notice.visible: notice.queue_free())
+				add_child(notice)
+				notice.popup_centered()
+				return
 		if not language.pending.is_empty(): return
 	_cancel_interaction()
 	if _flush_current():
@@ -1108,6 +1129,7 @@ func leave_app() -> void:
 			var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
 			storage.preferenceRetry()
 			storage.clueFontRetry()
+			_retry_motion()
 			var guest: AccountProfile
 			if guest_flush_pending():
 				guest = account_profile
@@ -1139,6 +1161,7 @@ func _web_lifecycle(_arguments: Array) -> void:
 	_flush_current()
 	if recent != null: recent.retry()
 	language.retry()
+	_retry_motion()
 	if not clue_font_preference.error.is_empty():
 		_save_clue_typeface()
 	JavaScriptBridge.eval("window.picrossStorage.clueFontRetry()", true)
@@ -1400,6 +1423,18 @@ func _build_information() -> void:
 	ui_scale_choice.add_item("125 %")
 	ui_scale_choice.item_selected.connect(func(index: int) -> void: set_ui_scale(1.25 if index == 1 else 1.0))
 	display_group.add_child(_settings_field("",ui_scale_choice))
+	motion_choice = BookChoice.new()
+	motion_choice.name = "book-motion"
+	motion_choice.add_item("")
+	motion_choice.add_item("")
+	motion_choice.select(book_motion.selection)
+	motion_choice.item_selected.connect(_choose_motion)
+	display_group.add_child(_settings_field("", motion_choice))
+	motion_feedback = label("", 16)
+	motion_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	display_group.add_child(motion_feedback)
+	motion_retry = _text_button("motion-retry", _retry_motion)
+	display_group.add_child(motion_retry)
 	var puzzle_group: VBoxContainer = _settings_group("", "puzzle-options")
 	view_choice = BookChoice.new()
 	view_choice.name = "puzzle-view"
@@ -1435,6 +1470,7 @@ func _build_information() -> void:
 		preference_timer.autostart = true
 		preference_timer.timeout.connect(_update_clue_typeface_feedback)
 		preference_timer.timeout.connect(language_choice.update_feedback)
+		preference_timer.timeout.connect(_motion_feedback)
 		add_child(preference_timer)
 	clue_completion_toggle = CheckBox.new()
 	clue_completion_toggle.button_pressed = mark_completed_clues
@@ -1453,6 +1489,25 @@ func _build_information() -> void:
 	_refresh_settings_text()
 	_information_section("settings")
 
+func _choose_motion(index: int) -> void:
+	book_motion.choose(index)
+	_motion_feedback()
+
+func _retry_motion() -> void:
+	book_motion.retry()
+	_motion_feedback()
+
+func _motion_feedback() -> void:
+	var key := book_motion.message()
+	var message := settings_text.resolve(key) if not key.is_empty() else ""
+	if motion_feedback.text != message:
+		motion_feedback.text = message
+		motion_feedback.accessibility_name = message
+	motion_feedback.visible = not message.is_empty()
+	var failed := key in ["motion.failed", "motion.browser"]
+	if not failed and motion_retry.has_focus(): motion_choice.grab_focus()
+	motion_retry.visible = failed
+
 func _minimum_text() -> String:
 	return settings_text.resolve("minimum", {"width":1280, "height":720})
 
@@ -1468,6 +1523,13 @@ func _refresh_settings_text() -> void:
 		group.heading.text = settings_text.resolve("display.title" if id == "display" else "view.title")
 		group.accessibility_name = group.heading.text
 		group.queue_redraw()
+	motion_choice.get_parent().refresh_text(settings_text.resolve("motion.title"))
+	_choice_labels(motion_choice, ["motion.normal", "motion.short"])
+	motion_choice.tooltip_text = settings_text.resolve("motion.help")
+	motion_choice.accessibility_description = motion_choice.tooltip_text
+	motion_retry.text = catalog_text.resolve("retry")
+	motion_retry.accessibility_name = motion_retry.text
+	_motion_feedback()
 	ui_scale_choice.get_parent().refresh_text(settings_text.resolve("scale"))
 	view_choice.get_parent().refresh_text(settings_text.resolve("view.title"),
 		settings_text.resolve("view.help"), settings_text.resolve("view.explain"))

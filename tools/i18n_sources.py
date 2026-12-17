@@ -216,6 +216,13 @@ PLAY_METADATA = {
 
 SETTINGS_SELECTORS = {"display.countdown": "count"}
 SETTINGS_METADATA = {
+    "motion.title": ("Book transition duration selector", "Keep concise.", []),
+    "motion.normal": ("Default transition duration", "Keep concise.", []),
+    "motion.short": ("Reduced transition duration", "Keep concise.", []),
+    "motion.help": ("Tooltip explaining which transitions change", "Keep concise.", []),
+    "motion.pending": ("Waiting for browser confirmation", "Keep concise.", []),
+    "motion.failed": ("Local preference write failed", "Keep concise.", []),
+    "motion.browser": ("Browser flush failed", "Keep concise.", []),
     "display.title": ("Display group heading", "Keep concise.", []),
     "scale": ("Interface scale in per cent", "Keep concise.", []),
     "view.title": ("Puzzle group and view selector", "Keep concise.", []),

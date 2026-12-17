@@ -24,9 +24,18 @@ Betrifft der Fehler allein den Fortsetzen-Merker, lässt sich dieser im Katalog
 erneut speichern.
 
 **Buchintegration B-B / #493, #498:** Windows und Web starten den regulären
-Rätselkatalog als räumliches Buch. Kurzes Blättern
-dauert 0,85 Sekunden; drei einzelne Blätter führen in insgesamt drei Sekunden
-zur großen rechten Arbeitsseite mit Bindung links. Überarbeitete Papiertextur,
+Rätselkatalog als räumliches Buch. Unter **Einstellungen → Anzeige → Buchbewegung**
+(**Settings → Display → Book transitions**) wählst du **Normal** oder **Kurz**.
+Beim Öffnen und Fortsetzen führen drei Blätter zur rechten Rätselseite.
+Die Bewegung dauert normalerweise 3 Sekunden, mit **Kurz** 1,2 Sekunden.
+Die Rückkehr zum Katalog dauert 1,8 oder 0,75 Sekunden, das Blättern im Katalog
+0,85 oder 0,4 Sekunden. Die Vorbereitung der Seiten kommt jeweils dazu.
+Hilfe, Einstellungen und die Enthüllung des Bilds behalten ihr Tempo.
+
+Die Wahl gilt ab dem nächsten Wechsel und bleibt auf diesem Gerät für Gast und
+Konto erhalten. Warte im selben Browserprofil auf der gleichen Website auf die
+Speicherbestätigung. Bei einem Fehler kannst du die Speicherung wiederholen.
+Überarbeitete Papiertextur,
 sichtbare Buchkante, ruhende Wölbung und transparente Controls erhalten die
 Arbeitsbudgets. N03 revidiert Leder-/Randanschlüsse sowie Hover und leere
 Tooltips bei erhaltenen sinnvollen Hilfen. N04 ergänzt ein eigenes Tischbild,
@@ -36,7 +45,7 @@ Beim Blättern kannst du den nächsten Wechsel vormerken, sobald der Zielpfeil
 vollständig frei liegt. Drücke und löse den Pfeil einmal. Beide Pfeile zeigen
 die Sperre, bis das Buch den vorgemerkten Wechsel beginnt. Escape verwirft die
 Vormerkung und bringt dich während der Bewegung zur Ausgangsseite zurück.
-Der linke Pfeil im rechten Arbeitskopf führt in 1,8 Sekunden zum vorherigen
+Der linke Pfeil im rechten Arbeitskopf führt zum vorherigen
 Katalogkontext mit beiden Scrollständen zurück. Daneben öffnen Zahnrad und Fragezeichen
 Einstellungen links beziehungsweise Hilfe rechts in naher Ansicht. Zwischen
 beiden Seiten wird nur gepannt; der Rückpfeil oben rechts führt zum ursprünglichen
@@ -284,7 +293,7 @@ Feldname und Auswahl stehen nebeneinander. Die rahmenlosen Fragezeichen bei
 **Fenstergröße** und **Rätselansicht** öffnen beim Darüberfahren oder per
 Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
-Anzeigemodus, Sprache und UI-Skalierung nutzen ohne Fragezeichen die volle Zeilenbreite.
+Anzeigemodus, Sprache, UI-Skalierung und Buchbewegung nutzen ohne Fragezeichen die volle Zeilenbreite.
 Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**
 oder **English** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
 Wahl startet das Spiel auf Englisch. Ein bereits gewähltes Deutsch bleibt erhalten.
@@ -308,7 +317,7 @@ Bei knapper Höhe bleibt der Inhalt durch vertikales Scrollen erreichbar.
 Beenden steht im Katalog; auch das normale Fensterschließen sichert den Stand. Das deaktivierte Größenfeld
 zeigt im Vollbild die Desktopauflösung; im Fenster den gewählten Preset.
 
-Jede Änderung wird sofort für **15 Sekunden** ausprobiert. **Beibehalten** speichert;
+Jede Änderung von Anzeigemodus oder Fenstergröße wird für **15 Sekunden** ausprobiert. **Beibehalten** speichert;
 **Abbrechen**, Escape oder Ablauf stellt die vorherige funktionierende Anzeige wieder her.
 Alt-Tab bestätigt nichts. Bei nicht verfügbarem Modus oder verändertem Monitor hilft
 ein sichtbarer Fallback; er überschreibt die gespeicherte Auswahl erst nach ausdrücklicher

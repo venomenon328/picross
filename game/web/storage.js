@@ -29,6 +29,11 @@ class PicrossStorage {
     this.languageRunning = false;
     this.languageWriteError = '';
     this.languageFlushError = '';
+    this.motionGeneration = 0;
+    this.motionSaved = 0;
+    this.motionRunning = false;
+    this.motionWriteError = false;
+    this.motionFlushError = false;
     this.recentGeneration = 0;
     this.recentSaved = 0;
     this.recentRunning = false;
@@ -41,6 +46,7 @@ class PicrossStorage {
       this.recentRetry();
       this.clueFontRetry();
       this.languageRetry();
+      this.motionRetry();
       this.changed();
     };
   }
@@ -192,11 +198,38 @@ class PicrossStorage {
       this.render();
     });
   }
+  get motionPending() { return this.motionSaved !== this.motionGeneration; }
+  motionChanged(written) {
+    // Even a failed replacement supersedes the previous callback.
+    this.motionGeneration++;
+    this.motionWriteError = !written;
+    this.motionFlushError = false;
+    this.render();
+    if (written) queueMicrotask(() => this.motionRetry());
+  }
+  motionRetry() {
+    if (!this.ready || this.motionRunning || this.motionWriteError || !this.motionPending) return;
+    this.motionRunning = true;
+    const generation = this.motionGeneration;
+    this.motionFlushError = false;
+    this.render();
+    this.fs.syncfs(false, error => {
+      this.motionRunning = false;
+      if (generation !== this.motionGeneration) {
+        this.motionRetry();
+        return;
+      }
+      this.motionFlushError = Boolean(error);
+      if (!error) this.motionSaved = generation;
+      this.render();
+    });
+  }
   get exitPending() {
-    return this.pending || this.preferencePending || this.clueFontPending || this.languagePending;
+    return this.pending || this.preferencePending || this.clueFontPending || this.languagePending || this.motionPending;
   }
   get exitError() {
-    return this.error || this.preferenceError || this.clueFontError || this.languageError;
+    return this.error || this.preferenceError || this.clueFontError || this.languageError ||
+      (this.motionWriteError || this.motionFlushError ? 'motion' : '');
   }
   watchGuestExit(active) {
     this.guestExitCancelled = false;
@@ -249,9 +282,9 @@ class PicrossStorage {
       if (!error && this.saved !== this.generation) this.sync();
     });
   }
-  setLabels(pending, saved, retry, clueWrite, clueFlush, language, failed, browser, recent, exit, locale) {
+  setLabels(pending, saved, retry, clueWrite, clueFlush, language, failed, browser, recent, exit, locale, motionWrite, motionFlush) {
     if (this.ready && this.language) this.language(locale);
-    this.labels = {pending, saved, clueWrite, clueFlush, language, failed, browser, recent, exit};
+    this.labels = {pending, saved, clueWrite, clueFlush, language, failed, browser, recent, exit, motionWrite, motionFlush};
     this.retry.textContent = retry;
     this.render();
   }
@@ -267,8 +300,10 @@ class PicrossStorage {
       (this.recentError && (labels.recent || this.recentError)) ||
       (this.clueFontWriteError && labels.clueWrite) ||
       (this.clueFontFlushError && labels.clueFlush) || this.clueFontError ||
-      (this.languageError && labels.language) || this.languageError;
-    const busy = this.accountJobs.size || this.pending || this.recentPending || this.clueFontPending || this.languagePending;
+      (this.languageError && labels.language) || this.languageError ||
+      (this.motionWriteError && labels.motionWrite) || (this.motionFlushError && labels.motionFlush);
+    const busy = this.accountJobs.size || this.pending || this.recentPending || this.clueFontPending ||
+      this.languagePending || this.motionPending;
     this.label.textContent = message || this.guestMessage || (busy ? labels.pending || 'Speichern läuft …' : labels.saved || 'Im Browser gespeichert');
     this.retry.hidden = !message && !this.guestFailed;
   }

@@ -14,6 +14,7 @@ enum State { CATALOG, PREPARING, OPENING, WORK, INFORMATION }
 var state: State = State.CATALOG
 var generation: int = 0
 var selected_id: String = ""
+var duration: float = 0.0
 var elapsed: float = 0.0
 var release_barrier: bool = false
 var held_buttons: int = 0
@@ -248,11 +249,20 @@ func context() -> Dictionary:
 		"criterion":app.album.preference.criterion,"direction":app.album.preference.direction,
 		"selection":app.album.selected_id,"session":str(app.session.definition.id) if app.session != null else ""}
 
+func _duration(kind: String) -> float:
+	var short := app.book_motion.selection == 1
+	match kind:
+		"open": return 1.2 if short else DURATION
+		"return": return 0.75 if short else RETURN_DURATION
+		"page": return 0.4 if short else PAGE_DURATION
+		_: return information_routes.duration()
+
 func _begin(kind: String, prior: Dictionary = {}) -> void:
 	_clear_page_input()
 	prepared_generation = -1
 	source_context = context() if prior.is_empty() else prior.duplicate(true)
 	motion_kind = kind
+	duration = _duration(kind)
 	generation += 1
 	state = State.PREPARING
 	preparation_started = Time.get_ticks_usec()
@@ -475,7 +485,6 @@ func _process(_delta: float) -> void:
 		var now: int = Time.get_ticks_usec()
 		frames_ms.append((now-last_frame_usec)/1000.0)
 		last_frame_usec = now
-		var duration: float = information_routes.duration() if information_routes.moving() else DURATION if motion_kind == "open" else RETURN_DURATION if motion_kind == "return" else PAGE_DURATION
 		elapsed = minf(duration,(now-wall_started)/1000000.0)
 		_pose(elapsed/duration)
 		if motion_kind == "page" and elapsed < duration:
