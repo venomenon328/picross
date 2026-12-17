@@ -16,6 +16,7 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
 | [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, [offline translation model](tools/I18N_MODEL.md), updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [chapter overview](tools/PLAN_WEB_CHAPTERS.md), [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
 | [difficulty/](difficulty/PUZZLE_DIFFICULTY.md) | Fixed [orientation v3](difficulty/DIFFICULTY_PREVIEW.md), its [productive integration](difficulty/SD2_INTEGRATION.md), separate [catalog adoption](difficulty/SD_CATALOG.md) |
 | [ci/](ci/CI_WORKFLOW_V2.md) | Package plans, modules, toolchain, group contracts |
+| [releases/](releases/README.md) | Product version policy and paired German release notes for PG, PW and PE |
 | [operations/](operations/WEB_HOSTING.md) | Web build, persistence, manual deployment, [Windows game installer](operations/WINDOWS_GAME_APP.md) |
 | [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline development sheet (operator aid) |
 | [design/](design/README.md), [font-inputs/](font-inputs/delight_coffee.zip) | Required originals, approvals, usage rights, resource origin |
