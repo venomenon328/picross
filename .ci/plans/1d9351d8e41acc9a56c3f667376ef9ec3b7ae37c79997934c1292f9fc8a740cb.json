@@ -1,0 +1,32 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1179",
+  "package": "MOTIVINFO-PE-A",
+  "modules": [
+    "tools.editor",
+    "tools.production",
+    "production.catalog",
+    "tools.updates",
+    "tools.ci"
+  ],
+  "purpose": "PE service, editorial desk and language status, guarded record writes and recovery, queue replay and simulated publication, Windows PE payload and CI selection. One-off Chromium exercise on synthetic stock.",
+  "omitted": "No solver, image derivation, adapter, PW, native or game browser changes. No real publication, installation, game save or production data test.",
+  "test_changes": [
+    {
+      "path": "tools/test_pe_stock.py",
+      "disposition": "change-scoped",
+      "reason": "Protect live approval, private language status, queued replay, interruption, conflicts and mixed publication."
+    },
+    {
+      "path": "tools/test_motif_info.py",
+      "disposition": "change-scoped",
+      "reason": "Disambiguate hidden IDs and equal names, exercise intersecting PE filters without assets or browser."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

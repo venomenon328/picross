@@ -165,6 +165,34 @@ class Inventory(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
 
+    def test_pe_overview_same_names_hidden_id_and_filter_intersection(self):
+        import subprocess
+        from tools.puzzle_editor import notes
+
+        runtime = json.loads((self.root/info.current_content.RUNTIME).read_bytes())
+        for entry in runtime["entries"]:
+            key = entry["id"]
+            path = info.puzzle_record.path(key)
+            record = json.loads((self.root/path).read_bytes())
+            record.update(name="Gleich", visible=key == B)
+            self.write(path, info.puzzle_record.encode(record))
+            entry.update(info.puzzle_record.runtime_row(record))
+        self.write(info.current_content.RUNTIME, info.encode(runtime).encode())
+        work = info.Desk(self.db, self.root)
+        work.edit(A, STORY)
+        with patch.object(info.current_content, "bound", side_effect=AssertionError("image scan")):
+            rows = notes.overview(self.root, None, self.db, None, None)["rows"]
+        self.assertEqual([(r["id"], r["hidden"]) for r in rows], [(A, True), (B, False)])
+        script = (info.ROOT/"tools/puzzle_editor/ui/notes.js").read_text(encoding="utf-8")
+        subprocess.run(["node", "-e", script + """
+const rows = JSON.parse(process.argv[1]);
+const ok = r => matchesNote(r, 'GLEICH', 'no', ['draft', 'check']);
+if (!ok(rows[0]) || ok(rows[1]) || matchesNote(rows[0], '', 'yes', [])) process.exit(1);
+rows[0].language = {stale:true};
+if (!matchesNote(rows[0], 'pz-a', '', ['draft','stale']) ||
+    matchesNote(rows[0], '', '', ['missing','stale'])) process.exit(1);
+""", json.dumps(rows)], check=True)
+
     def test_invalid_path_is_local_to_one_record(self):
         self.assertEqual(set(info.inventory(self.root)[0]), {A, B})
         reveal = self.record["reveal"]

@@ -6,9 +6,25 @@ definiert die lokale API und ihre Grenzen; der
 [Paketentscheid](https://github.com/venomenon328/picross/issues/640)
 führt K01–K08, T01–T03, unabhängiges Review A01 und persönliche Bedienprobe U01.
 
+## Motivinformationen
+
+1. **Motivinformationen** öffnen, Zielsprache wählen und nach Name, ID oder Kategorie suchen. Mehrere Filter gelten gleichzeitig. Auch ausgeblendete Rätsel erscheinen. Bei gleichen Namen entscheidet die ID. „Deutsch ausgesetzt“ bedeutet, dass die alte Prüfung nicht mehr zum Motivkontext passt.
+2. Aktuelles Bild, Text und Belege anhand des [Leitfadens](../../docs/tools/MOTIF_INFO.md#editorial-checklist) prüfen. Text, Art und für jeden Beleg Titel, Fundstelle und Aussage eintragen. Abweichungen von 50–90 Wörtern oder ein bis zwei Absätzen begründen. **Entwurf lokal speichern** erhält die Eingaben über einen Neustart. **Eingaben zurücksetzen** lädt den gespeicherten Stand. **Letzte Bearbeitung zurücknehmen** holt den Vorgänger zurück.
+3. Für einen Vorschlag zuerst Handarbeit speichern. Änderungswunsch eintragen, Auftrag kopieren und mit **Aktuelles Bild speichern** genau das angezeigte Bild manuell an ChatGPT oder Codex übergeben. Gerade bei unveröffentlichten Bildern kann das Bild auf GitHub abweichen. Nur die vollständige JSON-Antwort einfügen. Vorschlag mit Bestand und Entwurf vergleichen, verwerfen oder gegebenenfalls korrigiert als ungeprüften Entwurf übernehmen.
+4. Bei geändertem Kontext die bisherige Fassung am neuen Bild prüfen und als neuen Entwurf speichern. Erst nach fachlicher Kontrolle **Motiv und Belege geprüft** wählen. **Übernahme prüfen** zeigt beide vollständigen Fassungen. Auch bei einer reinen Quellenkorrektur den Ersatz bestätigen. **In Bestand übernehmen** schreibt nur den gewählten Rätselrecord. Im eigenen Bestand anschließend die Pflegeliste unter **Zur Rätselpflege** prüfen. Veröffentlichen bleibt eine separate Aktion. Mit `--root` bleibt die Änderung im gewählten Checkout.
+5. **Zur Übersetzung** öffnet die passende Zeile. Fehlt die Sprache, lege sie unter **Übersetzungen** an. Eine neue deutsche Fassung lässt die bisherige Übersetzung zur Prüfung stehen. Nur geänderte Belege lassen die Sprachprüfung gültig. Offene Eingaben vor dem erneuten Öffnen sichern.
+
+Bei Unterbrechung denselben PE-Zustandsordner verwenden. Den privaten Verlauf in
+`motif-desk.sqlite` und den gesamten Ordner `bestand` einschließlich Schlüssel und
+Pflegeliste zusammen sichern. Ein offenes Inhaltsjournal über die angezeigte Recovery
+auflösen. Danach Bestand und Liste neu lesen. Bei unklarer Zuordnung keine Dateien
+löschen oder von Hand nachtragen. Bei einem Konflikt mit main vor dem Verwerfen
+auch die abhängigen Änderungen prüfen. Die [Dienstbeschreibung](../../docs/tools/PUZZLE_EDITOR.md#note-replay)
+erklärt die Wiederaufnahme.
+
 ## Übersetzungen
 
-Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Eingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
+Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Eingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Motivinformationen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
 
 1. Unter **Sprache anlegen** die Kennung (z. B. `en`) und die Mehrzahlformen wählen. `other` gehört immer dazu. Für Englisch wähle `one` und `other`. Eine vorhandene Sprache mit **Öffnen / aktualisieren** laden.
 2. Bereich und Prüfbedarf eingrenzen. **Webrahmen** filtert die Browsertexte innerhalb der Einstellungen. Behalte Produktname und Buildkennung als Platzhalter und setze das Prozentzeichen passend zur Sprache. Nutze für die Vorschau `--scope settings`. Den gemeinsamen Knopf „Speichern erneut versuchen“ findest du im Katalog. **Partie** enthält Fortsetzen, Arbeitsblatt, Speichern, Wiederherstellung und Abschluss. Prüfe bei Handpflege und KI-Import beide Formen für Restmengen, Fehler und Sterne. Achte auf die Richtung beim Ersetzen von Spielstand oder Backup. **Einstellungen und Buchnavigation** umfasst Anzeige, Rätselansicht und Wege im Buch. Prüfe beim Countdown für Handarbeit und KI beide Formen mit `{count}`. **Sprachwahl** bleibt ein eigener Bereich. **Katalog** enthält auch Meldungen mit mehreren Formen. Bei `ui.catalog.best` gibst du zum Beispiel `Best: {count} star out of 3` für `one` und `Best: {count} stars out of 3` für `other` ein. Prüfe bei Handarbeit und KI-Vorschlägen beide Zeilen zusammen. **Kategorien** zeigt alle Kategorienamen, auch unbenutzte. Du übersetzt nur den Namen. Geschweifte Klammern gehören dort zum Text. Die deutschen Kategorien verwaltest du weiter in der Rätselpflege. Unter **Spielerhilfe** findest du alle vier Kapitel samt Lehrbeispielen. Prüfe Zahlen, Farben, X und Leerfelder am Diagramm. Behalte F für Füllen und R für Radieren bei. Der Schriftzug „Hilfe“ gehört zu **Bildtitel**. Wähle **Sprachwahl** für die Texte der Spracheinstellung. Beim zugänglichen Namen steht `{name}` für die unveränderte Eigenbezeichnung. Du kannst den Platzhalter im Satz verschieben. Alle gesetzten Filter müssen zutreffen. Unter dem Schlüssel stehen Kontext, Fundstelle und Hinweise. **Bearbeiten** öffnet den Zieltext. Platzhalter wie `{number}` je Form genau einmal verwenden. Auch zur reinen Prüfung eines gespeicherten Textes **Vorschau erstellen** wählen.
@@ -52,8 +68,11 @@ etwa 1 GB, einige Minuten). Danach:
   erneut an. Ohne offene Änderungen geschieht das beim Öffnen automatisch.
 - **Änderungen veröffentlichen** legt einen PR an, wartet auf die CI und mergt.
   Anmeldung wie im PW: GitHub CLI (`gh auth login`) oder Umgebungstoken.
-- **Verwerfen** an einer Änderung entfernt sie samt späterer Änderungen an
-  denselben Dateien und baut den Bestand neu auf.
+- **Verwerfen** zeigt zuerst alle betroffenen Einträge. Eine Kategorieänderung
+  kann eine Motivinformation und darüber einen späteren Bildimport betreffen.
+  Prüfe die Rätsel-IDs und Änderungsarten. Erst die Bestätigung löscht die
+  angezeigten Einträge samt Importkopien und baut den Bestand neu auf.
+  Abbrechen erhält alles. Bei geänderter Liste die Auswahl erneut prüfen.
 
 Ein Konflikt (dasselbe Rätsel wurde inzwischen auf main geändert) wird an der
 Änderung angezeigt; sie muss verworfen und neu erstellt werden.

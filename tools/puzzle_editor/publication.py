@@ -72,10 +72,13 @@ def api(path, method="GET", value=None):
 
 def update(stock, replay_entry, report, *, rebuild=False):
     """Bring the stock to the current main and replay all queued entries."""
+    from . import info_queue
+    info_queue.reconcile(stock)
     state = stock.check_own()
     report("main abrufen …")
     main = stock.fetch(stock.remote_main())
     rows = stock.entries()
+    stock.expected(rows)  # Validate even unapplied receipts before resetting.
     if state["base"] != main or rebuild:
         report("Bestand auf den neuen main-Stand setzen …")
         stock.reset(main)
@@ -84,10 +87,19 @@ def update(stock, replay_entry, report, *, rebuild=False):
         row = rows[index]
         report("Änderung %d/%d erneut anwenden: %s" % (index + 1, len(rows), row["summary"]))
         try:
-            replay_entry(row["name"])
+            if "seal" in row:
+                info_queue.begin_replay(stock, rows, row)
+            try:
+                replay_entry(row["name"])
+            finally:
+                if "seal" in row and not info_queue.change.pending(stock.data):
+                    info_queue.reconcile(stock)
         except stocks.Conflict as exc:
             raise stocks.Conflict(str(exc) + " · Änderung: " + row["summary"] + " · Eintrag " + row["name"]) from None
-        stock.save_state(main, index + 1)
+        if "seal" in row:
+            require(stock.state()["applied"] == index + 1, info_queue.ERROR)
+        else:
+            stock.save_state(main, index + 1)
     return main
 
 

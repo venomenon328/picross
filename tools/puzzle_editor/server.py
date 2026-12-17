@@ -94,6 +94,9 @@ class Service:
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
         self.instance = Instance(self.root)
         try:
+            if stock and not pending_state:
+                from . import info_queue
+                info_queue.reconcile(stock)
             self.directory = tempfile.TemporaryDirectory(prefix="picross-pe-", dir=temp_base)
         except BaseException:
             self.instance.close(); raise
@@ -101,6 +104,7 @@ class Service:
         require(not self.work.is_relative_to(self.root) and not self.root.is_relative_to(self.work),
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
         self.translations = Translations(self.root, self.settings, stock)
+        self.note_epoch = secrets.token_hex(16)
         self.secret = secrets.token_hex(32)
         self.origin, self.stopping, self.job = None, False, None
         self.lock = threading.RLock()
@@ -166,7 +170,25 @@ class Service:
         for child in path.rglob("*"): io.safe(path, child.relative_to(path).as_posix())
         shutil.rmtree(path)
 
+    def notes(self, action, body):
+        self.idle()
+        if action == "preview":
+            for key in list(self.plans):
+                self.remove_plan(key)
+        def complete(result, work):
+            if "context" in result:
+                image = result["context"]["image"]
+                result["asset"] = self.asset(image["file"], expected=image["sha256"])
+            if result.get("applied"):
+                self.translations.reset()
+                self.invalidate()
+            return result
+        return self.start("notes", dict(action=action, body=body, own=self.stock is not None,
+                                        directory=str(self.settings.directory), epoch=self.note_epoch),
+                          complete=complete)
+
     def invalidate(self):
+        self.note_epoch = secrets.token_hex(16)
         for key in list(self.plans): self.remove_plan(key)
 
     def asset(self, path, *, root=None, expected=None, validated=False):
@@ -465,13 +487,36 @@ class Service:
         from . import publication
         return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
 
-    def drop(self, body):
-        exact_keys(body, {"name"})
+    def drop_selection(self, name):
         from . import publication
+        require(self.stock is not None, "Nur mit eigenem PE-Bestand verfügbar.")
         require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
+        rows, state = self.stock.entries(), self.stock.state()
+        names = self.stock.dependents(name)
+        affected = []
+        bindings = []
+        for row in rows:
+            if row["name"] in names:
+                entry = self.stock.entry(row["name"])
+                affected.append(dict(id=row["id"], summary=row["summary"], imports=bool(entry.get("imports"))))
+                bindings.append(digest(entry))
+        require([row["name"] for row in rows if row["name"] in names] == names,
+                "Pflegeliste geändert. Auswahl erneut prüfen.")
+        binding = encoded([state, rows, names, bindings])
+        token = hmac.digest(self.secret.encode(), binding, "sha256").hex()
+        return rows, state, names, dict(format=FORMAT, selection=token, affected=affected)
+
+    def preview_drop(self, body):
+        self.idle()
+        exact_keys(body, {"name"})
+        return self.drop_selection(body["name"])[3]
+
+    def drop(self, body):
+        from . import publication
+        exact_keys(body, {"name", "selection"})
         def run(report):
-            rows, state = self.stock.entries(), self.stock.state()
-            names = self.stock.dependents(body["name"])
+            rows, state, names, preview = self.drop_selection(body["name"])
+            require(body["selection"] == preview["selection"], "Pflegeliste geändert. Auswahl erneut prüfen.")
             if any(row["name"] in names for row in rows[:state["applied"]]):
                 # The changes are in the stock: return to its base first, then replay the rest.
                 report("Bestand zurücksetzen …")
@@ -558,6 +603,7 @@ class Handler(BaseHTTPRequestHandler):
             static = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                "/notes.js": ("notes.js", "text/javascript; charset=utf-8"),
                 "/translations.js": ("translations.js", "text/javascript; charset=utf-8"),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
             }
@@ -597,8 +643,15 @@ class Handler(BaseHTTPRequestHandler):
             body = None if upload else io.json_bytes(raw, 256*1024)
             status = 409
             with s.lock:
+                # Read-only prompts, settings and unrelated requests never advance the queue.
+                if s.stock and route in ("stock/update", "stock/publish", "stock/drop", "plan", "apply",
+                                         "notes/preview", "notes/apply"):
+                    from . import info_queue
+                    s.idle()
+                    info_queue.reconcile(s.stock)
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
+                if route == "stock/drop/preview": return self.reply(200, s.preview_drop(body))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":
@@ -610,6 +663,8 @@ class Handler(BaseHTTPRequestHandler):
                     value = s.settings.update(**body)
                     return self.reply(200, {key: value[key] for key in ("theme", "codex_work_root")})
                 s.idle()
+                if route.startswith("notes/"):
+                    return self.reply(202, s.notes(route.removeprefix("notes/"), body))
                 if route.startswith("translations/"):
                     result = s.translations.request(route.removeprefix("translations/"), body)
                     return self.reply(200, {"format": FORMAT, **result})
@@ -620,7 +675,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif route == "apply": result = s.apply(body)
                 elif route == "recover":
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
-                    s.invalidate(); result = s.start("recover", {})
+                    s.invalidate()
+                    def recovered(value, work):
+                        if s.stock:
+                            from . import info_queue
+                            info_queue.reconcile(s.stock)
+                        return value
+                    result = s.start("recover", {}, complete=recovered)
                 elif route == "discard":
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.invalidate()

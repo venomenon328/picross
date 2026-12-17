@@ -193,6 +193,259 @@ class StockTests(unittest.TestCase):
     def record_bytes(self):
         return (self.stock.data/puzzle_record.path(self.pid)).read_bytes()
 
+    def note(self, action, **fields):
+        from tools.puzzle_editor import notes
+        if not hasattr(self, "session"):
+            self.session = {}
+        if action != "list":
+            fields.setdefault("id", self.pid)
+            if action != "open":
+                fields.setdefault("view", self.view["view"])
+        with io.budget():
+            value = notes.run(self.stock.data, dict(action=action, body=fields, epoch="session",
+                              own=True, directory=str(self.stock.base.parent)), self.session)
+        if "view" in value:
+            self.view = value
+        return value
+
+    def preview_note(self, text="Öl 🌙\n\n夢", claim="Beleg"):
+        self.note("open")
+        draft = dict(text=text, kind="mixed", sources=[dict(title="Titel", locator="S. 1", claim=claim)],
+                     exception="Kurzform")
+        self.note("edit", draft=draft)
+        self.note("review", revision=self.view["revision"])
+        plan = self.note("preview")
+        return {key: plan[key] for key in ("plan", "previous", "revision")}
+
+    def test_info_developer_rejects_oversize_and_forged_review(self):
+        from tools.puzzle_editor import notes
+        state = {}
+        def call(action, **fields):
+            return notes.run(self.stock.data, dict(action=action, body=dict(id=self.pid, **fields), epoch="dev",
+                             own=False, directory=str(self.stock.base.parent)), state)
+        initial = call("open")
+        draft = dict(kind="fiction", text="Test", exception="Kurz", sources=[])
+        with self.assertRaises(ValueError):
+            call("edit", view=initial["view"], draft=draft, reviewed=True)
+        with self.assertRaisesRegex(ValueError, "128 KiB"):
+            call("edit", view=initial["view"], draft=dict(draft, exception="x" * 131072))
+        view = call("edit", view=initial["view"], draft=draft)
+        with self.assertRaises(ValueError):
+            call("review", view=view["view"], revision="0"*64)
+        view = call("review", view=view["view"], revision=view["revision"])
+        plan = call("preview", view=view["view"])
+        call("apply", view=view["view"], plan=plan["plan"], previous=None, revision=view["revision"])
+        self.assertEqual(call("open")["saved"]["player"]["row"]["text"], draft["text"])
+        self.assertFalse(self.stock.entries())
+
+    def test_info_correction_private_language_and_noop(self):
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translations
+        before = self.record_bytes()
+        plan = self.preview_note()
+        self.assertIsNone(plan["previous"])
+        self.note("apply", **plan)
+        after = self.record_bytes()
+        self.assertEqual(self.stock.changed_paths(), {puzzle_record.path(self.pid)})
+        restored = json.loads(after)
+        restored.pop("info")
+        restored["format"] = json.loads(before)["format"]
+        self.assertEqual(restored, json.loads(before))
+        self.note("open")
+        self.assertTrue(self.note("preview")["identical"])
+        self.assertEqual(len(self.stock.entries()), 1)
+        source = self.view["saved"]["player"]["row"]
+        policy = dict(locale="en", forms=["one", "other"])
+        target = model.translation(source, "Private", "manual", reviewed=True, **policy)
+        public = self.stock.data/translations.ENGLISH
+        public.parent.mkdir(exist_ok=True)
+        public.write_bytes(model.encode([], **policy))
+        def status():
+            return self.note("list", locale="en")["rows"][0]["language"]
+        self.assertTrue(status()["missing"])
+        private = self.stock.base.parent/"catalog-translations"/translations.filename("en")
+        private.parent.mkdir()
+        private.write_bytes(stocks.dump(dict(format=translations.DRAFT, forms=policy["forms"],
+                                             target=json.loads(model.encode([target], **policy)))))
+        public.unlink()
+        self.assertTrue(status()["text_ready"])
+        plan = self.preview_note(claim="Besser")
+        self.assertNotEqual(plan["previous"], plan["revision"])
+        with self.assertRaises(ValueError):
+            self.note("apply", **dict(plan, previous=None))
+        self.assertEqual(self.record_bytes(), after)
+        plan = self.note("preview")
+        self.note("apply", **{k: plan[k] for k in ("plan", "previous", "revision")})
+        self.assertTrue(status()["text_ready"])
+        self.note("apply", **self.preview_note("Textänderung"))
+        self.assertTrue(status()["stale"])
+        self.assertIn(b"Private", private.read_bytes())
+        self.assertEqual(len(self.stock.dependents(self.stock.entries()[0]["name"])), 3)
+
+    def test_info_suggestion_and_session_protection(self):
+        self.note("open")
+        draft = dict(kind="fact", text="Manuell", exception="Kurz", sources=[])
+        with self.assertRaisesRegex(ValueError, "Sources required"):
+            self.note("edit", draft=draft)
+        draft["kind"] = "fiction"
+        self.note("edit", draft=draft)
+        reply = json.loads(self.note("request", wish="Korrektur")["prompt"])["response"]
+        reply["rows"][0]["draft"] = dict(draft, text="Vorschlag")
+        raw = json.dumps(reply)
+        for bad in (raw.replace(self.pid, "pz-other"), raw.replace('"text":', '"text":"x","text":'),
+                    json.dumps(dict(reply, token="unknown"))):
+            with self.assertRaises(ValueError):
+                self.note("reply", raw=bad)
+        self.note("edit", draft=dict(draft, text="Neuer"))
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.note("reply", raw=raw)
+        reply["token"] = json.loads(self.note("request", wish="")["prompt"])["response"]["token"]
+        for _ in range(2):
+            self.note("reply", raw=json.dumps(reply))
+            self.assertEqual(self.view["prior"]["draft"]["text"], "Neuer")
+        with self.assertRaises(ValueError):
+            self.note("review", revision=self.view["revision"])
+        self.note("discard")
+        self.assertEqual(self.view["current"]["draft"]["text"], "Neuer")
+        plan = self.preview_note()
+        self.session.clear()
+        with self.assertRaisesRegex(ValueError, "Stand geändert"):
+            self.note("apply", **plan)
+        plan = self.preview_note()
+        self.change({"name": "Neu"})
+        with self.assertRaisesRegex(ValueError, "Stand geändert"):
+            self.note("apply", **plan)
+        self.assertEqual(self.note("open")["status"], "conflict")
+        self.note("edit", draft=self.view["current"]["draft"])
+        self.note("review", revision=self.view["revision"])
+        self.assertEqual(self.view["status"], "reviewed")
+
+    def test_info_pending_replay_no_desk_mixed_publication(self):
+        from tools.puzzle_editor import info_queue
+        self.change({"visible": False})
+        plan = self.preview_note()
+        with patch.object(self.stock.__class__, "save_entries", side_effect=OSError("interrupted")):
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                self.note("apply", **plan)
+        self.assertEqual(len(self.stock.entries()), 1)
+        info_queue.reconcile(self.stock)
+        info_queue.reconcile(self.stock)
+        self.assertEqual(len(self.stock.entries()), 2)
+        self.assertTrue(self.note("list", locale=None)["rows"][0]["hidden"])
+        self.note("apply", **self.preview_note(claim="Privat"))
+        expected = self.record_bytes()
+        (self.stock.base.parent/"motif-desk.sqlite").unlink()
+        self.assertEqual(self.note("open")["saved"]["internal"]["sources"][0]["claim"], "Privat")
+        self.advance_main("README.md", "advance")
+        publication.update(self.stock, self.replay, lambda _: None)
+        self.assertEqual(self.record_bytes(), expected)
+        fake = FakeGitHub(self.stock, self.origin)
+        self.publish(fake)
+        self.assertNotIn("Privat", str(fake.pulls))
+        self.assertEqual(self.stock.entries(), [])
+        self.assertEqual(self.record_bytes(), expected)
+
+    def test_info_replay_rejects_tampering_and_changed_dependencies_even_if_done(self):
+        self.note("apply", **self.preview_note())
+        name = self.stock.entries()[0]["name"]
+        entry = self.stock.entry(name)
+        self.assertEqual(self.replay(name)["status"], "done")
+        entry["info"]["internal"]["exception"] = "Changed"
+        with self.assertRaises(stocks.Conflict):
+            stocks.replay(self.stock.data, self.stock.queue/name, self.work, entry)
+        path = self.stock.data/json.loads(self.record_bytes())["reveal"]["asset"]["file"]
+        path.write_bytes(b"changed")
+        with self.assertRaises(stocks.Conflict):
+            self.replay(name)
+        self.assertEqual(path.read_bytes(), b"changed")
+        self.assertEqual(len(self.stock.entries()), 1)
+
+    def drop_chain(self):
+        from tools.puzzle_editor.server import summary
+        from tools.puzzle_production.editor_image_input import validate_reveal
+        from io import BytesIO
+        from PIL import Image
+
+        def save(key, metadata, uploads=None):
+            request = dict(id=key, metadata=metadata, text=None, profile=None,
+                           reveal={"upload": "reveal"} if uploads else None, background=None)
+            with io.budget():
+                plan = edit.plan(self.stock.data, request, uploads=uploads)
+                edit.apply(self.stock.data, plan)
+            changes = {p: {k: io.checksum(edit.unpack(v)) if v else None for k, v in pair.items()}
+                       for p, pair in plan["changes"].items()}
+            imports = {"reveal": ("png", uploads["reveal"]["raw"])} if uploads else {}
+            return self.stock.record(request, imports, changes, summary(request, plan["after"]))
+
+        rename = save(None, [dict(op="category_rename", id="voegel", name="Neu")])
+        self.note("apply", **self.preview_note())
+        independent = save(None, [dict(op="category_create", id="cat-control", name="Kontrolle")])
+        stream = BytesIO()
+        Image.new("RGBA", (64, 64), "blue").save(stream, format="PNG")
+        raw = stream.getvalue()
+        image = save(self.pid, None, {"reveal": dict(raw=raw, suffix="png", checked=validate_reveal(raw, ".png"))})
+        return rename, independent, image
+
+    def test_drop_preview_cancel_stale_selection_and_confirm(self):
+        from tools.puzzle_editor.server import Service
+        service = Service(self.stock.data, state=self.stock.base.parent, stock=self.stock)
+        self.addCleanup(service.close)
+        original = self.record_bytes()
+        rename, independent, image = self.drop_chain()
+
+        def snapshot():
+            return (self.stock.state(), {p: p.read_bytes() for root in (self.stock.queue, self.stock.data)
+                                         for p in root.rglob("*") if p.is_file()})
+
+        def confirm(preview):
+            service.drop(dict(name=rename, selection=preview["selection"]))
+            thread = service.thread
+            if thread:
+                thread.join(30)
+            return service.status()["job"]
+
+        before = snapshot()
+        preview = service.preview_drop(dict(name=rename))
+        self.assertEqual([r["id"] for r in preview["affected"]], [None, self.pid, self.pid])
+        self.assertEqual([r["imports"] for r in preview["affected"]], [False, False, True])
+        self.assertIn("Abschlussbild", preview["affected"][2]["summary"])
+        self.assertEqual(snapshot(), before)  # Cancelling sends no drop.
+        self.change({"visible": False})
+        extended = snapshot()
+        self.assertIn("Auswahl erneut prüfen", confirm(preview)["error"])
+        self.assertEqual(snapshot(), extended)
+        self.assertTrue((self.stock.queue/image/"reveal.png").exists())
+        fresh = service.preview_drop(dict(name=rename))
+        result = confirm(fresh)
+        self.assertEqual(result["state"], "done", result)
+        self.assertEqual(result["result"]["dropped"], 4)
+        self.assertEqual([r["name"] for r in self.stock.entries()], [independent])
+        self.assertEqual(self.stock.state()["applied"], 1)
+        self.assertIn("Kontrolle", (self.stock.data/"content/categories.json").read_text())
+        self.assertEqual(self.record_bytes(), original)
+        self.assertFalse((self.stock.queue/image).exists())
+
+    def test_info_changed_category_on_done_record_and_dependent_drop(self):
+        self.note("apply", **self.preview_note())
+        first = self.stock.entries()[0]["name"]
+        request = dict(id=None, metadata=[dict(op="category_rename", id="voegel", name="Neu")],
+                       text=None, profile=None, reveal=None, background=None)
+        with io.budget():
+            edit.apply(self.stock.data, edit.plan(self.stock.data, request))
+        rename = self.stock.record(request, {}, {}, "Kategorie")
+        with self.assertRaises(stocks.Conflict):
+            self.replay(first)
+        self.assertTrue(self.note("list", locale=None)["rows"][0]["suspended"])
+        self.note("apply", **self.preview_note())
+        names = self.stock.dependents(rename)
+        self.assertEqual(names, [rename, self.stock.entries()[2]["name"]])
+        self.stock.reset(self.stock.state()["base"])
+        for name in names:
+            self.stock.drop(name)
+        publication.update(self.stock, self.replay, lambda _: None)
+        self.assertEqual(self.stock.state()["applied"], 1)
+        self.assertEqual(self.note("open")["saved"]["internal"]["context"]["category"], "Test")
+
     def test_update_replays_own_change_on_newer_main(self):
         self.change({"visible": False})
         expected = self.record_bytes()

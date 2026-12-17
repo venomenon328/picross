@@ -178,7 +178,25 @@
     if (draft) field('local').value = draft.locale;
   }
 
+  window.openInfoTranslation = async (locale, key) => {
+    if (!mayReplace()) return;
+    await languages();
+    const data = await call('open', {locale});
+    const row = data.rows[key];
+    if (!row || row.status.missing_source) throw new Error('Deutsche Quelle fehlt oder ist ausgesetzt.');
+    field('area').value = 'puzzle.info';
+    for (const name of flags) field(name).checked = false;
+    showDraft(data);
+    window.closeNotes();
+    panel.hidden = false;
+    $('maintenance').hidden = $('reload').hidden = true;
+    $('workspace').textContent = 'Zur Rätselpflege';
+    $('workspace').setAttribute('aria-expanded', 'true');
+    direct(key, row);
+  };
+
   $('workspace').onclick = run(async () => {
+    if (!$('notes').hidden && !window.closeNotes()) return;
     panel.hidden = !panel.hidden;
     $('maintenance').hidden = $('reload').hidden = !panel.hidden;
     $('workspace').textContent = panel.hidden ? 'Übersetzungen' : 'Zur Rätselpflege';
@@ -186,6 +204,8 @@
     if (panel.hidden) renderList(false);
     else {
       await languages();
+      if (draft && field('work').hidden && field('local').value)
+        showDraft(await call('open', {locale:draft.locale}));
       if (!field('work').hidden) report('Bearbeitung erhalten. Beim Speichern wird der Stand erneut geprüft.');
     }
   });

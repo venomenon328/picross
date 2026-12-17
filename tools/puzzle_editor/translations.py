@@ -115,6 +115,14 @@ class Translations:
                             io.checksum(stock.german), io.checksum(stock.target)])
 
     def open(self, directory, locale, create=None):
+        return self.with_target(directory, locale, None, create)
+
+    def with_target(self, directory, locale, german, create=None):
+        def language(target, forms):
+            source = german if german is not None else model.encode(
+                sources.extract(self.root, read=read_source), locale="de")
+            return edit.Stock(source, target, locale, forms)
+
         name = filename(locale)
         raw = io.read(directory, name, LIMIT, missing=True)
         # Existing local drafts always win, including partial work from older versions.
@@ -129,8 +137,7 @@ class Translations:
                     # of those exact bytes so the first edit works without reopening.
                     policy = dict(locale=locale, forms=forms)
                     published = model.encode(model.decode(published, **policy), **policy)
-                german = model.encode(sources.extract(self.root, read=read_source), locale="de")
-                return edit.Stock(german, published, locale, forms)
+                return language(published, forms)
         if create is not None:
             require(raw is None, "Sprache bereits vorhanden. Bitte öffnen.")
             forms = create["forms"]
@@ -142,8 +149,7 @@ class Translations:
             require(doc["format"] == DRAFT, "Kein PE-Teilentwurf.")
             forms = doc["forms"]
             target = model._bytes(doc["target"]) + b"\n"
-        german = model.encode(sources.extract(self.root, read=read_source), locale="de")
-        return edit.Stock(german, target, locale, forms)
+        return language(target, forms)
 
     def save(self, directory, stock, previous=None):
         result = inventory(self.root, stock, self.revision(stock))

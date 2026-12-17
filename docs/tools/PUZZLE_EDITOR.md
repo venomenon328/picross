@@ -64,7 +64,7 @@ genügt; der Editor übernimmt keine verpflichtende Buchinszenierung des Spiels.
 
 Für jede registrierte ID ist `content/puzzles/<id>.json` die führende Quelle. Die relationale Zuordnung
 von Kategorien und Rätseln wird durch den gemeinsamen Datenzugriff geprüft.
-SQLite und ein eigener Datenbankserver sind für diesen Umfang nicht vorgesehen.
+Private editorial history is separate from content authority. See [German motif information](#german-motif-information).
 Bilder bleiben Dateien. Der Spieler liest vorbereitete Laufzeitdaten und benötigt
 weder Produktionspakete noch Python, Editor oder KI.
 
@@ -296,7 +296,7 @@ Nur HTTP auf `127.0.0.1:<tatsächlich gebundener Port>`.
 Der Windows-Listener setzt vor Bindung `SO_EXCLUSIVEADDRUSE` und deaktiviert
 `SO_REUSEADDR`; auch ein späterer zweiter Prozess darf denselben Port nicht teilen.
 Feste statische GETs
-`/`, `/app.js`, `/translations.js`, `/style.css`; alle Daten unter `/api/pe/v1/`. Exakter Host,
+`/`, `/app.js`, `/translations.js`, `/notes.js`, `/style.css`; alle Daten unter `/api/pe/v1/`. Exakter Host,
 kein Query/Fragment/Prozentpfad, kein CORS, Fetch-Site nur fehlend/none/same-origin.
 Jeder API-Aufruf benötigt `X-PE-Session` mit 256-Bit-Sitzungsgeheimnis;
 POST zusätzlich exakt den eigenen Origin. Fehlender Origin ist nur lesend erlaubt.
@@ -745,7 +745,7 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 | Pflegeliste | Jede übernommene Änderung wird als Eintrag gespeichert: Editorrequest, importierte Bildbytes und SHA-256 alt/neu der eigenen Pfade (ohne `categories.json` und Runtime). Eine neue Kategorie behält ihre erzeugte ID. |
 | Eigene Änderungen | Der Arbeitsstand darf vom gebundenen main nur um die Pfade angewendeter Einträge mit genau deren Endhash abweichen; jede fremde Abweichung blockiert. Nur dann darf der PE ihn verwerfen und neu setzen. |
 | Aktualisieren | main abrufen, Arbeitsstand auf main setzen und alle Einträge der Reihe nach über den Editorwriter neu planen und anwenden. Ein Eintrag gilt nur, wenn seine Altbytes auf main unverändert sind und der neue Plan exakt dieselben eigenen Pfade und Neubytes ergibt; sonst Konflikt. Ohne offene Einträge aktualisiert der PE beim Öffnen automatisch. |
-| Konflikt und Verwerfen | Ein Konflikt hält die Anwendung an; Bearbeiten ist bis zur Klärung gesperrt. Verwerfen entfernt den Eintrag und alle späteren Einträge mit gemeinsamen Pfaden und baut den Bestand neu auf. |
+| Konflikt und Verwerfen | Ein Konflikt hält die Anwendung an; Bearbeiten ist bis zur Klärung gesperrt. Before dropping, POST `stock/drop/preview` with `{name}` returns format, selection and the ordered affected entries (id, summary, imports boolean). Include transitive file and category dependencies. Show every affected entry and warn about import copies. Cancel writes nothing. Only after confirmation POST `stock/drop` with `{name,selection}`. Before reset or deletion, recompute the session binding to stock state, ordered queue and selected entries. Reject changes. Drop only the confirmed set and rebuild the rest. |
 | Veröffentlichen | Aktualisieren, dann genau ein Commit mit dem frischen main als einzigem Elternteil über die GitHub Git Data API: Blob- und Baumhashes werden lokal berechnet und müssen GitHubs Ergebnis exakt entsprechen; der Commit wird zurückgelesen, der Branch `pe/pflege-<UTC>-v<Versuch>` nur neu angelegt. Choose the branch before building the tree. Allow only queued paths and both indexes under `content/`, `game/data/` or `game/art/`, plus the [branch plan](../ci/CI_WORKFLOW_V2.md#package-plan). Resume the journal with its bound branch, tree and commit. A new conflict attempt uses its own branch and plan. |
 | CI-Plan und PR | `development-ci-plan/v1` mit #1115, ohne Module (Player-Build und Pflichtprüfungen laufen). Der PR listet die Änderungen. |
 | Merge | All head checks must finish without errors. Require the latest successful Package CI PR attempt, its successful `docs`, verification and `ci-required` jobs and matching head checks. Compare the checkout step to the current PR, head, main and test merge with parents [main, head]. Compare the gate step's plan path and SHA-256 to the journal tree. Recheck the attempt and PR against current main immediately before the head-bound squash. Read back the merge. Only a confirmed conflict permits closing the own PR and retrying on fresh main (three attempts in total). |
@@ -804,6 +804,68 @@ owns artwork and PNG requirements; this subsection owns naming and delivery.
 | Collision | Never replace an existing file. Before `.png`, append the next free suffix `_02`, `_03`, …, including when repeating the same prompt. |
 | Codex temporary work | Use an owned, unique subdirectory below the work root; final files go to the Codex location above. Cleanup covers only the execution's own temporary files. |
 | ChatGPT | Provide one downloadable PNG using the same filename convention. Do not claim that it was written to the user's local Windows path. |
+
+## German motif information
+
+**Motivinformationen** edits one registered ID at a time, including hidden puzzles.
+Use the [editorial guide](MOTIF_INFO.md) for all copy and evidence. See the
+[operator steps](../../tools/puzzle_editor/README.md#motivinformationen) for recovery.
+The leading record remains the only content authority. The private SQLite desk
+`--state/motif-desk.sqlite` stores events and exchange bindings outside the checkout.
+Its current response token per ID also binds the checkout, stock state and five
+input hashes. Keep it separate from CLI desks. Only the local ID selection reads
+the definition and reveal. Listing checks records against runtime and uses the
+latest event per ID, with the [translation workspace](#translation-workspace)
+target precedence and model evaluation. Search and filter in the browser.
+A suspended source has an old pair but no active German language row text.
+A local review, an applied queue entry and integration on main are distinct.
+
+### Note actions
+
+Use §11 POST transport under `/api/pe/v1/notes/`, HTTP 202 and the normal worker
+and status protocol. JSON request limit 256 KiB, resulting record limit 128 KiB.
+All inputs are closed. Except for list and open, send `id,view` plus only the
+fields below. The worker binds the latest view to the session, complete current
+inputs, event and generation. New stock operations invalidate it. Tokens are
+opaque 32-digit lowercase hex. Each write rechecks the live state.
+
+| Action | Additional fields | Job result |
+| --- | --- | --- |
+| list | `locale` (target code or null) | `rows` with id, name, category, hidden, present, suspended, local (event status or null), queued, check, conflict, key and optionally language (model status). Faults return id and error. |
+| open | `id` only | Detail with view, context, asset (image handle), saved (pair or null), current (event or null), prior (event before proposal or null), revision (draft digest or null), can_withdraw and status |
+| edit / accept | `draft` per [exchange v1](MOTIF_INFO.md#exchange-v1) | Detail, edited and unreviewed. Only accept can adopt a proposal. |
+| discard | none | Detail after restoring the predecessor or withdrawing a local review |
+| request | `wish` string | `prompt` with one v1 task and response template |
+| reply | `raw` original response string | Detail with proposed event only |
+| review | `revision` of displayed edited event | Detail after human decision |
+| preview | none | `identical=true` or `plan,before,after,previous,revision`. Complete pairs and approval digests, before and previous null for first intake. |
+| apply | `plan,previous,revision` from that preview | `applied=true` after readback |
+
+Preview replaces the one session plan. Apply rebuilds it under the immediate
+desk transaction, matching its hash, both digests and ten-minute deadline.
+Only the internal §13.2 action can write. No caller path or approval object.
+Treat all received strings as data. Transfer images manually from the local
+preview. No model call or external URL retrieval.
+
+### Note replay
+
+For §16, the private `pe-reviewed-info-v1` entry contains exactly format, id,
+info (approved pair), previous (old review digest or null), changes (record
+path to old/new SHA-256), summary (ID and operation only) and seal. The index
+row adds seal. A local HMAC-SHA256 binds the entry to its folder name using
+`bestand/info-key` (32 private random bytes). Keep this state together. It
+detects changes to receipts, not an attacker controlling the whole local account.
+
+Before initial write or replay, `bestand/info-pending.json` binds base, position,
+row, list prefix and suffix hashes and replay flag under the same key. Resolve
+the content journal first. At restart, accept only the bound old or new record,
+list position and dependencies. Complete a missing list update once for the new
+side. Retain the old side for retry. Unknown states block changes. Replay checks
+the seal, category context, actual definition and reveal and reconstructs the
+exact target without consulting today's draft. Check dependencies even for an
+already matching record. Dropping an earlier category edit also drops dependent
+notes. The existing publication command, gates and merge readback still apply.
+Developer checkouts use the same content transaction without a queue.
 
 ## Translation workspace
 

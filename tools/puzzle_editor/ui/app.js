@@ -4,14 +4,14 @@ const $ = id => document.getElementById(id);
 let token = location.hash.slice(1) || sessionStorage.getItem('pe-session') || '';
 history.replaceState(null, '', '/');
 if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
-let translationDirty = false;
+let translationDirty = false, noteDirty = false;
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
 const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null, revealSuffix = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 function controls(value) {
   busy = value; document.body.classList.toggle('busy', value);
-  $('translations').inert = value;
-  for (const button of document.querySelectorAll('button:not(#translations button)')) button.disabled = (value && !['stop','theme'].includes(button.id)) || (!!listing?.migration_required && ['check','apply','categories'].includes(button.id)) || (button.id === 'stock-publish' && !stockState?.entries.length);
+  $('translations').inert = $('notes').inert = value;
+  for (const button of document.querySelectorAll('button:not(#translations button):not(#notes button)')) button.disabled = (value && !['stop','theme'].includes(button.id)) || (!!listing?.migration_required && ['check','apply','categories'].includes(button.id)) || (button.id === 'stock-publish' && !stockState?.entries.length);
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value;
   $('stock-auth').disabled = value;
 }
@@ -340,7 +340,7 @@ $('apply').onclick = () => perform(async () => {
 $('reload').onclick = () => perform(async () => { if (await leave()) await load(); });
 $('recover').onclick = () => perform(async () => { if (confirm('Bestehendes Journal prüfen und ausschließlich den gebundenen gültigen Altstand wiederherstellen?')) { await job('recover', {confirmed: true}); clean(); await load(); } });
 $('stop').onclick = async () => {
-  if (!confirm((dirty || plan || translationDirty ? 'Ungespeicherte Änderungen gehen verloren. ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
+  if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
   try { await api('stop', {confirmed: true}); message('Editor beendet neue Arbeit und wartet auf laufende Fachoperationen.'); } catch (error) { message(error.message, true); }
 };
 $('categories').onclick = () => perform(async () => {
@@ -366,12 +366,12 @@ $('category-check').onclick = () => perform(async () => {
   const result = await job('plan', {snapshot: listing.snapshot, id: null, metadata: [operation], text: null, profile: null, reveal: null, background: null});
   $('category-dialog').close(); preview(result);
 });
-window.addEventListener('beforeunload', event => { if (dirty || plan || translationDirty) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('beforeunload', event => { if (dirty || plan || translationDirty || noteDirty) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('hashchange', () => {
   const fresh = location.hash.slice(1);
   history.replaceState(null, '', '/');
   if (!/^[0-9a-f]{64}$/.test(fresh) || fresh === token) return;
-  if (busy || (dirty || plan || translationDirty) && !confirm('Neue Editorsitzung öffnen und ungespeicherte Änderungen verwerfen?')) return;
+  if (busy || (dirty || plan || translationDirty || noteDirty) && !confirm('Neue Editorsitzung öffnen und ungespeicherte Änderungen verwerfen?')) return;
   token = fresh; sessionStorage.setItem('pe-session', token); translationDirty = false; clean(); location.reload();
 });
 perform(async () => {
@@ -434,9 +434,31 @@ function renderStock(stock) {
     item.classList.toggle('conflict', open);
     drop.type = 'button'; drop.textContent = 'Verwerfen';
     drop.onclick = () => perform(async () => {
-      if (!confirm('Änderung „' + row.summary + '“ endgültig verwerfen? Spätere Änderungen an denselben Dateien werden mit verworfen. Der Bestand wird ohne sie neu aufgebaut.')) return;
-      if (!await leave()) return;
-      await job('stock/drop', {name: row.name}); await load(); message('Änderung verworfen.');
+      const {selection, affected} = await api('stock/drop/preview', {name: row.name});
+      const dialog = $('drop-dialog');
+      $('drop-list').replaceChildren(...affected.map(entry => {
+        const li = document.createElement('li');
+        li.textContent = [entry.id, entry.summary, entry.imports && 'inkl. Importkopie'].filter(Boolean).join(' · ');
+        return li;
+      }));
+      $('drop-imports').hidden = !affected.some(entry => entry.imports);
+      $('drop-cancel').onclick = () => dialog.close();
+      $('drop-confirm').textContent = affected.length === 1 ? 'Eintrag verwerfen' : affected.length + ' Einträge verwerfen';
+      $('drop-confirm').onclick = () => perform(async () => {
+        dialog.close();
+        if (!await leave()) return;
+        try {
+          await job('stock/drop', {name: row.name, selection});
+        } catch (error) {
+          renderStock((await api('status')).stock);
+          throw error;
+        }
+        await load();
+        message('Auswahl verworfen. Bestand neu aufgebaut.');
+      });
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      requestAnimationFrame(() => $('drop-cancel').focus({preventScroll:true}));
     });
     item.append(text, drop); list.append(item);
   });

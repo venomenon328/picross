@@ -16,6 +16,14 @@ def run(root, work, action, body, state=None):
     import base64
     with io.budget(300):
         root, work = io.external(root), io.external(work)
+        if action == "notes":
+            from . import notes
+            if body["action"] == "preview":
+                state["plan"] = None
+            try:
+                return notes.run(root, body, state)
+            except Exception as error:
+                raise ValueError(str(error).replace(body["directory"], "<PE>")) from None
         if action == "detail":
             return change.detail(root, body["id"], body["snapshot"])
         if action == "recover":
