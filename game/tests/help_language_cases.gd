@@ -10,12 +10,25 @@ static func english() -> PackedByteArray:
 	words["controls.protection"] = "A longer paragraph … ".repeat(80)
 	return JSON.stringify({"format":"picross-help-preview/v1", "locale":"en", "overrides":words}).to_utf8_buffer()
 
+static func check_hints(r: SceneTree, panel: Control, words: Dictionary) -> void:
+	var chapter: Control = panel.chapters[2]
+	var keys := ["tools.body", "hints.heading", "hints.body", "check", "check_result", "reveal",
+		"uses", "stars", "undo_hint", "new_attempt", "stars_example", "fill.heading"]
+	var previous := -INF
+	for suffix: String in keys:
+		var key := "controls." + suffix
+		var label: Label = panel.labels[key]
+		var rect := label.get_global_rect()
+		r.check(chapter.is_ancestor_of(label) and label.is_visible_in_tree() and label.text == words[key]
+			and rect.position.y >= previous and rect.size.y > 0, "HIL: ordered Controls label " + key)
+		previous = rect.end.y
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	var panel: Control = app.help_panel
 	var scroll: ScrollContainer = panel.scroll
 	var words: Dictionary = JSON.parse_string(english().get_string_from_utf8()).overrides
-	r.check(panel.labels.size() == 81 and panel.buttons.size() == 4, "HIL: all 85 uses built")
+	r.check(panel.labels.size() == 91 and panel.buttons.size() == 4, "HIL: all 95 uses built")
 	for key: String in panel.labels:
 		r.check(panel.labels[key].text == words[key], "HIL: startup including hidden "+key)
 	var diagrams := ["unknown","filled","empty","e1","e2-cross","e2-empty","e2-finish",
@@ -45,6 +58,7 @@ static func run(r: SceneTree) -> void:
 	await r.frames()
 	r.check(scroll.scroll_vertical == 0 and scroll.get_v_scroll_bar().max_value >= panel.chapters[2].size.y-1,
 		"HIL: returning to a longer chapter updates the range before the first scroll")
+	check_hints(r, panel, Help.DE)
 	var tab: Button = panel.buttons[2]
 	var width := tab.size.x
 	var line: Dictionary = tab.underline()
@@ -66,6 +80,7 @@ static func run(r: SceneTree) -> void:
 	r.click(app.information.get_node("help-access"))
 	await r.frames()
 	await r.frames()
+	check_hints(r, panel, words)
 	r.check(panel.chapter == 2 and tab.selected and panel.buttons[1].has_focus(), "HIL: independent focus and chapter")
 	r.check(tab.text == words["controls.tab"] and tab.accessibility_name == tab.text and tab.tooltip_text == tab.text
 		and tab.size.x > width and tab.underline() != line and panel.advances[20] != advance,

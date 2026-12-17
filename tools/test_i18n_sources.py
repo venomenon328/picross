@@ -184,7 +184,15 @@ class Sources(unittest.TestCase):
 
     def test_help_roles_and_invalid_bindings(self):
         rows = [r for r in src.extract(self.root) if r["key"].startswith("ui.help.")]
-        self.assertEqual(len(rows), 85)
+        self.assertEqual(len(rows), 95)
+        blocks = list(src.HELP_BLOCKS)
+        start = blocks.index("controls.tools") + 1
+        hints = ["check", "check_result", "reveal", "uses", "stars", "undo_hint", "new_attempt", "stars_example"]
+        self.assertEqual(blocks[start:blocks.index("controls.fill")],
+                         ["controls.hints", *("controls." + key for key in hints)])
+        keys = {row["key"] for row in rows}
+        for key in ["hints.heading", "hints.body", *hints]:
+            self.assertIn("ui.help.controls." + key, keys)
         self.assertTrue(all(r["hint"] and r["context"] and r["location"].startswith(src.HELP)
                             and not r["variables"] and r["plural"] is None for r in rows))
         for old, new in [('"basics.picture.heading"', '"basics.unknown"'),

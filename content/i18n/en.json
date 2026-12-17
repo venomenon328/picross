@@ -4610,6 +4610,28 @@
     },
     {
       "image": null,
+      "key": "ui.help.controls.check",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9d7ba28346357adf0995141a1a975721897500fbb423f5e8f22c3879ff207b35",
+      "source": "96d47e98b269b8072bb6014836eda04005416eb40ca5ebe062960811ea5bcf51",
+      "text": "“Check for mistakes” compares confirmed fills, including their colours, and X marks with the solution. It marks mistakes without correcting them. It skips unknown cells and previews.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.check_result",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8bfd87e9c5e6007da577a17f2a38d1ca7750ffff83d2172921140361f321a122",
+      "source": "190580d4c4a53034c286edbb6a73148e2bbb12a76d2d09623f870dd5d5e45bc7",
+      "text": "“No mistakes found” still counts as a check. The result only applies to the entries you checked. Edits don’t trigger another check. Viewing the same result again is free. Each new check counts.",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.help.controls.closed",
       "kind": "ui",
       "origin": "ai",
@@ -4709,6 +4731,28 @@
     },
     {
       "image": null,
+      "key": "ui.help.controls.hints.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6518237381c43625e93a1ffdb098e2afe50a9a8c08b9ea40e6a4bc2d88e88007",
+      "source": "907333eee9d5423d5e60d6ceff94235e67c88a979dcb27055c25c11a916f121e",
+      "text": "You get three checks and three reveals per attempt. Each icon shows how many uses you have left for that hint.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.hints.heading",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "db2232307f5e3903a466944a037218cbdf984b91d6d74addbe9d3bf8f139a65a",
+      "source": "73d91259a42261919e263f1abd9c0f442afb4ec87167e80fb55ec84fa24f1a92",
+      "text": "Hints and stars",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.help.controls.markers",
       "kind": "ui",
       "origin": "ai",
@@ -4716,6 +4760,17 @@
       "review": "cdc10331eea621b551ee80961df5f686eeaacde31db9bf978ae58a002cdccfb6",
       "source": "ad14c7b126cef7ad2f18160bce84f5b08200193d3c61bc02f207f551a2a581be",
       "text": "A dash (–) means the whole line is empty. Dots (…) mean more clues are hidden on that side.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.new_attempt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "044254357b0e7e9816337d54d4d9470085bc6cee020e8c5b15c05f3f637bfc77",
+      "source": "78696a76c42d093fbcb9d1e568843f8cc59f318293a52a9889d628ab6132732d",
+      "text": "When you resume, the hints you used still count. Start a new attempt for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
       "variables": []
     },
     {
@@ -4841,6 +4896,17 @@
     },
     {
       "image": null,
+      "key": "ui.help.controls.reveal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "33c07492742468074f0448ff0c6b505e139c1dc3391cbf29fa7ca9867a266d49",
+      "source": "298b0b25102d0b043b40670100b1b4885e2b9b9569baed58117bc64926e40e4a",
+      "text": "Click “Reveal a cell” once. The game randomly picks an unknown cell that’s filled in the solution and fills it with the correct colour. It never replaces an entry. The row and column light up briefly. If no cell qualifies, the hint is disabled.",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.help.controls.right_click",
       "kind": "ui",
       "origin": "ai",
@@ -4929,6 +4995,28 @@
     },
     {
       "image": null,
+      "key": "ui.help.controls.stars",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e51425192b1e9e7d12e6eea160aa91be621b27fd6501cd18e9f7b04206acec1c",
+      "source": "3f785227eaa0f7b5ff782318ff37df878084eb6e8adce863931e427a5edf1e1d",
+      "text": "Both kinds of hint count towards your stars. Solve the puzzle without hints to earn three stars. With one hint you earn two stars. With two or more you earn one star.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.stars_example",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d355ceda52f293ec801e03488c0dd931ef9edc76ceeffddfa9c260498a8fd8ed",
+      "source": "73383059553dce84efd3694698cc3f2bd0ae3b19587d3327243ed8e37e393697",
+      "text": "Suppose you check once and find no mistakes. Then you reveal a cell and undo that move. That’s two hints. If you solve the puzzle now, “This attempt” shows one star. If you earned three stars before, “Best” still shows three.",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.help.controls.stroke.body",
       "kind": "ui",
       "origin": "ai",
@@ -5013,6 +5101,28 @@
       "review": "4bb467dc8b1db001152d0a4292ed187fad82b453c965444f3c88834bdcbdb211",
       "source": "57fda4d653e5d13a4aa3c9d4b7c46a31a08a88493a218625bc71f3f55f930052",
       "text": "Undo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.undo_hint",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "cfda0ee9f483705d9dc4adab18cfc0ffb607b5895320a28e2ee40fd4e0539b93",
+      "source": "70329b83c268cd22905c072fc4806d0c279dc2e5ce670323b927d21857addbde",
+      "text": "Mistakes, corrections, time, the ruler, zoom and Undo cost no stars. Undo clears the revealed cell without refunding the hint. Redo restores the same move at no extra cost.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.help.controls.uses",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "506681d8ff00092bc49ebb71df611ed3bf606bc57d92bb1be8c668b3d689a6c0",
+      "source": "2863b7c3176275d102e4c086679a6f7e6dcbe6a8eab4dcc9c066e1b233c54993",
+      "text": "Only hints you receive count. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
       "variables": []
     },
     {

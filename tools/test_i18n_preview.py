@@ -214,10 +214,15 @@ class IntegratedEnglish(unittest.TestCase):
     def test_published_help_matches_every_current_binding(self):
         target = (preview.ROOT / "content/i18n/en.json").read_bytes()
         data, report = preview.project(target, scope="help", **EN)
-        self.assertEqual(len(report["included"]), 85)
+        self.assertEqual(len(report["included"]), 95)
         self.assertFalse(any(key.startswith("ui.help.") for key in report["omitted"]))
         self.assertEqual((preview.ROOT / "game/data/i18n-help-en.json").read_bytes(), data)
         words = json.loads(data)["overrides"]
+        self.assertEqual(words["controls.hints.heading"], "Hints and stars")
+        for key, phrase in [("check", "Check for mistakes"), ("check_result", "No mistakes found"),
+                            ("reveal", "Reveal a cell"), ("stars_example", "This attempt"),
+                            ("stars_example", "Best")]:
+            self.assertIn(phrase, words["controls." + key])
         self.assertIn("Press F", words["controls.fill.effect"])
         self.assertIn("Press R", words["controls.erase.effect"])
         self.assertIn(words["basics.tab"], words["tips.crossings"])
