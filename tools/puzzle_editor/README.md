@@ -24,7 +24,7 @@ erklärt die Wiederaufnahme.
 
 ## Übersetzungen
 
-Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Eingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Motivinformationen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
+Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Übersetzungseingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Für geprüfte Pflegepläne gilt [Verwerfen und Bereichswechsel](#verwerfen-und-bereichswechsel). Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Motivinformationen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
 
 1. Unter **Sprache anlegen** die Kennung (z. B. `en`) und die Mehrzahlformen wählen. `other` gehört immer dazu. Für Englisch wähle `one` und `other`. Eine vorhandene Sprache mit **Öffnen / aktualisieren** laden.
 2. Bereich und Prüfbedarf eingrenzen. **Webrahmen** filtert die Browsertexte innerhalb der Einstellungen. Behalte Produktname und Buildkennung als Platzhalter und setze das Prozentzeichen passend zur Sprache. Nutze für die Vorschau `--scope settings`. Den gemeinsamen Knopf „Speichern erneut versuchen“ findest du im Katalog. **Partie** enthält Fortsetzen, Arbeitsblatt, Speichern, Wiederherstellung und Abschluss. Prüfe bei Handpflege und KI-Import beide Formen für Restmengen, Fehler und Sterne. Achte auf die Richtung beim Ersetzen von Spielstand oder Backup. **Einstellungen und Buchnavigation** umfasst Anzeige, Rätselansicht und Wege im Buch. Prüfe beim Countdown für Handarbeit und KI beide Formen mit `{count}`. **Sprachwahl** bleibt ein eigener Bereich. **Katalog** enthält auch Meldungen mit mehreren Formen. Bei `ui.catalog.best` gibst du zum Beispiel `Best: {count} star out of 3` für `one` und `Best: {count} stars out of 3` für `other` ein. Prüfe bei Handarbeit und KI-Vorschlägen beide Zeilen zusammen. **Kategorien** zeigt alle Kategorienamen, auch unbenutzte. Du übersetzt nur den Namen. Geschweifte Klammern gehören dort zum Text. Die deutschen Kategorien verwaltest du weiter in der Rätselpflege. Unter **Spielerhilfe** findest du alle vier Kapitel samt Lehrbeispielen. Prüfe Zahlen, Farben, X und Leerfelder am Diagramm. Behalte F für Füllen und R für Radieren bei. Der Schriftzug „Hilfe“ gehört zu **Bildtitel**. Wähle **Sprachwahl** für die Texte der Spracheinstellung. Beim zugänglichen Namen steht `{name}` für die unveränderte Eigenbezeichnung. Du kannst den Platzhalter im Satz verschieben. Alle gesetzten Filter müssen zutreffen. Unter dem Schlüssel stehen Kontext, Fundstelle und Hinweise. **Bearbeiten** öffnet den Zieltext. Platzhalter wie `{number}` je Form genau einmal verwenden. Auch zur reinen Prüfung eines gespeicherten Textes **Vorschau erstellen** wählen.
@@ -184,13 +184,19 @@ Erst „Diesen Plan ausdrücklich übernehmen“ schreibt. Danach werden nur die
 zurückgelesen. No-op erhält Bytes/mtimes. Stale Quellen, geänderte
 Imports, fremde Locks/Journale und abgelaufene Pläne stoppen vor Mutation.
 Plan höchstens zehn Minuten, Imports 15 Minuten gültig; erneuter Upload/Plan
-entwertet ältere Vorschau. Unsaved-Änderungen sind markiert; Auswahl-/Refresh-
-und Kategorienwechsel verlangen bewusstes Verwerfen. Kein stilles Speichern.
+entwertet ältere Vorschau.
 
 Kategorienverwaltung ist ein eigener Speichervorgang: Anlegen, Umbenennen,
 Löschen leerer oder vollständige Neuzuordnung belegter Kategorien. Die visuelle
 Listensortierung ist davon unabhängig; neue Kategorien hängen im Spiel an. Kategorieaktionen
 mit ID-Änderungen nicht als gemeinsame atomare Transaktion darstellen.
+
+### Verwerfen und Bereichswechsel
+
+- **Noch nicht geprüft** – Zu **Motivinformationen** oder **Übersetzungen** wechseln und im selben Tab zurückkehren. Die Eingaben bleiben am bisherigen Rätsel als ungespeichert markiert. Vor dem Schließen oder Aktualisieren des Browsertabs offene Arbeit sichern.
+- **Plan geprüft** – Beim Wechsel in einen der beiden Bereiche kannst du abbrechen und mit dem Plan weiterarbeiten, solange er gültig ist. Bestätigst du das Verwerfen, entfernt der Editor den Plan samt Eingaben und zugehörigen Importen. Gespeicherte Änderungen in der Pflegeliste sowie Motiv- und Übersetzungsentwürfe bleiben erhalten.
+- **Änderungen verwerfen**, **Vorschau verwerfen**, **Neu laden**, Kategorienverwaltung und Wechsel zu einer anderen Zeile fragen auch bei offenen Änderungen nach. Nach dem Verwerfen zeigt der Editor den frisch gelesenen lokalen Stand des bisherigen Rätsels oder der bewusst gewählten Zeile. Fehlt das Rätsel, bleibt die Auswahl leer.
+- **Stand wird geprüft** – Warte, bis die Pflege wieder freigegeben ist. Fehlt die Bestätigung des Dienstes, wähle **Verwerfen erneut versuchen**. Mit **Stand erneut lesen** wiederholst du nur das Laden. Nach einem Fehler bleibst du in der Rätselpflege. Öffne den gewünschten Bereich anschließend erneut.
 
 ## Versionen und Recovery
 

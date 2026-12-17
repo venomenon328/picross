@@ -6,13 +6,21 @@ history.replaceState(null, '', '/');
 if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
 let translationDirty = false, noteDirty = false;
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
+let pendingRead = null, focusAfter = null;
 const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null, revealSuffix = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 function controls(value) {
   busy = value; document.body.classList.toggle('busy', value);
+  const locked = !!pendingRead;
+  $('maintenance-main').inert = $('stock').inert = locked;
   $('translations').inert = $('notes').inert = value;
-  for (const button of document.querySelectorAll('button:not(#translations button):not(#notes button)')) button.disabled = (value && !['stop','theme'].includes(button.id)) || (!!listing?.migration_required && ['check','apply','categories'].includes(button.id)) || (button.id === 'stock-publish' && !stockState?.entries.length);
-  for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value;
+  for (const button of document.querySelectorAll('button:not(#translations button):not(#notes button)')) {
+    if (['stop','theme'].includes(button.id)) continue;
+    button.disabled = value || (locked && !['retry-read','recover'].includes(button.id)) ||
+      (listing?.migration_required && ['check','apply','categories'].includes(button.id)) ||
+      (button.id === 'stock-publish' && !stockState?.entries.length);
+  }
+  for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value || locked;
   $('stock-auth').disabled = value;
 }
 async function api(route, body, binaryType) {
@@ -41,10 +49,17 @@ async function job(route, body, binaryType) {
   }
 }
 async function perform(fn) {
-  if (busy) return;
+  if (busy || (pendingRead && fn !== readBack && fn !== recover)) return;
+  const trigger = (dirty || plan) && document.activeElement;
   controls(true);
   try { await fn(); } catch (error) { message(error.message, true); }
-  finally { controls(false); }
+  finally {
+    controls(false);
+    if (pendingRead) $('retry-read').focus();
+    else if (focusAfter) focusAfter.focus();
+    else if (plan && trigger?.disabled === false) trigger.focus({preventScroll:true});
+    focusAfter = null;
+  }
 }
 function mark() {
   dirty = true; plan = null; $('preview').hidden = true;
@@ -54,25 +69,107 @@ function clean() {
   dirty = false; plan = null; imports = {}; importAssets={}; $('preview').hidden = true;
   $('dirty').textContent = 'Gespeichert'; $('dirty').classList.remove('changed');
 }
-async function leave() {
-  if ((dirty || plan) && !confirm('Ungespeicherte Änderungen und Vorschau verwerfen?')) return false;
-  if (dirty || plan) await api('discard', {confirmed: true});
-  clean(); return true;
+function clearDetail() {
+  generation++;
+  current = plan = null;
+  imports = {}; importAssets = {}; shownPictures = {}; revealSuffix = null;
+  for (const url of blobs) URL.revokeObjectURL(url);
+  blobs = []; pictureCache.clear();
+  $('form').hidden = $('preview').hidden = $('revision-warning').hidden = true;
+  $('empty').hidden = false;
+  $('form').reset();
+  $('category').replaceChildren();
+  $('grid').width = 0;
+  clearOffer();
+  for (const id of ['title','dimensions','palette','clues','grid-status','background-note',
+    'reveal-info','background-info','reveal-pictures','background-pictures',
+    'composition-background','plan-summary','plan-files','ai-note']) $(id).replaceChildren();
+  $('composition-reveal').removeAttribute('src');
+  $('composition').style.backgroundImage = '';
+  $('ai-text').hidden = true;
+  $('ai-text').value = $('category-name').value = '';
+  $('category-confirmed').checked = false;
+  $('category-op').value = 'category_create';
+  $('category-target').replaceChildren();
+  $('category-reassign').replaceChildren();
+  $('category-usage').textContent = '';
+  renderList(false);
+}
+
+// Only the user's explicit retry can repeat an unacknowledged discard.
+// Once acknowledged, retries are reads of the original target only.
+async function readBack() {
+  const pending = pendingRead;
+  $('retry-read').hidden = true;
+  $('read-state').hidden = false;
+  $('read-message').textContent = $('dirty').textContent = 'Stand wird geprüft';
+  $('read-state').scrollIntoView({block:'nearest'});
+  message('Lokaler Bestand wird neu eingelesen.');
+  try {
+    if (pending.discard) {
+      const result = await api('discard', {confirmed:true});
+      if (result.discarded !== true) throw new Error('Bestätigung fehlt.');
+      pending.discard = false;
+      dirty = false;
+    }
+    if (pending.reload) await load(pending.id);
+    else await readCatalog(pending.id);
+    pendingRead = null;
+    $('read-state').hidden = true;
+    if (!current) clean();
+    focusAfter = $('list');
+    return true;
+  } catch (error) {
+    clearDetail();
+    const reason = pending.discard ? 'Verwerfen nicht bestätigt.' : 'Lokaler Stand konnte nicht geladen werden.';
+    $('read-message').textContent = reason;
+    $('retry-read').textContent = pending.discard ? 'Verwerfen erneut versuchen' : 'Stand erneut lesen';
+    $('retry-read').hidden = false;
+    message(error.message, true);
+    return false;
+  }
+}
+$('retry-read').onclick = () => perform(readBack);
+
+async function leave(id = current?.detail.id, reload = false) {
+  const discard = !!(dirty || plan);
+  if (!discard && !reload) return true;
+  const changes = plan ? 'Geprüften Plan samt Eingaben und zugehörigen Importen' : 'Ungespeicherte Eingaben und Importe';
+  if (discard && !confirm(changes + ' in der Rätselpflege verwerfen?')) return false;
+  pendingRead = {id, discard, reload};
+  controls(true);
+  clearDetail();
+  return readBack();
+}
+function choose(id) {
+  if (busy || pendingRead) return;
+  focusId = id;
+  $('list').focus();
+  renderList(false);
+  return perform(() => dirty || plan ? leave(id) : select(id));
 }
 function options(select, categories, first) {
   select.replaceChildren();
   if (first !== undefined) select.add(new Option(first, ''));
   for (const cat of categories) select.add(new Option(cat.name, cat.id));
 }
-async function load() {
-  const selected = current?.detail.id, filter = $('filter').value, scroll = $('list').scrollTop;
+async function load(selected = current?.detail.id) {
   const settings = await api('settings'); setTheme(settings.theme);
   $('codex-work-root').value = settings.codex_work_root;
   const status = await api('status');
   $('checkout').textContent = status.checkout; $('origin').textContent = status.origin;
   $('recovery').hidden = !status.recovery_required;
   renderStock(status.stock);
-  if (status.recovery_required) { message('Recovery erforderlich. Noch keine neue Bearbeitung möglich.', true); return; }
+  if (status.recovery_required) {
+    const warning = 'Recovery erforderlich. Noch keine neue Bearbeitung möglich.';
+    if (pendingRead) throw new Error(warning);
+    message(warning, true);
+    return;
+  }
+  await readCatalog(selected);
+}
+async function readCatalog(selected) {
+  const filter = $('filter').value, scroll = $('list').scrollTop;
   listing = await api('catalog');
   options($('filter'), listing.categories, 'Alle Kategorien');
   if (listing.categories.some(row => row.id === filter)) $('filter').value = filter;
@@ -80,6 +177,7 @@ async function load() {
   current = null; $('form').hidden = true; $('empty').hidden = false;
   $('list').scrollTop = scroll; renderList(); message('Aktuelle Metadaten geladen. Quellenbindung beim Öffnen.');
   if (selected && listing.entries.some(row => row.id === selected)) await select(selected);
+  else if (selected) message('Das gewählte Rätsel ist nicht mehr im lokalen Bestand. Bitte neu auswählen.', true);
 }
 const ROW_HEIGHT = 64, BUFFER = 4;
 let visibleRows = [], focusId = null;
@@ -113,7 +211,7 @@ function renderList(rebuild = true) {
     const category = document.createElement('small'); category.textContent = cats.get(row.category_id) + (row.visible ? '' : ' · ausgeblendet');
     item.classList.toggle('hidden-puzzle', !row.visible);
     item.append(title,category);
-    item.onclick = () => { focusId=row.id; list.focus(); perform(async () => { if(await leave()) await select(row.id); }); };
+    item.onclick = () => choose(row.id);
     space.append(item);
   }
   if (document.getElementById('row-'+focusId)) list.setAttribute('aria-activedescendant','row-'+focusId);
@@ -121,6 +219,7 @@ function renderList(rebuild = true) {
 }
 $('list').onscroll = () => renderList(false);
 $('list').onkeydown = event => {
+  if (busy || pendingRead) return;
   const moves = {ArrowDown:1,ArrowUp:-1,PageDown:Math.max(1,Math.floor($('list').clientHeight/ROW_HEIGHT)),PageUp:-Math.max(1,Math.floor($('list').clientHeight/ROW_HEIGHT))};
   let index = visibleRows.findIndex(row => row.id === focusId);
   if (event.key in moves || event.key === 'Home' || event.key === 'End') {
@@ -132,7 +231,7 @@ $('list').onkeydown = event => {
     if ((index+1)*ROW_HEIGHT > list.scrollTop+list.clientHeight) list.scrollTop=(index+1)*ROW_HEIGHT-list.clientHeight;
     renderList(false);
   } else if ((event.key === 'Enter' || event.key === ' ') && focusId) {
-    event.preventDefault(); const id=focusId; perform(async () => { if(await leave()) await select(id); });
+    event.preventDefault(); choose(focusId);
   }
 };
 new ResizeObserver(() => renderList(false)).observe($('list'));
@@ -156,8 +255,9 @@ async function select(id) {
   const selected = ++generation;
   const result = await job('detail', {id, snapshot: listing.snapshot});
   if (selected !== generation) return;
+  if (result.detail.id !== id || !result.snapshot || result.snapshot !== listing.snapshot) throw new Error('Detail passt nicht zum Katalog.');
   for (const url of blobs) URL.revokeObjectURL(url); blobs = []; pictureCache.clear();
-  current = result; clean();
+  current = result;
   $('source-version').hidden=!result.source_migration_required;
   $('empty').hidden = true; $('form').hidden = false;
   const row = result.detail.metadata;
@@ -180,7 +280,7 @@ async function select(id) {
   $('composition').style.backgroundImage = 'url(' + await picture(result.pictures.paper) + ')';
   compose();
   $('zoom').value=Math.max(4,Math.min(48,Math.floor(Math.min(($('grid-view').clientWidth-8)/result.raster.width,290/result.raster.height))));
-  grid(); renderList(); message('Detail und aktuelle Quellen geprüft. Änderungen erst nach Prüfen und Übernehmen.');
+  grid(); clean(); renderList(); message('Detail und aktuelle Quellen geprüft. Änderungen erst nach Prüfen und Übernehmen.');
 }
 function clues(line) {
   const result = []; let prev = 0;
@@ -305,8 +405,7 @@ for (const kind of ['reveal', 'background']) {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = event => { event.preventDefault(); drop.classList.remove('over'); const file = event.dataTransfer.files[0]; if (file) perform(() => upload(kind, file)); };
 }
-$('discard').onclick = () => perform(async () => { const id = current.detail.id; if (await leave()) { listing = await api('catalog'); await select(id); } });
-$('cancel-plan').onclick = () => perform(async () => { const id = current?.detail.id; if (await leave()) { listing = await api('catalog'); if (id) await select(id); else await load(); } });
+$('discard').onclick = $('cancel-plan').onclick = () => perform(() => leave(current?.detail.id, true));
 $('apply').onclick = () => perform(async () => {
   if (!plan) throw new Error('Plan fehlt.');
   const id = plan.id, kind = plan.kind;
@@ -337,15 +436,22 @@ $('apply').onclick = () => perform(async () => {
   const state = await api('status'); renderStock(state.stock);
   message(state.stock ? 'Gespeichert. Die Änderung steht in der Liste unveröffentlichter Änderungen.' : 'Writer bestätigt: ' + result.status + '. Aktuellen Bestand neu gelesen. Git / Build / Veröffentlichung bleiben extern.');
 });
-$('reload').onclick = () => perform(async () => { if (await leave()) await load(); });
-$('recover').onclick = () => perform(async () => { if (confirm('Bestehendes Journal prüfen und ausschließlich den gebundenen gültigen Altstand wiederherstellen?')) { await job('recover', {confirmed: true}); clean(); await load(); } });
+$('reload').onclick = () => perform(() => leave(current?.detail.id, true));
+async function recover() {
+  if (!confirm('Bestehendes Journal prüfen und ausschließlich den gebundenen gültigen Altstand wiederherstellen?')) return;
+  await job('recover', {confirmed: true});
+  if (pendingRead) {
+    if (!pendingRead.discard) await readBack();
+  } else { clean(); await load(); }
+}
+$('recover').onclick = () => perform(recover);
 $('stop').onclick = async () => {
   if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
   try { await api('stop', {confirmed: true}); message('Editor beendet neue Arbeit und wartet auf laufende Fachoperationen.'); } catch (error) { message(error.message, true); }
 };
 $('categories').onclick = () => perform(async () => {
-  if (!await leave()) return;
-  await load();
+  if (!await leave(current?.detail.id, true)) return;
+  focusAfter = $('category-op');
   options($('category-target'), listing.categories); options($('category-reassign'), listing.categories, 'Keine Neuzuordnung (nur leere Kategorie)');
   $('category-confirmed').checked = false; categoryUsage(); $('category-dialog').showModal();
 });
@@ -538,18 +644,22 @@ $('codex-work-root-save').onclick = async () => {
   finally { field.disabled = false; button.disabled = busy; }
 };
 $('ai-build').onclick = async () => {
+  const selected = generation;
   try {
     if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
     const row = current.detail.runtime, background = row.background.status === 'selected' ? row.background.asset.file : null;
     const puzzle = {name: current.detail.metadata.name, category: listing.categories.find(c => c.id === current.detail.metadata.category_id)?.name || current.detail.metadata.category_id,
       reveal: row.reveal, background, palette: current.raster.palette.map(c => ({id: c.id, color: c.color})), raster: $('raster').value};
     const result = await api('prompt', {id: current.detail.id, snapshot: current.snapshot, target: $('ai-target').value, wish: $('ai-wish').value, puzzle});
+    if (selected !== generation) return;
     $('ai-text').value = result.text; $('ai-text').hidden = false;
     let copied = true;
-    try { await navigator.clipboard.writeText(result.text); } catch { copied = false; $('ai-text').select(); }
+    try { await navigator.clipboard.writeText(result.text); } catch { copied = false; }
+    if (selected !== generation) return;
+    if (!copied) $('ai-text').select();
     $('ai-note').textContent = (copied ? 'Prompt kopiert. ' : 'Prompt markiert; mit Strg+C kopieren. ') +
       (result.local ? 'Achtung: Dieses Rätsel hat unveröffentlichte Änderungen; die Dateilinks zeigen den Stand auf main.' : '');
     message(copied ? 'Prompt in die Zwischenablage kopiert.' : 'Prompt erstellt.');
-  } catch (error) { message(error.message, true); }
+  } catch (error) { if (selected === generation) message(error.message, true); }
 };
 

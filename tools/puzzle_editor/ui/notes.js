@@ -106,6 +106,7 @@ if (typeof document !== 'undefined') (() => {
   $('notes-toggle').onclick = run(async () => {
     if (!panel.hidden) { if (!window.closeNotes()) report('Eingaben erhalten.'); return; }
     if (plan && !await leave()) return;
+    focusAfter = $('notes-toggle');
     $('translations').hidden = true;
     $('workspace').textContent = 'Übersetzungen';
     $('workspace').setAttribute('aria-expanded','false');
