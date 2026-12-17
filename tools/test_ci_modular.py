@@ -272,6 +272,29 @@ class PackageContract(unittest.TestCase):
         self.assertTrue(ci.player_requirement(['README.md'], [], event='push', nonregular=['README.md'])['required'])
         self.assertTrue(ci.player_requirement(BACKGROUND_PATHS, [], event='workflow_dispatch')['required'])
 
+    def test_isolated_python_test_build_boundary(self):
+        tests = ['tools/test_production_inbox.py', 'tests/puzzle_production/test_current_authoring.py']
+        paths = tests + ['docs/guide.md', PLAN]
+        for event in ('pull_request', 'push'):
+            for extra in ('tools/sub/test_x.py', 'tools/test_.py', 'tools/test_bad-name.py',
+                          'tools/test_é.py', 'tools/test_x.PY', 'tests/test_x.py', 'tools/x_test.py',
+                          'game/tests/test_x.py', 'game/main.gd', 'tools/build_main_player.py',
+                          'tools/ci_modular.py', '.github/workflows/ci-modular.yml', 'unknown',
+                          'server/app.py', 'content/categories.json', 'tools/plan_web/puzzles.json'):
+                with self.subTest(event=event, extra=extra):
+                    self.assertTrue(ci.player_requirement(paths + [extra], [], event=event)['required'])
+            for modules, parts in [([], ['source']), (['tools.pw.workspace', 'production.adapter'],
+                                                       ['tools.pw.workspace', 'production.adapter']),
+                                   (['native.export'], ['native.export'])]:
+                player = ci.player_requirement(paths, modules, event=event)
+                self.assertEqual(player['required'], 'native.export' in modules)
+                self.assertEqual(ci.execution_parts(dict(player=player, modules=modules)), parts)
+            for module in ('delivery', 'preflight', *('native.' + group for group in ci.NATIVE)):
+                self.assertTrue(ci.player_requirement(paths, [module], event=event)['required'])
+            for path in paths:
+                self.assertTrue(ci.player_requirement(paths, [], event=event, nonregular=[path])['required'])
+        self.assertTrue(ci.player_requirement(paths, [], event='workflow_dispatch')['required'])
+
     def test_planning_data_build_exception_does_not_expand_other_classes(self):
         request = 'tools/plan_web/idea-resolution-requests/12345678-9abc-4def-8abc-123456789abc.json'
         for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json',

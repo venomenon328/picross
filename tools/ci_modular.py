@@ -136,7 +136,7 @@ def git(*args, root=ROOT):
     return subprocess.check_output(['git', *args], cwd=root).decode('utf-8').strip()
 
 
-def player_requirement(paths, modules, *, event, nonregular=()):
+def player_requirement(paths, modules, *, event, nonregular=(), player_evidence=False):
     """Classify the full diff against the closed build-free path classes."""
     if event == 'workflow_dispatch':
         return {'required': True, 'reason': 'Explicit manual build'}
@@ -148,6 +148,14 @@ def player_requirement(paths, modules, *, event, nonregular=()):
         suffix = PurePosixPath(path).suffix.lower()
         return (suffix == '.md' and (path.startswith(('docs/', 'game/', 'tools/', '.github/')) or '/' not in path)
                 or path.startswith('docs/') and suffix in {'.html', '.css', '.txt', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.pdf'})
+    # Keep tests separate from the server and data exceptions, even in mixed diffs.
+    if event in ('pull_request', 'push') and not nonregular:
+        other = [p for p in paths if not (document(p) or ci_plan.is_plan_path(p))]
+        if other and all(re.fullmatch(r'(?:tools|tests/puzzle_production)/test_[A-Za-z0-9_]+\.py', p)
+                         for p in other):
+            if player_evidence:
+                return {'required': True, 'reason': 'Explicit player evidence'}
+            return {'required': False, 'reason': 'Only isolated Python tests, documents and package plan'}
     server = any(p.startswith('server/') for p in paths)
     if server and not nonregular and all(ci_plan.is_plan_path(p) or document(p) or
             re.fullmatch(r'server/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+', p)
@@ -285,7 +293,8 @@ def load_plan(*, root=ROOT):
     return {'format': 'development-ci-run/v1', 'source_head': head, 'base_commit': base,
             'tested_checkout': checkout, 'event': event, 'run_id': os.environ.get('GITHUB_RUN_ID', 'local'),
             'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT', '1'), 'modules': selected,
-            'player': player_requirement(changed, selected, event=event, nonregular=nonregular),
+            'player': player_requirement(changed, selected, event=event, nonregular=nonregular,
+                                         player_evidence='player' in package['evidence'].get('files', {})),
             'package': package, 'plan_path': path, 'plan_sha256': hashlib.sha256(raw).hexdigest()}
 
 

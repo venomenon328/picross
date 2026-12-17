@@ -371,6 +371,53 @@ class PullRequestBinding(unittest.TestCase):
         self.assertNotEqual(subprocess.run(command, cwd=self.root, capture_output=True).returncode, 0)
         self.assertFalse(target.exists())
 
+    def test_python_test_diff_and_build_precedence(self):
+        repo = self.repo
+        test, other, helper = 'tools/test_one.py', 'tests/puzzle_production/test_two.py', 'tools/helper.py'
+        modules = ['tools.pw.workspace', 'production.adapter']
+        for before, after, build in [
+            ({}, {test: b'a'}, False),
+            ({test: b'a'}, {test: b'b'}, False),
+            ({other: b'a'}, {other: None}, False),
+            ({test: b'a'}, {test: None, other: b'a'}, False),
+            ({test: b'a'}, {test: None, helper: b'a'}, True),
+            ({helper: b'a'}, {helper: None, test: b'a'}, True),
+            ({test: b'a'}, {test: ('100755', b'a')}, True),
+            ({test: ('120000', b'link')}, {test: b'a'}, True),
+            ({}, {test: b'a', 'game/main.gd': b'b'}, True),
+        ]:
+            with self.subTest(before=before, after=after):
+                b = repo.commit(self.base, changes=before)
+                rows = [dict(path=p, disposition='remove' if after[p] is None else 'change-scoped',
+                             reason='fixture') for p in after if p in (test, other)]
+                h = repo.commit(b, changes={**after, PLAN: plan(modules=modules, test_changes=rows)})
+                m = repo.commit(b, h, tree_from=h)
+                for event, selected in [('pull_request', modules), ('push', [])]:
+                    result = repo.resolve(b, h, m, event=event)
+                    self.assertEqual(result['modules'], selected)
+                    self.assertEqual(ci.execution_parts(result), (['player'] if build else []) + selected or ['source'])
+                    if not build:
+                        for part in ci.execution_parts(result):
+                            flags = ci.setup_flags(ci.execution_plan(result, part))
+                            self.assertFalse(flags['player'] or flags['toolchain'])
+                        with self.assertRaisesRegex(ValueError, 'Unrequested'):
+                            ci.execution_plan(result, 'player')
+
+    def test_python_test_evidence_dispatch_and_event_binding(self):
+        repo, b = self.repo, self.base
+        test = 'tools/test_one.py'
+        rows = [dict(path=test, disposition='change-scoped', reason='fixture')]
+        for mode, part in [('review', 'player'), ('failure', 'player'), ('review', 'tools.ci')]:
+            evidence = dict(mode=mode, purpose='fixture', expires='2099-01-01', files={part: ['output.log']})
+            h = repo.commit(b, changes={test: b'a', PLAN: plan(test_changes=rows, evidence=evidence)})
+            m = repo.commit(b, h, tree_from=h)
+            result = repo.resolve(b, h, m)
+            self.assertEqual(result['player']['required'], part == 'player')
+            self.assertEqual(ci.execution_parts(repo.resolve(b, h, m, event='push')), ['source'])
+            self.assertEqual(ci.execution_parts(repo.resolve(b, h, m, event='workflow_dispatch')), ['player'])
+            with event_env(self.root, b, self.head, m), self.assertRaisesRegex(ValueError, 'Test merge'):
+                ci.load_plan(root=self.root)
+
     def test_dispatch_main_and_each_matrix_member(self):
         repo, b = self.repo, self.base
         h = repo.commit(b, changes={PLAN: plan(modules=['tools.ci', 'production.solver']), 'game/main.gd': b'x'})

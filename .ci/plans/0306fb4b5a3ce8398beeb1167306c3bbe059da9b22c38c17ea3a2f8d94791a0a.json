@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1235",
+  "package": "CI-BUILD-A",
+  "modules": [
+    "tools.ci"
+  ],
+  "purpose": "Check player selection against event diffs, evidence, matrix binding and runner setup. The selector change itself requires the regular Windows player.",
+  "omitted": "No game, native harness, browser, server, installer or production behavior changes. Replay workspace and adapter selection only. No Windows launch or timing claim.",
+  "test_changes": [
+    {
+      "path": "tools/test_ci_modular.py",
+      "disposition": "core",
+      "reason": "Cheap path and override cases guard the shared build decision and single export."
+    },
+    {
+      "path": "tools/test_ci_pr_binding.py",
+      "disposition": "change-scoped",
+      "reason": "Real Git modes, renames, event binding and evidence need isolated histories only in tools.ci."
+    }
+  ],
+  "core_change": "Skip the automatic player for isolated Python tests while preserving explicit requests and conservative mixed-diff handling.",
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
