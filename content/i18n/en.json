@@ -3475,6 +3475,17 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.filter.all_categories",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9f60ee9217df6e1e578863c0a19e8e9c3da86eff0251f63b580862765825e6af",
+      "source": "13e226182aa6a8f0f7b4e370a4408143b1de559ebb4d5c04c01f95a853647ae2",
+      "text": "All categories",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.catalog.filter.apply",
       "kind": "ui",
       "origin": "ai",
@@ -3552,6 +3563,22 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.filter.matches",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "83be81c0a8a8eb5fd960575219351a8a57a6765d08f47d91dace00b43f5a055e",
+      "source": "0ffc1b762a2330793c26fce92ab3edb91008135662ef79cc0af8125f6d7ab4b3",
+      "text": {
+        "one": "{count} match",
+        "other": "{count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
       "key": "ui.catalog.filter.maximum",
       "kind": "ui",
       "origin": "ai",
@@ -3582,6 +3609,102 @@
       "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
       "text": "Unsolved",
       "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.category",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "44deef93a308fdadef7e6606de4a7a38d8f90d602ae700716a1898486b21edd8",
+      "source": "4f8feeb8239100d8a4c927c586c8997a17273e026a21856079fd56434d80f70a",
+      "text": {
+        "one": "All categories · {count} match",
+        "other": "All categories · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.difficulty",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "ee2678c5a493509bc2d8c03530f54348bebd19b2eb1f0910a847455e5381ae8e",
+      "source": "0efbe30765621082fd6a1f8188a14478a0855708ff3029eccc336d3b392ba7ab",
+      "text": {
+        "one": "Any difficulty · {count} match",
+        "other": "Any difficulty · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.height",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "beeac70ba17cd2b5a2b330d1b52215a0503f76d819026f58cd41c5012d456b9a",
+      "source": "f8215c8121073954735d50ba6990aceb581d3c20e24ceab51a18d91af7edcfc8",
+      "text": {
+        "one": "Any height · {count} match",
+        "other": "Any height · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.mode",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "eac7bd000e149129fac61587eb37aacc40e419aec7ca775e5cc5c5c8e24da3f4",
+      "source": "de3ac3dc9033f57f154bff08b56d3da64deb08638d398076990f44ca1c8badaf",
+      "text": {
+        "one": "Any mode · {count} match",
+        "other": "Any mode · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.status",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "2afb1e40c4a940c339ca92f74bac7c5f935c52ef550833290cc9016effbb3d11",
+      "source": "d8b82e555d5b6c6753936974cac9051fff4c18782282cbcf8343e59292f2cfcc",
+      "text": {
+        "one": "Any status · {count} match",
+        "other": "Any status · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.width",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "042d519fc42cc2fa4aa22ae674262807ad0a49c2d4f4b245fd97a6d2d388b203",
+      "source": "155925171c1d146443363714480687349e416789518047fd86cb691370acdda8",
+      "text": {
+        "one": "Any width · {count} match",
+        "other": "Any width · {count} matches"
+      },
+      "variables": [
+        "count"
+      ]
     },
     {
       "image": null,

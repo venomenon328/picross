@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1170",
+  "package": "KAT-VORSCHAU-A",
+  "modules": [
+    "native.catalog"
+  ],
+  "purpose": "Check draft totals, useful single-filter alternatives, cancellation, atomic apply and both scroll offsets in the running Godot catalogue. Check localization and compact layouts separately at delivery.",
+  "omitted": "No browser, server, save logic or exporter changes. Platform-specific rendering remains a risk outside the isolated Windows checks.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Reuse filter-rules and filter-navigation in the pages process to catch incorrect draft counts, unintended mutations and lost page state."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
