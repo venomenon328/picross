@@ -33,25 +33,19 @@ func valid_image(state: Dictionary) -> bool:
 		var revision := int(Definition.load_fixture(key).get("revision", 0))
 		if not _valid_reference(slot.primary, id, revision) or slot.primary.generation != slot.local:
 			return false
-		if not state.highs.get(id, {}).get("typed", {}).has(slot.primary.binding.attempt): return false
+		var typed: Dictionary = state.highs.get(id, {}).get("typed", {})
+		if not typed.has(slot.primary.binding.attempt): return false
 		if slot.backup != null:
 			if not _valid_reference(slot.backup, id, revision) or slot.backup.generation >= slot.local \
-					or slot.backup.binding != slot.primary.binding or slot.backup.primary_sha256 == slot.primary.primary_sha256:
+					or not typed.has(slot.backup.binding.attempt) or slot.backup.primary_sha256 == slot.primary.primary_sha256:
 				return false
 		for ref: Variant in [slot.primary, slot.backup]:
 			if ref == null: continue
 			if generations.has(ref.generation): return false
-			generations[ref.generation] = id
+			generations[ref.generation] = ref.binding
 		latest = maxi(latest, int(slot.local))
 	if latest != state.local or state.highs.size() != state.slots.size(): return false
-	for entry: Dictionary in state.entries.values():
-		var slot: Dictionary = state.slots.get(entry.id, {})
-		if entry.operation != "snapshot" or entry.status != "pending" or slot.is_empty() \
-				or entry.local > slot.local or generations.get(entry.local, entry.id) != entry.id \
-				or entry.value.attempt.id != slot.primary.binding.attempt:
-			return false
-	# Only local snapshots and preparing an immutable request are enabled.
-	if _profile._guest and not state.entries.is_empty(): return false
+	if not _valid_queue(state, generations): return false
 	if state.sequence != 0 or not state.receipt.is_empty() or not state.abandon.is_empty() \
 			or not state.revisions.is_empty() or not state.archive.is_empty(): return false
 	var intent: Dictionary = state.intent
@@ -62,10 +56,79 @@ func valid_image(state: Dictionary) -> bool:
 	if (JSON.stringify(intent.value, "", true, true) + "\n").sha256_text() != intent.primary_sha256: return false
 	var target: Variant = intent.get("time")
 	var prior: Dictionary = state.slots.get(intent.id, {})
-	return _valid_reference(target, intent.id, int(intent.value.definition_revision)) \
-		and target.generation == intent.local and target.primary_sha256 == intent.primary_sha256 \
-		and target.binding.attempt == intent.value.attempt.id and intent.value.definition_id == intent.id \
-		and (prior.is_empty() or prior.primary.binding == target.binding)
+	if not _valid_reference(target, intent.id, int(intent.value.definition_revision)) \
+			or target.generation != intent.local or target.primary_sha256 != intent.primary_sha256 \
+			or target.binding.attempt != intent.value.attempt.id or intent.value.definition_id != intent.id \
+			or not _valid_basis(state, intent):
+		return false
+	if not intent.has("previous_attempt"):
+		return prior.is_empty() or prior.primary.binding == target.binding
+	return _fresh_snapshot(key, prior, intent)
+
+# v6 has no receipt path. Every saved attempt still has its last pending
+# projection. A prepared request may also pin an earlier one.
+func _valid_basis(state: Dictionary, entry: Dictionary) -> bool:
+	var request: Dictionary = state.request
+	var parent := 0
+	if not request.is_empty() and state.entries[str(request.local)].id == entry.id:
+		if entry.local < request.local: return false
+		if entry.local > request.local: parent = request.local
+	return entry.base_server_revision == 0 and entry.parent_local == parent
+
+func _valid_queue(state: Dictionary, generations: Dictionary) -> bool:
+	if _profile._guest: return state.entries.is_empty()
+	var latest := {}
+	var entries: Array = state.entries.values()
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.local < b.local)
+	for entry: Dictionary in entries:
+		var slot: Dictionary = state.slots.get(entry.id, {})
+		if entry.operation != "snapshot" or entry.status != "pending" or slot.is_empty() \
+				or entry.local > slot.local or not _valid_basis(state, entry):
+			return false
+		var attempt: Dictionary = entry.value.attempt
+		var known: Dictionary = state.highs[entry.id].typed.get(attempt.id, {})
+		var binding: Dictionary = slot.primary.binding.duplicate()
+		binding.attempt = attempt.id
+		if known.is_empty() or entry.value.definition_revision != binding.revision \
+				or generations.get(entry.local, binding) != binding:
+			return false
+		if entry.local == state.request.get("local"):
+			if not Protocol.includes_uses(known.uses, attempt.uses) \
+					or (attempt.completion_uses != null and attempt.completion_uses != known.completion_uses):
+				return false
+		if not latest.has(entry.id): latest[entry.id] = {}
+		var sheet: Dictionary = latest[entry.id]
+		if sheet.has(attempt.id) and sheet[attempt.id].local != state.request.get("local"): return false
+		sheet[attempt.id] = entry
+	for id: String in state.slots:
+		var sheet: Dictionary = latest.get(id, {})
+		var slot: Dictionary = state.slots[id]
+		if sheet.size() != state.highs[id].typed.size(): return false
+		var current: Dictionary = sheet[slot.primary.binding.attempt]
+		if JSON.stringify(current.value, "", true, true).sha256_text() != slot.digest: return false
+		for entry: Dictionary in sheet.values():
+			if entry.local > current.local or entry.value.attempt != state.highs[id].typed[entry.value.attempt.id]:
+				return false
+		if slot.backup != null and slot.backup.binding.attempt != slot.primary.binding.attempt:
+			var previous: Dictionary = sheet[slot.backup.binding.attempt]
+			if previous.local > slot.backup.generation or current.local <= slot.backup.generation: return false
+	return true
+
+func _fresh_snapshot(key: String, prior: Dictionary, entry: Dictionary) -> bool:
+	if prior.is_empty() or prior.primary.binding.attempt != entry.previous_attempt: return false
+	var id: String = entry.value.attempt.id
+	for known: Dictionary in _profile._state.highs.values():
+		if known.typed.has(id): return false
+	var definition := Definition.load_fixture(key)
+	var empty := Session.new(definition)
+	empty.progress_space = Protocol.PRECAMPAIGN
+	empty.attempt_id = id
+	var expected := _profile._store.slot_snapshot(empty, empty.view_state)
+	# On reopen the store's cache is populated only after image validation.
+	var best := Store.best(_profile._state.highs[entry.id], _profile._guest)
+	expected.performance = {"best_stars": best, "ever_solved": best > 0}
+	normalize_snapshot(expected, definition)
+	return entry.value == expected
 
 # The committed slot remains in the same checksummed image throughout the
 # intent. It is the entire precondition. Only a byte change rotates Primary.
@@ -97,20 +160,77 @@ func _restore_bytes(bytes: PackedByteArray, definition: Dictionary, ref: Diction
 	session.best_stars = maxi(session.best_stars, Store.best(_profile._store.highs.get(definition.id, {}), _profile._guest))
 	return {"session": session, "data": parsed.data}
 
-func _matches(path: String, definition: Dictionary, ref: Variant) -> bool:
-	if ref == null: return Store.SaveRevision.hash_file(path) == null
-	return _read_session(path, definition, ref, Timing.Clock.new()).has("session")
-
-func _matches_pairs(key: String, primary: Variant, backup: Variant) -> bool:
-	var store := _profile._store
-	if not _profile._safe_slot(key) or Store.SaveRevision.pending(store, key): return false
+# Verify the caller against the actual confirmed Primary, including local
+# history/view and frozen results. Further open time can be discarded.
+func successor(key: String, live: Session) -> Session:
+	if not _profile._journal.locked or not _profile._safe_slot(key): return null
 	var definition := Definition.load_fixture(key)
-	return _matches(store.path_for(key), definition, primary) \
-		and _matches(store.path_for(key, ".bak"), definition, backup)
+	if live.definition != definition: return null
+	var slot: Dictionary = _profile._state.slots[definition.id]
+	var file := _read(_profile._store.path_for(key))
+	if file.error != OK or live.export_time().is_empty(): return null
+	var saved := _restore_bytes(file.bytes, definition, slot.primary, live.timing._clock)
+	if not saved.has("session") or _expected(live, slot.local, file.bytes, false).is_empty(): return null
+	var old: Session = saved.session
+	if live.best_stars != old.best_stars or live._records != old._records: return null
+	var before := old.timing.checkpoint()
+	var current := live.timing.checkpoint()
+	if before.is_empty() != current.is_empty(): return null
+	if not before.is_empty() and before.started:
+		if not current.started or current.start_unix != before.start_unix or current.active_ms < before.active_ms:
+			return null
+	var fresh := Session.new(definition)
+	fresh.start_attempt(Protocol.PRECAMPAIGN)
+	fresh._profile_binding = _profile._session_binding
+	fresh.best_stars = old.best_stars
+	fresh._records = old._records.duplicate(true)
+	if not fresh.bind_time(_profile.time_profile(), Timing.Origin.FRESH, live.timing._clock): return null
+	return fresh
 
-func matches_slot(key: String, primary: Variant, backup: Variant) -> bool:
-	return _matches_pairs(key, primary, backup) \
-		and Store.SaveRevision.hash_file(_profile._store.path_for(key, ".tmp")) == null
+# Read each referenced pair once. Absence is also a precondition.
+func _pairs(key: String, primary: Variant, backup: Variant, allow_temp: bool = false) -> Dictionary:
+	var store := _profile._store
+	if not _profile._safe_slot(key) or Store.SaveRevision.pending(store, key): return {}
+	if not allow_temp and Store.SaveRevision.hash_file(store.path_for(key, ".tmp")) != null: return {}
+	var definition := Definition.load_fixture(key)
+	var pairs := {"primary": {}, "backup": {}}
+	for role: String in pairs:
+		var path := store.path_for(key, ".json" if role == "primary" else ".bak")
+		var ref: Variant = primary if role == "primary" else backup
+		if ref == null:
+			if Store.SaveRevision.hash_file(path) != null: return {}
+		else:
+			var result := _read_session(path, definition, ref, Timing.Clock.new())
+			if not result.has("session"): return {}
+			pairs[role] = result
+	return pairs
+
+func _valid_transition(key: String, prior: Dictionary, entry: Dictionary, old: Dictionary, target: Session) -> bool:
+	if prior.is_empty(): return not entry.has("previous_attempt")
+	var progress := Protocol.progress(old.data, Protocol.PRECAMPAIGN)
+	if JSON.stringify(progress, "", true, true).sha256_text() != prior.digest: return false
+	var previous: Session = old.session
+	if entry.has("previous_attempt"):
+		var checkpoint := target.timing.checkpoint()
+		return _fresh_snapshot(key, prior, entry) and not checkpoint.is_empty() and not checkpoint.started \
+			and progress.attempt == _profile._state.highs[entry.id].typed[entry.previous_attempt] \
+			and entry.value.performance == progress.performance and previous._records == target._records
+	if target.attempt_id != previous.attempt_id: return false
+	# A regular save may append a first completion for this UUID only.
+	var retained := target._records.duplicate()
+	if not previous._time_solved(): retained.erase(target.attempt_id)
+	return retained == previous._records
+
+func matches_target(key: String, prior: Dictionary, entry: Dictionary) -> bool:
+	var pairs := _pairs(key, entry.time, backup_after(prior, entry))
+	if pairs.is_empty(): return false
+	# Rotation puts the predecessor in Backup. An identical-byte save
+	# needs its old archive with the same Primary bytes.
+	var old: Dictionary = pairs.backup
+	if not rotates(prior, entry):
+		old = _read_session(_profile._store.path_for(key), Definition.load_fixture(key), prior.primary, Timing.Clock.new())
+		if not old.has("session"): return false
+	return _valid_transition(key, prior, entry, old, pairs.primary.session)
 
 # Keep the durable intent until its verified temp is gone. An interruption
 # before the journal update then leaves the same cancellable intent.
@@ -119,11 +239,12 @@ func discard_unpublished_candidate() -> bool:
 	var entry: Dictionary = _profile._state.intent
 	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
 	var key := _profile._store.key_for_definition(entry.id)
-	if not rotates(prior, entry) or not _matches_pairs(key, prior.get("primary"), prior.get("backup")):
-		return false
+	if not rotates(prior, entry): return false
+	var pairs := _pairs(key, prior.get("primary"), prior.get("backup"), true)
+	if pairs.is_empty(): return false
 	var bytes := (JSON.stringify(entry.value, "", true, true) + "\n").to_utf8_buffer()
-	if not _restore_bytes(bytes, Definition.load_fixture(key), entry.time, Timing.Clock.new()).has("session"):
-		return false
+	var target := _restore_bytes(bytes, Definition.load_fixture(key), entry.time, Timing.Clock.new())
+	if not target.has("session") or not _valid_transition(key, prior, entry, pairs.primary, target.session): return false
 	var path := _profile._store.path_for(key, ".tmp")
 	var digest: Variant = Store.SaveRevision.hash_file(path)
 	if digest == null: return true
@@ -132,8 +253,8 @@ func discard_unpublished_candidate() -> bool:
 
 func stage(key: String, session: Session, entry: Dictionary, bytes: PackedByteArray) -> bool:
 	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
-	if not prior.is_empty() and prior.primary.binding.attempt != session.attempt_id: return false
-	if not matches_slot(key, prior.get("primary"), prior.get("backup")): return false
+	var pairs := _pairs(key, prior.get("primary"), prior.get("backup"))
+	if pairs.is_empty() or not _valid_transition(key, prior, entry, pairs.primary, session): return false
 	var result := prepare(session, entry.local, bytes, entry.value.view)
 	if result.error != OK: return false
 	entry.time = result.reference
