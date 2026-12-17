@@ -308,7 +308,10 @@ class EditorHTTPTests(unittest.TestCase):
         job = self.translation("group", **binding, filters=dict(area="ui.help", size=100, missing=True),
                                index=0, glossary=None)
         prompt = json.loads(job["prompt"])
-        self.assertEqual(len(prompt["german"]), 85)
+        self.assertEqual(len(prompt["german"]), 95)
+        expected = {r["key"]: r["text"] for r in src.extract(self.root) if r["key"].startswith("ui.help.")}
+        self.assertEqual({r["key"]: r["text"] for r in prompt["german"]}, expected)
+        self.assertCountEqual([r["key"] for r in prompt["reply"]["entries"]], expected.keys())
         self.assertTrue(all(r["key"].startswith("ui.help.") and "location" not in r for r in prompt["german"]))
         reply = prompt["reply"]
         for row in reply["entries"]:

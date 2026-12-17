@@ -334,6 +334,9 @@ sind direkt erreichbar: **Spielprinzip**, **Farbige Rätsel**, **Bedienung** und
 **Lösungstipps**. Die Hilfe funktioniert auch ohne geöffnetes Rätsel. Sie erklärt
 Begriffe vor ihrer Verwendung und zeigt passive Beispiele mit denselben Zahlen,
 Stiftfüllungen, Rasterlinien und X wie das Spiel.
+Unter **Bedienung → Hilfen und Sterne** zeigt ein Beispiel, wie „Fehler prüfen“
+und „Feld aufdecken“ zusammen die Sterne für deinen Versuch bestimmen und
+wann sich deine Bestleistung verbessert.
 
 Die Beispiele zeigen eine vollständig bestimmte Siebenerzeile, ein schrittweises
 5×5-Lehrbild, die Überlappung eines Fünferblocks in sieben Feldern und den
