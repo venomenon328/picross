@@ -67,11 +67,21 @@ Resize und UI100→125→100 messen neu.
 ## K-A · Kombinierbare Sitzungsfilter (#485)
 
 Der Katalog führt einen gemeinsamen
-angewendeten Sitzungszustand: Kategorie, Status (Alle/Noch offen/Neu/Begonnen/Gelöst),
+angewendeten Sitzungszustand: Kategorie, Status (Alle/Noch offen/Neu/Begonnen/Gelöst/Sterne verbessern),
 Modus (Alle/Monochrom/Farbe), optionale inklusive Schwierigkeit von/bis L1–L5 und
 optionale maximale Breite/Höhe von je 1–99 Zellen. Alle Achsen gelten gemeinsam mit UND für den
 vollständigen sichtbaren validierten Bestand. Danach folgen das unveränderte
 Sortierpaar, 24er-Seiten und die unveränderte 12/12-Zuordnung mit KL-Raster.
+
+**Sterne verbessern** (#1169, KAT-STERNE-A) belegt nur die Statusachse.
+Für einen gültigen Entwurf und die angewendete Auswahl ermittelt dieselbe
+lesende Funktion alle Treffer im übergebenen Bestand des aktiven Profils und
+Fortschrittsraums. Sie erzeugt keine Karten und lädt keine Bilder. Maßgeblich
+sind ausschließlich gültige Beststerne von genau 1 oder 2, auch nach
+Wiederherstellung. Ein Altabschluss ohne Wertung und drei Beststerne trotz
+schwächerer Wiederholung bleiben außen vor. Bei Rückkehr bleibt ein Blatt
+nach 1 → 2 enthalten, nach 2 → 3 entfällt es samt etwaiger Auswahl-ID.
+Trefferzahl und Seite folgen dem neuen Bestand.
 
 Status verwendet dieselbe geprüfte Session und Ableitung wie KE-D04.
 Ungültige Saves zählen zu keinem spezifischen Status, auch nicht Noch offen.
@@ -502,16 +512,17 @@ begonnen. Ein gültiger Abschluss ohne Sternnachweis gibt das Motiv frei,
 aber keine Sterne. Der Zähler zählt jede freigegebene Treffer-ID einmal.
 
 „Alle“ enthält jede Zeile, sofern die übrigen Filter passen. Die letzte
-Spalte nennt sämtliche zusätzlichen Treffer. Die Wortlaute sind deutsche
+Spalte nennt die weiteren Filter. Ein Sternchen kennzeichnet die Bedingung
+von genau einem oder zwei Beststernen. Die Wortlaute sind deutsche
 Anzeigevorgaben.
 
 | Versuch oder Slot | Karte | Öffnungsaktion | Weitere Filter |
 | --- | --- | --- | --- |
 | Erstversuch ohne Eingabe | Neu | Spielen | Noch offen, Neu |
 | Erstversuch mit Eingabe oder Redo | Begonnen | Fortsetzen | Noch offen, Begonnen |
-| Abgeschlossen | Gelöst | Ansehen | Gelöst |
-| Frische Wiederholung | Neu | Spielen | Gelöst |
-| Bearbeitete Wiederholung | Begonnen | Fortsetzen | Begonnen, Gelöst |
+| Abgeschlossen | Gelöst | Ansehen | Gelöst, Sterne verbessern\* |
+| Frische Wiederholung | Neu | Spielen | Gelöst, Sterne verbessern\* |
+| Bearbeitete Wiederholung | Begonnen | Fortsetzen | Begonnen, Gelöst, Sterne verbessern\* |
 | Ungültig, auch mit scheinbarer Bestleistung | Ungültig | Öffnen gesperrt | keine |
 
 Eine Diagnose belegt die Bildfläche zuerst. Übernahme eines rekonstruierten
@@ -521,6 +532,10 @@ den Reset auch bei einem leeren Versuch. Eine Bestleistung allein tut das
 nicht. Bei Sperre bleiben Name, Bild und Sterne auch zugänglich verborgen.
 
 Statuszeichen, Filterwerte und Aktionen verwenden stabile Kennungen.
+Die sechste Option `improve` folgt auf „Gelöst“ und heißt auf Englisch
+„Improve stars“. Sie hat kein eigenes Kartenzeichen. Ein Sprachwechsel
+erhält Entwurf und Auswahl. Filtern und Öffnen erhalten den Versuch mit
+Verlauf und Hilfen. Erst der bestätigte Neustart beginnt eine Wiederholung.
 [Die Katalogtexte](../../game/ui/catalog_text.gd) liefern Beschriftungen,
 zugängliche Aktionsangaben und Messwerte mit deutschem Rückfall. Die kurze
 Blattangabe verwendet dieselbe mindestens zweistellige Registry-Nummer wie

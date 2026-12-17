@@ -3530,6 +3530,17 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.filter.improve",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "89e26d9a058345475ae56fd2b02973a16511da20ca19bd9773eb324465b29ee2",
+      "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
+      "text": "Improve stars",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.catalog.filter.lower",
       "kind": "ui",
       "origin": "ai",

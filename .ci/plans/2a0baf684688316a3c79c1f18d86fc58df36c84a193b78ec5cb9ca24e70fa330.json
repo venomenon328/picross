@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1169",
+  "package": "KAT-STERNE-A",
+  "modules": [
+    "native.catalog"
+  ],
+  "purpose": "Verify best-star filtering, translated status choices and page changes in the running Godot catalogue. Check the source projection and profile changes separately at delivery.",
+  "omitted": "Scoring, saves, completion, sync, browser and export paths are unchanged. No separate modules for those paths or preview UI.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Extend existing pages checks for validated best results, recovery, draft parity and pagination without adding a process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

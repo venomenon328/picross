@@ -256,10 +256,19 @@ func _apply_selection(selection: Dictionary) -> void:
 func _state(id: String) -> State:
 	return State.new(items[id], statuses[id], errors[id])
 
-func _matches(id: String, state: State) -> bool:
-	var item: Session = items[id]
-	var entry: Dictionary = metadata.get(id,{})
-	return Filter.matches(filters,str(entry.get("category_id","")),state,item.definition.palette.size()>1,item.player.width,item.player.height,entry.get("difficulty"))
+## Evaluate a validated draft or applied selection over the current profile's
+## supplied sessions. Keep registry order until the list sorts the whole result.
+func matching_states(selection: Dictionary) -> Dictionary[String, State]:
+	var hits: Dictionary[String, State] = {}
+	for id: String in items:
+		var item: Session = items[id]
+		var entry: Dictionary = metadata.get(id, {})
+		var state := _state(id)
+		if Filter.matches(selection, entry.get("category_id", ""), state,
+				item.definition.palette.size() > 1, item.player.width, item.player.height,
+				entry.get("difficulty")):
+			hits[id] = state
+	return hits
 
 func choose_sort(criterion: String) -> void:
 	if not criterion in Preference.CRITERIA: return
@@ -347,14 +356,10 @@ func _render(position: int) -> void:
 	BookChoice.dismiss_all(get_tree())
 	generation += 1
 	_clear_cards()
-	filtered_ids.clear()
-	var hits: Dictionary[String, State] = {}
+	var hits := matching_states(filters)
+	filtered_ids.assign(hits.keys())
 	var solved := 0
-	for id: String in items:
-		var state := _state(id)
-		if not _matches(id, state): continue
-		filtered_ids.append(id)
-		hits[id] = state
+	for state: State in hits.values():
 		if state.earned: solved += 1
 	filtered_ids.sort_custom(_before)
 	if not selected_id in filtered_ids: selected_id = ""
