@@ -31,6 +31,8 @@ The run plan records `player.required` and its reason. Without a build obligatio
 
 ## Package plan
 
+Use the [selection worksheet](CI_SELECTION_GUIDE.md) before writing or approving a plan. Map each changed guarantee to the smallest available check, combine risks across the diff and explain remaining gaps. Derive the player obligation independently. Prefer fixed fixtures or the affected delta and its dependencies. For each whole-stock pass identify the claim that a smaller input would miss. Keep current mandatory checks until their contracts change.
+
 Each PR adds one `.ci/plans/<key>.json`. Use a fresh branch and [plan_path](../../tools/ci_plan.py) with the head repository and branch. Keep it through rework. See [derivation, limits and maintenance](CI_A_SELECTION.md#branch-plans).
 
 For `pull_request`, selection, each matrix part and the growth check bind three full commit IDs from the original event.

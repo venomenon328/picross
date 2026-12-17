@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1235",
+  "package": "CI-SELEKTION-A",
+  "modules": [],
+  "purpose": "Check CI selection guidance, links and plan integrity. Compare module ownership, data paths and historical selections once in review.",
+  "omitted": "Only Markdown and this plan change. No executable change requires a player, domain suites, native tests, server or browser. No timing improvement claimed.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
