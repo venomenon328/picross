@@ -21,7 +21,7 @@ def fixture(root):
 
 
 class EditorUIRegression(unittest.TestCase):
-    def test_discard_checked_plan(self):
+    def test_maintenance_handlers(self):
         subprocess.run(["node", str(Path(__file__).with_name("check_editor_discard.cjs"))],
                        check=True, timeout=30)
 
@@ -763,6 +763,26 @@ class EditorHTTPTests(unittest.TestCase):
         if thread: thread.join(30)
         self.assertTrue(not thread or not thread.is_alive(), "Worker did not drain")
         return self.service.status()["job"]
+
+    def test_invalid_replacement_keeps_validated_import(self):
+        from io import BytesIO
+        from PIL import Image
+
+        def upload(size):
+            stream = BytesIO()
+            Image.new("RGBA", (size, size), "blue").save(stream, format="PNG")
+            code, _, _ = self.call(API+"upload/reveal/png", stream.getvalue(),
+                                   headers={"Content-Type": "image/png"})
+            self.assertEqual(code, 202)
+            return self.finish()
+
+        first = upload(64)["result"]
+        self.assertEqual(upload(1)["state"], "error")
+        self.assertEqual(list(self.service.uploads), [first["upload"]])
+        self.assertEqual(self.call(API+"image/"+first["asset"])[0], 200)
+        second = upload(32)["result"]
+        self.assertEqual(list(self.service.uploads), [second["upload"]])
+        self.assertEqual(len(list(self.service.work.glob("upload-*.png"))), 1)
 
     def test_invalid_runtime_rejects_listing_without_writes(self):
         path = self.root/"game/data/registry.json"

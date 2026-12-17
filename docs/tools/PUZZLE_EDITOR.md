@@ -384,7 +384,8 @@ Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 **Maintenance state in the browser**
 
 - Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Übersetzungen** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
-- Checking writes no content. Show the actual changes, files and any revision reset for this ID. Apply only on explicit request. Refresh catalog and detail from the writer's confirmed local result. Publication is separate (§16).
+- Checking writes no content. Compare actual file targets against both old and new runtime image references under `game/`. Count same-path replacements, distinguish background preferences and exclude unused uploads, identical bytes and unrelated files. Show the writing set, including changed catalog profiles, and a reset warning and proof only for changed logic on this ID.
+- Apply only on explicit request. An unchanged plan has a normal plan ID and a no-op receipt without a queue entry. After writer acknowledgement reopen the catalog and selected detail, including effective images and grid. Clear import notices. If the receipt is missing, block new work until explicit readback. Never replay the write. Publication is separate (§16).
 - With a checked plan, either workspace switch, direct discard, preview cancellation, row change by mouse or keyboard and **Neu laden** ask once about discarding the plan, inputs and imports. Cancel keeps the current selection, focus in maintenance, fields, preview and original lifetimes. Independent editorial drafts retain their own protections.
 - On confirmation, invalidate the form, derived views, upload references and plan locally. Show **Stand wird geprüft** and block editing, planning and applying until the service confirms discard and fresh local data is available. Read the catalog and use its snapshot to open the same stable ID, or the chosen destination on a row change. Clear the selection if absent. A category plan needs no puzzle ID. Ignore stale responses.
 - On failure stay in maintenance and focus retry. Only an explicit retry may resend an unconfirmed discard. After acknowledgement retry reads only. Never replay a write. Discarding a preview changes neither content nor the §16 queue. Show **Gespeichert** only after successful readback. Use the confirmed values as the baseline for the next plan.
@@ -572,17 +573,11 @@ Unabhängige Verifikation bleibt vor Apply Pflicht; Recovery analysiert nicht ne
 
 ### 13.4 Oberfläche, Einstellungen und Nachweise
 
-Die Liste rendert nur sichtbare Zeilen plus kleinen Puffer, besitzt eine eigene
-Scrollfläche und feste Suche/Kategorie/Sortierung (Name A–Z, Z–A, Kategorie/Name).
-Tastaturfokus, ID-Auswahl, Filter und Scrollposition bleiben bei Speichern und
-Verwerfen erhalten. Die Sortierung schreibt keine Inhaltsdatei.
+**Atelier.** Keep the motif, stable ID, edit state and primary action together. Search exact IDs before name substrings within category and visibility filters. Keep name and category sorting local. Render only visible rows plus a small buffer. Scroll the list separately. After saving or discarding, keep filters, order and the nearest possible position. Mark an open detail outside the results. Focus its list position or the nearest remaining row without opening it. Use search for an empty list. Arrow keys move focus, Enter or Space opens. Return focus to the trigger on cancellation.
 
-Rastervorschau verwendet echte Matrix/Palette, Leerzellen, Gitter und Zoom/Fit.
-Ungültiger Text nennt Zeile/Spalte und wird nicht als gültiges Raster angezeigt.
-Die Bildkomposition verwendet statische aktuelle Spielressourcen: Papier,
-Kategoriezeichnung/eigenes Bild/keine Zeichnung und proportionales Reveal.
-Uploads erscheinen vor dem Speichern; Originalbytes bleiben unverändert.
-Dark Mode verändert den Papierkontext und die Motivfarben nicht.
+Fit the whole game paper, effective drawing and proportional reveal beside the actual grid with palette, empty cells and lines. Preserve artwork across themes. Allow independent grid zoom. Invalid text reports row and column and clears the canvas. Check both themes at 960×680 and 1600×1000 at 100%, with visible focus, adjacent checkbox labels, no horizontal page scroll and at least 4.5:1 text contrast.
+
+Show German help in the active dialog or at the field, focus the first error and keep technical detail separate. Stage picker and drop inputs only after validation. A failed replacement retains the previous validated import and other edits. Sending a new upload invalidates a checked plan.
 
 `config.json` outside the content checkout contains `checkout,port,theme,auth`
 and `codex_work_root`. `theme` is `light` (also when absent) or `dark`; `auth`
@@ -756,6 +751,8 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 | Abschluss | Eigene Pfade im Mergecommit mit den Bestandsbytes vergleichen, Bestand auf main setzen, Pflegeliste leeren, eigenen Branch löschen. Der Zustand `veroeffentlichung.json` macht jeden Schritt nach Neustart fortsetzbar. |
 | Anmeldung | Wie im PW wählbar: aktive GitHub-CLI-Anmeldung (Standard) oder Umgebungstoken; gespeichert als `auth` in `config.json`. Der Token verlässt den PE-Prozess nur in der GitHub-Anfrage. |
 
+**Browser state.** The applied prefix is confirmed. Mark only the first remaining entry as blocked and later entries as waiting, untested. Lock editing while replay is blocked or a publication is pending. Keep the drop preview available for replay conflicts. For a publication, show its journal step, branch and confirmed PR number if present before confirmation. In `ci` the merge outcome is unknown. Resume that operation through the normal publisher, read the PR first and check the merge and local completion before reporting success. Content recovery (§13.2) is a separate explicit decision.
+
 **Resume.** A missing, stale or failed check keeps the PR open. After a base change, obtain a fresh PR event for this head and base, then publish again. Rerunning the old event cannot update its checkout. A changed attempt or PR stops the merge. GitHub's squash request binds the head. It cannot lock main between the final read and the request.
 
 **Unmerged singleton journal.** The updated PE stops before creating another ref, PR or merge. The owner can restart deliberately as follows.
@@ -811,7 +808,7 @@ owns artwork and PNG requirements; this subsection owns naming and delivery.
 
 ## German motif information
 
-**Motivinformationen** edits one registered ID at a time, including hidden puzzles.
+**Motivinformationen** opens the current stable ID directly, including hidden puzzles, or starts with the list if there is no selection. Read the local version, keeping unsaved maintenance fields separate. Confirm before abandoning unsaved editorial input. Cancellation preserves input and focus.
 Use the [editorial guide](MOTIF_INFO.md) for all copy and evidence. See the
 [operator steps](../../tools/puzzle_editor/README.md#motivinformationen) for recovery.
 The leading record remains the only content authority. The private SQLite desk

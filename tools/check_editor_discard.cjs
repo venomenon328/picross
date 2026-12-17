@@ -1,4 +1,4 @@
-// PE01: exercise the shipped handlers and requests. Browser layout is checked separately.
+// PE01 and UX-PE-BESTAND: exercise the shipped handlers and requests. Browser layout is checked separately.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,10 +12,15 @@ function element(id) {
     id, value:'', dataset:{}, style:{}, children:[], hidden:true, scrollTop:0, clientHeight:300,
     classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
     addEventListener(type, fn) { this['on'+type] = fn; },
-    add:noop, append(child) { if (child?.id?.startsWith('row-')) elements.set(child.id, child); },
-    replaceChildren:noop, reset:noop, scrollIntoView:noop,
+    parentElement:{}, add:noop, append(...items) {
+      this.children.push(...items);
+      for (const child of items) if (child?.id?.startsWith('row-')) elements.set(child.id, child);
+    },
+    replaceChildren(...items) { this.children = items; },
+    decode:noop, reset:noop, scrollIntoView:noop, remove:noop, closest:() => null, after:noop,
     focus() { document.activeElement = this; },
-    querySelector:() => null, querySelectorAll:() => [],
+    querySelector(selector) { return this.querySelectorAll(selector)[0]; },
+    querySelectorAll(selector) { return this.children.filter(child => child.id === selector); },
     getContext:() => ({fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop}),
   };
 }
@@ -27,12 +32,13 @@ const document = {
   body:element(), documentElement:element(), getElementById:get, createElement:element,
   createTextNode:noop, querySelector:element, querySelectorAll:() => ['check','apply'].map(get),
 };
+let plannedFiles = [];
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
 const calls = [], requests = [];
 const entries = ['01','02'].map(id => ({id, name:'Segel '+id, category_id:'sea', visible:true}));
 async function fetch(url, options) {
   const route = url.slice('/api/pe/v1/'.length);
-  const body = options.body && JSON.parse(options.body);
+  const body = typeof options.body === 'string' && JSON.parse(options.body);
   calls.push(route);
   if (route === fail) throw Error('offline');
   const ok = data => ({ok:true, json:() => data});
@@ -50,20 +56,32 @@ async function fetch(url, options) {
     case 'image/paper': return {ok:true, blob:noop};
     case 'plan':
       requests.push(body);
-      return start({id:body.id,plan:'checked',files:[],kind:'metadata',after:[]});
+      return start({id:body.id,plan:'checked',files:plannedFiles,kind:'metadata',after:[]});
     case 'discard': return ok({discarded:true});
     case 'translations/list': return ok({locales:[]});
-    case 'notes/list': return start({rows:[]});
+    case 'notes/list': return start({rows:entries});
+    case 'notes/open':
+      return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
+    case 'apply':
+      return start({status:plannedFiles.length ? 'updated' : 'noop', files:plannedFiles, catalog:{snapshot}});
+    case 'upload/background/png':
+    case 'upload/reveal/png': {
+      const file = options.body;
+      if (file.name === 'small.png') return {ok:false, json:() => ({error:'too small'})};
+      return start({upload:file.name, asset:file.name, bytes:file.size});
+    }
     case 'prompt': return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
-    default: throw Error(route);
+    default:
+      if (route.startsWith('image/')) return {ok:true, blob:() => route.slice(6)};
+      throw Error(route);
   }
 }
 const context = vm.createContext({
   document, fetch, window:{addEventListener:noop}, location:{hash:''},
   history:{replaceState:noop}, sessionStorage:{getItem:noop}, setTimeout:setImmediate,
   ResizeObserver:class { observe() {} }, Option:class {},
-  URL:{createObjectURL:() => 'blob:test', revokeObjectURL:noop},
-  confirm() { prompts++; return accept; },
+  URL:{createObjectURL:asset => 'blob:'+asset, revokeObjectURL:noop},
+  confirm(question) { context.question = question; prompts++; return accept; },
 });
 for (const file of ['app.js','translations.js','notes.js']) {
   const source = fs.readFileSync(path.join(__dirname,'puzzle_editor','ui',file),'utf8');
@@ -135,4 +153,156 @@ require('node:test')('discard reloads the local detail before another plan', asy
   await late;
   assert.equal(get('name').value, 'Segel 02');
   assert(get('ai-text').hidden);
+});
+
+const test = require('node:test');
+const run = source => vm.runInContext(source, context);
+const click = id => get(id).onclick();
+
+test('exact ID, nearest remaining row and hidden notes use separate identities', async () => {
+  get('search').value = '01';
+  get('search').oninput();
+  assert.equal(get('count').textContent, '1 / 2');
+  await click('row-01');
+  get('search').value = '';
+  get('visibility').value = 'shown';
+  get('visibility').onchange();
+  entries[0].visible = false;
+  await run('perform(() => leave("01", true))');
+  assert.equal(get('outside').hidden, false);
+  assert.equal(document.activeElement, get('list'));
+  assert.equal(run('focusId'), '02');
+  await click('notes-toggle');
+  assert.match(get('n-context').textContent, /01/);
+  get('n-text').value = 'Entwurf';
+  get('n-form').oninput();
+  accept = false;
+  await click('workspace');
+  assert.equal(get('notes').hidden, false);
+  assert.equal(get('n-text').value, 'Entwurf');
+  accept = true;
+  await click('notes-toggle');
+  get('search').value = '01';
+  get('search').oninput();
+  await run('perform(() => leave("01", true))');
+  assert.equal(document.activeElement, get('search'));
+});
+
+test('plan rows follow exact writer files and background modes', () => {
+  function rows(files, reveal='art/a.png', status='selected') {
+    const before = {reveal:'art/a.png',background:{status:'selected',asset:{file:'art/b.png'}}};
+    const after = {reveal,background:{status,asset:status==='selected' ? before.background.asset : null}};
+    context.result = {plan:'checked',kind:'images',before,after,files};
+    run('preview(result)');
+    return get('plan-summary').children.at(-1).children.slice(1).map(tr => tr.children[0].textContent);
+  }
+  assert.deepEqual(rows(['game/art/a.png']), ['Abschlussbild']);
+  assert.deepEqual(rows(['game/art/b.png']), ['Hintergrund']);
+  assert.deepEqual(rows(['game/elsewhere/a.png','game/art/a-ui100.png']), []);
+  assert.deepEqual(rows(['game/art/a.svg'], 'art/a.svg'), ['Abschlussbild']);
+  assert.deepEqual(rows(['game/art/a.png','game/art/b.png']), ['Abschlussbild','Hintergrund']);
+  assert.deepEqual(rows([], 'art/a.png','none'), ['Hintergrund']);
+  assert.deepEqual(rows([]), []);
+});
+
+test('rejected file stays clean, noop clears notices, uncertain apply only retries reads', async () => {
+  await run('perform(() => select("02"))');
+  const field = get('reveal-file');
+  field.type = 'file';
+  field.files = [{name:'small.png',size:24}];
+  get('form').oninput({target:field});
+  get('form').onchange({target:field});
+  await field.onchange();
+  assert.equal(run('dirty'), false);
+  assert.equal(document.activeElement, field);
+  get('reveal-info').textContent = get('background-info').textContent = 'Import';
+  await get('form').onsubmit({preventDefault:noop});
+  await click('apply');
+  assert.match(get('status').textContent, /Unverändert/);
+  for (const kind of ['reveal','background']) assert.equal(get(kind+'-info').textContent, '');
+  plannedFiles = ['content/puzzles/02.json'];
+  await get('form').onsubmit({preventDefault:noop});
+  calls.length = 0;
+  await click('apply');
+  assert.match(get('status').textContent, /Lokal/);
+  assert.deepEqual(calls.filter(route => ['apply','catalog','detail'].includes(route)), ['apply','catalog','detail']);
+  assert.equal(get('identity').textContent, '02');
+  await get('form').onsubmit({preventDefault:noop});
+  calls.length = 0;
+  fail = 'apply';
+  await click('apply');
+  assert.equal(document.activeElement, get('retry-read'));
+  fail = '';
+  await click('retry-read');
+  assert.equal(calls.filter(route => route === 'apply').length,1);
+  assert.match(get('status').textContent, /prüfen/);
+});
+
+async function importFile(kind, name) {
+  const field = get(kind+'-file');
+  field.files = [{name, size:100}];
+  await field.onchange();
+}
+const submit = () => get('form').onsubmit({preventDefault:noop});
+
+test('replacement reactivates the displayed background until deselected again', async () => {
+  await run('perform(() => select("02"))');
+  const field = get('background');
+  await importFile('background','A.png');
+  async function deselect() {
+    field.value = 'none';
+    await run('backgroundPreview()');
+    assert.match(get('background-note').textContent, /abgewählt/);
+  }
+  await deselect();
+  await importFile('background','B.png');
+  await submit();
+  assert.equal(field.value,'selected');
+  assert.equal(get('composition-background').children[0].src,'blob:B.png');
+  assert.match(get('background-info').textContent,/B\.png/);
+  assert.equal(requests.at(-1).background.upload,'B.png');
+  assert.doesNotMatch(get('background-note').textContent,/abgewählt/);
+  await deselect();
+  await submit();
+  assert.equal(requests.at(-1).background,null);
+});
+
+for (const kind of ['reveal','background']) test(kind+' blocks an unseen replacement until a fresh preview', async () => {
+  await run('perform(() => select("02"))');
+  get('name').value = 'Entwurf';
+  await importFile(kind,'A.png');
+  await importFile(kind,'small.png');
+  await submit();
+  assert.equal(requests.at(-1)[kind].upload,'A.png');
+  const count = requests.length;
+  fail = 'image/C.png';
+  try { await importFile(kind,'C.png'); } finally { fail = ''; }
+  await submit();
+  assert.equal(requests.length,count);
+  assert(get('preview').hidden && get('check').disabled);
+  assert.doesNotMatch(get(kind+'-info').textContent,/A\.png/);
+  if (kind === 'reveal') assert(get('composition-reveal').hidden);
+  else assert.equal(get('composition-background').children.length,0);
+  await importFile(kind,'C.png');
+  assert(!get('check').disabled);
+  await submit();
+  assert.equal(requests.at(-1)[kind].upload,'C.png');
+  assert.equal(requests.at(-1).metadata.name,'Entwurf');
+});
+
+test('blocked prefix, waiting suffix and journal-specific confirmation', async () => {
+  context.stock = {base:'abcdefg',applied:1,entries:Array.from({length:5}, (_,i) => ({summary:String(i)}))};
+  run('renderStock(stock); controls(false)');
+  const states = get('stock-entries').children.map(li => li.children[0].textContent);
+  assert.equal(states.filter(text => text.includes('Blockiert')).length,1);
+  assert.equal(states.filter(text => text.includes('Wartet')).length,3);
+  assert.equal(get('maintenance-main').inert,true);
+  context.stock.publication = {step:'ci',pr:42};
+  run('renderStock(stock); controls(false)');
+  accept = false;
+  await click('stock-publish');
+  assert.match(context.question,/PR #42.*CI.*ungeklärt/);
+  assert.doesNotMatch(context.question,/legt einen PR an/);
+  assert.doesNotMatch(run('publicationStatus({step:"pr"})'), /PR #/);
+  assert.match(run('publicationStatus({step:"merged"})'), /Merge bestätigt/);
 });

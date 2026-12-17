@@ -8,7 +8,7 @@ führt K01–K08, T01–T03, unabhängiges Review A01 und persönliche Bedienpro
 
 ## Motivinformationen
 
-1. **Motivinformationen** öffnen, Zielsprache wählen und nach Name, ID oder Kategorie suchen. Mehrere Filter gelten gleichzeitig. Auch ausgeblendete Rätsel erscheinen. Bei gleichen Namen entscheidet die ID. „Deutsch ausgesetzt“ bedeutet, dass die alte Prüfung nicht mehr zum Motivkontext passt.
+1. **Motivinformationen** öffnet direkt das ausgewählte Rätsel im lokalen Stand. Eingaben aus der Rätselpflege bleiben bis zur Übernahme getrennt. Ohne Auswahl zuerst nach Name, ID oder Kategorie suchen. Zielsprache bei Bedarf wählen. Mehrere Filter gelten gleichzeitig. Auch ausgeblendete Rätsel erscheinen. Bei gleichen Namen entscheidet die ID. „Deutsch ausgesetzt“ bedeutet, dass die alte Prüfung nicht mehr zum Motivkontext passt.
 2. Aktuelles Bild, Text und Belege anhand des [Leitfadens](../../docs/tools/MOTIF_INFO.md#editorial-checklist) prüfen. Text, Art und für jeden Beleg Titel, Fundstelle und Aussage eintragen. Abweichungen von 50–90 Wörtern oder ein bis zwei Absätzen begründen. **Entwurf lokal speichern** erhält die Eingaben über einen Neustart. **Eingaben zurücksetzen** lädt den gespeicherten Stand. **Letzte Bearbeitung zurücknehmen** holt den Vorgänger zurück.
 3. Für einen Vorschlag zuerst Handarbeit speichern. Änderungswunsch eintragen, Auftrag kopieren und mit **Aktuelles Bild speichern** genau das angezeigte Bild manuell an ChatGPT oder Codex übergeben. Gerade bei unveröffentlichten Bildern kann das Bild auf GitHub abweichen. Nur die vollständige JSON-Antwort einfügen. Vorschlag mit Bestand und Entwurf vergleichen, verwerfen oder gegebenenfalls korrigiert als ungeprüften Entwurf übernehmen.
 4. Bei geändertem Kontext die bisherige Fassung am neuen Bild prüfen und als neuen Entwurf speichern. Erst nach fachlicher Kontrolle **Motiv und Belege geprüft** wählen. **Übernahme prüfen** zeigt beide vollständigen Fassungen. Auch bei einer reinen Quellenkorrektur den Ersatz bestätigen. **In Bestand übernehmen** schreibt nur den gewählten Rätselrecord. Im eigenen Bestand anschließend die Pflegeliste unter **Zur Rätselpflege** prüfen. Veröffentlichen bleibt eine separate Aktion. Mit `--root` bleibt die Änderung im gewählten Checkout.
@@ -74,8 +74,18 @@ etwa 1 GB, einige Minuten). Danach:
   angezeigten Einträge samt Importkopien und baut den Bestand neu auf.
   Abbrechen erhält alles. Bei geänderter Liste die Auswahl erneut prüfen.
 
-Ein Konflikt (dasselbe Rätsel wurde inzwischen auf main geändert) wird an der
-Änderung angezeigt; sie muss verworfen und neu erstellt werden.
+Bei einem Konflikt zeigt die Liste, wie weit der PE gekommen ist. Nach 1 von 5
+ist Eintrag 2 blockiert. Die letzten drei warten noch auf ihre Prüfung.
+Bearbeiten bleibt gesperrt. Prüfe den ersten offenen Eintrag und vor dem
+Verwerfen auch die abhängigen Änderungen und Importkopien.
+
+Bei **Veröffentlichung fortsetzen** zuerst Phase, Branch und die gegebenenfalls
+bestätigte PR-Nummer prüfen. Auch nach fehlgeschlagenen Checks oder einem
+Neustart gilt der gespeicherte Vorgang. In der Phase CI kann das Ergebnis
+des Merges noch unklar sein. Nach Bestätigung liest der PE zuerst den PR.
+Ist er offen, kann er nach erfolgreichen Prüfungen gemergt werden. Ist der
+Merge bestätigt, prüft der PE die Dateien und schließt den Vorgang lokal ab.
+Die Wiederherstellung des Inhaltsjournals ist davon unabhängig.
 
 Alternativ das portable Diagnose-ZIP vollständig in einen eigenen Programmordner entpacken und
 `Picross-Bestandseditor.exe` doppelt anklicken. Kein Administrator, Pythonsetup,
@@ -137,7 +147,10 @@ Links stehen Suche, Kategorie und Sortierung dauerhaft über einer eigenen
 scrollbaren Liste. Name A–Z/Z–A und Kategorie/Name sind rein visuell. Pfeil-,
 Bild-, Pos1-/Ende-Tasten verschieben den Fokus, Enter/Leertaste öffnen die Auswahl.
 Auch bei 1.000 Einträgen werden nur sichtbare Zeilen und ein kleiner Puffer
-angelegt. Namen und knappe Kategorien sind sichtbar, technische IDs nicht.
+angelegt. Die genaue ID im Suchfeld hat Vorrang vor Namenstreffern. Filter gelten
+weiterhin. Im Atelier steht die ID unter dem Motivnamen. Fällt das geöffnete
+Rätsel nach dem Speichern aus dem Filter, bleibt sein Detail gekennzeichnet.
+Enter öffnet die nun fokussierte Zeile. Ohne Treffer geht der Fokus zur Suche.
 
 Öffnen liest nur die ausgewählte Definition und ihre aktuellen kleinen
 Referenzen; sichtbare Bilder werden erst bei Bedarf geladen. Rechts
@@ -149,7 +162,9 @@ und transparenten Pixeln. Importbytes werden nicht umgerechnet.
 Standard folgt der gewählten Kategorie, eigenes Bild und kein Hintergrund sind
 eigene Präferenzen. Die zusammengesetzte Vorschau zeigt das Abschlussbild
 proportional mit Alpha auf dem echten Spielpapier und der gewählten Zeichnung.
-Ungespeicherte Importe erscheinen sofort. Herkunfts-, Rechte-, Akteur- oder
+Geprüfte Importe erscheinen vor dem Speichern. Bei Ablehnung bleibt ein
+vorheriger gültiger Import erhalten. Prüfe die Hilfe am Feld und öffne bei
+Bedarf **Technische Diagnose**. Herkunfts-, Rechte-, Akteur- oder
 Erklärungsfelder sind nicht erforderlich.
 
 Die grafische Rastervorschau zeigt die tatsächliche Palette, Leerzellen und
@@ -180,8 +195,11 @@ Im KI-Auftragsbereich „Lokaler Arbeitsordner für Codex“ bei Bedarf ändern 
 speichern. Bildaufträge verwenden den gespeicherten Ordner; Ablage und Dateinamen
 bestimmt allein [§18.1](../../docs/tools/PUZZLE_EDITOR.md#181-pe-image-files).
 
-Erst „Diesen Plan ausdrücklich übernehmen“ schreibt. Danach werden nur die geänderten Ergebnisse frisch
-zurückgelesen. No-op erhält Bytes/mtimes. Stale Quellen, geänderte
+Die Tabelle zeigt auch ein neues Bild unter demselben Pfad. Ein abgewählter
+Import zählt nicht als Bildwechsel. Erst **Lokal übernehmen** schreibt. Danach
+liest der PE die Auswahl mit Bildern und Raster neu und entfernt die
+Importhinweise. Ein unveränderter Plan erhält Dateien und Pflegeliste.
+Fehlt die Bestätigung, mit **Stand erneut lesen** das Ergebnis prüfen. Stale Quellen, geänderte
 Imports, fremde Locks/Journale und abgelaufene Pläne stoppen vor Mutation.
 Plan höchstens zehn Minuten, Imports 15 Minuten gültig; erneuter Upload/Plan
 entwertet ältere Vorschau.
@@ -195,7 +213,7 @@ mit ID-Änderungen nicht als gemeinsame atomare Transaktion darstellen.
 
 - **Noch nicht geprüft** – Zu **Motivinformationen** oder **Übersetzungen** wechseln und im selben Tab zurückkehren. Die Eingaben bleiben am bisherigen Rätsel als ungespeichert markiert. Vor dem Schließen oder Aktualisieren des Browsertabs offene Arbeit sichern.
 - **Plan geprüft** – Beim Wechsel in einen der beiden Bereiche kannst du abbrechen und mit dem Plan weiterarbeiten, solange er gültig ist. Bestätigst du das Verwerfen, entfernt der Editor den Plan samt Eingaben und zugehörigen Importen. Gespeicherte Änderungen in der Pflegeliste sowie Motiv- und Übersetzungsentwürfe bleiben erhalten.
-- **Änderungen verwerfen**, **Vorschau verwerfen**, **Neu laden**, Kategorienverwaltung und Wechsel zu einer anderen Zeile fragen auch bei offenen Änderungen nach. Nach dem Verwerfen zeigt der Editor den frisch gelesenen lokalen Stand des bisherigen Rätsels oder der bewusst gewählten Zeile. Fehlt das Rätsel, bleibt die Auswahl leer.
+- **Verwerfen**, **Vorschau verwerfen**, **Neu laden**, Kategorienverwaltung und Wechsel zu einer anderen Zeile fragen auch bei offenen Änderungen nach. Nach dem Verwerfen zeigt der Editor den frisch gelesenen lokalen Stand des bisherigen Rätsels oder der bewusst gewählten Zeile. Fehlt das Rätsel, bleibt die Auswahl leer.
 - **Stand wird geprüft** – Warte, bis die Pflege wieder freigegeben ist. Fehlt die Bestätigung des Dienstes, wähle **Verwerfen erneut versuchen**. Mit **Stand erneut lesen** wiederholst du nur das Laden. Nach einem Fehler bleibst du in der Rätselpflege. Öffne den gewünschten Bereich anschließend erneut.
 
 ## Versionen und Recovery
