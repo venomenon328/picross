@@ -3,6 +3,69 @@ extends "res://model/time_archive_store.gd"
 const Store = preload("res://model/account_save_store.gd")
 const Definition = preload("res://model/definition.gd")
 
+# The single outstanding v6 publication owns at most one displaced file.
+# Restart has no such proof, even when it finishes an interrupted intent.
+class Retirement:
+	var owner: RefCounted
+	var root: String
+	var digest: String
+	var id: String
+	var version: int
+	var reference: Dictionary
+	var target_slot: Dictionary
+
+	func _init(profile: Profile, sheet: String, old: Dictionary) -> void:
+		owner = profile._session_binding
+		root = profile._root
+		digest = profile._journal.digest
+		id = sheet
+		version = profile._state.local
+		reference = old.duplicate(true)
+		target_slot = profile._state.slots[id].duplicate(true)
+
+func retire_confirmed() -> Error:
+	var candidate := _profile._retirement
+	if candidate == null or not _profile.locally_confirmed(candidate.version): return ERR_UNAUTHORIZED
+	var journal := _profile._journal
+	var state := _profile._state
+	if not journal.locked or not _profile._timed or _profile._space != Protocol.PRECAMPAIGN \
+			or candidate.owner != _profile._session_binding or candidate.root != _root or _root != _profile._root \
+			or journal.path != _root.path_join("journal.json") or state.context != _profile._context \
+			or not state.intent.is_empty() or state.local != candidate.version \
+			or journal.digest != candidate.digest or FileAccess.get_sha256(journal.path) != candidate.digest:
+		return ERR_INVALID_DATA
+	var slot: Dictionary = state.slots.get(candidate.id, {})
+	var old := candidate.reference
+	if slot != candidate.target_slot or slot.get("local") != candidate.version or old in [slot.primary, slot.backup] \
+			or not _valid_reference(old, candidate.id, slot.primary.binding.revision) \
+			or old.generation >= candidate.version:
+		return ERR_INVALID_DATA
+	# References bind the sheet and generation. No other sheet can name this
+	# file in the pinned journal image. Only re-read this sheet's two pairs.
+	var key := _profile._store.key_for_definition(candidate.id)
+	if key.is_empty(): return ERR_INVALID_DATA
+	var pairs := _pairs(key, slot.primary, slot.backup)
+	if pairs.is_empty(): return ERR_FILE_CORRUPT
+	var path := _path(old)
+	var file := _read(path)
+	if file.error == ERR_FILE_NOT_FOUND: return OK
+	if file.error != OK: return file.error
+	if _digest(file.bytes) != old.archive_sha256: return ERR_FILE_CORRUPT
+	# Even a displaced Backup must not be the last copy of any result.
+	var archive := Session.TimeArchive.decode(file.bytes)
+	if archive.get("binding") != old.binding: return ERR_FILE_CORRUPT
+	var target: Session = pairs.primary.session
+	for record: Dictionary in archive.records:
+		if target._records.get(record.binding.attempt) != record: return ERR_INVALID_DATA
+	if not Recent.safe_file(path): return ERR_FILE_BAD_PATH
+	if _profile._store.fail_step == "time_remove": return ERR_FILE_CANT_WRITE
+	if OS.get_name() == "Windows":
+		var publisher := Recent.windows_publisher()
+		if publisher == null or not publisher.clear(path, old.archive_sha256): return ERR_FILE_CANT_WRITE
+	elif FileAccess.get_sha256(path) != old.archive_sha256 or DirAccess.remove_absolute(path) != OK:
+		return ERR_FILE_CANT_WRITE
+	return OK if Store.SaveRevision.hash_file(path) == null else ERR_FILE_CANT_WRITE
+
 func _valid_reference(ref: Variant, id: String, revision: int) -> bool:
 	if not ref is Dictionary or ref.size() != 5 or ref.get("format") != FORMAT \
 			or not Protocol.count(ref.get("generation"), 1) \

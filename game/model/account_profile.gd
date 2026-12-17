@@ -17,6 +17,8 @@ var _session_binding := RefCounted.new()
 var _guest := false
 var _checkpoint_seen := false
 var _timed_help: TimedHelp
+var _retirement: Timed.Retirement
+var _cleanup_failure := {}
 var _pending_help := {}
 var _pending_attempt := {}
 var _store: Store
@@ -87,6 +89,10 @@ func open(server: String, account: String, device: String, generation: String, i
 		return false
 	var success := _open_locked(generation, initialize)
 	_journal.release()
+	if success and _timed and not initialize and (_adapter != _journal or OS.has_feature("web")):
+		# Register the entire reopen barrier before any synchronous reply.
+		for key: String in _durable.keys(): _arm_confirmation(int(key))
+		for ticket: Dictionary in _awaiting.values(): _send_confirmation(ticket)
 	return success
 
 func _open_locked(generation: String, initialize: bool) -> bool:
@@ -134,7 +140,7 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 	for slot: Dictionary in _state.slots.values():
 		_durable[str(int(slot.local))] = true
 		if _timed and slot.backup != null: _durable[str(int(slot.backup.generation))] = true
-	if not initialize and ((_timed and _adapter != _journal) or (not _space.is_empty() and OS.has_feature("web"))):
+	if not initialize and not _timed and not _space.is_empty() and OS.has_feature("web"):
 		for key: String in _durable.keys(): _confirm(int(key))
 	return true
 
@@ -506,7 +512,7 @@ func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Di
 	next.intent = entry
 	if not _publish(next): return 0
 	if _timed and not Timed.rotates(_state.slots.get(entry.id, {}), entry):
-		return int(entry.local) if _recover_intent() else 0
+		return int(entry.local) if _finish_slot(verified) else 0
 	var before := [] if _timed else _slot_hashes(key)
 	var error: String = action.call()
 	if not error.is_empty():
@@ -520,8 +526,37 @@ func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Di
 		else:
 			_blocked = "blocked.interrupted"
 		return 0
-	if not _recover_intent(verified): return 0
+	if not _finish_slot(verified): return 0
 	return int(entry.local)
+
+# Only an uninterrupted writer saw both validated predecessor pairs in stage().
+# Capture after publication, including the unchanged-progress early return.
+func _finish_slot(verified: Dictionary) -> bool:
+	if not _timed: return _recover_intent(verified)
+	var id: String = _state.intent.id
+	var prior: Dictionary = _state.slots.get(id, {})
+	if not _recover_intent(verified): return false
+	if not prior.is_empty():
+		var current: Dictionary = _state.slots[id]
+		var displaced: Variant = prior.backup if current.backup == prior.primary else prior.primary
+		if displaced != null:
+			_retirement = Timed.Retirement.new(self, id, displaced)
+	return true
+
+# Consume once, before a recipient can synchronously publish a successor.
+# A cleanup failure is diagnostic only. Never retry the booking for it.
+func _retire_confirmed(version: int) -> void:
+	if _retirement == null or _retirement.version != version: return
+	var error := ERR_BUSY
+	if _journal.acquire():
+		error = Timed.new(_root, self).retire_confirmed()
+		_journal.release()
+	if error != OK:
+		_cleanup_failure = {"local": version, "id": _retirement.id, "error": error}
+	_retirement = null
+
+func last_time_cleanup_failure() -> Dictionary:
+	return _cleanup_failure.duplicate()
 
 func _slot_hashes(key: String) -> Array:
 	var hashes := []
@@ -601,14 +636,19 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 	next.entries[str(int(entry.local))] = entry
 	return _publish(next)
 
+func _arm_confirmation(version: int) -> Dictionary:
+	var ticket := {"context":_context.duplicate(),"generation":_state.generation,"local":version,"ticket":ResourceUID.id_to_text(ResourceUID.create_id())}
+	if _timed_help != null and _timed_help.version == version:
+		ticket.stage = "help_save" if _timed_help.published else "help_reservation"
+	_awaiting[str(version)] = ticket
+	_durable[str(version)] = false
+	return ticket
+
+func _send_confirmation(ticket: Dictionary) -> void:
+	_adapter.confirm_local(ticket.duplicate(true), _local_completed.bind(ticket.duplicate(true)))
+
 func _confirm(version: int) -> int:
-	if version > 0:
-		var ticket := {"context":_context.duplicate(),"generation":_state.generation,"local":version,"ticket":ResourceUID.id_to_text(ResourceUID.create_id())}
-		if _timed_help != null and _timed_help.version == version:
-			ticket.stage = "help_save" if _timed_help.published else "help_reservation"
-		_awaiting[str(version)] = ticket
-		_durable[str(version)] = false
-		_adapter.confirm_local(ticket.duplicate(true), _local_completed.bind(ticket.duplicate(true)))
+	if version > 0: _send_confirmation(_arm_confirmation(version))
 	return version
 
 func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -> void:
@@ -621,7 +661,9 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 		if success and _pending_attempt.get("version") == expected.local:
 			success = _release_attempt(int(expected.local))
 		_durable[key] = success
-		if success: _release_help(int(expected.local))
+		if success:
+			if _timed: _retire_confirmed(int(expected.local))
+			else: _release_help(int(expected.local))
 
 func locally_confirmed(version: int) -> bool:
 	return _blocked.is_empty() and _durable.get(str(version),false)
@@ -1006,6 +1048,7 @@ func _advance_help(action: TimedHelp) -> void:
 		return
 	_timed_help = null
 	_durable[key] = true
+	_retire_confirmed(action.version)
 	if action.confirmed.is_valid(): action.confirmed.call(action.version)
 
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
