@@ -7,6 +7,20 @@ SCOPES = dict(core=('core',), history=('integration',), catalog=('catalog',),
               completion=('completion',), adapters=('pilots',),
               graphics=('visual', 'perf_b'), export=('export',))
 CATALOG_MODES = ('regular', 'restart', 'pages', 'empty', 'invalid', 'adapter', 'information', 'kb', 'kk', 'ke', 'at')
+# Keep GROUPS closed for legacy flags, the default union and diagnostic scopes.
+CATALOG_PARTS = {'catalog.pages': ('pages',), 'catalog.information': ('information',)}
+CATALOG_GROUPS = {'catalog': CATALOG_MODES, **CATALOG_PARTS}
+PACKAGE_GROUPS = (*GROUPS, *CATALOG_PARTS)
+SCOPES.update({group: ('catalog',) for group in CATALOG_PARTS})
+
+
+def requested_groups(groups):
+    if (not groups or len(set(groups)) != len(groups) or any(g not in PACKAGE_GROUPS for g in groups)
+            or ('catalog' in groups and CATALOG_PARTS.keys() & set(groups))):
+        raise ValueError('Expected unique, non-overlapping native groups: ' + ','.join(PACKAGE_GROUPS))
+    return [g for g in PACKAGE_GROUPS if g in groups]
+
+
 # P2-F-A: representative real RP6 saves, not a presentation cross product.
 RP6_CAPTURES = {4: (2, 1920, 1080, 1.0), 6: (3, 1280, 720, 1.25)}
 RP6_STATES = ('work', 'detail', 'album-partial', 'completion', 'album-completed')
@@ -105,6 +119,8 @@ def checks(group, host='Linux'):
         'history': ['integration-writer', 'integration-reader'],
         'catalog': ['background-contract']+['kat2-'+mode for mode in CATALOG_MODES]+['kat2-pages-import','kat2-adapter-import','kat2-at-import','kat2-imported-base-copies']
                    + ['kat2-adapter-export', 'kat2-adapter-register'],
+        'catalog.pages': ['kat2-pages-import', 'kat2-pages', 'kat2-imported-base-copies'],
+        'catalog.information': ['kat2-information', 'kat2-imported-base-copies'],
         'completion': ['ea-import', 'ea-native', 'ea-restart'],
         'adapters': [f'rp6-t{n:02d}-{s}' for n in (4,6,8,9) for s in ('partial','finish','read')]
                     + [f'rp6-t{n:02d}-render' for n in RP6_CAPTURES]

@@ -18,6 +18,7 @@ import zipfile
 
 from ci_paths import content_path, idea_request_path, idea_request_scope
 import ci_plan
+import native_contract
 import ci_production_plan as production_plan
 from ci_tools import FULL_TOOLS, TOOL_GROUPS
 
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 FORMAT = 'development-ci-plan/v1'
-NATIVE = ('core', 'history', 'catalog', 'completion', 'adapters', 'graphics', 'export')
+NATIVE = native_contract.PACKAGE_GROUPS
 PRODUCTION = ('solver', 'images', 'adapter', 'catalog')
 PLAN_WEB_DATA = 'tools.plan_web.data'
 PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/candidates.json',
@@ -64,6 +65,9 @@ def selected_modules(value):
     if (not isinstance(value, list) or any(not isinstance(v, str) or v not in MODULES for v in value)
             or len(value) != len(set(value))):
         raise ValueError('Unknown or duplicate CI module')
+    native = [m.removeprefix('native.') for m in value if m.startswith('native.')]
+    if native:
+        native_contract.requested_groups(native)
     overlap = TOOL_GROUPS.keys() & set(value)
     if FULL_TOOLS in value and overlap:
         raise ValueError('tools already includes: ' + ', '.join(sorted(overlap)))
@@ -318,7 +322,6 @@ def command(args, name, work, rows, *, cwd=ROOT, env=None):
 
 
 def legacy_binding(plan):
-    import native_contract
     import production_contract
     native = [g for g in NATIVE if 'native.' + g in plan['modules']]
     production = [g for g in PRODUCTION if 'production.' + g in plan['modules']]
@@ -528,8 +531,13 @@ def execute(plan, output, cache, *, part=None):
                                     if (path := PurePosixPath(name)).parent == GRAPHICS_ORIGINALS
                                     and path.suffix == '.png']
                     native_options = {}
+                    if native_contract.CATALOG_GROUPS.keys() & set(binding['native_groups']):
+                        native_options['CI_NATIVE_PLAN'] = json.dumps({
+                            key: original[key] for key in ('plan_path', 'plan_sha256')})
                     if hs_originals:
-                        native_options['env'] = {**os.environ, 'P1_HS_REVIEW_ORIGINALS': json.dumps(hs_originals)}
+                        native_options['P1_HS_REVIEW_ORIGINALS'] = json.dumps(hs_originals)
+                    if native_options:
+                        native_options = {'env': {**os.environ, **native_options}}
                     command([sys.executable, 'tools/p1_product.py', '--cache-dir', str(cache),
                              '--output-dir', str(work / 'native'), '--groups', ','.join(binding['native_groups'])],
                             'native', work, rows, **native_options)

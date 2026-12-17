@@ -10,7 +10,8 @@ from contextlib import contextmanager
 import shutil
 import time
 
-from native_contract import GROUPS, SCOPES, WORKER_CHECKS, CATALOG_MODES, CATALOG_CASES, RP6_CAPTURES, RP6_STATES, artifacts, checks, coverage
+from native_contract import (SCOPES, WORKER_CHECKS, CATALOG_GROUPS, CATALOG_PARTS, CATALOG_CASES,
+                             RP6_CAPTURES, RP6_STATES, artifacts, checks, coverage, requested_groups)
 from zs2_evidence import validate_log as validate_zs2_log
 def unique(pairs):
     result = {}
@@ -379,11 +380,83 @@ def validate_payload(result, root, player_root=None):
                 total_validation_seconds=round(time.monotonic()-began,6))
 
 
+def validate_catalog_probe(mode, original, phase, directory):
+    """Match the native process transcript, independently of summary and producer marker."""
+    if (original.get('format') != 'picross-kat2-native-v1' or original.get('test_only') is not True
+            or original['mode'] != mode or type(original['checks']) is not int or original['checks'] <= 0
+            or original['failures'] != [] or phase.get('required_marker') != 'KAT2_PROBE_OK'
+            or phase.get('timed_out') is not False or type(phase['exit_code']) is not int):
+        raise ValueError('Invalid catalog probe: ' + mode)
+    validate_catalog_cases(original)
+    log = (directory/'logs'/phase['log']['file']).read_text(encoding='utf-8')
+    counts = [original['checks']]
+    if mode == 'information':
+        # The probe writes once before returning to the album and once after checking it.
+        counts.insert(0, original['checks'] - 1)
+        hashes = original.get('quit_slot_hashes')
+        damaged = hashlib.sha256(b'{TEST ONLY damaged quit').hexdigest()
+        if ('catalog_cases' in original or not isinstance(hashes, dict)
+                or set(hashes) != {'t01.json', 't01.bak', 't02.json'}
+                or hashes['t01.json'] != damaged or hashes['t01.bak'] != damaged
+                or not re.fullmatch('[0-9a-f]{64}', hashes['t02.json'])
+                or original.get('after_quit_slot_hashes') != hashes
+                or original.get('regular_quit') != 'success; process exit 0 and all slot bytes unchanged'):
+            raise ValueError('Invalid catalog quit proof')
+    expected = [f'KAT2_PROBE_OK {mode} checks={n}' for n in counts]
+    if mode == 'information':
+        expected.append('KAT2_QUIT_ATTEMPT catalog-origin information')
+    markers = [line.partition(' timings_ms=')[0] for line in log.splitlines()
+               if 'KAT2_PROBE_OK' in line or 'KAT2_QUIT_ATTEMPT' in line]
+    cases = [line.partition(' elapsed_ms=')[0] for line in log.splitlines() if 'KAT2_CASE' in line]
+    if (counts[0] <= 0 or markers != expected or 'ERROR:' in log or 'KAT2_FAIL' in log
+            or cases != [f"KAT2_CASE {r['id']} checks={r['checks']}" for r in original.get('catalog_cases', [])]):
+        raise ValueError('Catalog process log disagrees with original: ' + mode)
+
+
+def validate_catalog(group, directory, workspace, report):
+    modes = CATALOG_GROUPS[group]
+    phases = {row['name']: row for row in report['checks']}
+    if group in CATALOG_PARTS:
+        ordered = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
+        if group == 'catalog.pages':
+            ordered.append('kat2-pages-import')
+        if list(phases) != ordered + ['kat2-' + modes[0], 'kat2-imported-base-copies']:
+            raise ValueError('Unexpected catalog phase order')
+    logs = {name + '.log' for name, row in phases.items() if 'log' in row}
+    expected = {'product-report.json', *('logs/' + name for name in logs),
+                *('selected/' + name for name in artifacts(group))}
+    actual = {p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}
+    if actual != expected or any(r['log']['file'] != name + '.log' for name, r in phases.items() if 'log' in r):
+        raise ValueError('Unexpected catalog files or log assignment')
+    base = directory/'selected/kat2'
+    reuse = read(base/'import-copies.json')
+    copies = reuse['copies']
+    if (reuse.get('format') != 'picross-native-import-copies-v1' or reuse.get('base_unchanged') is not True
+            or not re.fullmatch('[0-9a-f]{64}', reuse['base_sha256'])
+            or any(type(reuse[k]) is not int or reuse[k] <= 0 for k in ('base_files', 'base_bytes'))
+            or [r['project'].replace('\\', '/') for r in copies] != [workspace+'/kat2-'+m+'/game' for m in modes]
+            or any(r['base_sha256'] != reuse['base_sha256'] or type(r['files']) is not int
+                   or r['files'] != reuse['base_files'] or type(r['bytes']) is not int
+                   or r['bytes'] != reuse['base_bytes'] or not math.isfinite(r['seconds'])
+                   or r['seconds'] < 0 for r in copies)):
+        raise ValueError('Incomplete/changed/shared catalog imported base copies')
+    summary = read(base/'summary.json')
+    originals = [read(base/(mode+'.json')) for mode in modes]
+    if (summary != dict(format='picross-kat2-product-v1', test_only=True, reports=originals)
+            or report['kat2'] != summary):
+        raise ValueError('Catalog originals disagree with summary or group')
+    for mode, original in zip(modes, originals):
+        validate_catalog_probe(mode, original, phases['kat2-'+mode], directory)
+    if 'at' in modes:
+        from at_evidence import native
+        native(base, read(base/'at.json'), ('small', 'hover'))
+
+
 def validate_original_payload(result, root, player_root=None, failure_context=None):
     failure_context = failure_context if failure_context is not None else {}
     groups = result['groups']
     if (result.get('format') != 'picross-native-result-v1' or result['status'] != 'success'
-            or groups != [g for g in GROUPS if g in groups] or not groups
+            or groups != requested_groups(groups)
             or result['expected'] != coverage(groups)):
         raise ValueError('Invalid native selection/result')
     rows = result['results']
@@ -392,6 +465,10 @@ def validate_original_payload(result, root, player_root=None, failure_context=No
     inventory = result['files']
     names = [r['file'] for r in inventory]
     actual = sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and p.relative_to(root).as_posix() != 'native-result.json')
+    if CATALOG_PARTS.keys() & set(groups):
+        top = set(groups) | {g+'-process.log' for g in groups}
+        if {name.split('/', 1)[0] for name in names} != top:
+            raise ValueError('Missing or unrelated native group files')
     if sorted(names) != actual or len(names) != len(set(names)):
         raise ValueError('Incomplete/duplicate/unexpected native delivered inventory')
     for row in inventory:
@@ -485,26 +562,8 @@ def validate_original_payload(result, root, player_root=None, failure_context=No
                     raise AssertionError('summary disagrees with complete native evidence')
             except (AssertionError, KeyError, TypeError) as error:
                 raise ValueError('Incomplete/inconsistent bounded native history evidence: '+str(error)) from error
-        if group == 'catalog':
-            reuse = read(directory/'selected/kat2/import-copies.json')
-            copies = reuse['copies']
-            if (reuse.get('base_unchanged') is not True or len(copies) != len(CATALOG_MODES)
-                    or not re.fullmatch('[0-9a-f]{64}', reuse['base_sha256'])
-                    or len({r['project'] for r in copies}) != len(CATALOG_MODES)
-                    or any(r['base_sha256'] != reuse['base_sha256'] or r['files'] != reuse['base_files']
-                           or r['bytes'] != reuse['base_bytes'] or r['seconds'] < 0
-                           or not r['project'].replace('\\','/').startswith(workspace+'/kat2-') for r in copies)):
-                raise ValueError('Incomplete/changed/shared catalog imported base copies')
-            summary = read(directory/'selected/kat2/summary.json')
-            if summary['reports'] != [read(directory/'selected/kat2'/(mode+'.json')) for mode in
-                                      CATALOG_MODES]:
-                raise ValueError('Catalog original reports disagree with summary')
-            if report['kat2'] != summary:
-                raise ValueError('Catalog group/summary mismatch')
-            for mode in CATALOG_CASES:
-                validate_catalog_cases(read(directory/'selected/kat2'/(mode+'.json')))
-            from at_evidence import native
-            native(directory/'selected/kat2', read(directory/'selected/kat2/at.json'), ('small','hover'))
+        if group in CATALOG_GROUPS:
+            validate_catalog(group, directory, workspace, report)
         if group == 'completion':
             if report['ea']['reports'] != [read(directory/'selected/ea'/(mode+'.json')) for mode in ('native','restart')]:
                 raise ValueError('EA group/original mismatch')
@@ -566,4 +625,23 @@ def validate_all(plan, root, player_root, outputs, gate_attempt):
         raise ValueError('Native producer/selection/gate attempt mismatch')
     if identity['source_tree_dirty'] is not False or result['groups'] != plan['native_groups'] or result['expected'] != plan['native_expected']:
         raise ValueError('Native actual selection/source mismatch')
-    return dict(validate_payload(result, root, player_root), attempt=attempt)
+    groups = plan['native_groups']
+    if CATALOG_PARTS.keys() & set(groups) or ('catalog' in groups and 'modules' in plan):
+        expected = requested_groups([m.removeprefix('native.') for m in plan['modules'] if m.startswith('native.')])
+        binding = {key: plan[key] for key in ('plan_path', 'plan_sha256')}
+        if (groups != expected or identity.get('package_plan') != binding
+                or (plan['event'] == 'pull_request' and not re.fullmatch(r'\.ci/plans/[0-9a-f]{64}\.json', binding['plan_path']))
+                or (plan['event'] != 'pull_request' and binding['plan_path'] is not None)
+                or not re.fullmatch('[0-9a-f]{64}', binding['plan_sha256'])
+                or attempt != plan['run_attempt'] or attempt != gate_attempt):
+            raise ValueError('Native package plan or attempt mismatch')
+    validated = validate_payload(result, root, player_root)
+    for group in groups:
+        if group in CATALOG_GROUPS:
+            report = read(root/group/'product-report.json')
+            print('CATALOG VERIFIED ' + json.dumps(dict(
+                group=group, technical_bytes=validated['bytes'], work=report['work_measurements'],
+                phases={r['name']: r['seconds'] for r in report['checks']},
+                probes=[{k: row[k] for k in ('mode', 'checks', 'catalog_cases', 'regular_quit') if k in row}
+                        for row in report['kat2']['reports']])), flush=True)
+    return dict(validated, attempt=attempt)

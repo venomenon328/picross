@@ -32,6 +32,7 @@ import vs2_delivery
 import perf_b_resources
 import za1_product
 import kat2_product
+from native_contract import PACKAGE_GROUPS, CATALOG_GROUPS
 import ea_product
 from p1_evidence import Evidence, bound_log, native_failure_sources, source_identity
 
@@ -186,7 +187,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--process-timeout-seconds", type=int, default=300)
     parser.add_argument("--download-timeout-seconds", type=int, default=1200)
-    parser.add_argument("--native-group", choices=("core", "history", "catalog", "completion", "adapters", "graphics", "export"), help=argparse.SUPPRESS)
+    parser.add_argument("--native-group", choices=PACKAGE_GROUPS, help=argparse.SUPPRESS)
     parser.add_argument("--technical-dir", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--groups", help="Exact independent groups, comma separated; default all")
     for name, description in (
@@ -404,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
     args.visual = group == "graphics"
     args.perf_b = group == "graphics"
     args.core = group == "core"
-    args.catalog = group == "catalog"
+    args.catalog = group in CATALOG_GROUPS
     args.completion = group == "completion"
     args.export = group == "export"
     root = Path(__file__).resolve().parents[1]
@@ -504,7 +505,7 @@ def main(argv: list[str] | None = None) -> int:
             evidence.report['setup_seconds'] = round(time.monotonic()-setup_started,6)
             run("version", [engine, "--version"], toolchain.EXPECTED_VERSION)
             base = [engine, "--headless", "--path", str(project)]
-            if args.catalog:
+            if group == "catalog":
                 shutil.copyfile(root/"game/art/content/yin_yang_001.png", project/"tests/fixtures/ke-reveal.png")
             run("import", base + ["--import"])
             # Bind/copy before any test can mutate the base's generated caches.
@@ -575,8 +576,10 @@ def main(argv: list[str] | None = None) -> int:
                 evidence.scope_done("integration")
             if args.catalog:
                 evidence.scope_start("catalog")
-                run("background-contract", base + ["--script", "res://tests/background_tests.gd"], "BACKGROUND_TESTS_OK")
-                evidence.report["kat2"], kat2_files = kat2_product.run(root, workspace, output, engine, environment, run, python_phase, host, project)
+                if group == "catalog":
+                    run("background-contract", base + ["--script", "res://tests/background_tests.gd"], "BACKGROUND_TESTS_OK")
+                evidence.report["kat2"], kat2_files = kat2_product.run(
+                    root, workspace, output, engine, environment, run, python_phase, host, project, group)
                 selected += kat2_files
                 evidence.scope_done("catalog")
             if args.completion:

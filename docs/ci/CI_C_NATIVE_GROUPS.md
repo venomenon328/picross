@@ -20,13 +20,8 @@ a compatibility case.
 
 ## Geltung und Auswahl
 
-Die sieben Module `native.core/history/catalog/completion/adapters/graphics/export`
-werden in [Package CI](CI_WORKFLOW_V2.md) ausdrücklich im aktuellen Paketplan
-gewählt. Keine automatische Vollauswahl gemeinsamer Pfade. Die alten `PATHS`-/
-`select_groups`-Regeln in [native_contract.py](../../tools/native_contract.py) gehören
-zum manuellen Diagnoseweg und zur Abhängigkeitsanalyse; `checks`, `coverage` und
-[native_artifacts.json](../../tools/native_artifacts.json) binden den tatsächlichen
-Umfang einer ausgewählten Gruppe.
+[Package CI](CI_WORKFLOW_V2.md) offers the seven full groups plus two explicit catalog choices. See [risk boundaries](CI_SELECTION_GUIDE.md#catalog-risks).
+The legacy `PATHS` and `select_groups` in [native_contract.py](../../tools/native_contract.py) serve diagnostics and dependency analysis. `checks`, `coverage` and [native_artifacts.json](../../tools/native_artifacts.json) define each selected group's actual scope.
 
 Dieser Vertrag beschreibt die derzeitigen Module und bewusst akzeptierte Lücken.
 Er schützt keine Testfamilie vor begründeter Änderung nach
@@ -39,10 +34,16 @@ Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführ
 | `native.core` | Logik-/Save-/Recoverytests, aktuelle ZS2-Stichprobe, echter Exit-23-Negativpfad, P1.3 write/read und kontrollierter Start |
 | `native.history` | Kurze echte Schreib-/Neustartfolge mit unabhängigem Zell-/History-/Redo-Orakel |
 | `native.catalog` | Elf KAT-2-Modi regular/restart/pages/empty/invalid/adapter/information/kb/kk/ke/at, repräsentative KE-/KK-Stichprobe und synthetische Registrierung |
+| `native.catalog.pages` | Complete pages mode, 54 synthetic entries, reimport and the seven ordered `CATALOG_CASES` checkpoints |
+| `native.catalog.information` | Complete information mode including deferred guest binding, failed saves, retry, return and real quit with unchanged slots |
 | `native.completion` | EA-Import, native/restart mit eigenem Profil, sofortiger Commit/Save, Übergang/Abbruch, Geometrie, Reset und AT-Pixelprüfung |
 | `native.adapters` | Vier RP6-Spiel-/Save-/Readketten, Fremdslots, zwei RP6-Darstellungscaptures, synthetische ZA-1-Registrierung/Recovery und Windows-/PCK-Prüfung |
 | `native.graphics` | VS2/HF/HN/HS, 18er-Geometriestichprobe, fünf kompakte Renderstufen mit 66 Frames, aktuelle ZS2-Bewegungsorakel und PERF-B |
 | `native.export` | Regulärer Inhaltsimport, Windows-Debugexport, externe PCK-Prüfung; auf Windows zusätzlich tatsächliche EXE-Starts |
+
+Each single mode runs the common resource, archive, atlas, version and import checks, then makes one byte-verified project copy. Each has a fresh workspace, Godot profile, save root, display on Linux and output. Neither needs the KE image, background, adapter or AT phases. The full catalog keeps all eleven copies and shares saves and the language choice across regular → restart. Selection never changes the default union, legacy flags or diagnostic scopes. Local explicit examples are `--groups catalog.pages` and `--groups catalog.information`.
+
+The reader checks the event and package binding, expected phases, copies, exact originals, hashes, summary, positive assertions and native log. Pages requires layout, pages, sorting, sbr-scrollbars, k-a-filter-rules, k-a-filter-navigation and k-b-recent in order. Information has no such checkpoints. Its two success records bracket the final return check before the quit attempt. Exit zero and matching damaged and foreign slot hashes before and after exit are mandatory.
 
 KL-A / #523 ergänzt im vorhandenen `catalog/pages`-Prozess eine kleine
 synthetische Zeilen-/Geometrieprobe: drei bzw. zwei Referenzspalten, selbständig
@@ -60,7 +61,7 @@ Rechteckorientierung, gegenseitig begrenzte Schwierigkeitsoptionen und Anpassung
 Gegengrenze, UND-Kombination, mehrseitige Sortier-/ID-Zuordnung, No-op/Reset,
 beide Scrollstände, Return und Clamping nach Abschluss/Reset sowie sichtbare
 Fehler außerhalb der Treffer und unveränderte Save-/Präferenzbytes beim Filtern.
-Die fünf Checkpoints layout/pages/sorting/filter-rules/filter-navigation werden
+Die Filter-Checkpoints innerhalb der sieben Pages-Checkpoints werden
 vom bestehenden unabhängigen Reader in exakter Reihenfolge und mit tatsächlichen
 positiven Assertions geprüft; kleine Gegenproben sichern das geschlossene Protokoll.
 Keine neue Prozess-/Bildfamilie, kein Browser-/Buch-Lifecycle. Die einmalige echte

@@ -54,12 +54,12 @@ def fixture(project: Path, saves: Path, mode: str) -> dict:
     return marker
 
 
-def run(root, workspace, output, engine, environment, run_phase, python_phase, host, imported_base):
+def run(root, workspace, output, engine, environment, run_phase, python_phase, host, imported_base, group):
     directory = output / "kat2"
     directory.mkdir()
     reports = []
     import time
-    from native_contract import CATALOG_MODES
+    from native_contract import CATALOG_GROUPS
     from native_results import bind_files
     began = time.monotonic()
     base_inventory = bind_files(imported_base)
@@ -73,7 +73,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             raise toolchain.PreflightError("Imported base copy differs")
         copies.append(dict(project=str(project), base_sha256=base_hash, seconds=time.monotonic()-start,
                            files=len(base_inventory), bytes=sum(r['bytes'] for r in base_inventory)))
-    for mode in CATALOG_MODES:
+    for mode in CATALOG_GROUPS[group]:
         project = workspace / ("kat2-" + mode) / "game"
         copy_base(project)
         saves = workspace / ("kat2-" + ("regular" if mode == "restart" else mode) + "-saves")
@@ -130,6 +130,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             after_quit = {p.name: toolchain.sha256_file(p) for p in (saves / "error-quit").iterdir() if p.is_file()}
             if not report["quit_slot_hashes"] or after_quit != report["quit_slot_hashes"]:
                 raise toolchain.PreflightError("Catalog information quit changed damaged or foreign slot bytes")
+            report["after_quit_slot_hashes"] = after_quit
             report["regular_quit"] = "success; process exit 0 and all slot bytes unchanged"
             write_json(directory / (mode + ".json"), report)
         reports.append(report)

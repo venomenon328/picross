@@ -36,7 +36,10 @@ def source_identity(root: Path) -> dict:
     for name, value in (("source", source), ("base", base), ("checkout", checkout)):
         if value is not None and not re.fullmatch(r"[0-9a-f]{40}", value):
             raise toolchain.PreflightError(f"Invalid {name} commit identity")
-    return dict(source_commit=source, source_tree_dirty=bool(git("status", "--porcelain")),
+    binding = {}
+    if "CI_NATIVE_PLAN" in os.environ:
+        binding["package_plan"] = json.loads(os.environ["CI_NATIVE_PLAN"])
+    return dict(**binding, source_commit=source, source_tree_dirty=bool(git("status", "--porcelain")),
                 base_commit=base, tested_checkout_commit=checkout,
                 base_identity_reason="explicit CI/caller base" if os.environ.get("P1_BASE_COMMIT")
                 else "local merge-base" if base else "local origin/main unavailable",

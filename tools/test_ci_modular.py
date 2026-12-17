@@ -30,6 +30,38 @@ def package():
 
 
 class PackageContract(unittest.TestCase):
+    def test_catalog_parts_are_explicit_and_disjoint(self):
+        pages, info = 'native.catalog.pages', 'native.catalog.information'
+        full = 'native.catalog'
+        for modules in ([], [pages], [info], [full], [pages, info], ['native.export', pages, info]):
+            plan = dict(modules=modules, player={'required': True})
+            self.assertEqual(ci.execution_parts(plan), ([] if 'native.export' in modules else ['player']) + modules)
+            for part in modules:
+                selection = ci.execution_plan(plan, part)
+                self.assertEqual(ci.legacy_binding(selection)['native_groups'], [part.removeprefix('native.')])
+            for other in {pages, info, full} - set(modules):
+                with self.assertRaises(ValueError):
+                    ci.execution_plan(plan, other)
+        for modules in ([full, pages], [info, full], [pages, pages], [info, info],
+                        [pages + ',information'], ['native.catalog.rest'], ['native.catalog.kk']):
+            with self.assertRaises(ValueError):
+                self.validate(dict(package(), modules=modules))
+
+    def test_catalog_matrix_requires_successful_core_and_all_parts(self):
+        import textwrap
+        workflow = (ci.ROOT/'.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
+        self.assertIn('part: ${{ fromJSON(needs.docs.outputs.parts) }}', workflow)
+        gate = workflow.split('  ci-required:', 1)[1].split("python3 - <<'PY'", 1)[1]
+        script = textwrap.dedent(gate.split('\n          PY', 1)[0])
+        parts = ['player', 'native.catalog.pages', 'native.catalog.information']
+        for core, result, expected in [('success', status, parts) for status in
+                                       ('success', 'failure', 'cancelled', 'skipped', '')] + [
+                ('failure', 'success', parts), ('success', 'success', []), ('success', 'success', parts*2)]:
+            process = subprocess.run([sys.executable, '-c', script], capture_output=True,
+                                     env=dict(os.environ, DOCS_RESULT=core, PARTS_RESULT=result,
+                                              EXPECTED_PARTS=json.dumps(expected)))
+            self.assertEqual(process.returncode == 0, core == result == 'success' and expected == parts)
+
     def test_only_canonical_plan_paths_are_build_free(self):
         for path in (PLAN, PLAN.upper(), PLAN + '/file', ci.ci_plan.LEGACY, '.ci/plans/bad.json'):
             self.assertFalse(ci.content_path(path))
@@ -730,6 +762,10 @@ class GitBinding(unittest.TestCase):
             self.assertEqual(resolve(base, head, 'pull_request', root=root)['modules'], ['native.history'])
             self.assertEqual(resolve(base, head, 'push', root=root)['modules'], [])
             self.assertEqual(resolve(base, head, 'workflow_dispatch', modules='tools', root=root)['modules'], ['tools'])
+            parts = ['native.catalog.pages', 'native.catalog.information']
+            self.assertEqual(resolve(base, head, 'workflow_dispatch', modules=','.join(parts), root=root)['modules'], parts)
+            with self.assertRaises(ValueError):
+                resolve(base, head, 'workflow_dispatch', modules='native.catalog,' + parts[0], root=root)
             # A matching checkout alone is not a PR merge.
             with event_env(root, base, head, head), self.assertRaisesRegex(ValueError, 'Test merge'):
                 ci.load_plan(root=root)
