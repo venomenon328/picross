@@ -459,6 +459,10 @@ function localize(){
  on('refresh',()=>change(locale));
  renderRows();
 }
+function protection(old,de,text){
+ if(old&&old.de!==de&&old.text===text)return 'Unveränderten Zieltext an die neue deutsche Quelle binden';
+ return old?.review?'Geprüfte Handarbeit ersetzen':'';
+}
 function direct(r){
  const old=targets[locale][r.key];
  pop('Manuell bearbeiten · '+locale,`<code>${r.key}</code><p>${esc(german(r))}</p>
@@ -468,9 +472,9 @@ function direct(r){
  on('preview',()=>{
  const text=$('direct').value;
  if(!valid(r,text)){$('manual').textContent='Text oder Formen ungültig. Beide Formen mit je einem {count} eingeben.';return}
- const protect=old?.review||status(r)==='Veraltet'&&old.text===text;
+ const protect=protection(old,german(r),text);
  $('manual').innerHTML=`<div class="stack"><p>Vorher · ${esc(old?.text||'—')}</p><p>Vorschlag · ${esc(text)}</p>
- ${protect?'<label class="alert"><input id="protect" type="checkbox">Geprüfte Handarbeit ersetzen oder neu binden</label>':''}
+ ${protect?`<label class="alert"><input id="protect" type="checkbox">${protect}</label>`:''}
  <label><input id="checked" type="checkbox">Diese Fassung geprüft</label>
  ${btn('manualSave','Ungeprüft vormerken','primary',protect)}</div>`;
  if(protect)$('protect').onchange=e=>$('manualSave').disabled=!e.target.checked;
@@ -531,14 +535,23 @@ function returns(error=replyInvalid){
  <label>Ergebnis${r.area===4?' · one / other':''}<textarea id="fix${i}" rows="2">${esc(edits[r.key]??sample)}</textarea></label>
  <div class="row">${btn('again'+i,'Neu prüfen')}<select id="vote${i}" aria-label="Entscheidung ${i+1}">${options(['Offen','Annehmen','Ablehnen'],decisions[r.key])}</select>
  <label><input id="ok${i}" type="checkbox">Geprüft</label><span id="out${i}"></span></div>
- ${old?.review?`<label class="alert"><input id="replace${i}" type="checkbox">Geprüfte Handarbeit ersetzen · einzeln bestätigen</label>`:''}</section>`
+ <label class="alert" hidden><input id="replace${i}" type="checkbox"><span id="reason${i}"></span></label></section>`
  }).join('')}
  ${btn('saveBatch','Entscheidungen privat vormerken','primary')}`);
+ function protectionFor(i){
+ const [original,old]=work.originals[i];
+ return protection(old,original,$('fix'+i).value);
+ }
  function check(){
  let blocked=stale||error;
  rows.forEach((r,i)=>{
  const vote=$('vote'+i),yes=vote.selectedIndex===1;
- const invalid=vote.disabled||vote.selectedIndex===0||yes&&$('replace'+i)&&!$('replace'+i).checked;
+ const reason=protectionFor(i),confirm=$('replace'+i);
+ confirm.parentElement.hidden=!reason||vote.disabled;
+ $('reason'+i).textContent=reason+' · einzeln bestätigen';
+ confirm.disabled=!yes||vote.disabled;
+ if(!yes||!reason)confirm.checked=false;
+ const invalid=vote.disabled||vote.selectedIndex===0||yes&&reason&&!confirm.checked;
  $('ok'+i).disabled=!yes||vote.disabled;
  $('out'+i).textContent=vote.disabled?'Neue Vorschau nötig':yes?($('ok'+i).checked?'→ Geprüft':'→ Ungeprüft'):'→ Unverändert';
  blocked=blocked||invalid;
@@ -548,32 +561,33 @@ function returns(error=replyInvalid){
  $('issue').innerHTML=stale?'Quelle geändert · gesperrt. Korrekturen bleiben hier. Neu auswählen und vergleichen.':error?
  'Antwort ungültig · ein Schlüssel fehlt. Nichts übernommen. '+btn('retry','Vollständige Antwort prüfen'):'Vorschau · Jede Zeile entscheiden. Änderungen erneut prüfen.';
  if($('retry'))on('retry',()=>{replyInvalid=error=false;check()});
+ return !blocked;
  }
  rows.forEach((r,i)=>{
  const vote=$('vote'+i),field=$('fix'+i);
  if(edits[r.key]!==undefined&&!decisions[r.key])vote.disabled=true;
  field.oninput=()=>{
  edits[r.key]=field.value;delete decisions[r.key];vote.disabled=true;vote.selectedIndex=0;
- $('ok'+i).checked=false;if($('replace'+i))$('replace'+i).checked=false;check();
+ $('ok'+i).checked=false;check();
  };
  on('again'+i,()=>{
  if(!valid(r,field.value)){$('out'+i).textContent='Text und Platzhalter prüfen';field.focus();return}
- vote.disabled=false;decisions[r.key]='Offen';check();vote.focus();
+ vote.disabled=false;vote.selectedIndex=0;vote.onchange();vote.focus();
  });
  vote.onchange=()=>{decisions[r.key]=vote.value;$('ok'+i).checked=false;check()};
- $('ok'+i).onchange=check;if($('replace'+i))$('replace'+i).onchange=check;
+ $('ok'+i).onchange=check;$('replace'+i).onchange=check;
  });
  function bulk(n){
  rows.forEach((r,i)=>{
  const v=$('vote'+i);
- if(!v.disabled&&!(n===1&&$('replace'+i))){v.selectedIndex=n;v.onchange()}
+ if(!v.disabled&&!(n===1&&protectionFor(i))){v.selectedIndex=n;v.onchange()}
  });
  }
  on('bulkYes',()=>bulk(1));on('bulkNo',()=>bulk(2));
  on('bad',()=>{replyInvalid=error=true;check()});
  on('drift',()=>{invalidate();check();localize();$('issue').focus()});
  on('saveBatch',()=>{
- if(stale||error||work.sourceVersion!==sourceVersion||work.locale!==locale)return;
+ if(!check()||work.sourceVersion!==sourceVersion||work.locale!==locale)return;
  rows.forEach((r,i)=>{
  if($('vote'+i).selectedIndex===1)targets[locale][r.key]={text:$('fix'+i).value,de:german(r),review:$('ok'+i).checked};
  });
