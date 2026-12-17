@@ -81,12 +81,32 @@ def schema(record, identifier):
     if current:
         validate_info(record["info"], identifier)
         reveal = exact_keys(record["reveal"], {"image_revision", "asset", "catalog"})
-        integer(reveal["image_revision"], 1, 1000000, "reveal revision")
         content.reference(reveal["asset"], limit=32*1024*1024)
         content.reference(record["definition"], limit=2*1024*1024)
         require(reveal["asset"]["file"].startswith("game/art/content/")
                 and record["definition"]["file"].startswith("game/data/content/"), "Invalid resource path")
         content.entries([entry(record)])
+        validate_projection_assets(record, identifier)
+
+
+def validate_projection_assets(record, identifier):
+    """Check original references before runtime_row removes the game/ prefix."""
+    reveal = record["reveal"]
+    integer(reveal["image_revision"], 1, 1000000, "reveal revision")
+    try:
+        exact_keys(reveal["catalog"], {"generator", "profiles", "source_height", "source_width"})
+        catalog_profiles.validate(catalog(record), identifier, reveal["asset"])
+    except ValueError as error:
+        require(False, f"{identifier} reveal.catalog.profiles: {error}")
+    try:
+        bg = exact_keys(record["background"], {"status", "image_revision", "asset"})
+        integer(bg["image_revision"], 1, 1000000, "background revision")
+        require(bg["status"] in ("selected", "none", "standard") and
+                (bg["asset"] is not None) == (bg["status"] == "selected"), "Invalid background decision")
+        if bg["asset"] is not None:
+            content.reference(bg["asset"], name=f"game/art/backgrounds/{identifier}.png", limit=32*1024*1024)
+    except ValueError as error:
+        require(False, f"{identifier} background: {error}")
 
 
 def validate(record, identifier, definition_bytes, *, category_catalog=None):
@@ -101,15 +121,8 @@ def validate(record, identifier, definition_bytes, *, category_catalog=None):
     content.entries([entry(record)], category_catalog)
     require(isinstance(record["name"], str) and record["name"].strip() and
             len(record["name"]) <= 128, "Invalid puzzle name")
-    exact_keys(reveal["catalog"], {"generator", "profiles", "source_height", "source_width"})
-    catalog_profiles.validate(catalog(record), identifier, asset)
-    integer(reveal["image_revision"], 1, 1000000, "reveal revision")
-    bg = exact_keys(record["background"], {"status", "image_revision", "asset"})
-    integer(bg["image_revision"], 1, 1000000, "background revision")
-    require(bg["status"] in ("selected", "none", "standard") and
-            (bg["asset"] is not None) == (bg["status"] == "selected"), "Invalid background decision")
-    if bg["asset"] is not None:
-        content.reference(bg["asset"], name=f"game/art/backgrounds/{identifier}.png", limit=32*1024*1024)
+    if record["format"] == FORMAT:
+        validate_projection_assets(record, identifier)
     catalog_added.validate_fields(record["added"])
     data = io.json_bytes(definition_bytes, 2*1024*1024)
     require(data["id"] == identifier, "Foreign puzzle definition")

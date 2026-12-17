@@ -438,7 +438,9 @@ class EditorHTTPTests(unittest.TestCase):
     def test_info_exchange_preserves_prose_and_review(self):
         import shutil
         from tests.puzzle_production.catalog_fixtures import registered
-        from tools import motif_info, motif_stock
+        from tools import i18n_preview, motif_info, motif_stock
+        from tools.puzzle_production import editor_change
+        from unittest.mock import patch
 
         self.translation_sources()
         registered(self.home, stem="demo", save_slot="demo")
@@ -476,6 +478,20 @@ class EditorHTTPTests(unittest.TestCase):
                 reply = json.loads(job["prompt"])["reply"]
                 reply["entries"][0]["text"] = "Oil\n\n夢"
                 view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+                private = self.home / "settings/catalog-translations/draft-en.json"
+                before = private.read_bytes()
+                lock = self.root / editor_change.LOCK
+                lock.write_bytes(b"pending")
+                blocked = self.translation("apply", 409, job=job["job"], preview=view["preview"],
+                                           choices={key: dict(review=True, confirm=False)})
+                self.assertIn("publication", blocked["error"])
+                self.assertEqual(private.read_bytes(), before)
+                destination = self.home / "info-preview.json"
+                with patch.object(i18n_preview, "ROOT", self.root), self.assertRaisesRegex(ValueError, "publication"):
+                    i18n_preview.export(None, destination, locale="de", forms=None, scope="info")
+                self.assertFalse(destination.exists())
+                self.assertEqual(lock.read_bytes(), b"pending")
+                lock.unlink()
                 saved = self.translation("apply", job=job["job"], preview=view["preview"],
                                          choices={key: dict(review=True, confirm=False)})
                 self.assertTrue(saved["rows"][key]["status"]["ready"])

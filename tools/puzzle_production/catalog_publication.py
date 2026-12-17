@@ -65,6 +65,13 @@ def staging(root):
                   if (p.name.startswith(".registration-journal-") and p.name.endswith(".tmp"))
                   or p.name == ".editor-change-journal.tmp")
 
+
+def require_idle(root):
+    """Fence stock readers on both sides of their read. A stage can become the lock."""
+    require(not staging(root) and not io.safe(root, "content/.registration-pending.json").exists(),
+            "Catalog publication pending. Wait for completion or resolve recovery before reading.")
+
+
 def read_journal(root, name="content/.registration-pending.json"):
     p = io.safe(root, name)
     if not p.exists(): return None

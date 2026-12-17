@@ -13,11 +13,11 @@ import sys
 
 if __package__:
     from . import i18n_model
-    from .puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from .puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from .puzzle_production.contract import Aborted
 else:
     import i18n_model
-    from puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from puzzle_production.contract import Aborted
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,6 +102,7 @@ def check_projection_paths(record):
 
 @catalog_io.bounded
 def inventory(root, *, integrated=None):
+    catalog_publication.require_idle(root)
     ids = puzzle_record.inventory(root)
     def source(path, limit):
         return catalog_io.json_bytes(catalog_io.read(root, path, limit), limit)
@@ -110,7 +111,7 @@ def inventory(root, *, integrated=None):
     runtime = source(current_content.RUNTIME, current_content.RUNTIME_LIMIT)
     registered = {row["id"] for row in runtime["entries"]}
     puzzle_catalog.validate_runtime(runtime, cats, registered)
-    stock = {}
+    stock, approvals = {}, {}
     errors = {key: "Record absent from registry" for key in ids - registered}
     for entry in runtime["entries"]:
         key = entry["id"]
@@ -126,9 +127,12 @@ def inventory(root, *, integrated=None):
             check(type(rev) is int and rev > 0, "Invalid reveal revision")
             stock[key] = puzzle_record.context(record, cats)
             if integrated is not None and "info" in record:
-                integrated[key] = record["info"]
+                approvals[key] = record["info"]
         except ERRORS as error:
             errors[key] = str(error)
+    catalog_publication.require_idle(root)
+    if integrated is not None:
+        integrated.update(approvals)
     return stock, errors
 
 

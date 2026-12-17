@@ -386,3 +386,85 @@ class MotifChangeTests(unittest.TestCase):
         request["metadata"] = {"name": "Changed"}
         edit.apply(self.root, edit.plan(self.root, request))
         self.assertIsNone(source()["text"])
+
+    def test_interrupted_note_is_not_a_source_or_integrated(self):
+        from tools import i18n_sources, motif_info
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+
+        def source():
+            rows = i18n_sources._names(self.root, cats)
+            return next(r["text"] for r in rows if r["key"] == f"puzzle.{self.key}.info")
+
+        def stop(phase, name=None):
+            if phase == "after-target":
+                raise KeyboardInterrupt
+
+        with patch.object(edit, "checkpoint", stop), self.assertRaises(KeyboardInterrupt):
+            self.publish(self.key)
+        self.assertTrue(edit.pending(self.root))
+        self.assertIn("info", json.loads(self.path.read_bytes()))
+        with motif_info.session(self.home / "empty.db") as db:
+            for read in (source, lambda: motif_info.Desk(db, self.root)):
+                with self.subTest(read=read), self.assertRaisesRegex(ValueError, "publication"):
+                    read()
+            edit.recover(self.root)
+            self.assertIsNone(source())
+            self.assertEqual(motif_info.Desk(db, self.root).status(self.key), "missing")
+            self.assertEqual(self.publish(self.key)[0]["status"], "integrated")
+            self.assertEqual(source(), self.data["player"][0]["row"]["text"])
+            self.assertEqual(motif_info.Desk(db, self.root).status(self.key), "integrated")
+
+    def test_publication_started_during_read_blocks_both_consumers(self):
+        from tools import i18n_sources, motif_info
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+        decode = puzzle_record.decode
+        stage = self.root / edit.STAGE
+
+        def start(raw, key):
+            if key == self.ids[-1]:
+                stage.write_bytes(b"pending")
+            return decode(raw, key)
+
+        with patch.object(puzzle_record, "decode", start):
+            for read in (lambda: i18n_sources._names(self.root, cats), lambda: motif_info.inventory(self.root)):
+                with self.assertRaisesRegex(ValueError, "publication"):
+                    read()
+                self.assertEqual(stage.read_bytes(), b"pending")
+                stage.unlink()
+
+    def test_note_references_checked_before_projection(self):
+        from tools import i18n_sources
+        from tools.puzzle_production import categories
+        cats = categories.load(self.root / categories.PATH)
+        self.publish(self.key)
+        record = json.loads(self.path.read_bytes())
+        key = self.key
+        asset = io.checksum(b"background")
+        record["background"] = dict(status="selected", image_revision=1, asset=dict(
+            file=f"game/art/backgrounds/{key}.png", bytes=10, sha256=asset))
+        runtime = json.loads((self.root / registry.RUNTIME).read_bytes())
+        runtime["entries"][0] = puzzle_record.runtime_row(record)
+        write_json(self.root / registry.RUNTIME, runtime)
+        self.path.write_bytes(puzzle_record.encode(record))
+
+        def read():
+            return i18n_sources._names(self.root, cats)
+
+        self.assertTrue(read())
+        profiles = record["reveal"]["catalog"]["profiles"]
+        for field, row in [("profiles", profiles[0]), ("profiles", profiles[1]),
+                           ("background", record["background"])]:
+            path = row["asset"]["file"]
+            for bad in (None, path.removeprefix("game/"), path.replace(key, self.ids[1])):
+                with self.subTest(path=path, bad=bad), patch.dict(row["asset"], file=bad):
+                    raw = puzzle_record.encode(record)
+                    self.path.write_bytes(raw)
+                    with self.assertRaisesRegex(ValueError, key + ".*" + field):
+                        read()
+                    with self.assertRaises(ValueError):
+                        puzzle_record.decode(raw, key)
+                    self.assertEqual(self.path.read_bytes(), raw)
+        self.path.write_bytes(puzzle_record.encode(record))
+        self.assertTrue(read())

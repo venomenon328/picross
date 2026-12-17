@@ -7,11 +7,11 @@ import re
 
 if __package__:
     from . import i18n_model as model
-    from .puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from .puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from .puzzle_production.contract import Aborted
 else:
     import i18n_model as model
-    from puzzle_production import categories, catalog_io, current_content, puzzle_catalog, puzzle_record
+    from puzzle_production import categories, catalog_io, catalog_publication, current_content, puzzle_catalog, puzzle_record
     from puzzle_production.contract import Aborted
 
 CATALOG = "game/ui/catalog_text.gd"
@@ -707,6 +707,7 @@ def _names(root, catalog):
     # The registry bounds membership. Only the leading record supplies copy.
     path = current_content.RUNTIME
     try:
+        catalog_publication.require_idle(root)
         ids = puzzle_record.inventory(root)
         limit = current_content.RUNTIME_LIMIT
         runtime = catalog_io.json_bytes(catalog_io.read(root, path, limit), limit)
@@ -732,6 +733,7 @@ def _names(root, catalog):
             result.append(dict(name, location=path + ":name",
                                context="Earned motif title on the album card, completion page and in confirmations",
                                hint="One short line, max 128 characters. Keep proper names and literal braces."))
+        catalog_publication.require_idle(root)
         return result
     except (Aborted, ValueError, OSError, TypeError, KeyError) as error:
         raise ValueError(f"{path}: {error}") from error
