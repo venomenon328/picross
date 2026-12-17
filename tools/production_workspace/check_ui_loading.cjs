@@ -151,6 +151,52 @@ async function checkEditorialTransfer() {
   assert.equal(prompts,2);assert.equal(calls[1].draft.sources[0].claim,'B');
 }
 
+async function checkEditorialPublication(source,value) {
+  for(const edited of [true,false]){
+    const doc=makeDocument(),get=id=>doc.getElementById(id),calls=[],questions=[];
+    const ui=vm.createContext({...context,document:doc,structuredClone,source,value,
+      fetch:()=>new Promise(()=>{}),setTimeout:()=>({unref(){}}),
+      confirm:text=>{questions.push(text);return questions.length===2;}});
+    const read=code=>vm.runInContext(code,ui);
+    for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+    const id=value.puzzle_id,head='c'.repeat(40);
+    const job={...source.jobs.find(j=>j.commit===value.commit),id:'new',source:'remote',ref:'content/pw/'+id,commit:head};
+    const next={...source,snapshot:'new',remote_confirmed:true,jobs:[job],motifs:[{...source.motifs[0],current_job:job.id}]};
+    const order={puzzle_id:id,request_id:'edit',phase:'info',step:'edit',brief:'Apfel'};
+    const state={orders:[order],drafts:{}};
+    read('installListing(source)');
+    await read('open(source.jobs.find(j=>j.commit===value.commit).id,false,value)');
+    ui.fetch=async(path,options)=>{
+      calls.push(path);
+      const data={'/api/inbox/edit':state,'/api/jobs':next,'/api/jobs/new':{...value,commit:head},
+        '/api/inbox/acknowledge':{...state,orders:[]}};
+      if(path==='/api/inbox/edit')order.edit=JSON.parse(options.body).draft;
+      return {ok:true,json:async()=>data[path]};
+    };
+    if(edited)read("remember('selection','B');remember('grid',{width:'17'});remember('parameters','Stern')");
+    const fields=descendants(get('view'));
+    const text=fields.find(el=>el.tag==='label'&&el.textContent?.startsWith('Spielertext')).children[0];
+    text.value='Neuer Text';text.oninput();get('view').oninput();
+    await fields.find(el=>el.textContent==='Fassung im Arbeitsbranch speichern').onclick();
+    assert.equal(order.edit.text,'Neuer Text');
+    assert.equal(read('pendingNotes.size'),0);
+    ui.done={...state,orders:[{...order,step:'done',result:{head}}]};
+    read('showInbox(done)');
+    if(edited){
+      assert.deepEqual(calls,['/api/inbox/edit']);
+      await get('copyOrder').onclick();
+      for(const loss of ['Variante B','Breite 17','Stern'])assert.ok(questions[0].includes(loss));
+      assert.equal(read('intent.selection+intent.grid.width+intent.parameters'),'B17Stern');
+      assert.deepEqual(calls,['/api/inbox/edit']);
+      await get('copyOrder').onclick();
+    }
+    await until(()=>!read('loadingResult'));
+    assert.equal(questions.length,edited?2:0);
+    assert.equal(read('detail.commit'),head);
+    assert.deepEqual(calls,['/api/inbox/edit','/api/jobs','/api/jobs/new','/api/inbox/acknowledge']);
+  }
+}
+
 async function checkReceiptCompletion() {
   // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
   // responses are synthetic. Each ordering has a fresh DOM and no live writes.
@@ -448,7 +494,33 @@ async function checkReceiptCompletion() {
     reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
     assert.equal(descendants(get('view')).filter(e=>e.id==='copyOrder').length,1);
     reloaded.confirm=()=>true;
-    reloaded.fetch=async()=>new Response('{"error":"Antwort verloren"}',{status:503});
+    const original=reloaded.state,requests=[];
+    reloaded.fetch=async path=>{
+      requests.push(path);
+      return new Response('{"error":"Antwort verloren"}',{status:503});
+    };
+    const generation='11111111-1111-4111-8111-111111111111';
+    for(const action of ['receiptCancel','receiptRetry']){
+      const state={...original,generations:{[first]:generation},
+        orders:original.orders.map(o=>({...o,paused:true}))};
+      reloaded.state=state;
+      reload('showInbox(state)');
+      await get(action).onclick();
+      for(const step of ['scan','done']){
+        reloaded.conflict={...state,generations:{[first]:'22222222-2222-4222-8222-222222222222'},
+          orders:state.orders.map(o=>o.puzzle_id===first?{...o,step,result:step==='done'?{head:'b'.repeat(40)}:null}:o)};
+        reload('showInbox(conflict)');
+        assert.match(get('receiptState').textContent,/unklar/);
+        assert.equal(get('copyOrder').hidden,true);
+        assert.equal(get('orderText').value,'');
+        assert.equal(reload('currentOrder().request_id'),originalId);
+        assert.equal(reload('currentOrder().result'),state.orders.find(o=>o.puzzle_id===first).result);
+      }
+      reload('showInbox(state)');
+      assert.equal(get('receiptCheck').hidden,true);
+    }
+    assert.deepEqual(requests,['/api/inbox/cancel','/api/inbox/retry']);
+    reloaded.state=original;reload('showInbox(state)');
     await get('receiptCancel').onclick();
     assert.match(get('receiptState').textContent,/unklar/);
     assert.equal(get('copyOrder').hidden,true);
@@ -784,6 +856,10 @@ async function checkReceiptCompletion() {
   }
   if(mode==='published'){
     await until(()=>run('detail!==null'));
+    const sample=structuredClone(run('detail'));
+    sample.assets=[];
+    sample.facts.originals.record.info={draft:{text:'Alt',kind:'fact',sources:[]}};
+    await checkEditorialPublication(run('listing'),sample);
     const first=run('active.id'),second=run('listing.jobs.find(j=>j.revision==="r02").id');
     assert.equal(document.getElementById('jobs').children.length,1);
     const labels=document.getElementById('jobs').children.map(el=>el.textContent);

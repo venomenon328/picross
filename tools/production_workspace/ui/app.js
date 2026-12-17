@@ -1058,8 +1058,10 @@ function editorialPanel(view,value){
    await inboxAction('edit',{puzzle_id:key,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
    if(pendingNotes.get(key)===sent){pendingNotes.delete(key);basis=binding;}
    if(detail===value){
-    viewEdited=pendingNotes.has(key)?1:0;
-    if(!viewEdited)message.textContent='Gesichert. Veröffentlichung läuft.';
+    // Saving the text leaves candidate and grid choices unsent.
+    const pendingText=pendingNotes.has(key);
+    viewEdited=pendingText||losses().length?1:0;
+    if(!pendingText)message.textContent='Gesichert. Veröffentlichung läuft.';
     updatePrompt();
    }
   }catch(exc){message.textContent=exc.message;}
@@ -1351,11 +1353,13 @@ function orderTitle(order){
 const uncertain=new Map();
 function readbackMatches(original,state,action){
  const rows=state.orders.filter(r=>r.puzzle_id===original.puzzle_id||r.request_id===original.request_id);
+ const previous=inboxState.generations?.[original.puzzle_id],next=state.generations?.[original.puzzle_id];
  if(!rows.length){
-  const next=state.generations?.[original.puzzle_id];
   return action==='cancel'&&typeof next==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(next)&&
-   next!==inboxState.generations?.[original.puzzle_id]&&next!==original.request_id;
+   next!==previous&&next!==original.request_id;
  }
+ // The receiver rotates the generation only when removing the order.
+ if(next!==previous)return false;
  const [row]=rows;
  if(rows.length!==1||!['request_id','puzzle_id','phase','intent','prompt','draft_id','work_head','inputs','edit']
    .every(key=>JSON.stringify(row[key])===JSON.stringify(original[key])))return false;
