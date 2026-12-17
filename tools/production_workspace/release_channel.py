@@ -370,6 +370,40 @@ def distribution_refs(target, app, namespace):
     return names
 
 
+# PE-REC-066. These are historical identities, never alternate update authorities.
+PE_BASE = (485392333, '2ac3f53629846ce9e221bcb240585e21c75b4c6aa79fd214987e5ad645f2c79f')
+PE_RESERVED = (486337810, 'bdc924a91a5cbf642c1ce33e10d786bc2a26ba2fdd923268ba4026522183d6c5')
+PE_SIGNATURE = '1427345d7883b2628e6e5067d27b7e5838487ed8db297faf02861b6613cfd007'
+PE_TRUST = '560cc713fe2eb81c47f8c2c0545bdeaa9c94346c050387d525dc821dc69fc06f'
+
+
+def pe_history(target, published, drafts, tags, reservations):
+    tag = 'pe-v0.2.66'
+    require(reservations.get('pe-v0.2.65') == PE_BASE and 'pe-v0.2.65' in published,
+            'Missing or changed PE predecessor')
+    require(tag in tags and tag not in published and reservations.get(tag) == PE_RESERVED,
+            'Changed PE historical reservation')
+    require(all(row['id'] != PE_RESERVED[0] for t, row in {**published, **drafts}.items() if t != tag),
+            'Reused PE historical release ID')
+    entry = drafts.pop(tag, None)
+    if entry is None and (not target.token or getattr(target, 'read_only', False)):
+        print('PE 66 reservation only. Publisher must verify the hidden draft before signing.')
+    else:
+        require(entry and entry['id'] == PE_RESERVED[0], 'Missing or replaced PE historical draft')
+        record = release_files(target, entry, app=PE, authority_record=True)
+        manifest = record['manifest']
+        # The signed digest binds source, fingerprint, distribution, MSI and sidecars.
+        body = (f"PE APP-B1 {tag}\nSource: {manifest['source_commit']}\n"
+                f"Fingerprint: {manifest['payload_fingerprint']}\nManifest: {PE_RESERVED[1]}\n"
+                f"Trust: {PE_TRUST}\nSignature: {PE_SIGNATURE}")
+        require(record['sha256'] == PE_RESERVED[1] and record['signature_sha256'] == PE_SIGNATURE and
+                entry['body'] == body, 'Changed PE historical originals')
+    # Strip only the proved historical pair from these in-memory sets. Keep
+    # every other draft and ref under the ordinary recovery rules.
+    tags.remove(tag)
+    del reservations[tag]
+
+
 def distribution_inventory(target, app):
     prefix = repository_prefix(target)
     rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
@@ -397,12 +431,16 @@ def distribution_inventory(target, app):
         ids.add(release_id)
         (drafts if row['draft'] else published)[tag] = row
 
-    last_patch = floor + len(published)
+    if app == PE:
+        pe_history(target, published, drafts, tags, reservations)
+    last_patch = max((version_tuple(tag.removeprefix(app.prefix))[2] for tag in published), default=floor)
+    consumed = {66} if app == PE else set()
     require(last_patch <= 65535 and
-            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)},
-            'Distribution release history has a version gap')
-    next_tag = version_prefix + str(last_patch + 1)
-    require(not drafts or (last_patch < 65535 and set(drafts) == {next_tag}),
+            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)
+                               if patch not in consumed}, 'Distribution release history has a version gap')
+    next_patch = last_patch + (2 if last_patch + 1 in consumed else 1)
+    next_tag = version_prefix + str(next_patch)
+    require(not drafts or (next_patch <= 65535 and set(drafts) == {next_tag}),
             'Unexpected distribution draft version')
     published_tags = set(published)
     require(published_tags <= tags <= reservations.keys() <= published_tags | drafts.keys(),
@@ -431,7 +469,11 @@ def plan_version(inputs, previous, *, app):
     if previous and app.distribution and 'distribution' not in previous['manifest']:
         # A first distribution release always advances, even with an identical payload.
         inputs = {'sha256': None}
-    return next_version(inputs, previous, app=app)
+    version = next_version(inputs, previous, app=app)
+    if app == PE and version == '0.2.66':
+        require((previous['id'], previous['sha256']) == PE_BASE, 'Unbound PE predecessor')
+        return '0.2.67'
+    return version
 
 
 def distribution_binding(app):
@@ -527,6 +569,9 @@ def _fresh(api, planned, *, app=PW, target=None):
     select = plan_version if target is not None else next_version
     require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
             'Candidate version is not the next changed-payload version')
+    if app == PE and planned['version'] == '0.2.67':
+        require(os.environ.get('PE_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
+                'PE recovery needs approval for this exact plan')
     require(digest(canonical(update_verifier.production_trust(app=app))) == planned['trust_sha256'],
             'Signing/trust configuration changed; replan')
     return draft, reservation
@@ -691,6 +736,26 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
 
     def mutate(path, **options):
         if confirm is not None:
+            if app == PE and target is not None:
+                active, reserved = _fresh(api, planned, app=app, target=target)
+                if path == '/releases':
+                    require(active is None, 'PE draft appeared')
+                else:
+                    require(active and active['id'] == release_id and active['body'] == body,
+                            'Changed PE candidate')
+                    names = {a['name'] for a in active['assets']}
+                    require(len(names) == len(active['assets']) and names <= uploads.keys() and
+                            all(a['state'] == 'uploaded' and a['size'] == len(uploads[a['name']]) and
+                                a['digest'] == 'sha256:' + digest(uploads[a['name']]) for a in active['assets']),
+                            'Changed PE candidate assets')
+                    if reserved or options['method'] == 'PATCH':
+                        require(reserved == (release_id, digest(manifest_raw)) and names == uploads.keys(),
+                                'Changed PE candidate reservation')
+                    if options['method'] == 'PATCH':
+                        verify_tag(target, manifest, allow_missing=False)
+                current_rows, duration = catalog()
+                additions = len(uploads) - (len(active['assets']) if active else 0)
+                release_catalog.capacity(current_rows, duration, manifest['tag'], additions, reserved_apps=0)
             confirm()
         return catalog_api.request(prefix + path, **options)
 

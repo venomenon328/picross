@@ -195,6 +195,7 @@ jobs:
         id: authorize
         env:
           GH_TOKEN: ${{ github.token }}
+          PE_RECOVERY_PLAN_SHA256: ${{ vars.PE_RECOVERY_PLAN_SHA256 }}
           PE_RELEASE_ENABLED: ${{ vars.PE_RELEASE_ENABLED }}
           PE_UPDATE_SIGNING_ENABLED: ${{ vars.PE_UPDATE_SIGNING_ENABLED }}
           PE_DISTRIBUTION_ENABLED: ${{ vars.PE_DISTRIBUTION_ENABLED }}
@@ -247,6 +248,7 @@ jobs:
       - name: Recheck source CI, main, authority, draft and every uploaded byte
         env:
           GH_TOKEN: ${{ github.token }}
+          PE_RECOVERY_PLAN_SHA256: ${{ vars.PE_RECOVERY_PLAN_SHA256 }}
           PE_RELEASE_ENABLED: ${{ vars.PE_RELEASE_ENABLED }}
           PE_UPDATE_SIGNING_ENABLED: ${{ vars.PE_UPDATE_SIGNING_ENABLED }}
           PE_DISTRIBUTION_ENABLED: ${{ vars.PE_DISTRIBUTION_ENABLED }}
