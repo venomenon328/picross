@@ -150,6 +150,16 @@ static func later_best(t: SceneTree, p: Profile, bytes: PackedByteArray, ref: Di
 	old.best_stars = 1
 	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA, "reject unrelated session score")
 	old.best_stars = 0
+	old.help_uses = {Session.new_uuid(): "check"}
+	old.help_count = 1
+	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA and old.timing == null,
+		"later best cannot mask changed help")
+	old = reload_sheet(p, t.fixture, bytes)
+	old.completion_uses = {}
+	old.completion_help_count = 0
+	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA and old.timing == null,
+		"later best cannot mask a different frozen completion")
+	old = reload_sheet(p, t.fixture, bytes)
 	old.view_state.zoom = 36
 	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA and old.timing == null,
 		"later best cannot mask a different session view")
