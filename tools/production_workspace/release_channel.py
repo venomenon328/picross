@@ -331,7 +331,9 @@ def pg_history(api, catalog, *, public):
     check_pg_reserved_tags(api)
     require(set(by_tag) - published <= PG_RESERVED_TAGS | {f'pg-v0.1.{max(127, last) + 1}'}, 'Unexpected PG draft')
     empty = by_tag.get('pg-v0.1.127')
-    if empty is not None or not public:
+    if empty is None and public:
+        print('PG 127 draft hidden or missing. Authenticated verification required before signing.')
+    else:
         check_pg_empty(empty)
     entry = by_tag.get('pg-v0.1.126')
     if entry is None and public:

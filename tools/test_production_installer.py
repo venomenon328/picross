@@ -725,6 +725,10 @@ class AppReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'approval'):
                     publish()
                 empty = api.entries.pop()
+                with patch('builtins.print') as report:
+                    self.assertEqual(channel.authority(api, app=PG, public=True), base)
+                    report.assert_called_once_with(
+                        'PG 127 draft hidden or missing. Authenticated verification required before signing.')
                 with self.assertRaisesRegex(ValueError, 'reservation'):
                     channel.authority(api, app=PG)
                 draft = api.entries.pop()
