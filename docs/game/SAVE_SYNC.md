@@ -767,6 +767,29 @@ its own stage with a new ticket ID. After publication this never repeats the
 action, samples a new date, rewrites the pair or rotates Backup. Queue and
 request rules are unchanged.
 
+### Periodic local publication
+
+The [explicit coordinator](PROTOTYPE_P1.md#coordinating-timed-saves)
+publishes once at the first safe poll after 30,000 additional active
+milliseconds. Start at zero or the last confirmed Primary checkpoint.
+Keep the exact milliseconds from the verified archive. A later callback
+only confirms that sample. Regular saves and confirmed help also advance
+the baseline. A pause includes partial intervals and a first start at
+zero. A frozen completion replaces the open checkpoint even after undo.
+
+Allow one publication and coalesce later requests into one current
+snapshot on the next safe poll. Thinking continues during background
+confirmation. A rejected write retains demand for explicit retry.
+A negative ticket requires `retry_local()` on the same generation.
+Neither a positive generation nor a pending follow-up authorizes a
+transition. A first account slot queues its normal progress projection.
+Time alone leaves existing progress, queue and prepared bytes unchanged.
+
+An interruption can lose everything since the last actual confirmation.
+Delayed polls, gestures, failed writes and outstanding tickets can extend
+that window beyond 30 seconds. No platform durability guarantee follows
+from the polling interval.
+
 ### Transaction and recovery
 
 1. Hold the existing writer lock and check the journal digest. Verify both
