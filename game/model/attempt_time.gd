@@ -4,7 +4,7 @@ const Protocol = preload("res://model/sync_protocol.gd")
 
 enum Origin { FRESH, LEGACY_STARTED, LEGACY_SOLVED, RESUME }
 enum Action { VIEW, POINTER, CELL, COLOR, ZOOM, RULER, CLUE, HELP }
-enum Block { CATALOG, PLAYER_HELP, SETTINGS, SHEET, PROFILE, TRANSITION, FOCUS, MINIMIZED, HIDDEN, CLOSED }
+enum Block { CATALOG, PLAYER_HELP, SETTINGS, SHEET, PROFILE, TRANSITION, FOCUS, MINIMIZED, HIDDEN, CLOSED, HELP_PENDING }
 
 class Clock extends RefCounted:
 	func ticks_ms() -> int:
@@ -65,6 +65,16 @@ func activity(action: Action) -> void:
 ## A new blocker can pause the clock but cannot undo that action.
 func confirmed_help() -> void:
 	_start()
+
+## The live timer has stayed blocked at the candidate's exact duration.
+## Keep its playability and every blocker raised during the wait.
+func release_help(state: Dictionary) -> void:
+	if state.is_empty():
+		close()
+	else:
+		_started = state.started
+		_start_unix = state.start_unix
+	set_blocked(Block.HELP_PENDING, false)
 
 func _start() -> void:
 	if _closed or _started:

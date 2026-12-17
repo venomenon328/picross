@@ -85,7 +85,8 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 	t.check(p.locally_confirmed(1) and FileAccess.get_file_as_bytes(primary) == a
 		and not FileAccess.file_exists(backup) and p.status().slots[id].backup == null, "A has no backup")
 	t.check(p.save(stale, stale.view_state) == 0 and p.new_attempt(stale) == 0
-		and p.request_help(s, "reveal", 21, Callable()) == 0, "stale session and unsupported changes")
+		and p.request_help(stale, "reveal", 22, Callable()) == 0, "stale session cannot save, switch or reveal")
+	t.check(p.request_help(s, "reveal", 21, Callable()) == 0, "current session rejects a background cell")
 	var request := {}
 	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
 		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
