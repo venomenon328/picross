@@ -621,8 +621,9 @@ class AppReleaseTests(unittest.TestCase):
         self.assertEqual(len(self.api.entries), 399)
         self.assertEqual(channel.authority(self.api)['manifest']['version'], planned['version'])
 
+    @patch.object(channel, 'check_pg_empty', return_value=None)
     @patch.object(channel, 'pg_history', return_value=None)
-    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self, _history):
+    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self, _history, _empty):
         # Capacity fixture models the first release of each product.
         from tools.app_products import PW, PE, PG, PRODUCTS
         from tools.production_workspace import update_client
@@ -653,9 +654,10 @@ class AppReleaseTests(unittest.TestCase):
                 row = update_client.latest_release(transport, None, 60, app=app)
                 self.assertEqual(row['id'], expected_id)
 
+    @patch.object(channel, 'check_pg_empty', return_value=None)
     @patch.object(channel, 'pg_history', return_value=None)
-    def test_pg_authority_requires_signed_correct_product_and_main_push(self, _history):
-        # Synthetic bootstrap predates the fixed 125/126 history.
+    def test_pg_authority_requires_signed_correct_product_and_main_push(self, _history, _empty):
+        # Synthetic bootstrap predates the fixed 125–127 history.
         from tools.app_products import PE, PG, PW
         self.api.app = PG
         self.trust, self.secret = test_identity(app=PG)
