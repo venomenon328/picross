@@ -120,13 +120,20 @@ Karteninhalt folgen CATALOG_PRESENTATION; Filter-/Sortierreihenfolge folgt
 CATALOG_SORTING. Nur echte Seitenwechsel animieren. Unveränderte Ziele oder
 Randbefehle bewegen nichts.
 
-| Route | Dauer | Gebundene Darstellung |
-| --- | ---: | --- |
-| Katalogseite wechseln | 0,85 s | Vorwärts rechts→links, rückwärts umgekehrt. Ziel beginnt mit beiden Offsets null; Abbruch erhält beide Quellwerte. |
-| Neues, begonnenes oder gelöstes Rätsel öffnen | 3,0 s | Drei getrennte Blätter nach links; Kamera fährt im zweiten Teil nah auf die rechte Rätselseite. Zusätzliche Blätter bleiben neutral. Ungelöste Ziele zeigen die Arbeit, gelöste den stabilen Abschluss in Bildansicht. |
-| Arbeit/stabiler Abschluss → Katalog | 1,8 s | Herauszoomen mit drei Blättern links→rechts; Quellsnapshot enthält aktuelle Bearbeitung. |
-| Katalog/Arbeit → Information oder zurück | 0,85 s | Ein Blatt; nah links für Einstellungen, nah rechts für Hilfe, weit mittig für Katalog. |
-| Einstellungen ↔ Hilfe | 0,65 s | Reiner Kamerapan zwischen den beiden nahen Seiten. |
+Bind the duration to the accepted route before the first capture await. The
+[local choice](DISPLAY_SETTINGS.md#book-transitions) applies to the next
+accepted request, including resume and a queued page when it actually starts.
+Advance the same curves by elapsed motion time divided by the bound duration.
+Preparation, capture, input release and the independent completion reveal keep
+their own timing.
+
+| Route | Normal | Short | Gebundene Darstellung |
+| --- | ---: | ---: | --- |
+| Katalogseite wechseln | 0,85 s | 0,40 s | Vorwärts rechts→links, rückwärts umgekehrt. Ziel beginnt mit beiden Offsets null; Abbruch erhält beide Quellwerte. |
+| Neues, begonnenes oder gelöstes Rätsel öffnen | 3,0 s | 1,20 s | Drei getrennte Blätter nach links; Kamera fährt im zweiten Teil nah auf die rechte Rätselseite. Zusätzliche Blätter bleiben neutral. Ungelöste Ziele zeigen die Arbeit, gelöste den stabilen Abschluss in Bildansicht. |
+| Arbeit/stabiler Abschluss → Katalog | 1,8 s | 0,75 s | Herauszoomen mit drei Blättern links→rechts; Quellsnapshot enthält aktuelle Bearbeitung. |
+| Katalog/Arbeit → Information oder zurück | 0,85 s | 0,85 s | Ein Blatt; nah links für Einstellungen, nah rechts für Hilfe, weit mittig für Katalog. |
+| Einstellungen ↔ Hilfe | 0,65 s | 0,65 s | Reiner Kamerapan zwischen den beiden nahen Seiten. |
 
 Smoothstep verbindet gebundene Endlagen ohne Overshoot. Schrift wird nie
 gespiegelt. Die Arbeitskamera zeigt obere Buchkante, Deckel und Seitenblock;

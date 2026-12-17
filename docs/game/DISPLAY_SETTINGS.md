@@ -53,7 +53,7 @@ Auf der **vorhandenen linken Buch-Einstellungsseite** erscheint ein Abschnitt �
 
 1. **Anzeigemodus**: Fenster / Rahmenloses Fenster / Exklusives Vollbild.
 2. **Fenstergröße**: gültige Presets, nur im Fenstermodus wählbar; andernfalls erkennbar deaktiviert und tatsächliche Vollbildauflösung lesbar.
-3. **Sprache** and **UI-Skalierung** are available on both Windows and web.
+3. **Sprache**, **UI-Skalierung** and **Buchbewegung** are available on both Windows and web.
    Web omits the first two rows.
 
 The [language selector](../../game/ui/language_choice.gd) follows HZ-D04 and
@@ -80,7 +80,7 @@ Bildhaupttitel und Titelvorrang folgen [VIEW_TITLE_ART](VIEW_TITLE_ART.md),
 Gruppentitelfont und Schriftrollen [HAND_DRAWN_UI](HAND_DRAWN_UI.md).
 Label und HZ-Dropdown stehen in einer gemeinsamen Zeile. Nur Fenstergröße und
 Rätselansicht besitzen rechts ein eigenes fokussierbares handgezeichnetes Fragezeichen.
-Anzeigemodus, Sprache und UI-Skalierung nutzen stattdessen die volle frei werdende Breite
+Anzeigemodus, Sprache, UI-Skalierung und Buchbewegung nutzen stattdessen die volle frei werdende Breite
 einschließlich Zwischenabstand, ohne Hilfe-/Fokusplatzhalter. Alle Zeilen behalten
 dieselben Label-/Dropdownanfänge und die sichere rechte Innenkante.
 UI-Skalierung hat genau 100 % und 125 %, sitzungsgebunden.
@@ -171,6 +171,30 @@ abwesenden Primarypfad verschoben. So wird Godots destruktives Windows-Overwrite
 vermieden. Ein Abbruch in der Veröffentlichungslücke lädt `.bak`; ein Fehler
 versucht die Rücknahme, ohne die gültige vorherige Fassung zu vernichten. `.tmp`
 ist nie Ladequelle. Dieser eigene transaktionale Weg ändert keine P1-Saves.
+
+## Book transitions
+
+Use the full-width HZ dropdown in Display after UI scale on Windows and web.
+Localize its name, choices, tooltip, accessible description and save feedback
+with SettingsText. Normal is the default. Short changes only the
+[specified routes](BOOK_INTEGRATION.md#seiten-und-bewegungen). The choice
+takes effect immediately for future requests, independently of window preview,
+puzzle, guest and account.
+
+[BookMotion](../../game/model/book_motion.gd) reads `user://p1/book-motion.txt`
+after storage attachment. Accept exactly two ASCII lines with final LF,
+`picross-book-motion-v1` then `normal` or `short`. Ignore malformed or unknown
+records without rewriting. Flush, close and verify the sibling `.tmp`, rotate
+the primary to `.bak` and restore it on replacement failure. Only a missing
+primary permits backup recovery. A local error leaves the choice active and
+offers retry. Native exit retries failed writes and stays open on failure.
+
+On web the same browser profile and origin retain the last confirmed choice.
+Use the [shared IDBFS queue](../operations/WEB_HOSTING.md#browserspeicher-und-abnahmen)
+with a separate generation per choice, even on local failure. Only the matching
+successful flush clears pending status. Relabel and retry the latest choice
+without changing other settings. Include it in the browser header, unload
+warning and bounded exit check.
 
 ## Live settings text
 

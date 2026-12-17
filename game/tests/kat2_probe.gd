@@ -942,7 +942,10 @@ func prepared_page_handoff() -> void:
 	var before: int = app.album.generation
 	book.target_page = 1
 	book.direction = 1
+	app.book_motion.choose(1)
 	book._begin("page")
+	app.book_motion.choose(0)
+	check(book.duration == 0.4, "Short is bound before the first capture")
 	while book.state == book.State.PREPARING: await process_frame
 	var card: Control = app.choices[0]
 	check(app.album.generation == before+1 and book._exposed_step(0.0) == 0,"covered source arrow rejects input")
@@ -955,7 +958,8 @@ func prepared_page_handoff() -> void:
 	check(app.album.next_button.page_pointer_mode == BaseButton.DRAW_HOVER,"existing pager ink follows stationary pointer on activation")
 	click(app.album.next_button)
 	click(app.album.previous_button)
-	check(book.queued_page == 2 and app.album.next_button.disabled and app.album.previous_button.disabled,"one fixed target saturates both directions")
+	click(app.album.next_button)
+	check(book.duration == 0.4 and book.queued_page == 2 and app.album.next_button.disabled and app.album.previous_button.disabled,"one fixed target saturates both directions")
 	book._settle(true)
 	check(app.album.generation == before+1 and app.choices[0] == card,"direct handoff preserves target controls")
 	book.interrupt("ui-scale")
@@ -963,7 +967,7 @@ func prepared_page_handoff() -> void:
 	await frames()
 	app.album.turn_page(-1)
 	await frames()
-	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
+	check(book.duration == 0.85 and app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
 
 func play_language() -> void:
 	var words := app.play_text
