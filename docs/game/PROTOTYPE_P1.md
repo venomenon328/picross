@@ -691,8 +691,18 @@ frozen help, and uses `AccountProfile.time_profile()` for identity.
   Path and I/O errors also fail without installing any state. No fallback,
   legacy classification or selection by age occurs.
 
-Preparation never commits a generation. An interruption can leave an
-unreferenced file. Define safe reclamation and storage limits before activation.
+Preparation never commits a generation. In [isolated v6 sessions](SAVE_SYNC.md#transaction-and-recovery),
+successful saves and cleanup from a fresh start leave one time file for
+Primary and one for Backup when present, per sheet. Each archive still
+contains every measured completion through its generation. Its byte size
+can grow. Interruptions and failed cleanup can leave additional files.
+Reopening preserves them. Orphan handling and storage limits remain open
+before activation.
+
+`AccountProfile.last_time_cleanup_failure()` returns an empty dictionary
+until a cleanup fails, then a copy of the latest failure on this instance
+(`id` for the sheet, `local` for the confirmed generation and `error` for
+the Godot error code). This diagnostic calls for no save or ticket retry.
 
 ### Saving and resuming timed test sessions
 

@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-ABLAGE-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Exercise v6 archive retention across save, retry, attempt and help confirmations, interruptions and file errors in native.core. Build the regular Windows x64 player. Record a one-off series of over 100 time saves with a Backup, immutable request and v5 comparison in the PR through review.",
+  "omitted": "Only isolated local v6 sessions change. No independent history, catalog, completion UI, adapter, graphics, export, browser or server modules. New profile instances exercise disk recovery without proving power-loss durability, browser persistence or cross-device sync.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_journal_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check exact files per sheet, confirmed rotation, recovery and conservative failure handling on isolated roots."
+    },
+    {
+      "path": "game/tests/timed_help_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Guard the two help stages, retained scores and synchronous follow-up saves against early or repeated removal."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

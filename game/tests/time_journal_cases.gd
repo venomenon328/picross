@@ -41,6 +41,7 @@ static func run(t: SceneTree) -> void:
 		for recover: bool in [false, true]:
 			retry_after_temp(t, existing, recover)
 	callbacks(t)
+	cleanup_failures(t)
 	compatibility(t)
 	for guest: bool in [true, false]: attempts(t, guest)
 	attempt_callbacks(t)
@@ -59,6 +60,24 @@ static func expected_empty(s: Session, guest: bool, zoom: int, best: int = 0) ->
 		"attempt": {"id": s.attempt_id, "help_count": 0, "uses": {}, "completion_uses": null},
 		"performance": {"best_stars": best, "ever_solved": best > 0}}
 	return (JSON.stringify(expected, "", true, true) + "\n").to_utf8_buffer()
+
+# Derive names from the specified bytes, independently of the journal and store.
+static func expected_file(s: Session, guest: bool, generation: int, primary: PackedByteArray, ms: int) -> Dictionary:
+	var binding := {"profile": "guest" if guest else HOST.sha256_text() + "/" + Sync.ACCOUNT,
+		"space": SPACE, "puzzle": s.definition.id, "revision": int(s.definition.revision), "attempt": s.attempt_id}
+	var checkpoint := {"binding": binding, "active_ms": ms, "started": true, "incomplete": false, "start_unix": 1700000000}
+	var archive := {"format": "picross-time-archive/v1", "binding": binding, "status": "open",
+		"checkpoint": checkpoint, "records": []}
+	var ref := {"format": "picross-time-ref/v1", "binding": binding, "generation": generation,
+		"primary_sha256": primary.get_string_from_utf8().sha256_text(), "archive_sha256": JSON.stringify(archive).sha256_text()}
+	return {"name": JSON.stringify(ref).sha256_text() + ".json", "hash": ref.archive_sha256}
+
+static func inventory(p: Profile, expected: Array) -> bool:
+	var directory := p._root.path_join("time-archives")
+	if DirAccess.get_files_at(directory).size() != expected.size(): return false
+	for item: Dictionary in expected:
+		if FileAccess.get_sha256(directory.path_join(item.name)) != item.hash: return false
+	return true
 
 static func roundtrip(t: SceneTree, guest: bool) -> void:
 	var p := Isolated.new()
@@ -102,14 +121,33 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 	var b := expected_empty(s, guest, 36)
 	t.check(a != b and p.save(s, s.view_state) == 2 and FileAccess.get_file_as_bytes(primary) == b
 		and FileAccess.get_file_as_bytes(backup) == a, "B rotates exactly A")
+	var file_a := expected_file(s, guest, 1, a, 12345)
+	var file_b := expected_file(s, guest, 2, b, 19876)
+	t.check(inventory(p, [file_a, file_b]), "only A and B")
 	var at_b := p.new_session(t.fixture)
 	t.check(at_b != null and at_b.timing.checkpoint().active_ms == 19876, "B owns its time")
 	var other := p.new_session(Profile.Definition.load_fixture("t04"))
 	start(t, other, clock)
 	clock.ticks = 20000
 	t.check(p.save(other, other.view_state) == 3, "second sheet")
+	var second_file := expected_file(other, guest, 3, FileAccess.get_file_as_bytes(p._store.path_for("t04")), 124)
 	clock.ticks = 25000
-	t.check(p.save(s, s.view_state) == 4 and FileAccess.get_file_as_bytes(primary) == b
+	var adapter := Sync.Deferred.new()
+	p._adapter = adapter
+	var file_c := expected_file(s, guest, 4, b, 25000)
+	t.check(p.save(s, s.view_state) == 4 and inventory(p, [file_a, file_b, file_c, second_file]),
+		"C keeps B until the final ticket")
+	var ticket: Array = adapter.deliveries.back()
+	ticket[1].call(ticket[0], false)
+	p.retry_local()
+	var retry: Array = adapter.deliveries.back()
+	ticket[1].call(ticket[0], true)
+	retry[1].call(ticket[0], true)
+	t.check(not p.locally_confirmed(4) and inventory(p, [file_a, file_b, file_c, second_file]),
+		"failed, stale and foreign replies keep B")
+	retry[1].call(retry[0], true)
+	t.check(p.locally_confirmed(4) and inventory(p, [file_a, file_c, second_file])
+		and FileAccess.get_file_as_bytes(primary) == b
 		and FileAccess.get_file_as_bytes(backup) == a and p.status().slots[id].backup.generation == 1
 		and p.status().slots[id].primary.generation == 4 and p.recent_record().is_empty()
 		and s.player.history.is_empty(), "C updates only the reference")
@@ -151,6 +189,29 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 		and restarted.repair_from_backup(t.fixture) == 0 and restarted.restart_error_slot(id) == null
 		and FileAccess.get_file_as_string(primary) == "broken", "read-only A backup")
 
+	Sync.write(primary, b.get_string_from_utf8())
+	restored.view_state.zoom = 40
+	# Use the original typed view. JSON loading changes numeric field types.
+	var d := expected_empty(s, guest, 40)
+	var file_d := expected_file(restored, guest, 5, d, 25000)
+	t.check(restarted.save(restored, restored.view_state) == 5 and inventory(restarted, [file_c, file_d, second_file])
+		and FileAccess.get_file_as_bytes(primary) == d and FileAccess.get_file_as_bytes(backup) == b,
+		"D displaces only A with the clock paused")
+	var again := Isolated.new()
+	t.check(open(again, guest, false), "restart after D")
+	var current := again.new_session(t.fixture)
+	Sync.write(primary, "broken")
+	fallback = again.new_session(t.fixture)
+	Sync.write(primary, d.get_string_from_utf8())
+	t.check(current != null and current.slot_generation == 5 and current.view_state.zoom == 40
+		and fallback != null and fallback.slot_generation == 4 and fallback.view_state.zoom == 36
+		and current.timing.checkpoint().active_ms == 25000 and fallback.timing.checkpoint().active_ms == 25000,
+		"both D and C restore with their own generation")
+	var file_e := expected_file(restored, guest, 6, d, 25000)
+	t.check(again.save(current, current.view_state) == 6 and inventory(again, [file_c, file_e, second_file])
+		and again.status().entries == entries and again.status().request == request
+		and again.last_time_cleanup_failure().is_empty(), "identical game and time still retire D")
+
 static func tamper(t: SceneTree, p: Profile, guest: bool, id: String) -> void:
 	var path := p._journal.path
 	var original := FileAccess.get_file_as_string(path)
@@ -186,6 +247,8 @@ static func interruptions(t: SceneTree) -> void:
 	var primary := p._store.path_for("t01")
 	var backup := p._store.path_for("t01", ".bak")
 	var original := FileAccess.get_file_as_bytes(primary)
+	var predecessor := Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id].primary)
+	var hash := FileAccess.get_sha256(predecessor)
 	# First leave an uncommitted archive, then cancel an unchanged pre-state,
 	# then finish the byte-identical intent and the fully rotated target.
 	for boundary: String in ["before", "intent", "same", "finish"]:
@@ -224,6 +287,7 @@ static func interruptions(t: SceneTree) -> void:
 				t.check(s.completed and s.time_records().size() == 1 and s.time_records()[0].active_ms == 300
 					and s.timing.checkpoint().is_empty() and FileAccess.get_file_as_bytes(backup) == original,
 					"one frozen completion and real rotation")
+	t.check(FileAccess.get_sha256(predecessor) == hash, "recovery cannot infer disposal from an intent")
 	Sync.write(primary, "broken")
 	p = interrupted_profile(t, false)
 	s = p.new_session(t.fixture)
@@ -322,6 +386,71 @@ static func retry_after_temp(t: SceneTree, existing: bool, recover: bool) -> voi
 		else:
 			t.check(slot.backup == null and not FileAccess.file_exists(backup), "no backup on first save")
 
+class ReopenAdapter extends Sync.Deferred:
+	var owner: WeakRef
+	var locked := false
+	func confirm_local(ticket: Dictionary, callback: Callable) -> void:
+		locked = locked or owner.get_ref()._journal.locked
+		super.confirm_local(ticket, callback)
+
+static func cleanup_failures(t: SceneTree) -> void:
+	for fault: String in ["lock", "bytes", "remove", "missing", "journal", "binding", "target", "abandon"]:
+		var server := HOST + "/" + fault
+		var p := Isolated.new()
+		t.check(p.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true, null, true), fault)
+		var s := p.new_session(t.fixture)
+		var clock := Clock.new()
+		start(t, s, clock)
+		clock.ticks = 10
+		t.check(p.save(s, s.view_state) == 1, "initial pair " + fault)
+		var directory := p._root.path_join("time-archives")
+		var foreign := directory.path_join("a".repeat(64) + ".json")
+		var temp := directory.path_join("other.tmp")
+		var old := Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id].primary)
+		var original := FileAccess.get_file_as_string(old)
+		Sync.write(foreign, original)
+		Sync.write(temp, original)
+		var adapter := Sync.Deferred.new()
+		p._adapter = adapter
+		clock.ticks = 20
+		t.check(p.save(s, s.view_state) == 2, "pending pair " + fault)
+		var delivery: Array = adapter.deliveries.back()
+		var journal := FileAccess.get_file_as_string(p._journal.path)
+		var target := Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id].primary)
+		var committed := FileAccess.get_file_as_string(target)
+		match fault:
+			"lock": t.check(DirAccess.make_dir_absolute(p._journal.path + ".lock") == OK, "competing lock")
+			"bytes": Sync.write(old, "other")
+			"remove": p._store.fail_step = "time_remove"
+			"missing": t.check(DirAccess.remove_absolute(old) == OK, "already absent")
+			"journal": Sync.write(p._journal.path, journal + " ")
+			"binding": p._session_binding = RefCounted.new()
+			"target": Sync.write(target, "broken")
+		if fault != "abandon":
+			delivery[1].call(delivery[0], true)
+			t.check(p.locally_confirmed(2) and p.flush_confirmed() and p.status().local == 2
+				and p.last_time_cleanup_failure().is_empty() == (fault == "missing"), "separate result " + fault)
+			if fault == "lock": t.check(DirAccess.remove_absolute(p._journal.path + ".lock") == OK, "release test lock")
+			if fault == "journal": Sync.write(p._journal.path, journal)
+			if fault == "target": Sync.write(target, committed)
+			p._store.fail_step = ""
+			p.retry_local()
+			delivery[1].call(delivery[0], true)
+		var restart := Isolated.new()
+		var reader := ReopenAdapter.new()
+		reader.owner = weakref(restart)
+		t.check(restart.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, reader, true), "reopen " + fault)
+		t.check(not reader.locked and not restart.flush_confirmed() and reader.deliveries.size() == 2,
+			"reopen dispatches both generations outside the lock")
+		for item: Array in reader.deliveries: item[1].call(item[0], true)
+		var loaded := restart.new_session(t.fixture)
+		t.check(loaded != null and loaded.slot_generation == 2 and loaded.timing.checkpoint().active_ms == 20
+			and FileAccess.get_file_as_string(p._journal.path) == journal and adapter.deliveries.size() == 1
+			and FileAccess.get_file_as_string(foreign) == original and FileAccess.get_file_as_string(temp) == original
+			and (not FileAccess.file_exists(old) if fault == "missing" else
+				FileAccess.get_file_as_string(old) == ("other" if fault == "bytes" else original)),
+			"no scan, replay or deletion on restart " + fault)
+
 static func callbacks(t: SceneTree) -> void:
 	var p := Isolated.new()
 	var adapter := Sync.Deferred.new()
@@ -400,6 +529,7 @@ static func attempts(t: SceneTree, guest: bool) -> void:
 	t.check(p.save(s, s.view_state) == 2, "commit A including completion before undo")
 	var first := s.time_records()
 	var ref: Dictionary = p.status().slots[id].primary
+	var displaced := Profile.Timed.new(p._root, p)._path(p.status().slots[id].backup)
 	var a_bytes := FileAccess.get_file_as_bytes(primary)
 	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
 		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
@@ -425,6 +555,7 @@ static func attempts(t: SceneTree, guest: bool) -> void:
 	if p.new_attempt(s) != 3 or not fresh(s, 3, 3):
 		t.check(false, "confirmed B starts fresh")
 		return
+	t.check(not FileAccess.file_exists(displaced), "confirmed attempt switch retires old Backup")
 	var b := s.attempt_id
 	var b_bytes := FileAccess.get_file_as_bytes(primary)
 	t.check(b_bytes == expected_empty(s, guest, 24, 3), "exact new v3 slot including retained best")

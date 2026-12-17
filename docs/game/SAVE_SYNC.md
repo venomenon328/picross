@@ -782,12 +782,32 @@ request rules are unchanged.
    generation, highs and queue together and clear the intent. Equal progress
    preserves the existing queue and prepared request bytes. A time save
    creates neither an edit nor a resume marker.
-4. Only the matching local ticket confirms the generation. A failed
+4. For a live save, attempt change or help publication, compare the verified
+   predecessor with the published slot under the same lock. Keep at most
+   one displaced reference in memory, bound to this profile instance, root,
+   sheet, target generation and journal digest. A first save displaces
+   nothing. Rotation displaces only a previous Backup. An identical Primary
+   displaces only its old time file, even if the time also stayed unchanged.
+5. Only the matching local ticket confirms the generation. A failed
    confirmation blocks loading and further saves. Retry the same generation
    with a fresh ticket. Ignore foreign, late or duplicate callbacks.
+6. Keep the candidate across failed tickets. Consume it once after final
+   confirmation and any required session replacement, before calling the
+   recipient outside the lock. A help reservation never authorizes removal.
+   Reacquire the writer lock, require the same committed journal with no
+   intent and verify the affected sheet's current pairs again. Check that
+   Primary retains all results in the displaced archive. Remove only the
+   safe, unreferenced [file derived from that old reference](PROTOTYPE_P1.md#prepared-local-time-files)
+   with its exact hash. Absence is success. On contention, changed state,
+   unsafe paths or other errors, stop and report cleanup separately. Never
+   repeat a booking or queue a later sweep.
 
-On restart without an intent use only committed references. With an intent,
-finish a verified target exactly once, including the identical-byte case.
+On restart without an intent use only committed references. Register all
+required v6 confirmations before sending any of them to the adapter, after
+releasing the writer lock. Recovery never reconstructs removal authority,
+scans the directory or deletes an orphan.
+With an intent, finish a verified target exactly once, including the
+identical-byte case.
 If a changed target was never installed, use the same cancellation on
 writer failure and restart. Under the profile lock verify the complete prior
 state, the intended snapshot and its prepared archive. Remove a slot

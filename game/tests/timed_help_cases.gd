@@ -68,6 +68,10 @@ static func replay(t: SceneTree, guest: bool) -> void:
 	clock.ticks += 18876
 	var adapter := Sync.Deferred.new()
 	if guest: p._adapter = adapter
+	var files := Profile.Timed.new(p._root, p)
+	var displaced := files._path(p.status().slots[t.fixture.id].backup)
+	var directory := displaced.get_base_dir()
+	t.check(DirAccess.get_files_at(directory).size() == 2, "check retired first attempt file, kept result")
 	clock.calendar = 1700000119 if guest else 1700000120
 	if p.request_help(s, "reveal", 22, callback) != 4:
 		t.check(false, "solve B by reveal")
@@ -75,11 +79,21 @@ static func replay(t: SceneTree, guest: bool) -> void:
 	if guest:
 		clock.ticks += 1000
 		clock.calendar += 1
+		t.check(FileAccess.file_exists(displaced), "reservation alone cannot retire Backup")
 		reply(adapter.deliveries.back(), true)
-		t.check(not s.completed and s.time_records().size() == 1 and calls == [3], "hold solving reveal")
+		t.check(not s.completed and s.time_records().size() == 1 and calls == [3]
+			and FileAccess.file_exists(displaced), "hold solving reveal and old archive")
+		var failed: Array = adapter.deliveries.back()
+		reply(failed, false)
+		p.retry_local()
+		reply(failed, true)
+		t.check(not p.locally_confirmed(4) and FileAccess.file_exists(displaced),
+			"retry waits for its own final confirmation")
 		clock.ticks += 3000
 		clock.calendar += 3
 		reply(adapter.deliveries.back(), true)
+	t.check(not FileAccess.file_exists(displaced) and DirAccess.get_files_at(directory).size() == 2,
+		"final reveal retires only the displaced Backup")
 	var reveal_id: String = s.help_uses.find_key("reveal")
 	var basis := {check_id: "check", reveal_id: "reveal"}
 	t.check(calls == [3, 4] and s.completed and s.best_stars == 3 and s.attempt_id == b and a != b
@@ -239,6 +253,21 @@ static func delayed(t: SceneTree, solve: bool) -> void:
 	reply(adapter.deliveries.back(), true)
 	t.check(calls == [1, 2, 3] and s.player.cells[23] == -1 and s.player.cells[24] == 1,
 		"aborted ticket cannot release the new target")
+	var files := Profile.Timed.new(p._root, p)
+	var before := files._path(p.status().slots[t.fixture.id].backup)
+	var nested := func(v: int) -> void:
+		t.check(v == 4 and not p._journal.locked and not FileAccess.file_exists(before), "retire before recipient")
+		t.check(p.save(s, s.view_state) == 5, "immediate nested time save")
+	t.check(p.request_help(s, "check", -1, nested) == 4, "reserve before nested save")
+	reply(adapter.deliveries.back(), true)
+	var final_help: Array = adapter.deliveries.back()
+	var predecessor := files._path(p.status().slots[t.fixture.id].primary)
+	reply(final_help, true)
+	reply(final_help, true)
+	t.check(FileAccess.file_exists(predecessor) and not p.locally_confirmed(5), "duplicate cannot affect nested save")
+	reply(adapter.deliveries.back(), true)
+	t.check(not FileAccess.file_exists(predecessor) and p.locally_confirmed(5) and p.new_session(t.fixture).help_count == 4,
+		"nested save retires only its own predecessor")
 
 static func limits(t: SceneTree) -> void:
 	var p := account(t, "limits", true)
