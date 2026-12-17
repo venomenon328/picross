@@ -16,18 +16,14 @@ Picross Package CI. Authority and procedure follow [WORKFLOW](../dev-rules/WORKF
 
 ### Build-free changes
 
-The selection binds the full event diff, including deletions and both sides of renames. A diff that only combines the following classes triggers no player build:
+Check the full event diff including deletions and both rename sides. Require `100644` (`000000` if absent). Allow only these combinations:
 
-- **Docs:** Markdown in the doc areas, HTML sheets and their doc resources, and the package plan.
-- **Production data** per [`content_path`](../../tools/ci_paths.py): authoring storage, registered puzzle content, generated runtime data and images, and pure data cleanup. This includes `content/puzzles/pz-<id>.json` and `game/art/backgrounds/pz-<id>.png`/`.txt`, where `<id>` matches `pz-[a-z0-9][a-z0-9-]{0,59}`.
-- **Planning data**, file mode `100644` (or `000000` for the absent side):
-  - `tools/plan_web/{chapters,candidates,puzzles}.json`
-  - `tools/plan_web/idea-resolution-requests/<UUIDv4>.json` (canonical lower case; the data module checks creation and deletion)
-- **Server:** regular `server/**` files, alone or with build-free docs and plan files.
+- **Docs and plans:** Markdown in doc areas, HTML sheets and their doc resources, canonical branch plans.
+- **Production and planning data**, optionally with docs and plans: [inert puzzle content](../../tools/ci_paths.py) (`content_path`), `tools/plan_web/{chapters,candidates,puzzles}.json` and `tools/plan_web/idea-resolution-requests/<UUIDv4>.json` (canonical lowercase).
+- **Server:** `server/**` with only docs and plans as companions.
+- **Isolated Python tests:** at least one full match of `(?:tools|tests/puzzle_production)/test_[A-Za-z0-9_]+\.py`, accompanied only by docs and plans. Selecting `player` in `evidence.files` keeps the build for this class, including failure-only requests.
 
-Not build-free: capability files, loaders, shaders, `.import` files, code, shared game graphics, tool or CI changes, unknown paths and irregular file modes. If the diff cannot be classified safely, the exception does not apply.
-
-The run plan records `player.required` and its reason. Without a build obligation, no player is created or uploaded and no engine archive is restored. Choosing a tool module or `production.*` alone does not force a player. An explicitly requested `native.*`, `preflight` or `delivery` needs the toolchain and does build; that is an extra technical order, not a per-puzzle duty. A manual Package CI dispatch is an explicit build order.
+Empty, uncertain and other diffs build. Package dispatch, `native.*`, `preflight` and `delivery` force a build. Tool and production modules alone do not. The run plan records `player.required` and its reason. Exempt runs skip engine restore, player export and upload.
 
 ## Package plan
 
