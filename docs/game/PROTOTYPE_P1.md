@@ -582,3 +582,35 @@ Ein bestätigter Abschluss bewahrt Bild, Motivname und beste Sternwertung.
 Raster-, History-, Ansichts- und Basisvertrag. Der typisierte Versuch und das
 Journal v5 folgen dem [Syncvertrag](SAVE_SYNC.md). Ein Hilfeergebnis wird erst
 nach der zum lokalen Slot gehörenden Speicherquittung freigegeben.
+
+## Active attempt time in memory
+
+[ZEIT-MODELL-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7817291799)
+is opt-in. After creating or loading the game state, call `Session.bind_time(profile,
+origin, clock, state)` once per attempt UUID. Use `AccountProfile.time_profile()`
+for a bound session. A successful UUID change closes and detaches the old timer.
+The session retains its results across attempts.
+
+- `FRESH` waits for a deliberate action. `LEGACY_STARTED` measures only the remaining
+  work with unknown start. `LEGACY_SOLVED` stays closed without a time or new record.
+  Only `RESUME` takes a checkpoint. All begin paused.
+- The future page controller sets `timing.set_playable(true)` only on a fully usable
+  sheet, toggles independent reasons with `set_blocked` and sends deliberate actions
+  to `activity`. Confirmed edits also signal activity. A first reveal starts the
+  attempt on successful local confirmation even if focus has since moved away.
+  Active time accrues only while the sheet is playable and all blockers are clear.
+  Viewing, pointer motion and evaluation alone never start timing. The default clock uses
+  monotonic milliseconds for duration and Unix seconds for calendar dates.
+- `checkpoint()` copies an open attempt's binding (profile, space, puzzle, revision,
+  attempt), `started` and `incomplete` flags, nonnegative integer `active_ms` and
+  nullable integer `start_unix`. Only measured starts have a date. Unstarted time
+  is zero. `restore` validates before replacement and requires renewed playability.
+  After start or import only an identical state is accepted.
+- `time_records()` copies the first completion per measured attempt. Each keeps
+  binding, duration, coverage, start, `end_unix`, `first_solution` from the prior
+  best, and `stars`, `checks`, `reveals` from the effective frozen help set.
+  Account corrections can revise that result in place. Time never awards stars.
+
+No player activation, file or browser storage, migration, v3 extension or device
+transfer. Durable checkpoints, archive, conflict handling and final account
+attribution remain separate work.
