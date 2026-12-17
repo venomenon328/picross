@@ -15,7 +15,7 @@ func _init(root: String, profile: Profile) -> void:
 	_profile = profile
 
 func prepare(session: Session, generation: Variant, primary: PackedByteArray) -> Dictionary:
-	var reference := _expected(session, generation, primary)
+	var reference := _expected(session, generation, primary, false)
 	if reference.is_empty():
 		return {"error": ERR_INVALID_DATA}
 	var bytes := session.export_time()
@@ -31,7 +31,7 @@ func restore(session: Session, generation: Variant, primary: PackedByteArray,
 		reference: Variant, clock: Timing.Clock = Timing.Clock.new()) -> Error:
 	if reference == null:
 		return ERR_DOES_NOT_EXIST
-	var expected := _expected(session, generation, primary)
+	var expected := _expected(session, generation, primary, true)
 	if expected.is_empty() or not reference is Dictionary or not reference.get("binding") is Dictionary:
 		return ERR_INVALID_DATA
 	if not Protocol.matches(reference.get("archive_sha256"), "\\A[0-9a-f]{64}\\z") \
@@ -52,7 +52,7 @@ func restore(session: Session, generation: Variant, primary: PackedByteArray,
 		return ERR_FILE_CORRUPT
 	return session.import_time(expected.binding.profile, file.bytes, clock)
 
-func _expected(session: Session, generation: Variant, primary: PackedByteArray) -> Dictionary:
+func _expected(session: Session, generation: Variant, primary: PackedByteArray, restoring: bool) -> Dictionary:
 	if _profile == null or _profile._blocked != "" or _root != _profile._root \
 			or _profile._space != Protocol.PRECAMPAIGN or not _profile._owns_session(session) \
 			or not Protocol.count(generation, 1) or primary.is_empty() or primary[-1] != 10:
@@ -67,6 +67,12 @@ func _expected(session: Session, generation: Variant, primary: PackedByteArray) 
 	# slot_snapshot can fold in retained help. Require the actual timer's frozen
 	# basis too, even if a different help set would yield the same star count.
 	var snapshot := store.slot_snapshot(session, session.view_state)
+	# Another attempt can raise the profile best after this Primary was written.
+	# A loaded session may carry the original score or the reconciled one.
+	if restoring and snapshot.performance.best_stars > parsed.data.performance.best_stars:
+		if session.best_stars not in [int(parsed.data.performance.best_stars), int(snapshot.performance.best_stars)]:
+			return {}
+		snapshot.performance = parsed.data.performance
 	if parsed.data.attempt.uses != session.help_uses or parsed.data.attempt.help_count != session.help_count \
 			or Protocol.completion_help(parsed.data) != session.completion_help_count \
 			or parsed.data.attempt.completion_uses != session.completion_uses \

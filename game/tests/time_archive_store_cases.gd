@@ -1,5 +1,6 @@
 extends RefCounted
 const ArchiveStore = preload("res://model/time_archive_store.gd")
+const Store = preload("res://model/account_save_store.gd")
 const Profile = preload("res://model/account_profile.gd")
 const Session = preload("res://model/session.gd")
 const Timing = preload("res://model/attempt_time.gd")
@@ -118,7 +119,48 @@ static func run(t: SceneTree) -> void:
 	t.check(reader.restore(recovered, 41, bytes, ref_a) == OK and recovered.export_time() == old
 		and FileAccess.get_file_as_bytes(old_path) == old and FileAccess.get_file_as_string(orphan) == "incomplete",
 		"old pair survives later corruption and orphan temp")
+	later_best(t, restarted, bytes, ref_a, clock)
 	completions(t, guest, clock)
+
+static func later_best(t: SceneTree, p: Profile, bytes: PackedByteArray, ref: Dictionary, clock: Cases.Clock) -> void:
+	var store := ArchiveStore.new(p._root, p)
+	var winner := p.new_session(t.fixture, {"status": "fresh"})
+	winner.bind_time(p.time_profile(), Timing.Origin.FRESH, clock)
+	winner.timing.set_playable(true)
+	winner.timing.activity(Timing.Action.CELL)
+	clock.ticks += 700
+	solve(winner)
+	var newer := primary(p, winner)
+	var prepared := store.prepare(winner, 43, newer)
+	if prepared.error != OK or winner.attempt_id == ref.binding.attempt:
+		t.check(false, "prepare a different winning attempt")
+		return
+	Store.remember(p._store.highs, JSON.parse_string(newer.get_string_from_utf8()), false)
+	var path := store._path(prepared.reference)
+	Sync.write(path, "damaged")
+	t.check(store.restore(reload_sheet(p, t.fixture, newer), 43, newer, prepared.reference) == ERR_FILE_CORRUPT,
+		"later winning archive is corrupt")
+	var old := reload_sheet(p, t.fixture, bytes)
+	var current := primary(p, old)
+	t.check(store.restore(old, 41, current, ref) == ERR_INVALID_DATA and old.timing == null,
+		"same attempt with updated performance still needs its own Primary hash")
+	var reconciled := reload_sheet(p, t.fixture, current)
+	t.check(reconciled.best_stars == 3 and store.restore(reconciled, 41, bytes, ref, clock) == OK
+		and reconciled.best_stars == 3, "restore preserves the reconciled session best")
+	old.best_stars = 1
+	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA, "reject unrelated session score")
+	old.best_stars = 0
+	old.view_state.zoom = 36
+	t.check(store.restore(old, 41, bytes, ref) == ERR_INVALID_DATA and old.timing == null,
+		"later best cannot mask a different session view")
+	old = reload_sheet(p, t.fixture, bytes)
+	t.check(old.best_stars == 0 and store.restore(old, 41, bytes, ref, clock) == OK,
+		"later best does not invalidate the original pair")
+	t.check(store.prepare(old, 44, bytes).error == ERR_INVALID_DATA, "preparation still requires current performance")
+	clock.ticks += 1000
+	t.check(old.timing != null and old.timing.checkpoint().active_ms == 12345
+		and p._store.slot_snapshot(old, old.view_state).performance.best_stars == 3,
+		"old clock stays paused and the profile keeps the later best")
 
 static func rejections(t: SceneTree, p: Profile, s: Session, bytes: PackedByteArray, ref: Dictionary, guest: Profile) -> void:
 	var store := ArchiveStore.new(p._root, p)
@@ -158,12 +200,7 @@ static func completions(t: SceneTree, p: Profile, clock: Cases.Clock) -> void:
 	s.timing.set_playable(true)
 	s.timing.activity(Timing.Action.CELL)
 	clock.ticks += 731
-	var action := []
-	for i: int in s.player.cells.size():
-		if s.reveal_value(i) > 0:
-			action.append({"index": i, "before": -1, "after": s.reveal_value(i)})
-	s.player.commit(action)
-	s.evaluate()
+	solve(s)
 	s.undo()
 	var bytes := primary(p, s)
 	var mismatch := p._store.slot_snapshot(s, s.view_state)
@@ -191,3 +228,11 @@ static func completions(t: SceneTree, p: Profile, clock: Cases.Clock) -> void:
 	t.check(open.error == OK and ArchiveStore.new(p._root, p).restore(replay, 6, bytes, open.reference) == OK
 		and replay.timing.checkpoint().active_ms == 215 and replay.time_records() == records,
 		"new attempt retains the earlier guest completion")
+
+static func solve(s: Session) -> void:
+	var action := []
+	for i: int in s.player.cells.size():
+		if s.reveal_value(i) > 0:
+			action.append({"index": i, "before": -1, "after": s.reveal_value(i)})
+	s.player.commit(action)
+	s.evaluate()
