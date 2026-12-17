@@ -693,3 +693,54 @@ für die erste Abschlussannahme zusätzlich alle vorher bekannten UUIDs.
 Spätere Hilfen ergänzen den Verbrauch bei erhaltener angenommener Bestleistung.
 Ein konkurrierendes Raster bleibt ein Konfliktkandidat. Die lokalen Hilfen nutzen
 die gewöhnlichen Sammeltermine. Ein älterer Server lässt den Upload ausstehend.
+
+## Local time journal v6
+
+Only isolated tests in `precampaign-v1` opt in with the final `timed = true`
+argument of `AccountProfile.open_guest` or `open_space`. Initialization must
+create the space directory exclusively. Reopening requires the same mode,
+profile and server generation. Neither v5 nor v6 converts the other. The
+[session contract](PROTOTYPE_P1.md#saving-and-resuming-timed-test-sessions)
+defines clock binding, loading and error reporting.
+
+`journal.json` retains the three-field envelope. Set `format` to
+`picross-local-sync/v6`, `payload` to compact sorted Godot JSON text with
+full precision and integral values encoded as integers, and `sha256` to the
+lowercase SHA-256 of its UTF-8 bytes. Reject duplicate keys in both layers,
+noncanonical payloads and invalid counts. Use the v5 payload with the
+following closed changes.
+
+| Object | Exact change |
+| --- | --- |
+| `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle, revision and attempt. Generations are unique across slot roles. |
+| Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. |
+| Queue | Only local account snapshots and preparation of an immutable v3 request are enabled. Guest queue stays empty. No time references enter progress, queue entries, requests or receipts. |
+
+### Transaction and recovery
+
+1. Hold the existing writer lock and check the journal digest. Verify both
+   prior pairs or their expected absence. Reconstruct the validated v3
+   snapshot with integer indices, floating view coordinates and the bundled
+   revision. Hash the exact slot serialization including its final LF.
+   Prepare and verify the immutable time file before publishing the intent.
+2. For changed bytes use the existing verified slot writer. Rotation makes
+   the previous Primary the new Backup. The first save has no Backup.
+   For identical Primary bytes skip the slot writer completely and retain
+   the previous Backup reference.
+3. Verify the resulting files and archives. Publish both references,
+   generation, highs and queue together and clear the intent. Equal progress
+   preserves the existing queue and prepared request bytes. A time save
+   creates neither an edit nor a resume marker.
+4. Only the matching local ticket confirms the generation. A failed
+   confirmation blocks loading and further saves. Retry the same generation
+   with a fresh ticket. Ignore foreign, late or duplicate callbacks.
+
+On restart without an intent use only committed references. With an intent,
+finish a verified target exactly once, including the identical-byte case.
+If a changed target was never installed and the complete prior state and
+prepared archive verify, cancel the intent and permit retry. A remaining
+slot temp must match the candidate for retry. A partial rotation, unsafe
+path or damaged required pair blocks recovery and preserves the files.
+Never select by timestamp or maximum generation. Never steal an abandoned
+lock. Help, new attempts, repair, reset and remote adoption are disabled
+in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.

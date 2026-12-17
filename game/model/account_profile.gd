@@ -7,7 +7,10 @@ const Journal = preload("res://model/sync_journal.gd")
 const Protocol = preload("res://model/sync_protocol.gd")
 const Session = preload("res://model/session.gd")
 const Definition = preload("res://model/definition.gd")
+const Timed = preload("res://model/time_journal.gd")
+const Timing = preload("res://model/attempt_time.gd")
 const ROOT = "user://p1/accounts"
+var _timed := false
 var _space := ""
 var _session_binding := RefCounted.new()
 var _guest := false
@@ -27,17 +30,22 @@ var _root := ""
 var _barrier := {}
 var _barrier_error := false
 
-func open_space(space: String, server: String, account: String, device: String, generation: String, initialize: bool = false, adapter: RefCounted = null) -> bool:
+func open_space(space: String, server: String, account: String, device: String, generation: String, initialize: bool = false, adapter: RefCounted = null, timed: bool = false) -> bool:
 	if not Protocol.space_id(space) or not _context.is_empty(): return false
+	if timed and space != Protocol.PRECAMPAIGN: return false
+	_timed = timed
 	_space = space
 	return open(server, account, device, generation, initialize, adapter)
 
-func open_guest(space: String, initialize: bool = false, adapter: RefCounted = null) -> bool:
+func open_guest(space: String, initialize: bool = false, adapter: RefCounted = null, timed: bool = false) -> bool:
 	if not _context.is_empty() or not Protocol.space_id(space): return false
 	_guest = true
 	# Guest identity is local and stable. It never authenticates or prepares requests.
 	var local_id := "00000000-0000-4000-8000-000000000000"
-	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter)
+	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter,timed)
+
+func _profile_base() -> String:
+	return ROOT.get_base_dir()
 
 func api_path(suffix: String) -> String:
 	if _space.is_empty(): return "/v1" + suffix
@@ -51,10 +59,10 @@ func open(server: String, account: String, device: String, generation: String, i
 	var loopback := Protocol.matches(server, "\\Ahttp://(?:127\\.0\\.0\\.1|localhost|\\[::1\\])(:[0-9]+)?(/[A-Za-z0-9_-]+)*/?\\z")
 	if not (https or loopback): return false
 	_context = {"server":server,"account":account,"device":device}
-	_root = ROOT.path_join(server.sha256_text()).path_join(account)
+	_root = _profile_base().path_join("accounts").path_join(server.sha256_text()).path_join(account)
 	if not _space.is_empty():
 		_context.progress_space = _space
-		_root = ("user://p1/guest-spaces" if _guest else _root.path_join("spaces")).path_join(_space)
+		_root = (_profile_base().path_join("guest-spaces") if _guest else _root.path_join("spaces")).path_join(_space)
 	if _space == Protocol.PRECAMPAIGN:
 		_root = _root.get_base_dir().path_join("v3").path_join(_space)
 	_store = Store.new(_root.path_join("saves"))
@@ -64,6 +72,7 @@ func open(server: String, account: String, device: String, generation: String, i
 	_store.profile_recent_path = _recent.path
 	_journal = Journal.new(_root)
 	_journal.space = _space
+	_journal.timed = _timed
 	_adapter = adapter if adapter != null else _journal
 	_blocked = "blocked.inventory"
 	if not Recent.safe_file(_journal.path):
@@ -108,16 +117,21 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 		_journal.previous_format = false
 	if not _space.is_empty(): _store.highs = _state.highs
 	if _state.generation != generation:
-		_mark_generation(generation)
+		if not _timed: _mark_generation(generation)
 		return false
-	if _state.reconcile != "" or not _recover_intent():
-		return false
+	if _state.reconcile != "": return false
 	_blocked = ""
+	# A timed transaction starts only after all older tickets were confirmed.
+	# Its on-disk predecessor can therefore be compacted during recovery too.
+	if _timed and not _state.intent.is_empty():
+		for key: String in _state.entries: _durable[key] = true
+	if not _recover_intent({}, true): return false
 	for key: String in _state.entries:
 		_durable[key] = true
 	for slot: Dictionary in _state.slots.values():
 		_durable[str(int(slot.local))] = true
-	if not _space.is_empty() and OS.has_feature("web") and not initialize:
+		if _timed and slot.backup != null: _durable[str(int(slot.backup.generation))] = true
+	if not initialize and ((_timed and _adapter != _journal) or (not _space.is_empty() and OS.has_feature("web"))):
 		for key: String in _durable.keys(): _confirm(int(key))
 	return true
 
@@ -136,7 +150,7 @@ func _valid_image() -> bool:
 		if not rev is Dictionary or rev.size() != 2 or not Protocol.count(rev.get("server")) or not Protocol.count(rev.get("confirmed_local")) or rev.confirmed_local > _state.local: return false
 	for id: String in _state.slots:
 		var slot: Variant = _state.slots[id]
-		if not slot is Dictionary or slot.size() != 2 or not Protocol.count(slot.get("local"),1) or slot.local > _state.local:
+		if not slot is Dictionary or slot.size() != (4 if _timed else 2) or not Protocol.count(slot.get("local"),1) or slot.local > _state.local:
 			return false
 		if not Protocol.matches(slot.get("digest"),"\\A[0-9a-f]{64}\\z"): return false
 	for key: String in _state.entries:
@@ -147,6 +161,7 @@ func _valid_image() -> bool:
 	if not intent.is_empty():
 		if not _valid_entry(intent,true) or intent.local != _state.local + 1 or intent.operation not in ["snapshot","reset"]:
 			return false
+	if _timed and _state.get("abandon") != {}: return false
 	if not _journal.previous_format and (not _state.get("abandon") is Dictionary or (not _state.abandon.is_empty() and (_state.request.is_empty() or _state.abandon != abandon_order(_state.request)))):
 		return false
 	var req: Dictionary = _state.request
@@ -158,10 +173,12 @@ func _valid_image() -> bool:
 		if not _journal.previous_format and entry.base_server_revision != req.base: return false
 		var expected := _request_for(entry, int(_state.sequence)+1, int(req.base))
 		if expected.is_empty() or not Journal.Registry.unique_keys(req.body) or JSON.parse_string(req.body) != JSON.parse_string(expected.body): return false
-		expected.body = req.body
-		if req != JSON.parse_string(JSON.stringify(expected)):
-			return false
-	return true
+		if _timed:
+			if req != expected: return false
+		else:
+			expected.body = req.body
+			if req != JSON.parse_string(JSON.stringify(expected)): return false
+	return not _timed or Timed.new(_root, self).valid_image(_state)
 
 func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 	if not entry is Dictionary or not entry.has_all(["local","id","operation","value","status"]) or not Protocol.count(entry.local,1):
@@ -174,6 +191,7 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 			if entry.status != "pending": return false
 			if entry.operation == "snapshot":
 				fields.append("primary_sha256")
+				if _timed: fields.append("time")
 				if not Protocol.matches(entry.get("primary_sha256"),"\\A[0-9a-f]{64}\\z"): return false
 			if entry.has("received_revision"): fields.append("received_revision")
 			if entry.has("received_stars"):
@@ -230,6 +248,7 @@ func _mark_generation(generation: String) -> void:
 	_blocked = "blocked.generation"
 
 func observe_generation(generation: String) -> bool:
+	if _timed: return false
 	if not Protocol.uuid(generation) or not _begin(): return false
 	if generation != _state.generation:
 		_mark_generation(generation)
@@ -242,12 +261,16 @@ func _safe_slot(key: String) -> bool:
 		if not Recent.safe_file(_store.path_for(key, suffix)): return false
 	return true
 
-func load_slot(definition: Dictionary) -> Dictionary:
+func load_slot(definition: Dictionary, clock: Timing.Clock = Timing.Clock.new()) -> Dictionary:
 	if not _space.is_empty() and not flush_confirmed(): return {"status":"pending","error":"Lokale Sicherung ausstehend."}
 	if not _begin(): return {"status":"error","error":last_error()}
 	var key := _store.key_for_definition(str(definition.id))
 	var result := {"status":"error","error":"Unsicherer Profilpfad."}
 	if _safe_slot(key) and definition == Definition.load_fixture(key):
+		if _timed:
+			result = Timed.new(_root, self).load_slot(key, definition, clock)
+			_journal.release()
+			return result
 		var protect := _preserve_old(key, definition)
 		result = _store.load_slot(definition) if protect else {"status":"error","error":"Alte Rasterfassung nicht gesichert."}
 		if result.has("data") and not _space.is_empty(): _store.with_highs(result.data)
@@ -276,6 +299,7 @@ func recent_record() -> Dictionary:
 	return _recent.record.duplicate()
 
 func update_recent(session: Session) -> bool:
+	if _timed and not flush_confirmed(): return false
 	if not _current_session(session) or not _begin(): return false
 	_recent.load_record()
 	var ok := _recent.edited(session)
@@ -304,12 +328,19 @@ func _current_session(session: Session) -> bool:
 
 func save(session: Session, view: Dictionary) -> int:
 	if _store == null or not _current_session(session) or not _pending_help.is_empty(): return 0
-	var candidate := _store.slot_snapshot(session,view)
-	var key := _store.key_for_definition(str(session.definition.id)) if _store else ""
-	if key.is_empty() or not _store.validate_slot(candidate, Definition.load_fixture(key)).is_empty() or not _begin(): return 0
+	if _timed and (not flush_confirmed() or session.timing == null): return 0
+	var key := _store.key_for_definition(str(session.definition.id))
+	if key.is_empty(): return 0
+	var definition := Definition.load_fixture(key)
+	if (_timed and session.definition != definition) or not _begin(): return 0
+	var candidate := _store.slot_snapshot(session, view)
+	if not _store.validate_slot(candidate, definition).is_empty():
+		_journal.release()
+		return 0
+	if _timed: Timed.normalize_snapshot(candidate, definition)
 	var verified := {}
 	var version := _change_slot(key, {"id":session.definition.id,"operation":"snapshot","value":candidate},
-		func() -> String: return _store._write_slot(session,view,verified), verified)
+		func() -> String: return _store._write_snapshot(candidate,session.definition,verified), verified, session)
 	_journal.release()
 	if version > 0 and not _space.is_empty():
 		session.slot_generation = version
@@ -337,6 +368,7 @@ func reset(id: String) -> int:
 ## Apply only at a safe UI boundary, after validating against the bundled definition.
 ## A remote observation never changes a dirty entry's edit basis.
 func confirm_equal(session: Session, record: Dictionary) -> bool:
+	if _timed: return false
 	if not _current_session(session): return false
 	if not _space.is_empty() and (not valid_space_record(record,session.definition.id) or record.kind != "snapshot" or record.server_revision < _state.revisions.get(session.definition.id,{}).get("server",0)): return false
 	var id: String = session.definition.id
@@ -362,6 +394,7 @@ func confirm_equal(session: Session, record: Dictionary) -> bool:
 	return ok
 
 func accept_record(session: Session, record: Dictionary) -> bool:
+	if _timed: return false
 	if not _current_session(session): return false
 	var id: String = session.definition.id
 	if record.get("puzzle_id") != id or record.get("definition_revision") != session.definition.revision or not Protocol.count(record.get("server_revision"),1): return false
@@ -416,6 +449,7 @@ func accept_record(session: Session, record: Dictionary) -> bool:
 	return ok
 
 func repair_from_backup(definition: Dictionary, target: Session = null, keep_edits: bool = false) -> int:
+	if _timed: return 0
 	if target != null and (not _current_session(target) or target.definition != definition): return 0
 	if not flush_confirmed() or not _begin(): return 0
 	var key := _store.key_for_definition(str(definition.id))
@@ -432,13 +466,14 @@ func repair_from_backup(definition: Dictionary, target: Session = null, keep_edi
 	return _confirm(version)
 
 func discard_invalid_backup(definition: Dictionary) -> bool:
+	if _timed: return false
 	if not _begin(): return false
 	var key := _store.key_for_definition(str(definition.id))
 	var ok := _safe_slot(key) and definition == Definition.load_fixture(key) and _store._discard_invalid_backup(definition).is_empty()
 	_journal.release()
 	return ok
 
-func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Dictionary = {}) -> int:
+func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Dictionary = {}, session: Session = null) -> int:
 	_last_error = ""
 	if not _safe_slot(key) or _state.local >= Protocol.MAX_INTEGER:
 		_last_error = "Slotpfad oder Generationsgrenze ungültig."
@@ -456,15 +491,22 @@ func _change_slot(key: String, entry: Dictionary, action: Callable, verified: Di
 			entry.base_server_revision = earlier.base_server_revision
 			entry.parent_local = _state.request.get("local",0) if earlier.local == _state.request.get("local",-1) else earlier.parent_local
 	if entry.operation == "snapshot":
-		entry.primary_sha256 = (JSON.stringify(entry.value,"",true,true) + "\n").sha256_text()
+		var raw := JSON.stringify(entry.value,"",true,true) + "\n"
+		entry.primary_sha256 = raw.sha256_text()
+		if _timed and not Timed.new(_root, self).stage(key, session, entry, raw.to_utf8_buffer()):
+			_last_error = "Spielstand oder Zeitarchiv nicht bestätigt."
+			return 0
 	next.intent = entry
 	if not _publish(next): return 0
-	var before := _slot_hashes(key)
+	if _timed and not Timed.rotates(_state.slots.get(entry.id, {}), entry):
+		return int(entry.local) if _recover_intent() else 0
+	var before := [] if _timed else _slot_hashes(key)
 	var error: String = action.call()
 	if not error.is_empty():
 		_last_error = error
-		# Only cancel an intent when all slot bytes are unchanged.
-		if before == _slot_hashes(key):
+		# Only cancel when the committed files still form the complete prior state.
+		var intact := Timed.new(_root, self).unchanged_before_exchange(key, _state.slots.get(entry.id, {}), entry) if _timed else before == _slot_hashes(key)
+		if intact:
 			next = _state.duplicate(true)
 			next.intent = {}
 			_publish(next)
@@ -495,10 +537,21 @@ func _matches_primary(entry: Dictionary, verified: Dictionary) -> bool:
 	var primary := _store._parse(path, Definition.load_fixture(key))
 	return FileAccess.get_sha256(path) == entry.get("primary_sha256") and primary.status == "valid" and primary.data == JSON.parse_string(JSON.stringify(entry.value,"",true,true))
 
-func _recover_intent(verified: Dictionary = {}) -> bool:
+func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool:
 	if _state.intent.is_empty(): return true
 	var entry: Dictionary = _state.intent
-	if not _matches_primary(entry, verified):
+	var prior: Dictionary = _state.slots.get(entry.id, {})
+	var matched := _matches_primary(entry, verified)
+	if _timed:
+		var files := Timed.new(_root, self)
+		var key := _store.key_for_definition(entry.id)
+		if reopening and not matched and files.unchanged_before_exchange(key, prior, entry):
+			# Restart before the exchange. Keep the entire old generation.
+			var cancelled := _state.duplicate(true)
+			cancelled.intent = {}
+			return _publish(cancelled)
+		matched = matched and files.matches_slot(key, entry.time, Timed.backup_after(prior, entry))
+	if not matched:
 		_blocked = "blocked.intent"
 		return false
 	var next := _state.duplicate(true)
@@ -506,6 +559,11 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 	next.intent = {}
 	if entry.operation == "snapshot":
 		entry = entry.duplicate(true)
+		var slot := {"local": entry.local}
+		if _timed:
+			slot.primary = entry.time
+			slot.backup = Timed.backup_after(prior, entry)
+			entry.erase("time")
 		entry.erase("primary_sha256")
 		if not _space.is_empty():
 			Store.remember(next.highs,entry.value,_guest,int(entry.get("received_stars",-1)))
@@ -513,7 +571,8 @@ func _recover_intent(verified: Dictionary = {}) -> bool:
 		entry.value = Protocol.progress(entry.value,_space)
 		var digest := JSON.stringify(entry.value,"",true,true).sha256_text()
 		var unchanged: bool = next.slots.get(entry.id,{}).get("digest") == digest
-		next.slots[entry.id] = {"local":entry.local,"digest":digest}
+		slot.digest = digest
+		next.slots[entry.id] = slot
 		if unchanged and not entry.has("received_revision"): return _publish(next)
 	else:
 		next.slots.erase(entry.id)
@@ -539,7 +598,7 @@ func _confirm(version: int) -> int:
 		var ticket := {"context":_context.duplicate(),"generation":_state.generation,"local":version,"ticket":ResourceUID.id_to_text(ResourceUID.create_id())}
 		_awaiting[str(version)] = ticket
 		_durable[str(version)] = false
-		_adapter.confirm_local(ticket, _local_completed.bind(ticket.duplicate(true)))
+		_adapter.confirm_local(ticket.duplicate(true), _local_completed.bind(ticket.duplicate(true)))
 	return version
 
 func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -> void:
@@ -554,6 +613,7 @@ func locally_confirmed(version: int) -> bool:
 
 
 func decision(id: String, operation: String, value: Variant, basis: int = -1) -> int:
+	if _timed: return 0
 	if not operation in ["discard","resolve","restore"] or not _begin(): return 0
 	var version := int(_state.local) + 1
 	var entry := {"local":version,"id":id,"operation":operation,"value":value,"status":"pending",
@@ -599,7 +659,7 @@ func _first_pending_for_slot(entry: Dictionary) -> bool:
 	return true
 
 func prepare(version: int, base: int) -> Dictionary:
-	if _guest or (not _space.is_empty() and not _checkpoint_seen): return {}
+	if _guest or (_timed and not flush_confirmed()) or (not _space.is_empty() and not _checkpoint_seen): return {}
 	if not locally_confirmed(version) or not _begin(): return {}
 	var result := {}
 	var entry: Dictionary = _state.entries.get(str(version),{})
@@ -661,6 +721,7 @@ func abandon_order(original: Dictionary) -> Dictionary:
 		"generation":original.generation,"body":JSON.stringify(body,"",true,true)}
 
 func prepare_abandon(original: Dictionary) -> bool:
+	if _timed: return false
 	if not flush_confirmed() or original.is_empty() or not _begin(): return false
 	var ok := false
 	if _same_request(original) and _state.abandon.is_empty():
@@ -675,6 +736,7 @@ func _same_request(original: Dictionary) -> bool:
 	return JSON.parse_string(JSON.stringify(original)) == JSON.parse_string(JSON.stringify(_state.request))
 
 func receive(original: Dictionary, generation: String, http_status: int, reply: Dictionary) -> bool:
+	if _timed: return false
 	if original.is_empty() or not _barrier.is_empty() or not _begin(): return false
 	if _same_request(original) and Protocol.uuid(generation) and generation != _state.generation:
 		_mark_generation(generation)
@@ -752,9 +814,13 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 func time_profile() -> String:
 	return "guest" if _guest else str(_context.server).sha256_text() + "/" + str(_context.account)
 
-func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
+func new_session(definition: Dictionary, loaded: Dictionary = {}, clock: Timing.Clock = Timing.Clock.new()) -> Session:
 	if _space.is_empty(): return null
-	var slot := load_slot(definition) if loaded.is_empty() else loaded
+	# A caller's cached projection cannot prove the current bytes or generation.
+	var slot := load_slot(definition, clock) if _timed or loaded.is_empty() else loaded
+	if _timed and slot.status != "fresh":
+		_last_error = slot.get("error", "")
+		return slot.get("session")
 	var session := Session.new(definition)
 	if slot.status == "fresh":
 		session.start_attempt(_space)
@@ -770,6 +836,7 @@ func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
 ## Only the confirmed error-card action may replace unreadable current-slot files.
 ## Archive the exact bytes before staging the fresh snapshot in the normal journal.
 func restart_error_slot(id: String) -> Session:
+	if _timed: return null
 	if _space != Protocol.PRECAMPAIGN or not flush_confirmed() or not _begin(): return null
 	var key := _store.key_for_definition(id)
 	var fresh: Session
@@ -823,6 +890,7 @@ func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 	return damaged and _publish(next)
 
 func new_attempt(session: Session) -> int:
+	if _timed: return 0
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed(): return 0
 	var fresh := Session.new(session.definition)
 	fresh.start_attempt(_space)
@@ -838,6 +906,7 @@ func new_attempt(session: Session) -> int:
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
 func request_help(session: Session, kind: String, index: int, confirmed: Callable) -> int:
+	if _timed: return 0
 	if _space != Protocol.PRECAMPAIGN or not _current_session(session) or session.completed or kind not in Protocol.HELP_TYPES: return 0
 	if not flush_confirmed(): return 0
 	var changes := []
@@ -874,6 +943,7 @@ func _publish_help(session: Session, changes: Array, confirmed: Callable, kind: 
 	return version
 
 func refresh_achievement(session: Session) -> void:
+	if _timed: return
 	# The ledger already contains the staged local charge. Publish it to this
 	# session only through its own matching durability callback.
 	if not _current_session(session) or _pending_help.get("session") == session: return
