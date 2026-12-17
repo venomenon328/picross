@@ -737,6 +737,36 @@ zero. The server base remains zero. Compact only within the same attempt
 and edit line. Check queued revisions and overlapping slot generations
 against their own bindings, even after another attempt has rotated out.
 
+### Timed help confirmation
+
+[Timed help](PROTOTYPE_P1.md#saving-and-resuming-timed-test-sessions)
+uses two local tickets for one prospective generation. Both bind context,
+server generation, local number, stage and a fresh ticket ID. Install the
+pending action and ticket before calling the adapter. Ignore mismatched,
+duplicate and superseded replies. Block loads, saves, attempt changes and
+further help through both stages, including failed confirmations.
+
+1. Under the writer lock reserve a private copy of the game, clock checkpoint,
+   completion records and one typed use UUID. Pause the live clock. The
+   `help_reservation` ticket confirms only this action in memory. Until it
+   succeeds there is no intent, charge or start on disk. On success take one
+   calendar sample and evaluate the paused copy with the charge included.
+2. Recheck ownership, attempt, generation, game and journal under lock.
+   Publish one ordinary v6 snapshot and its complete archive through the
+   transaction below. The same cancellation and recovery boundaries apply.
+   A safe abort drops the reservation and removes only its clock blocker.
+   An uncertain exchange stays blocked. Reopening uses the verified old or
+   new pair and never replays a callback.
+3. Issue `help_save` only after publication. On matching success recheck
+   the session and journal before applying the saved state. A replaced
+   session cannot receive it. Preserve all intervening playability changes.
+   Confirm the generation before calling the recipient outside the lock.
+
+Release the writer lock before each adapter call. Retry a failed ticket at
+its own stage with a new ticket ID. After publication this never repeats the
+action, samples a new date, rewrites the pair or rotates Backup. Queue and
+request rules are unchanged.
+
 ### Transaction and recovery
 
 1. Hold the existing writer lock and check the journal digest. Verify both
@@ -770,5 +800,5 @@ A temp without a matching intent blocks writes even if it matches the next
 save. A partial rotation, unsafe path, mismatched temp or damaged required
 pair blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
-lock. Help publication, repair, reset and remote adoption are disabled
+lock. Repair, reset and remote adoption remain disabled
 in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.

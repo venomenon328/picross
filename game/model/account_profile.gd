@@ -8,6 +8,7 @@ const Protocol = preload("res://model/sync_protocol.gd")
 const Session = preload("res://model/session.gd")
 const Definition = preload("res://model/definition.gd")
 const Timed = preload("res://model/time_journal.gd")
+const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
@@ -15,6 +16,7 @@ var _space := ""
 var _session_binding := RefCounted.new()
 var _guest := false
 var _checkpoint_seen := false
+var _timed_help: TimedHelp
 var _pending_help := {}
 var _pending_attempt := {}
 var _store: Store
@@ -602,6 +604,8 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 func _confirm(version: int) -> int:
 	if version > 0:
 		var ticket := {"context":_context.duplicate(),"generation":_state.generation,"local":version,"ticket":ResourceUID.id_to_text(ResourceUID.create_id())}
+		if _timed_help != null and _timed_help.version == version:
+			ticket.stage = "help_save" if _timed_help.published else "help_reservation"
 		_awaiting[str(version)] = ticket
 		_durable[str(version)] = false
 		_adapter.confirm_local(ticket.duplicate(true), _local_completed.bind(ticket.duplicate(true)))
@@ -611,6 +615,9 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 	var key := str(int(expected.local))
 	if actual == expected and _awaiting.get(key) == expected:
 		_awaiting.erase(key)
+		if _timed_help != null and _timed_help.version == expected.local:
+			if success: _advance_help(_timed_help)
+			return
 		if success and _pending_attempt.get("version") == expected.local:
 			success = _release_attempt(int(expected.local))
 		_durable[key] = success
@@ -699,6 +706,7 @@ func _stage_complete(actual: Dictionary, success: bool, expected: Dictionary) ->
 	if success: _barrier = {}
 
 func retry_local() -> void:
+	if _timed and not _blocked.is_empty(): return
 	if _barrier_error:
 		_confirm_stage(_barrier.stage,int(_barrier.local))
 	for key: String in _durable.keys():
@@ -952,7 +960,6 @@ func _release_attempt(version: int) -> bool:
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
 func request_help(session: Session, kind: String, index: int, confirmed: Callable) -> int:
-	if _timed: return 0
 	if _space != Protocol.PRECAMPAIGN or not _current_session(session) or session.completed or kind not in Protocol.HELP_TYPES: return 0
 	if not flush_confirmed(): return 0
 	var changes := []
@@ -962,7 +969,44 @@ func request_help(session: Session, kind: String, index: int, confirmed: Callabl
 		var value := session.reveal_value(index)
 		if value <= 0: return 0
 		changes.append({"index":index,"before":-1,"after":value})
-	return _publish_help(session,changes,confirmed,kind)
+	if not _timed: return _publish_help(session,changes,confirmed,kind)
+	if session.gesture.active or not _begin(): return 0
+	var action := TimedHelp.new()
+	var reserved := action.reserve(self, session, kind, changes, confirmed)
+	_journal.release()
+	if not reserved: return 0
+	_timed_help = action
+	_confirm(action.version)
+	return action.version
+
+# _confirm installs the ticket before calling even a synchronous adapter.
+# A negative reply leaves _durable false. retry_local reissues only that stage.
+func _advance_help(action: TimedHelp) -> void:
+	var key := str(action.version)
+	if not action.published:
+		var instant := action.confirmation_time()
+		var locked := _begin()
+		var saved := locked and action.publish(self, instant)
+		if locked: _journal.release()
+		if saved:
+			_confirm(action.version)
+		else:
+			if not _state.intent.is_empty(): _blocked = "blocked.interrupted"
+			_durable.erase(key)
+			_timed_help = null
+			action.version = 0
+			action.cancel()
+		return
+	if not _begin(): return
+	var released := action.release(self)
+	_journal.release()
+	if not released:
+		_timed_help = null
+		_blocked = "blocked.changed"
+		return
+	_timed_help = null
+	_durable[key] = true
+	if action.confirmed.is_valid(): action.confirmed.call(action.version)
 
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
 	if _space == Protocol.PRECAMPAIGN: return 0

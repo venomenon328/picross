@@ -723,6 +723,25 @@ the profile always reads under lock, even if passed a cached projection.
   help stocks and a paused, unstarted clock at zero using the same clock
   source. Keep the best and all measured completions, including those
   followed by undo. An abandoned open attempt adds no record.
+- Use `request_help(session, kind, index, confirmed)` on the current bound
+  session outside gestures. A check needs an entry. For a reveal pass the
+  chosen unknown filled cell, even on a fresh sheet without a Primary.
+  The [campaign rules](CAMPAIGN.md#4-campaign-03--zwei-gleich-bepreiste-hilfen)
+  govern eligibility, stock and scoring. Unsaved play goes into the same
+  snapshot. A check adds no move. Undo reverses the revealed cell and keeps
+  the charge and any frozen completion, including after another help.
+- A positive return reserves a generation. Suspend input and keep forwarding
+  playability and independent blockers. The first successful reservation
+  confirmation dates the action, including a possible first start and finish.
+  Waiting adds no duration. A first action that solves takes zero milliseconds.
+  Only the [final confirmation](SAVE_SYNC.md#timed-help-confirmation) releases
+  the live session and calls `confirmed(generation)` once if supplied. This can
+  happen before return. Read check results or show feedback only then.
+- Zero means rejection or synchronous abort. On `local_failed()` retry the
+  outstanding confirmation with `retry_local()`. A safe asynchronous write
+  abort returns to `flush_confirmed()` without the help callback or a confirmed
+  generation. Discard that reservation before requesting another action.
+  A blocked profile requires recovery. Never change the session while waiting.
 - `load_slot` uses normal slot selection with automatic revision reset disabled.
   A valid Primary wins. A missing or invalid Primary can yield a read-only
   `recovered` Backup. Each uses its own exact bytes, reference and generation.
