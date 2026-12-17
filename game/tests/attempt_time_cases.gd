@@ -284,3 +284,61 @@ static func results(t: SceneTree) -> void:
 	var confirmed := live.time_records()
 	t.check(live.completed and confirmed.size() == 1 and confirmed[0].active_ms == 700
 		and confirmed[0].stars == 2 and confirmed[0].first_solution, "only matching release books the result once")
+	first_reveal(t, all, final, false)
+	first_reveal(t, all, final, true)
+
+static func first_reveal(t: SceneTree, prior: Array, target: Dictionary, finishing: bool) -> void:
+	var profile := Profile.new()
+	var adapter := SyncCases.Deferred.new()
+	var clock := Clock.new()
+	t.check(profile.open_space(Protocol.PRECAMPAIGN, SyncCases.HOST + "/timing-first-" + str(finishing),
+		SyncCases.ACCOUNT, SyncCases.DEVICE, SyncCases.EPOCH, true, adapter), "first reveal profile")
+	var live := profile.new_session(t.fixture)
+	t.check(live.bind_time(profile.time_profile(), Timing.Origin.FRESH, clock), "fresh reveal timer")
+	if finishing:
+		# Prepare a one-cell finish without signalling any prior activity.
+		live.player.commit(prior)
+	live.timing.set_playable(true)
+	t.check(profile.request_help(live, "reveal", target.index, Callable()) > 0, "reveal as first action")
+	live.timing.set_blocked(Timing.Block.FOCUS, true)
+	live.timing.activity(Timing.Action.POINTER)
+	live.timing.activity(Timing.Action.HELP)
+	clock.ticks += 100
+	t.check(not live.timing.checkpoint().started and live.help_count == 0
+		and live.player.cells[target.index] == -1, "pending reveal and blocked input do not start")
+	var delivery: Array = adapter.deliveries.back()
+	delivery[1].call(delivery[0], false)
+	t.check(not live.timing.checkpoint().started and live.help_count == 0
+		and live.player.cells[target.index] == -1, "failed first reveal does not start")
+	profile.retry_local()
+	delivery = adapter.deliveries.back()
+	clock.calendar += 1
+	delivery[1].call(delivery[0], true)
+	clock.ticks += 500
+	clock.calendar += 1
+	delivery[1].call(delivery[0], true)
+	t.check(live.help_count == 1 and live.player.cells[target.index] == target.after, "first reveal applied once")
+	if finishing:
+		var records := live.time_records()
+		t.check(live.completed and records.size() == 1 and records[0].reveals == 1
+			and records[0].active_ms == 0, "blocked first reveal records an immediate solution once")
+		return
+	var state := live.timing.checkpoint()
+	t.check(state.started and state.start_unix == clock.calendar - 1 and state.active_ms == 0,
+		"first confirmation starts while blocked without charging time")
+	live.timing.set_blocked(Timing.Block.HIDDEN, true)
+	live.timing.set_blocked(Timing.Block.FOCUS, false)
+	clock.ticks += 400
+	t.check(live.timing.checkpoint().active_ms == 0, "focus alone cannot resume a hidden sheet")
+	live.timing.set_blocked(Timing.Block.HIDDEN, false)
+	clock.ticks += 321
+	state = live.timing.checkpoint()
+	t.check(state.active_ms == 321, "thinking time after last unblock without another action")
+	var reopened := profile.new_session(t.fixture)
+	var bound := reopened.bind_time(profile.time_profile(), Timing.Origin.RESUME, clock, state)
+	t.check(bound, "resume confirmed first reveal from the saved slot")
+	if bound:
+		clock.ticks += 100
+		reopened.timing.set_playable(true)
+		clock.ticks += 222
+		t.check(reopened.timing.checkpoint().active_ms == 543, "resumed first reveal starts paused")

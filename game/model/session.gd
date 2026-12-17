@@ -145,7 +145,7 @@ func refresh_time_result() -> void:
 ## Confirmed help is applied from a staged session, bypassing live evaluate().
 func help_applied(previous_best: int) -> void:
 	if timing != null:
-		timing.activity(AttemptTime.Action.HELP)
+		timing.confirmed_help()
 		if completed:
 			_record_completion(previous_best)
 		else:

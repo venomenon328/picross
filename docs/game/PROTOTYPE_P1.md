@@ -596,8 +596,10 @@ The session retains its results across attempts.
   Only `RESUME` takes a checkpoint. All begin paused.
 - The future page controller sets `timing.set_playable(true)` only on a fully usable
   sheet, toggles independent reasons with `set_blocked` and sends deliberate actions
-  to `activity`. Confirmed edits and released help also signal activity. Viewing,
-  pointer motion and evaluation alone never start timing. The default clock uses
+  to `activity`. Confirmed edits also signal activity. A first reveal starts the
+  attempt on successful local confirmation even if focus has since moved away.
+  Active time accrues only while the sheet is playable and all blockers are clear.
+  Viewing, pointer motion and evaluation alone never start timing. The default clock uses
   monotonic milliseconds for duration and Unix seconds for calendar dates.
 - `checkpoint()` copies an open attempt's binding (profile, space, puzzle, revision,
   attempt), `started` and `incomplete` flags, nonnegative integer `active_ms` and

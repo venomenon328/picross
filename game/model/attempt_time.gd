@@ -55,9 +55,19 @@ func set_blocked(reason: Block, value: bool) -> void:
 	_update()
 
 func activity(action: Action) -> void:
-	if _closed or _started or not _playable or not _blocks.is_empty():
+	if not _playable or not _blocks.is_empty():
 		return
 	if action not in [Action.CELL, Action.COLOR, Action.ZOOM, Action.RULER, Action.CLUE, Action.HELP]:
+		return
+	_start()
+
+## A confirmed help action was already accepted before the local save.
+## A new blocker can pause the clock but cannot undo that action.
+func confirmed_help() -> void:
+	_start()
+
+func _start() -> void:
+	if _closed or _started:
 		return
 	_started = true
 	_start_unix = _clock.unix_seconds()
