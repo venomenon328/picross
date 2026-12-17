@@ -1,6 +1,6 @@
 # Picross: Produktionsregeln
 
-**Version 0.8.0 · Dokumentrevision 18 · 14.12.2026 · [PW-CANDIDATES](https://github.com/venomenon328/picross/issues/1152)**
+**Version 0.8.0 · Dokumentrevision 19 · 17.12.2026 · MOTIVINFO-PW-A**
 
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
@@ -290,3 +290,5 @@ separater Auftrag nach WORKSPACE, fachlicher Schritt-5-§9-Abschluss bleibt.
 Neue Briefingentwürfe behaupten keine ID/Quelle/Freigabe; spätere eigene
 Hintergrundrevisionen folgen dem gezielten Bildwechsel aus Schritt 5 §9,
 keinem Alt-Sheet-Sitzungsimport.
+
+New productions carry one German draft from step 1 to joint final approval. Apply the [editorial checklist](../../tools/MOTIF_INFO.md#editorial-checklist). Keep the component intact in steps 3 and 4 across new rasters, corrections, none and standard. Only a changed subject or edit needs renewed editorial attention.

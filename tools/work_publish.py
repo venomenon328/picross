@@ -1011,7 +1011,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     result['work_release'] = {'id':release['id'],'anchor':anchor}
     if origin:
         result.pop('asset_origin', None)
-        result['format'] = current.findings.PUBLISHED_V4
+        result['format'] = current.findings.PUBLISHED_V5 if draft['format'] in current.findings.V5 else current.findings.PUBLISHED_V4
         result['work_release'].update(origin.binding())
     if draft['format'] in current.findings.FORMATS and draft['operation'] == 'production':
         result['qualification'] = {'format': current.qualification.FORMAT, 'facts': checked.facts}
@@ -1377,9 +1377,9 @@ def _resume(root, job, expected, repository, auth):
 def local_record(record):
     draft = deepcopy(record)
     draft['format'] = current.findings.LOCAL if record['format'] == current.findings.PUBLISHED else current.FORMAT
-    if record['format'] == current.findings.PUBLISHED_V4:
+    if record['format'] in current.findings.V4:
         draft['asset_origin'] = work_refs.asset_role(record['work_release']).binding()
-        draft['format'] = current.findings.LOCAL_V4
+        draft['format'] = current.findings.LOCAL_V5 if record['format'] in current.findings.V5 else current.findings.LOCAL_V4
     del draft['work_release']
     for ref in current.references(draft):
         ref.pop('asset', None)

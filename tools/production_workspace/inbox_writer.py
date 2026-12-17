@@ -102,7 +102,7 @@ class Writer:
             git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, pinned)
             git.git(db, 'merge-base', '--is-ancestor', pinned, main)
             rules_delta = git.git(db, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', pinned, main, '--', 'AGENTS.md',
-                                  'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md',
+                                  'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md', 'docs/tools/MOTIF_INFO.md',
                                   'content/authoring/' + job, 'content/puzzles/' + job + '.json')
             require(MOTIF_EDIT.sub(b'', rules_delta, count=1) in COMPATIBLE_RULE_DIFFS,
                     'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
@@ -123,10 +123,16 @@ class Writer:
             require(actual == expected, 'Arbeitsbranch ist fortgeschritten. Auftrag erneut binden.')
             previous = None
             raw = publisher.remote_record(expected, job) if expected else None
+            if order['phase'] == 'info':
+                require(raw and io.checksum(raw) == order['source']['record_sha256'], 'Motivtextquelle geändert.')
+                previous = publisher.local_record(publisher.bound_record(raw, job))
+                request = dict(format=current.REQUEST, record=current.notes.edit(previous, order['edit']),
+                               files=[], expected=order['source']['record_sha256'])
             require(io.checksum(raw) == request['expected'], 'Gebundener Vorgängerrecord stimmt nicht überein.')
             if raw:
                 previous = publisher.local_record(publisher.bound_record(raw, job))
-            delta(order, request, previous)
+            if order['phase'] != 'info':
+                delta(order, request, previous)
             if order['step'] == 'build':
                 work = self.bound_work(db, order)
             else:

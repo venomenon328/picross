@@ -35,7 +35,7 @@ EXTERNAL_ASSET_ORIGIN = ('venomenon328/picross-production-assets', 1480862642,
 def asset_repository(record, work_repo, originals, tag_row, release, anchor):
     binding = record['work_release']
     expected = {'id': release['id'], 'anchor': anchor}
-    if record.get('format') == 'picross-authoring-current-v4':
+    if record.get('format') in ('picross-authoring-current-v4', 'picross-authoring-current-v5'):
         require(work_repo == 'venomenon328/picross' and EXTERNAL_ASSET_ORIGIN is not None, 'External asset reader is not provisioned')
         repository, repository_id, trusted_anchor = EXTERNAL_ASSET_ORIGIN
         expected.update(repository=repository, repository_id=repository_id)

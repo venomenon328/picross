@@ -25,7 +25,7 @@ IGNORED = {
     'update_diagnostic.py',  # Isolated synthetic signing adapter; never frozen.
     'helper_diagnostic.py', 'packaging/HelperDiagnostic.cs',  # Explicit, non-installing T02 adapter.
 }
-PW_WRITER_MODULES = frozenset({'tools.production_git_workspace', 'tools.production_worktree_publish',
+PW_WRITER_MODULES = frozenset({'tools.motif_info', 'tools.i18n_model', 'tools.production_git_workspace', 'tools.production_worktree_publish',
                                'tools.production_worktree_resume',
                                'tools.work_publish', 'tools.publish_git', 'tools.publication_diagnostic', 'tools.ci_growth',
                                'tools.ci_plan', 'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',

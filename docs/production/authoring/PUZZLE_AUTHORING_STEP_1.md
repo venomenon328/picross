@@ -1,6 +1,6 @@
 # Schritt 1: Abschlussbilder
 
-**Version 0.8.0 · Dokumentrevision 13 · 05.12.2026 · PROD-SPEED-C**
+**Version 0.8.0 · Dokumentrevision 14 · 17.12.2026 · MOTIVINFO-PW-A**
 
 Einstieg: [Arbeitskarte 1](../cards/SCHRITT_1.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zusätzlich:
@@ -70,3 +70,5 @@ Revealoriginals zur Abstraktion angenommen werden. Offene andere Kandidaten
 sperren die geeignete Wahl nicht. Nutzungsgrundlage, feste Motivgrenzen und
 wirkliche Bildwahl bleiben erforderlich. Korrekturgrundlage darf ein blockierter
 Kandidat sein; fortgeführte Befundannahmen wählen keine neuen Bildbytes vorab.
+
+Even for a reference alone, identify the subject and research its distinctive detail. Use the [editorial checklist](../../tools/MOTIF_INFO.md#editorial-checklist) with the brief and available originals before choice. Supply a separate German draft and internal evidence via [PW-B](../../tools/PW_B_CONTRACT.md). Leave the image binding null.

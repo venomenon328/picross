@@ -1284,11 +1284,12 @@ except BuildError:
         self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_ASSETS', origin))
         draft = current.external_draft(current.upgrade(f.job))
         binding = dict(id=11, **origin.binding())
-        record = dict(draft, format=current.findings.PUBLISHED_V4, work_release=binding)
+        record = dict(draft, format=current.findings.PUBLISHED_V5, work_release=binding)
         del record['asset_origin']
         name = current.path(job)
         before = pub.metadata_commit(self.root, self.main, {name: current.encoded(record)}, 'Prior')
         record['title'] = draft['title'] = 'Successor'
+        record['info'] = draft['info'] = current.notes.empty(draft)
         after = pub.metadata_commit(self.root, before, {name: current.encoded(record)}, 'Successor')
         fixtures.git(self.root, 'push', self.remote, after + ':refs/heads/content/pw/' + job)
         raw = current.encoded(draft)

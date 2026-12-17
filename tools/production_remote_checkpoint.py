@@ -244,7 +244,7 @@ def predecessor(data, req):
 
 
 def checkpoint_format(record):
-    return 'pw-remote-timeout-v2' if record['format'] == current.findings.PUBLISHED_V4 else FORMAT
+    return 'pw-remote-timeout-v2' if record['format'] in current.findings.V4 else FORMAT
 
 
 def release_digest(data, before, job):

@@ -216,9 +216,11 @@ class InboxTests(unittest.TestCase):
         self.prepare_service()
         reference = {'name': 'Fuchs – Vorlage.png', 'bytes': len(self.png),
                      'sha256': contract.io.checksum(self.png)}
-        for supplied in ('', reference):
+        for supplied, image_only in (('', False), (reference, False), (reference, True)):
             with self.subTest(reference=bool(supplied)):
                 body = self.new_start()
+                if image_only:
+                    body['inputs']['brief'] = ''
                 body['inputs'].update(notes='Rückenlinie „A“ erhalten.\nZweite Zeile bleibt.', reference=supplied)
                 job = self.inbox.action('start', body)['started']
                 order = self.inbox.data['orders'][job]
@@ -809,7 +811,11 @@ class InboxTests(unittest.TestCase):
         with patch.object(refs, 'EXTERNAL_NEW_JOBS', True):
             with self.assertRaises(ValueError):
                 contract.delta(self.order, request, None)
-            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=refs.external_assets().binding())
+            request['record'].update(format=current.findings.LOCAL_V5, asset_origin=refs.external_assets().binding())
+            record = request['record']
+            record['info'] = current.notes.empty(record)
+            record['info'] = current.notes.suggest(record, dict(kind='fiction', text='Ein Mondfisch im All.',
+                                                                sources=[], exception='Test'))
             contract.delta(self.order, request, None)
         with self.assertRaises(ValueError):
             contract.delta(self.order, request, None)
@@ -851,7 +857,11 @@ class InboxTests(unittest.TestCase):
                   'ref': 'refs/heads/main', 'object': {'type': 'commit', 'sha': main}}),
               patch.object(inbox_writer.publisher, 'catalog_writer') as lease):
             origin = refs.external_assets()
-            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=origin.binding())
+            request['record'].update(format=current.findings.LOCAL_V5, asset_origin=origin.binding())
+            record = request['record']
+            record['info'] = current.notes.empty(record)
+            record['info'] = current.notes.suggest(record, dict(kind='fiction', text='Ein Mondfisch im All.',
+                                                                sources=[], exception='Test'))
             self.deliver()
             (self.folder / self.filename).write_bytes(self.png)
             received = self.inbox.receive(self.order, self.folder)['request']

@@ -12,7 +12,7 @@ In the bound PW first integration, step 5 delivers the chosen files with their e
 
 ## One current input and core
 
-`integration_input.Input` checks `picross-integration-input-v1`; [ZA-1](ZA1_ADAPTER.md) describes the closed data. `target_adapter`, builder/finalizer, the assistant and the integration batch use the same input. `catalog_integration.integrate` is the only first-integration core, and `content_registry.registration` delegates to it. `apply=False` plans read-only; `apply=True` checks and plans freshly itself. An earlier plan is no write authority.
+`integration_input.Input` checks `picross-integration-input-v3` and legacy v1/v2; [ZA-1](ZA1_ADAPTER.md) describes the closed data. `target_adapter`, builder/finalizer, the assistant and the integration batch use the same input. `catalog_integration.integrate` is the only first-integration core, and `content_registry.registration` delegates to it. `apply=False` plans read-only; `apply=True` checks and plans freshly itself. An earlier plan is no write authority.
 
 Required: final definition, clues, palette, explicit mode, current reveal, background preference, rights, metadata, rating, a complete independently checked logic proof and the actual content and integration decision. An existing valid proof is checked against the final raster; no search solver runs in the integrator. Producer, old tool modules, original ZIP, repair history and historical rulebook states are not input conditions.
 

@@ -38,7 +38,7 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
     check_scope(job, scope)
     require(auth in ('gh', 'env'), 'Anmeldung ausdrücklich wählen.')
     require(record['puzzle_id'] == job and record['operation'] == 'production' and
-            record['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4) and
+            record['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4, current.findings.PUBLISHED_V5) and
             record['state'] in ('background_review', 'content_ready', 'editorially_approved') and
             record['test_only'] is work_refs.FIXTURE and record.get('qualification'),
             'Qualifizierter veröffentlichter Schritt-5-Auftrag erforderlich.')
@@ -66,6 +66,9 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
     statements = {'background': 'Ich wähle den Hintergrund ' + choice + '.',
                   'final': 'Ich erteile die Endabnahme für die angezeigte Kombination.',
                   'integration': 'Ich beauftrage die Registrierung dieser Lieferung.'}
+    if 'info' in draft:
+        current.notes.ready(draft['info'])
+        statements['final'] += ' ' + current.notes.CONSENT
     decisions = []
     for key, statement in statements.items():
         binding = current.binding(draft, key)

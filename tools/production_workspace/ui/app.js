@@ -118,6 +118,7 @@ function updatePrompt(){
   local.textContent=personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
  }
  try{
+  if(detail&&pendingNotes.has(detail.puzzle_id))throw Error('Motivtext zuerst speichern oder Eingaben verwerfen.');
   if(route.error)throw Error(route.error);
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor einem Cloudfolgeauftrag die Quellen erfolgreich aktualisieren.');
   if(final){
@@ -427,7 +428,7 @@ function workflow(view,value){
     const source=active, background=PW.finalAssets(detail,intent).choice;
     starting=true;updatePrompt();
     try{
-     await finalAction('start',{jid:source.id,snapshot:listing.snapshot,background,
+     await finalAction('start',{jid:source.id,...(detail.facts.originals?.record?.info?{editorial:detail.record.sha256}:{}),snapshot:listing.snapshot,background,
       scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{})});
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
@@ -836,6 +837,97 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
   }
  };retry.onclick=load;load();return figure;
 }
+const pendingNotes=new Map();
+globalThis.addEventListener?.('beforeunload',event=>{
+ if(pendingNotes.size){event.preventDefault();event.returnValue='';}
+});
+function editorialPanel(view,value){
+ const note=value.facts.originals?.record?.info;
+ if(!note)return;
+ const key=value.puzzle_id, panel=node('section',undefined,'motifNote');
+ panel.append(node('h3','Motivinformation · Deutsch','sectionTitle'));
+ const describe=(parent,copy)=>{
+  parent.append(node('p',copy?.text||'Noch kein Text','noteText'));
+  if(!copy)return;
+  const evidence=node('details');
+  evidence.append(node('summary','Belege und Begründung · '+({fact:'Sachtext',mixed:'Gemischt',fiction:'Fiktion'})[copy.kind]));
+  for(const item of copy.sources)evidence.append(node('p',[item.title,item.locator,item.claim].join('\n'),'noteText'));
+  if(copy.exception)evidence.append(node('p',copy.exception,'noteText'));
+  parent.append(evidence);
+ };
+ describe(panel,note.draft);
+ const approved=['registered','editorially_approved'].includes(value.facts.state);
+ panel.append(node('p',value.facts.info_error||(approved?'Mit der Endabnahme geprüft.':'Entwurf · Redaktionelle Prüfung mit der Endabnahme offen.'),value.facts.info_error?'validation':'hint'));
+ if(note.proposal){
+  panel.append(node('h4','Vorschlag zum Vergleich'));
+  describe(panel,note.proposal);
+ }
+ view.append(panel);
+ if(value.facts.state==='registered')return;
+ if(PW.closing(value))panel.append(node('p','Mit der Endabnahme bestätigst du, dass du Motivbezug, Text und Belege geprüft hast und diese Fassung freigibst.'));
+ const form=node('details'),fields=node('div'),message=node('p','','hint');
+ form.open=Boolean(pendingNotes.has(key));
+ form.append(node('summary','Text und Belege bearbeiten'),fields,message);
+ panel.append(form);
+ const saved=pendingNotes.get(key);
+ let basis=saved?.commit??value.commit;
+ const stale=()=>basis!==value.commit;
+ const warning='Ältere Eingabe zum Vergleich. Vor dem Speichern am aktuellen Stand prüfen.';
+ let draft;
+ function changed(){
+  pendingNotes.set(key,{commit:basis,draft});
+  message.textContent=stale()?warning:'Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
+  updatePrompt();
+ }
+ function input(parent,label,obj,name,rows=2){
+  const wrap=node('label',label),box=node('textarea');
+  box.rows=rows;box.maxLength=16384;box.value=obj[name]??'';
+  box.oninput=()=>{obj[name]=name==='exception'&&!box.value?null:box.value;changed();};
+  wrap.append(box);parent.append(wrap);
+ }
+ function button(parent,label,click){
+  const control=node('button',label);control.type='button';control.onclick=click;parent.append(control);return control;
+ }
+ function fill(source){
+  draft=structuredClone(source||{kind:'fact',text:'',exception:null,sources:[]});
+  fields.replaceChildren();
+  input(fields,'Spielertext · Richtwert 50–90 Wörter in ein bis zwei Absätzen',draft,'text',7);
+  const wrap=node('label','Art'),kind=node('select');
+  for(const [id,title] of Object.entries({fact:'Sachtext',mixed:'Fakten und Fiktion',fiction:'Reine Fiktion'})){
+   const option=node('option',title);option.value=id;kind.append(option);
+  }
+  kind.value=draft.kind;kind.onchange=()=>{draft.kind=kind.value;changed();};
+  wrap.append(kind);fields.append(wrap,node('h4','Interne Belege'));
+  draft.sources.forEach((source,index)=>{
+   const row=node('fieldset');
+   input(row,'Titel',source,'title',1);input(row,'Fundstelle',source,'locator');input(row,'Belegte Aussage',source,'claim');
+   button(row,'Quelle entfernen',()=>{draft.sources.splice(index,1);fill(draft);changed();});fields.append(row);
+  });
+  button(fields,'Quelle hinzufügen',()=>{draft.sources.push({title:'',locator:'',claim:''});fill(draft);changed();});
+  input(fields,'Begründung bei abweichender Länge oder Absatzzahl',draft,'exception');
+ }
+ fill(saved?.draft||note.draft);
+ if(saved)message.textContent=stale()?warning:'Ungespeicherte Fassung wiederhergestellt.';
+ if(note.proposal)button(form,'Vorschlag ins Formular übernehmen',()=>{fill(note.proposal);changed();});
+ button(form,'Eingaben verwerfen',()=>{fill(note.draft);basis=value.commit;pendingNotes.delete(key);message.textContent='';updatePrompt();});
+ const save=button(form,'Fassung im Arbeitsbranch speichern',async()=>{
+  if(pending||currentOrder()){message.textContent='Aktuellen Stand laden und offenen Empfang zuerst abschließen.';return;}
+  if(stale()&&!confirm('Geprüfte Eingabe auf den neueren Stand übertragen?'))return;
+  const sent=pendingNotes.get(key);
+  save.disabled=true;
+  try{
+   await inboxAction('edit',{puzzle_id:key,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
+   if(pendingNotes.get(key)===sent){pendingNotes.delete(key);basis=value.commit;}
+   if(detail===value){
+    viewEdited=pendingNotes.has(key)?1:0;
+    if(!viewEdited)message.textContent='Gesichert. Veröffentlichung läuft.';
+    updatePrompt();
+   }
+  }catch(exc){message.textContent=exc.message;}
+  finally{save.disabled=false;}
+ });
+}
+
 function finalOverview(view,value,id){
  const section=node('section',undefined,'finalOverview');section.append(node('h3','Deine Schlussauswahl','sectionTitle'));
  section.append(node('p','Gewähltes Raster und zugehöriges Abschlussbild. Die Hintergrundwahl wird erst mit dem gesendeten Schlussauftrag bestätigt.','hint'));
@@ -901,6 +993,7 @@ async function open(id,explicit=false,loadedDetail=null){
   }
   const final=PW.closing(value);
   if(final)finalOverview(view,value,id);
+  editorialPanel(view,value);
   const groups=final?(value.facts.state==='background_review'?[['background']]:[]):[['reveal','motif'],['raster'],['raster_draft']];
   let gallery=view;
   if(value.facts.state==='background_review'){gallery=node('details',undefined,'backgroundOptions');gallery.id='backgroundOptions';gallery.open=true;gallery.append(node('summary','Kontextzeichnungen vergleichen & wählen'));view.append(gallery);}
@@ -1050,7 +1143,7 @@ function startBody(){
  if(!route.inbox)throw Error('Diese Handlung verwendet den regulären Folgeauftrag.');
  if(detail&&intent.action==='rework'&&!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
  const action=intent.action||'continue',resume=action==='resume',candidate=resume?'':(intent.selection||'');
- if(!detail&&!intent.brief?.trim())throw Error('Bitte zuerst dein Motiv beschreiben.');
+ if(!detail&&!intent.brief?.trim()&&!intent.reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
  if(detail&&action==='continue'&&['reveal_review','raster_review','raster_ready'].includes(detail.facts.state)&&!candidate)
   throw Error('Bitte die gewünschte Variante wählen. Ein ausstehendes Angebot über „Arbeit wieder aufnehmen“ fortsetzen.');
  if(candidate&&!readyImages.has(candidate))throw Error('Die gewählte Variante zuerst vollständig laden.');
@@ -1071,16 +1164,18 @@ function orderStatus(order){
  if(order.step==='blocked')return 'Lieferung gesperrt';
  if(order.step==='stale')return 'Produktionsstand geändert';
  if(order.paused)return 'Übernahme unterbrochen';
- return ({scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
+ return ({edit:'Motivtext wird gespeichert',scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
 }
 function showOrder(order){
- const phase={reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
+ const phase={info:'Motivtext',reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
  const action={offer:'Angebot',assessment:'Neubewertung',correction:'Korrektur'}[order.intent]||'Auftrag';
  setText($('receiptHeading'),phase+' · '+action);
  setText($('receiptState'),orderStatus(order));setText($('motifStatus'),orderStatus(order));
- $('receiptDetails').hidden=!order.status;setText($('receiptReason'),order.status||'');
- const cancel=['scan','stage','stale','blocked'].includes(order.step);
- const retry=order.paused&&['scan','stage','build','publish','cleanup'].includes(order.step);
+ $('receiptDetails').hidden=!order.status;setText($('receiptReason'),order.edit&&!order.result
+  ?[order.status,'Gesicherte Eingabe · '+order.edit.kind,order.edit.text,...order.edit.sources.flatMap(s=>[s.title,s.locator,s.claim]),order.edit.exception].filter(Boolean).join('\n')
+  :order.status||'');
+ const cancel=['edit','scan','stage','stale','blocked'].includes(order.step);
+ const retry=order.paused&&['edit','scan','stage','build','publish','cleanup'].includes(order.step);
  const source=pending||listing,match=order.result&&resultJob(source,order);
  const loaded=detail&&match&&active?.id===match.id;
  const review=$('receiptSource');
@@ -1091,12 +1186,12 @@ function showOrder(order){
   review.href='https://github.com/venomenon328/picross/'+(compare?'compare/'+order.result.head+'...'+tip:'commit/'+order.result.head);
   setText(review,compare?'Import und aktuellen Arbeitsstand auf GitHub vergleichen':'Bestätigten Import auf GitHub ansehen');
  }
- const copy=$('copyOrder');copy.hidden=Boolean(order.result&&loaded);
+ const copy=$('copyOrder');copy.hidden=Boolean(order.result&&loaded||order.phase==='info'&&!order.result);
  copy.disabled=starting||busyReceipt===order.request_id;
  setText(copy,order.result?'Veröffentlichten Arbeitsstand laden':'Auftrag kopieren');
- const preview=$('orderPreview');preview.hidden=Boolean(order.result);
+ const preview=$('orderPreview');preview.hidden=Boolean(order.result||order.phase==='info');
  if($('orderText').value!==order.prompt)$('orderText').value=order.prompt||'';
- setText($('executorHint'),order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
+ setText($('executorHint'),order.phase==='info'&&!order.result?'Die bisherige Fassung bleibt bis zur bestätigten Veröffentlichung gültig.':order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
   order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
  $('orderSecondary').hidden=!cancel&&!retry;
  const recovery=$('receiptRetry');recovery.hidden=!retry;recovery.disabled=copy.disabled;

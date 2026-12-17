@@ -31,10 +31,21 @@ def judgment(criteria):
                'method':'Synthetic fixture inspection','actor':'Synthetic test','timestamp_utc':'2026-11-17T00:00:00Z'} for k in criteria}
 
 
+def with_info(job):
+    job = current.upgrade(job)
+    job['info'] = current.notes.empty(job)
+    job['info'] = current.notes.suggest(job, dict(kind='fiction', text='Die Wolkenmaus baut Nester aus Nebel.',
+                                                 sources=[], exception='Kurzes synthetisches Beispiel.'))
+    return job
+
+
 def decide(job,scope):
+    if scope == 'reveal' and 'info' in job:
+        job['info'] = current.notes.suggest(job, job['info']['draft'])
     job['decisions']=[d for d in job['decisions'] if d['scope']!=scope]
     job['decisions'].append({'scope':scope,'binding':current.binding(job,scope),'actor':'Synthetic test',
-                             'timestamp_utc':'2026-11-17T00:00:00Z','statement':'Synthetic actual '+scope+' decision'})
+                             'timestamp_utc':'2026-11-17T00:00:00Z','statement':current.notes.CONSENT if scope == 'final' and 'info' in job
+                             else 'Synthetic actual '+scope+' decision'})
 
 
 class NewDraftPolicyTests(unittest.TestCase):
@@ -164,10 +175,15 @@ class CurrentAuthoringTests(unittest.TestCase):
             draft = current.external_draft(legacy)
             binding = dict(id=19, **draft['asset_origin'])
             published = {k: v for k, v in draft.items() if k != 'asset_origin'}
-            published.update(format=current.findings.PUBLISHED_V4, work_release=binding)
+            published.update(format=current.findings.PUBLISHED_V5, work_release=binding)
             self.assertEqual(work_publish.local_record(current.validate(published)), draft)
             self.assertEqual(current.projection(published, current.encoded(published))['format'],
-                             presentation.ORIGIN_FORMAT)
+                             presentation.INFO_FORMAT)
+            old = dict(published, format=current.findings.PUBLISHED_V4)
+            del old['info']
+            self.assertEqual(current.projection(old, current.encoded(old))['format'], presentation.ORIGIN_FORMAT)
+            with self.assertRaises(ValueError):
+                current.check_transition(old, published)
             for changed in [dict(repository='other/assets'), dict(repository_id=True),
                             dict(anchor='d' * 40), dict(id=True), dict(extra=1)]:
                 with self.subTest(changed=changed), self.assertRaises(ValueError):
@@ -176,6 +192,100 @@ class CurrentAuthoringTests(unittest.TestCase):
                 current.check_transition(published, legacy)
             with self.assertRaises(ValueError):
                 current.check_transition(legacy, draft)
+
+    def test_external_editorial_approval_binds_text_and_evidence(self):
+        self.job = with_info(self.job)
+        draft = self.job['info']['draft']
+        draft.update(kind='fact', text='Ein synthetischer Testtext.',
+                     sources=[dict(title='Testquelle', locator='S. 1', claim='Erste Aussage')])
+        self.publish()
+        self.approved()
+        out = self.work/'external'
+        current.prepare(self.root, current.path('pz-current'), out)
+        self.assertFalse((out/integration_input.PW_SOURCE).exists())
+        manifest = out/'manifest.json'
+        original = manifest.read_bytes()
+        self.assertEqual(catalog_integration.integrate(out, self.root)['status'], 'planned')
+        for field in ('text', 'claim'):
+            changed = json.loads(original)
+            editorial = changed['editorial']
+            note = editorial['note']
+            if field == 'text':
+                note['draft']['text'] = 'Zweiter synthetischer Testtext.'
+            else:
+                note['draft']['sources'][0]['claim'] = 'Andere Aussage'
+            current.notes.ready(note)
+            editorial['binding'] = current.digest([note, editorial['decision']])
+            changed['approval']['selection_sha256'] = integration_input.selection(changed)
+            manifest.write_bytes(current.encoded(changed))
+            for apply in (False, True):
+                with self.subTest(field=field, apply=apply), patch.object(catalog_integration.transaction, 'execute') as write:
+                    with self.assertRaisesRegex(ValueError, 'Endabnahme'):
+                        catalog_integration.integrate(out, self.root, apply=apply)
+                    write.assert_not_called()
+        # A standalone handover without the independent review binding must fail closed.
+        changed = json.loads(original)
+        review = out/'review.json'
+        proof = review.read_bytes()
+        incomplete = json.loads(proof)
+        del incomplete['final']
+        review.write_bytes(current.encoded(incomplete))
+        changed['quality']['review'] = content.ref(review.name, review.read_bytes())
+        changed['approval']['selection_sha256'] = integration_input.selection(changed)
+        manifest.write_bytes(current.encoded(changed))
+        with self.assertRaises(InvalidInput):
+            integration_input.Input(out)
+        review.write_bytes(proof)
+        manifest.write_bytes(original)
+        self.assertEqual(catalog_integration.integrate(out, self.root, apply=True)['status'], 'registered')
+
+    def test_editorial_delivery(self):
+        from tools.puzzle_production import puzzle_record
+        self.job = with_info(self.job)
+        self.assertIsNone(self.job['info']['subject']['image'])
+        self.publish()
+        self.approved('standard')
+        job = self.job
+        draft = job['info']['draft']
+        proposed = current.notes.suggest(job, dict(draft, text='Sternenstaub statt Nebel.'))
+        self.assertEqual(proposed['draft'], draft)
+        with self.assertRaises(ValueError):
+            current.notes.ready(proposed)
+        with self.assertRaises(ValueError):
+            current.notes.ready(dict(job['info'], draft=dict(draft, kind='fact')))
+        for change in (dict(text='Andere Fassung.'), dict(sources=[dict(title='Buch', locator='S. 1', claim='Nebel')])):
+            changed = current.notes.edit(job, dict(draft, **change))
+            self.assertEqual(changed['selected'], job['selected'])
+            self.assertEqual(changed['budgets'], job['budgets'])
+            self.assertEqual([d for d in job['decisions'] if d['scope'] not in ('final','integration')], changed['decisions'])
+            with self.assertRaisesRegex(ValueError, 'Stale decision'):
+                current.validate(dict(changed, decisions=job['decisions']))
+        with self.assertRaises(ValueError):
+            current.validate(dict(job, title='Anderes Motiv'))
+        self.job = current.notes.edit(job, dict(draft, text=''))
+        self.publish()
+        self.assertEqual(self.job['info']['draft']['text'], '')
+        self.job = current.notes.edit(self.job, draft)
+        self.publish()
+        decide(self.job, 'final')
+        decide(self.job, 'integration')
+        self.job['state'] = 'editorially_approved'
+        self.publish()
+        out = self.work/'integration'
+        current.prepare(self.root, current.path('pz-current'), out)
+        integration_input.Input(out)
+        self.assertEqual(catalog_integration.integrate(out, self.root)['status'], 'planned')
+        self.assertEqual(catalog_integration.integrate(out, self.root, apply=True)['status'], 'registered')
+        record = puzzle_record.decode((self.root/puzzle_record.path('pz-current')).read_bytes(), 'pz-current')
+        self.assertEqual(record['format'], puzzle_record.INFO_FORMAT)
+        self.assertNotIn('info', puzzle_record.runtime_row(record))
+        self.assertEqual(record['info'], current.notes.pair(record['info']['internal']['context'], self.job['info']))
+        self.assertEqual(catalog_integration.integrate(out, self.root, apply=True)['status'], 'no-op')
+        record['info']['internal']['exception'] = 'Andere Fassung'
+        with self.assertRaises(ValueError):
+            puzzle_record.decode(puzzle_record.encode(record), 'pz-current')
+        with self.assertRaises(ValueError):
+            puzzle_record.encode(dict(record, name='x'*131072))
 
     def test_five_phases_without_history_and_current_ri_input(self):
         self.publish();self.approved()

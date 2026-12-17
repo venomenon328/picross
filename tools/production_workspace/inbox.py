@@ -18,7 +18,7 @@ from .inbox_writer import StaleBuild, Writer
 from .repository import github_identity
 
 STATE = 'inbox-v1.json'
-ACTIVE = {'scan', 'stage', 'build', 'publish', 'cleanup'}
+ACTIVE = {'edit', 'scan', 'stage', 'build', 'publish', 'cleanup'}
 
 
 class OrderChanged(ValueError):
@@ -50,6 +50,7 @@ class Inbox:
                          'generations': dict(self.data['generations']), 'orders': [
                 {**{k: order.get(k) for k in ('puzzle_id', 'request_id', 'draft_id', 'phase', 'step', 'status',
                                               'paused', 'result', 'prompt', 'brief', 'inputs', 'intent')},
+                 **({'edit': order['edit']} if 'edit' in order else {}),
                  'work_head': order['source']['work_head']}
                 for order in self.data['orders'].values()]}
 
@@ -72,7 +73,9 @@ class Inbox:
         return successors
 
     def save(self):
-        current._atomic(self.root, STATE, current.encoded(self.data))
+        raw = current.encoded(self.data)
+        require(len(raw) <= 8 * current.LIMIT, 'Empfangsspeicher voll. Bestätigte Eingänge abschließen.')
+        current._atomic(self.root, STATE, raw)
         self.update_view()
 
     def start(self):
@@ -159,10 +162,33 @@ class Inbox:
         finally:
             self.service.operation.release()
 
+    def editorial_order(self, body):
+        exact_keys(body, {'puzzle_id', 'jid', 'snapshot', 'draft', 'expected'})
+        row = self.service.selected(body['jid'], body['snapshot'])
+        status = self.service.status()
+        job = body['puzzle_id']
+        record = row['_record']
+        require(github_identity(self.service.repository.remote) and status.get('remote_confirmed') and
+                row['source'] == 'remote' and row['ref'] == 'content/pw/' + job and row.get('current_view') and
+                row['puzzle_id'] == job and row['commit'] == body['expected'] and 'info' in record and
+                record['test_only'] is work_refs.FIXTURE, 'Aktuellen veröffentlichten Auftrag laden.')
+        require(job not in self.data['orders'], 'Offenen Empfang zuerst abschließen oder widerrufen.')
+        final = self.service.final.orders.get(job) if self.service.final else None
+        require(not final or final['step'] == 'publish' and final.get('origin') is None and
+                job not in self.service.final.running, 'Schlussveröffentlichung bereits begonnen.')
+        current.validate(current.notes.edit(record, body['draft']))
+        source = dict(main_commit=status['completion']['main_commit'], work_head=row['commit'],
+                      record_sha256=row['_projection']['record']['sha256'])
+        self.data['orders'][job] = dict(request_id=str(uuid4()), puzzle_id=job, phase='info', intent='edit',
+                                        source=source, step='edit', paused=False, status='Motivtext wird gespeichert.',
+                                        edit=body['draft'], prompt='', folder=None)
+
     def apply_action(self, action, body):
         before = deepcopy(self.data)
         try:
-            if action == 'configure':
+            if action == 'edit':
+                self.editorial_order(body)
+            elif action == 'configure':
                 exact_keys(body, {'folder_id', 'directory'})
                 require(re.fullmatch('[A-Za-z0-9_-]{1,160}', body['folder_id']), 'Drive-Ordner-ID erforderlich.')
                 supplied = Path(body['directory'])
@@ -180,7 +206,7 @@ class Inbox:
                 order = self.data['orders'].get(body['puzzle_id'])
                 require(order and order['request_id'] == body['request_id'], 'Empfangsauftrag ist abgelaufen.')
                 if action in ('cancel', 'acknowledge'):
-                    allowed = ('done',) if action == 'acknowledge' else ('scan', 'stage', 'blocked', 'stale')
+                    allowed = ('done',) if action == 'acknowledge' else ('edit', 'scan', 'stage', 'blocked', 'stale')
                     require(order['step'] in allowed, 'Begonnene Veröffentlichung zuerst fortsetzen.')
                     if action == 'acknowledge':
                         source = self.service.status()
@@ -235,7 +261,7 @@ class Inbox:
         if body['jid']:
             require(not draft, 'Ein veröffentlichter Auftrag hat keinen lokalen Entwurf.')
             row = self.service.selected(body['jid'], body['snapshot'])
-            require(row.get('_record') and row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4),
+            require(row.get('_record') and row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4, current.findings.PUBLISHED_V5),
                     'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             job, record = row['puzzle_id'], row['_record']
             head = row['commit']
@@ -335,7 +361,7 @@ class Inbox:
         if body['jid']:
             row = self.service.selected(body['jid'], body['snapshot'])
             require(not repo.availability(row) and row['puzzle_id'] == job and row['commit'] == head and
-                    row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4), 'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
+                    row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4, current.findings.PUBLISHED_V5), 'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             record = row['_record']
             require(record['operation'] == 'production' and not record['test_only'] and not record['integration'], 'Unzulässiger Produktionstyp.')
             source_hash = row['_projection']['record']['sha256']
@@ -497,6 +523,13 @@ class Inbox:
         binding = order.get('folder', self.data['folder'])
         published = False
         try:
+            if order['phase'] == 'info':
+                with writer_wait.observe(status=lambda msg: self.waiting(order, msg),
+                                         check=lambda: self.check_order(order)):
+                    result = self.writer.publish(order, None, self.root, self.save)
+                order.update(step='done', result=result, status='Motivtext gespeichert. Aktuellen Stand laden.')
+                self.save()
+                return True
             folder = None
             if order['step'] in ('scan', 'stage', 'cleanup'):
                 folder = files.destination(binding, order.get('child'))
@@ -535,7 +568,9 @@ class Inbox:
         except files.Waiting as exc:
             self.message(order, str(exc) or 'Wartet auf vollständige Dateien.')
         except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-            if order['step'] == 'cleanup':
+            if order['step'] == 'edit':
+                message = 'Speichern unterbrochen. ' + str(exc)[:240]
+            elif order['step'] == 'cleanup':
                 message = 'Veröffentlicht. Bereinigungsrest: ' + ', '.join(order['remaining'])
             elif order['step'] in ('build', 'publish'):
                 detail = str(exc)[:240] if isinstance(exc, ValueError) else type(exc).__name__

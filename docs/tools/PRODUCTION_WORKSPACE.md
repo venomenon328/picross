@@ -302,3 +302,11 @@ Call-bound finalization and source check: [PW-B](PW_B_CONTRACT.md#pw-perf-c-curr
 ## Catalog profiles for final images
 
 The registered delivery binds the original, the reveal source and both catalog profiles. The private Windows runtime ships the SVG renderer. A checking program start with `--catalog-svg-self-test` rasterizes a small partly transparent SVG without a user checkout.
+
+## Deutscher Motivtext
+
+Im laufenden Auftrag den vollständigen Entwurf lesen, Quellen aufklappen und unter Bearbeiten Text, Art, Quellen und gegebenenfalls Ausnahmegrund ändern. Einen abweichenden Rücklauf mit der eigenen Fassung vergleichen. Die gewünschte Fassung im Arbeitsbranch speichern. Auch unfertige Texte lassen sich sichern. Vor dem Schließen die Bestätigung abwarten. Bei Abbruch denselben Empfang fortsetzen, bei einem fremden Stand neu laden und vergleichen.
+
+Ungespeicherte Eingaben bleiben auch beim Weiterbearbeiten und nach einem Ansichtswechsel an ihren ursprünglichen Stand gebunden. Bei einem neueren Stand Text und Quellen vergleichen, dann die Übertragung auf den angezeigten Stand bestätigen oder die Eingaben verwerfen. Abbrechen erhält die Eingaben und ihre ursprüngliche Bindung.
+
+Vor der Endabnahme Bild, Namen, Kategorie, Text und alle Belege nach den [Redaktionsregeln](MOTIF_INFO.md) prüfen. Ein Kopierauftrag enthält die Zustimmung ebenso wie die lokale Schlussaktion. Fehlende Belege oder offene Vorschläge zuerst bearbeiten. Nach jeder Änderung neu entscheiden. Registrierte Texte im PE korrigieren. PW ruft keine Quellen ab.

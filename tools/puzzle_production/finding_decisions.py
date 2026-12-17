@@ -11,7 +11,10 @@ LOCAL = 'picross-authoring-draft-v3'
 PUBLISHED = 'picross-authoring-current-v3'
 LOCAL_V4 = 'picross-authoring-draft-v4'
 PUBLISHED_V4 = 'picross-authoring-current-v4'
-V4 = (LOCAL_V4, PUBLISHED_V4)
+LOCAL_V5 = 'picross-authoring-draft-v5'
+PUBLISHED_V5 = 'picross-authoring-current-v5'
+V5 = (LOCAL_V5, PUBLISHED_V5)
+V4 = (LOCAL_V4, PUBLISHED_V4, *V5)  # External origin, introduced with v4.
 FORMATS = (LOCAL, PUBLISHED, *V4)
 COMBINATION = '@selection'
 DEFAULT = 'Unverändert beibehalten'
@@ -287,7 +290,8 @@ def selected_review(job):
 
 
 def check_selected(review_data, manifest):
-    exact_keys(review_data, {'brief', 'instructions', 'components', 'parameters', 'findings', 'actor', 'timestamp_utc', 'statement'})
+    fields = {'brief', 'instructions', 'components', 'parameters', 'findings', 'actor', 'timestamp_utc', 'statement'}
+    exact_keys(review_data, fields | ({'final'} if 'editorial' in manifest else set()))
     string(review_data['brief'], 'Current production instructions', 16384)
     components = exact_keys(review_data['components'], {'reveal', 'motif', 'raster', 'background'})
     job = {'puzzle_id': manifest['entry']['id'], 'operation': 'production', 'target': None, 'assets': [],
@@ -326,3 +330,4 @@ def check_selected(review_data, manifest):
                 all(v['result'] != 'nicht geprüft' for v in item['review'].values()), 'Incomplete selected assessment')
     validate(job, CRITERIA)
     require(all(effective(r) for r in job['findings']), 'Open selected finding')
+    return job

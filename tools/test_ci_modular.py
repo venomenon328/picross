@@ -506,6 +506,13 @@ class GitBinding(unittest.TestCase):
             fixture = json.loads((ci.ROOT / "tests/puzzle_production/fixtures/catalog/ci-record.json").read_bytes())
             record = fixture["record"]
             catalog = {"format":categories.FORMAT,"categories":[{"id":"test","name":"Test","order":1}]}
+            from tools.puzzle_production import authoring_info
+            ref = current_content.ref(record['reveal']['asset']['file'], json.dumps({"id": job}).encode())
+            record['reveal']['asset'] = ref
+            context = puzzle_record.context(record, catalog)
+            note = dict(subject={**context, 'image': ref},
+                        draft=dict(text='Ein erfundenes Motiv.', kind='fiction', sources=[], exception='Test'))
+            record.update(format=puzzle_record.INFO_FORMAT, info=authoring_info.pair(context, note))
             put(categories.PATH,catalog)
             other = {'id': 'pz-older', 'name': 'Older'}
             runtime = dict(format='picross-runtime-registry-v9', categories=catalog['categories'], entries=[other])

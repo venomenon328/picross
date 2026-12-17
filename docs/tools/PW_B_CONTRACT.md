@@ -4,7 +4,7 @@ Document ID: `authoring-current`
 Status: `active`
 Updated: 2026-11-17 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
 
-**Asset origin (v4).** The approved target for separate asset origin and write areas is in [PW-ISOLATION](PRODUCTION_ISOLATION.md); package A adds the closed v4 forms from its §4.4. An external draft takes repository, numeric ID and anchor from the bound role; the published record adds the concrete release ID. Hydration keeps repository identity and anchor. The rolled-out writer creates regular first drafts as v4 with `current_authoring.new_draft()` before image files are added. Builder, preflight and publisher check the same versioned origin policy. The isolated fixture path stays v3 and test-only. The controlled fallback and the separate operational introduction are in the [B rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
+**Asset origin (v4).** The approved target for separate asset origin and write areas is in [PW-ISOLATION](PRODUCTION_ISOLATION.md); package A adds the closed v4 forms from its §4.4. An external draft takes repository, numeric ID and anchor from the bound role; the published record adds the concrete release ID. Hydration keeps repository identity and anchor. The rolled-out writer creates regular production drafts as v5 with `current_authoring.new_draft()` before image files are added. Builder, preflight and publisher check the same versioned origin policy. The isolated fixture path stays v3 and test-only. The controlled fallback and the separate operational introduction are in the [B rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
 **Qualification.** The builder stores `qualification` in format `picross-candidate-qualification-v1` in the current structured production record. It takes over bound findings of its saved predecessor and measures due sizes and raster results on the originals. A build order supplies the candidates; facts sent along with it are no check source. The separate publisher and the resume use the results saved in the current record after comparing job, inventory and original bytes; published states also need the work ref, release and asset bindings. The record keeps review verdict and actual decision separate.
 
@@ -180,7 +180,7 @@ For current jobs, the current source commit is enough. No new rulebook snapshot 
 
 ## PW-FIND: approved extension of the decision data
 
-The v3 decision data also applies in v4. Format and view follow the bound job origin: regular new jobs use draft, current and presentation v4; with the new-job policy reset, new jobs start with v3. Existing v2/v3 bytes stay valid. Builder request and measured file refs keep their form.
+The v3 decision data also applies in v4. Format and view follow the bound job origin: regular new productions use draft, current and presentation v5; with the new-job policy reset, new jobs start with v3. Existing v2/v3 bytes stay valid. Builder request and measured file refs keep their form.
 
 **Fields.**
 - Extra mandatory fields are `findings` (list) and `instructions` (current candidate ID → handling texts still in force).
@@ -228,3 +228,11 @@ The remote execution binding keeps request origin, worker checkout and the check
 ### Confirmed completion after independent main progress
 
 The [step 5 recovery request](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) may update only `integration.commit` in the published record. It checks the full delivery comparison at the old and the new product commit. Release generation, decisions, technical findings and used budgets come from the confirmed predecessor.
+
+## German motif information in v5
+
+The external `picross-authoring-draft-v5` and `picross-authoring-current-v5` add exactly `info` to v4. Its format is `pw-motif-info/v1`. `subject` contains id, source (original source_commit), name, category_id and image (null until selected, then id, bytes and sha256). `generation` starts at zero and advances by one per manual save. `draft` and `proposal` initially hold null. Each populated value has text, kind (fact, mixed, fiction), sources (title, locator, claim per entry) and exception (reason or null). See [editorial checklist](MOTIF_INFO.md#editorial-checklist).
+
+Use `from tools.puzzle_production import current_authoring as current`. Set `job['info'] = current.notes.suggest(job, draft)` on first offer and after choosing the reveal. Recheck changed subjects. A differing return stages a proposal alongside the saved version. Use `job = current.notes.edit(job, draft)` for the owner's resolved version or unfinished work. Build against the exact predecessor. Never synthesize approval. Visual choices and budgets survive. The final and integration bindings cover all of info. The final statement ends with “Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei.” only after actual approval. Any unresolved proposal or invalid draft blocks it.
+
+Preserve prior published formats and background jobs. Rebind open orders to the changed pinned rules with the owner before further publication. Never migrate a published generation in place.

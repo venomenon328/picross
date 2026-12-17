@@ -68,3 +68,5 @@ Actual choice binds the selected motif file/hash, reveal and complete corridor;
 only that template proceeds to step 3. Record approval only from the order
 (ChatGPT `step3.input.choice`: `candidate, motif_sha256, approved, declaration`),
 never from file arrival. Wait for actual motif/parameter approval.
+
+Bei `info` den deutschen Entwurf am gewählten Reveal prüfen, nötigenfalls präzisieren und Belege erneuern. Mit `current.notes.suggest` binden, Handarbeit zum Vergleich erhalten. [Redaktionsregeln](../../tools/MOTIF_INFO.md) anwenden.

@@ -48,6 +48,13 @@ def context(record, catalog):
                 category=category["name"], image=reveal["asset"], revision=reveal["image_revision"])
 
 
+def initial_info(record, catalog):
+    if record["format"] == INFO_FORMAT:
+        require(record["reveal"]["image_revision"] == 1 and
+                record["info"]["internal"]["context"] == context(record, catalog),
+                "First registration requires current motif context")
+
+
 def validate_info(info, identifier):
     """Check the historical approval independently of today's name and artwork."""
     if __package__ == "puzzle_production":
