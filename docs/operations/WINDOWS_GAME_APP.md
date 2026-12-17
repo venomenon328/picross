@@ -77,6 +77,10 @@ einem erfolgreichen Update. Fehler, ausstehender Neustart und unbestätigte
 Übergaben autorisieren keine Wiederholung. Der frühere private Spielpfad
 `--update-restart` erfüllt ausschließlich den Spielwunsch ausgelieferter Helfer.
 
+## Motivtexte im Windows-Bau
+
+PG bindet auch Kategorien, Puzzle-Records, `content/i18n/en.json` und die Projektionswerkzeuge an Commit und Fingerprint. Beim Staging bleiben redaktionelle Eingänge außerhalb des Godot-Projekts. Der reguläre Windows-Bau erzeugt das [Sprachpaar](../tools/I18N_MODEL.md#building-and-checking-earned-info) vor dem Import. Das PG-Exportaudit enthält unter `motif_info` Größe und SHA-256 beider PCK-Einträge. Die Prüfung vergleicht den ausgelieferten Inhalt mit der aktuellen Projektion. Eine bestätigte englische Änderung allein wirkt beim nächsten Bau.
+
 ## Diagnose und Veröffentlichung
 
 `tools.game_app.build` startet den gebundenen regulären Windows-Debugexport

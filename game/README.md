@@ -499,6 +499,11 @@ Die früheren 100×100-Blätter werden nicht mehr angeboten.
 
 ## Entwicklung und technische Prüfung
 
+Der reguläre Windows- und Webbau erzeugt [Motivtexte](../docs/tools/I18N_MODEL.md#building-and-checking-earned-info) vor dem Import im isolierten Projekt. Ein direkter Start aus dem Quellbaum ohne dieses Paar liefert leere Texte. Für einen lokalen Vergleich im Repository `python -m tools.i18n_audit --pack <PCK-Pfad>` mit dem zugehörigen Stand ausführen.
+
+`earned_info(id)` prüft die Sitzung des aktuellen Profils wie beim verdienten Motivnamen. Vor dem Abschluss und bei defektem Slot bleibt das Ergebnis leer. Die Bestwertung erhält den Zugriff beim erneuten Spielen. Bei jedem Sprachwechsel gilt wieder die aktuelle deutsche Fassung, solange keine passende bestätigte Übersetzung vorliegt. Es gibt noch keine sichtbare Notiz.
+
+
 Regulärer Entwicklerstart im Repository-Root mit Godot Standard 4.7.2-stable:
 
 ```sh

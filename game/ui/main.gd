@@ -41,6 +41,8 @@ var category_sources: Dictionary[String, PackedByteArray] = {}
 var catalog_sources: Dictionary[String, PackedByteArray] = {}
 const PlayText = preload("res://ui/play_text.gd")
 var play_text := PlayText.new()
+var info_sources: Dictionary[String, PackedByteArray] = {}
+var _motif_texts: Dictionary[String, String] = {}
 var name_sources: Dictionary[String, PackedByteArray] = {}
 var play_sources: Dictionary[String, PackedByteArray] = {}
 var revision_notice: AcceptDialog
@@ -160,6 +162,7 @@ func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
 func _apply_language(locale: String) -> void:
+	_motif_texts = LocalText.motif_texts(locale, info_sources)
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
 		LocalText.source("categories", locale, category_sources), LocalText.source("names", locale, name_sources))
 	play_text.replace(locale, LocalText.source("play", locale, play_sources))
@@ -337,10 +340,19 @@ func _dialog_text(dialog: AcceptDialog, heading: String, body: String, action: S
 		dialog.size.y = 0
 		dialog.move_to_center()
 
-func _dialog_name(id: String) -> String:
+func _earned(id: String) -> bool:
+	if not session_indices.has(id): return false
 	var index: int = session_indices[id]
 	var item := sessions[index]
-	if slot_status[index] != "error" and (item.completed or item.best_stars > 0):
+	return (item.definition.id == id and slot_status[index] != "error"
+		and (item.completed or item.best_stars > 0))
+
+func earned_info(id: String) -> String:
+	return _motif_texts.get(id, "") if _earned(id) else ""
+
+func _dialog_name(id: String) -> String:
+	var item := sessions[session_indices[id]]
+	if _earned(id):
 		return catalog_text.earned_name(id, item.album_title())
 	return play_text.sheet(item)
 

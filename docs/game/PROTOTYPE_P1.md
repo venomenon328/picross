@@ -512,6 +512,8 @@ godot --headless --path game --export-debug "P1 Windows x86_64" build/windows/pi
 
 Der Testrunner führt vereinbarte Logikprüfungen aus, gibt Anzahl/Ergebnis aus und endet bei Fehler mit Fehlerstatus. Import-, Start- und Exportfehler sind Fehlschläge. Begrenzte Laufzeiten; isolierter Speicher bei Tests/Smoke. Technischen Start-Smoke und reale GUI-Erprobung trennen.
 
+Für einen vollständigen Spieler die Bauwerkzeuge verwenden. Die obigen Godot-Befehle setzen ein isoliertes Projekt mit bereits vorbereiteten [Motivtexten](../tools/I18N_MODEL.md#building-and-checking-earned-info) und Hintergrunddaten voraus. Der native Bau prüft beide Sprachdateien im exportierten PCK.
+
 Exportpreset exakt `P1 Windows x86_64`; vorher passende Templates und `game/build/windows/` anlegen. Exportpfad relativ zum Godot-Projekt. ZIP mit allen Startdateien, Anleitung und Commitkennung; keine Godot-Installation beim Nutzer voraussetzen. Keine Signaturzertifikate, Releases oder Änderung von Windows-Schutzfunktionen beauftragt.
 
 `tools/p1_product.py` bietet die [nativen Gruppen](../ci/CI_C_NATIVE_GROUPS.md) für Import,

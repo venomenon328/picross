@@ -137,6 +137,10 @@ Byteidentische Bildaliase dürfen nur tatsächliche Originalbytes repräsentiere
 keine Rekodierung/Skalierung zur Umgehung der Reader. Erzeugte, geprüfte und
 hochgeladene Dateien/Bytes werden getrennt gemessen.
 
+## Offline-Motivtexte
+
+`native.core` prüft in `p13_cases.gd` synthetische Sprachbytes, Fallback, Abschluss und Slotbindung. `native.export` erzeugt das [aktuelle Paar](../tools/I18N_MODEL.md#building-and-checking-earned-info) nach Wiederherstellung des Spielerkatalogs vor dem Import und vergleicht beide PCK-Einträge. Isolierte Testkataloge ohne bestätigte Texte erhalten leere Ressourcen. Für einen Plattformvergleich PCKs mit `python -m tools.i18n_audit --pack <Pfad>` prüfen. Ein tatsächlicher Windows-Start und ein Offline-Browserlauf mit eigenen Testprofilen sind getrennt nachzuweisen.
+
 ## Isolation, CLI und Prozessschutz
 
 Für einen lokalen gezielten Lauf `p1_product.py --groups <gruppe>` verwenden.

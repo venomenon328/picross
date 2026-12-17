@@ -1,0 +1,43 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1179",
+  "package": "MOTIVINFO-OFFLINE-A",
+  "modules": [
+    "native.export",
+    "delivery",
+    "native.core",
+    "tools.production",
+    "tools.ci",
+    "tools.updates"
+  ],
+  "purpose": "Build the regular Windows and web players, compare both PCKs, exercise native language and saved entitlement, verify projection and audit, build checks and PG fingerprint. Run the offline browser and Windows continuity scenarios separately.",
+  "omitted": "Unchanged history, graphics, catalog UI, completion animation, solver, art, PW, PE and server behavior. No installation or deployment.",
+  "core_change": "build_main_player.py must generate the current pair before import, verify actual PCK bytes before delivery and bind the PG audit. No change to CI selection or core test cost.",
+  "test_changes": [
+    {
+      "path": "game/tests/p13_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise malformed info, earned access, language changes and save binding in the existing native cases."
+    },
+    {
+      "path": "tools/test_motif_info.py",
+      "disposition": "change-scoped",
+      "reason": "Check hidden and suspended info, retained translations and independent evidence changes."
+    },
+    {
+      "path": "tools/test_build_main_player.py",
+      "disposition": "change-scoped",
+      "reason": "Reject incomplete, swapped, stale or contaminated info in both pack layouts."
+    },
+    {
+      "path": "tools/test_game_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Bind English-only changes and reject unverified PG inputs."
+    }
+  ],
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

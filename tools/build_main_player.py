@@ -109,7 +109,10 @@ def main(argv: list[str] | None = None, *, app_inputs=None, audit=None) -> int:
                                 ignore=shutil.ignore_patterns(".godot", "build"))
             else:
                 from tools.game_app.inputs import stage_project
-                stage_project(root, project, app_inputs)
+                stage_project(root, project, app_inputs, source_commit)
+            import i18n_info
+            info = i18n_info.project(root if app_inputs is None else workspace)
+            i18n_info.stage(project, info)
             from player_delivery_texts import player_extras, player_guide, project_name
             import background_import
             background_sources = background_import.source_inventory(root)
@@ -132,6 +135,7 @@ def main(argv: list[str] | None = None, *, app_inputs=None, audit=None) -> int:
                     raise toolchain.PreflightError(f"{name} logged a Godot error")
                 if name == "import":
                     imported_backgrounds = background_import.verify_import(project, background_sources)
+            packed_info = i18n_info.verify(project / "build/windows/picross-p1.pck", info)
             extra_dir = workspace / "extras"
             extra_dir.mkdir()
             files = stage_player(project / "build/windows", args.output_dir.resolve(),
@@ -140,7 +144,7 @@ def main(argv: list[str] | None = None, *, app_inputs=None, audit=None) -> int:
             if audit is not None:
                 from tools.game_app.inputs import write_export_audit
                 write_export_audit(audit, app_inputs, source_commit, cache, editor,
-                                   imported_backgrounds, args.output_dir.resolve(), result["output"])
+                                   imported_backgrounds, packed_info, args.output_dir.resolve(), result["output"])
             print(f"PLAYER SOURCE {source_commit}", flush=True)
             print("PLAYER FILES " + ", ".join(files), flush=True)
             print("PLAYER BUILD PASS (Windows launch not run on Linux)", flush=True)

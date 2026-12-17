@@ -4,6 +4,7 @@ extends RefCounted
 const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const RESOURCES := {
+	"info": {"de": "res://data/i18n-info-de.json", "en": "res://data/i18n-info-en.json"},
 	"names": {"en": "res://data/i18n-names-en.json"},
 	"play": {"en": "res://data/i18n-play-en.json"},
 	"titles": {"en": "res://data/i18n-titles-en.json"},
@@ -43,7 +44,7 @@ static func bundled(scope: String, locale: String) -> PackedByteArray:
 	return file.get_buffer(file.get_length())
 
 static func read_preview(data: PackedByteArray, format: String, locale: String) -> Dictionary:
-	if data.is_empty() or not Recent.valid_utf8(data): return {}
+	if data.is_empty() or data.size() > 16777216 or not Recent.valid_utf8(data): return {}
 	var raw := data.get_string_from_utf8()
 	var parser := JSON.new()
 	if raw.to_utf8_buffer() != data or parser.parse(raw) != OK or not Registry.unique_keys(raw): return {}
@@ -58,6 +59,33 @@ static func read_preview(data: PackedByteArray, format: String, locale: String) 
 			or not doc.get("overrides") is Dictionary):
 		return {}
 	return doc.overrides
+
+static func _info_row(row: Variant) -> bool:
+	return (row is Dictionary and row.size() == 2 and row.get("source") is String
+		and valid_text(row.get("text")))
+
+# Recreate i18n_model.version for German puzzle info. Bind the exact ID and
+# literal prose even if two rows with identical wording get swapped.
+static func _info_version(id: String, text: String) -> String:
+	return JSON.stringify({"context":"Earned motif description", "hint":null,
+		"key":"puzzle." + id + ".info", "kind":"info", "plural":null, "role":null,
+		"text":text, "variables":[]}).sha256_text()
+
+static func motif_texts(locale: String, inputs: Dictionary[String, PackedByteArray]) -> Dictionary[String, String]:
+	const FORMAT := "picross-info-preview/v1"
+	var german := read_preview(source("info", "de", inputs), FORMAT, "de")
+	var translated: Dictionary = {}
+	if locale == "en":
+		translated = read_preview(source("info", locale, inputs), FORMAT, locale)
+	var result: Dictionary[String, String] = {}
+	var puzzle_id := RegEx.create_from_string(r"^pz-[a-z0-9][a-z0-9-]{0,59}\z")
+	for id: String in german:
+		var row: Variant = german[id]
+		if puzzle_id.search(id) == null or not _info_row(row): continue
+		if row.source != _info_version(id, row.text): continue
+		var target: Variant = translated.get(id)
+		result[id] = target.text if _info_row(target) and target.source == row.source else row.text
+	return result
 
 # Validate both forms together. A partially valid countdown or rating must
 # stay in the same language when the number changes.

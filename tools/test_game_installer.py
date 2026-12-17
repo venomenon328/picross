@@ -88,6 +88,37 @@ class GameInstallerTests(unittest.TestCase):
             (root / path).rename(root / 'game/data/content/two.json')
             self.assertNotEqual(second['sha256'], commit()['sha256'])
 
+            from tools.game_app.inputs import stage_project
+            from tools import i18n_model as model
+            policy = dict(locale='en', forms=['one', 'other'])
+            note = model.puzzle('pz-a', 'Name', 'Text')[1]
+            target = 'content/i18n/en.json'
+            for word in ('First', 'Second'):
+                data = model.encode([model.translation(note, word, 'manual', reviewed=True, **policy)], **policy)
+                put(target, data)
+                current = commit()
+                self.assertNotEqual(current['sha256'], second['sha256'])
+                second = current
+            head = payload.git(root, 'rev-parse', 'HEAD').decode().strip()
+            with tempfile.TemporaryDirectory() as work:
+                project = Path(work) / 'game'
+                put('content/i18n/draft-en.json', b'private')
+                stage_project(root, project, current, head)
+                self.assertEqual((project.parent / target).read_bytes(), data)
+                self.assertFalse((project / target).exists())
+                self.assertFalse((project.parent / 'content/i18n/draft-en.json').exists())
+                with self.assertRaisesRegex(ValueError, 'inventory'):
+                    stage_project(root, project, dict(current, files=[]), head)
+                with self.assertRaisesRegex(ValueError, 'isolated'):
+                    stage_project(root, project, current, head)
+                put(target, b'uncommitted')
+                with self.assertRaisesRegex(ValueError, 'Checkout differs'):
+                    stage_project(root, project.parent / 'fresh/game', current, head)
+        for name in ('content/categories.json', 'tools/i18n_info.py', 'tools/motif_info.py',
+                     'tools/i18n_model.py', 'tools/i18n_preview.py', 'tools/i18n_sources.py',
+                     'tools/puzzle_production/puzzle_record.py', 'tools/puzzle_production/catalog_difficulty.py'):
+            self.assertTrue(selected(name), name)
+
     def test_inspector_refuses_wrong_shortcut_target_or_arguments(self):
         good = [
             ['DesktopShortcutLink', 'DesktopFolder', '[INSTALLFOLDER]Picross-Game.exe', ''],

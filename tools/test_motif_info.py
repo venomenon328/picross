@@ -193,6 +193,55 @@ if (!matchesNote(rows[0], 'pz-a', '', ['draft','stale']) ||
     matchesNote(rows[0], '', '', ['missing','stale'])) process.exit(1);
 """, json.dumps(rows)], check=True)
 
+    def test_build_uses_current_approved_hidden_record_only(self):
+        from tools import i18n_info as build, i18n_model as model
+
+        policy = dict(locale="en", forms=["one", "other"])
+        runtime = json.loads((self.root / info.current_content.RUNTIME).read_bytes())
+        self.record["visible"] = False
+        note = model.puzzle(A, self.record["name"], STORY["text"])[1]
+        orphan = model.puzzle(C, "Other", "Other")[1]
+        translated = model.translation(note, "Literal {x} 🌙", "manual", reviewed=True, **policy)
+        target = model.encode([translated, model.translation(orphan, "Retired", "manual",
+                                                             reviewed=True, **policy)], **policy)
+        self.write(build.TARGET, target)
+
+        def publish(draft):
+            player, internal = info.package(info.puzzle_record.context(self.record, dict(format=info.categories.FORMAT, categories=runtime["categories"])), draft)
+            self.record.update(format=info.puzzle_record.INFO_FORMAT, info=dict(player=player, internal=internal))
+            self.write(info.puzzle_record.path(A), info.puzzle_record.encode(self.record))
+            runtime["entries"][0] = info.puzzle_record.runtime_row(self.record)
+            self.write(info.current_content.RUNTIME, info.encode(runtime).encode())
+
+        def rows(pair):
+            return [json.loads(pair[k])["overrides"] for k in ("de", "en")]
+
+        self.assertEqual(rows(build.project(self.root)), [{}, {}])
+        publish(STORY)
+        pair = build.project(self.root)
+        version = model.version(note)
+        self.assertEqual(rows(pair), [{A: dict(source=version, text=STORY["text"])},
+                                     {A: dict(source=version, text=translated["text"])}])
+        publish(dict(STORY, exception="INTERNAL"))
+        self.assertEqual(build.project(self.root), pair)
+        self.write(build.TARGET, model.encode([dict(translated, review=None)], **policy))
+        self.assertEqual(rows(build.project(self.root))[1], {})
+        self.write(build.TARGET, target)
+        publish(dict(STORY, text="Geändert"))
+        de, en = rows(build.project(self.root))
+        self.assertEqual((de[A]["text"], en), ("Geändert", {}))
+        self.assertEqual((self.root / build.TARGET).read_bytes(), target)
+        self.record["name"] += "!"
+        self.write(info.puzzle_record.path(A), info.puzzle_record.encode(self.record))
+        with self.assertRaises(ValueError):
+            build.project(self.root)
+        runtime["entries"][0] = info.puzzle_record.runtime_row(self.record)
+        self.write(info.current_content.RUNTIME, info.encode(runtime).encode())
+        self.assertEqual(rows(build.project(self.root)), [{}, {}])
+        self.write(build.TARGET, b"\xff")
+        with self.assertRaisesRegex(ValueError, "en.json"):
+            build.project(self.root)
+
     def test_invalid_path_is_local_to_one_record(self):
         self.assertEqual(set(info.inventory(self.root)[0]), {A, B})
         reveal = self.record["reveal"]
