@@ -63,6 +63,7 @@ Then read only what the change touches. Read a listed document in full unless a 
 | Git publication (ChatGPT connector or local publishers) | [GIT_PUBLICATION](tools/GIT_PUBLICATION.md); changes to the ChatGPT entry: [project settings](project/CHATGPT_PROJECT_INSTRUCTIONS.md), [production project settings](project/CHATGPT_PRODUCTION_PROJECT_INSTRUCTIONS.md) |
 | Web build, browser persistence, hosting | [WEB_HOSTING](operations/WEB_HOSTING.md) |
 | Installers and update protocol (PW, PE, game) | [PRODUCTION_UPDATES](tools/PRODUCTION_UPDATES.md), [PE app](tools/PUZZLE_EDITOR.md#14-pe-app-a--feste-windows-produkt--und-releasebindung), [WINDOWS_BUILD](../tools/production_workspace/WINDOWS_BUILD.md), [WINDOWS_GAME_APP](operations/WINDOWS_GAME_APP.md) |
+| Product milestones, retrospective versions and release notes | [Product versions](releases/README.md) |
 | Editing docs, doc structure | [docs index](README.md) |
 | Cleaning up inventory, historical CI rework | [history](history/README.md) and only the affected originals |
 | Sheet orders (handoff JSON) | [HANDOFF](dev-rules/HANDOFF.md) |

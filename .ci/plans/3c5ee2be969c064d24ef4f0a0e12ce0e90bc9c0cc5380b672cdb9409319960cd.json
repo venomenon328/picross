@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1246",
+  "package": "VERSIONEN-A",
+  "modules": [],
+  "purpose": "Check the policy, paired histories, links and branch plan in the mandatory docs and source core. One-off editorial check of 55 version pairs against integrated commits.",
+  "omitted": "Markdown and this plan only. No product, build or distribution inputs change. No player, module, installer or deployment checks. Release availability is outside this package.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
