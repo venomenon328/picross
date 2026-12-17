@@ -19,7 +19,8 @@ function element(id) {
     replaceChildren(...items) { this.children = items; },
     decode:noop, reset:noop, scrollIntoView:noop, remove:noop, closest:() => null, after:noop,
     focus() { document.activeElement = this; },
-    querySelector:() => null, querySelectorAll:() => [],
+    querySelector(selector) { return this.querySelectorAll(selector)[0]; },
+    querySelectorAll(selector) { return this.children.filter(child => child.id === selector); },
     getContext:() => ({fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop}),
   };
 }
@@ -63,16 +64,23 @@ async function fetch(url, options) {
       return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
     case 'apply':
       return start({status:plannedFiles.length ? 'updated' : 'noop', files:plannedFiles, catalog:{snapshot}});
-    case 'upload/reveal/png': return {ok:false, json:() => ({error:'too small'})};
+    case 'upload/background/png':
+    case 'upload/reveal/png': {
+      const file = options.body;
+      if (file.name === 'small.png') return {ok:false, json:() => ({error:'too small'})};
+      return start({upload:file.name, asset:file.name, bytes:file.size});
+    }
     case 'prompt': return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
-    default: throw Error(route);
+    default:
+      if (route.startsWith('image/')) return {ok:true, blob:() => route.slice(6)};
+      throw Error(route);
   }
 }
 const context = vm.createContext({
   document, fetch, window:{addEventListener:noop}, location:{hash:''},
   history:{replaceState:noop}, sessionStorage:{getItem:noop}, setTimeout:setImmediate,
   ResizeObserver:class { observe() {} }, Option:class {},
-  URL:{createObjectURL:() => 'blob:test', revokeObjectURL:noop},
+  URL:{createObjectURL:asset => 'blob:'+asset, revokeObjectURL:noop},
   confirm(question) { context.question = question; prompts++; return accept; },
 });
 for (const file of ['app.js','translations.js','notes.js']) {
@@ -228,6 +236,58 @@ test('rejected file stays clean, noop clears notices, uncertain apply only retri
   await click('retry-read');
   assert.equal(calls.filter(route => route === 'apply').length,1);
   assert.match(get('status').textContent, /prüfen/);
+});
+
+async function importFile(kind, name) {
+  const field = get(kind+'-file');
+  field.files = [{name, size:100}];
+  await field.onchange();
+}
+const submit = () => get('form').onsubmit({preventDefault:noop});
+
+test('replacement reactivates the displayed background until deselected again', async () => {
+  await run('perform(() => select("02"))');
+  const field = get('background');
+  await importFile('background','A.png');
+  async function deselect() {
+    field.value = 'none';
+    await run('backgroundPreview()');
+    assert.match(get('background-note').textContent, /abgewählt/);
+  }
+  await deselect();
+  await importFile('background','B.png');
+  await submit();
+  assert.equal(field.value,'selected');
+  assert.equal(get('composition-background').children[0].src,'blob:B.png');
+  assert.match(get('background-info').textContent,/B\.png/);
+  assert.equal(requests.at(-1).background.upload,'B.png');
+  assert.doesNotMatch(get('background-note').textContent,/abgewählt/);
+  await deselect();
+  await submit();
+  assert.equal(requests.at(-1).background,null);
+});
+
+for (const kind of ['reveal','background']) test(kind+' blocks an unseen replacement until a fresh preview', async () => {
+  await run('perform(() => select("02"))');
+  get('name').value = 'Entwurf';
+  await importFile(kind,'A.png');
+  await importFile(kind,'small.png');
+  await submit();
+  assert.equal(requests.at(-1)[kind].upload,'A.png');
+  const count = requests.length;
+  fail = 'image/C.png';
+  try { await importFile(kind,'C.png'); } finally { fail = ''; }
+  await submit();
+  assert.equal(requests.length,count);
+  assert(get('preview').hidden && get('check').disabled);
+  assert.doesNotMatch(get(kind+'-info').textContent,/A\.png/);
+  if (kind === 'reveal') assert(get('composition-reveal').hidden);
+  else assert.equal(get('composition-background').children.length,0);
+  await importFile(kind,'C.png');
+  assert(!get('check').disabled);
+  await submit();
+  assert.equal(requests.at(-1)[kind].upload,'C.png');
+  assert.equal(requests.at(-1).metadata.name,'Entwurf');
 });
 
 test('blocked prefix, waiting suffix and journal-specific confirmation', async () => {

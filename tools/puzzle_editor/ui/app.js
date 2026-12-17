@@ -7,6 +7,7 @@ if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
 let translationDirty = false, noteDirty = false;
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
 let pendingRead = null, focusAfter = null, recovering = false, fitGrid = true;
+const failedPreviews = new Set();
 const pictureCache=new Map(); let importAssets={}, stockState = null, revealSuffix = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 function stockBlocked() {
@@ -20,7 +21,8 @@ function controls(value) {
   $('translations').inert = $('notes').inert = value;
   for (const button of document.querySelectorAll('button:not(#translations button):not(#notes button)')) {
     if (['stop','theme'].includes(button.id)) continue;
-    button.disabled = value || (locked && ['workspace','notes-toggle','categories','check','apply'].includes(button.id)) ||
+    button.disabled = value || (button.id === 'check' && failedPreviews.size > 0) ||
+      (button.id === 'offer-run' && failedPreviews.has('reveal')) || (locked && ['workspace','notes-toggle','categories','check','apply'].includes(button.id)) ||
       (listing?.migration_required && ['check','apply','categories'].includes(button.id));
   }
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value || locked;
@@ -100,10 +102,12 @@ function mark() {
   $('dirty').textContent = 'Ungespeicherte Änderungen'; $('dirty').classList.add('changed');
 }
 function clean() {
+  failedPreviews.clear();
   dirty = false; plan = null; imports = {}; importAssets={}; $('preview').hidden = true;
   $('dirty').textContent = 'Gespeichert'; $('dirty').classList.remove('changed');
 }
 function clearDetail() {
+  failedPreviews.clear();
   generation++;
   current = plan = null;
   imports = {}; importAssets = {}; revealSuffix = null;
@@ -380,14 +384,39 @@ async function upload(kind, file) {
   // A submitted upload invalidates a checked plan, even if validation fails.
   plan = null; $('preview').hidden = true;
   const result = await job('upload/' + kind + '/' + suffix, file, suffix === 'png' ? 'image/png' : 'image/svg+xml');
-  imports[kind] = result.upload; importAssets[kind]=result.asset; mark();
-  if (kind === 'reveal') { revealSuffix = suffix; clearOffer(); }
-  await showPictures(kind, [result.asset]);
-  $(kind + '-info').textContent = file.name + ' · ' + result.bytes + ' Bytes · geprüft, noch nicht übernommen';
-  if (kind === 'background') $('background').value = 'selected';
-  compose(); message('Originaldatei gepr\u00fcft. Vorschau vor dem Speichern kontrollieren.');
+  // Validation replaced the old binding on the service. Only a visible
+  // replacement can become the next plan input.
+  mark();
+  delete imports[kind];
+  delete importAssets[kind];
+  if (kind === 'reveal') { revealSuffix = null; clearOffer(); }
+  else { $('background').value = 'selected'; $('background-note').textContent = ''; }
+  const info = $(kind + '-info'), pictures = $(kind + '-pictures');
+  info.textContent = '';
+  pictures.replaceChildren();
+  compose();
+  try {
+    await showPictures(kind, [result.asset]);
+    await pictures.querySelector('img').decode();
+  } catch (error) {
+    failedPreviews.add(kind);
+    pictures.replaceChildren();
+    compose();
+    info.textContent = file.name + ' · Vorschau fehlt. Datei erneut auswählen oder Änderungen verwerfen.';
+    message('Prüfen gesperrt. Bildvorschau fehlt.', true);
+    fieldError($(kind + '-file'), 'Datei geprüft, aber das Bild konnte nicht angezeigt werden.', error.message);
+    return;
+  }
+  failedPreviews.delete(kind);
+  imports[kind] = result.upload;
+  importAssets[kind] = result.asset;
+  if (kind === 'reveal') revealSuffix = suffix;
+  else backgroundNote();
+  info.textContent = file.name + ' · ' + result.bytes + ' Bytes · geprüft, noch nicht übernommen';
+  message('Originaldatei geprüft. Vorschau vor dem Speichern kontrollieren.');
 }
 function request() {
+  if (failedPreviews.size) throw new Error('Fehlende Bildvorschau zuerst durch erneute Dateiauswahl laden.');
   const old = current.detail.metadata;
   const metadata = {};
   if ($('name').value !== old.name) metadata.name = $('name').value;
@@ -413,7 +442,10 @@ async function backgroundPreview() {
   else if (current.detail.runtime.background.status === 'selected') await showPictures('background', current.pictures.background);
   else if (!imports.background) { $('background-pictures').replaceChildren(); $('background-pictures').textContent = 'Vorbereitete Datei auswählen'; }
   compose();
-  $('background-note').textContent = imports.background && status !== 'selected'
+  backgroundNote();
+}
+function backgroundNote() {
+  $('background-note').textContent = imports.background && $('background').value !== 'selected'
     ? 'Import abgewählt. Er wird nicht übernommen.' : 'Vorschau der gewählten Einstellung.';
 }
 // Runtime references are relative to game/. Only actual writer targets count,
@@ -658,7 +690,7 @@ new ResizeObserver(() => { if (fitGrid) grid(); }).observe($('grid-view'));
 function compose() {
   const reveal=$('reveal-pictures').querySelector('img');
   if(reveal) { $('composition-reveal').src=reveal.src; $('composition-reveal').hidden=false; }
-  else $('composition-reveal').hidden=true;
+  else { $('composition-reveal').hidden = true; $('composition-reveal').removeAttribute('src'); }
   const target=$('composition-background'); target.replaceChildren();
   const pictures=[...$('background-pictures').querySelectorAll('img')];
   target.classList.toggle('category',pictures.length===2);
