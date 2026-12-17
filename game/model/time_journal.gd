@@ -293,7 +293,10 @@ func matches_target(key: String, prior: Dictionary, entry: Dictionary) -> bool:
 	if not rotates(prior, entry):
 		old = _read_session(_profile._store.path_for(key), Definition.load_fixture(key), prior.primary, Timing.Clock.new())
 		if not old.has("session"): return false
-	return _valid_transition(key, prior, entry, old, pairs.primary.session)
+	if not _valid_transition(key, prior, entry, old, pairs.primary.session): return false
+	# Sample the restored, paused target. The live clock may already be ahead.
+	_profile._time_bases[entry.id] = pairs.primary.session.timing.checkpoint()
+	return true
 
 # Keep the durable intent until its verified temp is gone. An interruption
 # before the journal update then leaves the same cancellable intent.
@@ -340,6 +343,7 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 		var progress := Protocol.progress(result.data, Protocol.PRECAMPAIGN)
 		if JSON.stringify(progress, "", true, true).sha256_text() != slot.digest:
 			return {"status": "error", "error": "Fortschritt und Journal widersprechen sich."}
+		_profile._time_bases[definition.id] = result.session.timing.checkpoint()
 	result.status = chosen.status
 	result.error = chosen.get("error", "")
 	result.data.performance = {"best_stars": result.session.best_stars, "ever_solved": result.session.best_stars > 0}

@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-SICHERUNG-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Verify v6 checkpoints, confirmation overlap, retry and recovery with real local files in native.core. Build the Windows x64 player. Record a one-off simulated hour in the PR through review.",
+  "omitted": "No changes to history, catalog, completion UI, adapters, graphics, export, browser or server paths. No platform event or browser durability claims. The existing logic process covers model completion and undo.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the bounded coordinator cases in the existing native.core process."
+    },
+    {
+      "path": "game/tests/time_saving_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise active time boundaries, coalescing, failures and journal restarts with a controlled clock."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

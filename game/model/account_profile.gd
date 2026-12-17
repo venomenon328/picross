@@ -12,6 +12,9 @@ const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
+var _writer_ref: WeakRef
+# The verified Primary checkpoint, usable as a baseline only after confirmation.
+var _time_bases := {}
 var _space := ""
 var _session_binding := RefCounted.new()
 var _guest := false
@@ -339,7 +342,14 @@ func _current_session(session: Session) -> bool:
 	return _owns_session(session) and (_space.is_empty() or session.slot_generation == _slot_generation(session))
 
 
+func _time_writer() -> RefCounted:
+	return _writer_ref.get_ref() if _writer_ref != null else null
+
 func save(session: Session, view: Dictionary) -> int:
+	if _time_writer() != null: return 0
+	return _save(session, view)
+
+func _save(session: Session, view: Dictionary) -> int:
 	if _store == null or not _current_session(session) or not _pending_help.is_empty(): return 0
 	if _timed and (not flush_confirmed() or session.timing == null): return 0
 	var key := _store.key_for_definition(str(session.definition.id))
@@ -948,6 +958,8 @@ func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 	return damaged and _publish(next)
 
 func new_attempt(session: Session) -> int:
+	var writer := _time_writer()
+	if writer != null and not writer.allows_action(session): return 0
 	if _space.is_empty() or not _current_session(session) or not flush_confirmed(): return 0
 	if _timed:
 		if session.timing == null or session.gesture.active or not locally_confirmed(session.slot_generation):
@@ -1002,6 +1014,8 @@ func _release_attempt(version: int) -> bool:
 ## The caller releases the help content only after locally_confirmed(version).
 ## A failed callback retries the same publication, without a second charge.
 func request_help(session: Session, kind: String, index: int, confirmed: Callable) -> int:
+	var writer := _time_writer()
+	if writer != null and not writer.allows_action(session): return 0
 	if _space != Protocol.PRECAMPAIGN or not _current_session(session) or session.completed or kind not in Protocol.HELP_TYPES: return 0
 	if not flush_confirmed(): return 0
 	var changes := []

@@ -763,6 +763,35 @@ the profile always reads under lock, even if passed a cached projection.
   Never expose a partially restored session, start a replacement clock or
   choose an older game because of an archive error.
 
-The player still opens v5. This local test path leaves migration, other
-slot mutations, page events, periodic saves, real browser confirmation,
-transport and final account attribution for later work.
+### Coordinating timed saves
+
+Use [TimeSaving](../../game/model/time_saving.gd) only for the isolated v6
+sessions above. Keep one writer alive per profile. After fresh clock binding
+or confirmed Primary load, call `bind(profile, session)`. A recovered Backup
+is read-only. Keep the final view in `session.view_state`.
+
+1. Set playability, blockers and activity on `session.timing`. Call `poll()`
+   regularly, including during uninterrupted thinking. `due()` is an optional
+   in-memory check for work ready to publish. Viewing alone creates no slot.
+2. Finish or cancel gestures first. Call `save()` for each committed change,
+   including undo, and immediately on first completion. Use this instead of
+   direct profile saves while bound. Polling also detects a frozen completion.
+3. Call `interrupt(reason)` to block the clock before flushing. Use `flush()`
+   to repeat the check while paused. Wait for `CONFIRMED` or an untouched
+   `IDLE` before leaving. Clear each blocker independently and restore
+   playability only when fully usable. Resuming needs no save.
+4. Keep polling pending work. `status()` only observes. `CONFIRMED` covers
+   the required publication, even while a new partial interval accumulates.
+   `PENDING` includes unresolved gestures, tickets and queued work. On
+   `FAILED` use explicit `retry()`. A storage block returns `BLOCKED`.
+   `STALE` means the binding cannot be used.
+5. Use the profile help and attempt APIs above between writes. Respect
+   their input suspension and confirmation rules. Poll after help to
+   reconcile a pending pause. After a confirmed attempt change, call
+   `detach()` and bind again. For sheet or profile changes first interrupt,
+   wait and detach the old writer.
+
+The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
+determines the possible loss window. The player still opens v5. Migration,
+other slot mutations, page events, real browser confirmation, transport
+and final account attribution remain separate work.
