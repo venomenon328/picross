@@ -258,8 +258,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-riesenweta",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-riesenweta",
+        "image": {
+          "bytes": 1164996,
+          "file": "game/art/content/pz-riesenweta.png",
+          "sha256": "d86123eecd152ad65e65676623a5c359d6e59af03dc95fb7d1fc507002c4ebff"
+        },
+        "name": "Riesenweta",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-riesenweta",
+      "kind": "fact",
+      "revision": "2f3423733f9a8fd1e2b49f8374839966c1db92f9242091fe30a4eba4da1fdc1e",
+      "sources": [
+        {
+          "claim": "Neuseeländische Wētā und ihre bedornten Beine",
+          "locator": "https://www.doc.govt.nz/nature/native-animals/invertebrates/weta",
+          "title": "Wētā"
+        },
+        {
+          "claim": "Schutz der Māhoenui-Riesenwētā durch Stechginster vor Fressfeinden",
+          "locator": "https://www.doc.govt.nz/nature/native-animals/invertebrates/weta/mahoenui-giant-weta/",
+          "title": "Māhoenui giant wētā"
+        }
+      ],
+      "version": "01c56c68333397e30457645b421b7097a7b25a0bc539f80b2c1b87dd3247e50d"
+    },
+    "player": {
+      "id": "pz-riesenweta",
+      "revision": "2f3423733f9a8fd1e2b49f8374839966c1db92f9242091fe30a4eba4da1fdc1e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-riesenweta.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Riesenwētā ist ein kräftiges Insekt mit langen Fühlern und stacheligen Beinen. Bei der Riesenwētā von Māhoenui in Neuseeland spielen noch ganz andere Stacheln eine Rolle. Ausgerechnet der dort als lästig geltende Stechginster bietet den Tieren Schutz. Im dichten Gestrüpp haben es hungrige Ratten und Igel schwerer, an die großen Insekten heranzukommen.",
+        "variables": []
+      },
+      "version": "01c56c68333397e30457645b421b7097a7b25a0bc539f80b2c1b87dd3247e50d"
+    }
+  },
   "mode": "mono",
   "name": "Riesenweta",
   "reveal": {

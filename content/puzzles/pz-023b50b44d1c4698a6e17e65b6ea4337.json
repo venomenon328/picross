@@ -269,8 +269,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+        "image": {
+          "bytes": 1615316,
+          "file": "game/art/content/ho_chi_minh_001.png",
+          "sha256": "1f5ba4ca6d8d366fa53bb98ada40d24466e90c5655b45a03c8f9a32f7f7fc8af"
+        },
+        "name": "Ho Chi Minh",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+      "kind": "fact",
+      "revision": "38dcffca76b94474748a6311740f4a0839a6eac33719dcfb0842835a5dc5f0e9",
+      "sources": [
+        {
+          "claim": "Verfasser, Auftritt in Hanoi und Bezug auf die amerikanische Unabhängigkeitserklärung",
+          "locator": "https://afe.easia.columbia.edu/main_pop/ps/ps_vietnam-independence.htm",
+          "title": "Proclamation of Independence of the Democratic Republic of Vietnam (September 2, 1945)"
+        }
+      ],
+      "version": "cc953c7c4b0b45471c3c5dde599c3b513cf8732f5e76d9fb129cef8b041ad716"
+    },
+    "player": {
+      "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+      "revision": "38dcffca76b94474748a6311740f4a0839a6eac33719dcfb0842835a5dc5f0e9",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-023b50b44d1c4698a6e17e65b6ea4337.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Als Ho Chi Minh am 2. September 1945 in Hanoi die Unabhängigkeit Vietnams ausrief, begann er mit Worten aus einem anderen Land. Der vietnamesische Politiker zitierte die amerikanische Unabhängigkeitserklärung von 1776. In seiner eigenen Erklärung führte er den Gedanken der Gleichheit weiter. Was für einzelne Menschen gilt, sollte auch für ganze Völker gelten.",
+        "variables": []
+      },
+      "version": "cc953c7c4b0b45471c3c5dde599c3b513cf8732f5e76d9fb129cef8b041ad716"
+    }
+  },
   "mode": "color",
   "name": "Ho Chi Minh",
   "reveal": {

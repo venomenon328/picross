@@ -254,8 +254,52 @@
     },
     "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
+        "image": {
+          "bytes": 2022326,
+          "file": "game/art/content/cau_vang_001.png",
+          "sha256": "b88c7dee737be9f5ee20c4793c6c47cb600dd9c9fa92f2eea599abdc93f93dbb"
+        },
+        "name": "Cầu Vàng",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
+      "kind": "fact",
+      "revision": "456f58b02709673c5f320db0e1781a0ad9539910e55b6c074004c63b54aad4eb",
+      "sources": [
+        {
+          "claim": "Goldene Brücke bei Đà Nẵng in den Bà Nà Hills, Länge und riesige Hände",
+          "locator": "https://vietnam.travel/things-to-do/must-visit-places-in-da-nang/",
+          "title": "Must-visit places in Da Nang | Vietnam Tourism"
+        }
+      ],
+      "version": "5029a4cd1710828dd4d0f4cde88aaaafac2f2702484f585d231463add3730193"
+    },
+    "player": {
+      "id": "pz-86d1d588a88a46e6ac1285f0097afbca",
+      "revision": "456f58b02709673c5f320db0e1781a0ad9539910e55b6c074004c63b54aad4eb",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-86d1d588a88a46e6ac1285f0097afbca.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei riesige Hände scheinen in den Bergen bei Đà Nẵng einen goldenen Faden hochzuhalten. Aus der Nähe wird aus dem Faden ein 150 Meter langer Weg für Fußgänger. Die Goldene Brücke in Vietnam heißt Cầu Vàng. Wer im Freizeitpark der Bà Nà Hills darüber spaziert, kann sich zwischen den gewaltigen Fingern ziemlich klein vorkommen.",
+        "variables": []
+      },
+      "version": "5029a4cd1710828dd4d0f4cde88aaaafac2f2702484f585d231463add3730193"
+    }
+  },
   "mode": "color",
   "name": "Cầu Vàng",
   "reveal": {

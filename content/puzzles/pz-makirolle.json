@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-makirolle",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-makirolle",
+        "image": {
+          "bytes": 2024203,
+          "file": "game/art/content/pz-makirolle.png",
+          "sha256": "d70ed6b2506deb2ff1e552d6b593e52f9038303ab1c376683a720bc7349c78e7"
+        },
+        "name": "Makirolle",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-makirolle",
+      "kind": "fact",
+      "revision": "d0c0d3a893855f94f92c51f7c61ec6f303c18b976d97f44cd69dc6d950cb25e0",
+      "sources": [
+        {
+          "claim": "Japanische Maki mit Nori, Bambusmatte und Schneidetechnik für Futomaki",
+          "locator": "https://www.justonecookbook.com/futomaki/",
+          "title": "Futomaki Sushi 太巻き寿司 · Just One Cookbook"
+        }
+      ],
+      "version": "a87c60e1d811990abb45f17a2d6bfccd82a4571a296ea0fcc50d772ed7648013"
+    },
+    "player": {
+      "id": "pz-makirolle",
+      "revision": "d0c0d3a893855f94f92c51f7c61ec6f303c18b976d97f44cd69dc6d950cb25e0",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-makirolle.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie kommt die Füllung so ordentlich in die Mitte einer Makirolle? Auf einer Bambusmatte liegt zuerst ein Blatt aus Nori-Algen. Darauf werden Sushireis und die Zutaten für die Füllung verteilt. Die Matte hilft, alles fest einzurollen. Beim Schneiden dicker Rollen gibt es noch einen Trick. Ein feuchtes Tuch befreit die Klinge immer wieder von klebrigem Reis.",
+        "variables": []
+      },
+      "version": "a87c60e1d811990abb45f17a2d6bfccd82a4571a296ea0fcc50d772ed7648013"
+    }
+  },
   "mode": "color",
   "name": "Makirolle",
   "reveal": {

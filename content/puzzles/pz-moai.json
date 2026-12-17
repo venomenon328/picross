@@ -264,8 +264,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-moai",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-moai",
+        "image": {
+          "bytes": 2352390,
+          "file": "game/art/content/pz-moai.png",
+          "sha256": "eb7466b3695e4eccfb87ec38f85c3429eb4e9866c8ac8df5b196054c80db32d9"
+        },
+        "name": "Moai",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-moai",
+      "kind": "fact",
+      "revision": "ab5b5dc50a56fa0cda03fed8d1c222001ed427516ea402697674c809404099d5",
+      "sources": [
+        {
+          "claim": "Steinbruch Rano Raraku und 15 restaurierte Figuren auf der Plattform Tongariki",
+          "locator": "https://www.rapanuinationalpark.com/en/?ts=1688587739",
+          "title": "Rapa Nui National Park"
+        },
+        {
+          "claim": "Bearbeitung, Transport und längliche Gesichter der Steinfiguren",
+          "locator": "https://www.pbs.org/video/easter-island-mysteries-myths-si3O92/",
+          "title": "Joseph Rosendo’s Travelscope | Easter Island – Mysteries & Myths | Season 6 | PBS"
+        }
+      ],
+      "version": "5b8fa82e035557a39fdbeb4a79f10b1fad8de3bfa390de4149a72144e1f742ed"
+    },
+    "player": {
+      "id": "pz-moai",
+      "revision": "ab5b5dc50a56fa0cda03fed8d1c222001ed427516ea402697674c809404099d5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-moai.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die langen Gesichter der Moai gehören zur Insel Rapa Nui, auch Osterinsel genannt. Im Steinbruch am Vulkan Rano Raraku schlugen die Bildhauer gewaltige Figuren aus dem Fels. Manche dieser tonnenschweren Statuen mussten anschließend weit über die Insel transportiert werden. Auf der Plattform Ahu Tongariki stehen heute fünfzehn restaurierte Moai in einer Reihe.",
+        "variables": []
+      },
+      "version": "5b8fa82e035557a39fdbeb4a79f10b1fad8de3bfa390de4149a72144e1f742ed"
+    }
+  },
   "mode": "mono",
   "name": "Moai",
   "reveal": {

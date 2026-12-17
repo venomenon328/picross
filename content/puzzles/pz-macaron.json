@@ -248,8 +248,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-macaron",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-macaron",
+        "image": {
+          "bytes": 2794678,
+          "file": "game/art/content/pz-macaron.png",
+          "sha256": "359d185a8dd61766d09e4756a464839f55a060c34976d27dd5c24274233f799c"
+        },
+        "name": "Macaron",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-macaron",
+      "kind": "fact",
+      "revision": "3688f1297c642c1dd28c3a86f4169afd1e116fe0268223e12314ac93a38cee11",
+      "sources": [
+        {
+          "claim": "Zutaten der Schalen, Klopfen des Blechs und Füllungen",
+          "locator": "https://www.kingarthurbaking.com/recipes/french-macarons-recipe",
+          "title": "French Macarons Recipe | King Arthur Baking"
+        }
+      ],
+      "version": "5bd76329b0ee69af4a53501a5db291f63ac8ad9dd6ae1f3dae8e123590674777"
+    },
+    "player": {
+      "id": "pz-macaron",
+      "revision": "3688f1297c642c1dd28c3a86f4169afd1e116fe0268223e12314ac93a38cee11",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-macaron.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei zarte Schalen und dazwischen ein weicher Kern ergeben ein französisches Macaron. In der Masse aus gemahlenen Mandeln, Zucker und Eiweiß ist Luft erwünscht, aber große Blasen stören. Deshalb klopfen manche Bäcker das Blech nach dem Aufspritzen auf die Arbeitsfläche. Erst nach dem Backen verbindet eine Füllung wie Buttercreme die beiden Hälften.",
+        "variables": []
+      },
+      "version": "5bd76329b0ee69af4a53501a5db291f63ac8ad9dd6ae1f3dae8e123590674777"
+    }
+  },
   "mode": "color",
   "name": "Macaron",
   "reveal": {

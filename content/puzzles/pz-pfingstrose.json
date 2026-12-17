@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-pfingstrose",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-pfingstrose",
+        "image": {
+          "bytes": 2559803,
+          "file": "game/art/content/pz-pfingstrose.png",
+          "sha256": "01216fe8ca11e7b015bc3cff238b03bb2948db7b1ee1e417e1b8a32a942901cd"
+        },
+        "name": "Pfingstrose",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pfingstrose",
+      "kind": "fact",
+      "revision": "716e2fd12c4061fd004ab0c2c14d3093368170b885c3145504c4d7f82ff0e955",
+      "sources": [
+        {
+          "claim": "Nektartropfen außen an den Knospen und unschädlicher Ameisenbesuch",
+          "locator": "https://homegarden.cahnr.uconn.edu/factsheets/peonies/",
+          "title": "Peony | Home Garden Education Office | College of Agriculture, Health and Natural Resources | University of Connecticut"
+        }
+      ],
+      "version": "7b9df00660288da2294361ada290631c0b39b92c631950e9595e2fa62064b67f"
+    },
+    "player": {
+      "id": "pz-pfingstrose",
+      "revision": "716e2fd12c4061fd004ab0c2c14d3093368170b885c3145504c4d7f82ff0e955",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pfingstrose.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Über die noch geschlossenen Knospen einer Pfingstrose laufen manchmal ganze Trupps von Ameisen. Was suchen sie dort, wenn die Blüte noch gar nicht offen ist? Die Pflanze bietet schon außen an der Knospe kleine zuckerhaltige Tropfen an. An diesem Nektar bedienen sich die Ameisen, ohne der Pfingstrose dabei zu schaden.",
+        "variables": []
+      },
+      "version": "7b9df00660288da2294361ada290631c0b39b92c631950e9595e2fa62064b67f"
+    }
+  },
   "mode": "color",
   "name": "Pfingstrose",
   "reveal": {

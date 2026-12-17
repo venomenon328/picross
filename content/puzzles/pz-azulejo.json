@@ -242,8 +242,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-azulejo",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-azulejo",
+        "image": {
+          "bytes": 2739564,
+          "file": "game/art/content/pz-azulejo.png",
+          "sha256": "853ea6649ac16b003968bbfd3cbee670703d0851264491f54553551dddc5ea49"
+        },
+        "name": "Azulejo",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-azulejo",
+      "kind": "fact",
+      "revision": "7ab2b74b173ae8e0df3d8f6f969fc944f06429a20b02256b25aae2d3a9e20ec5",
+      "sources": [
+        {
+          "claim": "Portugiesische Fliesenkunst, geometrische Muster und Bildwände in Bahnhöfen wie São Bento",
+          "locator": "https://www.visitportugal.com/en/content/country-tiles",
+          "title": "No país dos azulejos | www.visitportugal.com"
+        }
+      ],
+      "version": "9d9bf3ef04a7cbd2691906bada09a2e8cd514bd88fdfb026c81fb7a630a9e6de"
+    },
+    "player": {
+      "id": "pz-azulejo",
+      "revision": "7ab2b74b173ae8e0df3d8f6f969fc944f06429a20b02256b25aae2d3a9e20ec5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-azulejo.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Azulejo heißt auf Portugiesisch eine Fliese. Ein einzelnes Stück kann ein kleines geometrisches Muster tragen. Setzt man viele zusammen, lässt sich darauf eine ganze Geschichte erzählen. In Portugal lohnt sich deshalb am Bahnhof der Blick weg vom Fahrplan und hin zu den Wänden. Berühmt für seine großen Fliesenbilder ist der Bahnhof São Bento in Porto.",
+        "variables": []
+      },
+      "version": "9d9bf3ef04a7cbd2691906bada09a2e8cd514bd88fdfb026c81fb7a630a9e6de"
+    }
+  },
   "mode": "color",
   "name": "Azulejo",
   "reveal": {

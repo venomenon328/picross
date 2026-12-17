@@ -258,8 +258,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-00f37200bcee4d548e2c910ce551d077",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-00f37200bcee4d548e2c910ce551d077",
+        "image": {
+          "bytes": 2049368,
+          "file": "game/art/content/drachenfrucht_001.png",
+          "sha256": "5c0b9e57e2a66edfcdd223d72718383c62b205766eb59247bac0a290aaa81070"
+        },
+        "name": "Drachenfrucht",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-00f37200bcee4d548e2c910ce551d077",
+      "kind": "fact",
+      "revision": "4ff9728519667b028ac0fb14132a53cb32cdefeb1f74081e825521babc918e30",
+      "sources": [
+        {
+          "claim": "Kletterkaktus, Nachtblüte, Farben des Fruchtfleischs und essbare Samen",
+          "locator": "https://blogs.ifas.ufl.edu/sarasotaco/2025/08/11/suncoast-grown-and-gathered-august-dragonfruit/",
+          "title": "Suncoast Grown and Gathered: August Dragonfruit - UF/IFAS Extension Sarasota County"
+        }
+      ],
+      "version": "2c218a716a648d395f8d44b238e9e09f25574a2d55f9e14c67443fd57d1891da"
+    },
+    "player": {
+      "id": "pz-00f37200bcee4d548e2c910ce551d077",
+      "revision": "4ff9728519667b028ac0fb14132a53cb32cdefeb1f74081e825521babc918e30",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-00f37200bcee4d548e2c910ce551d077.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Hinter der knallrosa Schale der Drachenfrucht wartet eine kleine Überraschung. Das Fruchtfleisch kann schneeweiß sein, bei anderen Sorten leuchtet es dagegen kräftig rot oder sogar violett. Die winzigen schwarzen Pünktchen sind essbare Samen. Und wo wächst so eine Frucht? An einem Kaktus, der klettert und seine großen Blüten nachts öffnet.",
+        "variables": []
+      },
+      "version": "2c218a716a648d395f8d44b238e9e09f25574a2d55f9e14c67443fd57d1891da"
+    }
+  },
   "mode": "color",
   "name": "Drachenfrucht",
   "reveal": {

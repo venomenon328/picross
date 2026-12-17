@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fuchs",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-fuchs",
+        "image": {
+          "bytes": 1510417,
+          "file": "game/art/content/pz-fuchs.png",
+          "sha256": "ce0041e875278acf9270b768e2661730518c9bc8869136303e42c40d1856ec13"
+        },
+        "name": "Fuchs",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fuchs",
+      "kind": "fact",
+      "revision": "6c32f3991a0a961132e9c8edd7e8f013e5c64e74dd630961a1b34918da78fffa",
+      "sources": [
+        {
+          "claim": "Mäusejagd nach Gehör und Einsatz des Geruchssinns beim Graben",
+          "locator": "https://home.nps.gov/articles/red-fox.htm",
+          "title": "Red Fox (U.S. National Park Service)"
+        }
+      ],
+      "version": "6092e8a010fa2387e8c191a19c4ba3dc4625f0ec563f59ea05be3668091caaff"
+    },
+    "player": {
+      "id": "pz-fuchs",
+      "revision": "6c32f3991a0a961132e9c8edd7e8f013e5c64e74dd630961a1b34918da78fffa",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fuchs.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mitten auf der Wiese hält ein Rotfuchs inne. Unter dem Gras hat sich etwas bewegt. Schon das Rascheln einer Maus kann ihm verraten, wohin er als Nächstes springen muss. Selbst unter einer Schneedecke hört er seine Beute. Geht die Jagd unter der Erde weiter, gräbt er und folgt dabei seiner feinen Nase.",
+        "variables": []
+      },
+      "version": "6092e8a010fa2387e8c191a19c4ba3dc4625f0ec563f59ea05be3668091caaff"
+    }
+  },
   "mode": "mono",
   "name": "Fuchs",
   "reveal": {

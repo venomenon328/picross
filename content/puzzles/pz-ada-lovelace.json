@@ -278,8 +278,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-ada-lovelace",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-ada-lovelace",
+        "image": {
+          "bytes": 2276507,
+          "file": "game/art/content/pz-ada-lovelace.png",
+          "sha256": "37bf429fe13f7eeea71ca406e12aecc25f51a13d99122323d07cac8bb1bd05a6"
+        },
+        "name": "Ada Lovelace",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-ada-lovelace",
+      "kind": "fact",
+      "revision": "5a3ca4d472fde52b10ec94ba1f82d17a907ca38900c5ff2ff65fd6dd57ff5ba6",
+      "sources": [
+        {
+          "claim": "Übersetzung von Menabreas Text, Anmerkungen und Verarbeitung musikalischer Zeichen",
+          "locator": "https://collection.sciencemuseumgroup.org.uk/people/cp38764/ada-lovelace",
+          "title": "Ada Lovelace"
+        }
+      ],
+      "version": "e462e6dcef9f566288edcad8f5f581191c4d71766dea9f6ccb1b76033f4ff3b4"
+    },
+    "player": {
+      "id": "pz-ada-lovelace",
+      "revision": "5a3ca4d472fde52b10ec94ba1f82d17a907ca38900c5ff2ff65fd6dd57ff5ba6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ada-lovelace.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was könnte eine Rechenmaschine mit Musik anfangen? Ada Lovelace beschäftigte sich mit einer Maschine, die Charles Babbage entworfen hatte. Sie übersetzte einen Aufsatz darüber und ergänzte ihn um eigene Anmerkungen. Darin ging sie weit über das Rechnen hinaus. Sie erkannte, dass sich mit einer solchen Maschine auch andere Zeichen verarbeiten ließen, sogar Musiknoten.",
+        "variables": []
+      },
+      "version": "e462e6dcef9f566288edcad8f5f581191c4d71766dea9f6ccb1b76033f4ff3b4"
+    }
+  },
   "mode": "mono",
   "name": "Ada Lovelace",
   "reveal": {

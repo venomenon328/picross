@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-gangesgavial",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-gangesgavial",
+        "image": {
+          "bytes": 1414689,
+          "file": "game/art/content/pz-gangesgavial.png",
+          "sha256": "973bf839480228aa12c90212cfa2e884a9a748c3858e20c95cec137b30d41eda"
+        },
+        "name": "Gangesgavial",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-gangesgavial",
+      "kind": "fact",
+      "revision": "a3ef6083b5067c5a160a49dac182c0171350de853b3d81b1ae21cdca8c46fdae",
+      "sources": [
+        {
+          "claim": "Krokodilverwandtschaft, lange Kiefer mit verzahnten Zähnen und Nahrung nach Alter",
+          "locator": "https://nationalzoo.si.edu/animals/gharial",
+          "title": "Gharial | Smithsonian's National Zoo and Conservation Biology Institute"
+        }
+      ],
+      "version": "b275337d703c461853ef4d599f180c4624c2fd366920414d38a4d6addceb7bac"
+    },
+    "player": {
+      "id": "pz-gangesgavial",
+      "revision": "a3ef6083b5067c5a160a49dac182c0171350de853b3d81b1ae21cdca8c46fdae",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-gangesgavial.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Gangesgavial fällt unter den Krokodilen durch seine ganz ungewöhnlich lange, schmale Schnauze auf. Die vielen spitzen Zähne greifen beim Zubeißen ineinander. So kann er im Wasser blitzschnell nach einem Fisch schnappen und ihn festhalten. Erwachsene Gaviale leben vor allem von Fisch. Die Jungen fressen auch Insekten, Krebstiere und Frösche.",
+        "variables": []
+      },
+      "version": "b275337d703c461853ef4d599f180c4624c2fd366920414d38a4d6addceb7bac"
+    }
+  },
   "mode": "mono",
   "name": "Gangesgavial",
   "reveal": {

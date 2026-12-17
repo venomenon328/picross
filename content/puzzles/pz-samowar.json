@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-samowar",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-samowar",
+        "image": {
+          "bytes": 1621652,
+          "file": "game/art/content/pz-samowar.png",
+          "sha256": "cc7b53c8d417ec327cf098a2889a2c20781c5ea3fa88a3d74629fb72a99bda53"
+        },
+        "name": "Samowar",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-samowar",
+      "kind": "fact",
+      "revision": "cb9eaf0a70bc415dff9915d7ea46cfcdba072811ef81a8c735b0d097c4634804",
+      "sources": [
+        {
+          "claim": "Historischer Samowar mit Holzkohlerost, mittlerem Rauchrohr und umgebendem Wasserbehälter",
+          "locator": "https://collection.sciencemuseumgroup.org.uk/objects/co48644/charcoal-fuelled-samovar",
+          "title": "Charcoal-fuelled Samovar"
+        }
+      ],
+      "version": "de00ab138e5da4950dc670c65deb7a0a218a4b8d588fd639640cd04491b2f6f3"
+    },
+    "player": {
+      "id": "pz-samowar",
+      "revision": "cb9eaf0a70bc415dff9915d7ea46cfcdba072811ef81a8c735b0d097c4634804",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-samowar.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Durch die Mitte eines traditionellen Samowars führt ein kleiner Schornstein. Auf einem Rost darunter glüht Holzkohle. Rings um das heiße Rohr liegt der Behälter mit Wasser. So kann der Samowar für eine ganze Teerunde immer wieder heißes Wasser liefern. Das Feuer sitzt also genau dort, wo man eigentlich das Wasser vermuten würde.",
+        "variables": []
+      },
+      "version": "de00ab138e5da4950dc670c65deb7a0a218a4b8d588fd639640cd04491b2f6f3"
+    }
+  },
   "mode": "color",
   "name": "Samowar",
   "reveal": {

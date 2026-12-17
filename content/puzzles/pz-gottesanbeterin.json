@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-gottesanbeterin",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-gottesanbeterin",
+        "image": {
+          "bytes": 977780,
+          "file": "game/art/content/pz-gottesanbeterin.png",
+          "sha256": "8d26ffdb80243651dd67e65c90090f6a557f56270025ec01f08fe5470e132086"
+        },
+        "name": "Gottesanbeterin",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-gottesanbeterin",
+      "kind": "fact",
+      "revision": "70f8ec24fecdb433e778c91302f7d4f4eeb9449e9009656a62814a82f401f2aa",
+      "sources": [
+        {
+          "claim": "Fangschlag von Mantis religiosa, Dornen und Beutetiere",
+          "locator": "https://www.naturschutzbundsteiermark.at/files/stmk_homepage/Downloads/Poster_Gottesanbeterin.pdf#page=1",
+          "title": "Die Gottesanbeterin"
+        }
+      ],
+      "version": "74de14c308f453657e41dc6d6db72c9e7253c0c3283d1b377aff553371508d39"
+    },
+    "player": {
+      "id": "pz-gottesanbeterin",
+      "revision": "70f8ec24fecdb433e778c91302f7d4f4eeb9449e9009656a62814a82f401f2aa",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-gottesanbeterin.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Gottesanbeterin hält ihre Vorderbeine so andächtig gefaltet, als wollte sie gleich ein Gebet sprechen. Dabei ist sie auf der Jagd. Hat sie sich nahe genug an ein Insekt herangepirscht, schlägt sie in wenigen Hundertstelsekunden zu. Die mit Dornen besetzten Fangbeine klappen wie Taschenmesser zusammen und halten die Beute fest.",
+        "variables": []
+      },
+      "version": "74de14c308f453657e41dc6d6db72c9e7253c0c3283d1b377aff553371508d39"
+    }
+  },
   "mode": "mono",
   "name": "Gottesanbeterin",
   "reveal": {

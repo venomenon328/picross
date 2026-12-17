@@ -251,8 +251,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-c71563f1b8c940de998afdd62f09",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-c71563f1b8c940de998afdd62f09",
+        "image": {
+          "bytes": 1122126,
+          "file": "game/art/content/stirnlappenbasilisk_001.png",
+          "sha256": "1a66386a87d6303dbc68131170333d847496e18b48e6ba236f4577d2ddcebb24"
+        },
+        "name": "Stirnlappenbasilisk",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-c71563f1b8c940de998afdd62f09",
+      "kind": "fact",
+      "revision": "63951a6efaf4a1e902de979585ebef24841f4eb64b182d181f1f04b24b7d008b",
+      "sources": [
+        {
+          "claim": "Aufrechter Lauf auf den Hinterbeinen und Rolle der Zehen beim Wasserlauf",
+          "locator": "https://www.mnhn.fr/en/the-plumed-basilisk?page=1",
+          "title": "The plumed basilisk | MNHN"
+        }
+      ],
+      "version": "434534b8b11f9b75e569cc757cdb6b9a2f963c7f66bd54801e946177c1310ca4"
+    },
+    "player": {
+      "id": "pz-c71563f1b8c940de998afdd62f09",
+      "revision": "63951a6efaf4a1e902de979585ebef24841f4eb64b182d181f1f04b24b7d008b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-c71563f1b8c940de998afdd62f09.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für einen kurzen Sprint braucht der Stirnlappenbasilisk unter seinen Füßen nicht unbedingt festen Boden. Die Echse kann sich aufrichten und auf den Hinterbeinen über Wasser rennen. Dabei kommt es auf zwei Dinge an. Der Basilisk muss schnell genug sein, und die besonders geformten Zehen seiner Hinterfüße helfen ihm bei diesem Kunststück.",
+        "variables": []
+      },
+      "version": "434534b8b11f9b75e569cc757cdb6b9a2f963c7f66bd54801e946177c1310ca4"
+    }
+  },
   "mode": "color",
   "name": "Stirnlappenbasilisk",
   "reveal": {

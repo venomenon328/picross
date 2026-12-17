@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dattel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-dattel",
+        "image": {
+          "bytes": 2032823,
+          "file": "game/art/content/pz-dattel.png",
+          "sha256": "4acb00a774cc7d04d6d6b7511784e943558762cd93387516eb67c13b6f9424dc"
+        },
+        "name": "Dattel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dattel",
+      "kind": "fact",
+      "revision": "367d2a3042cb3e1c6b902895e9549f2a51bfdbd66bd04b613f57ddcb5c19ed86",
+      "sources": [
+        {
+          "claim": "Getrennte Geschlechter bei Dattelpalmen und Bestäubung mit männlichen Blütenzweigen",
+          "locator": "https://www.fao.org/4/Y4360E/y4360e0c.htm",
+          "title": "CHAPTER VIII: POLLINATION AND BUNCH MANAGEMENT"
+        }
+      ],
+      "version": "0f782fb1e6f0cd3d5f794ede9975fd97b3296f30f700ae1ed26369b678f14db9"
+    },
+    "player": {
+      "id": "pz-dattel",
+      "revision": "367d2a3042cb3e1c6b902895e9549f2a51bfdbd66bd04b613f57ddcb5c19ed86",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dattel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In einem Hain voller Dattelpalmen tragen manche Bäume ihr Leben lang keine einzige Dattel. Männliche und weibliche Blüten wachsen nämlich auf verschiedenen Palmen. Die männlichen liefern den Pollen, die weiblichen bilden die Früchte. In Plantagen helfen Menschen nach, indem sie blühende Zweige der männlichen Palme zwischen die weiblichen Blüten stecken.",
+        "variables": []
+      },
+      "version": "0f782fb1e6f0cd3d5f794ede9975fd97b3296f30f700ae1ed26369b678f14db9"
+    }
+  },
   "mode": "color",
   "name": "Dattel",
   "reveal": {

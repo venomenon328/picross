@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-sepak-takraw",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-sepak-takraw",
+        "image": {
+          "bytes": 1956951,
+          "file": "game/art/content/pz-sepak-takraw.png",
+          "sha256": "cbbcadc310939de93c5ba95e8fc879e2ea581468caa741759aa484fb079142a3"
+        },
+        "name": "Sepak Takraw",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-sepak-takraw",
+      "kind": "fact",
+      "revision": "4e86bc5c5f4ca8af5a7a0f3801d53e860f970c5509f9418966ed9c64976961ab",
+      "sources": [
+        {
+          "claim": "Drei Ballkontakte, zulässige Körperteile, Netz und Herkunft der beiden Namensbestandteile",
+          "locator": "https://www.activesgcircle.gov.sg/learn/sepak-takraw/rules-and-regulations-of-sepak-takraw?tab=how_to_play",
+          "title": "Rules and regulations of Sepak Takraw - ActiveSG"
+        }
+      ],
+      "version": "b6cb9a72bccac9713fc1a5ac0f63809531107fda4c24e3784edd890d41a745e4"
+    },
+    "player": {
+      "id": "pz-sepak-takraw",
+      "revision": "4e86bc5c5f4ca8af5a7a0f3801d53e860f970c5509f9418966ed9c64976961ab",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-sepak-takraw.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Sepak Takraw muss der Ball mit höchstens drei Berührungen über ein Netz. Klingt nach Volleyball? Jetzt kommt der Haken. Hände und Arme sind dabei tabu, Kopf, Beine und Rumpf dürfen mitspielen. Der Name verbindet zwei Sprachen. Sepak bedeutet auf Malaiisch unter anderem „treten“, das thailändische Wort Takraw bezeichnet einen Rattanball.",
+        "variables": []
+      },
+      "version": "b6cb9a72bccac9713fc1a5ac0f63809531107fda4c24e3784edd890d41a745e4"
+    }
+  },
   "mode": "mono",
   "name": "Sepak Takraw",
   "reveal": {

@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b19a0ccbe3164e1c8fd97267e57dd454",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-b19a0ccbe3164e1c8fd97267e57dd454",
+        "image": {
+          "bytes": 1222174,
+          "file": "game/art/content/fledermaus_001.png",
+          "sha256": "7f433913a79a5e25e3fec423a2c05eeab675bb76b386cc09d05b7f0f2901c27c"
+        },
+        "name": "Fledermaus",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-b19a0ccbe3164e1c8fd97267e57dd454",
+      "kind": "fact",
+      "revision": "d28a8f272987139ef73616a4e8166576a2a4d11ab597baaaaed960e3b7b2950e",
+      "sources": [
+        {
+          "claim": "Orientierung und Jagd, Schallerzeugung durch Mund oder Nase und Fledermausdetektor",
+          "locator": "https://www.nabu.de/imperia/md/content/nabude/fledermausschutz/170308-nabu_aktionsleitfaden_fledermaus.pdf#page=8",
+          "title": "NABU – Aktiv für die Schönen der Nacht, Ultraschall-Echoortung"
+        }
+      ],
+      "version": "3b3d29f2ef2570c19f956282759ce5c3951abef9edfc9b26128ae4ee6d3034cc"
+    },
+    "player": {
+      "id": "pz-b19a0ccbe3164e1c8fd97267e57dd454",
+      "revision": "d28a8f272987139ef73616a4e8166576a2a4d11ab597baaaaed960e3b7b2950e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b19a0ccbe3164e1c8fd97267e57dd454.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Lautlos gleitet eine Fledermaus durch die Nacht. Zumindest klingt es für uns so. Auf der Jagd stößt sie kurze Rufe aus und orientiert sich am Echo. Die Töne liegen so hoch, dass wir sie erst mit einem Fledermausdetektor hören können. Manche Arten rufen durch das offene Maul, andere sogar durch die Nase.",
+        "variables": []
+      },
+      "version": "3b3d29f2ef2570c19f956282759ce5c3951abef9edfc9b26128ae4ee6d3034cc"
+    }
+  },
   "mode": "mono",
   "name": "Fledermaus",
   "reveal": {

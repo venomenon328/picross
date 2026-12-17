@@ -264,8 +264,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-carrom",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-carrom",
+        "image": {
+          "bytes": 2734747,
+          "file": "game/art/content/pz-carrom.png",
+          "sha256": "cac05000ccabf23084921bd1510d0aa565f4e4480c6a56868d8723b9cfe60c74"
+        },
+        "name": "Carrom",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-carrom",
+      "kind": "fact",
+      "revision": "596f3a706d22b9431d97692b0a3aa94766cf826e0f80996c3be8cde17dbce860",
+      "sources": [
+        {
+          "claim": "Schnippen des Strikers, rote Queen und Regel zum Decken im selben oder folgenden Stoß",
+          "locator": "https://www.indiancarrom.co.in/laws-of-carrom/",
+          "title": "LAWS OF CARROM - Indian Carrom Federation"
+        }
+      ],
+      "version": "3c555f36c46dbbc88d3e94436a103b4038fcf61bfb67b43019cf2c3f41eb565d"
+    },
+    "player": {
+      "id": "pz-carrom",
+      "revision": "596f3a706d22b9431d97692b0a3aa94766cf826e0f80996c3be8cde17dbce860",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-carrom.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Carrom schnippt man mit dem Finger eine Scheibe über ein quadratisches Brett. Mit diesem Striker versucht man, die eigenen Spielsteine in den Ecktaschen zu versenken. Eine besondere Rolle hat die rote Königin. Wer sie einlocht, muss sie auch decken. Dazu muss im selben oder gleich im nächsten Stoß ein eigener Stein in eine Tasche fallen.",
+        "variables": []
+      },
+      "version": "3c555f36c46dbbc88d3e94436a103b4038fcf61bfb67b43019cf2c3f41eb565d"
+    }
+  },
   "mode": "mono",
   "name": "Carrom",
   "reveal": {

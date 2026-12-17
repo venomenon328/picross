@@ -266,8 +266,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-20ecf7747bbf40828238ec26d1207172",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-20ecf7747bbf40828238ec26d1207172",
+        "image": {
+          "bytes": 1516666,
+          "file": "game/art/content/qualle_001.png",
+          "sha256": "91a20121593a44b0f7c41c2db6a1025a62f3c89f9c40927f2cb52ceb8513e29d"
+        },
+        "name": "Qualle",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-20ecf7747bbf40828238ec26d1207172",
+      "kind": "fact",
+      "revision": "bbf7e84b3112452db001a874dfbbb5a33b09095082540b334c80a9c946c95908",
+      "sources": [
+        {
+          "claim": "Muskelbewegung des Schirms, Wasserstrom und Beutefang mit Nesselzellen",
+          "locator": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/jellies",
+          "title": "Jellies | Monterey Bay Aquarium"
+        }
+      ],
+      "version": "4201ab226967bddcb9ad6b2a25ee2faf4deacee3016cc271f831ed5e725b0cd1"
+    },
+    "player": {
+      "id": "pz-20ecf7747bbf40828238ec26d1207172",
+      "revision": "bbf7e84b3112452db001a874dfbbb5a33b09095082540b334c80a9c946c95908",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-20ecf7747bbf40828238ec26d1207172.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Unter dem durchscheinenden Schirm einer Qualle steckt ein Muskelantrieb. Zieht sich der Schirm zusammen, bewegt sich das Tier vorwärts. Dabei wirbelt es Wasser auf, das an seinen Tentakeln vorbeiströmt. Für kleine Beutetiere kann das eine folgenschwere Begegnung sein. Viele Quallen haben dort winzige Nesselzellen, mit denen sie ihre Beute lähmen können.",
+        "variables": []
+      },
+      "version": "4201ab226967bddcb9ad6b2a25ee2faf4deacee3016cc271f831ed5e725b0cd1"
+    }
+  },
   "mode": "mono",
   "name": "Qualle",
   "reveal": {

@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-banjo",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-banjo",
+        "image": {
+          "bytes": 1698701,
+          "file": "game/art/content/pz-banjo.png",
+          "sha256": "a4eb671f23078c87ca9fe98c10924d1e8f6f032a2ab594a2c7121132ecc61b8f"
+        },
+        "name": "Banjo",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-banjo",
+      "kind": "fact",
+      "revision": "457d32a070560d95b2f470e849bee1a7e1824aeda8b3ba4786472c49dbcc9a23",
+      "sources": [
+        {
+          "claim": "Entwicklung durch versklavte Menschen afrikanischer Herkunft und Bauweise früher Banjos",
+          "locator": "https://music.si.edu/spotlight/banjos-smithsonian/default",
+          "title": "Banjos | Smithsonian Music"
+        }
+      ],
+      "version": "987f1c83a4f49bd5913a5df8198ca393935cd341dd9dcefc7bad6409ed2b756a"
+    },
+    "player": {
+      "id": "pz-banjo",
+      "revision": "457d32a070560d95b2f470e849bee1a7e1824aeda8b3ba4786472c49dbcc9a23",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-banjo.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Banjo verbindet einen langen Hals mit einem Klangkörper, der an eine Trommel erinnert. Versklavte Afrikaner und ihre Nachkommen entwickelten das Saiteninstrument in der Karibik und im kolonialen Nordamerika. Für den runden Körper diente früher oft ein Kürbis. Eine Saite war besonders kurz und reichte nur etwa bis zur Hälfte des Halses.",
+        "variables": []
+      },
+      "version": "987f1c83a4f49bd5913a5df8198ca393935cd341dd9dcefc7bad6409ed2b756a"
+    }
+  },
   "mode": "mono",
   "name": "Banjo",
   "reveal": {

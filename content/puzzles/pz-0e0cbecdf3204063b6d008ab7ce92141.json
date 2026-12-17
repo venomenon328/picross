@@ -276,8 +276,57 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+        "image": {
+          "bytes": 2035886,
+          "file": "game/art/content/balut.png",
+          "sha256": "f157ea64818caf859ad50cbf5ede92e0c7091f1f57ab1c7f1f7dbdb108025669"
+        },
+        "name": "Balut",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+      "kind": "fact",
+      "revision": "4d3e0c9960ac9700dbdc92d0ae87c1b464f3c3fd1a2a48caf7cf0e1e86764944",
+      "sources": [
+        {
+          "claim": "Philippinische Spezialität und typische Brutdauer",
+          "locator": "https://journalofethnicfoods.biomedcentral.com/articles/10.1186/s42779-019-0020-8",
+          "title": "The authentic balut: history, culture, and economy of a Philippine food icon"
+        },
+        {
+          "claim": "Gekochtes Ei, Embryo, abendlicher Straßenverkauf und Ruf",
+          "locator": "https://www.atlasobscura.com/foods/balut",
+          "title": "In Manila, Fertilized Duck Eggs Are Savory Snacks"
+        }
+      ],
+      "version": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac"
+    },
+    "player": {
+      "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+      "revision": "4d3e0c9960ac9700dbdc92d0ae87c1b464f3c3fd1a2a48caf7cf0e1e86764944",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-0e0cbecdf3204063b6d008ab7ce92141.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "„Baluuuut!“ Wenn auf den Philippinen der Abend anbricht, kündigen manche Straßenverkäufer mit diesem lang gezogenen Ruf einen warmen Imbiss an. Balut ist ein befruchtetes Entenei, das häufig etwa 18 Tage lang bebrütet und anschließend gekocht wird. Wer die Schale öffnet, findet darin neben dem Dotter auch den Embryo einer kleinen Ente.",
+        "variables": []
+      },
+      "version": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac"
+    }
+  },
   "mode": "color",
   "name": "Balut",
   "reveal": {

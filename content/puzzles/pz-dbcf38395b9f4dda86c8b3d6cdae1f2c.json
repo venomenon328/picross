@@ -262,8 +262,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
+        "image": {
+          "bytes": 2535758,
+          "file": "game/art/content/chicken_adobo.png",
+          "sha256": "d321cb52a6bcda782bba0829d2a7fa5eaeb91f7672807fd12ff6fec92d5113ce"
+        },
+        "name": "Chicken Adobo",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
+      "kind": "fact",
+      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "sources": [
+        {
+          "claim": "Philippinisches Hähnchengericht und Abfolge von Marinieren, Schmoren und Essigzugabe bei Vanjo Merano",
+          "locator": "https://panlasangpinoy.com/filipino-chicken-adobo-recipe/",
+          "title": "Chicken Adobo Recipe"
+        }
+      ],
+      "version": "696583ac92ede56c0ae1cf49d3471d873d7dda1cd921727aa31111f3d0b599a6"
+    },
+    "player": {
+      "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
+      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dbcf38395b9f4dda86c8b3d6cdae1f2c.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was duftet da nach Knoblauch und Essig? Auf den Philippinen ist diese Kombination typisch für Chicken Adobo, ein Schmorgericht mit Hähnchen. Der Koch Vanjo Merano legt das Fleisch zunächst in Sojasauce und Knoblauch ein. Nach dem Anbraten kommen Lorbeerblätter und ganze Pfefferkörner dazu. Den Essig gibt er erst später in die Sauce, die langsam einkocht.",
+        "variables": []
+      },
+      "version": "696583ac92ede56c0ae1cf49d3471d873d7dda1cd921727aa31111f3d0b599a6"
+    }
+  },
   "mode": "color",
   "name": "Chicken Adobo",
   "reveal": {

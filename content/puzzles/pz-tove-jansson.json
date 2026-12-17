@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-tove-jansson",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-tove-jansson",
+        "image": {
+          "bytes": 2164480,
+          "file": "game/art/content/pz-tove-jansson.png",
+          "sha256": "98ad025bd46b34b0b42ea0a3cc4671ebf51d41bb4ac01854e8c0c9d38a94c6e0"
+        },
+        "name": "Tove Jansson",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tove-jansson",
+      "kind": "fact",
+      "revision": "8ee31343403b65f63bc1bfd07805bc64aff7f18c4c9a68eb4947ea439e1c1a28",
+      "sources": [
+        {
+          "claim": "Schwedischsprachige Muminbücher und Janssons eigene Version der Entstehung der Figur im Streit mit ihrem Bruder",
+          "locator": "https://finland.fi/arts-culture/tove-jansson-and-the-moomin-story/",
+          "title": "Finland’s Tove Jansson and the Moomin story - thisisFINLAND"
+        }
+      ],
+      "version": "bbc8a050bf33ebf659090c9e29b94ba769ca84456624e1055f02817a42af8617"
+    },
+    "player": {
+      "id": "pz-tove-jansson",
+      "revision": "8ee31343403b65f63bc1bfd07805bc64aff7f18c4c9a68eb4947ea439e1c1a28",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tove-jansson.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die finnische Künstlerin Tove Jansson schrieb ihre Muminbücher auf Schwedisch. Wie die erste Figur entstand, erzählte sie auf verschiedene Weise. Einer ihrer Geschichten zufolge hatte ihr Bruder ein philosophisches Zitat an die Wand des Plumpsklos geschrieben. Jansson fiel kein Gegenargument ein. Also zeichnete sie als Antwort das hässlichste Wesen, das sie sich vorstellen konnte.",
+        "variables": []
+      },
+      "version": "bbc8a050bf33ebf659090c9e29b94ba769ca84456624e1055f02817a42af8617"
+    }
+  },
   "mode": "mono",
   "name": "Tove Jansson",
   "reveal": {

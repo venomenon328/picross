@@ -264,8 +264,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-aubergine",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-aubergine",
+        "image": {
+          "bytes": 1321121,
+          "file": "game/art/content/pz-aubergine.png",
+          "sha256": "248f420c3faf048e4b25203f0752f122b3c12c005b1c8036398f331b7df1a056"
+        },
+        "name": "Aubergine",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-aubergine",
+      "kind": "fact",
+      "revision": "e680ed306b285e967adcbb82b960df55f7026f8798b34483616fd74f513dfc43",
+      "sources": [
+        {
+          "claim": "Verwandtschaft mit Tomate, Paprika und Kartoffel sowie Merkmale der Erntereife",
+          "locator": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-eggplant",
+          "title": "Growing eggplant in home gardens | UMN Extension"
+        }
+      ],
+      "version": "f67435677347fb52409a9781a48760f6668d57d76424359b4ea998c3a0fd996f"
+    },
+    "player": {
+      "id": "pz-aubergine",
+      "revision": "e680ed306b285e967adcbb82b960df55f7026f8798b34483616fd74f513dfc43",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-aubergine.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was haben Auberginen mit Tomaten, Paprika und Kartoffeln gemeinsam? Die vier sind botanisch miteinander verwandt. Wer im Garten eine Aubergine wie diese ernten möchte, achtet am besten auf den Glanz der violetten Haut. Ist die Frucht ausgewachsen, noch fest und schön glänzend, ist der Moment gekommen, sie mit einer scharfen Schere abzuschneiden.",
+        "variables": []
+      },
+      "version": "f67435677347fb52409a9781a48760f6668d57d76424359b4ea998c3a0fd996f"
+    }
+  },
   "mode": "color",
   "name": "Aubergine",
   "reveal": {

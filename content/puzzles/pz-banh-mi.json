@@ -250,8 +250,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-banh-mi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-banh-mi",
+        "image": {
+          "bytes": 2965033,
+          "file": "game/art/content/pz-banh-mi.png",
+          "sha256": "f7144cc5123c29278c6ac9133176d0f943ec561469f7cbff54febecf17f687da"
+        },
+        "name": "Bánh Mì",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-banh-mi",
+      "kind": "fact",
+      "revision": "36f017ec86c2387a121be643bb7de364a9cef2f8eac5856bbc04d7ad21081132",
+      "sources": [
+        {
+          "claim": "Vietnamesisches Sandwich, Variante Bánh mì heo quay mit Schweinebauch, Gurke und eingelegtem Rettich",
+          "locator": "https://vietnam.travel/things-to-do/banh-mi-in-vietnam/",
+          "title": "7 superb banh mi to try in Vietnam | Vietnam Tourism"
+        }
+      ],
+      "version": "79bf0d6b38f7a512efa106a2a643ec06e1314ae51a7e0ade7541481f38e8997c"
+    },
+    "player": {
+      "id": "pz-banh-mi",
+      "revision": "36f017ec86c2387a121be643bb7de364a9cef2f8eac5856bbc04d7ad21081132",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-banh-mi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Biss in ein Bánh mì knackt zuerst die Brotkruste. Wie es darunter weitergeht, hängt davon ab, wo in Vietnam man das belegte Brot bestellt. In Ho-Chi-Minh-Stadt gibt es eine ganze Straße mit Ständen für Bánh mì heo quay. Zwischen den Brothälften treffen dort gerösteter Schweinebauch, frische Gurke und eingelegter Rettich aufeinander.",
+        "variables": []
+      },
+      "version": "79bf0d6b38f7a512efa106a2a643ec06e1314ae51a7e0ade7541481f38e8997c"
+    }
+  },
   "mode": "color",
   "name": "Bánh Mì",
   "reveal": {

@@ -289,8 +289,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-3a744ae1b7cb4d38b0ac29d030ef",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-3a744ae1b7cb4d38b0ac29d030ef",
+        "image": {
+          "bytes": 1481354,
+          "file": "game/art/content/knoblauch_001.png",
+          "sha256": "0d6bf175396e5afae00269e667f8a0351513b5829aa6a8180526053b34c8ebdc"
+        },
+        "name": "Knoblauch",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-3a744ae1b7cb4d38b0ac29d030ef",
+      "kind": "fact",
+      "revision": "43d9596651991c42d2c1a124b4610485999de5831c26a870c58ed0b87f1e7f55",
+      "sources": [
+        {
+          "claim": "Aufbau der Knolle und vegetative Vermehrung durch einzelne Zehen",
+          "locator": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic",
+          "title": "Growing garlic in home gardens | UMN Extension"
+        }
+      ],
+      "version": "2f5d51d41e00be8d52248ad746867f81bb7f28f28d1b9c55057fbca7e85c4216"
+    },
+    "player": {
+      "id": "pz-3a744ae1b7cb4d38b0ac29d030ef",
+      "revision": "43d9596651991c42d2c1a124b4610485999de5831c26a870c58ed0b87f1e7f55",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-3a744ae1b7cb4d38b0ac29d030ef.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer eine Knoblauchknolle auseinanderbricht, hält schon das Pflanzgut für die nächste Ernte in der Hand. Jede der dicht aneinanderliegenden Zehen trägt ein eigenes papierdünnes Häutchen. Im Herbst kann man die Zehen einzeln mit der Spitze nach oben in die Erde stecken. Aus jeder kann wieder eine ganze Knolle mit vielen Zehen wachsen.",
+        "variables": []
+      },
+      "version": "2f5d51d41e00be8d52248ad746867f81bb7f28f28d1b9c55057fbca7e85c4216"
+    }
+  },
   "mode": "mono",
   "name": "Knoblauch",
   "reveal": {

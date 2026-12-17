@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-walnuss",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-walnuss",
+        "image": {
+          "bytes": 2511477,
+          "file": "game/art/content/pz-walnuss.png",
+          "sha256": "d194b4340c600f63c780d62fc85318a65a2e5ef86afc3dbbe13e65eddc09db76"
+        },
+        "name": "Walnuss",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-walnuss",
+      "kind": "fact",
+      "revision": "7b5f68485d1fdf4e4c451d466f1de41d33a00e93f59da5fa5d1707dbfc1bb49e",
+      "sources": [
+        {
+          "claim": "Äußere Hülle, harte Schale und Bruchprobe am getrockneten Kern",
+          "locator": "https://ipm.ucanr.edu/home-and-landscape/walnut-harvesting-and-storage/",
+          "title": "Walnut - Harvesting and Storage / Home and Landscape / UC Statewide IPM Program (UC IPM)"
+        }
+      ],
+      "version": "07cb2e0e76ee4d247370030afdc716e9c60b27cdebbf2699e3108ae8db7eaf1a"
+    },
+    "player": {
+      "id": "pz-walnuss",
+      "revision": "7b5f68485d1fdf4e4c451d466f1de41d33a00e93f59da5fa5d1707dbfc1bb49e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-walnuss.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bis man an den gefurchten Kern einer Walnuss kommt, müssen zwei Hüllen weichen. Die äußere platzt am Baum auf und gibt damit das Zeichen für die Ernte. Danach trocknet die Nuss in ihrer harten Schale. Ob der Kern schon trocken genug ist, zeigt eine einfache Probe. Er bricht glatt durch, statt sich zu biegen.",
+        "variables": []
+      },
+      "version": "07cb2e0e76ee4d247370030afdc716e9c60b27cdebbf2699e3108ae8db7eaf1a"
+    }
+  },
   "mode": "mono",
   "name": "Walnuss",
   "reveal": {

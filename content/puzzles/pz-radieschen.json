@@ -248,8 +248,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-radieschen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-radieschen",
+        "image": {
+          "bytes": 1679029,
+          "file": "game/art/content/radieschen_001.png",
+          "sha256": "f3c460b6e585ae1ee9a56957511c88b22679d1d8281a0047898fe4592794e3f2"
+        },
+        "name": "Radieschen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-radieschen",
+      "kind": "fact",
+      "revision": "27fc176f6a9a7955ce1d31c6c4ea79b571eecd0cafcc07278ca7a93c31d5147e",
+      "sources": [
+        {
+          "claim": "Kurze Kulturzeit von Gartenradieschen, kühle Witterung und Folgen von Hitze",
+          "locator": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-radishes",
+          "title": "Growing radishes in home gardens | UMN Extension"
+        }
+      ],
+      "version": "e59ceebe6711a4735315817c091693c1cb096225272230f53f734d5e84e62e0b"
+    },
+    "player": {
+      "id": "pz-radieschen",
+      "revision": "27fc176f6a9a7955ce1d31c6c4ea79b571eecd0cafcc07278ca7a93c31d5147e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-radieschen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Radieschen haben es eilig. Zwischen der Aussaat und der Ernte können bei den kleinen Gartenradieschen gerade einmal drei bis fünf Wochen liegen. Besonders zart und saftig werden sie, wenn sie bei kühlem Wetter zügig wachsen. In der Sommerhitze kann die knackige Knolle dagegen holzig werden und deutlich mehr Schärfe entwickeln.",
+        "variables": []
+      },
+      "version": "e59ceebe6711a4735315817c091693c1cb096225272230f53f734d5e84e62e0b"
+    }
+  },
   "mode": "color",
   "name": "Radieschen",
   "reveal": {

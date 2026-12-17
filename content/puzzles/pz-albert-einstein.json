@@ -264,8 +264,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-albert-einstein",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-albert-einstein",
+        "image": {
+          "bytes": 2370267,
+          "file": "game/art/content/pz-albert-einstein.png",
+          "sha256": "df5681360ed218d42494ec5ee09bb7be8b9081ceebb067818c38761bdb4f6181"
+        },
+        "name": "Albert Einstein",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-albert-einstein",
+      "kind": "fact",
+      "revision": "dcdd9963ffb7809b0243180f37394501c81ec0ba03ace9d692afbfbabc27e661",
+      "sources": [
+        {
+          "claim": "Einsteins Lichtquantenmodell und äußerer Photoeffekt",
+          "locator": "https://www.leifiphysik.de/quantenphysik/quantenobjekt-photon/grundwissen/einsteins-theorie-des-lichts",
+          "title": "EINSTEINs Theorie des Lichts | LEIFIphysik"
+        }
+      ],
+      "version": "c63956cb842c2a8cec6a4b0a540385a61c0439faa025a10d37ff1bf5963231a9"
+    },
+    "player": {
+      "id": "pz-albert-einstein",
+      "revision": "dcdd9963ffb7809b0243180f37394501c81ec0ba03ace9d692afbfbabc27e661",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-albert-einstein.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Licht kann Elektronen aus einer Oberfläche herausschlagen. Um diesen sogenannten Photoeffekt zu erklären, stellte sich der Physiker Albert Einstein das Licht als Strom einzelner Energiepakete vor. Heute nennen wir diese Pakete Photonen. Ein einzelnes Photon muss genug Energie mitbringen, um ein Elektron loszulösen. Was von der Energie übrig bleibt, bekommt das Elektron als Bewegungsenergie mit.",
+        "variables": []
+      },
+      "version": "c63956cb842c2a8cec6a4b0a540385a61c0439faa025a10d37ff1bf5963231a9"
+    }
+  },
   "mode": "mono",
   "name": "Albert Einstein",
   "reveal": {

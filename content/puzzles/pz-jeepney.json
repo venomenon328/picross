@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-jeepney",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-jeepney",
+        "image": {
+          "bytes": 2439672,
+          "file": "game/art/content/pz-jeepney.png",
+          "sha256": "332cbbff01a477f4571e49d42cee0bfc2d151247421825439d9faa93d08c89bc"
+        },
+        "name": "Jeepney",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jeepney",
+      "kind": "fact",
+      "revision": "157cd77428b4744146053732c795f5ec747fdda62eaf420ef74d8f0326766a19",
+      "sources": [
+        {
+          "claim": "Umbau zurückgelassener Jeeps auf den Philippinen nach dem Zweiten Weltkrieg",
+          "locator": "https://laspinascity.gov.ph/lifestyle/21/sarao-jeepney",
+          "title": "The City of Las Piñas – Sarao Jeepney"
+        }
+      ],
+      "version": "72bccab49cdb71dd6dce5efd2d211b730ced93c0eca640e563ddc964948caa00"
+    },
+    "player": {
+      "id": "pz-jeepney",
+      "revision": "157cd77428b4744146053732c795f5ec747fdda62eaf420ef74d8f0326766a19",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jeepney.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Vorn ein Jeep, hinten fast ein Bus. Die ersten Jeepneys entstanden auf den Philippinen aus Fahrzeugen, die nach dem Zweiten Weltkrieg zurückgeblieben waren. Einfallsreiche Tüftler verlängerten die Karosserien der Jeeps, setzten ihnen ein Dach auf und bauten zwei Sitzreihen für weitere Fahrgäste ein. Aus einem Militärfahrzeug war so ein Sammeltaxi geworden.",
+        "variables": []
+      },
+      "version": "72bccab49cdb71dd6dce5efd2d211b730ced93c0eca640e563ddc964948caa00"
+    }
+  },
   "mode": "color",
   "name": "Jeepney",
   "reveal": {

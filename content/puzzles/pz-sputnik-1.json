@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-sputnik-1",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-sputnik-1",
+        "image": {
+          "bytes": 1503809,
+          "file": "game/art/content/pz-sputnik-1.png",
+          "sha256": "510eb4213410732e4b6fa49fa3d9af11153ab45a375ca96970db8d60d2510c33"
+        },
+        "name": "Sputnik 1",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-sputnik-1",
+      "kind": "fact",
+      "revision": "2bbd6243cd1653a2cd339020707ddb2f7fe03fdd73cbd1e3cf222da468823d56",
+      "sources": [
+        {
+          "claim": "Startdatum, sowjetischer Satellit, Aluminiumkugel, Funkzeichen und Umlaufzeit",
+          "locator": "https://www.nasa.gov/history/sputnik/sputorig.html",
+          "title": "Sputnik and the Origins of the Space Age"
+        }
+      ],
+      "version": "ad16669867c88ecd4c03c2a4428ca09bca03acf9d9cb205b67ce5ee95dd2aa1b"
+    },
+    "player": {
+      "id": "pz-sputnik-1",
+      "revision": "2bbd6243cd1653a2cd339020707ddb2f7fe03fdd73cbd1e3cf222da468823d56",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-sputnik-1.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein regelmäßiges Piepen aus dem All gehörte zu den ersten Geräuschen des Raumfahrtzeitalters. Am 4. Oktober 1957 brachte die Sowjetunion Sputnik 1 in eine Umlaufbahn um die Erde. Der erste künstliche Erdsatellit bestand aus einer Aluminiumkugel mit vier langen Antennen. Für eine ganze Runde um unseren Planeten brauchte er ungefähr 96 Minuten.",
+        "variables": []
+      },
+      "version": "ad16669867c88ecd4c03c2a4428ca09bca03acf9d9cb205b67ce5ee95dd2aa1b"
+    }
+  },
   "mode": "mono",
   "name": "Sputnik 1",
   "reveal": {

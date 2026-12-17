@@ -264,8 +264,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+        "image": {
+          "bytes": 1661548,
+          "file": "game/art/content/chupacabra_001.png",
+          "sha256": "d89938b8a221b221384d4e3d3bb80dd3691ab4de244689538f8b896d026c0f4c"
+        },
+        "name": "Chupacabra",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "kind": "mixed",
+      "revision": "b1627220ea8c276093f6c900425c75212acc1483fc35ede7fcbf4151ca980819",
+      "sources": [
+        {
+          "claim": "Moderne Legende, Berichte aus Puerto Rico und echsenartige Gestalt mit roten Augen",
+          "locator": "https://www.amnh.org/explore/ology/ology-cards/281-chupacabra",
+          "title": "chupacabra | AMNH"
+        }
+      ],
+      "version": "4ee29f9527abf86e521895ceb2f023c083b26e2fcd1dad5811d32a3fe6ebc6ee"
+    },
+    "player": {
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "revision": "b1627220ea8c276093f6c900425c75212acc1483fc35ede7fcbf4151ca980819",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-1b7bf32b1fa140918c0692c90d998752.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer hat sich nachts an den Ziegen zu schaffen gemacht? In einer modernen Schauergeschichte aus Amerika fällt der Verdacht auf den Chupacabra. Aus Puerto Rico kamen Berichte über ein Wesen, das Weidetieren angeblich das Blut aussaugt. In einer Version der Legende hat es leuchtend rote Augen, lange Krallen und den Körper einer Echse.",
+        "variables": []
+      },
+      "version": "4ee29f9527abf86e521895ceb2f023c083b26e2fcd1dad5811d32a3fe6ebc6ee"
+    }
+  },
   "mode": "color",
   "name": "Chupacabra",
   "reveal": {

@@ -252,8 +252,46 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-orbitalstadt",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-orbitalstadt",
+        "image": {
+          "bytes": 2820357,
+          "file": "game/art/content/pz-orbitalstadt.png",
+          "sha256": "ac12d11b7a4545a1247034ed74001307aa722a909e628cb79601963119375924"
+        },
+        "name": "Orbitalstadt",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-orbitalstadt",
+      "kind": "fiction",
+      "revision": "2905c01a135e4cda94b7df272df9a0dc9cf3d62fb0cb098ce9e6dd138f27b416",
+      "sources": [],
+      "version": "222dd4852de721b90f75e3c704de50c177e2f89a7cb7ec33521358a1073acff1"
+    },
+    "player": {
+      "id": "pz-orbitalstadt",
+      "revision": "2905c01a135e4cda94b7df272df9a0dc9cf3d62fb0cb098ce9e6dd138f27b416",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-orbitalstadt.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Orbitalstadt kreist um einen violetten Planeten. Ihre Straßen bilden einen einzigen Ring, und die Straßenbahn fährt immer geradeaus, jedenfalls behauptet das der Fahrer. Wer zum Raumhafen in der Mitte will, steigt an einer der Speichen um. Dort oben gibt es nur eine wirklich schwierige Adresse. Wo genau beginnt eigentlich die Ringstraße?",
+        "variables": []
+      },
+      "version": "222dd4852de721b90f75e3c704de50c177e2f89a7cb7ec33521358a1073acff1"
+    }
+  },
   "mode": "color",
   "name": "Orbitalstadt",
   "reveal": {

@@ -278,8 +278,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-419437f56aba4603bf7a84bf0b624ba5",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-419437f56aba4603bf7a84bf0b624ba5",
+        "image": {
+          "bytes": 1401062,
+          "file": "game/art/content/huhn_419437f5.png",
+          "sha256": "2672b5a69ca8b35bb78a0360860cbd415e285c5ba5c113c2867153b7e17c7328"
+        },
+        "name": "Huhn",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-419437f56aba4603bf7a84bf0b624ba5",
+      "kind": "fact",
+      "revision": "caa03891cebd3dd78fcd375328c6535a528a39b8083f0fd7fbb9dc4608c0bd20",
+      "sources": [
+        {
+          "claim": "Reihenfolge der Eibildung und Gesamtdauer",
+          "locator": "https://poultry.extension.org/articles/poultry-anatomy/avian-reproductive-female/",
+          "title": "AVIAN REPRODUCTIVE SYSTEM – FEMALE – Small and backyard poultry"
+        }
+      ],
+      "version": "b92455113f555154c6aab1100e8efc80a35a81b79c44221993ac733d753aa170"
+    },
+    "player": {
+      "id": "pz-419437f56aba4603bf7a84bf0b624ba5",
+      "revision": "caa03891cebd3dd78fcd375328c6535a528a39b8083f0fd7fbb9dc4608c0bd20",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-419437f56aba4603bf7a84bf0b624ba5.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie lange arbeitet ein Huhn an einem Ei? Von der Freisetzung des reifen Dotters im Eierstock bis zum Legen vergehen bei einer Henne etwa 25 bis 26 Stunden. Auf der Reise durch den Eileiter bekommt der Dotter nach und nach seine Verpackung. Erst kommt das Eiweiß dazu, dann folgen die Hüllen und schließlich die feste Schale.",
+        "variables": []
+      },
+      "version": "b92455113f555154c6aab1100e8efc80a35a81b79c44221993ac733d753aa170"
+    }
+  },
   "mode": "mono",
   "name": "Huhn",
   "reveal": {

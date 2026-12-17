@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-taiyaki",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-taiyaki",
+        "image": {
+          "bytes": 2698603,
+          "file": "game/art/content/pz-taiyaki.png",
+          "sha256": "3b867ff4b44a4cb870f262a59962bfa88875f600c7af6a1ea90465b051aa92e7"
+        },
+        "name": "Taiyaki",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-taiyaki",
+      "kind": "fact",
+      "revision": "535848205789429cecc56344e7285aaf567ca78f606deb784c02cefc6e92b8ff",
+      "sources": [
+        {
+          "claim": "Fischform, Bedeutung von Tai und süße Füllungen des japanischen Gebäcks",
+          "locator": "https://www.justonecookbook.com/taiyaki/",
+          "title": "Taiyaki Recipe 鯛焼き • Just One Cookbook"
+        }
+      ],
+      "version": "4c51edff85fe1449769d0d97f4d140f8e5abae04fc07aaad7eceaf31472ef5e1"
+    },
+    "player": {
+      "id": "pz-taiyaki",
+      "revision": "535848205789429cecc56344e7285aaf567ca78f606deb784c02cefc6e92b8ff",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-taiyaki.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Dieser Fisch kommt warm aus einer gusseisernen Form. Taiyaki ist ein japanisches Gebäck, das an eine gefüllte Waffel erinnert. Seinen Namen und seine Gestalt verdankt es einer Meerbrasse, auf Japanisch „tai“. Wer in den knusprigen Bauch beißt, trifft häufig auf eine süße Paste aus roten Bohnen. Es gibt auch Varianten mit Schokolade.",
+        "variables": []
+      },
+      "version": "4c51edff85fe1449769d0d97f4d140f8e5abae04fc07aaad7eceaf31472ef5e1"
+    }
+  },
   "mode": "mono",
   "name": "Taiyaki",
   "reveal": {

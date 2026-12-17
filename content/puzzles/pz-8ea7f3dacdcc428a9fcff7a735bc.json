@@ -259,8 +259,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-8ea7f3dacdcc428a9fcff7a735bc",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-8ea7f3dacdcc428a9fcff7a735bc",
+        "image": {
+          "bytes": 1841491,
+          "file": "game/art/content/efeutute_001.png",
+          "sha256": "bed1a08639a5a3dc4308c5f804b8ff78174b1bf115c17347ba477b400257e313"
+        },
+        "name": "Efeutute",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-8ea7f3dacdcc428a9fcff7a735bc",
+      "kind": "fact",
+      "revision": "a9e13a8d0b5f24499fe0650e33cfac82e1f7ba4331d65a5b4237923d4aeb7899",
+      "sources": [
+        {
+          "claim": "Herzförmige panaschierte Blätter, Kletterwuchs und altersabhängige Blattgröße",
+          "locator": "https://hort.extension.wisc.edu/articles/pothos-epipremmum-aureum/",
+          "title": "Pothos, Epipremmum aureum – Yard & Garden"
+        }
+      ],
+      "version": "18ec58e4f4fad85177a5e226e798e773c47349356ee385b81a753e7e0039e00a"
+    },
+    "player": {
+      "id": "pz-8ea7f3dacdcc428a9fcff7a735bc",
+      "revision": "a9e13a8d0b5f24499fe0650e33cfac82e1f7ba4331d65a5b4237923d4aeb7899",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-8ea7f3dacdcc428a9fcff7a735bc.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf dem Regal lässt die Efeutute ihre langen Triebe nach unten baumeln. In den Tropen kann dieselbe Pflanze an einem Baum weit nach oben klettern. Mit dem Alter verändert sie dabei ihr Aussehen. Die herzförmigen, oft gelb gesprenkelten Blätter, die wir aus dem Blumentopf kennen, wirken neben den großen Blättern einer ausgewachsenen Kletterpflanze geradezu winzig.",
+        "variables": []
+      },
+      "version": "18ec58e4f4fad85177a5e226e798e773c47349356ee385b81a753e7e0039e00a"
+    }
+  },
   "mode": "color",
   "name": "Efeutute",
   "reveal": {

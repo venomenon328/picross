@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-wangari-maathai",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-wangari-maathai",
+        "image": {
+          "bytes": 1285493,
+          "file": "game/art/content/pz-wangari-maathai.png",
+          "sha256": "4ecd125c83613b230839e54e11986b4586436635453ea9630e4811ae4da6f23d"
+        },
+        "name": "Wangari Maathai",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-wangari-maathai",
+      "kind": "fact",
+      "revision": "dc06f0757fdc5dc94a0abc334b7a65ba1212bb9df13fd8d7dc9f76bd1c4c4481",
+      "sources": [
+        {
+          "claim": "Gründung des Green Belt Movement 1977, Anliegen kenianischer Frauen und gemeinsames Pflanzen von Bäumen",
+          "locator": "https://www.greenbeltmovement.org/history/",
+          "title": "History - Green Belt Movement"
+        }
+      ],
+      "version": "57f38a7c4e76e3f46306f6c85b8b73c33d7afc34f4e4b0e8157fdec3abd38d4b"
+    },
+    "player": {
+      "id": "pz-wangari-maathai",
+      "revision": "dc06f0757fdc5dc94a0abc334b7a65ba1212bb9df13fd8d7dc9f76bd1c4c4481",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-wangari-maathai.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was haben versiegende Bäche mit dem Weg zum Feuerholz zu tun? Beides beschäftigte Frauen auf dem Land in Kenia. Sie berichteten von Wasserknappheit und immer längeren Wegen, um Holz zu sammeln. Wangari Maathai gründete 1977 die Umweltbewegung Green Belt Movement. Sie ermutigte die Menschen, sich zusammenzutun und in ihrer eigenen Umgebung Bäume zu pflanzen.",
+        "variables": []
+      },
+      "version": "57f38a7c4e76e3f46306f6c85b8b73c33d7afc34f4e4b0e8157fdec3abd38d4b"
+    }
+  },
   "mode": "mono",
   "name": "Wangari Maathai",
   "reveal": {

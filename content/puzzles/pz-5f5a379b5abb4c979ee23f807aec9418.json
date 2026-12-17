@@ -258,8 +258,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-5f5a379b5abb4c979ee23f807aec9418",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-5f5a379b5abb4c979ee23f807aec9418",
+        "image": {
+          "bytes": 2487600,
+          "file": "game/art/content/chocolate_hills_001.png",
+          "sha256": "37006bfe03d3800da227acfe8c210868c00e66bb27710f14c17c1c07af1b8a81"
+        },
+        "name": "Chocolate Hills",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-5f5a379b5abb4c979ee23f807aec9418",
+      "kind": "fact",
+      "revision": "e13b077779c2eef1e58d82bc69d4bf94e77457183e8cce94aa488911e65d418b",
+      "sources": [
+        {
+          "claim": "Bohol, Form der Hügel und Braunfärbung des Grases in der Trockenzeit",
+          "locator": "https://whc.unesco.org/en/tentativelists/5024",
+          "title": "Chocolate Hills Natural Monument - UNESCO World Heritage Centre"
+        }
+      ],
+      "version": "eb0e17b06f08508866aa80be9fc29561b906f4fc374861072c04ee46ec321166"
+    },
+    "player": {
+      "id": "pz-5f5a379b5abb4c979ee23f807aec9418",
+      "revision": "e13b077779c2eef1e58d82bc69d4bf94e77457183e8cce94aa488911e65d418b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-5f5a379b5abb4c979ee23f807aec9418.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer die Chocolate Hills zur falschen Jahreszeit besucht, sucht die Schokolade womöglich vergebens. Auf der philippinischen Insel Bohol stehen Hunderte fast gleichförmige Hügel wie kleine Kegel nebeneinander. Solange das Gras auf ihnen saftig grün ist, passt der Name kaum. Erst in der Trockenzeit färbt sich der Grasteppich auf den Kuppen schokoladenbraun.",
+        "variables": []
+      },
+      "version": "eb0e17b06f08508866aa80be9fc29561b906f4fc374861072c04ee46ec321166"
+    }
+  },
   "mode": "color",
   "name": "Chocolate Hills",
   "reveal": {

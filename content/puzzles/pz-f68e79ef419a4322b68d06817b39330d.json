@@ -248,8 +248,57 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-f68e79ef419a4322b68d06817b39330d",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-f68e79ef419a4322b68d06817b39330d",
+        "image": {
+          "bytes": 918609,
+          "file": "game/art/content/torii_001.png",
+          "sha256": "3f68fdcfee77d780c4fd6de4693795fc680b86b98bbb201c54045a0e151dd167"
+        },
+        "name": "Torii",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-f68e79ef419a4322b68d06817b39330d",
+      "kind": "fact",
+      "revision": "84a23027155821d7f5b6e0666813c7fcda4104645adf33d0a27201f76837a1c1",
+      "sources": [
+        {
+          "claim": "Torii als Hinweis auf einen Shintō-Schrein",
+          "locator": "https://www.japan.travel/en/de/japan-reise-blog/japanischer-tempel-oder-schrein-unterschied/",
+          "title": "Japanische Religion: Tempel oder Schrein? | Japan Blog | Japanische Fremdenverkehrszentrale (JNTO)"
+        },
+        {
+          "claim": "Torbögen am Fushimi Inari Taisha in Kyoto",
+          "locator": "https://www.japan.travel/en/spot/1128/",
+          "title": "Fushimi Inari Taisha Shrine | Travel Japan - Japan National Tourism Organization (Official Site)"
+        }
+      ],
+      "version": "632bd7b9954438c73a703e0e80674b7833d1d94b0571d9517b0724ff7bbf23b5"
+    },
+    "player": {
+      "id": "pz-f68e79ef419a4322b68d06817b39330d",
+      "revision": "84a23027155821d7f5b6e0666813c7fcda4104645adf33d0a27201f76837a1c1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-f68e79ef419a4322b68d06817b39330d.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Tor ganz ohne Türflügel und ohne Mauer ringsum? In Japan weist ein solches Torii häufig auf einen Shintō-Schrein hin. Am Schrein Fushimi Inari Taisha in Kyoto bleibt es längst nicht bei einem einzigen. Auf dem Weg zum Berg Inari folgen Tausende leuchtend orangefarbene Tore so dicht aufeinander, dass sie einen langen Tunnel bilden.",
+        "variables": []
+      },
+      "version": "632bd7b9954438c73a703e0e80674b7833d1d94b0571d9517b0724ff7bbf23b5"
+    }
+  },
   "mode": "mono",
   "name": "Torii",
   "reveal": {

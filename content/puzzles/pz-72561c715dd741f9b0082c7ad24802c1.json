@@ -269,8 +269,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-72561c715dd741f9b0082c7ad24802c1",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-72561c715dd741f9b0082c7ad24802c1",
+        "image": {
+          "bytes": 1308501,
+          "file": "game/art/content/pfirsich_001.png",
+          "sha256": "3706d19818ea7a61cbfcb95402554113d247f1063a2e2ca83e0cf5fe0c2f3cbe"
+        },
+        "name": "Pfirsich",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-72561c715dd741f9b0082c7ad24802c1",
+      "kind": "fact",
+      "revision": "6aea13c35da4251f8dad76c38799fd31527ef1e6a0cd76e3d443c692a72ad8a3",
+      "sources": [
+        {
+          "claim": "Unterschied zwischen steinlösenden und haftenden Pfirsichen sowie Vorteil beim Einkochen",
+          "locator": "https://www.clemson.edu/extension/peach/faq.html",
+          "title": "Clemson University – Frequently Asked Questions, Freestone and clingstone peaches"
+        }
+      ],
+      "version": "17dd411cf4fb06fcccdbef8f22b73dfde2ee3d2729b9a9ec30698ab345931fed"
+    },
+    "player": {
+      "id": "pz-72561c715dd741f9b0082c7ad24802c1",
+      "revision": "6aea13c35da4251f8dad76c38799fd31527ef1e6a0cd76e3d443c692a72ad8a3",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-72561c715dd741f9b0082c7ad24802c1.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Schnitt rund um den Pfirsich, die Hälften gegeneinander drehen und schon fällt der Stein heraus. Gelingt das mühelos, hast du vermutlich eine steinlösende Sorte erwischt. Bei anderen Pfirsichen haftet das Fruchtfleisch so fest am Stein, dass sich schon die Hälften schwer trennen lassen. Wer einen ganzen Korb einkochen möchte, merkt den Unterschied schnell.",
+        "variables": []
+      },
+      "version": "17dd411cf4fb06fcccdbef8f22b73dfde2ee3d2729b9a9ec30698ab345931fed"
+    }
+  },
   "mode": "color",
   "name": "Pfirsich",
   "reveal": {

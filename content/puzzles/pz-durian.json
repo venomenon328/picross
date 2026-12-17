@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-durian",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-durian",
+        "image": {
+          "bytes": 1776638,
+          "file": "game/art/content/pz-durian.png",
+          "sha256": "6f705befae76442dd7e950778eeab997f78fdcfb76dd6badd4102a4d5b757832"
+        },
+        "name": "Durian",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-durian",
+      "kind": "fact",
+      "revision": "41bc8cb8e8e9805505f557a6dc7c2f8114d167c52c940252ea9eff4685ed5eed",
+      "sources": [
+        {
+          "claim": "Nächtliche Blüte, Fledermausbestäubung und Blattunterseiten des Durianbaums",
+          "locator": "https://www.nparks.gov.sg/publications-resources/articles/who--what-and-where-of-wallace",
+          "title": "Who, What and Where of Wallace"
+        }
+      ],
+      "version": "ecd4dafc552a50eea42ebe29ce5f56dd710589dfb992c9450993d4f3dc3f4538"
+    },
+    "player": {
+      "id": "pz-durian",
+      "revision": "41bc8cb8e8e9805505f557a6dc7c2f8114d167c52c940252ea9eff4685ed5eed",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-durian.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die stachelige Durian erkennt man leicht, solange Früchte am Baum hängen. Aber woran erkennt man den Baum in der übrigen Zeit? Ein Blick unter die Blätter hilft. Ihre Unterseiten schimmern kupferfarben bis golden. Nachts öffnen sich die gelben Blüten und verströmen einen kräftigen Duft. Damit locken sie ihre wichtigsten Bestäuber an, die Fledermäuse.",
+        "variables": []
+      },
+      "version": "ecd4dafc552a50eea42ebe29ce5f56dd710589dfb992c9450993d4f3dc3f4538"
+    }
+  },
   "mode": "mono",
   "name": "Durian",
   "reveal": {

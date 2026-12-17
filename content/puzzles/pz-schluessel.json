@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-schluessel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-schluessel",
+        "image": {
+          "bytes": 1296425,
+          "file": "game/art/content/schluessel_001.png",
+          "sha256": "d7287673cd05a172c2deda3b1d93ebc993a8979ec828b945709f769f567344cf"
+        },
+        "name": "Schlüssel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-schluessel",
+      "kind": "fact",
+      "revision": "6d234899ba7b1be155ec750fe393a27947f9fb043011e33f4e74b0da0ce848e6",
+      "sources": [
+        {
+          "claim": "Schlüsselbart mit seitlicher Nut für einen Vorsprung im Schlüsselloch bei historischen Einsteckschlössern",
+          "locator": "https://www.nktsecurity.co.uk/wp-content/uploads/2019/06/Warded-door-locks-in-Britain-compact-ver-5.pdf#page=15",
+          "title": "Warded door locks in Britain – Bullet wards"
+        }
+      ],
+      "version": "145d9acdc07e9cdc89f71a531b179d1465e7341840e99a8acce37b486086951d"
+    },
+    "player": {
+      "id": "pz-schluessel",
+      "revision": "6d234899ba7b1be155ec750fe393a27947f9fb043011e33f4e74b0da0ce848e6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-schluessel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der breite Teil unten am Schlüssel heißt Bart. Bei manchen alten Türschlössern entscheidet schon eine kleine Rille an seiner Seite darüber, ob der Schlüssel überhaupt ins Schloss passt. Aus dem Rand des Schlüssellochs ragt ein Stück Metall hervor. Nur wenn die Rille an der passenden Stelle sitzt, gleitet der Bart daran vorbei.",
+        "variables": []
+      },
+      "version": "145d9acdc07e9cdc89f71a531b179d1465e7341840e99a8acce37b486086951d"
+    }
+  },
   "mode": "mono",
   "name": "Schlüssel",
   "reveal": {

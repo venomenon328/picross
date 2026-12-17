@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fussball",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-fussball",
+        "image": {
+          "bytes": 2122472,
+          "file": "game/art/content/pz-fussball.png",
+          "sha256": "bca23653fbdcd2ad6933fac436163b5a2d12ec29122637a614128f6271a899a7"
+        },
+        "name": "Fußball",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fussball",
+      "kind": "fact",
+      "revision": "b650ec911e3ebf2fcfb634033f3f31129412340614ffca78dfc16e38f8b50170",
+      "sources": [
+        {
+          "claim": "Schwarze Fünfecke und weiße Sechsecke des klassischen Telstar von 1970",
+          "locator": "https://mathworld.wolfram.com/SoccerBall.html",
+          "title": "Soccer Ball"
+        }
+      ],
+      "version": "c5dd1dda578ba978b319f2eb2abad7ec63ace67856cb076213f36c9cd296f470"
+    },
+    "player": {
+      "id": "pz-fussball",
+      "revision": "b650ec911e3ebf2fcfb634033f3f31129412340614ffca78dfc16e38f8b50170",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fussball.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Schau dir bei einem klassischen Fußball einmal die Nähte an. Um ein schwarzes Fünfeck herum liegen fünf weiße Sechsecke. Der Ball folgt damit dem Bauplan eines geometrischen Körpers mit einem ziemlich sperrigen Namen, dem abgestumpften Ikosaeder. Bekannt wurde das schwarz-weiße Muster durch den Telstar, einen Fußball von Adidas aus dem Jahr 1970.",
+        "variables": []
+      },
+      "version": "c5dd1dda578ba978b319f2eb2abad7ec63ace67856cb076213f36c9cd296f470"
+    }
+  },
   "mode": "mono",
   "name": "Fußball",
   "reveal": {

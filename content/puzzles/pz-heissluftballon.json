@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-heissluftballon",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-heissluftballon",
+        "image": {
+          "bytes": 1768567,
+          "file": "game/art/content/pz-heissluftballon.png",
+          "sha256": "faffe2972fb5dcd827e4b41e98ee2a781855b90eb837e30c906fedfdcddda78c"
+        },
+        "name": "Heißluftballon",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-heissluftballon",
+      "kind": "fact",
+      "revision": "c687f4c84f358816c1b073ae5a98b0d19fd0b5827667408becb342c40e7049ed",
+      "sources": [
+        {
+          "claim": "Dichteunterschied, Auftrieb und Einfluss der Außentemperatur",
+          "locator": "https://www.leifiphysik.de/waermelehre/allgemeines-gasgesetz/aufgabe/rund-um-einen-heissluftballon",
+          "title": "Rund um einen Heißluftballon | LEIFIphysik"
+        }
+      ],
+      "version": "dd1523cdeca5e003a0cc4be63aa8de3f6de2e3f7b1737b7f9b489909ce0b870a"
+    },
+    "player": {
+      "id": "pz-heissluftballon",
+      "revision": "c687f4c84f358816c1b073ae5a98b0d19fd0b5827667408becb342c40e7049ed",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-heissluftballon.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Heißluftballon trägt seine Passagiere mit ganz gewöhnlicher Luft. In der bunten Hülle wird sie erwärmt. Dadurch wiegt sie weniger als das gleiche Volumen an kühlerer Außenluft. Ist der Unterschied groß genug, hebt der Ballon samt Korb und Besatzung ab. An einem kühlen Morgen gelingt das leichter als in der Mittagshitze.",
+        "variables": []
+      },
+      "version": "dd1523cdeca5e003a0cc4be63aa8de3f6de2e3f7b1737b7f9b489909ce0b870a"
+    }
+  },
   "mode": "mono",
   "name": "Heißluftballon",
   "reveal": {

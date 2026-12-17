@@ -252,8 +252,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-brezel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-brezel",
+        "image": {
+          "bytes": 2132624,
+          "file": "game/art/content/pz-brezel.png",
+          "sha256": "6077cabb6d5b46c418ddfb4013763f63722f97710ad7a7222c711b1e5d34b2ac"
+        },
+        "name": "Brezel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-brezel",
+      "kind": "fact",
+      "revision": "5259fadab60e084bbd403ccdae0f7c15982e3499fc26a55ef9a216fc772fb49d",
+      "sources": [
+        {
+          "claim": "Hefeteig und beschleunigte Bräunungsreaktion nach dem Laugenbad",
+          "locator": "https://www.bzfe.de/presse/pressemeldungen-archiv-2024-und-frueher/laugengebaeck",
+          "title": "Laugengebäck | Bundeszentrum für Ernährung (BZfE)"
+        }
+      ],
+      "version": "6f747673933d27b127d5b5fabcf36ec9b2b87358c3280fdec3efa91b6de66051"
+    },
+    "player": {
+      "id": "pz-brezel",
+      "revision": "5259fadab60e084bbd403ccdae0f7c15982e3499fc26a55ef9a216fc772fb49d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-brezel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Unter der dunkelbraunen Haut einer Laugenbrezel steckt ein heller Hefeteig. Wie kommt der große Farbunterschied zustande? In der Bäckerei bekommt das geformte Teigstück vor dem Backen ein kurzes Bad in Lauge. Dadurch läuft die Bräunungsreaktion an der Oberfläche im heißen Ofen schneller ab. Das Laugenbad sorgt auch für den typisch herben Geschmack der Kruste.",
+        "variables": []
+      },
+      "version": "6f747673933d27b127d5b5fabcf36ec9b2b87358c3280fdec3efa91b6de66051"
+    }
+  },
   "mode": "mono",
   "name": "Brezel",
   "reveal": {

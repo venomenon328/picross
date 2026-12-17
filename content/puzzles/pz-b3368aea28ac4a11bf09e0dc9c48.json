@@ -267,8 +267,52 @@
     },
     "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+        "image": {
+          "bytes": 3592091,
+          "file": "game/art/content/hamburger_001.png",
+          "sha256": "aedc3cf877f4ac0547a61f592a078d6d13c4fd4cec945fd7980510506de26a92"
+        },
+        "name": "Hamburger",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+      "kind": "fact",
+      "revision": "3d31d58406b84664b894b38c6ce351f799e799748d734903fbd8aaaa88fc1cd7",
+      "sources": [
+        {
+          "claim": "Rindfleisch, Größe des Bratlings und Zeitpunkt für die Käsescheibe",
+          "locator": "https://www.bbcgoodfood.com/recipes/really-easy-beefburgers",
+          "title": "Really easy beefburgers"
+        }
+      ],
+      "version": "0b9178cf1867b019cc263a4e28b8e83b31ef943fd49d171d6a5cc3b1876f21f8"
+    },
+    "player": {
+      "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+      "revision": "3d31d58406b84664b894b38c6ce351f799e799748d734903fbd8aaaa88fc1cd7",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b3368aea28ac4a11bf09e0dc9c48.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie groß soll die Scheibe aus Rinderhack für einen Hamburger sein? Das Brötchen selbst liefert die Schablone. Man formt das Fleisch ungefähr so breit wie die Brötchenhälften. Für die Variante mit Käse kommt beim Wenden eine Scheibe obendrauf. Während die zweite Seite brät, schmilzt der Käse. So wird aus dem Hamburger ein Cheeseburger.",
+        "variables": []
+      },
+      "version": "0b9178cf1867b019cc263a4e28b8e83b31ef943fd49d171d6a5cc3b1876f21f8"
+    }
+  },
   "mode": "mono",
   "name": "Hamburger",
   "reveal": {

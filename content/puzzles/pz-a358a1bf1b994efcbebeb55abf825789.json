@@ -259,8 +259,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-a358a1bf1b994efcbebeb55abf825789",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-a358a1bf1b994efcbebeb55abf825789",
+        "image": {
+          "bytes": 1529362,
+          "file": "game/art/content/kaktus_001.png",
+          "sha256": "21a88817c31f01fd2b62d2001faa07abeefb291737e72050937449b4f0bad139"
+        },
+        "name": "Kaktus",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-a358a1bf1b994efcbebeb55abf825789",
+      "kind": "fact",
+      "revision": "61b17d1be9dec92cf4ef5a7fd42dc3d572a9370897c3a070f2b63a64ce7c9c13",
+      "sources": [
+        {
+          "claim": "Wasserspeicher im Spross, umgebildete Blätter und Fraßschutz",
+          "locator": "https://www.dnr.state.mn.us/sites/default/files/assets/mcv/2024/jul-aug/yn/YN-Cacti.pdf?v=2025.10.16-18.27.51#page=2",
+          "title": "Minnesota DNR – Young Naturalists, Roots and Stems und A Prickly Defense"
+        }
+      ],
+      "version": "4a253b77d14381a8c6e5bfdfb17f68737ea41bd1c599d9222ea6fae0729ea944"
+    },
+    "player": {
+      "id": "pz-a358a1bf1b994efcbebeb55abf825789",
+      "revision": "61b17d1be9dec92cf4ef5a7fd42dc3d572a9370897c3a070f2b63a64ce7c9c13",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-a358a1bf1b994efcbebeb55abf825789.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wo versteckt ein Kaktus eigentlich seine Blätter? Bei vielen Kakteen stehen sie als Dornen in alle Richtungen ab. Diese umgebildeten Blätter halten hungrige Tiere auf Abstand. Unter dem stacheligen Schutz steckt ein wertvoller Vorrat. Der dicke grüne Spross speichert Wasser, das die Wurzeln nach einem Regen aus dem Boden aufnehmen.",
+        "variables": []
+      },
+      "version": "4a253b77d14381a8c6e5bfdfb17f68737ea41bd1c599d9222ea6fae0729ea944"
+    }
+  },
   "mode": "mono",
   "name": "Kaktus",
   "reveal": {

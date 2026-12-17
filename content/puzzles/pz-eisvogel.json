@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-eisvogel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-eisvogel",
+        "image": {
+          "bytes": 1454879,
+          "file": "game/art/content/pz-eisvogel.png",
+          "sha256": "0db458c01de1ac120da20b58cc328c3d47289aa2a9af23ed537baa77dc225278"
+        },
+        "name": "Eisvogel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eisvogel",
+      "kind": "fact",
+      "revision": "647d9807d0007463e92f4a15683bbb5ac7cc44edd083df1c42b03bce9c39e0bf",
+      "sources": [
+        {
+          "claim": "Jagdmethode und waagerechte Brutröhre am Steilufer",
+          "locator": "https://www.nabu.de/natur-und-artenwissen/voegel/vogelportraets/eisvogel",
+          "title": "Vogelporträt: Eisvogel - NABU"
+        }
+      ],
+      "version": "3e90d42501dda9b9e09299b567557c957722622950548a6f347e97bfc33f16d1"
+    },
+    "player": {
+      "id": "pz-eisvogel",
+      "revision": "647d9807d0007463e92f4a15683bbb5ac7cc44edd083df1c42b03bce9c39e0bf",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eisvogel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Vom schattigen Ufer aus hält der Eisvogel nach kleinen Fischen Ausschau. Hat er einen entdeckt, stürzt er sich steil ins Wasser und packt ihn mit dem Schnabel. Sein Zuhause liegt mitunter nur ein paar Flügelschläge entfernt. In eine steile Wand aus Sand oder Lehm gräbt er eine fast einen Meter lange waagerechte Brutröhre.",
+        "variables": []
+      },
+      "version": "3e90d42501dda9b9e09299b567557c957722622950548a6f347e97bfc33f16d1"
+    }
+  },
   "mode": "color",
   "name": "Eisvogel",
   "reveal": {

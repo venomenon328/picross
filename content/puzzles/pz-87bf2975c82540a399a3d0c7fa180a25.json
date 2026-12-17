@@ -254,8 +254,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
+        "image": {
+          "bytes": 1369591,
+          "file": "game/art/content/om_001.png",
+          "sha256": "3ce9799443da21c46dc63754670f3fb89ec3822ca267c26c27d1e4cb4ce3387e"
+        },
+        "name": "Om",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
+      "kind": "fact",
+      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "sources": [
+        {
+          "claim": "Hinduistische Rezitation, Lautfolge A-U-M und anschließende Stille",
+          "locator": "https://www.hinduamerican.org/wp-content/uploads/2023/07/UnderstandingHinduism_10july_2023update_DrRao.pdf#page=46",
+          "title": "Hindu American Foundation – Understanding Hinduism, OM"
+        }
+      ],
+      "version": "c46aa358696f5ef758fc7d2e3df0ad1471159291f5b558d7ff848f1c46028b23"
+    },
+    "player": {
+      "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
+      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-87bf2975c82540a399a3d0c7fa180a25.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Dieses geschwungene Zeichen steht für Om, eine heilige Silbe im Hinduismus. Manchmal wird sie auch Aum geschrieben. Wer die drei Laute langsam hintereinander spricht, kann spüren, wie sich der Mund vom offenen A über das gerundete U bis zum summenden M schließt. In einer hinduistischen Deutung gehört ein vierter Teil dazu, die Stille danach.",
+        "variables": []
+      },
+      "version": "c46aa358696f5ef758fc7d2e3df0ad1471159291f5b558d7ff848f1c46028b23"
+    }
+  },
   "mode": "mono",
   "name": "Om",
   "reveal": {

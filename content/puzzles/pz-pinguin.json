@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-pinguin",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-pinguin",
+        "image": {
+          "bytes": 1871552,
+          "file": "game/art/content/pz-pinguin.png",
+          "sha256": "3e471dc566329b944cdc9a952fc75f94f6a073ca1e1642fc80ce87b3e0c4b450"
+        },
+        "name": "Pinguin",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pinguin",
+      "kind": "fact",
+      "revision": "beb5252648aacf13c9ef839d641cc58496c2a0bc6cb1d39cc605c0361997fe1a",
+      "sources": [
+        {
+          "claim": "Weißer Augenring, Kieselnester und Steindiebstahl bei Adeliepinguinen",
+          "locator": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/adelie-penguin/",
+          "title": "Adélie penguin – Australian Antarctic Program"
+        }
+      ],
+      "version": "57d8e640d18d44438815a0771dc3133353f9a8d131af6cb990e6a215d1975500"
+    },
+    "player": {
+      "id": "pz-pinguin",
+      "revision": "beb5252648aacf13c9ef839d641cc58496c2a0bc6cb1d39cc605c0361997fe1a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pinguin.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für einen Pinguin in der Antarktis kann ein kleiner, unscheinbarer Kiesel ein begehrter Schatz sein. Adeliepinguine, die man an dem weißen Ring um die Augen erkennt, bauen ihre Nester aus Steinen. Und wo findet man am leichtesten passendes Baumaterial? Mancher Pinguin holt sich einfach einen Stein vom Nest seines Nachbarn.",
+        "variables": []
+      },
+      "version": "57d8e640d18d44438815a0771dc3133353f9a8d131af6cb990e6a215d1975500"
+    }
+  },
   "mode": "mono",
   "name": "Pinguin",
   "reveal": {

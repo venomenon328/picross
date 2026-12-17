@@ -253,8 +253,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-20219e14dbe242689b9ef06297828f34",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-20219e14dbe242689b9ef06297828f34",
+        "image": {
+          "bytes": 1703793,
+          "file": "game/art/content/windspiel_001.png",
+          "sha256": "7eb95ed3144950bb3e9235cee17736fef6ed6a8505abddf615cccfb253e44a72"
+        },
+        "name": "Windspiel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-20219e14dbe242689b9ef06297828f34",
+      "kind": "fact",
+      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "sources": [
+        {
+          "claim": "Funktionsprinzip mit Windfänger, Klöppel und frei hängenden Klangröhren",
+          "locator": "https://patentimages.storage.googleapis.com/5d/9a/3a/f89e4138a5034f/US4854214.pdf#page=1",
+          "title": "US 4,854,214 – Wind chime apparatus, Fig. 1"
+        }
+      ],
+      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+    },
+    "player": {
+      "id": "pz-20219e14dbe242689b9ef06297828f34",
+      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-20219e14dbe242689b9ef06297828f34.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei diesem Windspiel übernimmt die Brise den Part des Schlagzeugers. Unter den frei hängenden Klangröhren baumelt ein flaches Blatt. Es bietet dem Wind eine große Angriffsfläche. Gerät es ins Schwingen, nimmt es den Klöppel an derselben Schnur mit. Der stößt mal hier, mal dort an eine Röhre und bringt sie zum Klingen.",
+        "variables": []
+      },
+      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+    }
+  },
   "mode": "mono",
   "name": "Windspiel",
   "reveal": {

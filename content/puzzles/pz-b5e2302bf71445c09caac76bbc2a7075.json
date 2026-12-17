@@ -277,8 +277,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
+        "image": {
+          "bytes": 2381274,
+          "file": "game/art/content/carabao_kopf_001.png",
+          "sha256": "9754af1c084e389f84b06690d6b6a286846fd1e7149e1a62b8ade7146c5c3a39"
+        },
+        "name": "Carabao",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
+      "kind": "fact",
+      "revision": "ecce0fd6324b376846d644ab832fec7a83137d808fd806ba93f2d14fcd795173",
+      "sources": [
+        {
+          "claim": "Philippinischer Sumpfbüffel, Feldarbeit, Transport und wirtschaftliche Bedeutung",
+          "locator": "https://www.pcc.gov.ph/native-carabaos-are-forever/",
+          "title": "Native carabaos are forever - Philippine Carabao Center"
+        }
+      ],
+      "version": "6769ba58bdab71a78997c11bfa36d6eb2487fd6d37198d80f03c63525349f16a"
+    },
+    "player": {
+      "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
+      "revision": "ecce0fd6324b376846d644ab832fec7a83137d808fd806ba93f2d14fcd795173",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b5e2302bf71445c09caac76bbc2a7075.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf den Philippinen heißt eine Form des Wasserbüffels Carabao. Der kräftige Sumpfbüffel hilft bei der Feldarbeit und zieht Lasten auch durch schwieriges Gelände. Für eine Bauernfamilie kann so ein Tier zugleich eine Art Sparkonto auf vier Beinen sein. Wenn plötzlich Geld gebraucht wird, lässt sich ein Büffel aus dem Bestand verkaufen.",
+        "variables": []
+      },
+      "version": "6769ba58bdab71a78997c11bfa36d6eb2487fd6d37198d80f03c63525349f16a"
+    }
+  },
   "mode": "mono",
   "name": "Carabao",
   "reveal": {

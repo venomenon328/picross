@@ -274,8 +274,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d6cb06cb41854b1da84f0ba2f043aa14",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-d6cb06cb41854b1da84f0ba2f043aa14",
+        "image": {
+          "bytes": 2595936,
+          "file": "game/art/content/jinja_001.png",
+          "sha256": "0154da8f3bbb63fb10b71b2181abd7e420204bfb548e643b2304341a10af661d"
+        },
+        "name": "Jinja",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d6cb06cb41854b1da84f0ba2f043aa14",
+      "kind": "fact",
+      "revision": "8eeb5130ddb0d39f40648f8dc023ee4a3263263c62ecb95880b20a27dddd6010",
+      "sources": [
+        {
+          "claim": "Japanischer Shintō-Schrein, Kami und der Berg Fuji als Beispiel",
+          "locator": "https://www.japan.travel/en/de/japan-reise-blog/japanischer-tempel-oder-schrein-unterschied/",
+          "title": "Japanische Religion: Tempel oder Schrein? | Japan Blog | Japanische Fremdenverkehrszentrale (JNTO)"
+        }
+      ],
+      "version": "7c03eeaabaeec414228666301843039c3c13e784ec4c153a9886d4879cb3d106"
+    },
+    "player": {
+      "id": "pz-d6cb06cb41854b1da84f0ba2f043aa14",
+      "revision": "8eeb5130ddb0d39f40648f8dc023ee4a3263263c62ecb95880b20a27dddd6010",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d6cb06cb41854b1da84f0ba2f043aa14.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer in Japan auf einem Wegweiser einen Namen mit der Endung „jinja“ liest, hat einen Hinweis auf einen Shintō-Schrein gefunden. An solchen Orten verehren Menschen die Kami. Dazu zählen Gottheiten und Ahnen, doch auch ein Baum oder ein ganzer Berg kann ein Kami sein. Ein berühmtes Beispiel dafür ist der Fuji.",
+        "variables": []
+      },
+      "version": "7c03eeaabaeec414228666301843039c3c13e784ec4c153a9886d4879cb3d106"
+    }
+  },
   "mode": "color",
   "name": "Jinja",
   "reveal": {

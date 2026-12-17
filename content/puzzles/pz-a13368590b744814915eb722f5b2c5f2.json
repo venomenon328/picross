@@ -268,8 +268,57 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-a13368590b744814915eb722f5b2c5f2",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-a13368590b744814915eb722f5b2c5f2",
+        "image": {
+          "bytes": 1979782,
+          "file": "game/art/content/sonnenblume_001.png",
+          "sha256": "952719722a6fc542b025441a90ab3e876a2a38dbcd8313060e0c1a57db074ebd"
+        },
+        "name": "Sonnenblume",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-a13368590b744814915eb722f5b2c5f2",
+      "kind": "fact",
+      "revision": "1fe4911b19227d4dc33fdf433e05637536ae3f8d09b358a5ddc2296f683095ef",
+      "sources": [
+        {
+          "claim": "Aufbau eines Blütenkorbs aus randständigen Zungenblüten und zentralen Röhrenblüten",
+          "locator": "https://accs.uaa.alaska.edu/wp-content/uploads/2015_Identification_of_Non-native_Plants_in_AK.pdf#page=15",
+          "title": "SUNFLOWER FAMILY (ASTERACEAE) – Radiate Head"
+        },
+        {
+          "claim": "Kranz gelber Randblüten um die dunkle Mitte der Sonnenblume",
+          "locator": "https://plants.ces.ncsu.edu/plants/helianthus/",
+          "title": "Helianthus (Sunflower) | North Carolina Extension Gardener Plant Toolbox"
+        }
+      ],
+      "version": "9aa028c0918feffcf0f6729ba7a58466beefb58e1c78d0f63e436d9ae6075d31"
+    },
+    "player": {
+      "id": "pz-a13368590b744814915eb722f5b2c5f2",
+      "revision": "1fe4911b19227d4dc33fdf433e05637536ae3f8d09b358a5ddc2296f683095ef",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-a13368590b744814915eb722f5b2c5f2.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine einzige Sonnenblume in der Vase ist schon ein ganzer Blumenstrauß. Was von Weitem wie eine große Blüte aussieht, ist ein Korb voller kleiner Einzelblüten. Jedes vermeintliche gelbe Blütenblatt am Rand gehört zu einer eigenen Zungenblüte. Wer sich die dunkle Scheibe in der Mitte aus der Nähe ansieht, entdeckt dort dicht an dicht die winzigen Röhrenblüten.",
+        "variables": []
+      },
+      "version": "9aa028c0918feffcf0f6729ba7a58466beefb58e1c78d0f63e436d9ae6075d31"
+    }
+  },
   "mode": "color",
   "name": "Sonnenblume",
   "reveal": {

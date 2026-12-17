@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-nashornvogel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-nashornvogel",
+        "image": {
+          "bytes": 1384072,
+          "file": "game/art/content/pz-nashornvogel.png",
+          "sha256": "a2afcf6fb715db3a90e492ef33e00416043344cbfa704282792ec8daf90e8334"
+        },
+        "name": "Nashornvogel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-nashornvogel",
+      "kind": "fact",
+      "revision": "22c06c8e104c4c09a65c18f5ede2b1e879e397846bf774ac4632bdd2ce788566",
+      "sources": [
+        {
+          "claim": "Wabenstruktur des Schnabels, Reichweite beim Fressen und Helm aus Keratin",
+          "locator": "https://lazoo.org/explore-your-zoo/our-animals/birds/hornbills/",
+          "title": "Hornbills - Los Angeles Zoo and Botanical Gardens"
+        }
+      ],
+      "version": "b91450ef3bb3a1b3cabac0382f112fa51823e64bf22929be31faaac990f554ec"
+    },
+    "player": {
+      "id": "pz-nashornvogel",
+      "revision": "22c06c8e104c4c09a65c18f5ede2b1e879e397846bf774ac4632bdd2ce788566",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-nashornvogel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mit seinem gewaltigen Schnabel kommt der Nashornvogel selbst an Früchte ganz außen an einem Ast. Wie hält er dabei bloß den Kopf oben? Im Inneren des Schnabels spart eine Struktur wie bei einer Bienenwabe Gewicht. Der auffällige Helm auf dem Schnabel besteht aus Keratin, dem Stoff, aus dem auch unsere Fingernägel sind.",
+        "variables": []
+      },
+      "version": "b91450ef3bb3a1b3cabac0382f112fa51823e64bf22929be31faaac990f554ec"
+    }
+  },
   "mode": "color",
   "name": "Nashornvogel",
   "reveal": {

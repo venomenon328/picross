@@ -266,8 +266,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-angkor-wat",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-angkor-wat",
+        "image": {
+          "bytes": 2570758,
+          "file": "game/art/content/pz-angkor-wat.png",
+          "sha256": "64c23bac0b2c0361ce4fbe123c72006cf978359a1171bcd399bc3c8d5c48897d"
+        },
+        "name": "Angkor Wat",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-angkor-wat",
+      "kind": "fact",
+      "revision": "48672d1f21a4f6966697c55b78f8e8ee6ac858fad530bc1aa286e6c08d460546",
+      "sources": [
+        {
+          "claim": "Staatstempel Suryavarmans II. im 12. Jahrhundert, Khmer-Tradition und Breite des Grabens",
+          "locator": "https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/",
+          "title": "Angkor Wat - APSARA National Authority"
+        }
+      ],
+      "version": "e43b239a5babba8c6c0fb2137a72f63490bf54dd4104ce88e1241bf294c7cc9c"
+    },
+    "player": {
+      "id": "pz-angkor-wat",
+      "revision": "48672d1f21a4f6966697c55b78f8e8ee6ac858fad530bc1aa286e6c08d460546",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-angkor-wat.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Schon der Weg zum Tempel von Angkor Wat führt über ein beeindruckendes Hindernis. Rund um die Anlage in Kambodscha verläuft ein etwa 190 Meter breiter Wassergraben. Dahinter steigen die Türme wie die Gipfel eines Berges auf. Der Khmer-König Suryavarman II. ließ diesen Tempelberg im 12. Jahrhundert als seinen Staatstempel errichten.",
+        "variables": []
+      },
+      "version": "e43b239a5babba8c6c0fb2137a72f63490bf54dd4104ce88e1241bf294c7cc9c"
+    }
+  },
   "mode": "mono",
   "name": "Angkor Wat",
   "reveal": {

@@ -248,8 +248,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-quipu",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-quipu",
+        "image": {
+          "bytes": 1839460,
+          "file": "game/art/content/pz-quipu.png",
+          "sha256": "242a50942c46e5bb381476ece4507e78dc20a847ae9a9f72184aec05190a5109"
+        },
+        "name": "Quipu",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-quipu",
+      "kind": "fact",
+      "revision": "77932db6e2015f6d6c6093a6402dfeaa0e1fcaaf888c2beda24ad3e7d541af59",
+      "sources": [
+        {
+          "claim": "Quechua-Begriff, Aufbau aus Haupt- und Nebenschnüren sowie zahlenmäßige Erfassung von Vieh durch die Inka",
+          "locator": "https://peru.info/es-pe/talento/blogperu/6/24/quipu--conoce-los-misterios-del-sistema-de-registro-incaico",
+          "title": "Quipu: conoce los misterios del sistema de registro incaico"
+        }
+      ],
+      "version": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9"
+    },
+    "player": {
+      "id": "pz-quipu",
+      "revision": "77932db6e2015f6d6c6093a6402dfeaa0e1fcaaf888c2beda24ad3e7d541af59",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-quipu.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie behält man den Überblick über eine Herde, wenn man zum Zählen nur Schnüre hat? Die Inka hielten solche Mengen mit einem Quipu fest. An einer Hauptschnur hingen weitere Fäden mit sorgfältig gesetzten Knoten. Ihre Anzahl und die Art, wie sie geknüpft waren, trugen Informationen. Das Wort Quipu bedeutet auf Quechua „Knoten“.",
+        "variables": []
+      },
+      "version": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9"
+    }
+  },
   "mode": "mono",
   "name": "Quipu",
   "reveal": {

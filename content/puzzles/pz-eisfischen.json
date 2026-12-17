@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-eisfischen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-eisfischen",
+        "image": {
+          "bytes": 1651587,
+          "file": "game/art/content/pz-eisfischen.png",
+          "sha256": "0b4f670f0fbe162744945719fe725ef4044790d76b8dd767357a8c1e13a93844"
+        },
+        "name": "Eisfischen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eisfischen",
+      "kind": "fact",
+      "revision": "4cd6ed72784f77366a4fe4a8f3f74ec4fa48cb181c823c3683ff245acb12e28f",
+      "sources": [
+        {
+          "claim": "Eisloch, Bohrer, Eisspäne und kurze Eisangeln",
+          "locator": "https://www.adfg.alaska.gov/static/education/educators/curricula/pdfs/lets_go_ice_fishing_ch3_equipment.pdf#page=1",
+          "title": "Cure for the Cold: Let’s Go Ice Fishing"
+        }
+      ],
+      "version": "09288f7294cf094d8ab8dbec0709366eb3162394b2fd8066b10505afb3f0f0e4"
+    },
+    "player": {
+      "id": "pz-eisfischen",
+      "revision": "4cd6ed72784f77366a4fe4a8f3f74ec4fa48cb181c823c3683ff245acb12e28f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eisfischen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Eisfischen sitzt man mit der Angel mitten auf dem zugefrorenen Gewässer. Den Zugang zum Wasser schafft ein Eisbohrer. Nach dem Bohren schwimmen im Loch noch jede Menge Eisspäne und Schneematsch. Ein weiter Wurf erübrigt sich hier. Die Schnur geht direkt vor den Füßen hinunter, und dafür genügt eine erstaunlich kurze Rute.",
+        "variables": []
+      },
+      "version": "09288f7294cf094d8ab8dbec0709366eb3162394b2fd8066b10505afb3f0f0e4"
+    }
+  },
   "mode": "color",
   "name": "Eisfischen",
   "reveal": {

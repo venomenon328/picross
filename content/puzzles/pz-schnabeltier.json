@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-schnabeltier",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-schnabeltier",
+        "image": {
+          "bytes": 1817800,
+          "file": "game/art/content/pz-schnabeltier.png",
+          "sha256": "e69fb4b40f69a5fa21319a4fefeb3668b0f4436bf4e39c39bc1c726488bc341c"
+        },
+        "name": "Schnabeltier",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-schnabeltier",
+      "kind": "fact",
+      "revision": "3f29128c0c2a83c729cd23aba7047263eb36472129c870c8b5972b23f8c11f4b",
+      "sources": [
+        {
+          "claim": "Australisches Säugetier, geschlossene Sinnesöffnungen und Druck- und Elektrorezeptoren des Schnabels",
+          "locator": "https://australian.museum/learn/animals/mammals/platypus/",
+          "title": "Platypus - The Australian Museum"
+        }
+      ],
+      "version": "effc5fc12de56cf6acd4f1d915121918d0438bc38faa891c263ea2e82e813ebb"
+    },
+    "player": {
+      "id": "pz-schnabeltier",
+      "revision": "3f29128c0c2a83c729cd23aba7047263eb36472129c870c8b5972b23f8c11f4b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-schnabeltier.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Taucht das australische Schnabeltier nachts zur Futtersuche unter die Wasseroberfläche, schließt es Augen, Ohren und Nasenlöcher. Wie findet es dann die kleinen wirbellosen Tiere, von denen es sich ernährt? Sein breiter Schnabel ist ein empfindliches Messgerät. Mit seiner Hilfe nimmt das Säugetier sowohl Druckveränderungen im Wasser als auch winzige elektrische Signale wahr.",
+        "variables": []
+      },
+      "version": "effc5fc12de56cf6acd4f1d915121918d0438bc38faa891c263ea2e82e813ebb"
+    }
+  },
   "mode": "mono",
   "name": "Schnabeltier",
   "reveal": {

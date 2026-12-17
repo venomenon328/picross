@@ -277,8 +277,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+        "image": {
+          "bytes": 2114210,
+          "file": "game/art/content/japanische_teekanne_001.png",
+          "sha256": "53fe49d243f772215efe018bbd8c8d2376fa265c7be9f3b47452c08904e473b9"
+        },
+        "name": "Japanische Teekanne",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+      "kind": "fact",
+      "revision": "6fd1c3d25b9975359e2f8b16c3fa5cbbc1253a9a4ab00e3a963ed64f2395fcbf",
+      "sources": [
+        {
+          "claim": "Traditionelles Arare-Muster und emaillierte Gusseisenkanne mit Sieb ohne direkte Hitze am Beispiel Iwachu",
+          "locator": "https://iwachu.co.jp/en/products/44002",
+          "title": "Teapot Type 5 Arale (Gold/Black) Tsurukin"
+        }
+      ],
+      "version": "381c76f5e5c2c71207727e3c74fee6e2d0b675ee6817b41c8f9a656068c23879"
+    },
+    "player": {
+      "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+      "revision": "6fd1c3d25b9975359e2f8b16c3fa5cbbc1253a9a4ab00e3a963ed64f2395fcbf",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-51405ea1ad194507a60c9b6701d802f0.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die kleinen erhabenen Punkte auf dieser japanischen Teekanne bilden ein traditionelles Muster namens Arare. Wer bei Gusseisen gleich ans Wasserkochen denkt, sollte auf die Ausführung achten. Es gibt solche Kannen mit einer Emailleschicht im Inneren und einem passenden Teesieb. Sie sind zum Aufgießen gedacht. Das heiße Wasser kommt dann aus einem anderen Gefäß.",
+        "variables": []
+      },
+      "version": "381c76f5e5c2c71207727e3c74fee6e2d0b675ee6817b41c8f9a656068c23879"
+    }
+  },
   "mode": "mono",
   "name": "Japanische Teekanne",
   "reveal": {

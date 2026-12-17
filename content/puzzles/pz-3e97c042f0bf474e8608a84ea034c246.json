@@ -275,8 +275,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-3e97c042f0bf474e8608a84ea034c246",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-3e97c042f0bf474e8608a84ea034c246",
+        "image": {
+          "bytes": 2210166,
+          "file": "game/art/content/yin_yang_001.png",
+          "sha256": "a3c192f26e416d4ce4fadf273239d181dda581cfc415bcd869ec1a65518b61fe"
+        },
+        "name": "Yin-Yang",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-3e97c042f0bf474e8608a84ea034c246",
+      "kind": "fact",
+      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "sources": [
+        {
+          "claim": "Chinesische Philosophie, Sonnen- und Schattenseite eines Hügels und dynamisches Gleichgewicht",
+          "locator": "https://iep.utm.edu/yinyang/?no_redirect=true",
+          "title": "Yinyang (Yin-yang) | Internet Encyclopedia of Philosophy"
+        }
+      ],
+      "version": "9392456e9f19b3129cf9bfb4afba9fc5eb7c45c9dcaa5a93ede15929e4c79d01"
+    },
+    "player": {
+      "id": "pz-3e97c042f0bf474e8608a84ea034c246",
+      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-3e97c042f0bf474e8608a84ea034c246.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Stell dir einen Hügel im Sonnenlicht vor. Die eine Seite liegt im Schatten, die andere ist hell. Auf dieses alte Bild gehen zwei Begriffe der chinesischen Philosophie zurück. Yin bezeichnet die schattige Seite, Yang die sonnige. Wandert die Sonne, verändern sich die Anteile. So lässt sich das Wechselspiel verstehen, das das Yin-Yang-Zeichen ausdrückt.",
+        "variables": []
+      },
+      "version": "9392456e9f19b3129cf9bfb4afba9fc5eb7c45c9dcaa5a93ede15929e4c79d01"
+    }
+  },
   "mode": "mono",
   "name": "Yin-Yang",
   "reveal": {

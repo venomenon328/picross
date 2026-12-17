@@ -268,8 +268,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-meteora",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-meteora",
+        "image": {
+          "bytes": 2283387,
+          "file": "game/art/content/pz-meteora.png",
+          "sha256": "ee6d9f87a2dc84211284e60499a7081bde137d6359e3eb605174c23643b3e2d0"
+        },
+        "name": "Meteora",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-meteora",
+      "kind": "fact",
+      "revision": "fed2ef05886b57bb2a6d37e34c691861cef77825b59d9e6114fccd194fd5e7da",
+      "sources": [
+        {
+          "claim": "Griechenland, Besiedlung der Sandsteinfelsen und Fresken aus dem 16. Jahrhundert",
+          "locator": "https://whc.unesco.org/pg.cfm?cid=31&id_site=455",
+          "title": "Meteora - UNESCO World Heritage Centre"
+        }
+      ],
+      "version": "aa19f6436ff26d8a84caa8b745873f43fb43a8a5f8c528154f3a931bbe63517e"
+    },
+    "player": {
+      "id": "pz-meteora",
+      "revision": "fed2ef05886b57bb2a6d37e34c691861cef77825b59d9e6114fccd194fd5e7da",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-meteora.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf den Sandsteinfelsen von Meteora in Griechenland wirken selbst Klöster winzig. Schon seit dem 11. Jahrhundert ließen sich Mönche auf den schwer zugänglichen Felspfeilern nieder. Im Lauf der Zeit entstanden dort ganze Klosteranlagen. Wer den Blick von den steilen Felswänden lösen kann, findet auch drinnen Kunstwerke, darunter Wandmalereien aus dem 16. Jahrhundert.",
+        "variables": []
+      },
+      "version": "aa19f6436ff26d8a84caa8b745873f43fb43a8a5f8c528154f3a931bbe63517e"
+    }
+  },
   "mode": "mono",
   "name": "Meteora",
   "reveal": {

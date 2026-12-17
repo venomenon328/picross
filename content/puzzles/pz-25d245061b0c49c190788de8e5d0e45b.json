@@ -275,8 +275,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+        "image": {
+          "bytes": 1241679,
+          "file": "game/art/content/kolibri_001.png",
+          "sha256": "0afea62b0d1580edf84654ed327988383ab7ac4c872ae5f425e92f6a2907bb60"
+        },
+        "name": "Kolibri",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+      "kind": "fact",
+      "revision": "265f3b08e07ae5e0f92ff235e823a71c6b7aa714eb332b92a450096d0e882e5a",
+      "sources": [
+        {
+          "claim": "Nektaraufnahme, Schwirrflug mit Achterbewegung und Rückwärtsflug",
+          "locator": "https://animals.sandiegozoo.org/animals/hummingbird",
+          "title": "Hummingbird | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "1ea9b30be34a8565555caf3ae1ba372a04d0ba33960ea69f5f004ee3d2bfec05"
+    },
+    "player": {
+      "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+      "revision": "265f3b08e07ae5e0f92ff235e823a71c6b7aa714eb332b92a450096d0e882e5a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-25d245061b0c49c190788de8e5d0e45b.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Kolibri kann vor einer Blüte in der Luft stehen und mit dem langen Schnabel bis zum Nektar vordringen. Seine Flügel beschreiben dabei eine Art Acht. Die Flugmuskeln treiben sie in beiden Richtungen an, beim Abschlag ebenso wie beim Aufschlag. Zum Abschied legt der kleine Vogel einfach den Rückwärtsgang ein.",
+        "variables": []
+      },
+      "version": "1ea9b30be34a8565555caf3ae1ba372a04d0ba33960ea69f5f004ee3d2bfec05"
+    }
+  },
   "mode": "mono",
   "name": "Kolibri",
   "reveal": {

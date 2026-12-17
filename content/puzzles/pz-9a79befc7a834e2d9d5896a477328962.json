@@ -265,8 +265,52 @@
     },
     "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-9a79befc7a834e2d9d5896a477328962",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-9a79befc7a834e2d9d5896a477328962",
+        "image": {
+          "bytes": 2301738,
+          "file": "game/art/content/buntspecht_001.png",
+          "sha256": "611cf52c2f087f8e1d18c7e79b23c4508a9e54e63d2669348750f0b22405caf8"
+        },
+        "name": "Buntspecht",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-9a79befc7a834e2d9d5896a477328962",
+      "kind": "fact",
+      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "sources": [
+        {
+          "claim": "Roter Nackenfleck beim Männchen und Nutzung von Spechtschmieden",
+          "locator": "https://www.nabu.de/natur-und-artenwissen/voegel/vogelportraets/buntspecht",
+          "title": "Vogelporträt: Buntspecht - NABU"
+        }
+      ],
+      "version": "037cff5d4f3f8b5fc7d69f35d19df55741c72c918606469f50e2ec29300ffbdb"
+    },
+    "player": {
+      "id": "pz-9a79befc7a834e2d9d5896a477328962",
+      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-9a79befc7a834e2d9d5896a477328962.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Haufen leerer Zapfen unter einem Baum kann die Werkstatt eines Buntspechts verraten. Der Vogel klemmt einen Zapfen in eine Spalte der Rinde. Nun sitzt das Werkstück fest und der Specht kann es mit dem Schnabel aufmeißeln. Solche Stellen heißen Spechtschmieden. Der rote Fleck im Nacken verrät bei diesem Buntspecht das Männchen.",
+        "variables": []
+      },
+      "version": "037cff5d4f3f8b5fc7d69f35d19df55741c72c918606469f50e2ec29300ffbdb"
+    }
+  },
   "mode": "color",
   "name": "Buntspecht",
   "reveal": {

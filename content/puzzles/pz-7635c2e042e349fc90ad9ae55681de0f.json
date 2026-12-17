@@ -256,8 +256,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-7635c2e042e349fc90ad9ae55681de0f",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-7635c2e042e349fc90ad9ae55681de0f",
+        "image": {
+          "bytes": 2163481,
+          "file": "game/art/content/seepferdchen_001.png",
+          "sha256": "dac1d788f3f143d9dde976f7dc7b8fd02099eea872f759872b0ee58b1360937c"
+        },
+        "name": "Seepferdchen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-7635c2e042e349fc90ad9ae55681de0f",
+      "kind": "fact",
+      "revision": "22227ddb6ddbed1cd6351aad8f07a3313d5a6c7e35cd71594838ca63e701b5c4",
+      "sources": [
+        {
+          "claim": "Paarverhalten, Eiübergabe und Entwicklung im Brutbeutel",
+          "locator": "https://www.waikikiaquarium.org/experience/animal-guide/fishes/seahorses-seadragons-and-pipefishes/seahorse/",
+          "title": "Waikīkī Aquarium » Seahorse"
+        }
+      ],
+      "version": "967ee859aabebf217ab96d024d8f7502dce1f515fdaa63e15d210715d7a6b92f"
+    },
+    "player": {
+      "id": "pz-7635c2e042e349fc90ad9ae55681de0f",
+      "revision": "22227ddb6ddbed1cd6351aad8f07a3313d5a6c7e35cd71594838ca63e701b5c4",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-7635c2e042e349fc90ad9ae55681de0f.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Seepferdchen trägt der Vater die Jungen aus. Manche Paare treffen sich morgens zu einem kleinen Tanz und schwimmen mit verschlungenen Schwänzen nebeneinander her. Wenn es so weit ist, legt das Weibchen seine Eier in einen Brutbeutel am Bauch des Männchens. Dort werden die Eier befruchtet und die kleinen Fische entwickeln sich geschützt im Beutel.",
+        "variables": []
+      },
+      "version": "967ee859aabebf217ab96d024d8f7502dce1f515fdaa63e15d210715d7a6b92f"
+    }
+  },
   "mode": "mono",
   "name": "Seepferdchen",
   "reveal": {

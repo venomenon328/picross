@@ -288,8 +288,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b180c25084a34b019f35ad2244f03c24",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-b180c25084a34b019f35ad2244f03c24",
+        "image": {
+          "bytes": 2017899,
+          "file": "game/art/content/jose_rizal_001.png",
+          "sha256": "ca042226c76c485abd2e89aae1fed574787e393a5faf69e058bd3fca223f911d"
+        },
+        "name": "José Rizal",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-b180c25084a34b019f35ad2244f03c24",
+      "kind": "fact",
+      "revision": "e7a260338ebce0034740466c9f86221449c65cae68c2a5d76fb055430bef0a55",
+      "sources": [
+        {
+          "claim": "Medizinstudium in Heidelberg, Kolonialkritik in Noli me tangere und Überwachung",
+          "locator": "https://guides.loc.gov/world-of-1898/jose-rizal",
+          "title": "Library of Congress – World of 1898, José Rizal"
+        }
+      ],
+      "version": "379b45f01593f679d12096802475c120091b8dd0bdea22b624109826b8f8d754"
+    },
+    "player": {
+      "id": "pz-b180c25084a34b019f35ad2244f03c24",
+      "revision": "e7a260338ebce0034740466c9f86221449c65cae68c2a5d76fb055430bef0a55",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b180c25084a34b019f35ad2244f03c24.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In Heidelberg studierte der philippinische Schriftsteller José Rizal Medizin. Zugleich arbeitete er an einem Buch, das ihn ins Visier der Polizei bringen sollte. Sein Roman „Noli me tangere“ kritisierte die Rolle der katholischen Kirche bei der spanischen Kolonialherrschaft auf den Philippinen. Als Rizal 1887 dorthin zurückkehrte, folgte ihm die Polizei auf Schritt und Tritt.",
+        "variables": []
+      },
+      "version": "379b45f01593f679d12096802475c120091b8dd0bdea22b624109826b8f8d754"
+    }
+  },
   "mode": "color",
   "name": "José Rizal",
   "reveal": {

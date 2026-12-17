@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-golden-gate-bridge",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-golden-gate-bridge",
+        "image": {
+          "bytes": 1575596,
+          "file": "game/art/content/pz-golden-gate-bridge.png",
+          "sha256": "c3c8c879b0e7f5df4fac8450bfb312fb2c6122c23a44b4967c69303eee6a68fb"
+        },
+        "name": "Golden Gate Bridge",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-golden-gate-bridge",
+      "kind": "fact",
+      "revision": "426bcf6b43cb29d9ceb36379d56587d0efb35ab130fc841b97361af574e00e2b",
+      "sources": [
+        {
+          "claim": "International Orange, Korrosionsschutz und fortlaufende Anstricharbeiten",
+          "locator": "https://www.goldengate.org/bridge/bridge-maintenance/painting-the-bridge/",
+          "title": "Painting the Bridge - Bridge Maintenance | Golden Gate"
+        }
+      ],
+      "version": "22d137dd10d1e4a0a0331199c872d0c37d5eb97b67297369c06b4e2bd118b5a7"
+    },
+    "player": {
+      "id": "pz-golden-gate-bridge",
+      "revision": "426bcf6b43cb29d9ceb36379d56587d0efb35ab130fc841b97361af574e00e2b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-golden-gate-bridge.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Golden Gate Bridge trägt eine Farbe mit eigenem Namen, „International Orange“. Der Anstrich schützt den Stahl der Hängebrücke vor der salzhaltigen Luft, die ihn rosten lassen kann. Um die Malerarbeiten rankt sich eine hartnäckige Geschichte. Angeblich bekommt jedes Jahr die ganze Brücke einen neuen Anstrich. Tatsächlich wird laufend an einzelnen Stellen gearbeitet.",
+        "variables": []
+      },
+      "version": "22d137dd10d1e4a0a0331199c872d0c37d5eb97b67297369c06b4e2bd118b5a7"
+    }
+  },
   "mode": "mono",
   "name": "Golden Gate Bridge",
   "reveal": {

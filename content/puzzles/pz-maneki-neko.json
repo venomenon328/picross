@@ -250,8 +250,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-maneki-neko",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-maneki-neko",
+        "image": {
+          "bytes": 2166231,
+          "file": "game/art/content/pz-maneki-neko.png",
+          "sha256": "a0bf11bd53d3d5c1d81a047fa2bc97a8eb352412234dad6d7a32647e4d55424b"
+        },
+        "name": "Maneki-neko",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-maneki-neko",
+      "kind": "fact",
+      "revision": "a53aebec94cb1a6f1c6d665d8e2ec9c035bfa6e346fbad6c5a8ce9351c882831",
+      "sources": [
+        {
+          "claim": "Japanischer Glücksbringer an Eingängen und Museum in der Präfektur Aichi",
+          "locator": "https://www.japan.travel/en/experiences-in-japan/1263/",
+          "title": "Visit Japan’s Largest Maneki-Neko Museum | Experiences in Japan | Travel Japan（Japan National Tourism Organization)"
+        }
+      ],
+      "version": "1cb9f91de6a5ff7fad28dc6713abbacaf82f78fbc12e1d580bc410fcbf0a633e"
+    },
+    "player": {
+      "id": "pz-maneki-neko",
+      "revision": "a53aebec94cb1a6f1c6d665d8e2ec9c035bfa6e346fbad6c5a8ce9351c882831",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-maneki-neko.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die kleine Katze mit der erhobenen Pfote winkt dich herein. Figuren wie diese Maneki-neko begrüßen in Japan zum Beispiel die Gäste am Eingang eines Restaurants. Der Überlieferung nach sollen sie Glück und Wohlstand ins Haus holen. In der Präfektur Aichi ist den winkenden Katzen sogar ein ganzes Museum gewidmet, bis hin zur Teekanne in Katzenform im Café.",
+        "variables": []
+      },
+      "version": "1cb9f91de6a5ff7fad28dc6713abbacaf82f78fbc12e1d580bc410fcbf0a633e"
+    }
+  },
   "mode": "color",
   "name": "Maneki-neko",
   "reveal": {
