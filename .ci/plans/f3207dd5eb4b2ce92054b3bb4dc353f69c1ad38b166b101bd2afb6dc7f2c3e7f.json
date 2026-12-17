@@ -17,6 +17,11 @@
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
       "reason": "Supply the current revision in the existing synthetic listing to exercise the same identity checks as a real PW source."
+    },
+    {
+      "path": "tools/test_authoring_sheet.py",
+      "disposition": "change-scoped",
+      "reason": "Align the existing PW final-order assertions with the CLI default for absent and invalid preferences. Keep both saved access choices covered."
     }
   ],
   "core_change": null,

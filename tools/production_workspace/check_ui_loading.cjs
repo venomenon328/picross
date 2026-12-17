@@ -763,6 +763,7 @@ async function checkReceiptCompletion() {
     await run('previewRemoval({job_id:active.id,snapshot:listing.snapshot})');
     const nodes=()=>descendants(document.getElementById('removalBody'));
     assert(nodes().some(e=>e.textContent==='r01, r02'));
+    assert(nodes().some(e=>e.textContent?.includes('unsent old source')));
     assert(nodes().some(e=>e.textContent==='refs/heads/content/pw/pz-workspace-test'));
     const input=nodes().find(e=>e.id==='removalConfirmation');
     const button=nodes().find(e=>e.textContent==='Remote-Branch jetzt entfernen');
@@ -771,6 +772,7 @@ async function checkReceiptCompletion() {
     input.value=target.ref;input.oninput();assert.equal(button.disabled,false);
     await button.onclick();
     assert(nodes().some(e=>e.textContent==='Remote-Branch entfernt'));
+    assert.equal(run('intent.feedback'),undefined);
     const optional=nodes().find(e=>e.type==='checkbox');assert.equal(optional.checked,false);
     assert(nodes().find(e=>e.textContent==='Lokale Bereinigung vorprüfen').disabled);
     assert(nodes().some(e=>e.textContent?.includes('offene Lieferungen bleiben in der aktiven Auswahl sichtbar')));

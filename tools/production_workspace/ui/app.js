@@ -1229,6 +1229,7 @@ async function previewRemoval(binding){
   body.append(facts);
   for(const warning of plan.warnings)body.append(node('p',warning,'validation'));
   if(plan.blockers.length){for(const blocker of plan.blockers)body.append(node('p',blocker,'error'));return;}
+  if(!local&&losses().length)body.append(node('p','Bei der Entfernung entfallen: '+losses().join(', '),'validation'));
   body.append(node('p','Maininhalte, Arbeitsdateien und Worktrees bleiben erhalten. Diese Bestätigung gilt drei Minuten.','hint'));
   const label=node('label','Zur Bestätigung den exakten Branchnamen selbst eingeben'),input=node('input');
   input.type='text';input.autocomplete='off';input.spellcheck=false;input.id='removalConfirmation';label.append(input);
@@ -1243,7 +1244,11 @@ async function previewRemoval(binding){
    try{
     const result=await removalPost('confirm',{plan_id:plan.plan_id,job_id:plan.job_id,snapshot:plan.snapshot,confirmation:input.value});
     if(epoch!==removalEpoch)return;
-    if(result.listing){adopt(result.listing);}
+    if(result.listing){
+     // The typed confirmation already covered loss of the removed source.
+     if(result.removed&&!local&&active?.id===binding.job_id){detail=null;intent={};}
+     await adopt(result.listing);
+    }
     showRemovalResult(result);
    }catch(exc){showRemovalResult({removed:false,message:exc.message+' Keine weitere Aktion ausgeführt oder bestätigt. Vor einem neuen Versuch Quellen neu prüfen.'});}
    finally{removalBusy=false;$('removalClose').disabled=false;}
