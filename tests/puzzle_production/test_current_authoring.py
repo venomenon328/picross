@@ -287,6 +287,55 @@ class CurrentAuthoringTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             puzzle_record.encode(dict(record, name='x'*131072))
 
+    def test_registration_replay_preserves_reviewed_info_correction(self):
+        from tools import motif_info, motif_stock
+        from tools.puzzle_production import puzzle_record
+
+        self.job = with_info(self.job)
+        self.publish()
+        self.approved('standard')
+        key = self.job['puzzle_id']
+        out = self.work / 'integration'
+        current.prepare(self.root, current.path(key), out)
+        self.assertEqual(integration_input.Input(out).value['format'], integration_input.INFO_FORMAT)
+
+        def originals():
+            return {p.relative_to(out): p.read_bytes() for p in out.rglob('*') if p.is_file()}
+
+        incoming = originals()
+        self.assertEqual(catalog_integration.integrate(out, self.root, apply=True)['status'], 'registered')
+        path = self.root / puzzle_record.path(key)
+        first = puzzle_record.decode(path.read_bytes(), key)['info']
+        draft = dict(kind='fiction', text='Die Wolkenmaus webt ihre Nester aus Mondlicht.',
+                     sources=[dict(title='Wolkenatlas', locator='S. 7', claim='Nest aus Mondlicht')],
+                     exception='Kurzes synthetisches Beispiel.')
+        with motif_info.session(self.work / 'desk.sqlite') as db:
+            desk = motif_info.Desk(db, self.root)
+            desk.edit(key, draft)
+            revision = desk.show(key)['revision']
+            desk.review(key, revision)
+            data, _ = desk.export()
+            binding = (first['player']['revision'], revision)
+            row, = motif_stock.process(self.root, db, [key], data=data, apply=True, corrections={key: binding})
+            self.assertEqual(row['status'], 'integrated', row)
+        corrected = path.read_bytes()
+        record = puzzle_record.decode(corrected, key)
+        self.assertEqual(record['format'], puzzle_record.INFO_FORMAT)
+        self.assertEqual(record['info'], row['after'])
+        self.assertNotEqual(first['player']['row']['text'], draft['text'])
+        self.assertNotEqual(first['internal']['sources'], draft['sources'])
+        self.assertEqual(record['info']['player']['row']['text'], draft['text'])
+        self.assertEqual(record['info']['internal']['sources'], draft['sources'])
+
+        self.assertEqual(originals(), incoming)
+        with self.assertRaisesRegex(InvalidInput, 'Occupied ID differs; use the explicit revision operation'):
+            catalog_integration.integrate(out, self.root, apply=True)
+        after = path.read_bytes()
+        self.assertEqual(after, corrected)
+        info = puzzle_record.decode(after, key)['info']
+        self.assertEqual(info['player']['row']['text'], draft['text'])
+        self.assertEqual(info['internal']['sources'], draft['sources'])
+
     def test_five_phases_without_history_and_current_ri_input(self):
         self.publish();self.approved()
         files=[p.relative_to(self.root).as_posix() for p in (self.root/'content/authoring').rglob('*') if p.is_file()]
