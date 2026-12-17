@@ -1,4 +1,4 @@
-"""Extract the German catalog, motif and category names, player help, settings, play, accounts, language choice and illustrated headings offline."""
+"""Extract the German catalog, motif notes, motif and category names, player help, settings, play, accounts, language choice and illustrated headings offline."""
 import argparse
 from hashlib import sha256
 import json
@@ -720,7 +720,15 @@ def _names(root, catalog):
             for field in puzzle_record.METADATA:
                 if type(record[field]) is not type(entry[field]) or record[field] != entry[field]:
                     raise ValueError(f"{field} differs from {current_content.RUNTIME}")
-            name, _ = model.puzzle(identifier, record["name"])
+            text = None
+            if "info" in record:
+                if puzzle_record.runtime_row(record) != entry:
+                    raise ValueError("Record projection differs from registry")
+                saved = record["info"]
+                if saved["internal"]["context"] == puzzle_record.context(record, catalog):
+                    text = saved["player"]["row"]["text"]
+            name, info = model.puzzle(identifier, record["name"], text)
+            result.append(info)
             result.append(dict(name, location=path + ":name",
                                context="Earned motif title on the album card, completion page and in confirmations",
                                hint="One short line, max 128 characters. Keep proper names and literal braces."))
@@ -770,7 +778,7 @@ def main():
         count = export(Path(__file__).resolve().parents[1], args.destination)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"German partial export (CatalogText.DE, motif names, categories, player help, settings, play, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
+    print(f"German partial export (CatalogText.DE, motif names and notes, categories, player help, settings, play, accounts, LanguageChoice.DE and illustrated TITLES): {count} entries")
 
 
 if __name__ == "__main__":

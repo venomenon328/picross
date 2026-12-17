@@ -83,6 +83,7 @@ def check_new_target(snapshot, entry, method):
 
 
 def project_registration(snapshot, record, changes):
+    require(record["format"] == puzzle_record.FORMAT, "Initial registration requires v1")
     identifier = record["id"]
     definition = changes[record["definition"]["file"]]
     puzzle_record.validate(record, identifier, definition, category_catalog=snapshot.catalog)

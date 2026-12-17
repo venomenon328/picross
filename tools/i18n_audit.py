@@ -1,5 +1,6 @@
 """Read-only, on-demand comparison of editorial sources and bundled player bytes."""
 import argparse
+from hashlib import sha256
 import json
 
 if __package__:
@@ -22,7 +23,7 @@ def audit(locale, forms):
              for flag in ("missing_source", "missing", "stale", "unchecked")}
     unmapped, collisions, mismatches = [], {}, []
     for key in states:
-        scopes = [name for name, (area, _, suffix, _) in preview.SCOPES.items()
+        scopes = [name for name, (area, _, suffix, _) in preview.PREVIEWS.items()
                   if key.startswith(area) and key.endswith(suffix)]
         if not scopes:
             unmapped.append(key)
@@ -31,12 +32,20 @@ def audit(locale, forms):
 
     counts, titles = {}, {}
     files = set()
-    for scope in preview.SCOPES:
+    german = preview.german_info(sources)
+    info = dict(german=len(json.loads(german)["overrides"]), german_sha256=sha256(german).hexdigest())
+    for scope in preview.PREVIEWS:
         data, report = preview._project(sources, target, locale, forms, scope)
         if scope == "titles":
             titles = report["titles"]
         counts[scope] = len(report["included"])
         path = root / f"game/data/i18n-{scope}-{locale}.json"
+        if scope == "info":
+            info["target_sha256"] = sha256(data).hexdigest()
+            info["fallback"] = sorted(k for k in report["omitted"] if k.startswith("puzzle.") and k.endswith(".info")
+                                      and not states[k]["missing_source"])
+            if not path.exists():
+                continue
         files.add(path)
         if not path.is_file() or path.read_bytes() != data:
             mismatches.append(path.name)
@@ -49,7 +58,7 @@ def audit(locale, forms):
         if not title["ready"]:
             images[locale].append(key)
     complete = not (any(flags.values()) or unmapped or collisions or mismatches or extra or any(images.values()))
-    return dict(locale=locale, sources=len(sources), targets=len(target), projected=counts,
+    return dict(locale=locale, sources=len(sources), targets=len(target), projected=counts, info=info,
                 **flags, retired=retired, unmapped=unmapped, collisions=collisions, images=images,
                 different=mismatches, unexpected=extra, complete=complete)
 

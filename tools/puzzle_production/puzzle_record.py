@@ -10,6 +10,7 @@ from .authoring_package import ID, require
 from .contract import exact_keys, integer
 
 FORMAT = "picross-puzzle-record-v1"
+INFO_FORMAT = "picross-puzzle-record-v2"
 DIRECTORY = "content/puzzles"
 LIMIT = 128 * 1024
 FIELDS = {"format", "id", "save_slot", "visible", "mode", "name", "category_id",
@@ -40,10 +41,57 @@ def catalog(record):
     return {**reveal["catalog"], "source_sha256": reveal["asset"]["sha256"]}
 
 
-def validate(record, identifier, definition_bytes, *, category_catalog=None):
-    exact_keys(record, FIELDS)
-    require(record["format"] == FORMAT and record["id"] == identifier, "Puzzle record identity differs")
+def context(record, catalog):
+    category = categories.lookup(catalog, record["category_id"])
+    reveal = record["reveal"]
+    return dict(id=record["id"], name=record["name"], category_id=category["id"],
+                category=category["name"], image=reveal["asset"], revision=reveal["image_revision"])
+
+
+def validate_info(info, identifier):
+    """Check the historical approval independently of today's name and artwork."""
+    if __package__ == "puzzle_production":
+        import motif_info as desk
+    else:
+        from .. import motif_info as desk
+    exact_keys(info, {"player", "internal"})
+    internal = exact_keys(info["internal"], {"id", "revision", "version", "context", "kind", "sources", "exception"})
+    ctx = exact_keys(internal["context"], {"id", "name", "category_id", "category", "image", "revision"})
+    require(ctx["id"] == identifier, "Foreign motif context")
+    categories.validate(dict(format=categories.FORMAT, categories=[
+        dict(id=ctx["category_id"], name=ctx["category"], order=1)]))
+    integer(ctx["revision"], 1, 1000000, "reviewed reveal revision")
+    ref = content.reference(ctx["image"], limit=32*1024*1024)
+    image = PurePosixPath(ref["file"])
+    require(image.parent.as_posix() == "game/art/content" and image.suffix in (".png", ".svg")
+            and content.STEM.fullmatch(image.stem), "Invalid reviewed reveal path")
+    try:
+        desk.verify(dict(format="motif-transfer/v1", player=[info["player"]], internal=[internal]),
+                    {identifier: ctx})
+    except (TypeError, KeyError, ValueError) as error:
+        require(False, "Invalid motif approval: " + str(error))
+
+
+def schema(record, identifier):
+    current = isinstance(record, dict) and record.get("format") == INFO_FORMAT
+    exact_keys(record, FIELDS | {"info"} if current else FIELDS)
+    require(record["id"] == identifier and (current or record["format"] == FORMAT),
+            "Puzzle record identity differs")
     path(identifier)
+    if current:
+        validate_info(record["info"], identifier)
+        reveal = exact_keys(record["reveal"], {"image_revision", "asset", "catalog"})
+        integer(reveal["image_revision"], 1, 1000000, "reveal revision")
+        content.reference(reveal["asset"], limit=32*1024*1024)
+        content.reference(record["definition"], limit=2*1024*1024)
+        require(reveal["asset"]["file"].startswith("game/art/content/")
+                and record["definition"]["file"].startswith("game/data/content/"), "Invalid resource path")
+        content.entries([entry(record)])
+
+
+def validate(record, identifier, definition_bytes, *, category_catalog=None):
+    schema(record, identifier)
+    encode(record)
     reveal = exact_keys(record["reveal"], {"image_revision", "asset", "catalog"})
     definition_ref = content.reference(record["definition"], limit=2*1024*1024)
     require(definition_ref["file"].startswith("game/data/content/") and
@@ -80,8 +128,8 @@ def validate(record, identifier, definition_bytes, *, category_catalog=None):
 
 def decode(raw, identifier):
     value = io.json_bytes(raw, LIMIT, integer_digits=io.RATING_INTEGER_DIGITS)
-    exact_keys(value, FIELDS)
-    require(value["id"] == identifier and value["format"] == FORMAT and encode(value) == raw,
+    schema(value, identifier)
+    require(encode(value) == raw,
             "Noncanonical or foreign puzzle record: " + identifier)
     return value
 

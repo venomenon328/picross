@@ -508,7 +508,7 @@ Lesen der Base64-Vergrößerung der betroffenen Bildbytes; alte Journale werden 
 | Form | Exakte Felder |
 | --- | --- |
 | `picross-puzzle-editor-plan-v1` | `format,action,id,entry,reads,changes,before,after,quality,plan_hash` |
-| `action` | `metadata`, `images` oder `raster`; Kategorienpflege ist metadata mit id/entry null. |
+| `action` | `metadata`, `images` oder `raster`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
 | `entry` | Der aus dem ausgewählten Record abgeleitete Identitätseintrag, bei Kategorienpflege null. Er begrenzt technische Zielpfade, keine erneute Produktionsabnahme. |
 | `reads` | Pfad → SHA-256 oder null für tatsächlich benötigte aktuelle Quellen/Abwesenheiten. Keine Namespace- oder Vollbestandsbindung. |
 | `changes` | Pfad → exakt `{old,new}`; jede Seite Base64 der tatsächlichen Bytes oder null. Nur unterschiedliche Seiten, ausschließlich tatsächliche Schreibmenge. |
@@ -551,6 +551,8 @@ Bytes stoppen mit erhaltenem Journal. Wiederholung bleibt möglich, Runtime
 wird zuletzt zurückgestellt. Ein verlorener Browserabschluss allein löst keine
 Recovery aus; frischer Readback entscheidet zwischen erledigt und offen.
 Die gemeinsamen Recoverydispatches erkennen diese Generation ausdrücklich.
+
+The internal `info` action requires one selected ID. It binds exactly the category file, runtime, record, definition and actual reveal under the same lock. Only the canonical record can change, limited to format and the approved pair. Quality is null. The generic plan input rejects this action. Recovery verifies the same closed delta and dependencies without a desk. All other actions preserve the pair, including when a context change suspends its use.
 
 ### 13.3 Aktive Quellen
 
@@ -813,7 +815,7 @@ Open **Übersetzungen** without selecting a puzzle. Switching workspaces preserv
 - **Spielerhilfe** selects `ui.help` for direct edits and AI groups, including the chapter tabs and teaching examples. Keep `ui.title.help` under **Bildtitel**.
 - List and open English from the fixed [public target](../../content/i18n/en.json) when there is no local English draft. Use the same guarded read with the model's 16 MiB limit, exact locale and forms one/other. Creating English also uses this baseline if present. It covers the catalogue, categories, player help, language selector, settings, book navigation, player account, sync, play, illustrated titles and motif names. [Player resources](I18N_MODEL.md#bundled-text) are generated separately. Opening writes nothing. Bind pending edits to that baseline until the first local save. Local drafts always take precedence, even if they lack the new keys. Saving only writes the private draft.
 - **Katalog** selects `ui.catalog` for all catalog messages. Use one field per target form for a count message and compare all forms in the preview. Manual, corrected and AI suggestions must satisfy the complete variable and form contract before any decision can be applied. Older partial drafts keep their bindings. New keys appear as missing and changed source versions as stale.
-- **Motivnamen** selects `puzzle` in the same table and exchange. Reopen after saving German changes. New IDs have missing targets, renamed motifs retain the previous translation as stale, removed IDs retain their retired entries. Category changes alone preserve name reviews. Keep translations outside the maintenance queue.
+- **Alle Motivtexte** selects `puzzle`. **Motivnamen** and **Motivinformationen** select `puzzle.name` and `puzzle.info` respectively. Keep the existing private draft format. A missing German note disables editing and group selection. Corrections retain the old translation for explicit review, including paragraph breaks. Reopen after saving German changes. New IDs have missing targets, renamed motifs retain the previous translation as stale, removed IDs retain their retired entries. Category changes alone preserve name reviews. Keep translations outside the maintenance queue.
 - **Kategorien** selects `category` for the same table, review filters, manual edits and AI groups. Translating a label leaves the German category and puzzle queue unchanged. A rename or ID set change invalidates pending previews. Reopen to see stale translations with their review protection, missing new IDs and retired targets. Equal names never transfer work between IDs. Reordering alone leaves text versions intact.
 - **Einstellungen und Buchnavigation** selects `ui.options` for the table, direct edits and AI exchange. Check both forms of `display.countdown` together.
 - **Webrahmen** narrows the settings projection to `ui.options.web` in the table and AI exchange. Creating English from the published baseline saves a compact private copy with its own revision. Opening alone keeps the public binding until the first save.

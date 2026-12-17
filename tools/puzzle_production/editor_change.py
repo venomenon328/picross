@@ -369,7 +369,7 @@ def validate(value, *, journal=False):
     keys = {"format", "action", "id", "entry", "reads", "changes", "quality"}
     exact_keys(value, keys if journal else keys | {"before", "after", "plan_hash"})
     require(value["format"] == (JOURNAL if journal else PLAN), "Unsupported change format")
-    require(value["action"] in ("metadata", "images", "raster"), "Invalid editor action")
+    require(value["action"] in ("metadata", "images", "raster", "info"), "Invalid editor action")
     if not journal:
         require(value["plan_hash"] == digest({k: v for k, v in value.items() if k != "plan_hash"}), "Plan changed")
     allowed = set(INDEXES)
@@ -378,6 +378,13 @@ def validate(value, *, journal=False):
         current_content.entries([entry])
         require(entry["id"] == identifier, "Selected identity differs")
     else: require(entry is None, "Unselected entry")
+    if value["action"] == "info":
+        require(entry is not None and value["quality"] is None, "Invalid motif edit")
+        name = puzzle_record.path(identifier)
+        allowed |= {name, "game/"+entry["definition"], "game/"+entry["reveal"]}
+        require(isinstance(value["reads"], dict) and value["reads"].keys() == allowed
+                and isinstance(value["changes"], dict) and value["changes"].keys() == {name},
+                "Invalid motif read/write set")
     if value["action"] in ("images", "raster"):
         require(entry is not None, "Puzzle action requires ID")
         allowed |= {"game/"+entry["definition"], puzzle_record.path(identifier), bg.asset_path(identifier), "game/art/backgrounds/"+identifier+".txt", bg.CAPABILITY}
@@ -441,6 +448,15 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
         puzzle_record.validate(record,key,definition_raw,category_catalog=cats)
         require(puzzle_record.runtime_row(old) == old_row and puzzle_record.runtime_row(record) == row,
                 "Editor projection differs")
+        if action == "info":
+            require(puzzle_record.entry(old) == value["entry"] and "info" in record
+                    and record == dict(old, format=puzzle_record.INFO_FORMAT, info=record["info"]),
+                    "Only the selected motif approval may change")
+            require(record["info"]["internal"]["context"] == puzzle_record.context(old, cats),
+                    "Stale motif approval")
+            for source in (old["definition"], old["reveal"]["asset"]):
+                require(source == ref(source["file"], actual[source["file"]]), "Changed motif dependency")
+            continue
         fields = set(metadata.FIELDS)
         if key == identifier:
             require(puzzle_record.entry(old) == value["entry"],"Foreign selected entry")
@@ -448,7 +464,7 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
                 fields |= {"reveal","background"}
             if action == "raster":
                 fields |= {"definition","difficulty"}
-        require(all(old[k] == record[k] for k in record.keys()-fields), "Unrelated record change")
+        require(old.keys() == record.keys() and all(old[k] == record[k] for k in record.keys()-fields), "Unrelated record change")
         if action == "metadata" or key != identifier:
             continue
         require(old["definition"]["file"] == record["definition"]["file"], "Definition path changed")
@@ -531,8 +547,13 @@ def _write(root, name, old, new, checksum):
     return actual
 
 
-@operation
 def apply(root, value):
+    require(isinstance(value, dict) and value.get("action") != "info", "Motif edits require a live desk")
+    return _apply(root, value)
+
+
+@operation
+def _apply(root, value):
     root = io.external(root)
     sides = validate(value)
     require(not pending(root), "Publication pending; recovery required")

@@ -55,7 +55,9 @@ class Stock:
             status = row["status"]
             if status["missing_source"] or (status["text_ready"] and not include_reviewed):
                 continue
-            if (area and not k.startswith(area + ".")) or (key and key != k):
+            matches = row["de"]["kind"] == area[7:] if area in ("puzzle.name", "puzzle.info") else (
+                not area or k.startswith(area + "."))
+            if not matches or (key and key != k):
                 continue
             if all(status[name] == value for name, value in filters.items()):
                 selected.append(row)

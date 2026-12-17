@@ -441,3 +441,38 @@ class Preview(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "broken DE"):
             preview.export(self.copy, self.out, **EN)
         self.assertFalse(self.out.exists())
+
+
+class OfflineNotes(unittest.TestCase):
+    def test_exact_source_review_fallback_and_audit(self):
+        from tools import i18n_edit
+        first, note = model.puzzle("pz-one", "Gleich", "Über den Wolken.\n\n夢")
+        _, missing = model.puzzle("pz-two", "Gleich")
+        other = model.ui("ui.catalog.nav.info", "Info", "Link")
+        current = [first, note, missing, other]
+        german = model.encode(current, locale="de")
+        english = "Above the clouds.\n\n夢"
+        key = note["key"]
+        for checked in [None, False, True]:
+            target = [] if checked is None else [model.translation(note, english, "ai", reviewed=checked, **EN)]
+            stock = i18n_edit.Stock(german, model.encode(target, **EN), **EN)
+            state = stock.inventory()[0][key]["status"]
+            self.assertTrue(state[{None: "missing", False: "unchecked", True: "ready"}[checked]])
+            job, = stock.groups(area="puzzle.info", include_reviewed=True)
+            self.assertEqual(json.loads(job.prompt())["german"][0]["text"], note["text"])
+            self.assertEqual(len(json.loads(job.template())["entries"]), 1)
+            raw, _ = preview._project(current, target, scope="info", **EN)
+            expected = {"pz-one": dict(text=english, source=model.version(note))} if checked else {}
+            self.assertEqual(json.loads(raw)["overrides"], expected)
+        note["text"] += "!"
+        raw, report = preview._project(current, target, scope="info", **EN)
+        self.assertEqual(report["omitted"][key], ["stale"])
+        self.assertEqual(json.loads(raw)["overrides"], {})
+        self.assertEqual(json.loads(preview.german_info(current))["overrides"],
+                         {"pz-one": dict(text=note["text"], source=model.version(note))})
+        with patch.object(preview.sources, "extract", return_value=current):
+            result = i18n_audit.audit(**EN)
+        self.assertEqual(result["info"]["fallback"], [key])
+        self.assertEqual(result["missing_source"], [missing["key"]])
+        self.assertFalse(result["unmapped"] or result["collisions"] or result["complete"])
+        self.assertNotIn("i18n-info-en.json", result["different"])

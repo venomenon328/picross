@@ -107,7 +107,7 @@ def validate(plan, changes, branch, read, *, repository, historical=False):
     record = puzzle_record.decode(read(record_path, raw=True), job)
     definition = f'data/content/{job}.json'
     reveal = runtime.get('reveal')
-    if (record["save_slot"] != job or record["definition"]["file"] != "game/"+definition or
+    if (record["format"] != puzzle_record.FORMAT or record["save_slot"] != job or record["definition"]["file"] != "game/"+definition or
             reveal not in (f"art/content/{job}.png", f"art/content/{job}.svg")):
         raise ValueError("Record or runtime does not match the new puzzle")
     catalog = categories.validate(read(categories.PATH))

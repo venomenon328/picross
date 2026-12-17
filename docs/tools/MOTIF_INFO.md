@@ -1,6 +1,6 @@
 # German motif notes
 
-This guide owns drafting, correction and editorial review for [#1179](https://github.com/venomenon328/picross/issues/1179). The [desk](../../tools/motif_info.py) reads registered motifs including hidden ones. Its output stages reviewed German notes for later integration. It never writes the catalog or marks a puzzle integrated.
+This guide owns drafting, correction and editorial review for [#1179](https://github.com/venomenon328/picross/issues/1179). The [desk](../../tools/motif_info.py) reads registered motifs including hidden ones. Its output stages reviewed German notes for [stock intake](#registered-stock). It never writes the catalog or marks a puzzle integrated.
 
 ## Editorial checklist
 
@@ -31,10 +31,10 @@ desk export > "$cdpath/transfer.json" 2> "$cdpath/report.json"
 desk verify "$cdpath/transfer.json"
 ```
 
-- Pick actual IDs from `list [ID ...] [--status STATE]`. States are `missing`, `proposed`, `edited`, `reviewed`, `conflict` (changed context) and `error` (missing or inconsistent data). Resolve global catalog errors first. Listing checks metadata. Selected operations also check the image bytes.
+- Pick actual IDs from `list [ID ...] [--status STATE]`. States are `missing`, `proposed`, `edited`, `reviewed`, `integrated` (current record without a local draft), `conflict` (changed context) and `error` (missing or inconsistent data). Resolve global catalog errors first. Listing checks metadata. Selected operations also check the image bytes.
 - Select 1–20 distinct IDs per request. Pass the task, this guide and the matching images manually to ChatGPT or Codex only. No API, key or automatic fetch. Return the filled response object alone. Keep the token and IDs unchanged. An import records proposals only. Exit 1 indicates row issues, with valid siblings saved. Resolve missing, foreign, malformed, duplicate, stale and protected rows individually. A malformed envelope or unknown request fails the command. Repeat imports never append the same proposal twice.
 - `show ID` includes the full chronological history, measures and current draft digest. For manual creation or correction use `edit ID FILE` with just a draft object. A new edit needs fresh review. Use `discard ID` to restore the previous working version without deleting history. To revise a reviewed item, edit it explicitly first. For a conflict inspect the new image and old notes, then submit an updated draft. A new request can propose a correction to a manual draft. The manual version remains in history and can be restored. Any intervening edit invalidates outstanding answers for that ID.
-- After all checks set the shell variable `revision` to the **top-level** digest just inspected and review one ID at a time. Export all current approvals. Check stderr for omitted IDs and reasons. A successful export can be partial or empty. Safe integration will require rechecking against the stock at write time and trusted editorial provenance. A digest detects mismatches, not forgery.
+- After all checks set the shell variable `revision` to the **top-level** digest just inspected and review one ID at a time. Export all current approvals. Check stderr for omitted IDs and reasons. A successful export can be partial or empty. For integration use the same trusted database and retain the transfer until readback. A digest detects mismatches, not forgery.
 
 ## Exchange v1
 
@@ -55,3 +55,20 @@ UTF-8 JSON with unique keys and exactly the listed fields. Strings are nonblank 
 Both bindings contain `id`, `version` (i18n source version of `puzzle.<id>.info`, independent of name) and `revision` (lowercase SHA-256 of UTF-8 JSON `[context,draft]` using Python sorted keys, literal Unicode, comma and colon separators, no extra whitespace). Only the info row belongs in language data. Preserve both sections together for editorial use.
 
 For reuse open `session(path)` as a context manager and construct `Desk(db, root)` per operation. Use `read(path)` and `verify(data, contexts)` against fresh trusted contexts, then check each bound image with `desk.context(id)` as in the CLI. Keep integration and translation decisions separate.
+
+## Registered stock
+
+Use a complete local content checkout. Run the desk there and keep the database and transfer outside. Preview the full before/after pair including the internal evidence. Compare all claims and reasons. Use the complete `before.player.revision` and `after.player.revision` values for an intentional replacement, even for a sources-only correction.
+
+```sh
+stock() { python -m tools.motif_stock "$cdpath/work.db" --root "$PWD" "$@"; }
+stock status
+stock preview "$cdpath/transfer.json" pz-heiltrank pz-sputnik-1
+stock apply "$cdpath/transfer.json" pz-heiltrank pz-sputnik-1
+stock status pz-heiltrank
+stock apply "$cdpath/transfer.json" pz-heiltrank --correct pz-heiltrank "$old" "$new"
+```
+
+- `status [ID ...]` reads the stock even with a new desk. States are `missing`, `reviewed` (desk only), `integrated`, `different`, `recheck` and `error`. Desk listing tracks working drafts separately. Inspect `show` for their history. To reapprove changed context, compare the retained original with the current reveal, edit and review again, then export afresh.
+- `preview FILE [ID ...]` defaults to the transfer. `apply FILE ID ...` requires explicit IDs. Repeat `--correct ID OLD NEW` per replacement. A matching approval is a no-op. Exit 1 indicates unresolved rows, 2 a command or input failure. Reject malformed or duplicate transfer data and selected approvals differing from the desk before writing. Transfer limit 128 MiB. An oversized [record](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md#2-current-content-as-the-only-stock-authority) fails individually.
+- Python callers use `tools.motif_stock.process(root, db, keys, data=transfer, apply=True, corrections={key: (old, new)})` in `motif_info.session`. Default to read-only status without data and preview with data. The immediate transaction holds the desk stable. Each ID uses the [editor journal](PUZZLE_EDITOR.md#132-geschlossener-änderungsplan-und-kleines-journal) independently. Keep other writers closed. Resolve pending work with its owning recovery command. For an interrupted info write use `python -m tools.puzzle_production.editor_cli recover --target-root "$PWD"` after checking the journal. Never remove an unknown lock. Read status and repeat the same selection. Completed IDs remain intact. No automatic publication.
