@@ -94,7 +94,7 @@ A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-
 ## Test lifecycle
 
 - The core is only source/plan integrity, the agreed deliverable product and an honest result gate. Even core checks may be re-cut by benefit, cost and risk.
-- Modules are chosen per package and versioned with the change. A plan inherited from a finished package never stays valid silently. Shared changes need a reasoned selection, not automatically every module. Selected modules run fully; unselected ones are reported as not requested.
+- Use the [selection worksheet](CI_SELECTION_GUIDE.md) per package. Combine risks across the diff, choose the smallest sufficient groups and justify whole-stock reads. Never inherit a finished plan. Run selected modules fully and mark others as not requested.
 - Before adding a check, answer: which defect does it find, at which cheapest level, what already covers it, what are its permanent costs, and does it belong in the core, change-scoped, manual or one-off at introduction?
 - No test family, historical number, image duty or unique assertion is protected as such. A product guarantee (for example, safe saving) stays binding, but it requires no particular test chain forever. Document deliberate gaps, damage potential and alternatives briefly; a 1:1 replacement oracle of equal cost is not required.
 - Temporary checks end at their named completion, review point or date: remove them, replace them more cheaply, offer them on demand, or keep them as a small permanent regression with a concrete reason. New heavy core load is justified in the package and confirmed in review.
