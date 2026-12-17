@@ -691,11 +691,35 @@ frozen help, and uses `AccountProfile.time_profile()` for identity.
   Path and I/O errors also fail without installing any state. No fallback,
   legacy classification or selection by age occurs.
 
-Preparation never commits a generation. Serialize access under the profile
-lock when integrating the journal. Keep separate references for intent,
-Primary and backup, and release a generation only after local confirmation.
-An interrupted preparation can leave an unreferenced file. Define safe
-reclamation and storage limits for long histories before activation.
-The player does not invoke this store. Journal v5, slot rotation, migration,
-browser confirmation, conflict resolution, transport and final account
-attribution remain separate work.
+Preparation never commits a generation. An interruption can leave an
+unreferenced file. Define safe reclamation and storage limits before activation.
+
+### Saving and resuming timed test sessions
+
+[Journal v6](SAVE_SYNC.md#local-time-journal-v6) is opt-in. Use an isolated
+user directory and the ordinary guest or account space paths. On a fresh
+sheet call `new_session(definition)`, then bind a fresh clock with
+`bind_time(profile.time_profile(), Timing.Origin.FRESH, clock)`. For an
+existing slot, `new_session(definition, {}, clock)` restores the clock with
+the game. The clock parameter defaults to the system clock. In this mode
+the profile always reads under lock, even if passed a cached projection.
+
+- `save(session, view)` takes the final view for the v3 snapshot and archive
+  check. It requires the owning profile instance, current sheet generation,
+  same attempt and bound clock. A positive result is a generation. Wait for
+  `locally_confirmed(generation)` before using it. Retry a failed confirmation
+  with `retry_local()`. A zero result signals a failed save.
+- `load_slot` uses normal slot selection with automatic revision reset disabled.
+  A valid Primary wins. A missing or invalid Primary can yield a read-only
+  `recovered` Backup. Each uses its own exact bytes, reference and generation.
+  A higher profile best survives even when the Backup predates the completion.
+  Open clocks start paused. Completed attempts retain their frozen result.
+- A missing or damaged **selected archive** gives `status = time_error` and
+  `time_error` with the store's error code. A mismatched game and journal
+  also prevents a usable session. `new_session` returns null on failure.
+  Never expose a partially restored session, start a replacement clock or
+  choose an older game because of an archive error.
+
+The player still opens v5. This local test path leaves migration, other
+slot mutations, page events, periodic saves, real browser confirmation,
+transport and final account attribution for later work.

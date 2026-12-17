@@ -221,11 +221,12 @@ func _parse_bytes(bytes: PackedByteArray, definition: Dictionary) -> Dictionary:
 		return {"status":"older","data":parser.data}
 	return {"status": "valid", "data": parser.data} if error.is_empty() else {"status": "invalid", "error": error}
 
-func load_slot(definition: Dictionary) -> Dictionary:
+func load_slot(definition: Dictionary, allow_reset: bool = true) -> Dictionary:
 	var id: String = key_for_definition(str(definition.id))
 	if not id in registered_ids():
 		return {"status": "error", "error": "Unbekanntes Fixture."}
 	if SaveRevision.pending(self,id):
+		if not allow_reset: return {"status":"error","error":"Offener Revisionsreset."}
 		return _revision_reset(definition)
 	var primary: Dictionary = _parse(path_for(id), definition)
 	var backup: Dictionary = _parse(path_for(id, ".bak"), definition)
@@ -236,6 +237,7 @@ func load_slot(definition: Dictionary) -> Dictionary:
 	if backup.status == "valid":
 		return {"status": "recovered", "data": backup.data, "error": "Primärstand fehlt oder ist ungültig; gültiges Backup geladen."}
 	if primary.status in ["older","missing"] and backup.status in ["older","missing"] and (primary.status == "older" or backup.status == "older"):
+		if not allow_reset: return {"status":"error","error":"Ältere Rasterfassung."}
 		return _revision_reset(definition)
 	if primary.status == "missing" and backup.status == "missing":
 		return {"status": "fresh"}

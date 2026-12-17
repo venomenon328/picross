@@ -14,8 +14,8 @@ func _init(root: String, profile: Profile) -> void:
 	_root = root
 	_profile = profile
 
-func prepare(session: Session, generation: Variant, primary: PackedByteArray) -> Dictionary:
-	var reference := _expected(session, generation, primary, false)
+func prepare(session: Session, generation: Variant, primary: PackedByteArray, view: Dictionary = {}) -> Dictionary:
+	var reference := _expected(session, generation, primary, false, view)
 	if reference.is_empty():
 		return {"error": ERR_INVALID_DATA}
 	var bytes := session.export_time()
@@ -52,7 +52,7 @@ func restore(session: Session, generation: Variant, primary: PackedByteArray,
 		return ERR_FILE_CORRUPT
 	return session.import_time(expected.binding.profile, file.bytes, clock)
 
-func _expected(session: Session, generation: Variant, primary: PackedByteArray, restoring: bool) -> Dictionary:
+func _expected(session: Session, generation: Variant, primary: PackedByteArray, restoring: bool, view: Dictionary = {}) -> Dictionary:
 	if _profile == null or _profile._blocked != "" or _root != _profile._root \
 			or _profile._space != Protocol.PRECAMPAIGN or not _profile._owns_session(session) \
 			or not Protocol.count(generation, 1) or primary.is_empty() or primary[-1] != 10:
@@ -66,7 +66,11 @@ func _expected(session: Session, generation: Variant, primary: PackedByteArray, 
 		return {}
 	# slot_snapshot can fold in retained help. Require the actual timer's frozen
 	# basis too, even if a different help set would yield the same star count.
-	var snapshot := store.slot_snapshot(session, session.view_state)
+	var snapshot := store.slot_snapshot(session, session.view_state if view.is_empty() else view)
+	if restoring and _profile._timed and parsed.data.attempt.id == session.attempt_id:
+		# Compare the actual session's frozen basis below. Later ledger entries
+		# cannot change the attempt stored in an older backup.
+		snapshot.attempt = parsed.data.attempt
 	# Another attempt can raise the profile best after this Primary was written.
 	# A loaded session may carry the original score or the reconciled one.
 	if restoring and snapshot.performance.best_stars > parsed.data.performance.best_stars:
