@@ -8,6 +8,8 @@ Zuständigkeit: Auswählbare Fachgruppen und der manuelle Nichtbrowser-Diagnosew
 
 For PRs, [Package CI](CI_WORKFLOW_V2.md#package-plan) selects modules from the single new plan derived from the head repository and branch after verifying its original bytes in the test merge. Stored plans on the base supply no selection. Selection checks the PR contribution against the event base. Changes already on that base add no test, module or build obligations. Each execution part resolves the same event again and checks its membership.
 
+Package plans and Package dispatch can explicitly select [individual catalog modes](CI_SELECTION_GUIDE.md#catalog-risks). The diagnostic scopes below retain the seven original native groups, including the complete catalog.
+
 The path mappings in `ci_scope.py`, `native_contract.py` and `production_contract.py` support dependency analysis and manual diagnostics. Shared and unknown paths still require a reasoned package selection. The source and plan checks apply to every PR. Pure documentation and puzzle production remain build-free.
 
 ## Branch plans

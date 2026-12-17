@@ -1,6 +1,6 @@
 # CI: package plans, modules and test lifecycle
 
-Scope: Picross Package CI. Covers the package plan, module selection, build obligation, test lifecycle, artifacts and reviewer delivery. Authority and procedure live in [WORKFLOW](../dev-rules/WORKFLOW.md); module internals live in the routed group contracts ([native](CI_C_NATIVE_GROUPS.md), [selection](CI_A_SELECTION.md), [browser](CI_B_BROWSER_GROUPS.md), [toolchain](TOOLCHAIN.md)). Origin: [#517](https://github.com/venomenon328/picross/issues/517).
+Picross Package CI. Authority and procedure follow [WORKFLOW](../dev-rules/WORKFLOW.md). See the [native](CI_C_NATIVE_GROUPS.md), [selection](CI_A_SELECTION.md), [browser](CI_B_BROWSER_GROUPS.md), [toolchain](TOOLCHAIN.md) contracts. Origin: [#517](https://github.com/venomenon328/picross/issues/517).
 
 ## Core
 
@@ -69,7 +69,8 @@ The expected path must be absent at B and added as a regular `100644` blob in B 
 | `tools.production` | Top-level production, catalog and JS tool tests |
 | `tools.ci` | CI selection, offline harness/readers, storage bridge, git publication regressions |
 | `preflight` | Bound toolchain/smoke/export check |
-| `native.core`, `.history`, `.catalog`, `.completion`, `.adapters`, `.graphics`, `.export` | Independent groups of the current native harness ([contract](CI_C_NATIVE_GROUPS.md)) |
+| `native.core`, `.history`, `.catalog`, `.completion`, `.adapters`, `.graphics`, `.export` | [Full groups](CI_C_NATIVE_GROUPS.md) |
+| `native.catalog.pages`, `native.catalog.information` | [Either or both](CI_SELECTION_GUIDE.md#catalog-risks), exclusive with `native.catalog` |
 | `production.solver`, `.images`, `.adapter`, `.catalog` | Existing synthetic domain groups and their integrations |
 | `delivery` | Regular web build and isolated local SSH/HTTP reference; no live deployment |
 

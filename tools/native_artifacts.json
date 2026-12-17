@@ -33,6 +33,16 @@
       "kat2/at-catalog-1280.png",
       "kat2/at-hover-1280.png"
     ],
+    "catalog.pages": [
+      "kat2/import-copies.json",
+      "kat2/pages.json",
+      "kat2/summary.json"
+    ],
+    "catalog.information": [
+      "kat2/import-copies.json",
+      "kat2/information.json",
+      "kat2/summary.json"
+    ],
     "completion": [
       "ea/at-fixture.json",
       "ea/native.json",
@@ -89,6 +99,13 @@
     "export": []
   },
   "report_contracts": {
+    "kat2/pages.json": {
+      "failures": "empty-list",
+      "checks": "positive-int",
+      "mode": {
+        "equals": "pages"
+      }
+    },
     "kat2/adapter.json": {
       "failures": "empty-list",
       "checks": "positive-int",

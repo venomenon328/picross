@@ -64,7 +64,9 @@ Use [production ownership](../../tools/production_contract.py) with [integration
 | `preflight` | [Engine/template smoke](../../tools/p1_preflight.py) or toolchain change | Ordinary export exercises tools but can miss smoke-specific failures | W, F smoke project and export |
 | `native.core` | Rules, save recovery, journal, language defaults, gestures or startup | Pure packaging misses logic and persistence errors | W, N |
 | `native.history` | Cross-process cell, redo, recent or account journal continuity | In-process checks miss disk divergence after restart | W, N, paired processes |
-| `native.catalog` | Any [catalog risk](#catalog-risks) including help and account UI | Domain tests miss real control state, pixels and session binding | W, N, synthetic registration |
+| `native.catalog` | Other, shared or uncertain [catalog risks](#catalog-risks), including background and restart | Domain tests miss real control state, pixels and session binding | W, N, synthetic registration |
+| `native.catalog.pages` | List, filters, sort, layout, navigation or recent panel in isolation | Omit for information-only changes. No empty/error, full card lifecycle or restart proof | W, N, 54 synthetic entries and reimport |
+| `native.catalog.information` | Help, preferences, language, account, guest binding, return or quit in isolation | Omit for list-only changes. No spread, filter or restart proof | W, N, synthetic slots through quit |
 | `native.completion` | Finish commit, transition, abort, image switch and restart | Card preview misses transition timing and reset errors | W, N, EA import and profile |
 | `native.adapters` | Play registered RP6 or ZA-1 content, protect foreign saves and packed output | Producer tests miss runtime and synthetic pack integration | W, N plus separate synthetic Windows/PCK |
 | `native.graphics` | Layout, pointer, fonts, motion, pixel and performance probes | Logic checks miss clipping and drawing defects | W, N, requested web review adds R at H |
@@ -73,7 +75,7 @@ Use [production ownership](../../tools/production_contract.py) with [integration
 
 ## Catalog risks
 
-Every row below requires **all of** `native.catalog` (W, N). These are internal phases, never plan values. Omit the group only if **none** of the relevant guarantees needs it. The right column identifies what a narrower substitute can miss. Follow [run and fixture](../../tools/kat2_product.py), [probe dispatch](../../game/tests/kat2_probe.gd) and [native group contract](CI_C_NATIVE_GROUPS.md).
+Only `pages` and `information` have individual modules. Choose both only after excluding every other row, including shared consumers such as cards, reset, empty and invalid catalogs. This duplicates setup and registry/bundle access on two runners. Any other row or unclear impact calls for `native.catalog` alone for this area. Add independent risks from other areas. With no catalog risk omit all three. Phase names alone are never plan values. The right column identifies what a narrower substitute can miss. Follow [run and fixture](../../tools/kat2_product.py), [probe dispatch](../../game/tests/kat2_probe.gd) and [native group contract](CI_C_NATIVE_GROUPS.md).
 
 | Phase | Change or risk to exercise | Gap if dropped |
 | --- | --- | --- |
