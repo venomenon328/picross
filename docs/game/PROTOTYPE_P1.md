@@ -659,6 +659,43 @@ only after renewed playability. Closed clocks stay closed, with result
 corrections still possible for the current measured UUID. A new attempt
 retains records and needs a new binding.
 
-No player activation, file or browser storage, migration, v3 extension or
-device transfer. Pairing file generations, recovery, conflict handling,
-transport format and final account attribution remain separate work.
+### Prepared local time files
+
+[ZEIT-SPEICHER-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7819655670)
+adds an opt-in [file store](../../game/model/time_archive_store.gd) for
+`precampaign-v1`. Construct it with `new(root, profile)` using the open
+guest or account profile and its exact space root. Supply a session owned
+by that profile, the independently assigned positive local generation and
+the complete v3 Primary bytes, including the final LF used by
+`AccountProfile._change_slot`. The store validates the bytes with
+`AccountSaveStore`, checks the session snapshot including local view and
+frozen help, and uses `AccountProfile.time_profile()` for identity.
+
+- `prepare(session, generation, primary)` returns `{error}` on failure.
+  Success returns `{error: OK, reference}`. The only reference fields are
+  `format` (`picross-time-ref/v1`), `binding` (the exact archive binding above),
+  `generation` (integer 1 through 9007199254740991), `primary_sha256` and
+  `archive_sha256` (64 lowercase hex digits each, over the complete respective
+  byte arrays). The journal must reject duplicate keys when decoding JSON.
+- Under `time-archives/`, the filename is the lowercase SHA-256 of compact,
+  sorted UTF-8 JSON of the reference with integer generation and revision,
+  followed by `.json`. Files contain unmodified v1 archive bytes. Flush,
+  close and verify the unique temporary file, publish without replacement,
+  then verify the target. An existing target must match byte for byte.
+- `restore(session, generation, primary, reference, clock)` checks the
+  reference, reads only that target and verifies its hash before calling
+  `Session.import_time`. The clock is optional. A null reference returns
+  `ERR_DOES_NOT_EXIST`, a missing target `ERR_FILE_NOT_FOUND`, empty or
+  hash-mismatched bytes `ERR_FILE_CORRUPT`, and invalid context, reference
+  or archive `ERR_INVALID_DATA`. A live conflict returns `ERR_ALREADY_IN_USE`.
+  Path and I/O errors also fail without installing any state. No fallback,
+  legacy classification or selection by age occurs.
+
+Preparation never commits a generation. Serialize access under the profile
+lock when integrating the journal. Keep separate references for intent,
+Primary and backup, and release a generation only after local confirmation.
+An interrupted preparation can leave an unreferenced file. Define safe
+reclamation and storage limits for long histories before activation.
+The player does not invoke this store. Journal v5, slot rotation, migration,
+browser confirmation, conflict resolution, transport and final account
+attribution remain separate work.
