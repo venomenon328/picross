@@ -687,6 +687,12 @@ class StockTests(unittest.TestCase):
                                          "wish": "Weniger Einzelzellen", "puzzle": shown})
             self.assertIn(self.stock.state()["base"], prompt["text"])
             self.assertIs(prompt["local"], False)
+            unchanged = job("plan", {"snapshot": detail["snapshot"], "id": self.pid, "metadata": None,
+                                     "text": None, "profile": "line", "reveal": None, "background": None})
+            self.assertEqual(unchanged["files"], [])
+            receipt = job("apply", {"plan": unchanged["plan"], "id": self.pid})
+            self.assertEqual(receipt["status"], "noop")
+            self.assertEqual(call(API+"status")["stock"]["entries"], [])
             plan = job("plan", {"snapshot": detail["snapshot"], "id": self.pid, "metadata": {"visible": False},
                                 "text": None, "profile": None, "reveal": None, "background": None})
             self.assertNotIn("hashes", plan)

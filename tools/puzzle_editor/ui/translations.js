@@ -32,7 +32,7 @@
     if (error) field('message').scrollIntoView({block: 'nearest'});
   }
 
-  function run(action) {
+  function run(action, invalidField) {
     return () => perform(async () => {
       report('');
       try { await action(); }
@@ -48,14 +48,17 @@
           [/nonblank/, 'Alle Texte und Formen vollständig ausfüllen.'],
           [/^\$/, 'Nur das vollständige Antwortobjekt ohne Markdown einfügen.']
         ].find(([pattern]) => pattern.test(error.message));
-        report((hint ? hint[1] + ' ' : '') + error.message, true);
+        if (invalidField) {
+          report('Antwort konnte nicht geprüft werden.', true);
+          fieldError(invalidField, hint?.[1] || 'Vollständige JSON-Antwort mit der Auftragsvorlage vergleichen.', error.message);
+        } else report((hint ? hint[1] + ' ' : '') + error.message, true);
       }
     });
   }
 
-  function button(label, action) {
+  function button(label, action, invalidField) {
     const item = node('button', label);
-    item.onclick = run(action);
+    item.onclick = run(action, invalidField);
     return item;
   }
 
@@ -293,6 +296,7 @@
     prompt.value = data.prompt;
     prompt.setAttribute('aria-label', 'Auftrag');
     const reply = node('textarea');
+    reply.id = 'tr-reply';
     reply.rows = 6;
     reply.spellcheck = false;
     reply.oninput = invalidate;
@@ -302,8 +306,9 @@
       try { await navigator.clipboard.writeText(data.prompt); report('Auftrag kopiert.'); }
       catch { report('Kopieren gesperrt. Auftrag im oberen Feld markieren und mit Strg+C kopieren.', true); }
     }), label, button('Antwort prüfen', async () => {
+      clearError(reply);
       showPreview(await call('reply', {job: selection, raw: reply.value}));
-    }));
+    }, reply));
   });
 
   function comparison(row) {

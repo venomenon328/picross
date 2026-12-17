@@ -1,0 +1,33 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-PE-BESTAND",
+  "modules": [
+    "tools.editor"
+  ],
+  "purpose": "Exercise PE service, validated imports, UI handlers, replay and publication against synthetic inputs. Compare focus, layout, contrast and interruption on Windows separately.",
+  "omitted": "No writer, solver, production catalog, PW, installer or game changes. No full tools, production, native or browser suites. Real GitHub publication and installed PE remain outside the isolated UI trial.",
+  "test_changes": [
+    {
+      "path": "tools/test_pe_stock.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise the real empty plan and its receipt within the existing stock HTTP case. No extra checkout or catalog run."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Reject invalid replacements without losing prior imports. Run the existing small Node harness for selection, plans, errors, focus and journal state without a browser dependency."
+    },
+    {
+      "path": "tools/check_editor_discard.cjs",
+      "disposition": "change-scoped",
+      "reason": "Drive actual handlers with a synthetic DOM and responses including same-path images, no-op, missing acknowledgement and a partially replayed queue."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

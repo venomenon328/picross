@@ -6,22 +6,54 @@ history.replaceState(null, '', '/');
 if (/^[0-9a-f]{64}$/.test(token)) sessionStorage.setItem('pe-session', token);
 let translationDirty = false, noteDirty = false;
 let listing, current, plan, busy = false, dirty = false, imports = {}, blobs = [], generation = 0;
-let pendingRead = null, focusAfter = null;
-const pictureCache=new Map(); let importAssets={}, shownPictures={}, stockState = null, revealSuffix = null;
+let pendingRead = null, focusAfter = null, recovering = false, fitGrid = true;
+const pictureCache=new Map(); let importAssets={}, stockState = null, revealSuffix = null;
 function message(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
+function stockBlocked() {
+  return recovering || stockState?.publication || (stockState && stockState.applied < stockState.entries.length);
+}
 function controls(value) {
   busy = value; document.body.classList.toggle('busy', value);
-  const locked = !!pendingRead;
-  $('maintenance-main').inert = $('stock').inert = locked;
+  const locked = !listing || !!pendingRead || !!stockBlocked();
+  $('maintenance-main').inert = locked;
+  $('stock').inert = !!pendingRead || recovering;
   $('translations').inert = $('notes').inert = value;
   for (const button of document.querySelectorAll('button:not(#translations button):not(#notes button)')) {
     if (['stop','theme'].includes(button.id)) continue;
-    button.disabled = value || (locked && !['retry-read','recover'].includes(button.id)) ||
-      (listing?.migration_required && ['check','apply','categories'].includes(button.id)) ||
-      (button.id === 'stock-publish' && !stockState?.entries.length);
+    button.disabled = value || (locked && ['workspace','notes-toggle','categories','check','apply'].includes(button.id)) ||
+      (listing?.migration_required && ['check','apply','categories'].includes(button.id));
   }
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value || locked;
-  $('stock-auth').disabled = value;
+  $('stock-auth').disabled = value || recovering;
+  $('stock-publish').disabled = value || !!pendingRead || recovering || (!stockState?.publication && (locked || !stockState?.entries.length));
+  $('stock-update').disabled = value || !!pendingRead || recovering || !!stockState?.publication;
+  for (const button of $('stock-entries').querySelectorAll('button')) button.disabled = value || !!stockState?.publication;
+}
+
+function clearError(field) {
+  field.removeAttribute('aria-invalid');
+  field.removeAttribute('aria-errormessage');
+  $(field.id + '-error')?.remove();
+}
+function fieldError(field, hint, diagnostic) {
+  clearError(field);
+  const alert = document.createElement('div');
+  alert.id = field.id + '-error';
+  alert.className = 'field-error';
+  alert.setAttribute('role','alert');
+  alert.textContent = hint;
+  if (diagnostic) {
+    const details = document.createElement('details'), title = document.createElement('summary');
+    title.textContent = 'Technische Diagnose';
+    details.append(title, diagnostic);
+    alert.append(details);
+  }
+  (field.closest('label') || field).after(alert);
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-errormessage',alert.id);
+  field.addEventListener('input', () => clearError(field), {once:true});
+  focusAfter = field;
+  field.scrollIntoView({block:'center'});
 }
 async function api(route, body, binaryType) {
   const headers = {'X-PE-Session': token};
@@ -32,7 +64,7 @@ async function api(route, body, binaryType) {
   }
   const response = await fetch('/api/pe/v1/' + route, options);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Dienstfehler ' + response.status);
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Dienstfehler ' + response.status), {rejected: route === 'apply'});
   return data;
 }
 async function job(route, body, binaryType) {
@@ -40,7 +72,8 @@ async function job(route, body, binaryType) {
   for (;;) {
     await new Promise(resolve => setTimeout(resolve, 100));
     const state = await api('status');
-    $('recovery').hidden = !state.recovery_required;
+    recovering = state.recovery_required;
+    $('recovery').hidden = !recovering;
     const item = state.job;
     if (!item || item.id !== start.job) throw new Error('Die aktive Fachoperation hat gewechselt. Neu laden.');
     message(item.stage + ' · ' + item.elapsed_seconds + ' s');
@@ -50,14 +83,15 @@ async function job(route, body, binaryType) {
 }
 async function perform(fn) {
   if (busy || (pendingRead && fn !== readBack && fn !== recover)) return;
-  const trigger = (dirty || plan) && document.activeElement;
+  const trigger = document.activeElement;
   controls(true);
   try { await fn(); } catch (error) { message(error.message, true); }
   finally {
     controls(false);
-    if (pendingRead) $('retry-read').focus();
+    if (recovering) $('recover').focus();
+    else if (pendingRead) $('retry-read').focus();
     else if (focusAfter) focusAfter.focus();
-    else if (plan && trigger?.disabled === false) trigger.focus({preventScroll:true});
+    else if (trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
     focusAfter = null;
   }
 }
@@ -72,7 +106,7 @@ function clean() {
 function clearDetail() {
   generation++;
   current = plan = null;
-  imports = {}; importAssets = {}; shownPictures = {}; revealSuffix = null;
+  imports = {}; importAssets = {}; revealSuffix = null;
   for (const url of blobs) URL.revokeObjectURL(url);
   blobs = []; pictureCache.clear();
   $('form').hidden = $('preview').hidden = $('revision-warning').hidden = true;
@@ -81,7 +115,7 @@ function clearDetail() {
   $('category').replaceChildren();
   $('grid').width = 0;
   clearOffer();
-  for (const id of ['title','dimensions','palette','clues','grid-status','background-note',
+  for (const id of ['title','identity','dimensions','palette','clues','grid-status','background-note',
     'reveal-info','background-info','reveal-pictures','background-pictures',
     'composition-background','plan-summary','plan-files','ai-note']) $(id).replaceChildren();
   $('composition-reveal').removeAttribute('src');
@@ -117,7 +151,8 @@ async function readBack() {
     pendingRead = null;
     $('read-state').hidden = true;
     if (!current) clean();
-    focusAfter = $('list');
+    if (pending.uncertain) message('Stand neu gelesen. Ausgang der Übernahme bitte anhand von Bestand und Pflegeliste prüfen.', true);
+    if (!stockBlocked()) focusList();
     return true;
   } catch (error) {
     clearDetail();
@@ -158,12 +193,19 @@ async function load(selected = current?.detail.id) {
   $('codex-work-root').value = settings.codex_work_root;
   const status = await api('status');
   $('checkout').textContent = status.checkout; $('origin').textContent = status.origin;
-  $('recovery').hidden = !status.recovery_required;
+  if (status.job?.state === 'running') throw new Error('Vorgang läuft. Danach Stand erneut lesen.');
+  recovering = status.recovery_required;
+  $('recovery').hidden = !recovering;
   renderStock(status.stock);
   if (status.recovery_required) {
     const warning = 'Recovery erforderlich. Noch keine neue Bearbeitung möglich.';
     if (pendingRead) throw new Error(warning);
     message(warning, true);
+    return;
+  }
+  if (stockBlocked()) {
+    clearDetail();
+    message(status.stock.publication ? 'Veröffentlichung offen. Vor der Bearbeitung fortsetzen.' : 'Pflegeliste blockiert. Ersten offenen Eintrag prüfen.', true);
     return;
   }
   await readCatalog(selected);
@@ -181,18 +223,36 @@ async function readCatalog(selected) {
 }
 const ROW_HEIGHT = 64, BUFFER = 4;
 let visibleRows = [], focusId = null;
+function focusList() {
+  const list = $('list');
+  const index = visibleRows.findIndex(row => row.id === focusId);
+  focusAfter = index < 0 ? $('search') : list;
+  if (index < 0) return;
+  if (index*ROW_HEIGHT < list.scrollTop) list.scrollTop=index*ROW_HEIGHT;
+  if ((index+1)*ROW_HEIGHT > list.scrollTop+list.clientHeight) list.scrollTop=(index+1)*ROW_HEIGHT-list.clientHeight;
+  renderList(false);
+}
 function renderList(rebuild = true) {
   if (!listing) return;
   const cats = new Map(listing.categories.map(cat => [cat.id, cat.name]));
   if (rebuild) {
-    const query = $('search').value.toLocaleLowerCase('de');
-    visibleRows = listing.entries.filter(row => row.name.toLocaleLowerCase('de').includes(query) && (!$('filter').value || row.category_id === $('filter').value) && (!$('visibility').value || row.visible === ($('visibility').value === 'shown')));
+    const previous = visibleRows.findIndex(row => row.id === focusId);
+    const query = $('search').value.trim().toLocaleLowerCase('de');
+    const exact = listing.entries.find(row => row.id.toLocaleLowerCase('de') === query);
+    visibleRows = listing.entries.filter(row =>
+      (exact ? row === exact : row.name.toLocaleLowerCase('de').includes(query)) &&
+      (!$('filter').value || row.category_id === $('filter').value) &&
+      (!$('visibility').value || row.visible === ($('visibility').value === 'shown')));
     const collator = new Intl.Collator('de', {sensitivity: 'base', numeric: true});
     visibleRows.sort((a,b) => {
       const category = $('sort').value === 'category' ? collator.compare(cats.get(a.category_id), cats.get(b.category_id)) : 0;
       return category || collator.compare(a.name,b.name) * ($('sort').value === 'za' ? -1 : 1) || a.id.localeCompare(b.id);
     });
-    if (!visibleRows.some(row => row.id === focusId)) focusId = visibleRows.find(row => row.id === current?.detail.id)?.id || visibleRows[0]?.id;
+    if (!visibleRows.some(row => row.id === focusId)) {
+      const nearest = Math.min(Math.max(0, previous), visibleRows.length-1);
+      focusId = visibleRows.find(row => row.id === current?.detail.id)?.id || visibleRows[nearest]?.id;
+    }
+    $('outside').hidden = !current || visibleRows.some(row => row.id === current.detail.id);
   }
   $('count').textContent = visibleRows.length + ' / ' + listing.entries.length;
   const list = $('list'), space = $('list-space');
@@ -242,7 +302,6 @@ async function picture(asset) {
   const url = URL.createObjectURL(await response.blob()); blobs.push(url); pictureCache.set(asset,url); return url;
 }
 async function showPictures(kind, assets) {
-  shownPictures[kind]=[...assets];
   const target = $(kind + '-pictures'); target.replaceChildren();
   if (!assets.length) { target.textContent = 'Kein Hintergrund wirksam'; compose(); return; }
   for (const asset of assets) {
@@ -258,6 +317,9 @@ async function select(id) {
   if (result.detail.id !== id || !result.snapshot || result.snapshot !== listing.snapshot) throw new Error('Detail passt nicht zum Katalog.');
   for (const url of blobs) URL.revokeObjectURL(url); blobs = []; pictureCache.clear();
   current = result;
+  $('identity').textContent = id;
+  for (const field of $('form').querySelectorAll('[aria-invalid]')) clearError(field);
+  $('form').parentElement.scrollTop = 0;
   $('source-version').hidden=!result.source_migration_required;
   $('empty').hidden = true; $('form').hidden = false;
   const row = result.detail.metadata;
@@ -279,7 +341,7 @@ async function select(id) {
   await showPictures('reveal', result.pictures.reveal); await showPictures('background', result.pictures.background);
   $('composition').style.backgroundImage = 'url(' + await picture(result.pictures.paper) + ')';
   compose();
-  $('zoom').value=Math.max(4,Math.min(48,Math.floor(Math.min(($('grid-view').clientWidth-8)/result.raster.width,290/result.raster.height))));
+  fitGrid = true;
   grid(); clean(); renderList(); message('Detail und aktuelle Quellen geprüft. Änderungen erst nach Prüfen und Übernehmen.');
 }
 function clues(line) {
@@ -307,13 +369,16 @@ function grid() {
     drawGrid(matrix);
     $('grid-status').classList.remove('error');
     $('grid-status').textContent = 'Textstruktur gültig. Deduktion und Rating erfolgen erst beim Prüfen.';
-  } catch (error) { $('grid-status').textContent = error.message; $('grid-status').classList.add('error'); $('clues').textContent = ''; $('grid').width = 0; }
+    return true;
+  } catch (error) { $('dimensions').textContent = '· ungültig'; $('grid-status').textContent = error.message; $('grid-status').classList.add('error'); $('clues').textContent = ''; $('grid').width = 0; }
 }
 async function upload(kind, file) {
   if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
   const suffix = file.name.split('.').at(-1).toLowerCase();
   if (!['png', 'svg'].includes(suffix) || (kind === 'background' && suffix !== 'png')) throw new Error('PNG / begrenztes SVG erwartet; Hintergrund nur PNG.');
   if (!file.size || file.size > 32 * 1024 * 1024) throw new Error('Datei muss 1 Byte bis 32 MiB groß sein.');
+  // A submitted upload invalidates a checked plan, even if validation fails.
+  plan = null; $('preview').hidden = true;
   const result = await job('upload/' + kind + '/' + suffix, file, suffix === 'png' ? 'image/png' : 'image/svg+xml');
   imports[kind] = result.upload; importAssets[kind]=result.asset; mark();
   if (kind === 'reveal') { revealSuffix = suffix; clearOffer(); }
@@ -329,10 +394,9 @@ function request() {
   if ($('category').value !== old.category_id) metadata.category_id = $('category').value;
   if ($('visible').checked !== old.visible) metadata.visible = $('visible').checked;
   const bg = $('background').value;
-  const backgroundChanged = bg !== current.detail.runtime.background.status || !!imports.background;
+  const backgroundChanged = bg !== current.detail.runtime.background.status || (bg === 'selected' && !!imports.background);
   if (backgroundChanged && bg === 'legacy') throw new Error('Für Rückkehr die ausdrückliche Standardpräferenz wählen.');
   const rasterChanged = $('raster').value !== current.raster.text;
-  const imageChanged = !!imports.reveal || backgroundChanged;
   return {snapshot: current.snapshot, id: current.detail.id, metadata: Object.keys(metadata).length ? metadata : null,
     text: rasterChanged ? $('raster').value : null, profile: $('profile').value,
     reveal: imports.reveal ? {upload: imports.reveal} : null,
@@ -349,9 +413,16 @@ async function backgroundPreview() {
   else if (current.detail.runtime.background.status === 'selected') await showPictures('background', current.pictures.background);
   else if (!imports.background) { $('background-pictures').replaceChildren(); $('background-pictures').textContent = 'Vorbereitete Datei auswählen'; }
   compose();
-  $('background-note').textContent = 'Vorschau der gewählten Einstellung; noch nicht übernommen.';
+  $('background-note').textContent = imports.background && status !== 'selected'
+    ? 'Import abgewählt. Er wird nicht übernommen.' : 'Vorschau der gewählten Einstellung.';
+}
+// Runtime references are relative to game/. Only actual writer targets count,
+// including a replacement whose old and new runtime paths are identical.
+function imageDelta(files, before, after) {
+  return [before, after].some(path => path && files.includes('game/' + path));
 }
 function preview(result) {
+  if (!result?.plan || !Array.isArray(result.files)) throw new Error('Bestätigung der Prüfung fehlt. Bitte erneut prüfen.');
   plan = result; $('preview').hidden = false;
   $('plan-summary').replaceChildren();
   const p = document.createElement('p'); p.textContent = (result.id || 'Kategorien / Runtimeprojektion') + ' · ' + result.files.length + ' geänderte Dateien';
@@ -372,73 +443,126 @@ function preview(result) {
   if (result.kind === 'metadata') {
     for (const change of result.after) {
       if (change.kind === 'category') row('Kategorie ' + change.id, change.before?.name, change.after?.name);
-      else { row('Rätsel', change.before?.name || change.id, change.after?.name || change.id); metadata(change.before, change.after); }
+      else { row('Rätsel ' + change.id, change.before?.name, change.after?.name); metadata(change.before, change.after); }
     }
   } else {
     metadata(result.before.metadata, result.after.metadata);
-    if (JSON.stringify(result.before.reveal) !== JSON.stringify(result.after.reveal)) row('Abschlussbild', 'Bisheriges Bild', 'Geprüfter Import / aktuelle Bindung');
-    if (JSON.stringify(result.before.background) !== JSON.stringify(result.after.background)) row('Hintergrund', background(result.before.runtime.background.status), background(result.after.runtime.background.status));
-    if (result.kind === 'raster') {
+    const {before, after, files} = result;
+    if (imageDelta(files, before.reveal, after.reveal)) {
+      row('Abschlussbild', before.reveal, 'Neues Bild · ' + after.reveal);
+    }
+    const a = before.background, b = after.background;
+    const replaced = imageDelta(files, a.asset?.file, b.asset?.file);
+    if (a.status !== b.status || replaced) {
+      row('Hintergrund', background(a.status), background(b.status) + (replaced && b.asset ? ' · neues Bild' : ''));
+    }
+    if (result.logic_changed) {
       const dimensions = value => value.width + ' × ' + value.height + ' · Revision ' + value.revision;
       row('Raster', dimensions(result.before.definition), dimensions(result.after.definition));
       const rating = result.quality?.checked?.rating?.result;
       const text = document.createElement('p');
-      text.textContent = result.logic_changed ? 'Deduktionsnachweis vollständig geprüft. Schwierigkeit: ' + (['', 'Sehr leicht', 'Leicht', 'Mittel', 'Schwer', 'Sehr schwer'][rating?.level] || 'geprüft') + '.' : 'Gleiche Rasterlogik: keine neue Revision und kein Spielstandneustart.';
+      text.textContent = 'Deduktionsnachweis vollständig geprüft. Schwierigkeit: ' + (['', 'Sehr leicht', 'Leicht', 'Mittel', 'Schwer', 'Sehr schwer'][rating?.level] || 'geprüft') + '.';
       $('plan-summary').append(text);
     }
   }
   $('plan-summary').append(table);
   $('plan-files').textContent = result.files.join('\n') || 'No-op: keine Dateiänderung.';
   $('revision-warning').hidden = !result.logic_changed;
+  focusAfter = $('preview');
   $('preview').scrollIntoView({block: 'start'});
-  message('Echter Plan erfolgreich geprüft. Übernehmen ist ein eigener Schritt (zehn Minuten gültig).');
+  message(result.files.length ? 'Plan geprüft · zehn Minuten gültig. Erst „Lokal übernehmen“ speichert.' : 'Plan geprüft · keine Änderungen.');
 }
 const filterList = () => { $('list').scrollTop=0; renderList(); };
 $('search').oninput = filterList; $('filter').onchange = filterList; $('visibility').onchange = filterList; $('sort').onchange = filterList;
-$('form').addEventListener('input', event => { if(event.target.id === 'zoom') { grid(); return; } mark(); if (event.target.id === 'raster') { grid(); markOffer(); } });
-$('form').addEventListener('change', event => { if(event.target.id === 'zoom') return; mark(); if (event.target.id === 'category' || event.target.id === 'background') perform(backgroundPreview); });
-$('form').onsubmit = event => { event.preventDefault(); perform(async () => preview(await job('plan', request()))); };
+$('form').addEventListener('input', event => {
+  const field = event.target;
+  if (field.type === 'file') return;
+  if (field.id === 'zoom') { fitGrid = false; grid(); return; }
+  mark();
+  if (field.id === 'raster') { grid(); markOffer(); }
+});
+$('form').addEventListener('change', event => {
+  if (event.target.type === 'file' || event.target.id === 'zoom') return;
+  mark();
+  if (['category','background'].includes(event.target.id)) perform(backgroundPreview);
+});
+$('form').onsubmit = event => {
+  event.preventDefault();
+  return perform(async () => {
+    if (!$('name').value.trim()) return fieldError($('name'), 'Bitte einen Namen eingeben.');
+    if (!grid()) {
+      $('raster-tools').open = true;
+      focusAfter = $('raster');
+      $('grid-status').scrollIntoView({block:'center'});
+      return;
+    }
+    plan = null; $('preview').hidden = true;
+    preview(await job('plan', request()));
+  });
+};
 for (const kind of ['reveal', 'background']) {
-  $(kind + '-file').onchange = event => { const file = event.target.files[0]; if (file) perform(() => upload(kind, file)); };
+  const field = $(kind + '-file');
+  const stage = file => perform(async () => {
+    clearError(field);
+    try {
+      await upload(kind, file);
+      focusAfter = field;
+    } catch (error) {
+      const hint = kind === 'reveal'
+        ? 'Abschlussbild prüfen. PNG oder SVG bis 32 MiB mit mindestens zwei Pixeln je Rasterzelle und Achse wählen.'
+        : 'Hintergrund prüfen. Transparentes PNG bis 32 MiB mit 2304 × 576 oder 2304 × 768 Pixeln wählen.';
+      message('Import nicht bestätigt. Bitte die Datei prüfen.', true);
+      fieldError(field, hint, error.message);
+    }
+  });
+  field.onchange = () => {
+    const file = field.files[0];
+    field.value = '';
+    if (file) return stage(file);
+  };
   const drop = document.querySelector('[data-kind="' + kind + '"]');
   drop.ondragover = event => { event.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = event => { event.preventDefault(); drop.classList.remove('over'); const file = event.dataTransfer.files[0]; if (file) perform(() => upload(kind, file)); };
+  drop.ondrop = event => {
+    event.preventDefault(); drop.classList.remove('over');
+    const file = event.dataTransfer.files[0];
+    if (file) return stage(file);
+  };
 }
 $('discard').onclick = $('cancel-plan').onclick = () => perform(() => leave(current?.detail.id, true));
 $('apply').onclick = () => perform(async () => {
   if (!plan) throw new Error('Plan fehlt.');
-  const id = plan.id, kind = plan.kind;
-  const result = await job('apply', {plan: plan.plan, id});
-  const prepared = plan;
-  listing = result.catalog;
-  const filter=$('filter').value; options($('filter'),listing.categories,'Alle Kategorien');
-  if(listing.categories.some(row=>row.id===filter)) $('filter').value=filter;
-  $('migration').hidden=!listing.migration_required;
-  if(current) {
-    const metadata=listing.entries.find(row=>row.id===current.detail.id);
-    current.detail.metadata=metadata;
-    if(result.runtime) current.detail.runtime=result.runtime;
-    else Object.assign(current.detail.runtime,{name:metadata.name,category_id:metadata.category_id,visible:metadata.visible});
-    current.snapshot=listing.snapshot;
-    $('title').textContent=metadata.name; $('name').value=metadata.name;
-    options($('category'),listing.categories); $('category').value=metadata.category_id;
-    $('visible').checked=metadata.visible;
-    if(prepared.kind==='raster') {
-      const def=prepared.after.definition;
-      current.raster={...current.raster,...def,text:def.solution.map(row=>row.join(' ')).join('\n')};
-      $('raster').value=current.raster.text; grid();
-    }
-    $('background').value=current.detail.runtime.background.status;
-    current.pictures={...current.pictures,...shownPictures};
+  const prepared = plan, id = current?.detail.id;
+  plan = null; $('preview').hidden = true;
+  let result;
+  try {
+    result = await job('apply', {plan: prepared.plan, id: prepared.id});
+    const expected = prepared.files.length ? 'updated' : 'noop';
+    if (result?.status !== expected || !result.catalog?.snapshot ||
+        JSON.stringify(result.files) !== JSON.stringify(prepared.files)) throw new Error('Quittung fehlt oder weicht ab.');
+  } catch (error) {
+    if (error.rejected) throw error;
+    // Do not offer a second write when the outcome is unknown.
+    pendingRead = {id, reload:true, uncertain:true};
+    clearDetail();
+    $('read-state').hidden = $('retry-read').hidden = false;
+    $('read-message').textContent = 'Übernahme nicht bestätigt. Lokalen Stand und Pflegeliste prüfen.';
+    $('retry-read').textContent = 'Stand erneut lesen';
+    message(error.message, true);
+    return;
   }
-  clearOffer(); clean(); renderList();
-  const state = await api('status'); renderStock(state.stock);
-  message(state.stock ? 'Gespeichert. Die Änderung steht in der Liste unveröffentlichter Änderungen.' : 'Writer bestätigt: ' + result.status + '. Aktuellen Bestand neu gelesen. Git / Build / Veröffentlichung bleiben extern.');
+  // Reopen the current ID even for a category change. Its effective background,
+  // image handles, grid and next plan must all use the same local snapshot.
+  pendingRead = {id, reload:true};
+  clearDetail();
+  if (!await readBack() || stockBlocked()) return;
+  if (result.status === 'noop') message('Unverändert. Keine Dateien geschrieben, kein neuer Pflegeeintrag.');
+  else message(stockState ? 'Lokal übernommen · ' + stockState.entries.length + ' unveröffentlichte Änderungen.'
+    : 'Lokal in den Checkout übernommen. Veröffentlichung erfolgt separat.');
 });
 $('reload').onclick = () => perform(() => leave(current?.detail.id, true));
 async function recover() {
-  if (!confirm('Bestehendes Journal prüfen und ausschließlich den gebundenen gültigen Altstand wiederherstellen?')) return;
+  if (!confirm('Inhaltsjournal prüfen und nur die gebundenen alten Dateien wiederherstellen? Die Veröffentlichung wird dadurch nicht fortgesetzt.')) return;
   await job('recover', {confirmed: true});
   if (pendingRead) {
     if (!pendingRead.discard) await readBack();
@@ -452,6 +576,7 @@ $('stop').onclick = async () => {
 $('categories').onclick = () => perform(async () => {
   if (!await leave(current?.detail.id, true)) return;
   focusAfter = $('category-op');
+  for (const field of $('category-dialog').querySelectorAll('[aria-invalid]')) clearError(field);
   options($('category-target'), listing.categories); options($('category-reassign'), listing.categories, 'Keine Neuzuordnung (nur leere Kategorie)');
   $('category-confirmed').checked = false; categoryUsage(); $('category-dialog').showModal();
 });
@@ -459,18 +584,30 @@ function categoryUsage() {
   const id = $('category-target').value;
   $('category-usage').textContent = (listing?.entries.filter(row => row.category_id === id).length || 0) + ' Rätsel in dieser Kategorie. Eine Löschung ordnet alle gemeinsam neu zu.';
 }
-$('category-target').onchange = categoryUsage;
+$('category-op').onchange = $('category-target').onchange = () => {
+  for (const field of $('category-dialog').querySelectorAll('[aria-invalid]')) clearError(field);
+  categoryUsage();
+};
+$('category-dialog').onclose = () => { if (!busy) $('categories').focus(); };
+$('category-dialog').oncancel = event => { if (busy) event.preventDefault(); };
 $('category-close').onclick = () => $('category-dialog').close();
 $('category-check').onclick = () => perform(async () => {
   const op = $('category-op').value, operation = {op};
   if (op !== 'category_create') operation.id = $('category-target').value;
   if (op !== 'category_delete') operation.name = $('category-name').value;
   else {
-    if (!$('category-confirmed').checked) throw new Error('Löschung / vollständige Neuzuordnung ausdrücklich bestätigen.');
+    if (listing.entries.some(row => row.category_id === operation.id) &&
+        (!$('category-reassign').value || $('category-reassign').value === operation.id))
+      return fieldError($('category-reassign'), 'Diese Kategorie ist belegt. Wähle eine andere Kategorie für alle zugehörigen Rätsel.');
+    if (!$('category-confirmed').checked) return fieldError($('category-confirmed'), 'Bitte Neuzuordnung und Löschung bestätigen.');
     if ($('category-reassign').value) operation.reassign_to = $('category-reassign').value;
   }
-  const result = await job('plan', {snapshot: listing.snapshot, id: null, metadata: [operation], text: null, profile: null, reveal: null, background: null});
-  $('category-dialog').close(); preview(result);
+  try {
+    const result = await job('plan', {snapshot: listing.snapshot, id: null, metadata: [operation], text: null, profile: null, reveal: null, background: null});
+    preview(result); $('category-dialog').close();
+  } catch (error) {
+    fieldError($(op === 'category_delete' ? 'category-reassign' : 'category-name'), 'Kategorie konnte nicht geprüft werden. Eingaben kontrollieren.', error.message);
+  }
 });
 window.addEventListener('beforeunload', event => { if (dirty || plan || translationDirty || noteDirty) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('hashchange', () => {
@@ -483,7 +620,7 @@ window.addEventListener('hashchange', () => {
 perform(async () => {
   await load();
   // Without unpublished changes the own stock follows main automatically.
-  if (stockState && !stockState.entries.length && !stockState.publication) {
+  if (stockState && !stockBlocked() && !stockState.entries.length) {
     try { await job('stock/update', {}); await load(); message('Bestand auf dem aktuellen main-Stand.'); }
     catch (error) { message('Aktualisieren nicht möglich: ' + error.message + ' Bearbeiten bleibt möglich.', true); }
   }
@@ -499,6 +636,12 @@ $('theme').onclick = async () => {
   catch(error) { message(error.message,true); }
 };
 function drawGrid(matrix) {
+  const view = $('grid-view');
+  if (fitGrid && view.clientWidth && view.clientHeight) {
+    const size = Math.floor(Math.min((view.clientWidth-2)/matrix[0].length, (view.clientHeight-2)/matrix.length));
+    $('zoom').value = Math.max(1, Math.min(64, size));
+    view.scrollTop = view.scrollLeft = 0;
+  }
   const canvas=$('grid'), cell=Number($('zoom').value), colors=new Map(current.raster.palette.map(c=>[c.id,'#'+c.color]));
   canvas.width=matrix[0].length*cell+1; canvas.height=matrix.length*cell+1;
   const ctx=canvas.getContext('2d');
@@ -507,10 +650,11 @@ function drawGrid(matrix) {
   for(let y=0;y<=matrix.length;y++) {ctx.strokeStyle=y%5===0?'#4d514b':'#9c9b91';ctx.beginPath();ctx.moveTo(0,y*cell+.5);ctx.lineTo(canvas.width,y*cell+.5);ctx.stroke();}
 }
 $('fit').onclick = () => {
-  if(!current) return;
-  const rows=$('raster').value.trim().split('\n'), width=rows[0].trim().split(/\s+/).length;
-  $('zoom').value=Math.max(4,Math.min(48,Math.floor(Math.min(($('grid-view').clientWidth-8)/width,290/rows.length))));grid();
+  fitGrid = true;
+  grid();
+  document.querySelector('.visuals').scrollIntoView({block:'nearest'});
 };
+new ResizeObserver(() => { if (fitGrid) grid(); }).observe($('grid-view'));
 function compose() {
   const reveal=$('reveal-pictures').querySelector('img');
   if(reveal) { $('composition-reveal').src=reveal.src; $('composition-reveal').hidden=false; }
@@ -521,6 +665,18 @@ function compose() {
   for(const original of pictures) {const img=document.createElement('img');img.src=original.src;img.alt='';target.append(img);}
 }
 
+function publicationStatus(op) {
+  const phase = {
+    commit:'Commit vorbereitet. Bestätigung fehlt. Auftrag und Bestand erneut prüfen.',
+    ref:'Commit bestätigt. Branch prüfen und die Zuordnung zum PR klären.',
+    pr:'Branch bestätigt. Zuerst nach dem zugehörigen PR suchen.',
+    ci:'Phase CI · Merge-Ausgang ungeklärt. Zuerst PR und Merge-Status lesen, bei offenem PR die Checks prüfen.',
+    merged:'Merge bestätigt. Integrierte Dateien prüfen und den lokalen Abschluss fortsetzen.'
+  };
+  const pr = Number.isSafeInteger(op.pr) && op.pr > 0 ? 'PR #' + op.pr : 'Keine bestätigte PR-Nummer';
+  return [pr, op.branch, phase[op.step] || 'Phase unklar. Vorgang prüfen.'].filter(Boolean).join(' · ');
+}
+
 function renderStock(stock) {
   stockState = stock;
   $('stock').hidden = !stock;
@@ -529,15 +685,22 @@ function renderStock(stock) {
   $('stock-base').textContent = 'Stand main ' + stock.base.slice(0, 7);
   $('stock-auth').value = stock.auth;
   const count = stock.entries.length;
-  $('stock-title').textContent = count ? count + (count === 1 ? ' unveröffentlichte Änderung' : ' unveröffentlichte Änderungen') : 'PE-Bestand · alles veröffentlicht';
+  const blocked = stock.applied < count;
+  $('stock-title').textContent = stock.publication ? 'Veröffentlichung offen' : blocked
+    ? 'Angehalten · ' + stock.applied + ' von ' + count + ' angewendet'
+    : count ? count + (count === 1 ? ' unveröffentlichte Änderung' : ' unveröffentlichte Änderungen') : 'PE-Bestand';
+  $('stock-publish').textContent = stock.publication ? 'Veröffentlichung fortsetzen' : 'Änderungen veröffentlichen';
+  if (blocked) $('stock-details').open = true;
   $('stock-summary').textContent = count ? 'Änderungen anzeigen' : 'Keine unveröffentlichten Änderungen';
-  $('stock-publish').disabled = busy || !count;
   const list = $('stock-entries'); list.replaceChildren();
   stock.entries.forEach((row, index) => {
     const item = document.createElement('li'), text = document.createElement('span'), drop = document.createElement('button');
-    const open = index >= stock.applied;
-    text.textContent = row.summary + (open ? ' · nicht angewendet (Konflikt)' : '');
-    item.classList.toggle('conflict', open);
+    const first = index === stock.applied;
+    const state = first ? 'Blockiert · zuerst prüfen' : index > stock.applied ? 'Wartet · ungeprüft' : 'Angewendet';
+    text.textContent = (index + 1) + '. ' + row.summary + ' · ' + state;
+    item.classList.toggle('conflict', first);
+    if (first) { item.tabIndex = -1; focusAfter = item; }
+    drop.disabled = !!stock.publication;
     drop.type = 'button'; drop.textContent = 'Verwerfen';
     drop.onclick = () => perform(async () => {
       const {selection, affected} = await api('stock/drop/preview', {name: row.name});
@@ -548,27 +711,23 @@ function renderStock(stock) {
         return li;
       }));
       $('drop-imports').hidden = !affected.some(entry => entry.imports);
+      dialog.onclose = () => { if (!busy) drop.focus(); };
       $('drop-cancel').onclick = () => dialog.close();
       $('drop-confirm').textContent = affected.length === 1 ? 'Eintrag verwerfen' : affected.length + ' Einträge verwerfen';
       $('drop-confirm').onclick = () => perform(async () => {
         dialog.close();
-        if (!await leave()) return;
-        try {
-          await job('stock/drop', {name: row.name, selection});
-        } catch (error) {
-          renderStock((await api('status')).stock);
-          throw error;
-        }
-        await load();
-        message('Auswahl verworfen. Bestand neu aufgebaut.');
+        await stockTask('stock/drop', {name: row.name, selection}, 'Auswahl verworfen. Bestand neu aufgebaut.');
       });
       dialog.showModal();
       dialog.scrollTop = 0;
-      requestAnimationFrame(() => $('drop-cancel').focus({preventScroll:true}));
+      focusAfter = $('drop-cancel');
     });
     item.append(text, drop); list.append(item);
   });
-  if (stock.publication) $('stock-last').textContent = 'Unterbrochene Veröffentlichung' + (stock.publication.pr ? ' · PR #' + stock.publication.pr : '') + '. „Änderungen veröffentlichen“ setzt sie fort.';
+  if (stock.publication) {
+    $('stock-last').textContent = publicationStatus(stock.publication);
+    focusAfter = $('stock-publish');
+  }
   else if (stock.last) {
     $('stock-last').replaceChildren(document.createTextNode('Zuletzt veröffentlicht: '));
     const link = document.createElement('a'); link.href = 'https://github.com/venomenon328/picross/pull/' + stock.last.pr; link.target = '_blank'; link.rel = 'noopener';
@@ -577,15 +736,29 @@ function renderStock(stock) {
 }
 async function stockTask(route, body, done) {
   if (!await leave()) return;
-  try { await job(route, body); }
-  catch (error) { try { await load(); } catch {} throw error; }
-  await load(); message(done);
+  const id = current?.detail.id;
+  let result, failure;
+  try { result = await job(route, body); }
+  catch (error) { failure = error; }
+  pendingRead = {id, reload:true};
+  clearDetail();
+  if (!await readBack()) return;
+  if (failure) throw failure;
+  if (route === 'stock/publish' && (result?.status !== 'merged' || !result.merge ||
+      !result.pr || stockState?.publication || stockState?.last?.pr !== result.pr ||
+      stockState.last.merge !== result.merge || stockState.entries.length))
+    throw new Error('Veröffentlichung nicht bestätigt. Stand neu einlesen.');
+  if (!stockBlocked()) message(done);
 }
 $('stock-update').onclick = () => perform(() => stockTask('stock/update', {}, 'Bestand auf dem aktuellen main-Stand. Unveröffentlichte Änderungen wurden erneut angewendet.'));
 $('stock-publish').onclick = () => perform(async () => {
-  const count = stockState?.entries.length || 0;
-  if (!count) return;
-  if (!confirm(count + (count === 1 ? ' Änderung' : ' Änderungen') + ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.')) return;
+  const count = stockState?.entries.length || 0, op = stockState?.publication;
+  if (recovering || (!op && (!count || stockBlocked()))) return;
+  const question = op
+    ? publicationStatus(op) + '\n\nNur diese Veröffentlichung fortsetzen?' +
+      (op.step === 'merged' ? '' : ' Ist sie noch offen, kann der PE nach erfolgreichen Prüfungen in main mergen.')
+    : count + (count === 1 ? ' Änderung' : ' Änderungen') + ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.';
+  if (!confirm(question)) return;
   await stockTask('stock/publish', {auth: $('stock-auth').value}, 'Veröffentlicht und gemergt. Die Änderungen sind auf main.');
 });
 
@@ -596,7 +769,11 @@ function clearOffer() {
 }
 function markOffer() {
   const text = $('raster').value;
-  [...$('offer-list').children].forEach((card, index) => card.classList.toggle('active', offers[index]?.text === text));
+  [...$('offer-list').children].forEach((card, index) => {
+    const active = offers[index]?.text === text;
+    card.classList.toggle('active', active);
+    card.setAttribute('aria-pressed', String(active));
+  });
   $('offer-reset').hidden = !current || text === current.raster.text;
 }
 function thumbnail(text) {
@@ -619,7 +796,7 @@ $('offer-run').onclick = () => perform(async () => {
   const result = await job('raster/offer', {id: current.detail.id, snapshot: current.snapshot, upload: imports.reveal || null});
   offers = result.candidates; $('offer-list').replaceChildren();
   offers.forEach((offer, index) => {
-    const card = document.createElement('button'); card.type = 'button'; card.className = 'offer-card'; card.setAttribute('role', 'listitem');
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'offer-card'; card.setAttribute('aria-pressed', 'false');
     const caption = document.createElement('span'); caption.textContent = offer.label;
     card.append(thumbnail(offer.text), caption); card.onclick = () => takeOffer(index);
     $('offer-list').append(card);

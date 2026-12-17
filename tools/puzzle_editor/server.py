@@ -306,11 +306,7 @@ class Service:
 
     def upload(self, kind, suffix, raw):
         self.idle(); self.purge(); self.invalidate()
-        for prior, row in list(self.uploads.items()):
-            if row["kind"] == kind:
-                io.safe(self.work, row["file"]).unlink(missing_ok=True)
-                self.uploads.pop(prior)
-        require(len(self.uploads) < 2, "Höchstens zwei Importe. Verwerfen oder neu starten.")
+        require(len(self.uploads) < 2 or any(row["kind"] == kind for row in self.uploads.values()), "Höchstens zwei Importe. Verwerfen oder neu starten.")
         require(kind in ("reveal", "background") and suffix in ("png", "svg") and
                 (kind != "background" or suffix == "png"), "Ungültiger Bildimport.")
         key = secrets.token_hex(16)
@@ -319,6 +315,11 @@ class Service:
         ref = {"file": name, "sha256": io.checksum(raw), "bytes": len(raw), "kind": kind,
                "expires": time.monotonic()+900}
         def complete(result, work):
+            # Like the worker, replace the previous binding only after validation.
+            for prior, row in list(self.uploads.items()):
+                if row["kind"] == kind:
+                    io.safe(self.work, row["file"]).unlink(missing_ok=True)
+                    self.uploads.pop(prior)
             ref["checked"] = result
             self.uploads[key] = ref
             asset = self.asset(name, root=self.work, expected=ref["sha256"], validated=True)
@@ -365,7 +366,9 @@ class Service:
                                "expires": time.monotonic()+600, "plan_hash": plan_hash,
                                "uploads": selected, "hashes": result.pop("hashes"),
                                # Bound before any write, so recording cannot fail after apply.
-                               "request": replayable(request, result["after"]), "summary": summary(request, result["after"]),
+                               "request": replayable(request, result["after"]),
+                               # An empty metadata delta has no row to summarize and never enters stock.
+                               "summary": summary(request, result["after"]) if result["files"] else "",
                                # Bytes are bound now: an expiring upload must not split stock and queue later.
                                "imports": {self.uploads[k]["kind"]: (self.uploads[k]["file"].rsplit(".", 1)[1],
                                            io.read(self.work, self.uploads[k]["file"], 32*1024*1024)) for k in selected}}

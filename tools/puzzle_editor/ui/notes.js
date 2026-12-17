@@ -95,6 +95,7 @@ if (typeof document !== 'undefined') (() => {
   }
   window.closeNotes = () => {
     if (!canLeave()) return false;
+    focusAfter = $('notes-toggle');
     clearDetail();
     panel.hidden = true;
     $('notes-toggle').textContent = 'Motivinformationen';
@@ -116,6 +117,12 @@ if (typeof document !== 'undefined') (() => {
     $('notes-toggle').setAttribute('aria-expanded','true');
     rows = []; filter();
     await languages();
+    // ID comes from the reopened checkout, never from a title or a filtered row.
+    const id = current?.detail.id;
+    if (id) {
+      await open(id);
+      if (dirty) report('Lokaler Stand geladen. Ungespeicherte Eingaben bleiben in der Rätselpflege.');
+    }
   });
   n('translate').onclick = run(async () => {
     if (noteDirty) throw new Error('Zuerst Eingaben sichern oder zurücksetzen.');
@@ -215,6 +222,7 @@ if (typeof document !== 'undefined') (() => {
   }
   async function open(id) {
     const value = await job('notes/open', {id});
+    if (value.context.id !== id) throw new Error('Das geladene Motiv passt nicht zur Auswahl.');
     const response = await fetch('/api/pe/v1/image/' + value.asset, {headers:{'X-PE-Session':token},cache:'no-store'});
     if (!response.ok) throw new Error('Bild konnte nicht geladen werden. Motiv neu öffnen.');
     const url = URL.createObjectURL(await response.blob());
@@ -271,7 +279,11 @@ if (typeof document !== 'undefined') (() => {
   });
   n('apply').onclick = run(async () => {
     const {plan, previous, revision} = preview;
-    if (previous && !n('replace').checked) throw new Error('Ersetzen ausdrücklich bestätigen.');
+    if (previous && !n('replace').checked) {
+      report('Ersetzen ausdrücklich bestätigen.', true);
+      focusAfter = n('replace');
+      return;
+    }
     if (noteDirty) throw new Error('Offene Eingaben zuerst sichern oder zurücksetzen.');
     await call('apply', {plan, previous, revision});
     const id = data.context.id;
