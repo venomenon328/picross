@@ -1272,6 +1272,12 @@ let pollTimer=null,sourceRequest=0;
 async function checkSources(value){
  clearTimeout(pollTimer);
  const update=value.update||{state:'done'};
+ // The native launcher can open the browser before its initial Git scan starts.
+ if(!listing&&!value.snapshot&&update.state==='idle'){
+  $('sourceStatus').textContent='Erste Git-Suche wird vorbereitet …';
+  pollTimer=setTimeout(pollSources,500);
+  return;
+ }
  const running=update.state==='running';
  $('refresh').disabled=running;
  if(running){

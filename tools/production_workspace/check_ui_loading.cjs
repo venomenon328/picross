@@ -55,7 +55,7 @@ async function until(test, timeout = 10000) {
 }
 let active = 0, peak = 0, retries = 0, forceFailure = false, failOnce = mode === 'late', oldJob;
 let aborted = 0, metadataBusy = 0, imageBusy = 0;
-let holdDetail=false,releaseDetail=null;
+let holdDetail=false,releaseDetail=null,initialIdle=mode==='published';
 const fetched = [], hashes = [];
 const context = vm.createContext({
   document, confirm:()=>true, location: {hash: '#' + token, pathname: '/'}, history: {replaceState(){}},
@@ -67,6 +67,10 @@ const context = vm.createContext({
   URL: {createObjectURL() { return 'blob:test-' + hashes.length; }, revokeObjectURL(){}},
   fetch: async (path, options) => {
     if(path.startsWith('/api/removal/')||path.startsWith('/api/inbox/'))options={...options,headers:{...options.headers,Origin:origin}};
+    if(initialIdle&&path==='/api/jobs'){
+      initialIdle=false;
+      return {ok:true,json:async()=>({snapshot:null,update:{state:'idle'}})};
+    }
     if(mode==='inbox'&&path==='/api/jobs')return new Promise(()=>{});
     if(path==='/api/inbox/start')starts++;
     if(mode==='inbox'&&path==='/api/inbox/start'){
