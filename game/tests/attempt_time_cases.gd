@@ -326,6 +326,9 @@ static func first_reveal(t: SceneTree, prior: Array, target: Dictionary, finishi
 	var state := live.timing.checkpoint()
 	t.check(state.started and state.start_unix == clock.calendar - 1 and state.active_ms == 0,
 		"first confirmation starts while blocked without charging time")
+	var paused := profile.new_session(t.fixture)
+	t.check(paused.bind_time(profile.time_profile(), Timing.Origin.RESUME, clock, state)
+		and paused.timing.checkpoint() == state, "zero-time checkpoint matches saved reveal before focus returns")
 	live.timing.set_blocked(Timing.Block.HIDDEN, true)
 	live.timing.set_blocked(Timing.Block.FOCUS, false)
 	clock.ticks += 400
