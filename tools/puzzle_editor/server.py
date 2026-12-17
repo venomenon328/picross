@@ -620,7 +620,9 @@ class Handler(BaseHTTPRequestHandler):
             body = None if upload else io.json_bytes(raw, 256*1024)
             status = 409
             with s.lock:
-                if s.stock and route not in ("stop", "recover", "settings") and not pending(s.root):
+                # Read-only prompts, settings and unrelated requests never advance the queue.
+                if s.stock and route in ("stock/update", "stock/publish", "stock/drop", "plan", "apply",
+                                         "notes/preview", "notes/apply"):
                     from . import info_queue
                     s.idle()
                     info_queue.reconcile(s.stock)
