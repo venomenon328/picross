@@ -283,19 +283,19 @@
       "exception": null,
       "id": "pz-1b7bf32b1fa140918c0692c90d998752",
       "kind": "mixed",
-      "revision": "b1627220ea8c276093f6c900425c75212acc1483fc35ede7fcbf4151ca980819",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
       "sources": [
         {
-          "claim": "Moderne Legende, Berichte aus Puerto Rico und echsenartige Gestalt mit roten Augen",
+          "claim": "Moderne Legende aus Amerika, Berichte aus Puerto Rico und angebliches Blutsaugen bei Ziegen und Rindern. Unter „Physical features“ werden rot leuchtende Augen, große Krallen und als eine Variante echsenartige Haut beschrieben.",
           "locator": "https://www.amnh.org/explore/ology/ology-cards/281-chupacabra",
           "title": "chupacabra | AMNH"
         }
       ],
-      "version": "4ee29f9527abf86e521895ceb2f023c083b26e2fcd1dad5811d32a3fe6ebc6ee"
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
     },
     "player": {
       "id": "pz-1b7bf32b1fa140918c0692c90d998752",
-      "revision": "b1627220ea8c276093f6c900425c75212acc1483fc35ede7fcbf4151ca980819",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -304,10 +304,10 @@
         "location": null,
         "plural": null,
         "role": null,
-        "text": "Wer hat sich nachts an den Ziegen zu schaffen gemacht? In einer modernen Schauergeschichte aus Amerika fällt der Verdacht auf den Chupacabra. Aus Puerto Rico kamen Berichte über ein Wesen, das Weidetieren angeblich das Blut aussaugt. In einer Version der Legende hat es leuchtend rote Augen, lange Krallen und den Körper einer Echse.",
+        "text": "Wer hat sich nachts an den Ziegen zu schaffen gemacht? In einer modernen Schauergeschichte aus Amerika fällt der Verdacht auf den Chupacabra. Aus Puerto Rico kamen Berichte über ein Wesen, das Weidetieren angeblich das Blut aussaugt. In einer Version der Legende hat es leuchtend rote Augen, große Krallen und eine Haut wie die einer Echse.",
         "variables": []
       },
-      "version": "4ee29f9527abf86e521895ceb2f023c083b26e2fcd1dad5811d32a3fe6ebc6ee"
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
     }
   },
   "mode": "color",
