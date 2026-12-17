@@ -242,8 +242,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-venezianische-maske",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-venezianische-maske",
+        "image": {
+          "bytes": 2355920,
+          "file": "game/art/content/pz-venezianische-maske.png",
+          "sha256": "84c5292ab11801adf59e24039077a75dcbc6fbe96850876322e95eb29195d8d6"
+        },
+        "name": "Venezianische Maske",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-venezianische-maske",
+      "kind": "fact",
+      "revision": "b68cc8ab54ea748a82058afee8680ab8dfbeda27c666ac2b1b4438c80cb288f2",
+      "sources": [
+        {
+          "claim": "Anonymität im venezianischen Karneval und Befestigung der schwarzen Moretta",
+          "locator": "https://carnevale.venezia.it/en/the-venice-carnival/masks-and-costumes/",
+          "title": "Masks and costumes | Carnevale di Venezia 2027 - Official site"
+        }
+      ],
+      "version": "caef96da048ae9c76b1358b4007610e51308257bb7bad45710162b7753e9555b"
+    },
+    "player": {
+      "id": "pz-venezianische-maske",
+      "revision": "b68cc8ab54ea748a82058afee8680ab8dfbeda27c666ac2b1b4438c80cb288f2",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-venezianische-maske.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Karneval in Venedig konnte man hinter einer Maske unerkannt durch die Stadt gehen. Manche Masken verbargen sogar die Stimme. Neben bunten Augenmasken gab es etwa die Moretta aus schwarzem Samt. Damit das ovale Stück vor dem Gesicht blieb, hielt die Trägerin einen kleinen Knopf zwischen den Zähnen. Plaudern wurde damit schwierig.",
+        "variables": []
+      },
+      "version": "caef96da048ae9c76b1358b4007610e51308257bb7bad45710162b7753e9555b"
+    }
+  },
   "mode": "color",
   "name": "Venezianische Maske",
   "reveal": {

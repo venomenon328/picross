@@ -269,8 +269,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-985d36c1634644fbb2c8a0bf7de3aa9f",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-985d36c1634644fbb2c8a0bf7de3aa9f",
+        "image": {
+          "bytes": 1468177,
+          "file": "game/art/content/ingwer_001.png",
+          "sha256": "286186c60a9390c60cb829b119ea9fbf32abe5462bb7c58ac9a2e3872523431f"
+        },
+        "name": "Ingwer",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-985d36c1634644fbb2c8a0bf7de3aa9f",
+      "kind": "fact",
+      "revision": "1c652ee84b111ec961812aa309c015a3e087ea2cb60f4a201dd813aa69fe03c5",
+      "sources": [
+        {
+          "claim": "Unterirdische Sprossachse, Würze und Vermehrung durch Teilstücke",
+          "locator": "https://aggie-horticulture.tamu.edu/vegetable/guides/specialty-vegetables/ginger/",
+          "title": "Ginger - Vegetable Resources Vegetable Resources"
+        }
+      ],
+      "version": "b6f163b54746a7a561db732b8923aa151614b09bc86cd2cd31f32191f4b4e227"
+    },
+    "player": {
+      "id": "pz-985d36c1634644fbb2c8a0bf7de3aa9f",
+      "revision": "1c652ee84b111ec961812aa309c015a3e087ea2cb60f4a201dd813aa69fe03c5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-985d36c1634644fbb2c8a0bf7de3aa9f.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die knubbelige „Ingwerwurzel“ trägt einen etwas irreführenden Namen. Was wir in der Küche für seine Schärfe schätzen, ist ein Teil des Sprosses, der unter der Erde wächst. Botaniker nennen ihn Rhizom. Ein Stück davon kann der Anfang einer neuen Ingwerpflanze sein. Über der Erde erscheinen dann Triebe, die ein wenig an Schilf erinnern.",
+        "variables": []
+      },
+      "version": "b6f163b54746a7a561db732b8923aa151614b09bc86cd2cd31f32191f4b4e227"
+    }
+  },
   "mode": "mono",
   "name": "Ingwer",
   "reveal": {

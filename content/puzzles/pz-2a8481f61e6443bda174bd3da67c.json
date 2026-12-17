@@ -269,8 +269,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-2a8481f61e6443bda174bd3da67c",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-2a8481f61e6443bda174bd3da67c",
+        "image": {
+          "bytes": 1978700,
+          "file": "game/art/content/brandenburger_tor_001.png",
+          "sha256": "496479ab0cd2b214560f5f9f18ea6067ac21b91aab76af48874282aacd63af48"
+        },
+        "name": "Brandenburger Tor",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-2a8481f61e6443bda174bd3da67c",
+      "kind": "fact",
+      "revision": "7f474d0516a723e8536c42c169431e7cd6439d048c358f695424b888f4f3bcf7",
+      "sources": [
+        {
+          "claim": "Quadriga von Schadow, Victoria und Reise nach Paris und zurück",
+          "locator": "https://www.visitberlin.de/de/brandenburger-tor",
+          "title": "Brandenburger Tor in Berlin: Infos, Events & mehr | visitBerlin.de"
+        }
+      ],
+      "version": "9f54bd223ed2d9e08e1a4e0f123a7f90951e699a6be9de52f0590024e50c5b79"
+    },
+    "player": {
+      "id": "pz-2a8481f61e6443bda174bd3da67c",
+      "revision": "7f474d0516a723e8536c42c169431e7cd6439d048c358f695424b888f4f3bcf7",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-2a8481f61e6443bda174bd3da67c.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Viergespann auf dem Brandenburger Tor hat eine Reise hinter sich. 1793 bekam die von Johann Gottfried Schadow entworfene Quadriga ihren Platz über dem Berliner Stadttor. Im Wagen steht die Siegesgöttin Victoria. Napoleon ließ das Gespann 1806 als Zeichen seines Triumphs nach Paris bringen. Acht Jahre später kehrte es nach Berlin zurück.",
+        "variables": []
+      },
+      "version": "9f54bd223ed2d9e08e1a4e0f123a7f90951e699a6be9de52f0590024e50c5b79"
+    }
+  },
   "mode": "mono",
   "name": "Brandenburger Tor",
   "reveal": {

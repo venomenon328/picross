@@ -262,8 +262,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-baseballhandschuh",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-baseballhandschuh",
+        "image": {
+          "bytes": 2409688,
+          "file": "game/art/content/pz-baseballhandschuh.png",
+          "sha256": "f41081c8be6b87d6bc79f2ae7b490e2d9fde4cb8de2edb33e5181509d351035d"
+        },
+        "name": "Baseballhandschuh",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-baseballhandschuh",
+      "kind": "fact",
+      "revision": "ecd4c7c421db0d8790f19259c3d5d079a697d6bf61fd10dcfaf34eb87431fdf1",
+      "sources": [
+        {
+          "claim": "Fangtaschen für schnellen Ballwechsel im Innenfeld und hohe Bälle im Außenfeld",
+          "locator": "https://www.wilson.com/en-us/blogs/blog/how-to-choose-a-glove",
+          "title": "How to Choose a Baseball Glove | Wilson Sporting Goods"
+        }
+      ],
+      "version": "5e9ca210f75f6574955dcdaf343aa4c8f3bfdd4222a5b68b91f8d49eb5a6a4e8"
+    },
+    "player": {
+      "id": "pz-baseballhandschuh",
+      "revision": "ecd4c7c421db0d8790f19259c3d5d079a697d6bf61fd10dcfaf34eb87431fdf1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-baseballhandschuh.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Fangen ist beim Baseball oft nur die halbe Arbeit. Im Innenfeld muss der Ball blitzschnell aus dem Handschuh in die Wurfhand wechseln. Dafür haben viele Handschuhe dort eine eher flache Fangtasche. Weiter draußen geht es häufiger darum, einen hohen Ball sicher festzuhalten. Die Handschuhe der Außenfeldspieler sind deshalb meist größer und tiefer.",
+        "variables": []
+      },
+      "version": "5e9ca210f75f6574955dcdaf343aa4c8f3bfdd4222a5b68b91f8d49eb5a6a4e8"
+    }
+  },
   "mode": "color",
   "name": "Baseballhandschuh",
   "reveal": {

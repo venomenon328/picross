@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-kranich",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-kranich",
+        "image": {
+          "bytes": 1799288,
+          "file": "game/art/content/pz-kranich.png",
+          "sha256": "77eadc0b9974e008ddbe6254802fb94b92821a628d4324df7a4707fe76bfca8b"
+        },
+        "name": "Kranich",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kranich",
+      "kind": "fact",
+      "revision": "0f7a7d15d40dd091417a0a0e67bcd15c5f66bb37532f8c0d56189ac1b0e6f090",
+      "sources": [
+        {
+          "claim": "Herbstzug auf der südwestlichen Route, französische Rastplätze und unterschiedliche Winterziele",
+          "locator": "https://www.nabu.de/natur-und-artenwissen/voegel/vogelwissen-und-verhalten/aktueller-kranichzug",
+          "title": "Aktuelle Infos zum Zug der Kraniche | NABU"
+        }
+      ],
+      "version": "37e9b47774ae795947f1f68e69b53c026b9acf3652c7ce595180d10c5346a5e6"
+    },
+    "player": {
+      "id": "pz-kranich",
+      "revision": "0f7a7d15d40dd091417a0a0e67bcd15c5f66bb37532f8c0d56189ac1b0e6f090",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kranich.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Kranich auf dem Weg nach Südwesten hat im Herbst mehrere Möglichkeiten, wo er den Winter verbringt. Am Lac du Der in Frankreich treffen sich auf dem Zug Tausende dieser großen Vögel zur Rast. Für manche ist Frankreich schon das Winterquartier. Andere legen hier nur eine Pause ein und fliegen weiter bis nach Spanien.",
+        "variables": []
+      },
+      "version": "37e9b47774ae795947f1f68e69b53c026b9acf3652c7ce595180d10c5346a5e6"
+    }
+  },
   "mode": "mono",
   "name": "Kranich",
   "reveal": {

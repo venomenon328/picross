@@ -254,8 +254,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-orang-utan",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-orang-utan",
+        "image": {
+          "bytes": 1302449,
+          "file": "game/art/content/pz-orang-utan.png",
+          "sha256": "1a7261b1a4d1043390521efef2bd675f15820671a3437e0127ca9bfceed1f07e"
+        },
+        "name": "Orang-Utan",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-orang-utan",
+      "kind": "fact",
+      "revision": "a28caf4ac4c0aa10c0f871f157aa5da9e5f2ff5a5cc683afecb61d1d6342d055",
+      "sources": [
+        {
+          "claim": "Nester in Bäumen und Verwendung von Zweigen und Blättern als Wetterschutz",
+          "locator": "https://animals.sandiegozoo.org/animals/orangutan?qt-animals_page_content_tabs=0",
+          "title": "Orangutan | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "204c4e621a28ebc159e95e6e8142aa39c83bcdded1ab0ff96f5e697cbeb50c95"
+    },
+    "player": {
+      "id": "pz-orang-utan",
+      "revision": "a28caf4ac4c0aa10c0f871f157aa5da9e5f2ff5a5cc683afecb61d1d6342d055",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-orang-utan.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Orang-Utan baut sich sein Bett meistens jeden Abend neu. Hoch oben in den Bäumen, wo der Menschenaffe einen großen Teil seines Lebens verbringt, legt er dafür ein Nest an. Auch bei Regen weiß er sich zu helfen. Manchmal zieht er sich große Blätter wie einen Poncho über den Körper.",
+        "variables": []
+      },
+      "version": "204c4e621a28ebc159e95e6e8142aa39c83bcdded1ab0ff96f5e697cbeb50c95"
+    }
+  },
   "mode": "color",
   "name": "Orang-Utan",
   "reveal": {

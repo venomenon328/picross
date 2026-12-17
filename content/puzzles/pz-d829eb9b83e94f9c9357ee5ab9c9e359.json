@@ -275,8 +275,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
+        "image": {
+          "bytes": 1917222,
+          "file": "game/art/content/marie_curie_001.png",
+          "sha256": "6e45b1af156ae97217989d0dca99da60891ac765b7819fa0aab5f430f2a4c75b"
+        },
+        "name": "Marie Curie",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
+      "kind": "fact",
+      "revision": "e9d5fb620dac85534e685700fe3471477466dd89ca29d836f2111901dd9c1607",
+      "sources": [
+        {
+          "claim": "Studium in Paris, Radioaktivität, Polonium und Radium sowie Nobelpreise in zwei Fächern",
+          "locator": "https://www.sciencehistory.org/education/scientific-biographies/marie-sklodowska-curie/",
+          "title": "Marie Sklodowska Curie | Science History Institute"
+        }
+      ],
+      "version": "1f03fa2097a4ef476edd5cf281d5d112b00f5bdd3104f08f781d6aa4299a54ba"
+    },
+    "player": {
+      "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
+      "revision": "e9d5fb620dac85534e685700fe3471477466dd89ca29d836f2111901dd9c1607",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d829eb9b83e94f9c9357ee5ab9c9e359.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Marie Curie erhielt zwei Nobelpreise in zwei verschiedenen Fächern. Die aus Polen stammende Forscherin hatte in Paris studiert und dort Pierre Curie kennengelernt. Für die Erforschung der Radioaktivität teilten sich die beiden 1903 den Physikpreis mit Henri Becquerel. Acht Jahre später bekam Marie Curie den Chemiepreis für die Entdeckung der Elemente Polonium und Radium.",
+        "variables": []
+      },
+      "version": "1f03fa2097a4ef476edd5cf281d5d112b00f5bdd3104f08f781d6aa4299a54ba"
+    }
+  },
   "mode": "color",
   "name": "Marie Curie",
   "reveal": {

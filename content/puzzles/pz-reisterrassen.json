@@ -266,8 +266,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-reisterrassen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-reisterrassen",
+        "image": {
+          "bytes": 3696872,
+          "file": "game/art/content/pz-reisterrassen.png",
+          "sha256": "8226bcc46ebdb6fe252903229fa385c3187d0015304d820686630944190404fd"
+        },
+        "name": "Reisterrassen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-reisterrassen",
+      "kind": "fact",
+      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "sources": [
+        {
+          "claim": "Bergbauern der Ifugao, Bewässerung, Gemüseanbau und Fischhaltung auf den Terrassen",
+          "locator": "https://www.fao.org/giahs/giahs-around-the-world/philippines-ifugao-rice-terraces-system/en",
+          "title": "Ifugao Philippines| Globally Important Agricultural Heritage Systems | Food and Agriculture Organization of the United Nations"
+        }
+      ],
+      "version": "f984916f7d36489096e91c222f812bfe7ec3ae5ab0f2639b7eb8a3c74c89004b"
+    },
+    "player": {
+      "id": "pz-reisterrassen",
+      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-reisterrassen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Reisterrassen sehen aus wie riesige Treppen, die sich an einen Berghang schmiegen. Wie vielseitig diese bewässerten Felder sein können, zeigen die Ifugao im Norden der Philippinen. Auch nach der Reisernte bleibt dort Arbeit auf den Stufen. Auf angelegten Beeten wächst Gemüse, und in eigens dafür ausgehobenen Vertiefungen werden Fische aufgezogen.",
+        "variables": []
+      },
+      "version": "f984916f7d36489096e91c222f812bfe7ec3ae5ab0f2639b7eb8a3c74c89004b"
+    }
+  },
   "mode": "color",
   "name": "Reisterrassen",
   "reveal": {

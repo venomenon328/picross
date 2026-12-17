@@ -258,8 +258,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-diamant",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-diamant",
+        "image": {
+          "bytes": 1259137,
+          "file": "game/art/content/pz-diamant.png",
+          "sha256": "4b77d7f92f3182a38bde298cba434b4b616c23813c2d3599cc0213c7f81b8656"
+        },
+        "name": "Diamant",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-diamant",
+      "kind": "fact",
+      "revision": "ac62633439ddd1535dc5adaaf725e001f645b79e65f5c170ba98490de995d6be",
+      "sources": [
+        {
+          "claim": "Kristalliner Kohlenstoff und gemmologische Unterscheidung natürlicher und im Labor gewachsener Diamanten",
+          "locator": "https://www.gia.edu/gia-news-research/difference-between-natural-laboratory-grown-diamonds",
+          "title": "Is There a Difference Between Natural and Laboratory-Grown Diamonds?"
+        }
+      ],
+      "version": "fa3d8cf4ce0e39ec07b7f825d703be993a70b70d52061df75a6303ab56d311a5"
+    },
+    "player": {
+      "id": "pz-diamant",
+      "revision": "ac62633439ddd1535dc5adaaf725e001f645b79e65f5c170ba98490de995d6be",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-diamant.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei geschliffene Diamanten können gleich funkeln und doch eine völlig verschiedene Geschichte haben. Einer ist tief in der Erde entstanden, der andere in einem Labor gewachsen. Beide bestehen aus kristallinem Kohlenstoff. Um ihre Herkunft zu unterscheiden, brauchen selbst Fachleute spezielle Messgeräte. Der Stein selbst verrät dem bloßen Auge also erstaunlich wenig über seinen Ursprung.",
+        "variables": []
+      },
+      "version": "fa3d8cf4ce0e39ec07b7f825d703be993a70b70d52061df75a6303ab56d311a5"
+    }
+  },
   "mode": "color",
   "name": "Diamant",
   "reveal": {

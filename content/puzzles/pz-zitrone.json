@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-zitrone",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-zitrone",
+        "image": {
+          "bytes": 1696812,
+          "file": "game/art/content/zitrone_001.png",
+          "sha256": "02f09d8240bc4d82d84c3ec63ea27d1836dcd8447fd4133b35dc753e34dc15b8"
+        },
+        "name": "Zitrone",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-zitrone",
+      "kind": "fact",
+      "revision": "f0684813fe74c87715d204a2fb6598abf17c2dbded890d06ce917c8574bbf37f",
+      "sources": [
+        {
+          "claim": "Saftausbeute bei Zimmertemperatur, gelbe Schale als Würze und bittere weiße Schicht",
+          "locator": "https://extension.usu.edu/nutrition/research/lemons",
+          "title": "Fruit and Vegetable Guide Series: Lemons | USU"
+        }
+      ],
+      "version": "cf781b6098134a6ce979b50d36ac04f1794d4a09db913b81b0c0b84dba7a7f10"
+    },
+    "player": {
+      "id": "pz-zitrone",
+      "revision": "f0684813fe74c87715d204a2fb6598abf17c2dbded890d06ce917c8574bbf37f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-zitrone.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Zitrone liefert gleich zwei verschiedene Würzen für die Küche. Wer Saft braucht, bekommt aus einer zimmerwarmen Frucht mehr heraus als aus einer kalten. Für feinen Abrieb zählt dagegen nur die dünne gelbe Schicht ganz außen. Sobald unter der Reibe Weiß zum Vorschein kommt, hört man besser auf. Dieser Teil der Schale schmeckt bitter.",
+        "variables": []
+      },
+      "version": "cf781b6098134a6ce979b50d36ac04f1794d4a09db913b81b0c0b84dba7a7f10"
+    }
+  },
   "mode": "color",
   "name": "Zitrone",
   "reveal": {

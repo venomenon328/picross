@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-honigbiene",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-honigbiene",
+        "image": {
+          "bytes": 1737037,
+          "file": "game/art/content/pz-honigbiene.png",
+          "sha256": "2126a3101e108a27a258015927e1c8fe48ed07c4a50ab236a76d7022eb2ba122"
+        },
+        "name": "Honigbiene",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-honigbiene",
+      "kind": "fact",
+      "revision": "52ef3ec81acdee75c86d9e1de15c785b82c9d3a389eec576bf907651f4c3c0b1",
+      "sources": [
+        {
+          "claim": "Schwänzeltanz der Honigbiene, Winkel zur Sonne und Dauer der geraden Laufstrecke",
+          "locator": "https://idealabs.byu.edu/pdfs/2022DevelopingEcologicalSensors.pdf#page=2",
+          "title": "Developing Ecological Sensors for Real-Time Interpretation of Honeybee Communication"
+        }
+      ],
+      "version": "4edded1edc8c130f4574dbc4473ff6e8e30664291f1296b512cf2c86bcbcad82"
+    },
+    "player": {
+      "id": "pz-honigbiene",
+      "revision": "52ef3ec81acdee75c86d9e1de15c785b82c9d3a389eec576bf907651f4c3c0b1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-honigbiene.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Honigbiene bringt von der Futtersuche eine Wegbeschreibung mit. Beim Schwänzeltanz läuft sie auf der Wabe ein Stück geradeaus und wackelt dabei mit dem Hinterleib. Der Winkel dieser Strecke zur Senkrechten verrät den anderen Bienen die Flugrichtung im Verhältnis zur Sonne. Je länger die Tänzerin geradeaus schwänzelt, desto weiter ist es bis zum Ziel.",
+        "variables": []
+      },
+      "version": "4edded1edc8c130f4574dbc4473ff6e8e30664291f1296b512cf2c86bcbcad82"
+    }
+  },
   "mode": "color",
   "name": "Honigbiene",
   "reveal": {

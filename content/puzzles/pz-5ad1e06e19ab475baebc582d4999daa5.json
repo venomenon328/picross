@@ -257,8 +257,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-5ad1e06e19ab475baebc582d4999daa5",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-5ad1e06e19ab475baebc582d4999daa5",
+        "image": {
+          "bytes": 1044090,
+          "file": "game/art/content/gecko_001.png",
+          "sha256": "df663428366ba6a0802d28934bf1a0ee4dfb76ae32c9200e89057a7434dfb45b"
+        },
+        "name": "Gecko",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-5ad1e06e19ab475baebc582d4999daa5",
+      "kind": "fact",
+      "revision": "2f1a5f7826141ebfaefa26b6b5b5e90240737e0c72b73f89ad44fdfc2cfafb32",
+      "sources": [
+        {
+          "claim": "Haftung an glatten Flächen durch feine Härchen und Van-der-Waals-Kräfte",
+          "locator": "https://www.sciencenews.org/article/50-years-ago-scientists-thought-they-knew-why-geckos-had-sticky-feet",
+          "title": "50 years ago, scientists thought they knew why geckos had sticky feet"
+        }
+      ],
+      "version": "2d1d3dce38c4ee8fd63f13ebc52139958715cb7797f71e765412bfa533a841b6"
+    },
+    "player": {
+      "id": "pz-5ad1e06e19ab475baebc582d4999daa5",
+      "revision": "2f1a5f7826141ebfaefa26b6b5b5e90240737e0c72b73f89ad44fdfc2cfafb32",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-5ad1e06e19ab475baebc582d4999daa5.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Gecko an einer glatten Glasscheibe sieht aus, als hätte er Saugnäpfe an den Zehen. Das Geheimnis vieler Geckos liegt aber in unzähligen winzigen Härchen. Kommen sie der Oberfläche ganz nahe, wirken schwache Anziehungskräfte zwischen den Molekülen. Für ein einzelnes Härchen ist das wenig. Gemeinsam halten sie eine ganze Echse an der Scheibe.",
+        "variables": []
+      },
+      "version": "2d1d3dce38c4ee8fd63f13ebc52139958715cb7797f71e765412bfa533a841b6"
+    }
+  },
   "mode": "mono",
   "name": "Gecko",
   "reveal": {

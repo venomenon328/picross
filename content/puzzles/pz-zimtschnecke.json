@@ -248,8 +248,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-zimtschnecke",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-zimtschnecke",
+        "image": {
+          "bytes": 2603003,
+          "file": "game/art/content/pz-zimtschnecke.png",
+          "sha256": "77f7bb9a8f0648f3244e2f3d0db6738310fff7ee3c18a4c259feb2e6cbb71e71"
+        },
+        "name": "Zimtschnecke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-zimtschnecke",
+      "kind": "fact",
+      "revision": "64822e3e79e94aae20e2d4d2fa8d72b40bf59debe13c6b3e5a29904226f3265c",
+      "sources": [
+        {
+          "claim": "Füllung mit Zimt und Zucker sowie untergeschlagenes Teigende gegen das Aufrollen",
+          "locator": "https://www.kingarthurbaking.com/recipes/small-batch-cinnamon-rolls-recipe",
+          "title": "Small-Batch Cinnamon Rolls Recipe | King Arthur Baking"
+        }
+      ],
+      "version": "cae3a38dde2c65cee777a49ad3be81203b6c929ea64c9101c9d30e00a16120b2"
+    },
+    "player": {
+      "id": "pz-zimtschnecke",
+      "revision": "64822e3e79e94aae20e2d4d2fa8d72b40bf59debe13c6b3e5a29904226f3265c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-zimtschnecke.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie bleibt die Zimtschnecke beim Backen in Form? Für eine einzelne Schnecke lässt sich ein länglicher Teigstreifen mit einer Mischung aus Zimt und braunem Zucker bestreuen. Beim Aufrollen von der kurzen Seite entsteht die dunkle Spirale. Das lose Ende wird einfach unter die Schnecke gesteckt. So wickelt sie sich beim Aufgehen nicht wieder ab.",
+        "variables": []
+      },
+      "version": "cae3a38dde2c65cee777a49ad3be81203b6c929ea64c9101c9d30e00a16120b2"
+    }
+  },
   "mode": "mono",
   "name": "Zimtschnecke",
   "reveal": {

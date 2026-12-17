@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-lotuswurzel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-lotuswurzel",
+        "image": {
+          "bytes": 1753935,
+          "file": "game/art/content/pz-lotuswurzel.png",
+          "sha256": "11c4346a5a0d383cbd4c6e08c153277280a7a8d7d9d2fb0ea8d22019e1e62c4c"
+        },
+        "name": "Lotuswurzel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lotuswurzel",
+      "kind": "fact",
+      "revision": "b384adbe2b17e768c933bed8288f6d2cb6d2719fd43af061c1f6811b8c5ee8f7",
+      "sources": [
+        {
+          "claim": "Renkon als unterirdischer Spross, Luftkammern und Konsistenz",
+          "locator": "https://www.justonecookbook.com/lotus-root-renkon/",
+          "title": "Lotus Root (Renkon) • Just One Cookbook"
+        }
+      ],
+      "version": "651c3f5aee24bf7242111525c391247a2a80c943414d35f9c1cfc1f29bffee0b"
+    },
+    "player": {
+      "id": "pz-lotuswurzel",
+      "revision": "b384adbe2b17e768c933bed8288f6d2cb6d2719fd43af061c1f6811b8c5ee8f7",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lotuswurzel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Einmal quer durch die Lotuswurzel geschnitten, und schon hat man ein kleines Windrad auf dem Brett. Die regelmäßig angeordneten Löcher entstehen beim Schnitt durch die Luftkammern im Inneren. Das knackige Gemüse wächst im Boden unter Wasser und ist eigentlich ein verdickter Spross der Lotuspflanze. In der japanischen Küche heißt es Renkon.",
+        "variables": []
+      },
+      "version": "651c3f5aee24bf7242111525c391247a2a80c943414d35f9c1cfc1f29bffee0b"
+    }
+  },
   "mode": "mono",
   "name": "Lotuswurzel",
   "reveal": {

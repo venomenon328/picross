@@ -246,8 +246,57 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-poi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-poi",
+        "image": {
+          "bytes": 1136173,
+          "file": "game/art/content/pz-poi.png",
+          "sha256": "d139728b2726f142922513a85b1e81f16bbabd9c97ba812385fed512406b3297"
+        },
+        "name": "Poi",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-poi",
+      "kind": "fact",
+      "revision": "8eccfd219c5b8c88a53d672742c88131996b7a3a5f932f6f39cee89cb7b9bf60",
+      "sources": [
+        {
+          "claim": "Poi in der Aufführungskunst der Māori in Neuseeland",
+          "locator": "https://teara.govt.nz/en/kapa-haka/page-1",
+          "title": "What is kapa haka? | Te Ara Encyclopedia of New Zealand"
+        },
+        {
+          "claim": "Rhythmische Begleitung von Liedern und Nachahmung von Bewegungen",
+          "locator": "https://collections.tepapa.govt.nz/object/65248",
+          "title": "Poi taniko (percussive device)"
+        }
+      ],
+      "version": "fee055b48d8f05ccf3aff958ff228d72cfdd668064a09318592fcdcb4a7f1a2e"
+    },
+    "player": {
+      "id": "pz-poi",
+      "revision": "8eccfd219c5b8c88a53d672742c88131996b7a3a5f932f6f39cee89cb7b9bf60",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-poi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "An jeder Schnur hängt ein kleiner Ball. Wenn die Poi durch die Luft kreisen, kann daraus der Flügelschlag eines Vogels oder der Paddelschlag eines Kanus werden. In der Aufführungskunst der Māori in Neuseeland begleiten sie gesungene Lieder. Im Gleichklang schwingen, schlagen und fangen die Mitwirkenden die Bälle und erzeugen dabei zugleich Bilder und Rhythmen.",
+        "variables": []
+      },
+      "version": "fee055b48d8f05ccf3aff958ff228d72cfdd668064a09318592fcdcb4a7f1a2e"
+    }
+  },
   "mode": "color",
   "name": "Poi",
   "reveal": {

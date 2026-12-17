@@ -262,8 +262,46 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-mimic",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-mimic",
+        "image": {
+          "bytes": 2828986,
+          "file": "game/art/content/pz-mimic.png",
+          "sha256": "02f12ea103f8f1168a173e677590172e42fe056a00e11a6535f685ba28a89efa"
+        },
+        "name": "Mimic",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mimic",
+      "kind": "fiction",
+      "revision": "b1b54fc1c315b1f1c94585015565d0a4af628c5b7ea8ecae174b7dd20d32eb95",
+      "sources": [],
+      "version": "4fa901d475098a64f367a47d1c9b54feb021a72603a930b0314288348090ce89"
+    },
+    "player": {
+      "id": "pz-mimic",
+      "revision": "b1b54fc1c315b1f1c94585015565d0a4af628c5b7ea8ecae174b7dd20d32eb95",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mimic.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Schatzsucher zählt die Schlösser an der Truhe. Die Truhe zählt die Finger des Schatzsuchers. Ein Mimic ist ein Fantasiewesen, das sich als verlockender Gegenstand tarnt und darauf wartet, dass ihm die Beute von selbst ins Maul greift. Bei diesem Exemplar steckt der Schlüssel hinten zwischen den Backenzähnen. Damit putzt es sich die Zähne.",
+        "variables": []
+      },
+      "version": "4fa901d475098a64f367a47d1c9b54feb021a72603a930b0314288348090ce89"
+    }
+  },
   "mode": "color",
   "name": "Mimic",
   "reveal": {

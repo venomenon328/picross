@@ -250,8 +250,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-djembe",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-djembe",
+        "image": {
+          "bytes": 1986550,
+          "file": "game/art/content/pz-djembe.png",
+          "sha256": "b098bd80a79e8984f777b9c5e82e0e23f6bd67c9cb2bd822b41bc26a0ca7b8e6"
+        },
+        "name": "Djembé",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-djembe",
+      "kind": "fact",
+      "revision": "11204dedcc5823d5dfee8ca903836ca79c5d2bd1749f3c6a9d4e2a48a694e35f",
+      "sources": [
+        {
+          "claim": "Holzkorpus, Ziegenfell und Schnurspannung",
+          "locator": "https://meinlpercussion.com/content/percussion/service/downloads/catalog-archive/catalogs/2011_MPE_Catalog.pdf#page=48",
+          "title": "Meinl Percussion – Katalog 2011, Professional African Style Djembes"
+        },
+        {
+          "claim": "Djembé in Tanztraditionen und populärer Musik Malis",
+          "locator": "https://folkways-media.si.edu/docs/folkways/artwork/SFW40508.pdf#page=5",
+          "title": "Smithsonian Folkways – The Music of Mali Today"
+        }
+      ],
+      "version": "0a2ab65c12c7a964d6c0756cd5333d704eed66311f052fbcb471e0ce6bc95c68"
+    },
+    "player": {
+      "id": "pz-djembe",
+      "revision": "11204dedcc5823d5dfee8ca903836ca79c5d2bd1749f3c6a9d4e2a48a694e35f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-djembe.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Schnüre rund um den Bauch einer Djembé haben eine musikalische Aufgabe. Mit ihnen lässt sich das Fell der kelchförmigen Trommel spannen. Bei manchen Instrumenten ist es eine Ziegenhaut, die über dem hölzernen Körper liegt. In Mali begleitet die Djembé Tänze und setzt mit ihren scharfen rhythmischen Einwürfen auch in der populären Musik Akzente.",
+        "variables": []
+      },
+      "version": "0a2ab65c12c7a964d6c0756cd5333d704eed66311f052fbcb471e0ce6bc95c68"
+    }
+  },
   "mode": "mono",
   "name": "Djembé",
   "reveal": {

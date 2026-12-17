@@ -264,8 +264,52 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-tatra-t3",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-tatra-t3",
+        "image": {
+          "bytes": 1962608,
+          "file": "game/art/content/pz-tatra-t3.png",
+          "sha256": "827e8aba09daed1c8a8d438f39e7840eb0181d7d449adacbde1954194e931610"
+        },
+        "name": "Tatra T3",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tatra-t3",
+      "kind": "fact",
+      "revision": "e3f312eef1b2bacfee35b5e01e07039083c5fab42f323ed33b3f7e9950c18489",
+      "sources": [
+        {
+          "claim": "Prager Linienbetrieb ab 1962, Gestaltung von František Kardaus und Export aus der Tschechoslowakei",
+          "locator": "https://english.radio.cz/60-years-iconic-tatra-t3-tram-began-roaming-streets-8767147",
+          "title": "60 years since iconic Tatra T3 tram began roaming streets | Radio Prague International"
+        }
+      ],
+      "version": "aba66e4a0f626ccc62847ae3fac4765335da96ea3ec9940b8db1eab57ab7c7a9"
+    },
+    "player": {
+      "id": "pz-tatra-t3",
+      "revision": "e3f312eef1b2bacfee35b5e01e07039083c5fab42f323ed33b3f7e9950c18489",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tatra-t3.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei runde Augen und eine abgerundete Stirn geben der Straßenbahn Tatra T3 ein unverwechselbares Gesicht. Der Entwurf stammt von František Kardaus. Am 21. November 1962 nahm die Bahn in Prag den regulären Betrieb auf. Die Wagen aus der damaligen Tschechoslowakei waren auch im Ausland gefragt. So fuhren sie zum Beispiel in der Ukraine.",
+        "variables": []
+      },
+      "version": "aba66e4a0f626ccc62847ae3fac4765335da96ea3ec9940b8db1eab57ab7c7a9"
+    }
+  },
   "mode": "color",
   "name": "Tatra T3",
   "reveal": {

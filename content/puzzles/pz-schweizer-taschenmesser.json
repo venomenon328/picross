@@ -246,8 +246,57 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-schweizer-taschenmesser",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-schweizer-taschenmesser",
+        "image": {
+          "bytes": 1918943,
+          "file": "game/art/content/pz-schweizer-taschenmesser.png",
+          "sha256": "25af975375f2f48bcf680343af455a8de7d34939ac841068abf9587b4ae72117"
+        },
+        "name": "Schweizer Taschenmesser",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-schweizer-taschenmesser",
+      "kind": "fact",
+      "revision": "e6a831bf446ae9143de2e9a40c216bc8c9bc11c4422a9121c004e1242b406852",
+      "sources": [
+        {
+          "claim": "Karl Elsener und das Schweizer Taschenmesser von 1897",
+          "locator": "https://www.victorinox.com/en/All-about-Victorinox/cms/about-victorinox/",
+          "title": "All about Victorinox | Victorinox International"
+        },
+        {
+          "claim": "Offiziersmesser und Kombination aus Klingen, Öffnern und weiteren Werkzeugen",
+          "locator": "https://assets.victorinox.com/medias/?context=bWFzdGVyfGNhdGFsb2d8OTkwMjY2MXxhcHBsaWNhdGlvbi9wZGZ8Y2F0YWxvZy9oNTgvaGM5LzEwODU1MDcwMjM2NzAyLnBkZnwwN2I3M2ExMzM3NzczZTk0NThhZmNlNTY1Nzc1YmIxMmE3NWNjM2E5MmM2Yzc1YzliN2Q5ODlkNGU1NGNhZTE4#page=20",
+          "title": "Victorinox – Medium Pocket Knives, Evolution of the Officer’s Knife"
+        }
+      ],
+      "version": "72399f47963e4db5c827977081d424c05477aa7722270bc637d3e146681f9938"
+    },
+    "player": {
+      "id": "pz-schweizer-taschenmesser",
+      "revision": "e6a831bf446ae9143de2e9a40c216bc8c9bc11c4422a9121c004e1242b406852",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-schweizer-taschenmesser.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wenn eine Flasche geöffnet werden soll, kann es helfen, ausgerechnet nach einem Messer zu fragen. Im roten Griff eines Schweizer Taschenmessers lässt sich neben der Klinge auch ein Flaschenöffner unterbringen. Karl Elsener ließ sein Offiziersmesser 1897 patentieren. Je nach Ausführung klappen aus dem Griff sogar eine kleine Schere oder eine Holzsäge heraus.",
+        "variables": []
+      },
+      "version": "72399f47963e4db5c827977081d424c05477aa7722270bc637d3e146681f9938"
+    }
+  },
   "mode": "color",
   "name": "Schweizer Taschenmesser",
   "reveal": {

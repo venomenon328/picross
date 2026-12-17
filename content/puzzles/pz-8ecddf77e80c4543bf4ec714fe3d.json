@@ -255,8 +255,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
+        "image": {
+          "bytes": 2194120,
+          "file": "game/art/content/warnemuende_001.png",
+          "sha256": "c8300e88d06a79457dbfcb40460521c7fd2cf4b9d2a8c1a2d2de6bfffde8231e"
+        },
+        "name": "Warnemünde",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
+      "kind": "fact",
+      "revision": "b335f8e8d985e516a52ff11fd248759b740b5ef5157ddf3044099111b37aef53",
+      "sources": [
+        {
+          "claim": "Seebad an der Warnowmündung, Leuchtturm und Teepott von 1967/68",
+          "locator": "https://www.dbregio-mecklenburg-vorpommern.de/db-regio-mv/freizeit/mv-und-mehr-entdecken/Ausflug-ins-Seebad-Warnemuende-in-der-Nebensaison-13363756",
+          "title": "Ausflug ins Seebad Warnemünde"
+        }
+      ],
+      "version": "3ed6d509c1458a125ba9dc811f97d6a9cb31b205b1e0f963392b3cddd4f42b76"
+    },
+    "player": {
+      "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
+      "revision": "b335f8e8d985e516a52ff11fd248759b740b5ef5157ddf3044099111b37aef53",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-8ecddf77e80c4543bf4ec714fe3d.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Teepott am Strand von Warnemünde ist so groß, dass man darin essen gehen kann. So heißt das Gebäude mit dem schwungvollen Dach direkt neben dem Leuchtturm. Der Turm wacht schon seit dem 19. Jahrhundert über die Mündung der Warnow in die Ostsee. Sein ungewöhnlicher Nachbar kam erst Ende der 1960er-Jahre dazu.",
+        "variables": []
+      },
+      "version": "3ed6d509c1458a125ba9dc811f97d6a9cb31b205b1e0f963392b3cddd4f42b76"
+    }
+  },
   "mode": "color",
   "name": "Warnemünde",
   "reveal": {

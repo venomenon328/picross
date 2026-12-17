@@ -248,8 +248,62 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-salakot",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-salakot",
+        "image": {
+          "bytes": 1526137,
+          "file": "game/art/content/pz-salakot.png",
+          "sha256": "0a9a58fe67b0558634655fcec866844eb3cbdf26b0b82429dd08a2174fd6ead4"
+        },
+        "name": "Salakot",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-salakot",
+      "kind": "fact",
+      "revision": "e1b173fa381cd784793a6f7b6bec687c7b47a3d3fcf5db83efe5601a283ad77c",
+      "sources": [
+        {
+          "claim": "Philippinischer Hut aus Flechtmaterial und festlicher Silberschmuck",
+          "locator": "https://artsandculture.google.com/asset/salacot/EgEucclDo4WvWg",
+          "title": "Salacot - Unknown — Google Arts & Culture"
+        },
+        {
+          "claim": "Museumsbeispiel aus dünnen Hornplatten mit silbernen Blüten",
+          "locator": "https://rizal.nationalmuseum.gov.ph/ethnographer/salakot/",
+          "title": "Salakot · Hat | The Hero, Artist, and Ethnographer"
+        },
+        {
+          "claim": "Carabao als Bezeichnung für den Wasserbüffel",
+          "locator": "https://www.pcc.gov.ph/native-carabaos-are-forever/",
+          "title": "Native carabaos are forever - Philippine Carabao Center"
+        }
+      ],
+      "version": "eb90ac756990728c191620e7d0d503a8a807236d50a3eafb286c250a08bf52bf"
+    },
+    "player": {
+      "id": "pz-salakot",
+      "revision": "e1b173fa381cd784793a6f7b6bec687c7b47a3d3fcf5db83efe5601a283ad77c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-salakot.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Salakot ist ein breitkrempiger Hut von den Philippinen. Es gibt ihn aus geflochtenen Pflanzenfasern und in erstaunlich kostbaren Ausführungen für Festtage. Das philippinische Nationalmuseum zeigt in seiner digitalen Ausstellung sogar ein Exemplar aus dünnen Platten vom Horn eines Wasserbüffels. An den Stellen, wo sich die Platten überlappen, sitzen kleine silberne Blüten.",
+        "variables": []
+      },
+      "version": "eb90ac756990728c191620e7d0d503a8a807236d50a3eafb286c250a08bf52bf"
+    }
+  },
   "mode": "mono",
   "name": "Salakot",
   "reveal": {

@@ -253,8 +253,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+        "image": {
+          "bytes": 1349321,
+          "file": "game/art/content/rote_nelke_001.png",
+          "sha256": "c30cc030c4b4621ccedb3a5fff9b00be1fc07a54f03b35cf3d4de0e494a29232"
+        },
+        "name": "Rote Nelke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+      "kind": "fact",
+      "revision": "1f970442fb4e612d18277838e0cd88d17de3e00239c15036b21b867fd80abc43",
+      "sources": [
+        {
+          "claim": "Krause Blütenblätter, Duft und Umwandlung von Staubblättern in blütenblattartige Formen",
+          "locator": "https://plants.ces.ncsu.edu/plants/dianthus-caryophyllus/",
+          "title": "Dianthus caryophyllus (Border Carnation, Carnation, Clove Gilly-flower, Clove Pink, Gillyflower, Pinks, Sweet William, Wild Carnation) | North Carolina Extension Gardener Plant Toolbox"
+        }
+      ],
+      "version": "2d5e07b47a331129c42c694a10073f3d3b3bbe06e7281db981a6f17190be3fd7"
+    },
+    "player": {
+      "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+      "revision": "1f970442fb4e612d18277838e0cd88d17de3e00239c15036b21b867fd80abc43",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d7e68d1138a3448c8b2a4b07e8632350.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Woher hat eine gefüllte Nelke ihre auffallend vielen Blütenblätter? Bei Gartennelken nehmen oft sogar die Staubblätter die Form von Blütenblättern an. So stehen in einer einzigen Blüte viele dicht gedrängte, am Rand gekräuselte Blätter beieinander. Über dem schmalen grünen Kelch entsteht ein üppiger roter Schopf. Viele dieser Nelken duften außerdem.",
+        "variables": []
+      },
+      "version": "2d5e07b47a331129c42c694a10073f3d3b3bbe06e7281db981a6f17190be3fd7"
+    }
+  },
   "mode": "color",
   "name": "Rote Nelke",
   "reveal": {

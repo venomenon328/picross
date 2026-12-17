@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-rialtobruecke",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-rialtobruecke",
+        "image": {
+          "bytes": 2295259,
+          "file": "game/art/content/pz-rialtobruecke.png",
+          "sha256": "9e45baeb06065f7170f76275740648bef8251b50f68907de97121c001c1717b2"
+        },
+        "name": "Rialtobrücke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-rialtobruecke",
+      "kind": "fact",
+      "revision": "46d959717c325f00513cad21b6892586406fe793b54b911324fcd7cc7ae59b26",
+      "sources": [
+        {
+          "claim": "Antonio da Ponte, Bauzeit, Einzelbogen, Läden und Holzpfähle",
+          "locator": "https://www.visit.venezia.it/things-to-do/ponte-di-rialto",
+          "title": "Ponte di Rialto: come arrivare e il mercato"
+        }
+      ],
+      "version": "5fcfc7d0e4048b6613d283e310d9ba5224fe55705b39313a5a61a207700d0447"
+    },
+    "player": {
+      "id": "pz-rialtobruecke",
+      "revision": "46d959717c325f00513cad21b6892586406fe793b54b911324fcd7cc7ae59b26",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-rialtobruecke.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mitten über dem Canal Grande in Venedig kann man einkaufen gehen. Auf der Rialtobrücke finden zwei Dutzend kleine Läden Platz. Das Gewicht der steinernen Brücke ruht auf Tausenden von Holzpfählen. Für die Überquerung des Kanals genügt ein einziger großer Bogen. Der Bau nach einem Entwurf von Antonio da Ponte wurde 1591 fertig.",
+        "variables": []
+      },
+      "version": "5fcfc7d0e4048b6613d283e310d9ba5224fe55705b39313a5a61a207700d0447"
+    }
+  },
   "mode": "mono",
   "name": "Rialtobrücke",
   "reveal": {

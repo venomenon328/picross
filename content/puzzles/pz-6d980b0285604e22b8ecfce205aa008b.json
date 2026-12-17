@@ -258,8 +258,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-6d980b0285604e22b8ecfce205aa008b",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-6d980b0285604e22b8ecfce205aa008b",
+        "image": {
+          "bytes": 1667919,
+          "file": "game/art/content/webcam_001.png",
+          "sha256": "12f53a2adb863ccb0fe19445c50d603bbcff4ebb2dbeb64f30b6f36e5b1948e8"
+        },
+        "name": "Webcam",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-6d980b0285604e22b8ecfce205aa008b",
+      "kind": "fact",
+      "revision": "d82fd5ef9b5e97a42be410d8e79875e5d69fa5d437b000d62f8c8717c29f3909",
+      "sources": [
+        {
+          "claim": "Kaffeekanne im Computerlabor Cambridge, Bildübertragung und Webbrowser 1993",
+          "locator": "https://www.cl.cam.ac.uk/downloads/books/CambridgeComputing_Ahmed.pdf#page=110",
+          "title": "Chapter Eight: The Computer Laboratory, 1980–2012: The ‘Needham Years’ and the Modern Era"
+        }
+      ],
+      "version": "98002777ae4a90ee24bd8c64effcca20fcde9b3ed6b6a73889221d7418b13b57"
+    },
+    "player": {
+      "id": "pz-6d980b0285604e22b8ecfce205aa008b",
+      "revision": "d82fd5ef9b5e97a42be410d8e79875e5d69fa5d437b000d62f8c8717c29f3909",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-6d980b0285604e22b8ecfce205aa008b.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Lohnt sich der Weg zur Kaffeemaschine? Im Computerlabor der Universität Cambridge richtete ein Team eine Kamera auf die gemeinsame Kaffeekanne. Ein Blick auf den eigenen Bildschirm genügte, um den Füllstand zu prüfen. 1993 wanderte das Bild ins Web. So bekam eine frühe Webcam ausgerechnet eine Kaffeekanne als Hauptdarstellerin vor die Linse.",
+        "variables": []
+      },
+      "version": "98002777ae4a90ee24bd8c64effcca20fcde9b3ed6b6a73889221d7418b13b57"
+    }
+  },
   "mode": "color",
   "name": "Webcam",
   "reveal": {

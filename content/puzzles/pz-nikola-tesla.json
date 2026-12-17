@@ -266,8 +266,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-nikola-tesla",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-nikola-tesla",
+        "image": {
+          "bytes": 1405429,
+          "file": "game/art/content/pz-nikola-tesla.png",
+          "sha256": "b3a11f7b569efd481ff8564ae8264a45f2f9a7302837b1f3f4b980c003a193d9"
+        },
+        "name": "Nikola Tesla",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-nikola-tesla",
+      "kind": "fact",
+      "revision": "6ea3bb0a008694e770b3b1e18586e630692a12dc14bed788aab0a45335acf737",
+      "sources": [
+        {
+          "claim": "Stromstreit mit Edison und Spannungsänderung beim Wechselstrom durch Transformatoren",
+          "locator": "https://www.energy.gov/articles/war-currents-ac-vs-dc-power?xid=PS_smithsonian",
+          "title": "The War of the Currents: AC vs. DC Power | Department of Energy"
+        }
+      ],
+      "version": "a5f6d2e8375871a6f69c7e9ab5f9b94579d0a79447df662c386ad64f216b291e"
+    },
+    "player": {
+      "id": "pz-nikola-tesla",
+      "revision": "6ea3bb0a008694e770b3b1e18586e630692a12dc14bed788aab0a45335acf737",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-nikola-tesla.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Im sogenannten Stromkrieg stritten Nikola Tesla und Thomas Edison Ende des 19. Jahrhunderts darum, wie elektrische Energie zu den Menschen kommen sollte. Edison setzte auf Gleichstrom, der immer in dieselbe Richtung fließt. Tesla sah einen Vorteil im Wechselstrom. Der wechselt laufend die Richtung und seine Spannung lässt sich mit einem Transformator leicht verändern.",
+        "variables": []
+      },
+      "version": "a5f6d2e8375871a6f69c7e9ab5f9b94579d0a79447df662c386ad64f216b291e"
+    }
+  },
   "mode": "mono",
   "name": "Nikola Tesla",
   "reveal": {

@@ -246,8 +246,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-duduk",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-duduk",
+        "image": {
+          "bytes": 563872,
+          "file": "game/art/content/pz-duduk.png",
+          "sha256": "b421b1e01a6898035f5aac54d7d82e5757c20007f81dca758407f9b2567c1935"
+        },
+        "name": "Duduk",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-duduk",
+      "kind": "fact",
+      "revision": "819d6836ce4b35a5b4ff5bdc49e4668f2c2e0283e9212155618b25992a43ea85",
+      "sources": [
+        {
+          "claim": "Aprikosenholz, Griff- und Daumenlöcher sowie Klang der armenischen Duduk",
+          "locator": "https://www.doudouk.ch/en/content/9-the-history-of-the-duduk",
+          "title": "The history of the duduk"
+        },
+        {
+          "claim": "Abgrenzung des armenischen Doppelrohrblattinstruments von gleichnamigen Flöten",
+          "locator": "https://www.metmuseum.org/art/collection/search/501056",
+          "title": "Düdük - Turkish - The Metropolitan Museum of Art"
+        }
+      ],
+      "version": "25eaf9e70495872588d03361350a804123265a0b2c2cf276767f2bbf0d907f4e"
+    },
+    "player": {
+      "id": "pz-duduk",
+      "revision": "819d6836ce4b35a5b4ff5bdc49e4668f2c2e0283e9212155618b25992a43ea85",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-duduk.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die armenische Duduk hat eine weiche, samtige Stimme. Ihr schmales Rohr wird aus dem Holz des Aprikosenbaums gefertigt. Die Finger greifen vorn acht Löcher, auf der Rückseite kommt der Daumen zum Einsatz. Oben sitzt der eigentliche Tonerzeuger, ein breites Doppelrohrblatt aus Schilf. In anderen Ländern bezeichnet ein ähnlicher Name mitunter eine Flöte.",
+        "variables": []
+      },
+      "version": "25eaf9e70495872588d03361350a804123265a0b2c2cf276767f2bbf0d907f4e"
+    }
+  },
   "mode": "mono",
   "name": "Duduk",
   "reveal": {

@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-kaethe-kollwitz",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-kaethe-kollwitz",
+        "image": {
+          "bytes": 2897057,
+          "file": "game/art/content/pz-kaethe-kollwitz.png",
+          "sha256": "259a02d1edcfe62de396c257fd0de14ca8923bbc9ad995d459ea425dd1fb5eee"
+        },
+        "name": "Käthe Kollwitz",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kaethe-kollwitz",
+      "kind": "fact",
+      "revision": "0740000315d92a001205d3d28c6b957e6028615ff60f92fc18a8c5bb1e2bb979",
+      "sources": [
+        {
+          "claim": "Theaterbesuch 1893, fiktiver Aufstand und Techniken der sechs Blätter",
+          "locator": "https://www.kollwitz.de/sammlung/weberaufstand",
+          "title": "Zyklus »Ein Weberaufstand« | KOLLWITZ MUSEUM KÖLN"
+        }
+      ],
+      "version": "37b4bfd073f1e86f8cd1b0d9ae84904038f3b7b354a4f26a12537c62c07a6aa6"
+    },
+    "player": {
+      "id": "pz-kaethe-kollwitz",
+      "revision": "0740000315d92a001205d3d28c6b957e6028615ff60f92fc18a8c5bb1e2bb979",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kaethe-kollwitz.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Theaterabend in Berlin gab Käthe Kollwitz den Anstoß zu einer ihrer bekanntesten Arbeiten. Im Februar 1893 sah die Künstlerin Gerhart Hauptmanns Drama „Die Weber“. In ihrer eigenen Bilderfolge „Ein Weberaufstand“ versetzte sie die Revolte in ihre Gegenwart. Mitten in der Folge wechselt die Technik. Auf drei Lithografien folgen drei Radierungen.",
+        "variables": []
+      },
+      "version": "37b4bfd073f1e86f8cd1b0d9ae84904038f3b7b354a4f26a12537c62c07a6aa6"
+    }
+  },
   "mode": "mono",
   "name": "Käthe Kollwitz",
   "reveal": {

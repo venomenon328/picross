@@ -273,8 +273,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-7ec3dcd94bf84e698691ef4b5839",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-7ec3dcd94bf84e698691ef4b5839",
+        "image": {
+          "bytes": 1200197,
+          "file": "game/art/content/erbse_001.png",
+          "sha256": "f0765f22be4b3fd740d8dc40df0962df7a1e9c23de6ea9069db8f68163b836d8"
+        },
+        "name": "Erbse",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-7ec3dcd94bf84e698691ef4b5839",
+      "kind": "fact",
+      "revision": "33a8fe0dbe72530afc5aa473cd9fb7e45b1df1fc75bc96395b03de70d52ed73c",
+      "sources": [
+        {
+          "claim": "Samen in Hülsen, Erntevarianten und essbare junge Triebe",
+          "locator": "https://www.rhs.org.uk/vegetables/peas/grow-your-own",
+          "title": "How to grow peas | RHS Guide"
+        }
+      ],
+      "version": "65eec57f09ca3c4778972e98588533f618723e8c146003799cc420ce64295b77"
+    },
+    "player": {
+      "id": "pz-7ec3dcd94bf84e698691ef4b5839",
+      "revision": "33a8fe0dbe72530afc5aa473cd9fb7e45b1df1fc75bc96395b03de70d52ed73c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-7ec3dcd94bf84e698691ef4b5839.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die grüne Kugel auf dem Teller ist der Samen einer Erbsenpflanze. Gleich mehrere sitzen nebeneinander in einer Hülse. Bei manchen Sorten pult man die Erbsen einzeln heraus, bei Zuckererbsen kann man die zarten Hülsen gleich mitessen. Wer gar nicht so lange auf die Ernte warten möchte, kann schon die jungen Triebspitzen im Salat probieren.",
+        "variables": []
+      },
+      "version": "65eec57f09ca3c4778972e98588533f618723e8c146003799cc420ce64295b77"
+    }
+  },
   "mode": "color",
   "name": "Erbse",
   "reveal": {

@@ -254,8 +254,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
+        "image": {
+          "bytes": 1594419,
+          "file": "game/art/content/pentagramm_001.png",
+          "sha256": "d98d365128e3146657440f35645fea55d95aa23bd74efd7038d240e1026db12d"
+        },
+        "name": "Pentagramm",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
+      "kind": "fact",
+      "revision": "e2bc084f3378066ded6a45f9f871eea57bd7071e15794a26930d0114eabb6098",
+      "sources": [
+        {
+          "claim": "Sternpolygon mit fünf Ecken, Schrittweite zwei und innerem Fünfeck",
+          "locator": "https://mathworld.wolfram.com/Pentagram.html",
+          "title": "Pentagram"
+        }
+      ],
+      "version": "d87a0b6a0b682c8e0736afd4e8438fa7c48f9e51760be66c1506ddb3130a1bd4"
+    },
+    "player": {
+      "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
+      "revision": "e2bc084f3378066ded6a45f9f871eea57bd7071e15794a26930d0114eabb6098",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-1e9cdac1f83a49d5982f93ded09e58de.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Fünf Punkte liegen gleichmäßig verteilt auf einem Kreis. Verbinde einen davon mit dem übernächsten und überspringe auch danach immer genau einen Punkt. Nach fünf Strichen bist du wieder am Anfang und hast ein Pentagramm gezeichnet. Der fünfzackige Stern hat eine kleine Zugabe in der Mitte. Dort umschließen seine Linien ein regelmäßiges Fünfeck.",
+        "variables": []
+      },
+      "version": "d87a0b6a0b682c8e0736afd4e8438fa7c48f9e51760be66c1506ddb3130a1bd4"
+    }
+  },
   "mode": "mono",
   "name": "Pentagramm",
   "reveal": {

@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-oware",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-oware",
+        "image": {
+          "bytes": 2776789,
+          "file": "game/art/content/pz-oware.png",
+          "sha256": "a6068bfa09de6dadc4d2e57c046c04e64544a46b564bf4c96f7ecd7c5364e04c"
+        },
+        "name": "Oware",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-oware",
+      "kind": "fact",
+      "revision": "15950d6c0a614fb3dab8bc781392f9d46c16c60321e0707520611c073850c5c6",
+      "sources": [
+        {
+          "claim": "Startaufstellung mit zweimal sechs Mulden und je vier Samen. Beim Eröffnungszug freie Wahl einer eigenen Mulde, dann alle vier Samen einzeln gegen den Uhrzeigersinn verteilen (Picking Up Seeds, Sowing).",
+          "locator": "https://omerkel.github.io/Oware/",
+          "title": "Oliver Merkel – Oware / Ouril, Sowing"
+        }
+      ],
+      "version": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7"
+    },
+    "player": {
+      "id": "pz-oware",
+      "revision": "15950d6c0a614fb3dab8bc781392f9d46c16c60321e0707520611c073850c5c6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-oware.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für eine Runde Oware reichen zwei Reihen mit je sechs Mulden und 48 Samen, vier pro Mulde. Wer die Partie eröffnet, nimmt die vier Samen aus einer beliebigen Mulde der eigenen Reihe. Dann geht es gegen den Uhrzeigersinn weiter, jeweils ein Samen in die nächste Mulde. Als würden die Spieler gemeinsam ein Feld bestellen, nennt man diesen Zug „Säen“.",
+        "variables": []
+      },
+      "version": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7"
+    }
+  },
   "mode": "mono",
   "name": "Oware",
   "reveal": {

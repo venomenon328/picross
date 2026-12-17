@@ -255,8 +255,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-72eb9b188896440c8a9a833e803835ec",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-72eb9b188896440c8a9a833e803835ec",
+        "image": {
+          "bytes": 1971254,
+          "file": "game/art/content/koboldmaki_001.png",
+          "sha256": "47712f05e7a2e3e0bbc7255f35af9d2407f52d50d0432ea4915be2370a9417ae"
+        },
+        "name": "Koboldmaki",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-72eb9b188896440c8a9a833e803835ec",
+      "kind": "fact",
+      "revision": "c9baec9a794329d7f48edc7bcd202627c4ed83f8e664f56472618495d945ab96",
+      "sources": [
+        {
+          "claim": "Nachtaktiver baumbewohnender Primat, unbewegliche Augen und Kopfdrehung am Beispiel des Philippinen-Koboldmakis",
+          "locator": "https://neprimateconservancy.org/philippine-tarsier/",
+          "title": "Philippine Tarsier, Carlito syrichta | New England Primate Conservancy"
+        }
+      ],
+      "version": "2ae3e2611d9e2ea840b4316829f434ef557588255d7903960b3819f06e798143"
+    },
+    "player": {
+      "id": "pz-72eb9b188896440c8a9a833e803835ec",
+      "revision": "c9baec9a794329d7f48edc7bcd202627c4ed83f8e664f56472618495d945ab96",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-72eb9b188896440c8a9a833e803835ec.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die riesigen Augen des Koboldmakis haben einen Nachteil. Sie sitzen so fest in ihren Höhlen, dass der kleine Primat damit kaum zur Seite schauen kann. Dafür dreht etwa der Philippinen-Koboldmaki den Kopf fast um eine halbe Umdrehung. So kann er nachts von seinem Ast aus sogar hinter sich nach Beute Ausschau halten.",
+        "variables": []
+      },
+      "version": "2ae3e2611d9e2ea840b4316829f434ef557588255d7903960b3819f06e798143"
+    }
+  },
   "mode": "color",
   "name": "Koboldmaki",
   "reveal": {

@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-oktopus",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-oktopus",
+        "image": {
+          "bytes": 1531516,
+          "file": "game/art/content/pz-oktopus.png",
+          "sha256": "2feedd60465b22649f8a7729569d6eaf1a316e95e6be162e0193da9335f7388e"
+        },
+        "name": "Oktopus",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-oktopus",
+      "kind": "fact",
+      "revision": "218a95c709aa3cf7551b88ecd692065a849ac41089ab3cd6ebcb9ec7d716049e",
+      "sources": [
+        {
+          "claim": "Zahl der Arme, Verteilung der Nervenzellen und selbstständige Bewegungen",
+          "locator": "https://aqua.org/stories/03-01-2018-otherworldly-octopus",
+          "title": "National Aquarium - Otherworldly Octopuses"
+        }
+      ],
+      "version": "b5398c15b3bb17660a35a857132fabc9eb35a3603d37e01e0ec94c87fbf12289"
+    },
+    "player": {
+      "id": "pz-oktopus",
+      "revision": "218a95c709aa3cf7551b88ecd692065a849ac41089ab3cd6ebcb9ec7d716049e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-oktopus.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die acht Arme eines Oktopus sind voller Saugnäpfe. Mit den Armen kann er sogar schmecken. Wenn er einen unbekannten Gegenstand umschlingt, ertastet er also weit mehr als dessen Form. Rund zwei Drittel seiner Nervenzellen stecken in den Armen. So können diese viele einfache Bewegungen selbst steuern, ohne dass das Gehirn jeden einzelnen Handgriff vorgeben muss.",
+        "variables": []
+      },
+      "version": "b5398c15b3bb17660a35a857132fabc9eb35a3603d37e01e0ec94c87fbf12289"
+    }
+  },
   "mode": "mono",
   "name": "Oktopus",
   "reveal": {

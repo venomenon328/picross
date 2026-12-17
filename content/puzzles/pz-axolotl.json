@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-axolotl",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-axolotl",
+        "image": {
+          "bytes": 1632340,
+          "file": "game/art/content/pz-axolotl.png",
+          "sha256": "13e8eacb921ff02c59650bb4aadb68c26e12a0a34c43cd8cb52c4df474bcff6b"
+        },
+        "name": "Axolotl",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-axolotl",
+      "kind": "fact",
+      "revision": "2be63222f6c6facf4dcdf6ba392542d550ba2572343e5538d83dea3328f1a32d",
+      "sources": [
+        {
+          "claim": "Salamander mit bleibenden Außenkiemen, Lungen und Regeneration von Gliedmaßen",
+          "locator": "https://animals.sandiegozoo.org/animals/axolotl",
+          "title": "Axolotl | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "a2dbc0a83de0fcdf1159c26c0c459c1b93fb58d2fa83113d1a60daa4f7a5fa77"
+    },
+    "player": {
+      "id": "pz-axolotl",
+      "revision": "2be63222f6c6facf4dcdf6ba392542d550ba2572343e5538d83dea3328f1a32d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-axolotl.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die rosa Federbüschel am Kopf des Axolotls sind Kiemen. Mit ihnen atmet der mexikanische Salamander unter Wasser. Er behält diese Ausstattung einer Larve sogar dann, wenn er längst erwachsen ist und außerdem funktionierende Lungen besitzt. Noch erstaunlicher ist sein Talent für Reparaturen. Verliert ein Axolotl ein Bein, kann es wieder nachwachsen.",
+        "variables": []
+      },
+      "version": "a2dbc0a83de0fcdf1159c26c0c459c1b93fb58d2fa83113d1a60daa4f7a5fa77"
+    }
+  },
   "mode": "color",
   "name": "Axolotl",
   "reveal": {

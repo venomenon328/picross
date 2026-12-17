@@ -260,8 +260,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dad34b8331914c909e8ded79491dac94",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-dad34b8331914c909e8ded79491dac94",
+        "image": {
+          "bytes": 1602098,
+          "file": "game/art/content/regenbogen_001.png",
+          "sha256": "68943d92c0e4bc8ace14708b1a6f6dcfb46fb7d437bf9f4bcca8c91bc132d88c"
+        },
+        "name": "Regenbogen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dad34b8331914c909e8ded79491dac94",
+      "kind": "fact",
+      "revision": "23088037d3124f8c87c406cfab213f4bdc5c5e95a8ea2053d789d60c75e5a46e",
+      "sources": [
+        {
+          "claim": "Stellung zur Sonne, Lichtbrechung, Farbzerlegung und Reflexion im Tropfen",
+          "locator": "https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows",
+          "title": "Rainbows: optical wonders"
+        }
+      ],
+      "version": "fd54b05652ff3ebeca178fefedee40fce3a0226713bf62379f52720755a3e300"
+    },
+    "player": {
+      "id": "pz-dad34b8331914c909e8ded79491dac94",
+      "revision": "23088037d3124f8c87c406cfab213f4bdc5c5e95a8ea2053d789d60c75e5a46e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dad34b8331914c909e8ded79491dac94.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf der Suche nach einem Regenbogen drehst du der Sonne am besten den Rücken zu. Vor dir müssen dann noch Wassertröpfchen in der Luft schweben. Beim Eintritt in einen Tropfen ändert das Sonnenlicht seine Richtung und fächert sich in Farben auf. Ein Teil wird im Inneren zurückgeworfen und beim Austritt ein zweites Mal gebrochen.",
+        "variables": []
+      },
+      "version": "fd54b05652ff3ebeca178fefedee40fce3a0226713bf62379f52720755a3e300"
+    }
+  },
   "mode": "color",
   "name": "Regenbogen",
   "reveal": {

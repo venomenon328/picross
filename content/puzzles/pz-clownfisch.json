@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-clownfisch",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-clownfisch",
+        "image": {
+          "bytes": 1817040,
+          "file": "game/art/content/pz-clownfisch.png",
+          "sha256": "14ad4f1be4cab21f80081781396b7a176bb19d95e56c080050b3c1efdeb80558"
+        },
+        "name": "Clownfisch",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-clownfisch",
+      "kind": "fact",
+      "revision": "827fa106632b5870855379c97c647dd99a472d278241f71fb9aaf715617a1206",
+      "sources": [
+        {
+          "claim": "Schutz durch Anemone, vermutete Funktion der Schleimschicht und Abwehr von Eindringlingen",
+          "locator": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/clownfish",
+          "title": "Clownfish | Monterey Bay Aquarium"
+        }
+      ],
+      "version": "5c16c46d6742e2f2815b69eb7a2189f62b20abb3e07afeee62b58c3ae0c0e553"
+    },
+    "player": {
+      "id": "pz-clownfisch",
+      "revision": "827fa106632b5870855379c97c647dd99a472d278241f71fb9aaf715617a1206",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-clownfisch.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ausgerechnet zwischen den nesselnden Tentakeln einer Seeanemone findet der orange und weiß gestreifte Clownfisch einen sicheren Unterschlupf. Vermutlich schützt ihn eine besondere Schleimschicht vor den Nesseln seiner Gastgeberin. Zwischen ihren Fangarmen findet er auch Futter. Dafür übernimmt der kleine Fisch den Wachdienst, vertreibt Eindringlinge und befreit die Anemone von lästigen Parasiten.",
+        "variables": []
+      },
+      "version": "5c16c46d6742e2f2815b69eb7a2189f62b20abb3e07afeee62b58c3ae0c0e553"
+    }
+  },
   "mode": "color",
   "name": "Clownfisch",
   "reveal": {

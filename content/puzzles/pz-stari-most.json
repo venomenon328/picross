@@ -246,8 +246,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-stari-most",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-stari-most",
+        "image": {
+          "bytes": 1284339,
+          "file": "game/art/content/pz-stari-most.png",
+          "sha256": "c5253f38877503154a165e470ebfe348db968daacdf033742f753e23f149185a"
+        },
+        "name": "Stari Most",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-stari-most",
+      "kind": "fact",
+      "revision": "954ad51a4aa709298a4a1a74cd31a4a1210deaff4fce206c69518d465e66251a",
+      "sources": [
+        {
+          "claim": "Stari Most über der Neretva und Baugeschichte",
+          "locator": "https://whc.unesco.org/en/list/946/",
+          "title": "Old Bridge Area of the Old City of Mostar - UNESCO World Heritage Centre"
+        },
+        {
+          "claim": "Zerstörung im November 1993, Wiederaufbau bis 2004 und Herkunft der Steinblöcke",
+          "locator": "https://whc.unesco.org/en/activities/1299",
+          "title": "Creating reconciliation: Mostar Bridge"
+        }
+      ],
+      "version": "ab8d24ca1e03eb97cee8394cc769a33b73a4b844da51661c3a800eb48d1e77dc"
+    },
+    "player": {
+      "id": "pz-stari-most",
+      "revision": "954ad51a4aa709298a4a1a74cd31a4a1210deaff4fce206c69518d465e66251a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-stari-most.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Alte Brücke in Mostar ist jünger, als ihr Name Stari Most vermuten lässt. Der ursprüngliche Bogen aus dem 16. Jahrhundert stürzte 1993 nach schwerem Beschuss in die Neretva. Für den Wiederaufbau holte man die Steinblöcke aus demselben Steinbruch, der schon beim ersten Bau das Material geliefert hatte. 2004 waren die Arbeiten abgeschlossen.",
+        "variables": []
+      },
+      "version": "ab8d24ca1e03eb97cee8394cc769a33b73a4b844da51661c3a800eb48d1e77dc"
+    }
+  },
   "mode": "mono",
   "name": "Stari Most",
   "reveal": {

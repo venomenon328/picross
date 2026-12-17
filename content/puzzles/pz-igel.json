@@ -254,8 +254,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-igel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-igel",
+        "image": {
+          "bytes": 3223131,
+          "file": "game/art/content/pz-igel.png",
+          "sha256": "eb87cbb682ead4215fab0f1c3bbd7eaeabb4839f202f8ba9a58c70784a1d4c87"
+        },
+        "name": "Igel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-igel",
+      "kind": "fact",
+      "revision": "3bc667cefc053ab49e3af0e9a1fa11cb0db6d166744065d1917dca713ae8608c",
+      "sources": [
+        {
+          "claim": "Nachtaktivität, Geruchssinn, Insekten und Durchgänge im Gartenzaun",
+          "locator": "https://www.nabu.de/aktiv-werden/naturnah-gaertnern/tiere-im-garten/den-garten-igelfreundlich-gestalten",
+          "title": "Igelfreundlicher Garten - NABU"
+        }
+      ],
+      "version": "39bb42e982e58420a2db7e34dfb331deaa8fe95684c764460e6b00ff9006cd5e"
+    },
+    "player": {
+      "id": "pz-igel",
+      "revision": "3bc667cefc053ab49e3af0e9a1fa11cb0db6d166744065d1917dca713ae8608c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-igel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für einen Igel kann ein kleines Loch im Gartenzaun wichtiger sein als ein großes Gartentor. Durch einen Durchlass von zehn mal zehn Zentimetern gelangt er auf seinen nächtlichen Streifzügen in den nächsten Garten. Dort spürt er mit seiner feinen Nase Insekten auf. Ein Haufen Laub bietet ihm anschließend einen Platz zum Verkriechen.",
+        "variables": []
+      },
+      "version": "39bb42e982e58420a2db7e34dfb331deaa8fe95684c764460e6b00ff9006cd5e"
+    }
+  },
   "mode": "mono",
   "name": "Igel",
   "reveal": {

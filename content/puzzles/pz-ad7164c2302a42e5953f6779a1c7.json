@@ -273,8 +273,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-ad7164c2302a42e5953f6779a1c7",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-ad7164c2302a42e5953f6779a1c7",
+        "image": {
+          "bytes": 1784163,
+          "file": "game/art/content/bierglas_001.png",
+          "sha256": "d0f0bc903adee507fedb5dbbfcf1d9dba5475395661c52cde78aef77a982b609"
+        },
+        "name": "Bier",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-ad7164c2302a42e5953f6779a1c7",
+      "kind": "fact",
+      "revision": "4fc2f8b2aaf5297913d3809892dd320e4df1093dd87eff10696dd84043f96652",
+      "sources": [
+        {
+          "claim": "Biergärung, Umwandlung von Getreidezucker in Alkohol und Kohlendioxid sowie Aromabildung",
+          "locator": "https://currentprotocols.onlinelibrary.wiley.com/doi/10.1002/cpmc.91",
+          "title": "A Hands-On Guide to Brewing and Analyzing Beer in the Laboratory"
+        }
+      ],
+      "version": "ecd63bb6353eb8ffd7e4a2b10232ec3a7479ec828fbe99e7a8a38c2b52b1c63e"
+    },
+    "player": {
+      "id": "pz-ad7164c2302a42e5953f6779a1c7",
+      "revision": "4fc2f8b2aaf5297913d3809892dd320e4df1093dd87eff10696dd84043f96652",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ad7164c2302a42e5953f6779a1c7.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In einem Krug Bier steckt die Arbeit winziger Hefezellen. Beim Brauen bekommen sie eine zuckerhaltige Flüssigkeit aus Getreide vorgesetzt. Während der Gärung verwandelt die Hefe den Zucker in Alkohol und Kohlendioxid. Ganz nebenbei bildet sie eine Vielzahl von Duftstoffen. Welche davon zusammenkommen, prägt den Geschmack des fertigen Biers ganz entscheidend mit.",
+        "variables": []
+      },
+      "version": "ecd63bb6353eb8ffd7e4a2b10232ec3a7479ec828fbe99e7a8a38c2b52b1c63e"
+    }
+  },
   "mode": "mono",
   "name": "Bier",
   "reveal": {

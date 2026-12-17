@@ -252,8 +252,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-schnecke",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-schnecke",
+        "image": {
+          "bytes": 1779203,
+          "file": "game/art/content/schnecke_001.png",
+          "sha256": "022a3b29113a1cd837fef05df12682154f8984d918f6a879ddf042765cb0373e"
+        },
+        "name": "Schnecke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-schnecke",
+      "kind": "fact",
+      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "sources": [
+        {
+          "claim": "Rückzug in das Gehäuse bei Hitze und Kälte",
+          "locator": "https://baden-wuerttemberg.nabu.de/aktiv-werden/tipps-und-anleitungen/kinderfragen-beantworten/warum-haben-nacktschnecken-kein-haus",
+          "title": "Warum haben Nacktschnecken kein Haus?; NABU Baden-Württemberg"
+        },
+        {
+          "claim": "Kalzium- und Energiebedarf für den Schalenbau sowie reduzierte Schalen bei Nacktschnecken",
+          "locator": "https://www.nhm.ac.uk/discover/snails-and-slugs.html",
+          "title": "For the love of snails and slugs | Natural History Museum"
+        }
+      ],
+      "version": "9b14297a5210543fbe78c8c68236fa13a62dae357c2aeb9388ef459241955992"
+    },
+    "player": {
+      "id": "pz-schnecke",
+      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-schnecke.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wird es einer Gehäuseschnecke zu warm oder zu kalt, zieht sie sich in ihr Haus zurück. So ein tragbarer Unterschlupf kostet beim Bau viel Energie und Kalzium. Überraschend ist, dass auch viele Nacktschnecken noch eine Schale besitzen. Sie ist so klein geworden, dass sie unter der Haut auf dem Rücken verborgen liegt.",
+        "variables": []
+      },
+      "version": "9b14297a5210543fbe78c8c68236fa13a62dae357c2aeb9388ef459241955992"
+    }
+  },
   "mode": "mono",
   "name": "Schnecke",
   "reveal": {

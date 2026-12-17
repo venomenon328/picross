@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-rentier",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-rentier",
+        "image": {
+          "bytes": 1384503,
+          "file": "game/art/content/pz-rentier.png",
+          "sha256": "dec88414ed10bf91e8f0642fae5a82a5805bba8e30b29a4be2ab9a7c1c3b368d"
+        },
+        "name": "Rentier",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-rentier",
+      "kind": "fact",
+      "revision": "c7e01acb2560504aed9b6d0a577e38acdf2533b6af7f49974737180221923c3c",
+      "sources": [
+        {
+          "claim": "Geweihe beider Geschlechter und unterschiedlicher Zeitpunkt des Abwurfs",
+          "locator": "https://animals.sandiegozoo.org/animals/reindeer-caribou",
+          "title": "Reindeer (Caribou) | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "41f265f168c9d07a3ee11c8c0c1a830c570dd67b16caceba7b60097237563e34"
+    },
+    "player": {
+      "id": "pz-rentier",
+      "revision": "c7e01acb2560504aed9b6d0a577e38acdf2533b6af7f49974737180221923c3c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-rentier.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Rentieren tragen auch die Weibchen ein Geweih. Wer im tiefsten Winter einem Rentier mit prächtiger Krone begegnet, hat sogar gute Chancen, ein Weibchen vor sich zu haben. Viele ausgewachsene Männchen werfen ihr Geweih schon gegen Ende des Herbstes ab. Die Weibchen behalten es oft bis zur Geburt ihrer Kälber im Frühjahr.",
+        "variables": []
+      },
+      "version": "41f265f168c9d07a3ee11c8c0c1a830c570dd67b16caceba7b60097237563e34"
+    }
+  },
   "mode": "mono",
   "name": "Rentier",
   "reveal": {

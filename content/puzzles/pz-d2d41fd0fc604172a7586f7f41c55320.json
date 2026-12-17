@@ -262,8 +262,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+        "image": {
+          "bytes": 2429910,
+          "file": "game/art/content/lemmy_kilmister_001.png",
+          "sha256": "d55d58cf043788e9e7b343921871acc3ab3111b3f3a0d082d092bd2449e9ecad"
+        },
+        "name": "Lemmy Kilmister",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+      "kind": "fact",
+      "revision": "f9f15ec58a1c9bd5f47fd75431fce6b8d7ece9ecc54feac6c1f32b53d5ed72fe",
+      "sources": [
+        {
+          "claim": "Lemmys Doppelrolle, erste gemeinsame Aufnahmen des Trios in Fulham 1976 und Wiederentdeckung",
+          "locator": "https://imotorhead.com/the-manticore-tapes/",
+          "title": "The Manticore Tapes - The Official Motörhead Website"
+        }
+      ],
+      "version": "60a2256fa6421b1b376eef9a0bfe8d000554e5ced6d8833bd536b828533df3be"
+    },
+    "player": {
+      "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+      "revision": "f9f15ec58a1c9bd5f47fd75431fce6b8d7ece9ecc54feac6c1f32b53d5ed72fe",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d2d41fd0fc604172a7586f7f41c55320.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Motörhead übernahm Lemmy Kilmister gleich zwei Aufgaben. Er sang und spielte Bass. Im August 1976 traf er sich mit Gitarrist Eddie Clarke und Schlagzeuger Phil Taylor im Manticore Studio in Fulham. Die drei nahmen dort zum ersten Mal gemeinsam Musik auf. Die lange verschollenen Bänder tauchten fast ein halbes Jahrhundert später wieder auf.",
+        "variables": []
+      },
+      "version": "60a2256fa6421b1b376eef9a0bfe8d000554e5ced6d8833bd536b828533df3be"
+    }
+  },
   "mode": "color",
   "name": "Lemmy Kilmister",
   "reveal": {

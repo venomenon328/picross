@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-libelle",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-libelle",
+        "image": {
+          "bytes": 1345641,
+          "file": "game/art/content/libelle_001.png",
+          "sha256": "fa9115bf5ba8ad8bce8af8f19c5b5d50578e5f388692adc3c14ccc0d89a5b4da"
+        },
+        "name": "Libelle",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-libelle",
+      "kind": "fact",
+      "revision": "0a637e34955a67faff4629e95cdaca27aac2667d76c9664df36009d82499af7c",
+      "sources": [
+        {
+          "claim": "Wasserlebende Larven, Dauer der Entwicklung und Beutewechsel",
+          "locator": "https://baden-wuerttemberg.nabu.de/natur-und-artenwissen/insekten/libellen/wissenswertes-ueber-libellen/hochsaison-fuer-libellen",
+          "title": "Hochsaison für Libellen, NABU Baden-Württemberg"
+        }
+      ],
+      "version": "68df4480ed95d22b06db91877825a18a4bef5c3e2119978c92647cfd579267e7"
+    },
+    "player": {
+      "id": "pz-libelle",
+      "revision": "0a637e34955a67faff4629e95cdaca27aac2667d76c9664df36009d82499af7c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-libelle.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Libelle hat schon lange gejagt, bevor sie zum ersten Mal abhebt. Als Larve lauert sie zwischen Wasserpflanzen auf Mückenlarven oder kleine Kaulquappen. Diese Zeit unter Wasser kann je nach Art mehrere Jahre dauern. Nach der letzten Häutung verlegt die Libelle ihr Jagdrevier in die Luft und schnappt sich dort fliegende Insekten.",
+        "variables": []
+      },
+      "version": "68df4480ed95d22b06db91877825a18a4bef5c3e2119978c92647cfd579267e7"
+    }
+  },
   "mode": "mono",
   "name": "Libelle",
   "reveal": {

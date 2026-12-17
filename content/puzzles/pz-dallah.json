@@ -256,8 +256,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dallah",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-dallah",
+        "image": {
+          "bytes": 1156383,
+          "file": "game/art/content/pz-dallah.png",
+          "sha256": "37391b38b95c553294d1e4bc28a5321019877ccaa448b72ca5e6fe309bd321ec"
+        },
+        "name": "Dallah",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dallah",
+      "kind": "fact",
+      "revision": "0ca8430b1a4a0473fa11bbb204304c3a3f9a1f98c44d4a337e5e493024a3938d",
+      "sources": [
+        {
+          "claim": "Form der Dallah, arabische Kaffeekultur und Gastfreundschaft",
+          "locator": "https://baotangthegioicaphe.com/en-US/dallah",
+          "title": "DALLAH (COFFEE POT) (AM60) - The World Coffee Museum"
+        }
+      ],
+      "version": "7dedb84979b3969ce6c89f5849dcf1cc77e704858225200d409258aa18d8b77f"
+    },
+    "player": {
+      "id": "pz-dallah",
+      "revision": "0ca8430b1a4a0473fa11bbb204304c3a3f9a1f98c44d4a337e5e493024a3938d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dallah.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die lange, wie eine Mondsichel gebogene Tülle verrät die Dallah schon aus der Entfernung. Mit dieser traditionellen arabischen Kanne lässt sich Kaffee zubereiten und ausschenken. Zur Kaffeerunde gehört mehr als der Inhalt der Tasse. In der beduinischen Tradition ist es ein Zeichen der Gastfreundschaft, für Gäste Kaffee zu kochen und ihn eigenhändig zu servieren.",
+        "variables": []
+      },
+      "version": "7dedb84979b3969ce6c89f5849dcf1cc77e704858225200d409258aa18d8b77f"
+    }
+  },
   "mode": "mono",
   "name": "Dallah",
   "reveal": {

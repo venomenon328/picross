@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fahrrad",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-fahrrad",
+        "image": {
+          "bytes": 2571691,
+          "file": "game/art/content/pz-fahrrad.png",
+          "sha256": "aa2c0e176607b672d0b5dd0b01567c739f6f8d060d008cb4eb543f43c2b0316b"
+        },
+        "name": "Fahrrad",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fahrrad",
+      "kind": "fact",
+      "revision": "67f6c9a59c03a1b423f70afad87e3d62b340a7ed0df6186b6375528eb0b64813",
+      "sources": [
+        {
+          "claim": "Zusammenhang von Zähnezahlen und Umdrehungen beim Kettenantrieb",
+          "locator": "https://www.leifiphysik.de/mechanik/einfache-maschinen/ausblick/schaltung-beim-fahrrad",
+          "title": "Schaltung beim Fahrrad | LEIFIphysik"
+        }
+      ],
+      "version": "fc6ac91009db9456866adce7c6fa1aa9f0d0185dc6f22929ab109ca33eb2e79d"
+    },
+    "player": {
+      "id": "pz-fahrrad",
+      "revision": "67f6c9a59c03a1b423f70afad87e3d62b340a7ed0df6186b6375528eb0b64813",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fahrrad.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Runde mit den Pedalen, zwei Runden mit dem Hinterrad. Wie schafft das Fahrrad diesen Trick? Die Kette läuft vorn über das Kettenblatt und hinten über ein kleineres Zahnrad, das Ritzel. Hat das Kettenblatt doppelt so viele Zähne wie das Ritzel, zieht eine ganze Umdrehung vorn genau genug Kette für zwei Umdrehungen des Hinterrads weiter.",
+        "variables": []
+      },
+      "version": "fc6ac91009db9456866adce7c6fa1aa9f0d0185dc6f22929ab109ca33eb2e79d"
+    }
+  },
   "mode": "mono",
   "name": "Fahrrad",
   "reveal": {

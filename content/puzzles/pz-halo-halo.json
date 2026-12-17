@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-halo-halo",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-halo-halo",
+        "image": {
+          "bytes": 2491087,
+          "file": "game/art/content/pz-halo-halo.png",
+          "sha256": "5ae26cd70e848e9b4f26ee81a6f58ff1f51ea65f1cf8aec81ab70e78366d2e19"
+        },
+        "name": "Halo-Halo",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-halo-halo",
+      "kind": "fact",
+      "revision": "4c6fb68a5426621c4286e677bbf1895dfeb06ff5e39f41720185f423189f419c",
+      "sources": [
+        {
+          "claim": "Philippinisches Schabeis, Namensbedeutung und mögliche Zutaten",
+          "locator": "https://www.kawalingpinoy.com/halo-halo/",
+          "title": "Halo-Halo (Filipino Shaved Ice Dessert) - Kawaling Pinoy"
+        }
+      ],
+      "version": "754f8443ae9d4f192189919bf6e7c54651996e8e5a16da8163339c10935ea669"
+    },
+    "player": {
+      "id": "pz-halo-halo",
+      "revision": "4c6fb68a5426621c4286e677bbf1895dfeb06ff5e39f41720185f423189f419c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-halo-halo.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Erst bewundern, dann kräftig umrühren. Halo-Halo heißt sinngemäß „misch, misch“. In diesem philippinischen Dessert stecken unter einer Haube aus geschabtem Eis und Milch allerlei Überraschungen. Zwischen Früchten und bunten Geleestückchen findet man zum Beispiel auch gesüßte Bohnen. Ganz oben ist noch Platz für eine Kugel Eis oder einen Klecks violette Yamswurzelkonfitüre.",
+        "variables": []
+      },
+      "version": "754f8443ae9d4f192189919bf6e7c54651996e8e5a16da8163339c10935ea669"
+    }
+  },
   "mode": "color",
   "name": "Halo-Halo",
   "reveal": {

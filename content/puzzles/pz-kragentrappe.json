@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-kragentrappe",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-kragentrappe",
+        "image": {
+          "bytes": 1094531,
+          "file": "game/art/content/pz-kragentrappe.png",
+          "sha256": "7f5b111ed16aa5ae4b3c388060ffd67476ab90dc521ec6bb9d6907c6ed2a6e03"
+        },
+        "name": "Kragentrappe",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kragentrappe",
+      "kind": "fact",
+      "revision": "6e9040007ca28f28b0bbd9d9de78b201f7ed788d12f26bd369c80c8aae3e3286",
+      "sources": [
+        {
+          "claim": "Balzgefieder, schwarz gezeichneter Hals und Flügelzeichnung der nordafrikanischen Kragentrappe",
+          "locator": "https://eurasianbustardalliance.org/wp-content/uploads/2024/09/Kessler-et-al-2024-_Houbara-Bustard-Chlamydotis-undulata-Birds-of-the-World.pdf#page=26",
+          "title": "Houbara Bustard - Chlamydotis undulata - Birds of the World"
+        }
+      ],
+      "version": "887c51ac82f552b10f550dbf271f1762c726186962912ed2f953d2bae29e0f91"
+    },
+    "player": {
+      "id": "pz-kragentrappe",
+      "revision": "6e9040007ca28f28b0bbd9d9de78b201f7ed788d12f26bd369c80c8aae3e3286",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kragentrappe.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ihren auffälligen Kragen trägt die Kragentrappe besonders eindrucksvoll zur Schau, wenn sie um einen Partner wirbt. Dann stellt sie die langen Federn an Kopf und Hals auf. Bei der nordafrikanischen Kragentrappe fällt in Ruhe ein schwarzer Streifen seitlich am Hals auf. Breitet der Vogel die Flügel aus, kommt ein kräftiger weißer Fleck zum Vorschein.",
+        "variables": []
+      },
+      "version": "887c51ac82f552b10f550dbf271f1762c726186962912ed2f953d2bae29e0f91"
+    }
+  },
   "mode": "color",
   "name": "Kragentrappe",
   "reveal": {

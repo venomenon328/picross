@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-erdbeere",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-erdbeere",
+        "image": {
+          "bytes": 1666798,
+          "file": "game/art/content/erdbeere_001.png",
+          "sha256": "cc202e928cc2f64a8c78a02e56fac3c9e61103c1973ebae64c98d16ffbac1809"
+        },
+        "name": "Erdbeere",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-erdbeere",
+      "kind": "fact",
+      "revision": "effafb8bd049d92df47aa95500b127e9f89233823b70b2068527503fea0e1bba",
+      "sources": [
+        {
+          "claim": "Einzelfrüchte aus Fruchtknoten und fleischiger Blütenboden",
+          "locator": "https://www.life.illinois.edu/help/digitalflowers/Fruits/50.htm",
+          "title": "University of Illinois – Digital Flowers, Fruits, Strawberry"
+        }
+      ],
+      "version": "7f960e93a457f622ca76bb323e0de24047a77ec8c579d9041106593dbb77523a"
+    },
+    "player": {
+      "id": "pz-erdbeere",
+      "revision": "effafb8bd049d92df47aa95500b127e9f89233823b70b2068527503fea0e1bba",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-erdbeere.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wo trägt die Erdbeere ihre Früchte? Ausgerechnet außen auf der roten Oberfläche. Jedes der kleinen Körnchen ist botanisch gesehen eine eigene trockene Frucht, ein sogenanntes Nüsschen. In der Erdbeerblüte gibt es viele einzelne Fruchtknoten, aus denen sich diese Nüsschen entwickeln. Der süße rote Teil dazwischen entsteht aus dem verdickten Blütenboden.",
+        "variables": []
+      },
+      "version": "7f960e93a457f622ca76bb323e0de24047a77ec8c579d9041106593dbb77523a"
+    }
+  },
   "mode": "color",
   "name": "Erdbeere",
   "reveal": {

@@ -256,8 +256,46 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-heiltrank",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-heiltrank",
+        "image": {
+          "bytes": 1413198,
+          "file": "game/art/content/pz-heiltrank.png",
+          "sha256": "a9b018e31edb789f277a2df49c922030e7695260f9fecb066f66893b94b484d0"
+        },
+        "name": "Heiltrank",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-heiltrank",
+      "kind": "fiction",
+      "revision": "0226f33120db1b834de2d50bcc4a7860e5646704c9ccbffacf02f59cf0089de4",
+      "sources": [],
+      "version": "00a3cc547650e7ab32706fd0add421a99b268a80e2ad0ea8b363e7bd6981e057"
+    },
+    "player": {
+      "id": "pz-heiltrank",
+      "revision": "0226f33120db1b834de2d50bcc4a7860e5646704c9ccbffacf02f59cf0089de4",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-heiltrank.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In der Reiseapotheke einer Abenteurerin klirrt ein rubinroter, frisch gebrauter Heiltrank. Ein Schluck schließt die Kratzspuren eines Drachen, zwei lassen sogar einen abgebissenen kleinen Zeh nachwachsen. Leider hat die Alchemistin bei der letzten Lieferung die Etiketten vertauscht. Wer nach dem ersten Schluck laut wiehert, hat die Flasche für das Streitross erwischt.",
+        "variables": []
+      },
+      "version": "00a3cc547650e7ab32706fd0add421a99b268a80e2ad0ea8b363e7bd6981e057"
+    }
+  },
   "mode": "color",
   "name": "Heiltrank",
   "reveal": {

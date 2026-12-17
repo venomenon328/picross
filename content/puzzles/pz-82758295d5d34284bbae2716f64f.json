@@ -283,8 +283,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-82758295d5d34284bbae2716f64f",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-82758295d5d34284bbae2716f64f",
+        "image": {
+          "bytes": 1230760,
+          "file": "game/art/content/schachspringer_001.png",
+          "sha256": "869792beac0b2bf7d6f64ad73453b75bfdb90641105ac21d37d6fcebf21cb93c"
+        },
+        "name": "Schachspringer",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-82758295d5d34284bbae2716f64f",
+      "kind": "fact",
+      "revision": "b34b454ea98cfdf7e984a8c3f3961ec0429670a4178d01a6b338c2a7c29c2fac",
+      "sources": [
+        {
+          "claim": "Sprung über Figuren, L-Zug und Farbwechsel",
+          "locator": "https://www.chess.com/terms/chess-knight",
+          "title": "Knight - Chess Terms - Chess.com"
+        }
+      ],
+      "version": "af58198816d0bb47a2dea422eddb259661bc77c62dc2de861bb4a37b70cd5535"
+    },
+    "player": {
+      "id": "pz-82758295d5d34284bbae2716f64f",
+      "revision": "b34b454ea98cfdf7e984a8c3f3961ec0429670a4178d01a6b338c2a7c29c2fac",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-82758295d5d34284bbae2716f64f.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Dem Pferd auf dem Schachbrett stehen die eigenen Bauern selten im Weg. Der Springer darf über andere Figuren hinwegspringen. Sein Zug sieht aus wie ein großes L, zwei Felder geradeaus und eines zur Seite. Dabei wechselt er jedes Mal die Feldfarbe. Steht er auf Weiß, liegen alle seine möglichen Ziele auf Schwarz.",
+        "variables": []
+      },
+      "version": "af58198816d0bb47a2dea422eddb259661bc77c62dc2de861bb4a37b70cd5535"
+    }
+  },
   "mode": "mono",
   "name": "Schachspringer",
   "reveal": {

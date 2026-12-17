@@ -274,8 +274,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-9d08697a30c749258b742ac979de9def",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-9d08697a30c749258b742ac979de9def",
+        "image": {
+          "bytes": 2607585,
+          "file": "game/art/content/petronas_towers_001.png",
+          "sha256": "b51083a47a82936189f9b991d2462940c39c78293e6721bc1411dcf1067c8e8e"
+        },
+        "name": "Petronas Towers",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-9d08697a30c749258b742ac979de9def",
+      "kind": "fact",
+      "revision": "dfd1917c9e053e76aa563eb082a97be0e3e676222d4de660dd32ccc0d7510980",
+      "sources": [
+        {
+          "claim": "Kuala Lumpur, zweigeschossige und beweglich angeschlossene Verbindungsbrücke",
+          "locator": "https://www.archdaily.com/105895/ad-classics-petronas-towers-cesar-pelli",
+          "title": "AD Classics: Petronas Towers / Cesar Pelli | ArchDaily"
+        }
+      ],
+      "version": "2c1506107ac3bf0813cfb054db8154ccb4f2f296d2f2bbadfc54f8009e57d0ce"
+    },
+    "player": {
+      "id": "pz-9d08697a30c749258b742ac979de9def",
+      "revision": "dfd1917c9e053e76aa563eb082a97be0e3e676222d4de660dd32ccc0d7510980",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-9d08697a30c749258b742ac979de9def.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwischen den Petronas Towers in Kuala Lumpur kann man im 41. und 42. Stockwerk zu Fuß von einem Hochhaus ins andere wechseln. Der Trick an der zweistöckigen Brücke liegt an ihren Enden. Sie ist mit den beiden Türmen beweglich verbunden. So hat sie Spielraum, wenn die Wolkenkratzer bei starkem Wind schwanken.",
+        "variables": []
+      },
+      "version": "2c1506107ac3bf0813cfb054db8154ccb4f2f296d2f2bbadfc54f8009e57d0ce"
+    }
+  },
   "mode": "mono",
   "name": "Petronas Towers",
   "reveal": {

@@ -264,8 +264,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-hagia-sophia",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-hagia-sophia",
+        "image": {
+          "bytes": 2769542,
+          "file": "game/art/content/pz-hagia-sophia.png",
+          "sha256": "7244086ea1d5a7092bd1690cd2cd2d0a668c93b513c79076540a317ceec955b2"
+        },
+        "name": "Hagia Sophia",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-hagia-sophia",
+      "kind": "fact",
+      "revision": "beec69876e7d4779dce0df8562fb77096c16b70fe2ff1133d7c7b824e9a1c294",
+      "sources": [
+        {
+          "claim": "Name, Ursprung als Kirche in Konstantinopel, Kuppeldurchmesser und vier tragende Bögen",
+          "locator": "https://www.metmuseum.org/essays/hagia-sophia-532-37",
+          "title": "Hagia Sophia, 532–37 - The Metropolitan Museum of Art"
+        }
+      ],
+      "version": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0"
+    },
+    "player": {
+      "id": "pz-hagia-sophia",
+      "revision": "beec69876e7d4779dce0df8562fb77096c16b70fe2ff1133d7c7b824e9a1c294",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-hagia-sophia.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Hagia Sophia bedeutet „Heilige Weisheit“. Das Bauwerk in Istanbul, dem früheren Konstantinopel, entstand als Kirche. Wer in der Mitte nach oben schaut, blickt in eine Kuppel von rund 31 Metern Durchmesser. Vier große Bögen tragen ihre Last. Schon Menschen, die den Bau in früher Zeit beschrieben, verglichen die Kuppel mit dem Himmelsgewölbe.",
+        "variables": []
+      },
+      "version": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0"
+    }
+  },
   "mode": "color",
   "name": "Hagia Sophia",
   "reveal": {

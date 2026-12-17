@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-andenkondor",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-andenkondor",
+        "image": {
+          "bytes": 1862429,
+          "file": "game/art/content/pz-andenkondor.png",
+          "sha256": "0e30cf994a1cd0c94e348a89247e4492f2f205f76136338d9b769b0537143dff"
+        },
+        "name": "Andenkondor",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-andenkondor",
+      "kind": "fact",
+      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "sources": [
+        {
+          "claim": "Segelflug über den Anden, Aas und Funktion des kahlen Kopfes",
+          "locator": "https://animals.sandiegozoo.org/animals/andean-condor",
+          "title": "Andean Condor | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "70e565ca6c8b8300f2796ccf9e2bc79dceecc5433dabd107f642c6bcdbdbf874"
+    },
+    "player": {
+      "id": "pz-andenkondor",
+      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-andenkondor.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Hoch über den Tälern der südamerikanischen Anden lässt sich der Andenkondor von Luftströmungen tragen. Der große Geier ernährt sich von Aas. Beim Fressen steckt er den Kopf mitunter tief in den Kadaver eines Tieres. Da ist es praktisch, dass er am Kopf kaum Federn hat, an denen Reste der Mahlzeit hängen bleiben könnten.",
+        "variables": []
+      },
+      "version": "70e565ca6c8b8300f2796ccf9e2bc79dceecc5433dabd107f642c6bcdbdbf874"
+    }
+  },
   "mode": "mono",
   "name": "Andenkondor",
   "reveal": {

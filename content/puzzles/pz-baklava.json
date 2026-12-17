@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-baklava",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-baklava",
+        "image": {
+          "bytes": 2029475,
+          "file": "game/art/content/pz-baklava.png",
+          "sha256": "69f5c2433018411cb33d4c1ef4aebfc5f11bb0184a876b01331d50f25d059ebd"
+        },
+        "name": "Baklava",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-baklava",
+      "kind": "fact",
+      "revision": "b2f297beeb9e95a35dfc85e3c6aa41793f8afba4b8a07fbf2263b596c135a843",
+      "sources": [
+        {
+          "claim": "Filoteig, Pistazien und andere Nüsse sowie kalter Honigsirup auf heißem Gebäck",
+          "locator": "https://www.themediterraneandish.com/how-to-make-baklava/comment-page-1/",
+          "title": "Baklava Recipe: My Family’s Extra Nutty Honey Baklava"
+        }
+      ],
+      "version": "1fed79aa90f0c0b999b92d463d141d08d09fc25b4423754934642c39386074a3"
+    },
+    "player": {
+      "id": "pz-baklava",
+      "revision": "b2f297beeb9e95a35dfc85e3c6aa41793f8afba4b8a07fbf2263b596c135a843",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-baklava.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Baklava lohnt ein Blick auf die Schnittkante. Über und unter den gehackten Nüssen liegen hauchdünne Blätter aus Filoteig. In der Füllung können zum Beispiel Pistazien, Walnüsse und Haselnüsse stecken. In einer Variante mit Honig kommt der letzte Schritt erst nach dem Backen. Der abgekühlte Sirup wird über das noch heiße Gebäck gegossen.",
+        "variables": []
+      },
+      "version": "1fed79aa90f0c0b999b92d463d141d08d09fc25b4423754934642c39386074a3"
+    }
+  },
   "mode": "color",
   "name": "Baklava",
   "reveal": {

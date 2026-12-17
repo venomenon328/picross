@@ -262,8 +262,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-jurte",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-jurte",
+        "image": {
+          "bytes": 2313228,
+          "file": "game/art/content/pz-jurte.png",
+          "sha256": "aaa58452bf32ff4ab8baccfab4a52790041fd975645b6a5fa41cbc75a07b0dec"
+        },
+        "name": "Jurte",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jurte",
+      "kind": "fact",
+      "revision": "a0cc23b2337d919c248677792e3e9e39e5ea41ef242ee24c8db27c1a32d2c9c8",
+      "sources": [
+        {
+          "claim": "Mongolischer Name Ger, zerlegbarer Holzrahmen, Filz und Transport",
+          "locator": "https://www.discovermongolia.mn/about-mongolia/culture-art-history/ger-mongolian-traditional-dwelling",
+          "title": "Ger, Mongolian Traditional Dwelling"
+        }
+      ],
+      "version": "dc1babb088d84a298ee11a6b526a21abd9ee4fdc0b0fbfd3ce703c2ba1aacb7e"
+    },
+    "player": {
+      "id": "pz-jurte",
+      "revision": "a0cc23b2337d919c248677792e3e9e39e5ea41ef242ee24c8db27c1a32d2c9c8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jurte.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie zieht man mit einem ganzen Haus um? Bei einer mongolischen Jurte geht das in wenigen Stunden. Das runde Wohnzelt heißt in der Mongolei Ger. Unter seiner Hülle aus Filz und Stoff steckt ein zusammenklappbares Holzgerüst. Sind die einzelnen Teile am neuen Ort angekommen, lässt sich daraus wieder ein Zuhause aufbauen.",
+        "variables": []
+      },
+      "version": "dc1babb088d84a298ee11a6b526a21abd9ee4fdc0b0fbfd3ce703c2ba1aacb7e"
+    }
+  },
   "mode": "mono",
   "name": "Jurte",
   "reveal": {

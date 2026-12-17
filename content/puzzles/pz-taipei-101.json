@@ -244,8 +244,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-taipei-101",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-taipei-101",
+        "image": {
+          "bytes": 1742521,
+          "file": "game/art/content/pz-taipei-101.png",
+          "sha256": "e4a9fb0ccfc90d913fb9fd4bf5fc069e62f0a4bdcddf863b3a8141c00d423bc6"
+        },
+        "name": "Taipei 101",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-taipei-101",
+      "kind": "fact",
+      "revision": "53bc49211cb1820c4efd38034f9347a713ca6aaa7ac922d0360682b6fef33341",
+      "sources": [
+        {
+          "claim": "Sichtbare Stahlkugel aus 41 Schichten, Gewicht und Dämpfung der Windbewegungen",
+          "locator": "https://www.taipei-101.com.tw/en/observatory/feature/damper",
+          "title": "TAIPEI 101 – Tuned Mass Damper"
+        }
+      ],
+      "version": "dfd1e9d281fe02307920d452f3e2be85c9306d4422ce66c30884db7e00c1ea96"
+    },
+    "player": {
+      "id": "pz-taipei-101",
+      "revision": "53bc49211cb1820c4efd38034f9347a713ca6aaa7ac922d0360682b6fef33341",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-taipei-101.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Im Wolkenkratzer Taipei 101 hängt eine goldfarbene Kugel aus 41 Lagen zusammengeschweißter Stahlplatten. Sie wiegt 660 Tonnen und hat eine Aufgabe, die man beim Blick auf die Stadt am liebsten gar nicht bemerken möchte. Bei starkem Wind mildert sie das Schwanken des Turms. Von der Aussichtsplattform aus können Besucher den Schwingungsdämpfer sehen.",
+        "variables": []
+      },
+      "version": "dfd1e9d281fe02307920d452f3e2be85c9306d4422ce66c30884db7e00c1ea96"
+    }
+  },
   "mode": "color",
   "name": "Taipei 101",
   "reveal": {

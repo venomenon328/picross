@@ -264,8 +264,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+        "image": {
+          "bytes": 1661548,
+          "file": "game/art/content/chupacabra_001.png",
+          "sha256": "d89938b8a221b221384d4e3d3bb80dd3691ab4de244689538f8b896d026c0f4c"
+        },
+        "name": "Chupacabra",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "kind": "mixed",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
+      "sources": [
+        {
+          "claim": "Moderne Legende aus Amerika, Berichte aus Puerto Rico und angebliches Blutsaugen bei Ziegen und Rindern. Unter „Physical features“ werden rot leuchtende Augen, große Krallen und als eine Variante echsenartige Haut beschrieben.",
+          "locator": "https://www.amnh.org/explore/ology/ology-cards/281-chupacabra",
+          "title": "chupacabra | AMNH"
+        }
+      ],
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
+    },
+    "player": {
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-1b7bf32b1fa140918c0692c90d998752.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer hat sich nachts an den Ziegen zu schaffen gemacht? In einer modernen Schauergeschichte aus Amerika fällt der Verdacht auf den Chupacabra. Aus Puerto Rico kamen Berichte über ein Wesen, das Weidetieren angeblich das Blut aussaugt. In einer Version der Legende hat es leuchtend rote Augen, große Krallen und eine Haut wie die einer Echse.",
+        "variables": []
+      },
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
+    }
+  },
   "mode": "color",
   "name": "Chupacabra",
   "reveal": {

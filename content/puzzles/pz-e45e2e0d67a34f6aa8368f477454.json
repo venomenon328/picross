@@ -281,8 +281,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-e45e2e0d67a34f6aa8368f477454",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-e45e2e0d67a34f6aa8368f477454",
+        "image": {
+          "bytes": 2741813,
+          "file": "game/art/content/koelner_dom_001.png",
+          "sha256": "5b5b97ec7bdf1965d38f65fe70e5cd51396e7c99454ae1a1390095dfb46e738e"
+        },
+        "name": "Kölner Dom",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-e45e2e0d67a34f6aa8368f477454",
+      "kind": "fact",
+      "revision": "27f2d1cba61028e1b956de15fda92503a7bd7fef2de3eca7ce7d233ece862aa1",
+      "sources": [
+        {
+          "claim": "Aufstieg im Südturm des Kölner Doms, Stufenzahl und Wechsel der Treppen",
+          "locator": "https://www.koelner-dom.de/besuchen/turmbesteigung",
+          "title": "Kölner Dom | Turmbesteigung"
+        }
+      ],
+      "version": "138bacbc490cc5bde9a2dd6c0b34b89c28f7567f0ff64b69d8be9d49f07df3ff"
+    },
+    "player": {
+      "id": "pz-e45e2e0d67a34f6aa8368f477454",
+      "revision": "27f2d1cba61028e1b956de15fda92503a7bd7fef2de3eca7ce7d233ece862aa1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-e45e2e0d67a34f6aa8368f477454.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Weg über die Dächer von Köln beginnt mit einer Treppe nach unten. Neben dem Südturm des Kölner Doms geht es zunächst hinab zum Eingang der Turmbesteigung. Dann warten 533 Stufen. Nach der langen Wendeltreppe folgt für das letzte Stück eine Metalltreppe. Von der Plattform in rund 100 Metern Höhe blickt man bis zum Rhein.",
+        "variables": []
+      },
+      "version": "138bacbc490cc5bde9a2dd6c0b34b89c28f7567f0ff64b69d8be9d49f07df3ff"
+    }
+  },
   "mode": "mono",
   "name": "Kölner Dom",
   "reveal": {

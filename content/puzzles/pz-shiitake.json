@@ -258,8 +258,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-shiitake",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-shiitake",
+        "image": {
+          "bytes": 2147840,
+          "file": "game/art/content/pz-shiitake.png",
+          "sha256": "cb9b3925d6764a611515b7785c2d9a426e53e6089dfef9d0185d3cc3f66b7746"
+        },
+        "name": "Shiitake",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-shiitake",
+      "kind": "fact",
+      "revision": "c657904d393045c00ffce35a584ff3ccac295226df2f2c5a78bc2398e4fd5dcf",
+      "sources": [
+        {
+          "claim": "Anbau auf Laubholz, Pilzbrut in Dübeln, Versiegelung und Wachstum des Pilzgeflechts",
+          "locator": "https://extension.msstate.edu/publications/shiitake-production-hardwood-logs",
+          "title": "Shiitake Production on Hardwood Logs | Mississippi State University Extension Service"
+        }
+      ],
+      "version": "fbbcbf1ce1ad3ed110c3a0fdf9ca16e01f6aad69116dc1391a644b5152ed1745"
+    },
+    "player": {
+      "id": "pz-shiitake",
+      "revision": "c657904d393045c00ffce35a584ff3ccac295226df2f2c5a78bc2398e4fd5dcf",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-shiitake.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was macht eine Bohrmaschine in der Pilzzucht? Für den Anbau von Shiitake im Freien bohren Züchter Löcher in frisch geschnittene Laubholzstämme. In die Löcher passen kleine Holzdübel, die bereits vom Pilz durchwachsen sind. Wachs schützt die Stellen vor dem Austrocknen. Währenddessen breitet sich das feine Pilzgeflecht im Stamm aus, bis die ersten Hüte erscheinen.",
+        "variables": []
+      },
+      "version": "fbbcbf1ce1ad3ed110c3a0fdf9ca16e01f6aad69116dc1391a644b5152ed1745"
+    }
+  },
   "mode": "mono",
   "name": "Shiitake",
   "reveal": {

@@ -274,8 +274,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-9f7c59054ebb4f3f861e2bce3034320e",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-9f7c59054ebb4f3f861e2bce3034320e",
+        "image": {
+          "bytes": 1924767,
+          "file": "game/art/content/sega_game_gear_001.png",
+          "sha256": "e875ff4f7fd543a477e0269fe0d2ef0bd635fd3ac929e8363174edf47ec9ba4a"
+        },
+        "name": "Game Gear",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-9f7c59054ebb4f3f861e2bce3034320e",
+      "kind": "fact",
+      "revision": "9f0b1b521565d00a1a74c9b0b66bc42aacad180c13dd2430952d3db7f4b62c43",
+      "sources": [
+        {
+          "claim": "Handkonsole von Sega mit beleuchtetem Farbbildschirm, sechs AA-Batterien und Laufzeit",
+          "locator": "https://www.westporttechmuseum.com/products/sega-game-gear-1991",
+          "title": "Sega Game Gear (1991-1997) – Westport Tech Museum"
+        }
+      ],
+      "version": "2130844c0ff03226d35ab2b55d28546832347e76fb456ddbeebaee86f0f6a14b"
+    },
+    "player": {
+      "id": "pz-9f7c59054ebb4f3f861e2bce3034320e",
+      "revision": "9f0b1b521565d00a1a74c9b0b66bc42aacad180c13dd2430952d3db7f4b62c43",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-9f7c59054ebb4f3f861e2bce3034320e.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für eine längere Reise mit dem Game Gear lohnte sich ein Blick ins Batteriefach. Die tragbare Spielkonsole von Sega bot schon Anfang der 1990er-Jahre ein farbiges Bild mit eigener Beleuchtung. Das kostete reichlich Strom. Sechs Batterien der Größe AA passten ins Gerät und konnten nach wenigen Stunden Spielzeit schon wieder leer sein.",
+        "variables": []
+      },
+      "version": "2130844c0ff03226d35ab2b55d28546832347e76fb456ddbeebaee86f0f6a14b"
+    }
+  },
   "mode": "mono",
   "name": "Game Gear",
   "reveal": {
