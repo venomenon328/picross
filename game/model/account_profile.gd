@@ -319,6 +319,7 @@ func save(session: Session, view: Dictionary) -> int:
 		session.help_count = int(candidate.attempt.help_count)
 		session.completion_help_count = Protocol.completion_help(candidate)
 		session.best_stars = int(candidate.performance.best_stars)
+		session.refresh_time_result()
 	return _confirm(version)
 
 func reset(id: String) -> int:
@@ -748,6 +749,9 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 		_checkpoint_seen = receipt is Dictionary and receive(request,generation,int(checkpoint.response_status),receipt)
 	return _checkpoint_seen
 
+func time_profile() -> String:
+	return "guest" if _guest else str(_context.server).sha256_text() + "/" + str(_context.account)
+
 func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
 	if _space.is_empty(): return null
 	var slot := load_slot(definition) if loaded.is_empty() else loaded
@@ -759,6 +763,7 @@ func new_session(definition: Dictionary, loaded: Dictionary = {}) -> Session:
 		Store.apply(slot.data,session)
 	else: return null
 	session._profile_binding = _session_binding
+	session._time_profile = time_profile()
 	session.slot_generation = _slot_generation(session)
 	return session
 
@@ -783,6 +788,7 @@ func restart_error_slot(id: String) -> Session:
 			if version > 0:
 				Store.apply(data,fresh)
 				fresh.slot_generation = version
+				fresh._time_profile = time_profile()
 			else: fresh = null
 	_journal.release()
 	if fresh != null: _confirm(fresh.slot_generation)
@@ -877,6 +883,7 @@ func refresh_achievement(session: Session) -> void:
 	session.completion_uses = effective.attempt.completion_uses
 	session.completion_help_count = Protocol.completion_help(effective)
 	session.best_stars = effective.performance.best_stars
+	session.refresh_time_result()
 
 func _release_help(version: int) -> void:
 	if _pending_help.get("version") != version: return
@@ -887,8 +894,10 @@ func _release_help(version: int) -> void:
 		return
 	if not _begin(): return
 	_pending_help = {}
+	var previous_best := session.best_stars
 	Store.apply(_store.with_highs(delivery.data),session)
 	session.slot_generation = version
 	_journal.release()
+	session.help_applied(previous_best)
 	var confirmed: Callable = delivery.confirmed
 	if confirmed.is_valid(): confirmed.call(version)

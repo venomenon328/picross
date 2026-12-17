@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-MODELL-A",
+  "modules": [
+    "native.core",
+    "native.completion"
+  ],
+  "purpose": "Exercise the opt-in Session clock, checkpoint validation, frozen results and existing save regressions in native.core. Run native.completion for real solution and restart paths. Compare v3 progress, history and resume marker once in the PR through review.",
+  "omitted": "History and catalog logic, rendering, exports and storage protocols are unchanged. No extra history, catalog, graphics, export, browser or server suite. Real focus events, recovery of timing data and device sync remain future work.",
+  "test_changes": [
+    {
+      "path": "game/tests/attempt_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Detect duplicate time, bad restores, legacy confusion and incorrect per-attempt results with controlled clocks and isolated sessions."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the new cases in the existing native.core process without additional jobs."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
