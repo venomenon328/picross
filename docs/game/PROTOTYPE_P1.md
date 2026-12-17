@@ -611,6 +611,54 @@ The session retains its results across attempts.
   best, and `stars`, `checks`, `reveals` from the effective frozen help set.
   Account corrections can revise that result in place. Time never awards stars.
 
-No player activation, file or browser storage, migration, v3 extension or device
-transfer. Durable checkpoints, archive, conflict handling and final account
-attribution remain separate work.
+### Local time archive
+
+[ZEIT-ARCHIV-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7818905508)
+adds a separate, opt-in byte round trip. Load and validate the game first.
+Call `Session.import_time(profile, bytes, clock)` with the independently known
+profile and the matching generation. Pass `null` for absence (`ERR_FILE_NOT_FOUND`).
+Only the caller can establish a fresh or legacy origin and call `bind_time`
+accordingly. Empty or malformed bytes, incompatible versions, foreign identities
+and inconsistent results return `ERR_INVALID_DATA`. Never silently replace a bad
+archive with a fresh clock. `export_time()` returns a new `PackedByteArray` or
+empty bytes on failure, including when no timer is bound.
+
+The closed JSON object has exactly `format` (`picross-time-archive/v1`),
+`binding`, `status`, `checkpoint` and `records`. Use the exact compact UTF-8
+encoding from Godot `JSON.stringify` with sorted keys, no BOM or trailing newline.
+Integers use decimal digits only, from 0 through 9007199254740991. Check the
+original spelling after normalization to catch duplicate keys and rounded numbers.
+All bindings have exactly the following fields.
+
+| Field | Rule |
+| --- | --- |
+| `profile` | Caller identity, 1–256 ASCII letters, digits or `_.:/-`, starting with a letter, digit or underscore |
+| `space` | Loaded progress space, initial lowercase ASCII letter followed by up to 47 lowercase letters, digits or hyphens |
+| `puzzle`, `revision` | Loaded ID (1–128 ASCII letters, digits, underscores or hyphens) and positive integer grid revision |
+| `attempt` | Canonical lowercase UUIDv4, current in the outer binding and checkpoint, unique per record |
+
+| `status` | `checkpoint` | Record for current UUID |
+| --- | --- | --- |
+| `open` | Full checkpoint as above, including both boolean flags | None. An unstarted clock requires no confirmed work. |
+| `measured` | null | Exactly one. Both help counts must match the frozen completion set. |
+| `unknown` | null | None. A prior unmeasured completion has no duration. |
+
+`records` is an array of all measured completions for this profile, space,
+puzzle and revision. Each object contains exactly `binding`, boolean
+`first_solution` and `incomplete`, integer `active_ms`, `start_unix` (integer,
+null exactly when incomplete), integer `end_unix`, `checks`, `reveals` and
+`stars`. The two counts have a safe sum and determine stars via
+`Protocol.stars_for`. Preserve zero durations and the original first-solution
+flag regardless of order, current best or a backwards calendar jump.
+
+Frozen completion survives undo. A prior best alone leaves a replay open.
+Import validates the entire document before attaching the clock and records
+together. An identical retry is a no-op. A divergent live replacement or
+conflicting retained history returns `ERR_ALREADY_IN_USE`. Open clocks resume
+only after renewed playability. Closed clocks stay closed, with result
+corrections still possible for the current measured UUID. A new attempt
+retains records and needs a new binding.
+
+No player activation, file or browser storage, migration, v3 extension or
+device transfer. Pairing file generations, recovery, conflict handling,
+transport format and final account attribution remain separate work.

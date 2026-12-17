@@ -92,14 +92,17 @@ func checkpoint() -> Dictionary:
 	return {"binding": _binding.duplicate(), "started": _started, "start_unix": _start_unix,
 		"incomplete": _started and _start_unix == null, "active_ms": _duration()}
 
-func _valid(state: Variant) -> bool:
+func matches_binding(expected: Dictionary) -> bool:
+	return _binding == expected
+
+static func valid_checkpoint(state: Variant, binding: Dictionary) -> bool:
 	if not state is Dictionary or state.size() != 5 or not state.get("binding") is Dictionary:
 		return false
 	var identity: Dictionary = state.binding
-	if identity.size() != _binding.size():
+	if identity.size() != binding.size():
 		return false
-	for key: String in _binding:
-		if typeof(identity.get(key)) != typeof(_binding[key]) or identity[key] != _binding[key]:
+	for key: String in binding:
+		if typeof(identity.get(key)) != typeof(binding[key]) or identity[key] != binding[key]:
 			return false
 	if not state.get("started") is bool or not state.get("incomplete") is bool or not state.has("start_unix"):
 		return false
@@ -112,7 +115,7 @@ func _valid(state: Variant) -> bool:
 	return state.start_unix is int and Protocol.count(state.start_unix)
 
 func restore(state: Variant) -> bool:
-	if _closed or not _valid(state):
+	if _closed or not valid_checkpoint(state, _binding):
 		return false
 	# Once started there is no safe ordering between distinct snapshots.
 	if (_started or _restored) and state != checkpoint():

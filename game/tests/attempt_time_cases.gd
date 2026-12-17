@@ -31,6 +31,7 @@ static func run(t: SceneTree) -> void:
 	legacy(t)
 	history(t)
 	results(t)
+	archive_states(t)
 
 static func intervals(t: SceneTree) -> void:
 	var clock := Clock.new()
@@ -243,6 +244,7 @@ static func results(t: SceneTree) -> void:
 	s.player.commit(all)
 	t.check(p.request_help(s, "check", -1, Callable()) > 0, "one real check")
 	clock.ticks += 1234
+	clock.calendar -= 3600
 	t.check(p.request_help(s, "reveal", final.index, Callable()) > 0 and s.completed, "confirmed reveal solves")
 	clock.ticks += 2000
 	s.evaluate()
@@ -250,9 +252,11 @@ static func results(t: SceneTree) -> void:
 	t.check(records.size() == 2 and records[0].binding.profile == p.time_profile() and s.best_stars == 3, "distinct records and best")
 	var replay: Dictionary = records[1]
 	t.check(not replay.first_solution and replay.binding.attempt == s.attempt_id and replay.stars == 1
+		and replay.end_unix == 1699996400 and replay.start_unix == 1700000000
 		and replay.checks == 1 and replay.reveals == 1 and replay.active_ms == 1234, "replay score and time")
 	var reopened := p.new_session(t.fixture)
 	t.check(reopened.completed and not reopened.bind_time(p.time_profile(), Timing.Origin.FRESH, clock), "cannot time reopened solution")
+	archive_history(t, p, s, clock)
 	s.start_attempt(Protocol.PRECAMPAIGN)
 	s.bind_time(p.time_profile(), Timing.Origin.FRESH, clock)
 	s.timing.set_playable(true)
@@ -286,6 +290,131 @@ static func results(t: SceneTree) -> void:
 		and confirmed[0].stars == 2 and confirmed[0].first_solution, "only matching release books the result once")
 	first_reveal(t, all, final, false)
 	first_reveal(t, all, final, true)
+
+static func reload_sheet(s: Session) -> Session:
+	var store := Profile.Store.new()
+	store.space = Protocol.PRECAMPAIGN
+	var loaded := Session.new(s.definition)
+	store.apply(store.slot_snapshot(s, s.view_state), loaded)
+	return loaded
+
+static func archive_states(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var s := fresh()
+	t.check(s.import_time("guest", null) == ERR_FILE_NOT_FOUND
+		and s.import_time("guest", PackedByteArray()) == ERR_INVALID_DATA and s.timing == null,
+		"absence differs from invalid bytes")
+	s.bind_time("guest", Timing.Origin.FRESH, clock)
+	var viewed := reload_sheet(s)
+	t.check(viewed.import_time("guest", s.export_time(), clock) == OK, "restore unstarted")
+	viewed.timing.set_playable(true)
+	clock.ticks += 123
+	t.check(not viewed.timing.checkpoint().started and solve(viewed), "view only then immediate solution")
+	var zero := reload_sheet(viewed)
+	t.check(zero.import_time("guest", viewed.export_time(), clock) == OK and zero.time_records().size() == 1
+		and zero.time_records()[0].active_ms == 0 and zero.time_records()[0].first_solution, "measured zero")
+	var limit := viewed.export_time().get_string_from_utf8().replace('"active_ms":0', '"active_ms":9007199254740991')
+	var maximum := reload_sheet(viewed)
+	t.check(maximum.import_time("guest", limit.to_utf8_buffer(), clock) == OK
+		and maximum.time_records()[0].active_ms == 9007199254740991, "largest safe duration is exact")
+	var old := reload_sheet(viewed)
+	old.bind_time("guest", Timing.Origin.LEGACY_SOLVED, clock)
+	var unknown := reload_sheet(old)
+	t.check(unknown.import_time("guest", old.export_time(), clock) == OK
+		and unknown.timing.checkpoint().is_empty() and unknown.time_records().is_empty()
+		and unknown.export_time() == old.export_time(), "legacy solution remains unknown")
+	var partial := fresh()
+	partial.bind_time("guest", Timing.Origin.LEGACY_STARTED, clock)
+	partial.timing.set_playable(true)
+	clock.ticks += 125
+	var resumed := reload_sheet(partial)
+	t.check(resumed.import_time("guest", partial.export_time(), clock) == OK, "restore partial")
+	resumed.timing.set_playable(true)
+	clock.ticks += 876
+	solve(resumed)
+	var closed := reload_sheet(resumed)
+	t.check(closed.import_time("guest", resumed.export_time(), clock) == OK and closed.time_records()[0].incomplete
+		and closed.time_records()[0].start_unix == null and closed.time_records()[0].active_ms == 1001,
+		"unknown start survives completion and reload")
+	closed.help_uses = {Session.new_uuid(): "check"}
+	closed.help_count = 1
+	closed.completion_uses = closed.help_uses.duplicate()
+	closed.completion_help_count = 1
+	closed.best_stars = 2
+	closed.refresh_time_result()
+	t.check(closed.time_records()[0].stars == 2 and closed.time_records()[0].checks == 1
+		and resumed.time_records()[0].stars == 3 and not closed.export_time().is_empty(),
+		"correct restored result in isolation")
+
+static func archive_history(t: SceneTree, p: Profile, solved: Session, clock: Clock) -> void:
+	var profile := p.time_profile()
+	var expected := solved.time_records()
+	var raw := solved.export_time()
+	solved.undo()
+	t.check(not solved.completed and p.save(solved, solved.view_state) > 0, "persist undo after completion")
+	var restored := p.new_session(t.fixture)
+	t.check(restored.import_time("guest", raw, clock) != OK and restored.timing == null, "bound profile required")
+	t.check(restored.import_time(profile, raw, clock) == OK and restored.timing.checkpoint().is_empty()
+		and not restored.completed and restored.best_stars == 3, "frozen completion beats unsolved grid")
+	restored.redo()
+	t.check(restored.completed and restored.time_records() == expected and restored.export_time() == raw,
+		"three-star first and one-star repeat survive redo")
+	archive_invalid(t, restored, profile, raw)
+	t.check(p.new_attempt(restored) > 0 and restored.bind_time(profile, Timing.Origin.FRESH, clock), "restart after import")
+	restored.timing.set_playable(true)
+	restored.timing.activity(Timing.Action.COLOR)
+	clock.ticks += 700
+	t.check(p.new_attempt(restored) > 0 and restored.bind_time(profile, Timing.Origin.FRESH, clock), "discard unfinished")
+	restored.timing.set_playable(true)
+	restored.timing.activity(Timing.Action.ZOOM)
+	clock.ticks += 345
+	restored.timing.set_playable(false)
+	clock.ticks += 4000
+	raw = restored.export_time()
+	var live := p.new_session(t.fixture)
+	var untouched := raw.get_string_from_utf8().replace('"started":true', '"started":false')
+	t.check(live.import_time(profile, untouched.to_utf8_buffer(), clock) == ERR_INVALID_DATA
+		and live.timing == null and live.time_records().is_empty(), "bad checkpoint publishes no history")
+	t.check(live.import_time(profile, raw, clock) == OK, "restore zoom-only repeat")
+	clock.ticks += 5000
+	t.check(live.timing.checkpoint().active_ms == 345 and live.player.history.is_empty()
+		and live.best_stars == 3 and live.time_records() == expected, "paused with only two completions")
+	live.timing.set_playable(true)
+	clock.ticks += 600
+	t.check(live.import_time(profile, raw, clock) == OK, "retry after more play")
+	var before := live.export_time()
+	var fork := raw.get_string_from_utf8().replace('"active_ms":345', '"active_ms":346')
+	t.check(live.import_time(profile, fork.to_utf8_buffer(), clock) == ERR_ALREADY_IN_USE
+		and live.export_time() == before, "divergent clock cannot overwrite live state")
+	clock.ticks += 56
+	t.check(live.timing.checkpoint().active_ms == 1001 and live.time_records() == expected, "retry never pauses or rewinds")
+
+static func archive_invalid(t: SceneTree, source: Session, profile: String, raw: PackedByteArray) -> void:
+	var target := reload_sheet(source)
+	var before := Profile.Store.snapshot(target, target.view_state)
+	var last: Dictionary = source.time_records().back()
+	var old: Dictionary = source.time_records().front()
+	var text := raw.get_string_from_utf8()
+	var broken := [PackedByteArray([255]), raw.slice(0, -1)]
+	for pair: Array in [['"format":', '"extra":1,"format":'], ['"format":', '"format":0,"format":'],
+			['"status":"measured"', '"status":false'], ['"picross-time-archive/v1"', '[]'],
+			["archive/v1", "archive/v2"], ["measured", "unknown"], ["measured", "open"],
+			[profile, "other"], [last.binding.attempt, Session.new_uuid()], [old.binding.attempt, "bad"],
+			[old.binding.attempt, last.binding.attempt], ['"revision":%d' % int(source.definition.revision), '"revision":99'],
+			['"active_ms":1234', '"active_ms":1.5'], ['"active_ms":1234', '"active_ms":9007199254740992'],
+			['"active_ms":1234', '"active_ms":1234.00000000000001'], ['"checks":1', '"checks":true'],
+			['"checks":1', '"checks":2'], ['"stars":1', '"stars":3'], ['"incomplete":false', '"incomplete":true'],
+			['"first_solution":false', '"first_solution":null']]:
+		broken.append(text.replace(pair[0], pair[1]).to_utf8_buffer())
+	for index: int in broken.size():
+		var bytes: PackedByteArray = broken[index]
+		t.check(target.import_time(profile, bytes) == ERR_INVALID_DATA and target.timing == null
+			and target.time_records().is_empty() and Profile.Store.snapshot(target, target.view_state) == before,
+			"invalid archive %d refused before publication" % index)
+	t.check(target.import_time(profile, raw) == OK, "valid retry after corrupt last record")
+	var conflict := text.replace('"active_ms":5000', '"active_ms":5001').to_utf8_buffer()
+	t.check(target.import_time(profile, conflict) == ERR_ALREADY_IN_USE and target.export_time() == raw,
+		"refuse conflict in historical record")
 
 static func first_reveal(t: SceneTree, prior: Array, target: Dictionary, finishing: bool) -> void:
 	var profile := Profile.new()

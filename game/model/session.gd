@@ -1,6 +1,7 @@
 extends RefCounted
 const DefinitionRegistry = preload("res://model/content_registry.gd")
 const AttemptTime = preload("res://model/attempt_time.gd")
+const TimeArchive = preload("res://model/time_archive.gd")
 const Protocol = preload("res://model/sync_protocol.gd")
 const Player = preload("res://model/player.gd")
 const Gesture = preload("res://model/gesture.gd")
@@ -15,12 +16,14 @@ var _profile_binding: RefCounted
 var slot_generation := 0
 var timing: AttemptTime
 var _time_profile := ""
+var _time_import_hash := ""
 var _records: Dictionary[String, Dictionary] = {}
 var attempt_id := "":
 	set(value):
 		if value != attempt_id and timing != null:
 			timing.close()
 			timing = null
+			_time_import_hash = ""
 		attempt_id = value
 var help_uses := {}
 var completion_uses: Variant = null
@@ -96,28 +99,82 @@ func checked_errors() -> Array[int]:
 		if actual >= 0 and actual != expected: errors.append(i)
 	return errors
 
+func _time_binding(profile: String) -> Dictionary:
+	if (_time_profile != "" and profile != _time_profile) or not Protocol.count(definition.get("revision"), 1):
+		return {}
+	return {"profile": profile, "space": progress_space, "puzzle": definition.get("id"),
+		"revision": int(definition.revision), "attempt": attempt_id}
+
+func _time_solved() -> bool:
+	return completed or completion_help_count >= 0 or completion_uses != null
+
+func _has_work() -> bool:
+	return help_count > 0 or player.undo_used or not player.history.is_empty() or player.cells.count(-1) != player.cells.size()
+
+func _time_candidate(binding: Dictionary, origin: AttemptTime.Origin,
+		clock: AttemptTime.Clock, state: Variant) -> AttemptTime:
+	if binding.is_empty() or _time_solved() != (origin == AttemptTime.Origin.LEGACY_SOLVED):
+		return null
+	var candidate := AttemptTime.new(binding, clock)
+	if not candidate._initialize(origin, state):
+		return null
+	if not _time_solved() and not candidate.checkpoint().started and _has_work():
+		return null
+	return candidate
+
 ## Bind once per UUID, after the caller has loaded the corresponding game state.
 func bind_time(profile: String, origin: AttemptTime.Origin,
 		clock: AttemptTime.Clock = AttemptTime.Clock.new(), state: Variant = null) -> bool:
-	if timing != null or (_time_profile != "" and profile != _time_profile):
+	if timing != null or _records.has(attempt_id):
 		return false
-	if not Protocol.count(definition.get("revision"), 1) or _records.has(attempt_id):
+	var candidate := _time_candidate(_time_binding(profile), origin, clock, state)
+	if candidate == null:
 		return false
-	var solved := completed or completion_help_count >= 0 or completion_uses != null
-	if solved != (origin == AttemptTime.Origin.LEGACY_SOLVED):
-		return false
-	var binding := {"profile": profile, "space": progress_space, "puzzle": definition.get("id"),
-		"revision": int(definition.revision), "attempt": attempt_id}
-	var candidate := AttemptTime.new(binding, clock)
-	if not candidate._initialize(origin, state):
-		return false
-	# An untouched clock cannot describe a game with confirmed work.
-	if not solved and not candidate.checkpoint().started:
-		if help_count > 0 or player.undo_used or not player.history.is_empty() or player.cells.count(-1) != player.cells.size():
-			return false
 	_time_profile = profile
 	timing = candidate
 	return true
+
+func export_time() -> PackedByteArray:
+	if timing == null:
+		return PackedByteArray()
+	var binding := _time_binding(_time_profile)
+	if binding.is_empty() or not timing.matches_binding(binding):
+		return PackedByteArray()
+	var state := timing.checkpoint()
+	if not state.is_empty() and not state.started and _has_work():
+		return PackedByteArray()
+	var data := TimeArchive.document(binding, state, _records)
+	if not TimeArchive.new().validate(data, binding, _time_solved(), completion_uses):
+		return PackedByteArray()
+	return TimeArchive.encode(data)
+
+## Only the caller knows whether the local document was absent.
+func import_time(profile: String, raw: Variant, clock: AttemptTime.Clock = AttemptTime.Clock.new()) -> Error:
+	if raw == null:
+		return ERR_FILE_NOT_FOUND
+	if not raw is PackedByteArray:
+		return ERR_INVALID_DATA
+	var binding := _time_binding(profile)
+	var data := TimeArchive.decode(raw)
+	var archive := TimeArchive.new()
+	if binding.is_empty() or not archive.validate(data, binding, _time_solved(), completion_uses):
+		return ERR_INVALID_DATA
+	var digest: String = raw.get_string_from_utf8().sha256_text()
+	if timing != null:
+		# A retry can arrive after more play. Never replace or pause the live timer.
+		return OK if digest == _time_import_hash or raw == export_time() else ERR_ALREADY_IN_USE
+	if not _records.is_empty() and _records != archive.records:
+		return ERR_ALREADY_IN_USE
+	var closed := archive.checkpoint.is_empty()
+	var origin := AttemptTime.Origin.LEGACY_SOLVED if closed else AttemptTime.Origin.RESUME
+	var candidate := _time_candidate(binding, origin, clock, null if closed else archive.checkpoint)
+	if candidate == null:
+		return ERR_INVALID_DATA
+	_time_profile = profile
+	_time_import_hash = digest
+	_records = archive.records
+	timing = candidate
+	return OK
 
 func time_records() -> Array:
 	return _records.values().duplicate(true)
