@@ -12,6 +12,7 @@ Save-Neustart sowie die feste Windows-Produktbindung.
 | Aktuelle Inhalts- und Bildquellen, Integration | [RI](../production/PUZZLE_INTEGRATION.md) und [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md) |
 | Editorrequest, Plan, Journal und Prüfgrenze | §13 dieses Dokuments |
 | Lokaler Dienst und HTTP-Formen | §11 dieses Dokuments |
+| Usability tasks and controls | [PE task matrix](PE_UX_TASKS.md) |
 | Local translation drafts | [Translation workspace](#translation-workspace) and [offline editing](I18N_EDIT.md) |
 | Hintergrundprofile und Geometrie | [Hintergrundvertrag](../production/PUZZLE_BACKGROUNDS.md#hg31-two-closed-image-profiles) |
 | Gestalterische Bildanforderungen | [Bildnormen](../production/images/README.md) |
