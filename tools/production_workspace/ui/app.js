@@ -525,7 +525,7 @@ function orderControls(view,panel){
   personal.executors[phase]=executor.value;saveOptions();updatePrompt();
  };
  const workrootLabel=node('label','Codex-Arbeitswurzel'),workroot=node('input');
- workrootLabel.id='workrootField';workroot.id='workroot';workroot.placeholder='Optionaler lokaler Pfad';
+ workrootLabel.id='workrootField';workroot.id='workroot';workroot.placeholder='Optional';
  workroot.value=personal.workroot;
  workroot.oninput=()=>{personal.workroot=workroot.value;saveOptions();updatePrompt();};
  executorLabel.append(executor);workrootLabel.append(workroot);execution.append(executorLabel,workrootLabel);
@@ -1348,7 +1348,7 @@ function readbackMatches(original,state,action){
  const rows=state.orders.filter(r=>r.puzzle_id===original.puzzle_id||r.request_id===original.request_id);
  if(!rows.length){
   const next=state.generations?.[original.puzzle_id];
-  return action==='cancel'&&typeof next==='string'&&/^[a-f0-9-]{36}$/.test(next)&&
+  return action==='cancel'&&typeof next==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(next)&&
    next!==inboxState.generations?.[original.puzzle_id]&&next!==original.request_id;
  }
  const [row]=rows;
@@ -1546,7 +1546,7 @@ async function loadResult(order,explicit){
    if(!detail||active?.id!==job.id||active?.commit!==job.commit){
     const loaded=await(await request('/api/jobs/'+job.id)).json();
     if(!stillHere())return;
-    if(loaded.puzzle_id!==order.puzzle_id||loaded.commit!==job.commit)throw Error('Quellenstand inzwischen geändert. Arbeitsstand erneut laden.');
+    if(loaded.puzzle_id!==order.puzzle_id||loaded.commit!==job.commit||loaded.revision!==job.revision)throw Error('Quellenstand inzwischen geändert. Arbeitsstand erneut laden.');
     await adopt(source,{id:job.id,detail:loaded},true);
    }
    if(!detail||currentOrder()?.request_id!==order.request_id||active?.id!==job.id||active.commit!==job.commit)return;
