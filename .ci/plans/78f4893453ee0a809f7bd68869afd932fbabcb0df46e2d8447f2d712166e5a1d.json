@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-KONZEPT",
+  "modules": [],
+  "purpose": "Validate concept, standalone design study and branch plan with docs, verify (source) and ci-required. Check traceability and offline interaction once for K01–K06.",
+  "omitted": "Documentation only. No product code, tool or player module, build or permanent tests. Simulated interactions cannot verify native operation, publication, storage or product performance.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
