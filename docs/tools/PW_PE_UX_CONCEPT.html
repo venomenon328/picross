@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Wolkenwal · Entwurfsatelier für PW und PE</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#edf1ef;--sheet:#fff;--ink:#152e32;--soft:#435d60;--line:#c6d3ce;--accent:#006253;--on:#fff;--tint:#d9f4e8;--warn:#863308;--paper:#fff1d9;--focus:#b32368;--gap:clamp(12px,1.5vw,26px)}
+.dark{color-scheme:dark;--bg:#101c23;--sheet:#1b2b34;--ink:#f4f8fa;--soft:#bdd1d5;--line:#465f69;--accent:#83edd1;--on:#092522;--tint:#16453f;--warn:#ffdc94;--paper:#492d21;--focus:#ff9ac4}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.45 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit;max-width:100%;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button{font-weight:600;line-height:1.35}
+button:hover,summary:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+button:disabled{background:var(--bg);color:var(--soft);cursor:default;box-shadow:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:var(--accent);margin:0 6px 0 0}
+label{display:block;font-weight:600}
+label>input:not([type=checkbox]),label>textarea{display:block;width:100%;margin-top:5px;font-weight:400}
+textarea{resize:vertical;min-height:84px}
+strong,h1,h2,h3,p{margin:0}
+h1{font:600 clamp(28px,2.55vw,44px)/1.15 Georgia,serif;letter-spacing:-.03em}
+h2{font-size:1.3em;line-height:1.25}
+h3{font-size:1.12em}
+small,.small{font-size:.91em;color:var(--soft)}
+code,.tag{font:600 .9em/1.45 Consolas,monospace;letter-spacing:.04em}
+.tag{color:var(--accent);text-transform:uppercase;letter-spacing:.09em}
+.row,nav,header,footer,.between{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between,header,footer{justify-content:space-between}
+.row>*,.between>*,.grid>*,.split>*,.trio>*,.series>*{min-width:0}
+.grow{flex:1}
+.stack{display:grid;align-content:start;gap:14px}
+.grid,.split,.trio,.series{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel,dialog{background:var(--sheet);border:1px solid var(--line);border-radius:15px;padding:var(--gap)}
+header{padding:14px 3vw;background:var(--sheet);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.04em;font-size:1.1em}
+.brand i{display:inline-block;width:25px;height:25px;background:conic-gradient(var(--accent) 25%,#ee9a59 0 50%,var(--accent) 0 75%,transparent 0);border-radius:7px;vertical-align:middle}
+nav button,.plain{border-color:transparent;background:transparent}
+.active,[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+main{max-width:1760px;margin:auto;padding:var(--gap) 3vw 30px}
+.note,.alert{padding:12px 15px;border-radius:9px;background:var(--tint);color:var(--accent)}
+.alert{color:var(--warn);background:var(--paper);border-inline-start:4px solid currentColor}
+summary{font-weight:600;padding:6px}
+details[open]>summary{margin-bottom:8px}
+dialog{width:min(920px,94vw);max-height:93vh;color:var(--ink);box-shadow:0 24px 96px #0005}
+dialog::backdrop{background:#071521b5}
+dialog>.between{margin-bottom:18px}
+.art{display:block;width:100%;height:100%;border-radius:10px}
+.card{padding:10px;border-radius:16px;background:var(--sheet);border:2px solid var(--line);display:grid;gap:10px}
+.card.chosen{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.frame{position:relative;background:#f9eedb;border:none;border-radius:10px;padding:0;display:grid;place-items:center;min-height:0;width:100%;height:clamp(172px,29vh,380px)}
+.frame span{position:absolute;right:9px;top:9px;color:#fff;background:#12313b;border-radius:50%;width:30px;line-height:30px}
+.frame:hover{outline:2px solid var(--accent)}
+.rail{display:flex;gap:5px;align-items:center;color:var(--soft);font-size:.94em}
+.rail b{color:var(--accent);border-bottom:3px solid currentColor}
+.rail>*{padding:5px 10px}
+.order{border-top:4px solid var(--accent)}
+.order .row>label{flex:1}
+.order select{width:auto;display:block}
+.order .row{flex-wrap:wrap}
+.card .alert{padding:5px 9px}
+#body textarea{white-space:pre-wrap}
+#issue:focus{outline:3px solid var(--focus)}
+.studio{--accent:#843a1b;--tint:#ffead8;--on:#fff}
+.dark .studio{--accent:#ffc196;--tint:#503325;--on:#33190b}
+.studio h1{font:800 2.2em/1 "Segoe UI",sans-serif;letter-spacing:-.05em}
+.studio .layout{display:grid;grid-template-columns:1.6fr 1fr;gap:var(--gap)}
+.studio .trio{grid-template-columns:1fr;gap:10px}
+.studio .card{grid-template-columns:42% 1fr;align-items:center;padding:6px;border-radius:3px}
+.studio .frame{height:clamp(118px,18vh,210px);grid-row:span 2}
+.studio .order{align-self:start;border-radius:3px}
+.studio .order .between{display:grid}
+.series{grid-template-columns:minmax(200px,21%) 1fr;align-items:start}
+.list{max-height:46vh;overflow:auto;padding:6px;display:grid;gap:7px}
+.list button{text-align:left}
+.list small{display:block}
+.preview{display:grid;place-items:center;background:#f9eedb;height:clamp(170px,29vh,380px);border-radius:10px}
+.preview svg{height:100%;width:100%;max-height:clamp(170px,29vh,380px)}
+.entry{display:grid;grid-template-columns:1fr 1fr minmax(100px,.55fr) auto;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.entry label{display:flex;align-items:center}
+.entry input{flex-shrink:0}
+.entry>*{min-width:0}
+.pad{padding:10px}
+#zoom{overflow:auto;max-height:60vh}
+#zoom svg{height:auto}
+[hidden]{display:none!important}
+@media(max-width:1150px),(max-height:780px){
+ body{font-size:14px}header{padding:9px 2vw}main{padding:12px 2vw}button,select,input,textarea{padding:6px 9px}
+ .stack{gap:10px}.rail>*{padding:3px 6px}.row,nav,.between{gap:7px}
+ .card{gap:7px;padding:7px}.panel{padding:12px}.frame{height:26vh}.studio .frame{height:17vh}
+ .order .row>label{flex:auto}
+}
+@media(max-width:850px){
+ .grid,.split,.trio,.series,.studio .layout,.entry{grid-template-columns:1fr}.rail{flex-wrap:wrap}
+ .frame{height:40vh}.list{max-height:200px}header{gap:8px}
+}
+</style>
+<header>
+ <div class="brand"><i></i> PICROSS <small> / Entwurf</small></div>
+ <nav aria-label="Ansichten"></nav>
+ <div class="row"><button id="theme">◐ Dunkel</button><button id="help">Proben</button></div>
+</header>
+<main id="app" class="stack"></main>
+<dialog aria-labelledby="heading"><div class="between"><h2 id="heading"></h2><button id="close">Schließen ×</button></div><div class="stack" id="body"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), modal=document.querySelector('dialog'), app=$('app');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(id,label,style='',off=false)=>`<button id="${id}" class="${style}" ${off?'disabled':''}>${label}</button>`;
+const on=(id,fn)=>$(id).onclick=fn;
+function options(items,value){return items.map(x=>`<option ${x===value?'selected':''}>${esc(x)}</option>`).join('')}
+function pop(title,html){
+ $('heading').textContent=title;
+ $('body').innerHTML=html;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+ $('close').focus();
+}
+on('close',()=>modal.close());
+on('theme',()=>{
+ const dark=document.documentElement.classList.toggle('dark');
+ $('theme').textContent=dark?'☀ Hell':'◐ Dunkel';
+});
+on('help',()=>pop('Offline-Proben · nur Beispieldaten',`
+ <p>Alle Vorgänge sind simuliert. Nur Texte zur Ansicht lassen sich manuell kopieren. Neuladen setzt alle Eingaben zurück. Kein Versand, keine Dateien, keine Veröffentlichung.</p>
+ <p><b>PW</b> · B vergrößern, 200 %, Escape, B vormerken. Im Auftrag zwischen Fortsetzen und Wiederaufnahme wechseln. Unter Quelle denselben oder einen neueren Stand laden. Atelier und Studio vergleichen.</p>
+ <p><b>PE</b> · Namen ändern, prüfen, zu DE / EN wechseln. Abbrechen oder verwerfen und den Folgeplan prüfen. Unter Bestand Konflikt und Antwortverlust vergleichen.</p>
+ <p><b>Lokalisierung</b> · Drei fehlende Namen markieren, Mondfuchs abwählen. Unter Menü den Text ergänzen. Auswahl prüfen, Gruppen bilden, Antworten testen. Zum Schutztest unter Alle den geprüften Namen einzeln bearbeiten.</p>`));
+// Original illustration studies. Keep their paper and ink constant across themes.
+function art(i=1){
+ const [sky,haze,sea,ink,light,sun]=[
+ ['#ffdca4','#f39c79','#ca6360','#653c53','#cf6560','#fff2c4'],
+ ['#a2dedb','#ffe3ab','#528f8d','#133c54','#28778a','#ff8854'],
+ ['#344472','#de9caa','#665c90','#27234e','#6565a1','#ffeab7']
+ ][i];
+ return `<svg class="art" role="img" aria-label="Wolkenwal ${'ABC'[i]} über Berggipfeln" viewBox="0 0 400 290" preserveAspectRatio="xMidYMid meet">
+ <rect width="400" height="290" rx="14" fill="${sky}"/>
+ <path fill="${haze}" d="M0 164Q120 139 215 174T400 151V290H0Z"/>
+ <circle cx="${[97,295,205][i]}" cy="81" r="52" fill="${sun}"/>
+ ${i===2?'<circle cx="221" cy="68" r="44" fill="#344472"/>':''}
+ <g fill="#fff5da"><path d="M7 84q6-13 22-10 19-38 44-5 24-5 31 15zM252 197q20-26 39-12 25-43 56-3 32-7 47 15z"/>
+ ${[[53,113],[96,39],[130,68],[243,48],[333,144],[370,52],[70,194],[210,202]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>`).join('')}</g>
+ <path fill="${sea}" d="M0 203l45-37 60 59 59-33 82 41 77-24 77-44v125H0Z"/>
+ <path fill="${ink}" d="M0 241l55-26 50 31 26-11 60 39 44-14 40 5 54-45 19 6 52-28v92H0Z"/>
+ <g transform="rotate(${[8,-6,-13][i]} 200 142)" stroke="${ink}" stroke-width="3" stroke-linejoin="round">
+ <path fill="${light}" d="M44 145Q48 88 122 83C198 75 213 155 284 141Q316 134 319 99Q282 97 274 64Q310 60 331 83Q350 61 382 70Q369 101 339 103C329 178 261 189 191 186Q72 198 44 145Z"/>
+ <path fill="#fff0cd" d="M44 145Q85 167 133 145Q207 172 273 163Q242 187 155 190Q63 190 44 145Z"/>
+ <path fill="none" stroke-width="2" d="M68 155q9 14 29 24M89 156q11 17 33 29M111 153q14 22 38 32M131 150q17 24 48 32"/>
+ <circle cx="94" cy="128" r="6" fill="${ink}"/><circle cx="96" cy="126" r="2" stroke="none" fill="white"/>
+ <path fill="#ffa34d" d="M157 144q28 3 65 51-49 4-70-37"/>
+ <path fill="none" stroke="#fff1cd" stroke-linecap="round" stroke-width="5" d="M83 106q34-18 71-5"/>
+ <path stroke="none" fill="#fff1cd" d="M192 116l5 10 12 1-9 7 3 11-11-6-10 6 2-11-8-7 11-1z"/>
+ ${i===1?'<path fill="none" stroke="#225975" stroke-linecap="round" d="M146 84q-5-31-31-30M146 84q6-39 36-35"/><circle cx="183" cy="48" r="4" fill="#225975"/>':''}
+ </g></svg>`;
+}
+function raster(){
+ const cells=['....................','........#...........','......##...#...##..#','....######......###.','..##########.....#..','.#############..##..','.##.#############...','..#####++######.....','....####++##........','.........++.........','....................'];
+ return `<svg viewBox="0 0 220 130" role="img" aria-label="Walraster mit goldener Flosse, 20 mal 11">${cells.map((line,y)=>[...line].map((c,x)=>`<rect x="${10+x*10}" y="${10+y*10}" width="10" height="10" fill="${c==='.'?'#fff9e9':c==='+'?'#ff9b48':'#16485d'}" stroke="#b8b8ac" stroke-width=".45"/>`).join('')).join('')}</svg>`;
+}
+let page=0, studio=false, choice='', revision=7, resume=false, chat=false, marked=false;
+const versions=['Briefing','1 · Bild','2 · Vorlage','3 · Raster','4 · Kontext','5 · Abschluss','Gesperrt','Registriert'];
+const tabs=['PW · Vergleich','PE · Serie','Lokalisierung'];
+const title=(label,name)=>`<div><div class="tag">${label}</div><h1>${esc(name)}</h1></div>`;
+const motif='Wolkenwal', id='pz-wolkenwal';
+const prose='Wenn die Gipfel im Nebel verschwinden, beginnt die Reise der Wolkenwale. Sie sammeln den Regen in ihren weiten Mäulern und tragen ihn über das Gebirge. Eine goldene Flosse weist den Jungtieren den Weg durch die Dämmerung. Von unten sieht sie aus wie ein Stern, der sich verflogen hat.\n\nNur eines fürchten die sanften Riesen – einen Schluckauf über der Wüste.';
+const english='When the peaks disappear into the mist, the cloud whales begin their journey. They gather rain in their vast mouths and carry it across the mountains. A golden fin guides the calves through the dusk. From below it looks like a star that has lost its way.\n\nThese gentle giants fear just one thing – a bout of hiccups over the desert.';
+function draw(){
+ document.querySelector('nav').innerHTML=tabs.map((t,i)=>btn('tab'+i,t,i===page?'active':'')).join('');
+ tabs.forEach((t,i)=>on('tab'+i,()=>switchTo(i)));
+ app.className='stack'+(studio&&!page?' studio':'');
+ [pw,pe,localize][page]();
+}
+function switchTo(i){
+ if(page===1&&i!==1&&plan)return leavePlan(()=>switchTo(i));
+ page=i; draw(); $('tab'+i).focus();
+}
+function pw(){
+ app.innerHTML=`
+ <div class="between">${title('Produktion  /  Schritt 1 von 5',motif)}
+ <div class="row">${btn('source','Quelle · r0'+revision)}${btn('copydesk','DE / EN · Texte')}${btn('style',studio?'A · Atelier zeigen':'B · Studio zeigen')}</div></div>
+ <div class="between"><div class="rail"><b>01 Abschlussbild</b><span>02 Vorlage</span><span>03 Raster</span><span>04 Kontext</span><span>05 Abschluss</span></div>
+ ${btn('safety','Empfang & Abschluss ›','plain')}</div>
+ <div class="layout stack"><div class="trio">${['Morgenrot','Passwind','Nachtflug'].map((name,i)=>{
+ const letter='ABC'[i], selected=choice===letter;
+ return `<article class="card ${selected?'chosen':''}">
+ <button class="frame" id="large${letter}" aria-label="${letter} · ${name} vergrößern">${art(i)}<span>↗</span></button>
+ <div class="between"><h3>${letter} · ${name}</h3>${i===2?btn('finding',marked?'✓ Akzeptiert':'! Befund','alert'):'<small>✓ Wählbar</small>'}</div>
+ ${btn('pick'+letter,selected?'✓ '+letter+' vorgemerkt':letter+' vormerken',selected?'active':'',i===2&&!marked)}</article>`
+ }).join('')}</div>
+ <section class="panel stack order"><div class="between"><h2>Nächster Auftrag</h2>
+ <div class="row">${choice?btn('returnChoice','Zurück zu '+choice,'plain'):''}<select id="way" aria-label="Auftragsart">${options(['Fortsetzen','Wiederaufnahme'],resume?'Wiederaufnahme':'Fortsetzen')}</select>
+ <select id="via" aria-label="Ausführung">${options(['Codex','ChatGPT'],chat?'ChatGPT':'Codex')}</select></div></div>
+ <div class="between"><div class="grow" id="effect" aria-live="polite"></div>
+ ${btn('dispatch',chat?'Start & Kopie simulieren':'Kopie simulieren','primary',!choice&&!resume)}</div>
+ </section></div>
+ <small>Entwurf ${studio?'B · Studio':'A · Atelier'} / ${id} · Musterwerte für neue Wünsche · lokale Simulation ohne Außenwirkung</small>`;
+ if(choice)on('returnChoice',()=>$('pick'+choice).focus());
+ const wishes=revision===7?' · Breite 17 · Wunsch „Stern“':' · keine neuen Wünsche';
+ $('effect').innerHTML=resume?`<strong>Schritt 1 · ${revision===7?'Breite 17 bleibt im Auftrag':'Keine neuen Wünsche'}</strong><p>Nur vorgemerkt · ${choice||'keine Wahl'} ${revision===7?'und Wunsch „Stern“':''}. Keine Freigabe. ${chat?'Bindet den Empfang.':'Nur Kopie.'}</p>`:
+ `<strong>${choice?'Schritt 2 · '+choice+' freigeben':'Zuerst ein Bild vormerken'}${wishes}</strong><p>${chat?'Start bindet Wahl und Empfang vor der Kopie. Kein Versand.':'Kopieren ändert nichts. Erst das Senden gibt die Wahl frei.'}</p>`;
+ on('style',()=>{studio=!studio;draw();$('style').focus()});
+ on('copydesk',()=>desk(true));
+ on('source',source);
+ on('safety',safety);
+ on('finding',()=>{
+ pop('C · Nachtflug',`<p>Abweichung · Die Flosse hebt sich nur schwach vom Abendlicht ab. Beurteilung im Beispiel zulässig.</p>${btn('accept',marked?'Annahme zurücknehmen':'Unverändert beibehalten')}`);
+ on('accept',()=>{marked=!marked;if(!marked&&choice==='C')choice='';modal.close();pw();$('finding').focus()});
+ });
+ for(const key of ['way','via'])$(key).onchange=()=>{
+ resume=$('way').selectedIndex===1;chat=$('via').selectedIndex===1;pw();$(key).focus();
+ };
+ [...'ABC'].forEach((letter,i)=>{
+ on('pick'+letter,()=>{choice=letter;pw();$('dispatch').focus()});
+ on('large'+letter,()=>{
+ pop('Abschlussbild '+letter,`<div class="row">${btn('fit','Einpassen')}${btn('double','200 %')}</div><div id="zoom" tabindex="0">${art(i)}</div>`);
+ on('double',()=> $('zoom').firstChild.style.width='200%');
+ on('fit',()=> $('zoom').firstChild.style.width='100%');
+ });
+ });
+ on('dispatch',()=>pop(chat?'Muster · Empfang gebunden':'Muster · Kopie',`<div>${$('effect').innerHTML}</div><p>Keine echte Zwischenablage oder Übernahme. Auswahl bleibt in der Studie erhalten.</p>`));
+}
+function source(){
+ pop('Versionen & Quellen',`<p>${id} · Arbeitsbranch · r0${revision}. Die Suche behält Ihre Wahl. Eingaben zur Redaktion bleiben an der alten Quelle.</p>
+ ${btn('same','Dieselbe Quelle öffnen')}${btn('next','Neueren Stand laden …')}`);
+ on('same',()=>modal.close());
+ on('next',()=>{
+ pop('Quelle wechseln?',`<p class="alert">r0${revision} → r0${revision+1} · Wahl ${choice||'offen'}, Befunde und ungesendete Wünsche zurücksetzen. Die neue Quelle beginnt ohne neue Wünsche.</p>${btn('change','Verwerfen und wechseln')}`);
+ on('change',()=>{revision++;choice='';marked=false;resume=false;modal.close();pw();$('source').focus()});
+ });
+}
+function safety(){
+ pop('Getrennte Beispielfälle',`<section class="panel stack"><h3>Empfang · Abbruch angefragt</h3>
+ <div id="receipt" class="alert">Ausgang ungeklärt · kein neuer Auftrag. Gebundener Text bleibt erhalten.</div>${btn('poll','Empfang prüfen')}</section>
+ <section class="panel stack"><h3>Endabnahme · B / R / H</h3>
+ <p>Bild Passwind · Raster 20 × 11 · Zeichnung Gebirgspass. Deutsch geprüft. Englisch fehlt und ist optional.</p>
+ <label><input id="merge" type="checkbox" checked>Bedingter Merge nach erfolgreicher Prüfung</label>
+ <div id="scope">Bei lokaler Ausführung bis Integration und Nachbereitung. Kopie allein erteilt keine Freigabe.</div>
+ <p class="alert">Voriger Auftrag gesperrt · CI-Beleg fehlt. Letzte Bestätigung war der Draft-PR. Fortsetzen prüft denselben Auftrag mit seinem ursprünglichen Umfang.</p>
+ <details><summary>Diagnose und Anmeldung</summary>CI · Prüfstand unbekannt. Keine zweite Ausführung. Standard offen · GitHub CLI empfohlen, Umgebungstoken als Alternative.</details></section>
+ <details><summary>Raster · Entwurf D und Nachweis H-01</summary>
+ <p class="alert">D · obere Kante offen. Keine reguläre Wahl. Rahmen begründen oder Beschnitt prüfen. Zertifiziertes Raster R bleibt separat wählbar.</p>
+ <code>Definition · 629bc20cbe81a4cc2a0a822b51994ebab97db283743f18045f33da72ee6cd55a</code></details>
+ <details><summary>Schutzweg · Produktion entfernen</summary>Konkrete Remotequelle → Vorprüfung mit Branch, SHA, PRs und Arbeitskopien → Branch tippen oder abbrechen. Lokalen Ref separat prüfen.</details>`);
+ on('poll',()=>{$('receipt').className='note';$('receipt').textContent='Abbruch bestätigt · Entwurf erneut öffnen.';$('poll').disabled=true});
+ $('merge').onchange=()=> $('scope').textContent=$('merge').checked?'Bei Ausführung bis Integration und Nachbereitung.':'Bei Ausführung nur bis Draft-PR. Kein Merge.';
+}
+const records=[motif,'Mondfuchs','Sonnenrochen','Nebelmotte','Windsegler','Abendfalke'].map((name,i)=>({name,key:'pz-'+['wolkenwal','mondfuchs','sonnenrochen','nebelmotte','windsegler','abendfalke'][i],info:prose}));
+let current=0,raw=motif,plan=false,query='',queue=0;
+// Deliberately keep typed, checked and applied names separate.
+function pe(){
+ const rec=records[current];
+ app.innerHTML=`<div class="between">${title('Bestandseditor  /  Serie','Rätselpflege')}<div class="row">${btn('stock','Bestand · '+queue+' lokal')}${btn('texts','DE / EN · Texte','active')}</div></div>
+ <div class="series"><aside class="panel stack"><label>Suche · Name oder ID<input type="search" id="look" value="${esc(query)}"></label><div class="list" id="list"></div></aside>
+ <section class="panel stack"><div class="between"><code>${rec.key}</code><span id="saved" role="status"></span></div>
+ <label>Name im Katalog<input id="name" maxlength="128" value="${esc(raw)}"></label>
+ <div class="grid"><div><div class="preview">${current===0?art():abstractIcon(current)}</div><h3>Abschlussbild · Bestand</h3></div>
+ <div><div class="preview">${current===0?raster():abstractIcon(current,true)}</div><h3>Raster · ${current===0?'20 × 11':'Muster'}</h3></div></div>
+ <footer><span id="result"></span><div class="row">${btn('mixed','Bildwechsel …')}${btn('check','Prüfen','primary')}</div></footer>
+ <div id="review"></div></section></div>
+ <small>Simulation · Nur der Wolkenwal zeigt ein ausgearbeitetes Bildpaar. Weitere Einträge dienen der Serienprobe.</small>`;
+ function rows(){
+ const ids=records.map((r,i)=>i).filter(i=>[records[i].key,records[i].name].some(s=>s.toLowerCase().includes(query.toLowerCase())));
+ $('list').innerHTML=ids.map(i=>btn('rec'+i,(current===i?'✓ ':'')+esc(records[i].name),current===i?'active':'')).join('')||'Keine Treffer';
+ $('result').textContent=ids.includes(current)?ids.length+' Treffer':'Detail außerhalb des Filters';
+ ids.forEach(i=>on('rec'+i,()=>{
+ if(current===i)return;
+ const change=()=>{current=i;plan=false;raw=records[i].name;pe();$('name').focus()};
+ if(raw!==rec.name||plan)leavePlan(change);else change();
+ }));
+ }
+ function state(){
+ $('saved').textContent=plan?'Geprüfter Plan · offen':raw!==rec.name?'Eingabe · ungesichert':'✓ Lokaler Bestand';
+ $('check').disabled=!raw.trim()||plan;
+ $('review').innerHTML=plan?`<div class="note between"><div>${esc(rec.name)} → ${esc(raw)}</div>${raw===rec.name?'Keine Änderung':btn('apply','Lokal übernehmen','primary')}${btn('discard','Verwerfen …')}</div>`:'';
+ if(plan){
+ on('discard',()=>leavePlan(()=>{pe();$('name').focus()}));
+ if($('apply'))on('apply',()=>{
+ rec.name=raw;invalidate();queue++;plan=false;pe();($('rec'+current)||$('look')).focus();
+ });
+ }
+ }
+ rows();state();
+ $('look').oninput=e=>{query=e.target.value;rows()};
+ $('name').oninput=e=>{raw=e.target.value;plan=false;state()};
+ on('check',()=>{plan=true;state();$('review').scrollIntoView({block:'nearest'})});
+ on('texts',()=>plan?leavePlan(()=>{pe();$('texts').focus();desk(false)}):desk(false));
+ on('mixed',()=>pop('Beispielplan · noch nicht übernommen',`<p>Abschlussbild 1 → 2 · Hintergrund Standard → eigenes Bild · Rasterrevision 1 → 2</p><p class="alert">Nur dieses Rätsel startet beim nächsten Laden eines älteren Spielstands neu.</p>
+ <details><summary>Fehler beim Einlesen</summary><p class="alert">Abschlussbild 1 × 1 zu klein. Für 20 × 11 mindestens 40 × 22 Pixel wählen. Kein Import vorgemerkt.</p></details>
+ <details><summary>Kategorie löschen</summary><p class="alert">Ersatzkategorie für alle zwölf Rätsel auswählen. Ohne Ziel bleibt die Zuordnung erhalten.</p></details>`));
+ on('stock',stock);
+}
+function abstractIcon(i,pixel=false){
+ return `<svg viewBox="0 0 200 160" aria-label="Platzhalter" role="img"><rect x="60" y="40" width="80" height="80" rx="${pixel?0:26}" transform="rotate(${i*15} 100 80)" fill="#226776"/></svg>`;
+}
+function leavePlan(next){
+ pop('Änderung verwerfen?',`<p class="alert">${esc(raw)} · Eingabe und Plan werden verworfen. Der lokale Name „${esc(records[current].name)}“ wird neu geladen. Private Texte bleiben erhalten.</p>${btn('stay','Abbrechen')}${btn('drop','Verwerfen und neu laden')}`);
+ $('stay').focus();on('stay',()=>modal.close());
+ on('drop',()=>{raw=records[current].name;plan=false;modal.close();next()});
+}
+function stock(){
+ pop('Bestand · zwei unabhängige Beispiele',`<section class="stack panel"><h3>Aktualisieren · 1 von 5 übernommen</h3>
+ <p class="alert">2 · Bild geändert auf main. Ein Konflikt. 3–5 warten ungeprüft. Pflege gesperrt.</p>
+ <details><summary>Verwerfen prüfen</summary>Nr. 2 und abhängiger Import Nr. 4 einschließlich seiner Kopie würden entfallen. Abbrechen behält beide.</details></section>
+ <section class="stack panel"><h3>Veröffentlichung · bestehender PR 1</h3><div class="alert" id="lost">Mergeantwort fehlt · nach Neustart zuerst den PR prüfen. Keine Neuanlage.</div>
+ ${btn('readback','PR-Stand abgleichen','primary')}</section>
+ <details><summary>Inhalt wiederherstellen</summary>Nur bei offenem Inhaltsjournal. Altbytes vor Wiederherstellung prüfen. Bei fremden Daten stoppen. Abbrechen erhält das Journal.</details>`);
+ on('readback',()=>{$('lost').className='note';$('lost').textContent='Integration bestätigt · 1 Merge · eigene Dateien abgeglichen · Liste leer.';$('readback').disabled=true});
+}
+const menu='ui.options.back', areas=['Motivnamen','Menü & Navigation','Infotexte','Kategorien','Einstellungen','Spieltexte','Hilfe','Alle'];
+const entries=[
+ ...records.slice(0,3).map((r,i)=>['puzzle.'+r.key+'.name',0,r.name,['Cloud whale','Moon fox','Sun ray'][i]]),
+ [menu,1,'Zurück zur Auswahl','Back to selection'],
+ ['puzzle.pz-wolkenwal.info',2,prose,english],
+ ['puzzle.pz-mondfuchs.info',2,'',''],
+ ['category.air.name',3,'Luftwesen','Sky creatures'],
+ ['ui.options.seconds',4,'Noch {count} Sekunde / Noch {count} Sekunden','{count} second left / {count} seconds left'],
+ ['ui.play.pause',5,'Partie unterbrechen','Pause game'],
+ ['ui.help.mark',6,'Markiere leere Felder mit einem Kreuz.','Mark empty cells with a cross.'],
+ ['puzzle.pz-nebelmotte.name',0,'Nebelmotte','Mist moth'],
+ ['puzzle.pz-windsegler.name',0,'Windsegler','Wind sailor'],
+ ['puzzle.pz-abendfalke.name',0,'Abendfalke','Evening falcon']
+].map(([key,area,de,sample])=>({key,area,de,sample}));
+const targets={en:{[entries[10].key]:{text:'Fog moth',de:'Nebelmotte',review:true},[entries[11].key]:{text:'Wind ship',de:'Windschiff',review:true},[entries[12].key]:{text:'Evening falcon',de:'Abendfalke',review:false},[entries[4].key]:{text:english,de:prose,review:false}},fr:{}};
+let locale='en',area=0,filter='Fehlt',needle='',sourceVersion=1;
+let replyInvalid=false;
+let basket=new Set(), work=null, groupSize=2, glossary='Wolkenwal = Cloud whale', decisions={}, batch=[], edits={}, stale=false;
+function german(r){
+ if(r.area===0)return records.find(v=>r.key==='puzzle.'+v.key+'.name').name;
+ return r.de;
+}
+function status(r,lang=locale){
+ const t=targets[lang][r.key];
+ return !german(r)?'Deutsch fehlt':!t?'Fehlt':t.de!==german(r)?'Veraltet':t.review?'Geprüft':'Ungeprüft';
+}
+// Per-source working fields live only until the study is reloaded.
+const pending={}, draftBase={}, pwVersions={}, pwDraft={de:motif,info:prose,en:'Cloud whale',translation:english};
+function desk(production,stage=1){
+ const rec=records[current], token=production?'pw'+revision:rec.key;
+ const nameKey='puzzle.'+rec.key+'.name', infoKey='puzzle.'+rec.key+'.info';
+ const locked=production&&stage>=6;
+ const d=pending[token]??{...(production?(pwVersions[token]||pwDraft):{de:raw,info:rec.key===id?prose:'',en:targets.en[nameKey]?.text||'',translation:targets.en[infoKey]?.text||''})};
+ const explanation=['Noch keine ID · nur private Eingabe. Bei Zuordnung mit dem ersten Stand vergleichen.','Bildwahl offen · deutscher Entwurf und Belege bleiben beim Auftrag.','Motivvorlage · Bildbezug und Namen prüfen.','Raster · Text und Belege behalten.','Kontext · keine erneute Freigabe bei gleichem Stand.','Abschluss · vollständige deutsche Fassung mit allen Belegen prüfen. Englisch bleibt optional.','Quelle gesperrt · Abgleich abwarten. Entwurf bleibt gebunden.','Registriert · im PE über die feste ID bearbeiten. Übergabe separat vergleichen.'];
+ if(!production)d.de=raw;
+ const field=(k,label,long,disable=false)=>`<label>${label}${long?`<textarea rows="9" id="${k}" ${disable?'disabled':''}>${esc(d[k])}</textarea>`:`<input id="${k}" value="${esc(d[k])}" maxlength="128" ${disable?'disabled':''}>`}</label>`;
+ pop((production?'PW':'PE')+' · '+(production&&!stage?'Briefing':production?id:rec.key),`
+ <div class="between">${production?`<select id="step" aria-label="Beispielstand">${options(versions,versions[stage])}</select>`:''}
+ <div class="grow small">${production?explanation[stage]:'Deutsch · Name über Pflegeplan, Text über Redaktion. Englisch · privater Entwurf, außerhalb der Pflegeliste.'}</div></div>
+ <div class="grid"><section class="stack"><h3>Deutsch · Quelle</h3>${field('de','Name',false,locked||production&&stage>0)}
+ ${field('info','Motivinformation',true,locked)}
+ <details><summary>Belege & Prüfung</summary><p>Beispiel · Fiktion. Für Fakten Titel, Fundstelle und Aussage einzeln belegen. Bild, Text und Belege zusammen prüfen. Redaktionelle Übernahme hier nur skizziert.</p></details></section>
+ <section class="stack"><h3>Englisch · optional</h3>${field('en','Name',false,locked)}
+ ${field('translation','Motivinformation',true,locked||!production&&rec.key!==id)}
+ <small>${production?'Privater Vorschlag · ungeprüft':'Gespeichert im Beispiel · Name · '+status({key:nameKey,de:rec.name},'en')+' / Info · '+(rec.key===id?status(entries[4],'en'):'Deutsch fehlt')}</small></section></div>
+ <div class="between">${btn('single','KI-Auftrag für dieses Motiv', '',locked||production&&!stage)}
+ ${btn('saveText',production?'Privat vormerken':'Englisch vormerken','primary',locked)}</div>
+ <div id="deskResult" role="status">Nur in dieser Sitzung · beim Schließen bleiben Eingaben erhalten.</div>`);
+ if(production&&revision>7&&pending['pw'+(revision-1)]){
+ const previous=pending['pw'+(revision-1)];
+ $('deskResult').innerHTML=`<details><summary>Frühere Eingabe · nur zum Vergleich</summary>
+ <p>${esc(previous.de)} · ${esc(previous.en)}</p><p>${esc(previous.info)}</p><p>${esc(previous.translation)}</p></details>`;
+ }
+ if(production)$('step').onchange=e=>desk(true,e.target.selectedIndex);
+ for(const k of Object.keys(d))$(k).oninput=e=>{
+ d[k]=e.target.value;
+ if(!pending[token])draftBase[token]=sourceVersion;
+ pending[token]=d;
+ if(!production&&k==='de'){raw=d.de;plan=false;pe()}
+ $('deskResult').textContent='Eingabe · ungesichert. Deutsch vor einer Übersetzung prüfen und übernehmen.';
+ };
+ function unchanged(){
+ if(!production&&pending[token]&&draftBase[token]!==sourceVersion){
+ $('deskResult').innerHTML=`<div class="alert">Stand geändert · Ihre Eingabe bleibt oben. Aktuelles Englisch für ${esc(rec.name)}</div>
+ <p>${esc(targets.en[nameKey]?.text||'—')} · ${esc(targets.en[infoKey]?.text||'—')}</p>
+ ${btn('rebind','Eingabe auf diesem Stand neu prüfen')}`;
+ on('rebind',()=>{draftBase[token]=sourceVersion;$('deskResult').textContent='Verglichen · nochmals ausdrücklich vormerken.'});
+ return false;
+ }
+ if(!production&&(d.de!==rec.name||d.info!==(rec.key===id?prose:''))){
+ $('deskResult').textContent='Geänderte deutsche Quelle · zuerst Pflegeplan bzw. Redaktion abschließen. Englisch bleibt als Eingabe erhalten.';return false;
+ }
+ return true;
+ }
+ on('single',()=>{
+ if(!unchanged())return;
+ $('deskResult').innerHTML=`<label>Musterauftrag · manuell kopieren<textarea readonly>Übersetze nur für ${production?id:rec.key} ins Englische. Name und vorhandenen Infotext getrennt zurückgeben. Absätze bewahren.\n${esc(d.de)}\n${esc(d.info)}</textarea></label>`;
+ });
+ on('saveText',()=>{
+ if(!unchanged())return;
+ if(production)pwVersions[token]={...d};
+ else{
+ const changes=[[nameKey,d.en,rec.name],[infoKey,d.translation,d.info]].filter(([key,text,de])=>text.trim()&&de&&targets.en[key]?.text!==text);
+ if(changes.some(([key])=>targets.en[key]?.review)){
+ $('deskResult').textContent='Geschützte Handarbeit · erst im Vergleich bestätigen.';return
+ }
+ for(const [key,text,de] of changes){
+ targets.en[key]={text,de,review:false};
+ }
+ invalidate();
+
+ }
+ delete pending[token];
+ if(!production)desk(false);
+ $('deskResult').textContent='Privat vorgemerkt · nur Simulation. Keine Prüfung oder Veröffentlichung.';
+ });
+}
+let cleared=0;
+function invalidate(){
+ cleared=basket.size;
+ basket.clear();sourceVersion++;stale=!!batch.length;
+}
+function localize(){
+ app.innerHTML=`<div class="between">${title('Bestandseditor  /  Sprachen','Lokalisierung')}
+ <div class="row"><select id="locale" aria-label="Zielsprache">${options(['Englisch','Französisch'],locale==='en'?'Englisch':'Französisch')}</select>
+ ${btn('refresh','Quellwechsel testen')}</div></div>
+ <div class="between"><span id="origin">Privater Entwurf · ${locale} · Stand ${sourceVersion} · unabhängig von der Pflegeliste${cleared?' · '+cleared+' Markierungen nach Standwechsel aufgehoben':''}</span>${btn('backBatch','Rücklauf öffnen','',!batch.length)}</div>
+ <section class="panel stack">
+ <div class="row"><input id="needle" class="grow" type="search" aria-label="Text oder Schlüssel suchen" placeholder="Text oder Schlüssel suchen" value="${esc(needle)}">
+ <select id="area" aria-label="Bereich">${options(areas,areas[area])}</select>
+ <select id="filter" aria-label="Prüfstatus">${options(['Alle Stände','Fehlt','Veraltet','Ungeprüft','Geprüft','Deutsch fehlt'],filter)}</select></div>
+ <div class="between"><div class="row">${btn('all','Treffer markieren')}${btn('none','Treffer abwählen')}</div>
+ <b id="count" aria-live="polite"></b>${btn('inspect','Auswahl prüfen','primary')}</div>
+ <div id="table"></div>
+ ${archive.map(([job,corrections])=>`<details><summary>Zum Vergleich · ${job.locale} · Stand ${job.sourceVersion}</summary>${Object.entries(corrections).map(([k,v])=>`<label>${k}<textarea readonly>${esc(v)}</textarea></label>`).join('')||'Keine Korrekturen'}</details>`).join('')}</section><small>Pro Text eine Auswahl · Geprüfte Handarbeit einzeln öffnen. Für die Auswahlprobe unter Menü & Navigation fortfahren.</small>`;
+ let shown=[];
+ function renderRows(){
+ shown=entries.filter(r=>(area===7||r.area===area)&&(filter==='Alle Stände'||filter===status(r))&&
+ [german(r),r.key,targets[locale][r.key]?.text||''].join(' ').toLowerCase().includes(needle.toLowerCase()));
+ $('table').innerHTML=shown.map((r,i)=>`<div class="entry">
+ <label><input id="key${i}" type="checkbox" ${basket.has(r)?'checked':''} ${!german(r)?'disabled':''}><span>${esc(german(r))||'Kein deutscher Text'}<br><small>${r.key}</small></span></label>
+ <div>${esc(targets[locale][r.key]?.text||'—')}</div><strong>${status(r)}</strong>
+ ${btn('edit'+i,'Bearbeiten','',!german(r))}</div>`).join('')||'<p class="pad">Keine Treffer. Andere Filter wählen.</p>';
+ shown.forEach((r,i)=>{
+ $('key'+i).onchange=e=>{if(e.target.checked)basket.add(r);else basket.delete(r);counts()};
+ on('edit'+i,()=>direct(r));
+ });
+ counts();
+ }
+ function counts(){
+ const seen=shown.filter(r=>basket.has(r)).length;
+ $('count').textContent=seen+' sichtbar markiert · '+basket.size+' insgesamt · '+(basket.size-seen)+' verborgen';
+ $('inspect').disabled=!basket.size;
+ }
+ $('area').onchange=e=>{area=e.target.selectedIndex;renderRows()};
+ $('filter').onchange=e=>{filter=e.target.value;renderRows()};
+ $('needle').oninput=e=>{needle=e.target.value;renderRows()};
+ on('all',()=>{shown.filter(r=>german(r)&&!targets[locale][r.key]?.review).forEach(r=>basket.add(r));renderRows()});
+ on('none',()=>{shown.forEach(r=>basket.delete(r));renderRows()});
+ on('inspect',()=>inspect(shown));
+ on('backBatch',()=>returns());
+ function change(lang){
+ $('locale').selectedIndex=locale==='en'?0:1;
+ pop('Stand wechseln?',`<p class="alert">${basket.size} Markierungen werden aufgehoben. Vorherige Korrekturen bleiben nur zum Vergleich beim alten Auftrag. Neu auswählen und prüfen.</p>${btn('switch','Wechsel bestätigen')}`);
+ on('switch',()=>{locale=lang;invalidate();modal.close();localize();$('origin').textContent+=' · Auswahl zurückgesetzt'});
+ }
+ $('locale').onchange=e=>change(e.target.selectedIndex?'fr':'en');
+ on('refresh',()=>change(locale));
+ renderRows();
+}
+function protection(old,de,text){
+ if(old&&old.de!==de&&old.text===text)return 'Unveränderten Zieltext an die neue deutsche Quelle binden';
+ return old?.review?'Geprüfte Handarbeit ersetzen':'';
+}
+function direct(r){
+ const old=targets[locale][r.key];
+ pop('Manuell bearbeiten · '+locale,`<code>${r.key}</code><p>${esc(german(r))}</p>
+ <label>Zieltext${r.area===4?' · one / other mit {count}':''}<textarea id="direct">${esc(old?.text||'')}</textarea></label>
+ ${btn('preview','Vorschau','primary')}<div id="manual"></div>`);
+ $('direct').oninput=()=>$('manual').replaceChildren();
+ on('preview',()=>{
+ const text=$('direct').value;
+ if(!valid(r,text)){$('manual').textContent='Text oder Formen ungültig. Beide Formen mit je einem {count} eingeben.';return}
+ const protect=protection(old,german(r),text);
+ $('manual').innerHTML=`<div class="stack"><p>Vorher · ${esc(old?.text||'—')}</p><p>Vorschlag · ${esc(text)}</p>
+ ${protect?`<label class="alert"><input id="protect" type="checkbox">${protect}</label>`:''}
+ <label><input id="checked" type="checkbox">Diese Fassung geprüft</label>
+ ${btn('manualSave','Ungeprüft vormerken','primary',protect)}</div>`;
+ if(protect)$('protect').onchange=e=>$('manualSave').disabled=!e.target.checked;
+ $('checked').onchange=e=>$('manualSave').textContent=e.target.checked?'Geprüft vormerken':'Ungeprüft vormerken';
+ on('manualSave',()=>{
+ targets[locale][r.key]={text,de:german(r),review:$('checked').checked};
+ invalidate();modal.close();localize();$('filter').focus();
+ });
+ });
+}
+function valid(r,text){
+ if(!text.trim())return false;
+ if(r.area===0)return !/[\r\n]/.test(text)&&[...text].length<=128;
+ if(r.area!==4)return true;
+ const forms=text.split(' / ');
+ return forms.length===2&&forms.every(f=>f.includes('{count}')&&!/[{}]/.test(f.replace('{count}','')));
+}
+// Freeze the reviewed selection before creating any sample prompts.
+function inspect(shown){
+ const rows=[...basket].sort((a,b)=>a.key<b.key?-1:1);
+ pop('Gesamte Auswahl · '+locale+' · '+rows.length,`
+ ${rows.map(r=>`<div><code>${r.key}</code> · ${shown.includes(r)?'sichtbar':'außerhalb des Filters'}<p>${esc(german(r))}</p></div>`).join('')}
+ <label>Glossar<input id="glossary" value="${esc(glossary)}"></label>
+ <label>Texte je Gruppe <input id="size" type="number" min="1" max="100" required value="${groupSize}"></label>
+ ${batch.length?'<p class="alert">Offener Rücklauf bleibt zum Vergleich. Neue Gruppen erst nach Abschluss oder bewusstem Ablegen.</p>'+btn('archive','Alten Rücklauf zum Vergleich ablegen'):''}
+ ${btn('build','Auswahl bestätigen und aufteilen','primary',!!batch.length)}`);
+ if(batch.length)on('archive',()=>{
+ archive.push([work,{...edits}]);batch=[];inspect(shown);
+ });
+ on('build',()=>{
+ if(!$('size').checkValidity()||!$('size').value)return $('size').reportValidity();
+ glossary=$('glossary').value;groupSize=Number($('size').value);
+ replyInvalid=false;
+ work={locale,sourceVersion,rows,glossary,originals:rows.map(r=>[german(r),targets[locale][r.key]])};edits={};decisions={};stale=false;
+ for(let i=0;i<rows.length;i+=groupSize)batch.push(rows.slice(i,i+groupSize));
+ localize();prompts();
+ });
+}
+const archive=[];
+function prompts(){
+ pop('Aufträge · '+batch.map(g=>g.length).join(' + '),`
+ <p>Nur Mustertexte · zum Kopieren markieren. Keine automatische Übermittlung.</p>
+ ${batch.map((g,i)=>`<label>Gruppe ${i+1} · ${g.length} Texte<textarea readonly rows="5">Übersetze für ${work.locale} · Stand ${work.sourceVersion} · Gruppe ${i+1}. Schlüssel erhalten. Glossar · ${esc(work.glossary)}
+${g.map(r=>r.key+' · '+areas[r.area]+' · '+esc(german(r))+(r.area===4?' · one / other mit {count}':'')).join('\n')}</textarea></label>`).join('')}
+ ${btn('loadReplies','Musterantworten einlesen','primary')}${btn('bad','Fehlerhafte Antwort testen')}`);
+ on('loadReplies',()=>returns());on('bad',()=>returns(true));
+}
+function returns(error=replyInvalid){
+ replyInvalid=error;
+ const rows=work.rows;
+ pop('Rücklauf · '+work.locale+' · Stand '+work.sourceVersion,`
+ <div id="issue" tabindex="-1" role="alert"></div>
+ <div class="row">${btn('bad','Fehler testen')}${btn('drift','Quelle geändert')}${btn('bulkYes','Alle annehmen')}${btn('bulkNo','Alle ablehnen')}</div>
+ ${rows.map((r,i)=>{
+ const [original,old]=work.originals[i], sample=work.locale==='en'?r.sample:'Exemple · '+original;
+ return `<section class="stack panel"><div class="between"><b>${esc(original)}</b><code>${r.key}</code></div>
+ <div class="grid"><p>Bisher · ${esc(old?.text||'—')}</p><p>Vorschlag · ${esc(sample)}</p></div>
+ <label>Ergebnis${r.area===4?' · one / other':''}<textarea id="fix${i}" rows="2">${esc(edits[r.key]??sample)}</textarea></label>
+ <div class="row">${btn('again'+i,'Neu prüfen')}<select id="vote${i}" aria-label="Entscheidung ${i+1}">${options(['Offen','Annehmen','Ablehnen'],decisions[r.key])}</select>
+ <label><input id="ok${i}" type="checkbox">Geprüft</label><span id="out${i}"></span></div>
+ <label class="alert" hidden><input id="replace${i}" type="checkbox"><span id="reason${i}"></span></label></section>`
+ }).join('')}
+ ${btn('saveBatch','Entscheidungen privat vormerken','primary')}`);
+ function protectionFor(i){
+ const [original,old]=work.originals[i];
+ return protection(old,original,$('fix'+i).value);
+ }
+ function check(){
+ let blocked=stale||error;
+ rows.forEach((r,i)=>{
+ const vote=$('vote'+i),yes=vote.selectedIndex===1;
+ const reason=protectionFor(i),confirm=$('replace'+i);
+ confirm.parentElement.hidden=!reason||vote.disabled;
+ $('reason'+i).textContent=reason+' · einzeln bestätigen';
+ confirm.disabled=!yes||vote.disabled;
+ if(!yes||!reason)confirm.checked=false;
+ const invalid=vote.disabled||vote.selectedIndex===0||yes&&reason&&!confirm.checked;
+ $('ok'+i).disabled=!yes||vote.disabled;
+ $('out'+i).textContent=vote.disabled?'Neue Vorschau nötig':yes?($('ok'+i).checked?'→ Geprüft':'→ Ungeprüft'):'→ Unverändert';
+ blocked=blocked||invalid;
+ });
+ $('saveBatch').disabled=blocked;
+ $('issue').className=stale||error?'alert':'small';
+ $('issue').innerHTML=stale?'Quelle geändert · gesperrt. Korrekturen bleiben hier. Neu auswählen und vergleichen.':error?
+ 'Antwort ungültig · ein Schlüssel fehlt. Nichts übernommen. '+btn('retry','Vollständige Antwort prüfen'):'Vorschau · Jede Zeile entscheiden. Änderungen erneut prüfen.';
+ if($('retry'))on('retry',()=>{replyInvalid=error=false;check()});
+ return !blocked;
+ }
+ rows.forEach((r,i)=>{
+ const vote=$('vote'+i),field=$('fix'+i);
+ if(edits[r.key]!==undefined&&!decisions[r.key])vote.disabled=true;
+ field.oninput=()=>{
+ edits[r.key]=field.value;delete decisions[r.key];vote.disabled=true;vote.selectedIndex=0;
+ $('ok'+i).checked=false;check();
+ };
+ on('again'+i,()=>{
+ if(!valid(r,field.value)){$('out'+i).textContent='Text und Platzhalter prüfen';field.focus();return}
+ vote.disabled=false;vote.selectedIndex=0;vote.onchange();vote.focus();
+ });
+ vote.onchange=()=>{decisions[r.key]=vote.value;$('ok'+i).checked=false;check()};
+ $('ok'+i).onchange=check;$('replace'+i).onchange=check;
+ });
+ function bulk(n){
+ rows.forEach((r,i)=>{
+ const v=$('vote'+i);
+ if(!v.disabled&&!(n===1&&protectionFor(i))){v.selectedIndex=n;v.onchange()}
+ });
+ }
+ on('bulkYes',()=>bulk(1));on('bulkNo',()=>bulk(2));
+ on('bad',()=>{replyInvalid=error=true;check()});
+ on('drift',()=>{invalidate();check();localize();$('issue').focus()});
+ on('saveBatch',()=>{
+ if(!check()||work.sourceVersion!==sourceVersion||work.locale!==locale)return;
+ rows.forEach((r,i)=>{
+ if($('vote'+i).selectedIndex===1)targets[locale][r.key]={text:$('fix'+i).value,de:german(r),review:$('ok'+i).checked};
+ });
+ batch=[];invalidate();modal.close();filter='Alle Stände';localize();$('origin').textContent+=' · Entscheidungen vorgemerkt';
+ });
+ check();
+}
+draw();
+</script>
+</html>
