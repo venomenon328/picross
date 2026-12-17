@@ -2,7 +2,7 @@ extends RefCounted
 ## K-A: one session selection; no persistence or derived difficulty ratings.
 const State = preload("res://model/catalog_state.gd")
 const DEFAULTS: Dictionary = {"category":"", "status":"all", "mode":"all", "lower":0, "upper":0, "width":0, "height":0}
-const STATUSES: Array[String] = ["all", "open", "new", "started", "solved"]
+const STATUSES: Array[String] = ["all", "open", "new", "started", "solved", "improve"]
 const MODES: Array[String] = ["all", "mono", "color"]
 
 static func _dimension(value: String, label: String) -> Dictionary:

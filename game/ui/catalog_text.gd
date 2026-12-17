@@ -5,7 +5,7 @@ const Registry = preload("res://model/content_registry.gd")
 const Filter = preload("res://model/catalog_filter.gd")
 const DE := {
 	"status.new":"Neu", "status.started":"Begonnen", "status.solved":"Gelöst", "status.invalid":"Ungültig",
-	"filter.all":"Alle", "filter.open":"Noch offen",
+	"filter.all":"Alle", "filter.open":"Noch offen", "filter.improve":"Sterne verbessern",
 	"action.play":"Spielen", "action.resume":"Fortsetzen", "action.view":"Ansehen", "action.blocked":"Öffnen gesperrt",
 	"sheet":"Blatt {number}",
 	"nav.settings": "Einstellungen öffnen",
@@ -87,6 +87,7 @@ const DE := {
 }
 const FILTER_KEYS := {
 	"all":"filter.all", "open":"filter.open", "new":"status.new", "started":"status.started", "solved":"status.solved",
+	"improve":"filter.improve",
 }
 var _overrides: Dictionary = {}
 var _names: Dictionary[String, String] = {}

@@ -31,7 +31,7 @@ TITLE_MANIFESTS = {
 }
 PNG_LIMIT = 4 * 1024 * 1024  # Largest measured RGBA original is just under 2.5 MiB.
 FILTERS = {"all": "filter.all", "open": "filter.open", "new": "status.new",
-           "started": "status.started", "solved": "status.solved"}
+           "started": "status.started", "solved": "status.solved", "improve": "filter.improve"}
 CONTEXT = {
     "status.new": "New attempt, card and filter",
     "status.started": "Started attempt, card and filter",
@@ -39,6 +39,7 @@ CONTEXT = {
     "status.invalid": "Invalid saved state on a puzzle card",
     "filter.all": "Show all puzzles",
     "filter.open": "Show unsolved puzzles",
+    "filter.improve": "Show puzzles with a personal best of one or two stars",
     "action.play": "Start a puzzle from its card",
     "action.resume": "Continue an attempt from its card",
     "action.view": "View a completed puzzle",

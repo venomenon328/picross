@@ -10,7 +10,7 @@ static func apply(album, status: String = "all", mode: String = "all", lower: in
 
 const EN := {
 	"status.new":"Fresh", "status.started":"Started", "status.solved":"Solved", "status.invalid":"Invalid",
-	"filter.all":"Any", "filter.open":"Unsolved", "action.play":"Play", "action.resume":"Continue",
+	"filter.all":"Any", "filter.open":"Unsolved", "filter.improve":"Improve stars", "action.play":"Play", "action.resume":"Continue",
 	"action.view":"View", "action.blocked":"Locked", "sheet":"{number} sheet",
 }
 
@@ -44,6 +44,7 @@ static func bundled(probe) -> void:
 			"I18N bundled selector from first configuration through "+locale)
 		probe.check(card.sheet_number == sheet and card.detail.text == category
 			and card.accessibility_name.contains(sheet) and card.accessibility_name.contains(category)
+			and album.filter_panel.status.get_item_text(5) == ("Improve stars" if en else "Sterne verbessern")
 			and album.next_button.tooltip_text == ("Next page" if en else "Nächste Seite")
 			and album.category_choice.text == ("All puzzles (54)" if en else "Alle Rätsel (54)")
 			and app.help_panel.buttons[0].text == ("How to play" if en else "Spielprinzip"),
@@ -103,7 +104,7 @@ static func fallbacks(probe) -> void:
 	for sheet: String in ["Sheet", "{n}", "{number} {number}", "{number}}"]:
 		switch(probe, {"sheet":sheet, "status.new":5, "status.started":"  ", "filter.all":"Any",
 			"status.solved":"Solved {x}", "ui.catalog.action.play":"Wrong"})
-		probe.check(labels.filters() == ["Any","Noch offen","Neu","Begonnen","Gelöst"]
+		probe.check(labels.filters() == ["Any","Noch offen","Neu","Begonnen","Gelöst","Sterne verbessern"]
 			and labels.sheet(103) == "Blatt 103" and labels.resolve("action.play") == "Spielen",
 			"I18N independent fallback with intact neighbor")
 	var names := category_preview({"voegel":"Birds", "gebaeude-bauwerke":false})
@@ -208,7 +209,7 @@ static func matrix(probe, ids: Array) -> void:
 	var icons := ["solved","new","started","new","solved","invalid","started","started","started"]
 	var cases := {
 		"all":[0,1,2,3,4,5,6,7,8], "open":[3,6,7,8], "new":[3],
-		"started":[2,6,7,8], "solved":[0,1,2,4],
+		"started":[2,6,7,8], "solved":[0,1,2,4], "improve":[0,1],
 	}
 	var collision := EN.duplicate()
 	collision["status.started"] = "Fresh"
@@ -217,7 +218,7 @@ static func matrix(probe, ids: Array) -> void:
 	for words: Dictionary in [{}, EN, collision]:
 		var german := words.is_empty()
 		var started := "Begonnen" if german else str(words["status.started"])
-		var menu := ["Alle","Noch offen","Neu","Begonnen","Gelöst"] if german else ["Any","Unsolved","Fresh",started,"Solved"]
+		var menu := ["Alle","Noch offen","Neu","Begonnen","Gelöst","Sterne verbessern"] if german else ["Any","Unsolved","Fresh",started,"Solved","Improve stars"]
 		var actions := ["Ansehen","Spielen","Fortsetzen","Öffnen gesperrt"] if german else [words.get("action.view","Ansehen"),"Play","Continue","Locked"]
 		var first = album.choices[0]
 		switch(probe, words)
@@ -392,6 +393,25 @@ static func rules(probe) -> void:
 	probe.check(ids[1] in album.filtered_ids and not album.items[ids[1]].completed,"KAMP-B repeat keeps the solved filter and earned image")
 	apply(album,"started")
 	probe.check(ids[1] in album.filtered_ids and not album.items[ids[1]].reveal().is_empty(),"KAMP-B same active repeat also matches started")
+	# Replays with a mark, only Redo or recovered history keep their best.
+	for i: int in [1,3,5,7,8,48,49,50,51,52,53]: album.items[ids[i]].best_stars = 2
+	album.items[ids[1]].player.commit([{"index":0,"before":1,"after":0}])
+	album.statuses[ids[3]] = "backup_invalid"
+	apply(album,"improve")
+	probe.check(Array(album.filtered_ids) == [ids[1],ids[3],ids[7]] + ids.slice(48)
+		and album.repair_buttons.has(ids[3]) and album.repair_buttons.has(ids[7])
+		and album.feedback.visible, "Improve includes X, Redo and both repairs but excludes invalid slots")
+	album.choose_category("voegel")
+	apply(album,"improve","mono",1,4,"20","20")
+	probe.check(Array(album.filtered_ids) == [ids[49],ids[50],ids[52]], "Improve intersects category, mode and inclusive range")
+	apply(album,"improve","color",0,3,"20","20")
+	probe.check(Array(album.filtered_ids) == [ids[51]], "Improve excludes missing level with upper bound alone")
+	for limits: Array in [["19","20"],["20","19"]]:
+		apply(album,"improve","color",0,3,limits[0],limits[1])
+		probe.check(album.filtered_ids.is_empty(), "Improve respects each maximum")
+	album.reset_filters()
+	probe.check(album.filters == Filter.DEFAULTS and album.choices[5].disabled and album.reset_buttons[ids[5]].visible,
+		"Reset exposes invalid slot diagnosis and reset")
 	album.items = originals
 	album.metadata = metadata
 	album.statuses = statuses
@@ -400,12 +420,72 @@ static func rules(probe) -> void:
 	await probe.frames()
 	probe.catalog_case("k-a-filter-rules")
 
+static func improve_pages(probe) -> void:
+	var album = probe.app.album
+	var panel = album.filter_panel
+	var ids: Array = album.items.keys().slice(0,25)
+	var previous := {}
+	for id: String in ids:
+		previous[id] = album.items[id].best_stars
+		album.items[id].best_stars = 1
+	var saved: Dictionary = probe.save_bytes()
+	var preference := FileAccess.get_file_as_bytes(album.preference.path)
+	var generation: int = album.generation
+	var first = album.choices[0]
+	var before: Array = album.filtered_ids.duplicate()
+	album.open_filters()
+	panel.status.select(5)
+	var draft: Dictionary = Filter.validate("", "improve", "all", 0, 0, "", "").selection
+	var matches: Array = album.matching_states(draft).keys()
+	probe.check(matches == ids and album.filters == Filter.DEFAULTS and album.filtered_ids == before
+		and album.generation == generation and album.choices[0] == first, "Improve draft reads all IDs without rebuilding")
+	panel.actions.get_child(2).pressed.emit()
+	album.open_filters()
+	probe.check(panel.status.selected == 0 and album.generation == generation, "Close discards improve draft")
+	panel.status.select(5)
+	panel.width_input.text = "0"
+	panel.submit()
+	probe.check(panel.visible and panel.error.visible and album.filtered_ids == before and album.generation == generation,
+		"Invalid improve draft preserves list")
+	panel.width_input.text = ""
+	panel.submit()
+	await probe.frames()
+	probe.check(album.filtered_ids == matches and album.visible_ids == ids.slice(0,24)
+		and album.filter_button.text == "Filter (1)" and album.positions() == Vector2i.ZERO, "Apply matches draft across pages")
+	album.commit_page(1)
+	await probe.frames()
+	var last: String = ids.back()
+	album.selected_id = last
+	album.items[last].best_stars = 2
+	album._render(0)
+	probe.check(album.page_index == 1 and album.visible_ids == [last] and album.selected_id == last
+		and album.choices[0].stars.earned == 2 and album.summary.text == "25 Treffer · 25 von 25 gelöst",
+		"One to two keeps selected hit and updates best")
+	album.items[last].best_stars = 3
+	album.commit_page(1,70,140)
+	await probe.frames()
+	probe.check(album.page_index == 0 and album.positions() == Vector2i.ZERO and album.selected_id.is_empty()
+		and album.visible_ids == ids.slice(0,24) and album.summary.text == "24 Treffer · 24 von 24 gelöst",
+		"Two to three drops last page and clears selection and both offsets")
+	for id: String in ids: album.items[id].best_stars = 3
+	album._render(0)
+	await probe.frames()
+	probe.check(album.empty_message.visible and album.filtered_ids.is_empty() and album.choices.is_empty()
+		and album.summary.text == "0 Treffer · 0 von 0 gelöst", "No improvable results")
+	for id: String in ids: album.items[id].best_stars = previous[id]
+	album.open_filters()
+	panel.actions.get_child(1).pressed.emit()
+	await probe.frames()
+	probe.check(album.filters == Filter.DEFAULTS and album.filtered_ids == before and probe.save_bytes() == saved
+		and FileAccess.get_file_as_bytes(album.preference.path) == preference, "Improve reset preserves saves and sort preference")
+
 static func navigation(probe) -> void:
 	var app = probe.app
 	var album = app.album
 	probe.surface.size = Vector2i(1920,1080)
 	app.set_ui_scale(1.0)
 	album.choose_sort("size")
+	await improve_pages(probe)
 	apply(album,"open")
 	await probe.frames()
 	var ids: Array[String] = album.filtered_ids.duplicate()

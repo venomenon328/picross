@@ -33,4 +33,5 @@ func matches_status(selection: String) -> bool:
 		"new": return status == "new" and not earned
 		"started": return status == "started"
 		"solved": return earned
+		"improve": return not locked and stars in [1, 2]
 	return false
