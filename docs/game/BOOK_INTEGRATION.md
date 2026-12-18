@@ -266,6 +266,14 @@ it and its release barrier has ended. Catalog, information sections, focus and
 quit map as in [P1 attempt time events](PROTOTYPE_P1.md#attempt-time-events).
 Each motion boundary updates the clock immediately.
 
+**Attempt time saving.** For an isolated v6 profile the page owns one writer and
+polls it on every frame, also without input. Catalog, information, sheet,
+profile, card reset and both quit paths first stop the clock, end gestures and
+flush. They start their motion only after a confirmed or untouched state; a
+pending or failed save refuses the motion without waiting, and the clock counts
+again once the sheet is usable. A motion's presentation never writes. Order,
+retry and loss window: [P1 book save coordination](PROTOTYPE_P1.md#book-save-coordination).
+
 Erzwungene Zielstabilisierung wartet nicht auf einen noch ungeladenen Hintergrund.
 Bereits publizierte Hintergründe bleiben erhalten; für noch nicht publizierte
 Besuche gilt die Bereitschafts-/Auslassentscheidung bei Stabilisierung aus

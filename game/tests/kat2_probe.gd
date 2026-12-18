@@ -295,6 +295,7 @@ func run() -> void:
 		await new_app(BundledAccountContent)
 		await preload("res://tests/sync_account_cases.gd").run(self)
 		await preload("res://tests/time_event_cases.gd").book(self)
+		await preload("res://tests/time_book_cases.gd").run(self)
 		await new_app()
 		await information_saves()
 	elif mode == "kb":
