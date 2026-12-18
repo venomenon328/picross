@@ -980,6 +980,15 @@ remove it and keeps its formats, receipts and sequence. Auth stays on v1.
   An identical repeat returns the booked completion. A differing one is
   rejected with `completion_conflict` and consumes the sequence. Rows are
   append-only. A booked completion freezes the attempt's time.
+- A booked completion closes its attempt, as the v3 help ledger freezes its
+  basis on the same request. `resolve`, `discard` and `restore` choose the
+  board only. If an unsolved version of that attempt stays or becomes
+  current, the record still shows the frozen `completion_uses` and the
+  booked `measured` time, never an open time. Later open times of the
+  attempt count nothing. A device adopts the closed attempt without an open
+  clock. When it finishes the board it sends the booked time, which is
+  accepted as the identical repeat; its own differing measurement is
+  rejected with `completion_conflict`.
 - The service assigns first solution, both help counts and stars from the
   frozen help basis. The first solution needs no earlier best and no earlier
   completion of the puzzle. Best, help highs and unlocks stay independent of

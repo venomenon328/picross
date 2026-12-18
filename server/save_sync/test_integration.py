@@ -768,7 +768,54 @@ def timed_progress(a, b):
     assert current()["time"]["status"] == "unknown"
     assert [item["attempt_id"] for item in current()["completions"]] == [first, repeat]
     assert current()["performance"]["best_stars"] == 3
-    return [path, path + "/history/2", path + "/conflicts/" + raster["candidate_id"], v4 + "/device/checkpoint"]
+    offline = offline_completion(a, b, v4, body, progress, time)
+    return [path, path + "/history/2", path + "/conflicts/" + raster["candidate_id"], v4 + "/device/checkpoint", offline]
+
+
+def offline_completion(a, b, v4, body, progress, time):
+    """ZS-B1: a completion booked from a saved conflict closes its attempt, whichever version is chosen."""
+    path = v4 + "/puzzles/offline"
+    attempt = str(uuid4())
+    end = 1_700_005_000
+
+    def send(client, data, status=200):
+        return client.http("POST", path + "/mutations", data, status).body
+
+    def current():
+        return a.http("GET", path).body
+
+    def closed(record):
+        # Open exactly while completion_uses is null: the ledger and the time agree.
+        return (record["save"]["attempt"]["completion_uses"] == {} and record["time"] == finished
+                and record["completions"] == [booked])
+
+    send(a, body(a, 0, save=progress(attempt), time=time(attempt, 10 * MINUTE)))
+    send(b, body(b, 1, save=progress(attempt), time=time(attempt, 15 * MINUTE)))
+    finished = time(attempt, 12 * MINUTE, status="measured", end=end)
+    saved = send(a, body(a, 1, save=progress(attempt, basis={}, best=3), time=finished), 409)
+    booked = saved["achievement"]["completion"]
+    assert saved["code"] == "conflict_saved" and saved["achievement"]["time"] == finished
+    assert (booked["active_ms"], booked["first_solution"], booked["stars"]) == (12 * MINUTE, True, 3)
+    assert current()["save"]["completed"] is False and closed(current())
+    # Discarding the completed board keeps the open board, never the open time.
+    send(b, body(b, 2, "discard", candidate_id=saved["candidate_id"]))
+    assert current()["save"]["completed"] is False and closed(current())
+    # An open version restored: the same closed attempt.
+    send(b, body(b, 2, "restore", history_revision=1))
+    assert current()["server_revision"] == 3 and closed(current())
+    # Further open time of the closed attempt counts nothing.
+    send(b, body(b, 3, save=progress(attempt), time=time(attempt, 20 * MINUTE)))
+    assert closed(current())
+    # A device that adopted the closed attempt sends the booked time: accepted, booked once.
+    done = send(b, body(b, 4, save=progress(attempt, basis={}, best=3), time=finished))
+    assert done["code"] == "ok" and done["achievement"]["completion"] == booked
+    assert current()["save"]["completed"] is True and closed(current())
+    # Its own differing completion is rejected, traceably.
+    other = time(attempt, 30 * MINUTE, status="measured", end=end + 900)
+    rejected = send(b, body(b, 5, save=progress(attempt, basis={}, best=3), time=other), 409)
+    assert rejected["code"] == "completion_conflict" and rejected["sequence_consumed"]
+    assert current()["server_revision"] == 5 and closed(current())
+    return path
 
 
 def godot_project(cache, work):
@@ -838,6 +885,49 @@ def time_clients(p, cache, work):
     again = time_client(godot, work, first, "first-again", profile="first", minutes=0)
     assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [2_700_000]
     assert first.http("GET", record).body == final
+    offline_clients(p, godot, work)
+
+
+def offline_clients(p, godot, work):
+    """ZS-B1 with real clients: an offline completion saved as a conflict, then discarded.
+
+    The booked completion closes the attempt. A new device adopts it, and the
+    device that kept the open board adopts it too and finishes with the booked time.
+    """
+    a = Client(p, "timetest-offline")
+    a.register()
+    b, c, d = copy.copy(a), copy.copy(a), copy.copy(a)
+    for client in (b, c, d):
+        client.token = client.device = client.generation = None
+        client.login()
+    path = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    time_client(godot, work, a, "offline-a", minutes=10)
+    assert time_client(godot, work, b, "offline-b", minutes=5)["adopted_ms"] == 10 * MINUTE
+    # A has not seen B's 15 minutes: it finishes its own 12 minutes offline, saved as a conflict.
+    solved = time_client(godot, work, a, "offline-a-solves", profile="offline-a", minutes=2, solve=1, adopt=0)
+    assert [r["active_ms"] for r in solved["records"]] == [12 * MINUTE]
+    booked = solved["record"]["completions"]
+    assert [(c["active_ms"], c["first_solution"], c["stars"]) for c in booked] == [(12 * MINUTE, True, 3)]
+    assert solved["record"]["save"]["completed"] is False and solved["record"]["time"]["active_ms"] == 12 * MINUTE
+    # A fourth device discards the completed board: the open board stays current, the attempt stays closed.
+    conflicts = d.http("GET", path + "/conflicts").body["items"]
+    assert len(conflicts) == 1
+    current = d.http("GET", path).body
+    seq = d.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"] + 1
+    discard = dict(mutation(seq, current["server_revision"], "discard", candidate_id=conflicts[0]["candidate_id"]),
+                   format="picross-sync/v4", progress_space="precampaign-v1")
+    d.http("POST", path + "/mutations", discard)
+    kept = d.http("GET", path).body
+    assert kept["save"]["completed"] is False and kept["time"]["status"] == "measured" and kept["completions"] == booked
+    # A further device adopts the closed attempt: the booked result, no open clock.
+    joined = time_client(godot, work, c, "offline-c", minutes=0)
+    assert joined["adopted_ms"] == -1 and [r["active_ms"] for r in joined["records"]] == [12 * MINUTE]
+    # B adopts it as well and finishes the board: its upload carries the booked time and is accepted.
+    again = time_client(godot, work, b, "offline-b-again", profile="offline-b", minutes=3, solve=1)
+    assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [12 * MINUTE]
+    final = d.http("GET", path).body
+    assert final["save"]["completed"] is True and final["time"]["active_ms"] == 12 * MINUTE
+    assert final["completions"] == booked
 
 
 def archive(a, b, restored, work, cache):

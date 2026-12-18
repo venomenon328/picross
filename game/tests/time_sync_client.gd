@@ -63,7 +63,8 @@ func play() -> void:
 		return
 	var session := profile.new_session(definition, {}, clock)
 	if session.timing == null: check(session.bind_time(session._time_profile, Timing.Origin.FRESH, clock), "fresh timer")
-	reconcile(session)
+	# --adopt=0: an offline device that has not seen the other devices' state.
+	reconcile(session, options.get("adopt", "1") != "0")
 	report.adopted_ms = session.timing.checkpoint().get("active_ms", -1) if session.timing != null else -1
 	check(session.timing != null and not session.timing.running(), "adopted time stays paused (Z2)")
 	if int(options.minutes) > 0: play_minutes(session)
@@ -100,11 +101,12 @@ func deliver() -> void:
 		item[1].call(item[0], true)
 	check(profile.flush_confirmed(), "local confirmation")
 
-func reconcile(session: Session) -> void:
+func reconcile(session: Session, adopt: bool = true) -> void:
 	var checkpoint := http(HTTPClient.METHOD_GET, profile.api_path("/device/checkpoint"))
 	var bound: bool = checkpoint.status == 200 and profile.bind_checkpoint(checkpoint.body, options.generation)
 	check(bound, "bind v4 checkpoint")
 	if not bound: bind_diagnosis(checkpoint)
+	if not adopt: return
 	var listing := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles"))
 	check(listing.status == 200, "v4 inventory")
 	for row: Dictionary in listing.body.get("items", []):
