@@ -617,8 +617,8 @@ The session retains its results across attempts.
 adds a separate, opt-in byte round trip. Load and validate the game first.
 Call `Session.import_time(profile, bytes, clock)` with the independently known
 profile and the matching generation. Pass `null` for absence (`ERR_FILE_NOT_FOUND`).
-Only the caller can establish a fresh or legacy origin and call `bind_time`
-accordingly. Empty or malformed bytes, incompatible versions, foreign identities
+The caller must establish the origin before calling `bind_time`. For an isolated
+v5 profile use the [read-only preview](#previewing-a-v5-attempt). Empty or malformed bytes, incompatible versions, foreign identities
 and inconsistent results return `ERR_INVALID_DATA`. Never silently replace a bad
 archive with a fresh clock. `export_time()` returns a new `PackedByteArray` or
 empty bytes on failure, including when no timer is bound.
@@ -658,6 +658,26 @@ conflicting retained history returns `ERR_ALREADY_IN_USE`. Open clocks resume
 only after renewed playability. Closed clocks stay closed, with result
 corrections still possible for the current measured UUID. A new attempt
 retains records and needs a new binding.
+
+### Previewing a v5 attempt
+
+On an idle isolated guest or synthetic account, call
+`AccountProfile.preview_legacy_time(definition, clock)` with one registered current
+sheet. See [source checks and statuses](SAVE_SYNC.md#read-only-v5-time-preview).
+Only `ready` carries a result. To replay it independently, construct a new
+`Session(definition)`, apply `SaveStore.apply(result.data, session)`, then call
+`session.import_time(profile.time_profile(), result.archive, clock)`. The preview
+already checks this round trip. It grants no profile write binding.
+
+`origin` uses the session's own completion and work checks in order.
+
+- `LEGACY_SOLVED` preserves an unknown time, even after undo or a completion
+  with zero helps. No checkpoint or record is invented on replay.
+- `LEGACY_STARTED` includes cells, undo, redo-only history or charged help.
+  The paused checkpoint starts with zero **measured remainder**, unknown start
+  and permanent `incomplete`. Counting resumes only when playable and unblocked.
+- `FRESH` waits for deliberate activity. Prior best stars, view settings, the
+  recent marker and file dates prove no work. Unsaved interactions are unknowable.
 
 ### Prepared local time files
 

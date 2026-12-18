@@ -694,6 +694,35 @@ Spätere Hilfen ergänzen den Verbrauch bei erhaltener angenommener Bestleistung
 Ein konkurrierendes Raster bleibt ein Konfliktkandidat. Die lokalen Hilfen nutzen
 die gewöhnlichen Sammeltermine. Ein älterer Server lässt den Upload ausstehend.
 
+## Read-only v5 time preview
+
+The [model preview](PROTOTYPE_P1.md#previewing-a-v5-attempt) requires an already
+open, confirmed `precampaign-v1` profile. Under the journal writer lock it rereads
+the checksummed v5 image and compares it with the opened instance and context.
+It validates both slot files without normal load, reset, archival or recovery.
+The slot digest covers `Protocol.progress` of the validated Primary **before**
+applying retained help and best results. It does not authenticate local history
+or view bytes. A missing v6 archive never authorizes this path.
+
+`ready` returns detached game `data`, `origin`, deterministic v1 `archive` bytes,
+`binding` (profile, space, puzzle, revision, attempt), slot generation `local`,
+`journal_sha256` and `primary_sha256` over the actual files. Recheck all sources
+under lock before any future migration. The preview only takes and releases the
+temporary lock. It leaves files, the recent marker, queue and request bytes alone.
+
+All other results contain only `status`.
+
+| Status | Meaning |
+| --- | --- |
+| `no_slot` | No journal slot, Primary or Backup. No UUID allocated. |
+| `not_v5`, `blocked.*`, `locked`, `pending`, `intent` | Wrong mode, existing profile block, lock unavailable, outstanding durability or unfinished publication |
+| `invalid_journal`, `stale`, `context_mismatch` | Invalid image, changed journal or inconsistent instance |
+| `definition`, `unsafe_path`, `reset`, `temporary` | Unregistered or changed sheet, unsafe path, reset marker or unfinished file |
+| `revision`, `backup_revision`, `invalid_backup` | Different raster revision or damaged backup |
+| `missing_primary`, `invalid_primary`, `recovery_required` | Missing or damaged Primary, with a usable Backup reported separately |
+| `untracked`, `ambiguous_slot`, `digest_mismatch`, `attempt_mismatch` | Missing slot association, conflicting generation or queue, changed progress or inconsistent attempt ledger |
+| `binding`, `archive` | Clock binding or independent archive round trip failed |
+
 ## Local time journal v6
 
 Only isolated tests in `precampaign-v1` opt in with the final `timed = true`
