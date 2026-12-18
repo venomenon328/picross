@@ -3,7 +3,7 @@
   "issue": "https://github.com/venomenon328/picross/issues/1235",
   "package": "CI-REGISTRY-A",
   "modules": ["tools.ci", "native.history", "native.export"],
-  "purpose": "Guard source registry isolation and export failures in Python. Exercise the shared fixture setup across a real history restart and check the restored catalog, visible count and pack in the sole Windows build.",
+  "purpose": "Guard source registry isolation and export failures in Python. Check the motif_transfer.py import inventory against all four existing fallback groups. Exercise the shared fixture setup across a real history restart and check the restored catalog, visible count and pack in the sole Windows build.",
   "omitted": "Other native groups share setup. Their graphics, catalog, adapter and interaction phases are unchanged and untested here, as are browser, server and installers. No second player job.",
   "test_changes": [
     {
