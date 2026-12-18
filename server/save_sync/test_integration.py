@@ -772,9 +772,13 @@ def timed_progress(a, b):
     return [path, path + "/history/2", path + "/conflicts/" + raster["candidate_id"], v4 + "/device/checkpoint", offline]
 
 
-def offline_completion(a, b, v4, body, progress, time):
+def offline_completion(a, b, v4, body, board, time):
     """ZS-B1: a completion booked from a saved conflict closes its attempt, whichever version is chosen."""
     path = v4 + "/puzzles/offline"
+
+    def progress(*args, **fields):
+        return dict(board(*args, **fields), definition_id="offline")
+
     attempt = str(uuid4())
     end = 1_700_005_000
 
