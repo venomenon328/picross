@@ -16,6 +16,10 @@ var ruler_release_barrier: bool = false
 const ClueOverlay = preload("res://ui/clue_overlay.gd")
 const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
 signal color_picked(id: int)
+## A deliberate player action for the attempt clock (AttemptTime.Action).
+## Layout, scaling and restored views never emit it.
+signal time_action(action: int)
+const AttemptTime = preload("res://model/attempt_time.gd")
 var pick_allowed: Callable
 var pick_owned := false
 
@@ -239,6 +243,7 @@ func zoom(direction: int, anchor: Vector2) -> void:
 	overview = false
 	_zoom_to_with_layout(step, anchor)
 	normalize_clue_steps()
+	time_action.emit(AttemptTime.Action.ZOOM)
 	view_changed.emit()
 	edited.emit()
 	queue_redraw()
@@ -441,6 +446,7 @@ func _gui_input(event: InputEvent) -> void:
 					pan_last = event.position
 					pan_origin = event.position
 					pan_drag_distance = 0.0
+					time_action.emit(AttemptTime.Action.CLUE)
 				else:
 					pan_target = ""
 					pan_line_index = -1
@@ -475,6 +481,7 @@ func start_ruler(event: InputEventMouseButton) -> bool:
 	ruler_end = cell
 	ruler_bracket.update_span(view, cell, cell, true)
 	sync_gesture_counter(event.position)
+	time_action.emit(AttemptTime.Action.RULER)
 	return true
 
 func move_ruler(point: Vector2) -> void:

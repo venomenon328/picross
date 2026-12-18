@@ -594,9 +594,9 @@ The session retains its results across attempts.
 - `FRESH` waits for a deliberate action. `LEGACY_STARTED` measures only the remaining
   work with unknown start. `LEGACY_SOLVED` stays closed without a time or new record.
   Only `RESUME` takes a checkpoint. All begin paused.
-- The future page controller sets `timing.set_playable(true)` only on a fully usable
-  sheet, toggles independent reasons with `set_blocked` and sends deliberate actions
-  to `activity`. Confirmed edits also signal activity. A first reveal starts the
+- The page sets `timing.set_playable(true)` only on a fully usable sheet, toggles
+  independent reasons with `set_blocked` and sends deliberate actions to `activity`
+  ([attempt time events](#attempt-time-events)). Confirmed edits also signal activity. A first reveal starts the
   attempt on successful local confirmation even if focus has since moved away.
   Active time accrues only while the sheet is playable and all blockers are clear.
   Viewing, pointer motion and evaluation alone never start timing. The default clock uses
@@ -836,5 +836,52 @@ is read-only. Keep the final view in `session.view_state`.
 
 The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
 determines the possible loss window. The player still opens v5. Account migration,
-other slot mutations, page events, real browser confirmation, transport
-and final account attribution remain separate work.
+other slot mutations, connecting this coordinator to the page, real browser
+confirmation, transport and final account attribution remain separate work.
+
+### Attempt time events
+
+[ZEIT-EREIGNIS-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7828036523)
+maps the real page onto the bound clock of the active session through
+[AttemptTimeEvents](../../game/ui/attempt_time_events.gd). It owns no time,
+counter, pause button or display. A session without a clock (the v5 player)
+receives no call, and no slot, journal or marker byte changes.
+
+| Page event | Clock |
+| --- | --- |
+| Cell edit, including undo and redo | `activity(CELL)` in the model, as before |
+| Colour choice (palette, number key, colour pick) | `activity(COLOR)` |
+| Player zoom step (wheel, minus, plus) that changes the step | `activity(ZOOM)` |
+| Ruler press accepted on the grid | `activity(RULER)` |
+| Press that takes a scrollable clue line for navigation | `activity(CLUE)` |
+| Help used in the puzzle | The existing help path (`confirmed_help`) |
+| Worksheet shown and settled after the book motion and its release barrier | `set_playable(true)`; otherwise `false` |
+| Catalog visible | `CATALOG` |
+| Information page, help or settings section | `PLAYER_HELP` or `SETTINGS` |
+| Book motion pending or running | `TRANSITION` |
+| Application focus lost | `FOCUS` |
+| Native window minimized | `MINIMIZED` |
+| Browser tab hidden (lifecycle callback; cleared once `document.hidden` is false) | `HIDDEN` |
+| Quit attempt in progress (`quit_after_flush`, `leave_app`) | `CLOSED`, cleared if the quit is refused or fails |
+| Another sheet becomes active | `SHEET` and not playable on the previous session |
+| `rebind_profile` | `PROFILE` and not playable on the previous session |
+
+- The page derives these reasons from its visible state on every event and on
+  every frame. Only changes are sent, so model reasons such as `HELP_PENDING`
+  stay untouched. Reasons are raised before others are released. Several
+  reasons therefore resume only together.
+- A new session receives only the page reasons that still hold. A replaced
+  clock of the same session, such as a new attempt, receives the full current
+  state. Returning to an earlier session replaces all of its reasons.
+- Opening, the book motion, viewing, hover and pointer motion, restoring the
+  view on load and layout or scale zoom send no activity. An action before
+  playability or under any reason starts nothing. A long input pause on the
+  active sheet does not pause.
+- Opening player help is a pause, not a help use. Tool changes (fill, erase),
+  scrolling and the miniature are not starting actions.
+- Completion stops the clock in the model. The ending, viewing and reopening a
+  solved sheet do not count. Undo and redo never change elapsed time.
+- Limits: the native frame hook detects minimizing within one frame; the
+  headless display server never reports it. The browser mapping is fixed here
+  and in code only; its proof belongs to the web confirmation. Starting v6 in
+  the player is separate work.

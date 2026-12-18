@@ -260,6 +260,12 @@ Geänderter Bestand und Verlassen entwerten die Bindung.
 | Normales Ende | Gebundenes Ziel; Releasebarriere bleibt bis zum Loslassen bestehen. |
 | Beenden | Generation entwerten und Ressourcen lösen, anschließend Pflichtflush/Schließvertrag ausführen. |
 
+**Attempt time.** A pending or running motion pauses a bound attempt clock with
+`TRANSITION`. The worksheet becomes playable only after the motion has settled on
+it and its release barrier has ended. Catalog, information sections, focus and
+quit map as in [P1 attempt time events](PROTOTYPE_P1.md#attempt-time-events).
+Each motion boundary updates the clock immediately.
+
 Erzwungene Zielstabilisierung wartet nicht auf einen noch ungeladenen Hintergrund.
 Bereits publizierte Hintergründe bleiben erhalten; für noch nicht publizierte
 Besuche gilt die Bereitschafts-/Auslassentscheidung bei Stabilisierung aus

@@ -18,6 +18,15 @@ var recent: RecentPuzzle
 var pending_edits: Dictionary = {}
 var web_lifecycle_callback: JavaScriptObject
 var web_leaving: bool = false
+const AttemptTimeEvents = preload("res://ui/attempt_time_events.gd")
+const TimeBlock = AttemptTimeEvents.Block
+const TimeAction = AttemptTimeEvents.AttemptTime.Action
+var time_events := AttemptTimeEvents.new()
+# Page facts for the attempt clock that no visible control records.
+var window_minimized := false
+var _observed_minimized := false
+var web_hidden := false
+var time_closing := false
 const BookButton = preload("res://ui/book_button.gd")
 const BookChoice = preload("res://ui/book_choice.gd")
 const BookControls = preload("res://ui/book_controls.gd")
@@ -229,6 +238,9 @@ func _ready() -> void:
 		# Focus, modal windows and release barriers can change without a
 		# board edit or pointer motion, even while the book suspends input.
 		get_tree().process_frame.connect(_update_zoom)
+	# Events below update the clock at once. The frame hook catches a clock the
+	# model replaced and states that change without an event (minimizing).
+	get_tree().process_frame.connect(sync_attempt_time)
 	if DisplaySettings.supported(self):
 		display_controller = DisplaySettings.Controller.new()
 		add_child(display_controller)
@@ -299,6 +311,8 @@ func _load_profile_slots() -> void:
 
 func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> void:
 	var prior_id := str(session.definition.id) if session != null and not profile_changed else ""
+	# Old sessions keep their PROFILE pause; the new ones get only page reasons.
+	time_events.leave(TimeBlock.PROFILE)
 	_cancel_interaction()
 	save_timer.stop()
 	reset_dialog.hide()
@@ -315,6 +329,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
 	else: board.session = null
 	if not information.visible: present_album()
+	sync_attempt_time()
 
 func _write_profile_slot(item: Session, view: Dictionary) -> String:
 	if not account_profile: return store.write_slot(item,view)
@@ -562,6 +577,7 @@ func set_tool(tool: String) -> void:
 
 func select_color(id: int) -> void:
 	if actions.has("color-%d" % id):
+		_time_action(TimeAction.COLOR)
 		board.active_color = id
 		set_tool("fill")
 
@@ -852,6 +868,7 @@ func _completion_finished() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: application_focused = false
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: application_focused = true
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]: sync_attempt_time()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
 		board.invalidate_reveal_context()
 		_cancel_interaction()
@@ -1117,9 +1134,13 @@ func leave_app() -> void:
 					if not notice.visible: notice.queue_free())
 				add_child(notice)
 				notice.popup_centered()
+				set_time_closing(false)
 				return
-		if not language.pending.is_empty(): return
+		if not language.pending.is_empty():
+			set_time_closing(false)
+			return
 	_cancel_interaction()
+	set_time_closing(true)
 	if _flush_current():
 		if recent != null: recent.retry()
 		if OS.has_feature("web"):
@@ -1151,10 +1172,16 @@ func leave_app() -> void:
 			if status != "ready":
 				get_tree().paused = false
 				web_leaving = false
+				set_time_closing(false)
 				return
 		get_tree().quit()
+	else:
+		set_time_closing(false)
 
 func _web_lifecycle(_arguments: Array) -> void:
+	# The shell reports hiding but not the return; the frame hook clears it.
+	web_hidden = _document_hidden()
+	sync_attempt_time()
 	if web_leaving: return
 	board.invalidate_reveal_context()
 	_cancel_interaction()
@@ -1266,6 +1293,7 @@ func _build_work() -> void:
 	board.committed.connect(_on_commit)
 	board.pick_allowed = work_input_available
 	board.color_picked.connect(select_color)
+	board.time_action.connect(_time_action)
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
 	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = play_text.coordinates(cell))
@@ -1906,3 +1934,49 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_update_status()
 	_update_actions()
 	laying_out = false
+
+func _document_hidden() -> bool:
+	return OS.has_feature("web") and JavaScriptBridge.eval("document.hidden", true) == true
+
+## A quit attempt pauses the clock; a refused or failed quit releases it again.
+func set_time_closing(value: bool) -> void:
+	time_closing = value
+	sync_attempt_time()
+
+## Fully usable worksheet (Z2). The book adds its transition state.
+func _time_playable() -> bool:
+	return session != null and not session.completed and board.session == session \
+		and work.is_visible_in_tree() and board.is_visible_in_tree()
+
+func _time_transition() -> bool:
+	return false
+
+func _time_reasons() -> Dictionary:
+	var info := information.visible
+	return {TimeBlock.CATALOG: album.visible,
+		TimeBlock.PLAYER_HELP: info and information_section == "help",
+		TimeBlock.SETTINGS: info and information_section != "help",
+		TimeBlock.TRANSITION: _time_transition(),
+		TimeBlock.FOCUS: not application_focused,
+		TimeBlock.MINIMIZED: window_minimized,
+		TimeBlock.HIDDEN: web_hidden,
+		TimeBlock.CLOSED: time_closing}
+
+## Map the current page onto the active session's bound clock (P1 "Attempt
+## time events"). A no-op for sessions without a clock.
+func sync_attempt_time() -> void:
+	if album == null or board == null or information == null or work == null:
+		return
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		# Follow changes of the window mode; the platform sends no event for it.
+		# The headless server reports no real window and stays unpaused.
+		var minimized := get_window().mode == Window.MODE_MINIMIZED
+		if minimized != _observed_minimized:
+			_observed_minimized = minimized
+			window_minimized = minimized
+	if web_hidden and OS.has_feature("web"): web_hidden = _document_hidden()
+	time_events.apply(session, _time_playable(), _time_reasons())
+
+func _time_action(action: int) -> void:
+	sync_attempt_time()
+	time_events.activity(session, action)
