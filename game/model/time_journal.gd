@@ -317,6 +317,56 @@ func discard_unpublished_candidate() -> bool:
 	if digest != entry.primary_sha256: return false
 	return DirAccess.remove_absolute(path) == OK and Store.SaveRevision.hash_file(path) == null
 
+# Restart inside the slot writer's rotation. Only two states between its
+# renames are resumable: the old Backup already removed, or the predecessor
+# already moved to Backup. Each step first proves the committed predecessor
+# and the exact prepared target again, then rereads the actual files. Any
+# contradiction stops without touching a file. Absence means a true absence.
+func resume_rotation() -> bool:
+	var entry: Dictionary = _profile._state.intent
+	if not _profile._journal.locked or entry.get("operation") != "snapshot": return false
+	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
+	if prior.is_empty() or not rotates(prior, entry): return false
+	var key := _profile._store.key_for_definition(entry.id)
+	for _step: int in 2:
+		var found := _rotation_state(key, prior, entry)
+		if found.is_empty(): return false
+		var store := _profile._store
+		if found == "installed": return true
+		var source := store.path_for(key, ".json" if found == "dropped" else ".tmp")
+		var target := store.path_for(key, ".bak" if found == "dropped" else ".json")
+		if DirAccess.rename_absolute(store._absolute(source), store._absolute(target)) != OK: return false
+		if found == "dropped" and store.fail_step == "resume_rotation": return false
+	return _rotation_state(key, prior, entry) == "installed"
+
+func _rotation_state(key: String, prior: Dictionary, entry: Dictionary) -> String:
+	var journal := _profile._journal
+	var store := _profile._store
+	if not journal.locked or FileAccess.get_sha256(journal.path) != journal.digest \
+			or _profile._state.intent != entry or not _profile._safe_slot(key) \
+			or Store.SaveRevision.pending(store, key):
+		return ""
+	var old: String = prior.primary.primary_sha256
+	var primary: Variant = Store.SaveRevision.hash_file(store.path_for(key))
+	var backup: Variant = Store.SaveRevision.hash_file(store.path_for(key, ".bak"))
+	var temporary: Variant = Store.SaveRevision.hash_file(store.path_for(key, ".tmp"))
+	if temporary == null and primary == entry.primary_sha256 and backup == old: return "installed"
+	var found := ""
+	if primary == old and backup == null and prior.backup != null: found = "dropped"
+	elif primary == null and backup == old: found = "moved"
+	if found.is_empty() or temporary != entry.primary_sha256: return ""
+	var definition := Definition.load_fixture(key)
+	var file := _read(store.path_for(key, ".tmp"))
+	var exact := (JSON.stringify(entry.value, "", true, true) + "\n").to_utf8_buffer()
+	if file.error != OK or file.bytes != exact: return ""
+	var target := _restore_bytes(exact, definition, entry.time, Timing.Clock.new())
+	var path := store.path_for(key, ".json" if found == "dropped" else ".bak")
+	var before := _read_session(path, definition, prior.primary, Timing.Clock.new())
+	if not target.has("session") or not before.has("session") \
+			or not _valid_transition(key, prior, entry, before, target.session):
+		return ""
+	return found
+
 func stage(key: String, session: Session, entry: Dictionary, bytes: PackedByteArray) -> bool:
 	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
 	var pairs := _pairs(key, prior.get("primary"), prior.get("backup"))

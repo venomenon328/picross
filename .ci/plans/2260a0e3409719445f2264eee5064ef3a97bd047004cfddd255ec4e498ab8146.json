@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-ROTATION-A",
+  "modules": [
+    "native.core",
+    "native.history"
+  ],
+  "purpose": "Verify the resumed v6 rotation states, repeated interruptions, faults and an undisturbed reference in native.core, and a fresh reader process directly after the writer stopped inside the rotation in native.history. Regular Windows x64 build.",
+  "omitted": "Unchanged rendering, catalog, export, web adapter, network, server and transport. A build proves no Windows start, and a process switch proves no power-loss safety.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_journal_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Replace the blanket partial-rotation block with resumption from fully proven files, repeated blocks for manipulated files, guest and account help, attempt and view cases, and byte checks."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Reopen a rotation interrupted by the writer process in the existing independent reader process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

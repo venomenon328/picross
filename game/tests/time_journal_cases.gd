@@ -41,6 +41,7 @@ static func run(t: SceneTree) -> void:
 		for recover: bool in [false, true]:
 			retry_after_temp(t, existing, recover)
 	callbacks(t)
+	rotations(t)
 	cleanup_failures(t)
 	compatibility(t)
 	for guest: bool in [true, false]: attempts(t, guest)
@@ -494,11 +495,361 @@ static func callbacks(t: SceneTree) -> void:
 	s.view_state.zoom = 36
 	t.check(p.save(s, s.view_state) == 0, "stop inside rotation")
 	var path := p._store.path_for("t01", ".bak")
+	var temp := p._store.path_for("t01", ".tmp")
 	var old := FileAccess.get_file_as_bytes(path)
+	var candidate := FileAccess.get_file_as_bytes(temp)
+	Sync.write(temp, candidate.get_string_from_utf8().replace('"zoom":36', '"zoom":40'))
+	var manipulated := FileAccess.get_file_as_bytes(temp)
 	for _retry: int in 2:
 		t.check(not Isolated.new().open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
-			and not old.is_empty() and FileAccess.get_file_as_bytes(path) == old
-			and not FileAccess.file_exists(p._store.path_for("t01")), "partial rotation stays blocked and preserved")
+			and not old.is_empty() and manipulated != candidate and FileAccess.get_file_as_bytes(path) == old
+			and FileAccess.get_file_as_bytes(temp) == manipulated
+			and not FileAccess.file_exists(p._store.path_for("t01")), "manipulated temp keeps partial rotation blocked")
+	write_bytes(temp, candidate)
+	for _retry: int in 2:
+		var resumed := Isolated.new()
+		t.check(resumed.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true)
+			and resumed.status().local == 4 and resumed.status().intent.is_empty()
+			and FileAccess.get_file_as_bytes(path) == old and not FileAccess.file_exists(temp)
+			and FileAccess.get_file_as_bytes(p._store.path_for("t01")) == candidate, "proven partial rotation finishes once")
+
+static func write_bytes(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+# ZEIT-ROTATION-A: restart between the slot writer's renames.
+class Rotation extends Stop:
+	var base := ""
+	var fail := ""
+	func _profile_base() -> String:
+		return base
+	func _open_locked(generation: String, initialize: bool) -> bool:
+		_store.fail_step = fail
+		return super._open_locked(generation, initialize)
+
+static func rotation(name: String, guest: bool, create := false, boundary := "", fail := "",
+		adapter: RefCounted = null) -> Rotation:
+	var p := Rotation.new()
+	p.base = "user://rotation-test/" + name
+	p.boundary = boundary
+	p.fail = fail
+	return p if open(p, guest, create, adapter) else null
+
+static func device_checkpoint() -> Dictionary:
+	return {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
+		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
+
+# Exact bytes of every file the profile can own. Absence is null.
+static func profile_files(p: Profile) -> Dictionary:
+	var result := {}
+	var paths: Array[String] = [p._journal.path, p._recent.path]
+	for suffix: String in [".json", ".bak", ".tmp"]: paths.append(p._store.path_for("t01", suffix))
+	var directory := p._root.path_join("time-archives")
+	for name: String in DirAccess.get_files_at(directory): paths.append(directory.path_join(name))
+	for path: String in paths:
+		result[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
+	return result
+
+static func restore_files(files: Dictionary) -> void:
+	for path: String in files:
+		if files[path] == null:
+			if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+		else: write_bytes(path, files[path])
+
+static func remove_tree(path: String) -> void:
+	for name: String in DirAccess.get_files_at(path): DirAccess.remove_absolute(path.path_join(name))
+	for name: String in DirAccess.get_directories_at(path): remove_tree(path.path_join(name))
+	DirAccess.remove_absolute(path)
+
+static func copy_tree(from: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	for name: String in DirAccess.get_files_at(from): DirAccess.copy_absolute(from.path_join(name), to.path_join(name))
+	for name: String in DirAccess.get_directories_at(from): copy_tree(from.path_join(name), to.path_join(name))
+
+static func archive_names(p: Profile) -> Dictionary:
+	var result := {}
+	var directory := p._root.path_join("time-archives")
+	for name: String in DirAccess.get_files_at(directory):
+		result[name] = FileAccess.get_file_as_bytes(directory.path_join(name))
+	return result
+
+static func almost_solved(s: Session) -> void:
+	var action := []
+	for i: int in s.player.cells.size():
+		var color := int(s.definition.solution[i / 20][i % 20])
+		if color > 0 and i != 22: action.append({"index": i, "before": -1, "after": color})
+	s.player.commit(action)
+
+static func interrupt(p: Rotation, s: Session, kind: String, clock: Clock) -> bool:
+	p._store.fail_step = "after_rotation"
+	clock.ticks += 50
+	var version := 0
+	match kind:
+		"view":
+			s.view_state.zoom = 36
+			version = p.save(s, s.view_state)
+		"help": version = p.request_help(s, "reveal", 22, Callable())
+		"attempt": version = p.new_attempt(s)
+	p._store.fail_step = ""
+	return version == 0 and not p.reconciliation().state.intent.is_empty()
+
+static func rotations(t: SceneTree) -> void:
+	# Kind, guest, earlier Backup, old Backup already removed, interruptions while resuming.
+	resumed_rotation(t, "view", false, true, true, ["resume", "finish"])
+	resumed_rotation(t, "view", true, true, false, ["finish"])
+	resumed_rotation(t, "view", false, false, false, [])
+	resumed_rotation(t, "view", true, false, true, [])
+	resumed_rotation(t, "help", true, false, false, ["finish"])
+	resumed_rotation(t, "help", false, true, true, [])
+	resumed_rotation(t, "attempt", true, true, true, ["resume"])
+	resumed_rotation(t, "attempt", false, false, false, [])
+	rotation_faults(t)
+
+static func resumed_rotation(t: SceneTree, kind: String, guest: bool, earlier: bool, dropped: bool, stops: Array) -> void:
+	var name := "%s-%s-%s-%s" % [kind, "guest" if guest else "account", earlier, dropped]
+	var label := "rotation " + name + ": "
+	var p := rotation(name, guest, true)
+	if p == null:
+		t.check(false, label + "create")
+		return
+	var id: String = t.fixture.id
+	var clock := Clock.new()
+	var s := p.new_session(t.fixture)
+	start(t, s, clock)
+	if kind == "help": almost_solved(s)
+	clock.ticks = 100
+	t.check(p.save(s, s.view_state) == 1, label + "first pair")
+	if earlier:
+		clock.ticks = 200
+		s.view_state.zoom = 32
+		t.check(p.save(s, s.view_state) == 2, label + "earlier Backup")
+	var request := {}
+	if not guest:
+		t.check(p.bind_checkpoint(device_checkpoint(), Sync.EPOCH), label + "bind request")
+		# A view-only save keeps the queue. Pin the latest progress snapshot.
+		var latest: Array = p.status().entries.keys()
+		latest.sort()
+		request = p.prepare(int(latest.back()), 0)
+		t.check(not request.is_empty(), label + "prepared request")
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	var temp := p._store.path_for("t01", ".tmp")
+	var prior := p.status()
+	var old := FileAccess.get_file_as_bytes(primary)
+	var records := s.time_records()
+	var history := s.player.history.duplicate(true)
+	var reference := {}
+	if kind == "view":
+		# The same save without interruption in the same root. Requests bind
+		# the root. Afterwards restore the exact prior files.
+		var twin := "user://rotation-test/" + name + "-prior"
+		copy_tree(p.base, twin)
+		var undisturbed := rotation(name, guest)
+		var other := Clock.new()
+		var live := undisturbed.new_session(t.fixture, {}, other)
+		live.timing.set_playable(true)
+		other.ticks = 50
+		live.view_state.zoom = 36
+		t.check(undisturbed.save(live, live.view_state) == prior.local + 1, label + "undisturbed reference")
+		reference = {"state": undisturbed.status(), "journal": FileAccess.get_file_as_bytes(p._journal.path),
+			"primary": FileAccess.get_file_as_bytes(primary), "archives": archive_names(undisturbed)}
+		remove_tree(p.base)
+		copy_tree(twin, p.base)
+		remove_tree(twin)
+	if not interrupt(p, s, kind, clock):
+		t.check(false, label + "interrupt inside rotation")
+		return
+	var at := clock.ticks
+	var intent: Dictionary = p.reconciliation().state.intent
+	var candidate := FileAccess.get_file_as_bytes(temp)
+	t.check(not FileAccess.file_exists(primary) and FileAccess.get_file_as_bytes(backup) == old
+		and FileAccess.get_sha256(temp) == intent.primary_sha256, label + "stopped after rotation")
+	if dropped:
+		# The state right after the writer removed the earlier Backup.
+		t.check(DirAccess.rename_absolute(backup, primary) == OK, label + "restore removal state")
+	if dropped and not earlier:
+		# An intact pre-state without any Backup is cancelled as before.
+		for _retry: int in 2:
+			var intact := rotation(name, guest)
+			t.check(intact != null and intact.status() == prior and FileAccess.get_file_as_bytes(primary) == old
+				and not FileAccess.file_exists(backup) and not FileAccess.file_exists(temp), label + "cancel intact pre-state")
+		return
+	for stop: String in stops:
+		var journal := FileAccess.get_file_as_bytes(p._journal.path)
+		var stopped := rotation(name, guest, false, "finish" if stop == "finish" else "",
+			"resume_rotation" if stop == "resume" else "")
+		t.check(stopped == null and FileAccess.get_file_as_bytes(p._journal.path) == journal
+			and FileAccess.get_file_as_bytes(backup) == old, label + "stop while resuming " + stop)
+		if stop == "resume":
+			t.check(not FileAccess.file_exists(primary) and FileAccess.get_file_as_bytes(temp) == candidate,
+				label + "first resumed move only")
+		else:
+			t.check(FileAccess.get_file_as_bytes(primary) == candidate and not FileAccess.file_exists(temp),
+				label + "installed before journal")
+	var first := {}
+	var restored: Session
+	for retry: int in 2:
+		var adapter := Sync.Deferred.new() if retry == 0 and not guest and kind == "view" else null
+		var q := rotation(name, guest, false, "", "", adapter)
+		if q == null:
+			t.check(false, label + "resume rotation")
+			return
+		if adapter != null:
+			for item: Array in adapter.deliveries: item[1].call(item[0], item[0].local != intent.local)
+			t.check(q.local_failed() and not q.locally_confirmed(intent.local) and q.new_session(t.fixture) == null,
+				label + "negative confirmation keeps the target pending")
+			q.retry_local()
+			var retried: Array = adapter.deliveries.back()
+			retried[1].call(retried[0], true)
+			t.check(retried[0].local == intent.local and q.locally_confirmed(intent.local) and q.flush_confirmed(),
+				label + "retry confirms the same generation")
+		var state := q.status()
+		var slot: Dictionary = state.slots[id]
+		var files := Profile.Timed.new(q._root, q)
+		if retry == 0: first = state
+		t.check(state == first and state.intent.is_empty() and state.local == intent.local
+			and slot.primary == intent.time and slot.backup == prior.slots[id].primary
+			and FileAccess.get_file_as_bytes(primary) == candidate and FileAccess.get_file_as_bytes(backup) == old
+			and not FileAccess.file_exists(temp), label + "finish exactly once")
+		t.check(FileAccess.get_sha256(files._path(slot.primary)) == slot.primary.archive_sha256
+			and FileAccess.get_sha256(files._path(slot.backup)) == slot.backup.archive_sha256,
+			label + "both archive bindings")
+		var keys: Array = prior.entries.keys()
+		if not guest and kind != "view": keys.append(str(int(intent.local)))
+		t.check(state.entries.keys() == keys, label + "one booking in the queue")
+		if not guest:
+			t.check(q.bind_checkpoint(device_checkpoint(), Sync.EPOCH) and q.resume_request() == request
+				and q.resume_request().body.to_utf8_buffer() == request.body.to_utf8_buffer(), label + "unchanged request bytes")
+		restored = q.new_session(t.fixture, {}, clock)
+		if restored == null:
+			t.check(false, label + "load resumed target")
+			return
+		t.check(restored.slot_generation == intent.local, label + "generation")
+		match kind:
+			"view":
+				t.check(restored.view_state.zoom == 36 and restored.player.history == history
+					and restored.timing.checkpoint().active_ms == at and restored.time_records() == records,
+					label + "history and active time")
+			"help":
+				var done := restored.time_records()
+				t.check(restored.completed and restored.help_count == 1 and done.size() == 1
+					and done[0].active_ms == at and done[0].stars == 2 and restored.remaining_help("reveal") == 2,
+					label + "help completion booked once")
+			"attempt":
+				t.check(fresh(restored, intent.local, 0) and restored.attempt_id == intent.time.binding.attempt
+					and restored.attempt_id != s.attempt_id and restored.time_records() == records, label + "confirmed new attempt")
+		p = q
+	if kind == "view":
+		t.check(p.status() == reference.state and FileAccess.get_file_as_bytes(p._journal.path) == reference.journal
+			and candidate == reference.primary, label + "same result as an undisturbed save")
+		var actual := archive_names(p)
+		if earlier:
+			# A restart never proves the removal of the earlier Backup archive.
+			var displaced := Profile.Timed.new(p._root, p)._path(prior.slots[id].backup).get_file()
+			t.check(not reference.archives.has(displaced) and actual.has(displaced), label + "orphan kept")
+			actual.erase(displaced)
+		t.check(actual == reference.archives, label + "same archives")
+	restored.timing.set_playable(true)
+	clock.ticks += 7
+	restored.view_state.zoom = 40
+	t.check(p.save(restored, restored.view_state) == intent.local + 1
+		and p.status().slots[id].backup == intent.time and FileAccess.get_file_as_bytes(backup) == candidate,
+		label + "regular save afterwards")
+
+static func rotation_faults(t: SceneTree) -> void:
+	var name := "faults"
+	var p := rotation(name, false, true)
+	var clock := Clock.new()
+	var s := p.new_session(t.fixture)
+	start(t, s, clock)
+	clock.ticks = 100
+	t.check(p.save(s, s.view_state) == 1, "fault source")
+	clock.ticks = 200
+	s.view_state.zoom = 32
+	t.check(p.save(s, s.view_state) == 2 and interrupt(p, s, "view", clock), "fault rotation")
+	var state: Dictionary = p.reconciliation().state
+	var id: String = t.fixture.id
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	var temp := p._store.path_for("t01", ".tmp")
+	var files := Profile.Timed.new(p._root, p)
+	var pristine := profile_files(p)
+	var old := FileAccess.get_file_as_bytes(backup)
+	var candidate := FileAccess.get_file_as_bytes(temp)
+	var foreign := old.get_string_from_utf8().replace(s.attempt_id, Session.new_uuid())
+	for fault: String in ["missing_temp", "foreign_temp", "temp_lf", "predecessor_archive", "foreign_backup",
+			"unexpected_primary", "dropped_primary", "missing_intent"]:
+		match fault:
+			"missing_temp": DirAccess.remove_absolute(temp)
+			"foreign_temp": write_bytes(temp, old)
+			"temp_lf": write_bytes(temp, candidate.slice(0, candidate.size() - 1))
+			"predecessor_archive":
+				write_bytes(files._path(state.slots[id].primary), FileAccess.get_file_as_bytes(files._path(state.slots[id].backup)))
+			"foreign_backup": Sync.write(backup, foreign)
+			"unexpected_primary": Sync.write(primary, foreign)
+			"dropped_primary":
+				DirAccess.rename_absolute(backup, primary)
+				Sync.write(primary, foreign)
+			"missing_intent":
+				var cleared: Dictionary = state.duplicate(true)
+				cleared.intent = {}
+				write_image(p, cleared)
+		var before := profile_files(p)
+		var opened := []
+		for _retry: int in 2:
+			var q := rotation(name, false)
+			opened.append(q != null)
+			t.check(profile_files(p) == before, "no file change with " + fault)
+		t.check(opened == [false, false] or fault == "missing_intent", "stay blocked with " + fault)
+		restore_files(pristine)
+	t.check(profile_files(p) == pristine and rotation(name, false) != null and FileAccess.get_file_as_bytes(primary) == candidate,
+		"restored proof resumes")
+
+# Writer stops inside the rotation; an independent process resumes it.
+static func rotation_restart(writer: bool) -> bool:
+	var definition := Profile.Definition.load_fixture("t01")
+	var clock := Clock.new()
+	var p := rotation("restart", false, writer)
+	if p == null: return false
+	var expected := p._root.get_base_dir().path_join("rotation-expected.txt")
+	if writer:
+		var s := p.new_session(definition)
+		if not s.bind_time(s._time_profile, Timing.Origin.FRESH, clock): return false
+		s.timing.set_playable(true)
+		s.timing.activity(Timing.Action.RULER)
+		s.player.commit([{"index": 0, "before": -1, "after": 1}])
+		clock.ticks = 1000
+		if p.save(s, s.view_state) != 1: return false
+		s.player.commit([{"index": 1, "before": -1, "after": 1}])
+		clock.ticks = 2000
+		if p.save(s, s.view_state) != 2: return false
+		Sync.write(expected, FileAccess.get_sha256(p._store.path_for("t01")))
+		clock.ticks = 2500
+		return interrupt(p, s, "view", clock) and not FileAccess.file_exists(p._store.path_for("t01"))
+	var state := p.status()
+	var slot: Dictionary = state.slots.get(definition.id, {})
+	var files := Profile.Timed.new(p._root, p)
+	if slot.is_empty() or state.local != 3 or not state.intent.is_empty() or slot.primary.generation != 3 \
+			or slot.backup == null or slot.backup.generation != 2 \
+			or FileAccess.get_sha256(p._store.path_for("t01", ".bak")) != FileAccess.get_file_as_string(expected) \
+			or slot.backup.primary_sha256 != FileAccess.get_file_as_string(expected) \
+			or FileAccess.get_sha256(files._path(slot.primary)) != slot.primary.archive_sha256 \
+			or FileAccess.get_sha256(files._path(slot.backup)) != slot.backup.archive_sha256:
+		return false
+	var s := p.new_session(definition, {}, clock)
+	if s == null or s.slot_generation != 3 or s.view_state.zoom != 36 or s.player.cursor != 2 \
+			or s.player.history != [[{"index": 0, "before": -1, "after": 1}], [{"index": 1, "before": -1, "after": 1}]] \
+			or s.timing.checkpoint().active_ms != 2550:
+		return false
+	var again := rotation("restart", false)
+	if again == null or again.status() != state: return false
+	s = again.new_session(definition, {}, clock)
+	s.timing.set_playable(true)
+	clock.ticks += 450
+	s.view_state.zoom = 40
+	return again.save(s, s.view_state) == 4 and again.status().slots[definition.id].backup == slot.primary \
+		and again.new_session(definition).timing.checkpoint().active_ms == 3000
 
 class Attempts extends Stop:
 	func _profile_base() -> String:

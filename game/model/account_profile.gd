@@ -709,6 +709,10 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 			var cancelled := _state.duplicate(true)
 			cancelled.intent = {}
 			return _publish(cancelled)
+		# Restart inside the rotation. Finish the proven target, then share
+		# the regular target check and publication below.
+		if reopening and not matched and files.resume_rotation():
+			matched = _matches_primary(entry, verified)
 		matched = matched and files.matches_target(key, prior, entry)
 	if not matched:
 		_blocked = "blocked.intent"
