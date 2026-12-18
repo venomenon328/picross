@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from fastapi.responses import Response
 
 from .db import Failure, quota, stamp
-from .models import Mutation, SpaceMutation, TypedMutation
+from .models import Mutation, SpaceMutation, TimedMutation, TimedSnapshot, TypedMutation
 
 VERSION = " FROM versions WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
 CANDIDATE = " FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s"
@@ -36,21 +36,112 @@ def export(row, *, full=False):
     return result
 
 
-def version(db, key, revision=None):
+def version(db, key, revision=None, timed=False):
     if revision is None:
         suffix = " ORDER BY server_revision DESC LIMIT 1"
     else:
         suffix = " AND server_revision=%s AND server_revision < (SELECT server_revision FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)"
         key = (*key, revision, *key)
-    row = db.execute("SELECT " + VMETA + ",save" + VERSION + suffix, key).fetchone()
-    return scoped_record(db, key[:3], export(row, full=True))
+    row = db.execute("SELECT " + VMETA + ",save,attempt_time" + VERSION + suffix, key).fetchone()
+    stored = row.pop("attempt_time") if row else None
+    record = scoped_record(db, key[:3], export(row, full=True))
+    if timed:
+        # The current record shows the attempt's latest confirmed time, also after a v3 write.
+        current = revision is None and record["save"] is not None
+        timed_record(db, key[:3], record, effective_time(db, key[:3], record["save"]["attempt"]["id"]) if current else stored)
+    return record
 
 
-def candidate(db, key, cid):
-    return scoped_record(db, key, export(
-        db.execute("SELECT " + CMETA + ",save" + CANDIDATE + " AND candidate_id=%s", (*key, cid)).fetchone(),
-        full=True,
-    ))
+def candidate(db, key, cid, timed=False):
+    row = db.execute("SELECT " + CMETA + ",save,attempt_time" + CANDIDATE + " AND candidate_id=%s", (*key, cid)).fetchone()
+    stored = row.pop("attempt_time") if row else None
+    record = scoped_record(db, key, export(row, full=True))
+    if timed:
+        timed_record(db, key, record, stored)
+    return record
+
+
+def timed_record(db, key, record, time):
+    record["time"] = time if record["save"] is not None else None
+    record["completions"] = completions(db, key)
+
+
+TIME_KEY = "account_id=%s AND progress_space=%s AND puzzle_id=%s AND attempt_id=%s"
+COMPLETION_FIELDS = ("attempt_id", "definition_revision", "first_solution", "incomplete", "start_unix",
+                     "active_ms", "end_unix", "checks", "reveals", "stars")
+
+
+def completion_row(row):
+    result = {field: row[field] for field in COMPLETION_FIELDS}
+    result["attempt_id"] = str(result["attempt_id"])
+    return result
+
+
+def completions(db, key):
+    rows = db.execute(
+        "SELECT " + ",".join(COMPLETION_FIELDS) + """ FROM completions WHERE account_id=%s AND progress_space=%s
+           AND puzzle_id=%s ORDER BY recorded_at, attempt_id""", key,
+    ).fetchall()
+    return [completion_row(row) for row in rows]
+
+
+def booked(db, key, attempt):
+    row = db.execute("SELECT " + ",".join(COMPLETION_FIELDS) + " FROM completions WHERE " + TIME_KEY,
+                     (*key, attempt)).fetchone()
+    return completion_row(row) if row else None
+
+
+def measured(completion):
+    return {"attempt_id": completion["attempt_id"], "status": "measured", "started": True,
+            "incomplete": completion["incomplete"], "start_unix": completion["start_unix"],
+            "active_ms": completion["active_ms"], "end_unix": completion["end_unix"]}
+
+
+def effective_time(db, key, attempt):
+    """A booked completion is final. Otherwise the last applied absolute time, or none."""
+    completion = booked(db, key, attempt)
+    if completion is not None:
+        return measured(completion)
+    row = db.execute("SELECT state FROM attempt_times WHERE " + TIME_KEY, (*key, attempt)).fetchone()
+    return row["state"] if row else None
+
+
+def keep_time(db, key, time):
+    """Replace the attempt's absolute time. Never after its completion was booked."""
+    if time is None or booked(db, key, time["attempt_id"]) is not None:
+        return
+    db.execute(
+        """INSERT INTO attempt_times(account_id,progress_space,puzzle_id,attempt_id,state) VALUES (%s,%s,%s,%s,%s)
+           ON CONFLICT(account_id,progress_space,puzzle_id,attempt_id) DO UPDATE SET state=excluded.state""",
+        (*key, time["attempt_id"], Jsonb(time)),
+    )
+
+
+def book_completion(db, device, key, body, prior_best, frozen):
+    """Book a measured completion exactly once, applied or saved as a conflict."""
+    time = body.time
+    existing = booked(db, key, time.attempt_id)
+    if time.status != "measured":
+        if existing is not None and time.status == "unknown":
+            raise Rejected("completion_conflict")
+        return existing
+    offered = (body.save.definition_revision, time.incomplete, time.start_unix, time.active_ms, time.end_unix)
+    if existing is not None:
+        if offered != tuple(existing[k] for k in ("definition_revision", "incomplete", "start_unix", "active_ms", "end_unix")):
+            raise Rejected("completion_conflict")
+        return existing
+    kinds = list((frozen or {}).values())
+    first = prior_best == 0 and not db.execute(
+        "SELECT 1 FROM completions WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s LIMIT 1", key
+    ).fetchone()
+    row = db.execute(
+        """INSERT INTO completions(account_id,progress_space,puzzle_id,attempt_id,definition_revision,first_solution,
+           incomplete,start_unix,active_ms,end_unix,checks,reveals,stars,device_id)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING """ + ",".join(COMPLETION_FIELDS),
+        (*key, time.attempt_id, *offered[:1], first, *offered[1:], kinds.count("check"), kinds.count("reveal"),
+         max(1, 3 - len(kinds)), device["device_id"]),
+    ).fetchone()
+    return completion_row(row)
 
 
 def wire_space(key):
@@ -58,13 +149,25 @@ def wire_space(key):
 
 
 def protocol_version(device):
+    # v3 and v4 share the stored space, its rows and the device watermark.
+    if "protocol" in device:
+        return device["protocol"]
     return 3 if device.get("progress_space", "").startswith("/v3/") else 2
 
 
-def mutation_model(device):
+def mutation_model(device, receipt=None):
     if "progress_space" not in device:
         return Mutation
-    return TypedMutation if protocol_version(device) == 3 else SpaceMutation
+    if not device["progress_space"].startswith("/v3/"):
+        return SpaceMutation
+    if receipt is None:
+        return TimedMutation if protocol_version(device) == 4 else TypedMutation
+    # A stored receipt keeps the version of the route that produced it.
+    try:
+        timed = json.loads(receipt).get("format") == "picross-sync/v4"
+    except (ValueError, AttributeError):
+        timed = False
+    return TimedMutation if timed else TypedMutation
 
 
 def read_uses(db, attempt_key):
@@ -256,13 +359,18 @@ class Rejected(Exception):
 
 
 def check_quota(db, account):
+    # Time data counts against the same byte quota as its snapshots.
     sizes = db.execute(
         """
         SELECT (SELECT count(*) FROM puzzles WHERE account_id=%s) AS puzzles,
-               coalesce((SELECT sum(octet_length(save)) FROM versions WHERE account_id=%s),0)
-               + coalesce((SELECT sum(octet_length(save)) FROM candidates WHERE account_id=%s),0) AS bytes
+               coalesce((SELECT sum(octet_length(save) + coalesce(octet_length(attempt_time::text),0))
+                         FROM versions WHERE account_id=%s),0)
+               + coalesce((SELECT sum(octet_length(save) + coalesce(octet_length(attempt_time::text),0))
+                           FROM candidates WHERE account_id=%s),0)
+               + coalesce((SELECT sum(octet_length(state::text)) FROM attempt_times WHERE account_id=%s),0)
+               + coalesce((SELECT sum(octet_length(c::text)) FROM completions c WHERE account_id=%s),0) AS bytes
     """,
-        (account, account, account),
+        (account, account, account, account, account),
     ).fetchone()
     if sizes["puzzles"] > quota("PUZZLES", 2000) or sizes["bytes"] > quota("BYTES", 512 << 20):
         raise Rejected("storage_limit")
@@ -273,13 +381,19 @@ def apply(db, device, key, current, body):
     op = body.operation
     cid = None
     achievement = None
+    timed = isinstance(body, TimedSnapshot)
+    offered = body.time.model_dump() if timed else None
     if op in ("snapshot", "reset"):
         save = body.save.model_dump_json(by_alias=True, exclude_unset=True) if op == "snapshot" else None
         definition = body.save.definition_revision if save else body.definition_revision
         if not current:
             db.execute("INSERT INTO puzzles(account_id,progress_space,puzzle_id) VALUES (%s,%s,%s)", key)
         if key[1] and save:
+            prior = db.execute("SELECT best_stars FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s",
+                               key).fetchone()["best_stars"]
             achievement = (remember_typed if key[1].startswith("/v3/") else remember)(db, key, body.save)
+            if timed:
+                completion = book_completion(db, device, key, body, prior, achievement["completion_uses"])
         if revision != body.base_server_revision or (
             revision and current["definition_revision"] != definition
         ):
@@ -287,8 +401,8 @@ def apply(db, device, key, current, body):
                 raise Rejected("conflict_limit")
             row = db.execute(
                 """
-                INSERT INTO candidates(account_id,progress_space,puzzle_id,base_server_revision,definition_revision,save,device_id,device_name)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING candidate_id
+                INSERT INTO candidates(account_id,progress_space,puzzle_id,base_server_revision,definition_revision,save,device_id,device_name,attempt_time)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING candidate_id
             """,
                 (
                     *key,
@@ -297,16 +411,20 @@ def apply(db, device, key, current, body):
                     save,
                     device["device_id"],
                     device["device_name"],
+                    Jsonb(offered) if timed else None,
                 ),
             ).fetchone()
             check_quota(db, key[0])
+            if timed:
+                # The candidate keeps its own time. The current time stays unchanged: no sum.
+                achievement.update(time=effective_time(db, key, body.time.attempt_id), completion=completion)
             return "conflict_saved", revision, str(row["candidate_id"]), achievement
     else:
         if body.base_server_revision != revision:
             raise Rejected("revision_conflict")
         if op == "restore":
             source = db.execute(
-                "SELECT save,definition_revision"
+                "SELECT save,definition_revision,attempt_time"
                 + VERSION
                 + " AND server_revision=%s AND server_revision<%s",
                 (*key, body.history_revision, revision),
@@ -316,7 +434,7 @@ def apply(db, device, key, current, body):
         else:
             cid = body.candidate_id
             source = db.execute(
-                "DELETE" + CANDIDATE + " AND candidate_id=%s RETURNING save,definition_revision", (*key, cid)
+                "DELETE" + CANDIDATE + " AND candidate_id=%s RETURNING save,definition_revision,attempt_time", (*key, cid)
             ).fetchone()
             if not source:
                 raise Rejected("candidate_missing")
@@ -324,20 +442,30 @@ def apply(db, device, key, current, body):
                 if not revision:
                     db.execute(
                         """DELETE FROM puzzles WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s AND NOT EXISTS
-                               (SELECT 1 FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)""",
-                        (*key, *key),
+                               (SELECT 1 FROM candidates WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s)
+                               AND NOT EXISTS (SELECT 1 FROM completions WHERE account_id=%s AND progress_space=%s
+                               AND puzzle_id=%s)""",
+                        (*key, *key, *key),
                     )
                 return "ok", revision, cid, None
         save, definition = source["save"], source["definition_revision"]
+        # A chosen version brings its own complete time. Without one, the attempt keeps its time.
+        offered = source["attempt_time"]
+    stamp = None
     if save and key[1]:
         data = json.loads(save)
         apply_highs(db, key, data)
         save = json.dumps(data, separators=(",", ":"))
+        if key[1].startswith("/v3/"):
+            keep_time(db, key, offered)
+            stamp = effective_time(db, key, data["attempt"]["id"])
+            if timed:
+                achievement.update(time=stamp, completion=completion)
     revision += 1
     db.execute(
-        """INSERT INTO versions(account_id,progress_space,puzzle_id,server_revision,definition_revision,save,device_id,device_name)
-                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
-        (*key, revision, definition, save, device["device_id"], device["device_name"]),
+        """INSERT INTO versions(account_id,progress_space,puzzle_id,server_revision,definition_revision,save,device_id,device_name,attempt_time)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+        (*key, revision, definition, save, device["device_id"], device["device_name"], Jsonb(stamp) if stamp else None),
     )
     db.execute("UPDATE puzzles SET server_revision=%s WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", (revision, *key))
     db.execute("DELETE" + VERSION + " AND server_revision<%s", (*key, revision - 10))
@@ -355,7 +483,7 @@ def checkpoint(device):
         if signature is None or len(signature) != 32 or not isinstance(payload, str):
             raise Failure(503, "unavailable")
         try:
-            model = mutation_model(device)
+            model = mutation_model(device, payload)
             receipt = model.model_validate_json(payload)
             if isinstance(receipt, SpaceMutation) and receipt.progress_space != wire_space(device["progress_space"]):
                 raise ValueError("foreign receipt")

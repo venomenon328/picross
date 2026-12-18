@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import os
+import platform
 import secrets
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from urllib.parse import quote
 from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 
 
 def compact(obj):
@@ -211,7 +213,7 @@ def service(p, a):
               INSERT INTO versions(account_id,puzzle_id,server_revision,definition_revision,device_id,device_name,save)
               VALUES ('{legacy}','legacy-slot',1,1,gen_random_uuid(),'fixture','{json.dumps(save("legacy-slot"))}');""")
     p.up("--build")
-    assert p.sql("SELECT version FROM instance") == "4"
+    assert p.sql("SELECT version FROM instance") == "5"
     assert json.loads(p.sql("SELECT save FROM versions WHERE progress_space='' AND puzzle_id='legacy-slot'")) == save("legacy-slot")
     assert p.compose("port", "api", "8000", capture=True).startswith("127.0.0.1:")
     ports = json.loads(p.compose("ps", "--format", "json", "db", capture=True))
@@ -238,9 +240,9 @@ def service(p, a):
         assert a.http("GET", "/health/ready", status=503).body == {"status": "unavailable"}
         assert a.http("GET", "/health/live").body == {"status": "ok"}
     finally:
-        p.sql("UPDATE instance SET version=4")
+        p.sql("UPDATE instance SET version=5")
     api = a.http("GET", "/openapi.json").body
-    assert len(api["paths"]) == 35 and api["components"]["schemas"]["Save"]["additionalProperties"] is False
+    assert len(api["paths"]) == 44 and api["paths"]["/v4/spaces/{space}/puzzles/{puzzle}/mutations"] and api["components"]["schemas"]["Save"]["additionalProperties"] is False
     headers = api["paths"]["/v1/account"]["get"]["responses"]["200"]["headers"]
     assert (
         headers["X-Picross-Generation"]["required"]
@@ -667,11 +669,183 @@ def typed_progress(a, b):
     return [path, path+"/conflicts/"+accepted.body["candidate_id"], path+"/history/1"]
 
 
-def archive(a, b, restored, work):
+MINUTE = 60_000
+
+
+def timed_progress(a, b):
+    """ZEIT-SYNC-B: v4 time over the v3 progress of one space, with one shared device watermark."""
+    space = "precampaign-v1"
+    v3, v4 = f"/v3/spaces/{space}", f"/v4/spaces/{space}"
+    path = v4 + "/puzzles/timed"
+    seq = {a.device: a.http("GET", v3 + "/device/checkpoint").body["last_request_seq"],
+           b.device: b.http("GET", v3 + "/device/checkpoint").body["last_request_seq"]}
+    first, repeat, dropped, later, legacy = (str(uuid4()) for _ in range(5))
+    reveals = {str(uuid4()): "reveal" for _ in range(2)}
+
+    def progress(attempt, *, basis=None, uses=None, cells=None, best=0):
+        uses = uses if uses is not None else dict(basis or {})
+        done = basis is not None
+        return dict(save("timed"), format="picross-progress/v3", progress_space=space, completed=done,
+                    cells=cells or ([91, 0] if done else [91, -1]),
+                    attempt=dict(id=attempt, uses=uses, help_count=len(uses), completion_uses=basis),
+                    performance=dict(ever_solved=best > 0, best_stars=best))
+
+    def time(attempt, active, *, status="open", end=None):
+        if status == "unknown":
+            return dict(attempt_id=attempt, status=status, started=False, incomplete=False,
+                        start_unix=None, active_ms=None, end_unix=None)
+        return dict(attempt_id=attempt, status=status, started=True, incomplete=False,
+                    start_unix=1_700_000_000, active_ms=active, end_unix=end)
+
+    def body(client, base, operation="snapshot", fresh=True, **fields):
+        if fresh:
+            seq[client.device] += 1
+        return dict(mutation(seq[client.device], base, operation, **fields), format="picross-sync/v4", progress_space=space)
+
+    def send(client, data, status=200):
+        return client.http("POST", path + "/mutations", data, status)
+
+    def current(client=a):
+        return client.http("GET", path).body
+
+    assert a.http("GET", v4 + "/puzzles").body == a.http("GET", v3 + "/puzzles").body
+    twenty = body(a, 0, save=progress(first), time=time(first, 20 * MINUTE))
+    applied = send(a, twenty)
+    # A lost response is retried with the same bytes: same receipt, nothing added.
+    assert send(a, twenty).raw == applied.raw
+    assert applied.body["achievement"]["time"]["active_ms"] == 20 * MINUTE
+    assert applied.body["achievement"]["completion"] is None
+    checkpoint = a.http("GET", v4 + "/device/checkpoint").body
+    assert checkpoint["format"] == "picross-device-checkpoint/v4"
+    assert checkpoint["last_request_seq"] == a.http("GET", v3 + "/device/checkpoint").body["last_request_seq"]
+    # Another device adopts 20 min and adds only what it measured itself.
+    assert current(b)["time"]["active_ms"] == 20 * MINUTE
+    send(b, body(b, 1, save=progress(first), time=time(first, 35 * MINUTE)))
+    # The first device's offline version of the same base, raster equal: a conflict, never a sum.
+    pure = send(a, body(a, 1, save=progress(first), time=time(first, 25 * MINUTE)), 409).body
+    assert pure["code"] == "conflict_saved" and current()["time"]["active_ms"] == 35 * MINUTE
+    raster = send(a, body(a, 1, save=progress(first, cells=[0, -1]), time=time(first, 22 * MINUTE)), 409).body
+    assert raster["code"] == "conflict_saved" and current()["time"]["active_ms"] == 35 * MINUTE
+    candidate = a.http("GET", path + "/conflicts/" + pure["candidate_id"]).body
+    assert candidate["time"]["active_ms"] == 25 * MINUTE and candidate["save"]["cells"] == [91, -1]
+    assert a.http("GET", v3 + "/puzzles/timed/conflicts/" + raster["candidate_id"]).body.get("time") is None
+    # A chosen version brings its own time; so does a restored one.
+    send(a, body(a, 2, "resolve", candidate_id=pure["candidate_id"]))
+    assert current()["time"]["active_ms"] == 25 * MINUTE
+    send(a, body(a, 3, "restore", history_revision=2))
+    assert current()["time"]["active_ms"] == 35 * MINUTE
+    assert a.http("GET", path + "/history/1").body["time"]["active_ms"] == 20 * MINUTE
+    # 20 + 15 + 10 min over three instances: the completion is booked once with 45 min.
+    end = 1_700_009_000
+    solved = progress(first, basis={}, best=3)
+    done = send(b, body(b, 4, save=solved, time=time(first, 45 * MINUTE, status="measured", end=end))).body
+    booked = done["achievement"]["completion"]
+    assert booked["active_ms"] == 2_700_000 and booked["first_solution"] and booked["stars"] == 3
+    assert done["achievement"]["time"]["status"] == "measured"
+    # The same offline completion from another device: booked once, identical answer.
+    late = send(a, body(a, 2, save=solved, time=time(first, 45 * MINUTE, status="measured", end=end)), 409).body
+    assert late["code"] == "conflict_saved" and late["achievement"]["completion"] == booked
+    # A differing completion of the same attempt is rejected, traceably.
+    other = send(a, body(a, 5, save=solved, time=time(first, 50 * MINUTE, status="measured", end=end)), 409).body
+    assert other["code"] == "completion_conflict" and other["sequence_consumed"]
+    assert current()["completions"] == [booked]
+    # A v3 writer on the same account sees no time and removes none.
+    record = a.http("GET", v3 + "/puzzles/timed").body
+    assert "time" not in record and "completions" not in record
+    typed = dict(mutation(seq[a.device] + 1, 5, "snapshot", save=solved), format="picross-sync/v3", progress_space=space)
+    seq[a.device] += 1
+    a.http("POST", v3 + "/puzzles/timed/mutations", typed)
+    assert current()["time"]["active_ms"] == 2_700_000 and current()["completions"] == [booked]
+    # A repeat with two reveals: its own completion with one star, best stays three.
+    again = progress(repeat, basis=reveals, best=3)
+    second = send(a, body(a, 6, save=again, time=time(repeat, 5 * MINUTE, status="measured", end=end + 900))).body
+    assert second["achievement"]["completion"]["stars"] == 1 and not second["achievement"]["completion"]["first_solution"]
+    assert second["achievement"]["performance"]["best_stars"] == 3
+    # A discarded attempt never gets a completion. Neither does an unmeasured legacy solution.
+    send(a, body(a, 7, save=progress(dropped, best=3), time=time(dropped, MINUTE)))
+    send(a, body(a, 8, save=progress(later, best=3), time=time(later, 0)))
+    send(a, body(a, 9, save=progress(legacy, basis={}, best=3), time=time(legacy, None, status="unknown")))
+    assert current()["time"]["status"] == "unknown"
+    assert [item["attempt_id"] for item in current()["completions"]] == [first, repeat]
+    assert current()["performance"]["best_stars"] == 3
+    return [path, path + "/history/2", path + "/conflicts/" + raster["candidate_id"], v4 + "/device/checkpoint"]
+
+
+def godot_project(cache, work):
+    """The pinned editor and the fixed regression project, imported once for all client instances."""
+    for path in (ROOT, ROOT / "tools"):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    import background_import
+    import i18n_info
+    import p1_preflight as toolchain
+    from product_fixtures import copy_regression_game
+
+    host = platform.system()
+    editor = toolchain.EDITORS[host]
+    urls = toolchain.official_asset_urls(toolchain.request_json(toolchain.RELEASE_API), (editor,))
+    toolchain.download_asset(urls[editor.name], cache / editor.name, editor.sha256, 900)
+    engine = toolchain.extract_editor(cache / editor.name, work / "engine", host)
+    project = work / "time-clients"
+    copy_regression_game(ROOT, project)
+    i18n_info.fixtures(project)
+    background_import.prepare_import(project)
+    environment = toolchain.isolated_environment(work / "import-profile", host)
+    subprocess.run([str(engine), "--headless", "--path", str(project), "--import"], env=environment,
+                   check=True, timeout=1200, stdout=subprocess.DEVNULL)
+    return lambda role: toolchain.isolated_environment(work / ("profile-" + role), host), engine, project
+
+
+def time_client(godot, work, client, role, **options):
+    """One real v6 client process: its own profile root, device ID and session."""
+    environment, engine, project = godot
+    out = work / (role + ".json")
+    args = [str(engine), "--headless", "--path", str(project), "--script", "res://tests/time_sync_client.gd", "--",
+            "--role=" + role, f"--server=http://127.0.0.1:{client.project.port}",
+            "--account=" + client.get("account")["account_id"], "--device=" + client.device,
+            "--generation=" + client.generation, "--token=" + client.token, "--out=" + str(out)]
+    args += [f"--{key}={value}" for key, value in options.items()]
+    result = subprocess.run(args, env=environment(role), capture_output=True, text=True, timeout=600)
+    if result.returncode or "TIME_SYNC_CLIENT OK" not in result.stdout or "SCRIPT ERROR" in result.stdout + result.stderr:
+        raise AssertionError(f"time client {role} failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def time_clients(p, cache, work):
+    """20 + 15 + 10 minutes over three independent clients: exactly 2 700 000 ms at completion."""
+    godot = godot_project(cache, work)
+    first = Client(p, "timetest-clients")
+    first.register()
+    second, third = copy.copy(first), copy.copy(first)
+    for client in (second, third):
+        client.token = client.device = client.generation = None
+        client.login()
+    assert len({first.device, second.device, third.device}) == 3
+    record = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    one = time_client(godot, work, first, "first", minutes=20)
+    assert one["record"]["time"]["active_ms"] == 20 * MINUTE and one["record"]["completions"] == []
+    # A night pause and a device change add nothing. Only the newly measured 15 minutes count.
+    two = time_client(godot, work, second, "second", minutes=15, night=1)
+    assert two["adopted_ms"] == 20 * MINUTE and two["record"]["time"]["active_ms"] == 35 * MINUTE
+    # The third instance uses the deferred (web storage) confirmation path.
+    three = time_client(godot, work, third, "third", minutes=10, solve=1, web=1)
+    assert three["adopted_ms"] == 35 * MINUTE
+    final = first.http("GET", record).body
+    assert final["time"]["status"] == "measured" and final["time"]["active_ms"] == 2_700_000
+    assert [(c["active_ms"], c["stars"], c["first_solution"]) for c in final["completions"]] == [(2_700_000, 3, True)]
+    assert [r["active_ms"] for r in three["records"]] == [2_700_000]
+    # The first device comes back later: it adopts the booked result and adds nothing.
+    again = time_client(godot, work, first, "first-again", minutes=0)
+    assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [2_700_000]
+    assert first.http("GET", record).body == final
+
+
+def archive(a, b, restored, work, cache):
     p = a.project
     p.env.update(SYNC_PUZZLES="2000", SYNC_DEVICES="100")
     p.up()
-    paths = scoped_sync(a, b) + stale_completion(a, b) + typed_progress(a, b)
+    paths = scoped_sync(a, b) + stale_completion(a, b) + typed_progress(a, b) + timed_progress(a, b)
+    time_clients(p, cache, work)
     scoped = {path: a.http("GET", path).body for path in paths}
     saved = {
         path: a.get(path)
@@ -766,6 +940,9 @@ def main():
     if not __debug__:
         raise RuntimeError("Checks require normal Python assertion mode")
     report = Path(sys.argv[1]).resolve()
+    if sys.argv[2:3] != ["--cache-dir"] or len(sys.argv) != 4:
+        raise SystemExit("usage: test_integration.py RESULT --cache-dir TOOLCHAIN_CACHE")
+    cache = Path(sys.argv[3]).resolve()
     group = "picross-sync-test-" + uuid4().hex[:12]
     image = group + ":local"
     p, restored = (Project(group + suffix, image, secrets.token_urlsafe(32)) for suffix in ("", "-restore"))
@@ -780,7 +957,7 @@ def main():
         (retry, (a,)),
         (reset, (a, b)),
         (limits, (a, b, foreign)),
-        (archive, (a, b, restored, report.parent)),
+        (archive, (a, b, restored, report.parent, cache)),
     ]
     binding = {
         "source_head": os.environ["P1_PREFLIGHT_SOURCE_COMMIT"],

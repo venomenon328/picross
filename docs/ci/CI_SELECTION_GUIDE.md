@@ -49,7 +49,7 @@ Each row names the smallest selectable unit for its risk. Skip a voluntary row o
 | `tools.updates` | Installer payload, trust, launcher and signed updates | Ordinary game feature leaves channel, packaging and rollback risks outside scope | D, F, repository method and packaging inputs and mocked releases |
 | `tools.production` | Top-level catalog tools, JS background loader, translation extraction and projection | Pure UI behavior can use native evidence if projection is unchanged. Stale bundles can escape | D, F and T |
 | `tools.ci` | Selection, result readers, publisher or storage bridge | Small core already checks plan basics. Missing independent reader negatives or callback errors can escape | D, F, offline files, git and Node |
-| `sync.server` | [Service boundary](../../server/save_sync/test_integration.py), account separation, concurrency, restart and restore | Client-only logic leaves real HTTP and database behavior untested | D, service image and isolated PostgreSQL, F |
+| `sync.server` | [Service boundary](../../server/save_sync/test_integration.py), account separation, concurrency, restart and restore, three real Godot clients syncing attempt time | Client-only logic leaves real HTTP and database behavior untested | D, service image and isolated PostgreSQL, pinned Godot toolchain, F |
 
 ### Domain and runtime
 

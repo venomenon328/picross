@@ -467,7 +467,9 @@ def setup_flags(selection):
     groups = [TOOL_GROUPS[module] for module in modules if module in TOOL_GROUPS]
     return {
         'player': player,
-        'toolchain': player or any(m in ('preflight', 'delivery') or m.startswith('native.') for m in modules),
+        # sync.server starts real Godot clients against the service (ZEIT-SYNC-B).
+        'toolchain': player or any(m in ('preflight', 'delivery', 'sync.server') or m.startswith('native.')
+                                   for m in modules),
         'images': player or FULL_TOOLS in modules or any(group.images for group in groups)
                   or any(m.startswith(('native.', 'production.')) for m in modules),
         'cryptography': FULL_TOOLS in modules or any(group.cryptography for group in groups),
@@ -529,7 +531,7 @@ def execute(plan, output, cache, *, part=None):
                             'plan-web-data-tests', module_work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
-                    args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
+                    args = [sys.executable, 'server/save_sync/test_integration.py', str(result), '--cache-dir', str(cache)]
                     command(args, 'sync.server', work, rows)
                     validate_sync_result(plan, strict_json(result.read_text(encoding='utf-8')))
                 if 'preflight' in plan['modules']:
