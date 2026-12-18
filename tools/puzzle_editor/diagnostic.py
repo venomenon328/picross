@@ -178,7 +178,13 @@ def signatures(build, output):
                     plan['payload_fingerprint'] == provenance['payload_fingerprint'], 'Plan differs from real build')
             target.failure = ('DOWNLOAD', 'START.txt')
             try: channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE,target=target)
-            except RuntimeError: pass
+            except ValueError as error:
+                # The publisher wraps read errors before any further mutation.
+                cause = error.__cause__
+                if (str(error) != 'PE preflight failed' or not isinstance(cause, RuntimeError)
+                        or str(cause) != 'Synthetic failed binary readback'
+                        or ('lost', 'DOWNLOAD', 'START.txt') not in target.journal):
+                    raise
             else: raise ValueError('Expected failed synthetic binary readback')
             require(target.failure is None and target.entries[0]['draft'], 'Draft recovery condition missing')
             channel.publish(api,build,plan,enabled=True,signing_enabled=True,secret=secret,app=PE,target=target)

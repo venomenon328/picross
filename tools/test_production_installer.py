@@ -367,6 +367,15 @@ class DistributionTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         update_client.latest_release(transport, None, 60, app=app)
 
+    def test_pe_diagnostic_resumes_only_after_synthetic_read_failure(self):
+        from tools.puzzle_editor import diagnostic
+        trust, _ = test_identity(app=PE)
+        context = SimpleNamespace(api=MemoryGitHub(app=PE), root=self.root, trust=trust)
+        plan, _ = AppReleaseTests.candidate(context, PE.build_version(1), app=PE, separated=True)
+        with (patch.object(channel, 'git', side_effect=[context.api.source.encode(), b'']),
+              patch.object(channel, 'fingerprint', return_value={'sha256': plan['payload_fingerprint']})):
+            self.assertTrue(diagnostic.signatures(self.root, self.root)['partial_upload_resume'])
+
     def test_minor_inventory_respects_frozen_history_and_first_patch(self):
         for app in (PW, PE):
             old, identity, raw_hash = channel.BUILD_CUT[app.key]
