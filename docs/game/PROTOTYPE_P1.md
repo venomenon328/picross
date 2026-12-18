@@ -679,6 +679,22 @@ already checks this round trip. It grants no profile write binding.
 - `FRESH` waits for deliberate activity. Prior best stars, view settings, the
   recent marker and file dates prove no work. Unsaved interactions are unknowable.
 
+### Migrating an isolated guest
+
+Use [GuestTimeMigration](../../game/model/guest_time_migration.gd) only in a
+disposable native test environment. Override `AccountProfile._profile_base()`
+with `user://migration-test-<name>` (lowercase ASCII letters, digits and hyphens).
+Open the idle guest with `open_guest("precampaign-v1")`, then call
+`GuestTimeMigration.new().migrate(profile)`. No adapter, account or player
+root is eligible. Opening a profile never invokes this operation.
+
+Only `migrated` confirms the whole profile. Discard the old instance and open a
+new one with `open_guest("precampaign-v1", false, null, true)` in the same root.
+Use the normal timed load and save APIs. Each file independently follows the
+[preview origins](#previewing-a-v5-attempt). A previous best never starts a fresh
+attempt or supplies a time for an old solution. See the [failure and retry
+rules](SAVE_SYNC.md#isolated-guest-migration) before retrying.
+
 ### Prepared local time files
 
 [ZEIT-SPEICHER-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7819655670)
@@ -812,6 +828,6 @@ is read-only. Keep the final view in `session.view_state`.
    wait and detach the old writer.
 
 The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
-determines the possible loss window. The player still opens v5. Migration,
+determines the possible loss window. The player still opens v5. Account migration,
 other slot mutations, page events, real browser confirmation, transport
 and final account attribution remain separate work.

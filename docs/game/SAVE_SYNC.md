@@ -707,7 +707,7 @@ or view bytes. A missing v6 archive never authorizes this path.
 `ready` returns detached game `data`, `origin`, deterministic v1 `archive` bytes,
 `binding` (profile, space, puzzle, revision, attempt), slot generation `local`,
 `journal_sha256` and `primary_sha256` over the actual files. Recheck all sources
-under lock before any future migration. The preview only takes and releases the
+under lock before migration. The preview only takes and releases the
 temporary lock. It leaves files, the recent marker, queue and request bytes alone.
 
 All other results contain only `status`.
@@ -728,7 +728,7 @@ All other results contain only `status`.
 Only isolated tests in `precampaign-v1` opt in with the final `timed = true`
 argument of `AccountProfile.open_guest` or `open_space`. Initialization must
 create the space directory exclusively. Reopening requires the same mode,
-profile and server generation. Neither v5 nor v6 converts the other. The
+profile and server generation. Opening either mode never converts the other. The
 [session contract](PROTOTYPE_P1.md#saving-and-resuming-timed-test-sessions)
 defines clock binding, loading and error reporting.
 
@@ -744,6 +744,40 @@ following closed changes.
 | `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle and revision. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
 | Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. Only an explicit attempt change adds `previous_attempt`, the canonical UUIDv4 of the confirmed Primary. |
 | Queue | Only local account snapshots and preparation of an immutable v3 request are enabled. Guest queue stays empty. No time references enter progress, queue entries, requests or receipts. |
+
+### Isolated guest migration
+
+The [explicit model call](PROTOTYPE_P1.md#migrating-an-isolated-guest) returns
+a status string. Hold the existing writer lock from the fresh v5 checks through
+exchange and readback. Reuse the [preview checks](#read-only-v5-time-preview)
+without applying later results to either file. Require exactly the registered
+current Primary files and their optional Backups in the save directory.
+Validate each Backup against its own UUID, typed uses, completion basis and
+the sheet's retained best. An open Backup can predate a solved Primary.
+Keep all slot and recent marker bytes, the ledger and progress digests intact.
+
+Keep an empty profile at zero. Otherwise sort by puzzle ID and assign consecutive
+generations above the v5 counter, Backup first if present, then Primary. Set
+each slot counter to its Primary and the profile counter to the maximum.
+Prepare immutable archives and validate the v6 image, all imported pairs and
+the directory again. Exchange only `journal.json` through SyncJournal against
+the original v5 digest. Read back the actual journal and pairs under lock,
+including after a lost reply. Never roll back by writing the old image.
+
+| Status in addition to preview failures | Action |
+| --- | --- |
+| `unsupported_profile`, `not_v5` | Check isolation, guest, space, adapter and mode. Never migrate v6 again. |
+| `unsupported_state`, `overflow` | Stop. Journal fields or the required generation range cannot be represented losslessly. |
+| `unreadable`, `missing_slot`, `backup_mismatch`, `identical_slots` | Resolve inventory or provenance separately. No automatic repair. |
+| `archive_error`, `invalid_target`, `pair_changed` | No exchange. Recheck v5 and the candidate files. Retry reuses only byte-identical verified candidates and never replaces a conflicting file. |
+| `exchange_failed` | The old v5 digest remains. Discard the blocked instance and reopen v5 before retrying. |
+| `exchange_unknown` | Stop with the instance blocked. Resolve the writer and inspect the actual journal and pairs before reopening in the verified mode. |
+| `migrated` | Reopen v6 even if the exchange originally reported failure. |
+
+Never break an abandoned lock or remove orphaned candidates during migration.
+The boundary covers process restart with a released lock. It gives no OS
+durability or power-loss guarantee. Account migration, web confirmation,
+remote sync and player activation remain separate.
 
 ### Attempt changes
 
