@@ -20,7 +20,12 @@ function element(id) {
     decode:noop, reset:noop, scrollIntoView:noop, remove:noop, closest:() => null, after:noop,
     focus() { document.activeElement = this; },
     querySelector(selector) { return this.querySelectorAll(selector)[0]; },
-    querySelectorAll(selector) { return this.children.filter(child => child.id === selector); },
+    contains(item) { return item === this || this.children.some(c => c?.contains?.(item)); },
+    querySelectorAll(selector) {
+      if (selector === '[data-unsaved]') return this.children.flatMap(child =>
+        child?.dataset?.unsaved ? [child] : child?.querySelectorAll?.(selector) || []);
+      return this.children.filter(child => child.id === selector);
+    },
     getContext:() => ({fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop}),
   };
 }
@@ -34,7 +39,7 @@ const document = {
 };
 let plannedFiles = [];
 let savedText, replaceDraft, planHandle, cancelled;
-const key = 'ui.options.back';
+let key = 'ui.options.back', finishOK = false;
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
 const calls = [], requests = [];
 const entries = ['01','02'].map(id => ({id, name:'Segel '+id, category_id:'sea', visible:true}));
@@ -69,14 +74,19 @@ async function fetch(url, options) {
     case 'translations/cancel':
       cancelled = body.id;
       return ok({cancelled:true});
+    case 'translations/group': return ok({job:'job',prompt:'German'});
     case 'translations/direct':
     case 'translations/stage': {
       const row = {de:{text:'Zurück',variables:[]},status:{missing:true},changed_forms:[''],
         suggestion:'Back',after:{text:'Back',origin:'manual'},resulting_status:{unchecked:true}};
-      return ok({job:'job',preview:'preview',changes:{[key]:row}});
+      return ok({job:'job',preview:'preview',changes:{[body.key || key]:row}});
     }
     case 'translations/apply':
     case 'translations/finish':
+      if (finishOK && route === 'translations/finish') {
+        savedText = 'Back';
+        return fetch('/api/pe/v1/translations/open', {});
+      }
       if (replaceDraft) savedText = 'Back';
       throw Error('offline');
     case 'translations/open': {
@@ -84,12 +94,14 @@ async function fetch(url, options) {
       for (let i=0; i<42; i++) rows['puzzle.pz-'+i+'.name'] = {
         de:{kind:'name',text:'Fuchs '+i,variables:[]},status:{missing:true}};
       rows['puzzle.pz-0.info'] = {de:{kind:'info',text:'Fuchs',variables:[]},status:{missing_source:true}};
+      rows['puzzle.pz-1.info'] = rows['puzzle.pz-0.info'];
       rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
       if (savedText) rows[key].target = {text:savedText,origin:'manual'};
       return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
     }
     case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});
+    case 'notes/preview': return start({plan:'checked',revision:'current'});
     case 'notes/open':
       return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
     case 'apply':
@@ -402,6 +414,89 @@ test('paired name and localization share one open value while missing info stays
   assert.ok(context.window.detachEnglish());
   await click('tr-cancel');
   assert.equal(context.window.pendingEnglish().length,0);
+});
+
+test('successful batch preserves newer paired input and an unrelated name across switches', async () => {
+  key = 'puzzle.pz-0.name';
+  await openNavigation();
+  get('tr-area').value = 'puzzle.name';
+  get('tr-search').value = key;
+  get('tr-search').oninput();
+  await click('tr-all');
+  await click('tr-build');
+  await input('Bestätigen und aufteilen').onclick();
+  input('tr-reply').value = '{"job":"job"}';
+  await input('Antworten prüfen').onclick();
+  await findControl(get('tr-preview'),'Alle annehmen').onclick();
+  get('translations').hidden = false;
+  await click('workspace');
+  for (const id of ['pz-0','pz-1']) {
+    await context.window.attachEnglish(id);
+    const field = findControl(get('english'),'en-name');
+    field.value = 'New '+id;
+    field.oninput();
+    assert.ok(context.window.detachEnglish());
+  }
+  await click('workspace');
+  finishOK = true;
+  await click('tr-save');
+  finishOK = false;
+  assert.equal(savedText,'Back');
+  await click('workspace');
+  for (const id of ['pz-0','pz-1']) {
+    await context.window.attachEnglish(id);
+    const field = findControl(get('english'),'en-name');
+    assert.equal(field.value,'New '+id);
+    assert.equal(field.readOnly,id==='pz-0');
+    await findControl(get('english'),id==='pz-0'?'Gespeicherten Text verwenden':'Eingabe verwerfen').onclick();
+    assert.equal(findControl(get('english'),'en-name').value,id==='pz-0'?'Back':'');
+    assert.ok(context.window.detachEnglish());
+  }
+  savedText = undefined;
+  key = 'ui.options.back';
+  get('tr-search').value = '';
+});
+
+test('paired correction and unprocessed reply survive a cancelled change and German refresh guard', async () => {
+  await openNavigation();
+  const ui = context.window, area = get('english');
+  await run("perform(() => select('01'))");
+  await click('notes-toggle');
+  get('pair').open = true;
+  await click('n-preview');
+  assert.ok(calls.includes('notes/preview'));
+  await ui.attachEnglish('pz-0');
+  const field = findControl(area,'en-name');
+  field.value = 'Original';
+  field.oninput();
+  for (const [action,id] of [['Vorschau','correction-name'],['KI-Auftrag','reply-name']]) {
+    await findControl(area,action).onclick();
+    const open = findControl(area,id);
+    open.value = 'Keep this';
+    open.oninput?.();
+    accept = false;
+    const before = prompts;
+    field.value = 'Edited';
+    field.oninput();
+    assert.equal(prompts,before+1);
+    assert.equal(field.value,'Original');
+    await click('n-apply');
+    assert.equal(prompts,before+2);
+    assert.ok(!calls.includes('notes/apply'));
+    assert.match(get('n-message').textContent,/Eingaben erhalten/);
+    assert.equal(findControl(area,id),open);
+    assert.equal(open.value,'Keep this');
+    accept = true;
+    field.value = 'Original';
+    field.oninput();
+    assert.equal(findControl(area,id),undefined);
+  }
+  assert.ok(ui.detachEnglish());
+  await ui.attachEnglish('pz-0');
+  await findControl(area,'Eingabe verwerfen').onclick();
+  assert.ok(ui.detachEnglish());
+  get('pair').open = false;
+  await click('notes-toggle');
 });
 
 test('lost plan can be cancelled by its original handle', async () => {

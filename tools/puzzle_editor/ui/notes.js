@@ -331,6 +331,7 @@ if (typeof document !== 'undefined') (() => {
       return;
     }
     if (noteDirty) throw new Error('Offene Eingaben zuerst sichern oder zurücksetzen.');
+    if (dialog.open && !window.mayCloseEnglish()) return report('Übernahme abgebrochen. Eingaben erhalten.');
     await call('apply', {plan, previous, revision});
     const id = data.context.id;
     clearDetail();

@@ -206,10 +206,12 @@
     pairJobs.clear();
     downloads.splice(0).forEach(url=>URL.revokeObjectURL(url));
   }
-  function mayCloseEnglish() {
-    return ![...$('english').querySelectorAll('[data-unsaved]')].some(el=>el.value) ||
+  function mayCloseEnglish(scope = $('english'), keep = null) {
+    return ![...scope.querySelectorAll('[data-unsaved]')].some(el =>
+      !keep?.contains(el) && (el.value || el.dataset.unsaved === 'correction')) ||
       confirm('Offene KI-Antwort oder Korrektur EN verwerfen?');
   }
+  window.mayCloseEnglish = mayCloseEnglish;
   const pairKey = key => /^puzzle\.[^.]+\.(name|info)$/.test(key);
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const conflicts = (item,row) => item && (!same(item.row.de,row.de) || !same(item.row.target,row.target));
@@ -282,7 +284,13 @@
         input.readOnly=true;
         tools.append('Geänderten Stand zuerst in Lokalisierung vergleichen.');
       }
+      let previous = input.value;
       input.oninput = () => {
+        if (!mayCloseEnglish(reviewArea)) {
+          input.value = previous;
+          return;
+        }
+        previous = input.value;
         if (job) {
           pairJobs.delete(job);
           call('cancel',{id:job}).catch(()=>{});
@@ -310,8 +318,8 @@
       if (conflicts(item,row)) {
         tools.append(node('p','Konflikt · Bisher DE · '+item.row.de.text+'\nJetzt DE · '+row.de.text+
           '\nGespeichert EN · '+display(old),'tr-text'));
-        tools.append(action('Eingabe neu prüfen',()=>{ remember(key,row,item.text);drawEnglish(id); }),
-          action('Gespeicherten Text verwenden',()=>{ pending.delete(key);updateDirty();drawEnglish(id); }));
+        tools.append(action('Eingabe neu prüfen',()=>{ if (mayCloseEnglish()) { remember(key,row,item.text);drawEnglish(id); } }),
+          action('Gespeicherten Text verwenden',()=>{ if (mayCloseEnglish()) { pending.delete(key);updateDirty();drawEnglish(id); } }));
         continue;
       }
       const guard = () => {
@@ -334,6 +342,7 @@
         protect.wrap.hidden=!change.protected;
         const correction=node('textarea');
         correction.id='correction-'+kind;
+        if (change.after.text !== input.value) correction.dataset.unsaved='correction';
         correction.value=change.after.text;correction.rows=input.rows;
         correction.setAttribute('aria-label','Korrektur · '+name);
         const revise=action('Korrektur erneut prüfen',async()=>{
@@ -341,7 +350,7 @@
         },correction);
         const save=action('Annehmen und privat speichern',async()=>{
           guard();
-          if (!mayCloseEnglish()) return;
+          if (!mayCloseEnglish($('english'),reviewArea)) return;
           if (change.protected && !protect.box.checked) throw Error('Ersetzung einzeln bestätigen.');
           const choices={[key]:{confirm:protect.box.checked,review:check.box.checked}};
           remember(key,row,change.after.text);
@@ -361,7 +370,7 @@
           focusAfter=$('en-'+kind);
         });
         save.className='primary';
-        correction.oninput=()=>{correction.dataset.unsaved='true';save.disabled=true;revise.hidden=false;};
+        correction.oninput=()=>{correction.dataset.unsaved='correction';save.disabled=true;revise.hidden=false;};
         revise.hidden=true;
         const correct=node('details');
         correct.append(node('summary','Korrigieren'),correction,revise);
@@ -369,11 +378,11 @@
         focusAfter=change.protected?protect.box:save;
       }
       tools.append(action('Vorschau',async()=>{
-        guard();if(!mayCloseEnglish())return;await cancel();
+        guard();if(!mayCloseEnglish(reviewArea))return;await cancel();
         const view=await send('direct',{...bind,key,text:input.value});job=view.job;pairJobs.add(job);preview(view);
       },input),action('KI-Auftrag',async()=>{
         guard();
-        if (!mayCloseEnglish()) return;
+        if (!mayCloseEnglish(reviewArea)) return;
         if (row.target&&!row.status.unchecked&&!confirm('Geprüften Text neu übersetzen lassen?'))return;
         await cancel();
         const group=await call('group',{...bind,filters:{key,include_reviewed:true},index:0,glossary:null});
@@ -388,7 +397,7 @@
           raw,action('Antwort vergleichen',async()=>preview(await call('reply',{job,raw:raw.value})),raw),action('Abbrechen',cancel));
       }));
       if (item) tools.append(action('Eingabe verwerfen',async()=>{
-        if (!confirm(name+' EN verwerfen?')) return;
+        if (!mayCloseEnglish() || !confirm(name+' EN verwerfen?')) return;
         await cancel();pending.delete(key);
         if (manualHere()) { await release();resetWork(); }
         updateDirty();drawEnglish(id);
@@ -996,9 +1005,8 @@
     try {
       const result = session ? await send('finish',{batch:session.batch,answers}) :
         await call('apply',{job:manual.job,...answers[manual.job]});
-      if (draft.locale==='en') {
-        for (const [k,v] of choices) if (v) pending.delete(k);
-      }
+      // A batch never owns pending edits. They were entered after selection.
+      if (!session && draft.locale==='en' && choices.get(manual.key)) pending.delete(manual.key);
       showDraft(result);
       report(accepted + ' angenommen · ' + (result.private ? 'Privater Entwurf gelesen.' : 'Öffentliche Fassung unverändert.'));
       focusAfter = field('search');
