@@ -268,8 +268,8 @@ upload failed. Check its exact source, title, status and body including manifest
 trust, fingerprint and signature digests. No signature file exists on this draft.
 With unchanged payload
 there is no build. Only public 483172876 (0.1.125) with its pinned manifest can
-advance to 0.1.128. Continue by one thereafter, checking both historical reservations
-and rejecting any other gap. Read-only jobs can see only the public history.
+advance to 0.1.128. Apply [PG-REC-129](#pg-rec-129) to the next transition.
+Keep both earlier reservations protected. Read-only jobs can see only the public history.
 The publisher must verify both reservations and the signed originals under the fixed PG root before signing,
 under the catalog lease and before visibility.
 
@@ -281,6 +281,39 @@ A changed plan requires fresh approval. Clear the variable after use. Before mer
 coordinate all affected publishers because the shared release code changes PW and PE
 inputs too. Stop on lost ownership or uncertain results and reconcile by reading
 the original entries. Never roll back by deleting releases or tags.
+
+### PG-REC-129
+
+[Approved target and exact identities](https://github.com/venomenon328/picross/issues/1270).
+This specification neither activates publication nor attests implementation.
+Keep the [earlier reservations](#pg-060-b) and the existing 125-to-128 transition.
+Also preserve empty draft 487247862 (pg-v0.1.129) indefinitely without a tag.
+Never resume, publish, replace or delete it. Pin its ID, tag name, title, source
+target, unpublished non-prerelease state, null publication time, exact body
+and empty asset inventory. Body digests do not prove any files exist.
+Reject other gaps, unexpected drafts and tags for reserved versions.
+Public planning accounts for the fixed gaps without asserting hidden state.
+The authenticated publisher checks all reservations before signing, under
+confirmed ownership and before visibility.
+
+Only verified public 487220688 (0.1.128) with its pinned manifest and signature
+can advance to 0.1.130. An unchanged fingerprint still means no build.
+For this transition both gate and publisher require the owner's exact
+`PG_RECOVERY_PLAN_SHA256` under the same plan and removal rules as PG-060-B.
+After 130 resume ordinary patch increments without a recovery variable.
+Only an identical, independently verified successor may resume.
+
+After a PG write, reconcile the release by ID, its assets and the full catalog
+against the expected change. Only a plausible lag in observing that write
+permits more reads with increasing delays, bounded by both time and attempts
+within existing budgets. Stop immediately on conflicting identities, content
+or ownership. Never assume a missing result means a failed write. Resolve lost
+responses by reads only. Stop if the outcome cannot be bound uniquely.
+Require agreement before proceeding. Recheck ownership, current main, push CI
+and attempt, trust, authority, reservations, tags, candidate and catalog capacity
+before further writes. Confirm visibility and signed bytes before reporting
+success. Release only the confirmed own claim. Diagnose phase, read source,
+attempt and differing field without logging raw bodies, credentials or headers.
 
 ### Historische Quellbindung bei REPO-SLIM-A
 
