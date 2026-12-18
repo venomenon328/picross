@@ -2,14 +2,30 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1270",
   "package": "PG-REC-129",
-  "modules": [],
-  "purpose": "Review the approved PG recovery specification and document links only.",
-  "omitted": "No runtime or test changes. Select tools.updates and declare test changes when implementing on this branch.",
-  "test_changes": [],
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Verify PG reservations, signed authority, exact plan approval and bounded reconciliation with synthetic API mutations. Cover shared PE and PW regressions.",
+  "omitted": "Publisher only. No gameplay, browser, production or server changes. No change to bundled dependencies. Independent workflow and fingerprint review before merge. Live release requires separate approval.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Prevent duplicate or unapproved writes on delayed views, conflicts and lost responses."
+    }
+  ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Independent PG-REC-129 reviewer: inspect signed update regressions and regular player build before merge.",
+    "expires": "2026-12-25",
+    "files": {
+      "tools.updates": [
+        "tools.updates.log"
+      ],
+      "player": [
+        "windows-player.log"
+      ]
+    }
   }
 }

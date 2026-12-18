@@ -140,7 +140,7 @@ geänderte Runtime-Inhalte ohne reguläres Playerartefakt. Identische Eingaben
 erzeugen keinen Bau. The [PG recovery contract](../tools/PRODUCTION_UPDATES.md#pg-rec-129)
 specifies the transition from public build 0.1.128 to 0.1.130, preserving
 0.1.126, 0.1.127 and 0.1.129 as unpublished reservations. It also governs
-bounded readback after publication writes. Der Kandidat wird als Draft geschrieben, vollständig binär
+readback after each write (four attempts within 45 seconds). Der Kandidat wird als Draft geschrieben, vollständig binär
 zurückgeladen und nach erneuter Quell-, Autoritäts-, Trust- und Katalogprüfung
 sichtbar gemacht. Die Inbetriebnahme der PG-Parameter gehört zu GAME-APP-C.
 Gemeinsame Kernänderungen können reguläre PW-/PE-Publisher bei einem späteren

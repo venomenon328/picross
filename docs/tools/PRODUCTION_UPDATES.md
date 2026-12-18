@@ -285,7 +285,7 @@ the original entries. Never roll back by deleting releases or tags.
 ### PG-REC-129
 
 [Approved target and exact identities](https://github.com/venomenon328/picross/issues/1270).
-This specification neither activates publication nor attests implementation.
+This change does not activate publication.
 Keep the [earlier reservations](#pg-060-b) and the existing 125-to-128 transition.
 Also preserve empty draft 487247862 (pg-v0.1.129) indefinitely without a tag.
 Never resume, publish, replace or delete it. Pin its ID, tag name, title, source
@@ -306,7 +306,11 @@ Only an identical, independently verified successor may resume.
 After a PG write, reconcile the release by ID, its assets and the full catalog
 against the expected change. Only a plausible lag in observing that write
 permits more reads with increasing delays, bounded by both time and attempts
-within existing budgets. Stop immediately on conflicting identities, content
+within existing budgets. Allow four metadata observations per mutation,
+waiting 1, 2 and 4 seconds before retries. Reject observations at or beyond
+45 seconds from the first read. A missing new draft, the single pending
+asset or the prior draft state during publication may lag. Only the exact
+new state permits progress. Binary verification is separate. Stop immediately on conflicting identities, content
 or ownership. Never assume a missing result means a failed write. Resolve lost
 responses by reads only. Stop if the outcome cannot be bound uniquely.
 Require agreement before proceeding. Recheck ownership, current main, push CI
