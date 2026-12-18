@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picross · Versionsplaner</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#165846;--ink:#172f29;--line:#d8dfd8;--soft:#ecf4ec}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background:#f6f5ee}
+main{width:min(1020px,94%);margin:4vh auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c8cfc6;padding-bottom:16px;font-weight:650}
+.brand{display:flex;gap:12px;align-items:center}
+svg{width:34px;fill:var(--green)}
+h1,h2,p{margin:0}
+h1{font:normal clamp(32px,5vw,51px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:28px 0 10px}
+h2{font-size:18px}
+p,small,footer,summary{color:#486058}
+small,footer{font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 14px}
+section{min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+label,legend{font-weight:650;font-size:15px}
+fieldset{padding:0;border:0;margin:20px 0 0;min-width:0}
+legend{margin-bottom:7px;padding:0}
+select,input,button,textarea{font:inherit;color:inherit;border:1px solid #aebfb7;border-radius:9px;padding:10px 12px;background:white;min-width:0;max-width:100%}
+select,textarea,input[type=text]{display:block;width:100%;margin:5px 0 8px}
+input[type=radio],input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;flex:none;margin:0}
+button,summary,select,input[type=radio],input[type=checkbox]{cursor:pointer}
+button{color:white;background:var(--green);font-weight:650;border:0}
+button:hover{background:#0e4233}
+button:disabled{background:#687870;cursor:default}
+:focus-visible{outline:3px solid #bb6621;outline-offset:3px}
+.option{display:flex;padding:10px;align-items:center;gap:11px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;cursor:pointer}
+.option:has(:checked){background:var(--soft);border-color:var(--green)}
+.option small{display:block;font-weight:400}
+.option b{margin-left:auto;max-width:38%;overflow-wrap:anywhere;font:600 16px ui-monospace,monospace}
+#card{display:flex;flex-direction:column;gap:14px}
+.result{border-radius:12px;background:var(--green);color:white;padding:18px 22px}
+.result small{color:#d7eadd}
+output{display:block;font:normal 48px/1.25 Georgia,serif;overflow-wrap:anywhere}
+textarea{font-size:15px;line-height:1.55;flex:1;min-height:220px;resize:vertical;background:#fafbf8}
+#status{font-size:14px;min-height:22px}
+#basis{width:130px;margin:0}
+#baseRow{margin-top:16px;margin-bottom:6px}
+#hint{font-size:14px}
+#majorWarning{background:#fff1d8;padding:12px;border-radius:8px;margin:10px 0}
+#extra{display:flex;align-items:center;gap:10px;font-weight:400}
+details{margin-top:16px}
+footer{padding:8px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main{margin:18px auto}.option b{font-size:14px}}
+</style>
+<main>
+<header><span class="brand"><svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h10v10H0zm12 0h10v10H12zm12 0h10v10H24zM0 12h10v10H0zm24 0h10v10H24zM0 24h10v10H0zm12-12h10v10H12z"/></svg>Picross · Versionsplaner</span><small>Offline · Keine Veröffentlichung</small></header>
+<h1>Was ändert sich für die Nutzer?</h1>
+<p>Wähle den Umfang der Änderung. Kopiere den Auftrag in einen Chat zum Projekt.</p>
+<div class="grid">
+<section>
+<label for="product">Produkt</label>
+<select id="product"><option value="PG">Picross · Spiel</option><option value="PE">PE · Bestandseditor</option><option value="PW">PW · Produktionsassistent</option></select>
+<div class="row" id="baseRow"><label for="basis">Produktversion als Basis</label><input id="basis" type="text" maxlength="24" autocomplete="off" aria-describedby="hint"></div>
+<p id="hint"></p>
+<fieldset id="steps"><legend>Umfang</legend></fieldset>
+<div id="majorWarning" hidden><label><input id="confirm" type="checkbox"> Ich entscheide mich ausdrücklich für eine neue Hauptversion.</label></div>
+<details><summary>Issue oder Anlass ergänzen</summary>
+<label for="issue">Issue-Nummer (optional)</label><input id="issue" type="text" inputmode="numeric" placeholder="z. B. 1250">
+<label for="why">Was ist neu? (optional)</label><input id="why" type="text" maxlength="320" placeholder="z. B. Kürzere Buchbewegung">
+</details>
+</section>
+<section id="card">
+<div class="result" aria-live="polite"><small id="kind"></small><output id="result"></output></div>
+<p id="reason"></p>
+<label id="extra"><input type="checkbox" id="advise"> Nur eine Empfehlung zum Issue-Abschluss anfordern</label>
+<div><label for="prompt">Auftrag für Codex oder ChatGPT</label></div>
+<textarea id="prompt" readonly spellcheck="false"></textarea>
+<div class="row"><button id="copy" type="button">Auftrag kopieren</button><span id="status" role="status"></span></div>
+</section>
+</div>
+<footer>Die Produktversion ist unabhängig von der technischen MSI-Buildnummer. Maßgeblich ist docs/releases/README.md auf main.</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const products={
+ PG:['Picross','0.6.0',null],
+ PE:['Bestandseditor','0.6.2','0.7.0'],
+ PW:['Produktionsassistent','0.6.1','0.7.0']
+};
+const steps=[
+ ['Build','Interne Arbeit ohne neue Produktnummer'],
+ ['Patch','Korrektur oder kleine sichtbare Verbesserung'],
+ ['Minor','Größere Neuerung oder zusammenhängender Umbau'],
+ ['Major','Erste stabile oder neue inkompatible Generation']
+];
+const version=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const product=byId('product'),basis=byId('basis'),promptBox=byId('prompt');
+const copy=byId('copy'),statusLine=byId('status'),confirmation=byId('confirm');
+for(const [i,[name,description]] of steps.entries()){
+ const label=document.createElement('label');
+ label.className='option';
+ label.innerHTML='<input type="radio" name="step" value="'+i+'"><span>'+name+'<small>'+description+'</small></span><b></b>';
+ byId('steps').append(label);
+}
+function pickProduct(){
+ basis.value=products[product.value][1];
+ document.querySelectorAll('[name=step]')[2].checked=true;
+ byId('issue').value=byId('why').value='';
+ confirmation.checked=false;
+ render();
+}
+function render(){
+ const code=product.value,[name,base,target]=products[code];
+ const given=basis.value.trim(),match=given.match(version);
+ const n=Number(document.querySelector('[name=step]:checked').value);
+ const options=Array.from(document.querySelectorAll('.option b'));
+ const advise=byId('advise').checked,issueInput=byId('issue').value.trim(),issue=issueInput.replace(/^#/,'');
+ const values=options.map((el,i)=>{
+  if(!match)return el.textContent='–';
+  const parts=match.slice(1).map(BigInt);
+  if(i){parts[3-i]++;parts.fill(0n,4-i)}
+  return el.textContent=parts.join('.');
+ });
+ const next=values[n];
+ const floor=base.split('.').map(BigInt);
+ const difference=match&&match.slice(1).map((part,i)=>BigInt(part)-floor[i]).find(delta=>delta!==0n);
+ const belowBase=difference!==undefined&&difference<0n;
+ byId('hint').textContent='Stand der Datei · '+(target?'Rückblick bis '+base+', geplant '+target:base+' veröffentlicht')+'. Bei neuerem Stand die Basis anpassen.';
+ byId('majorWarning').hidden=n!==3||advise;
+ byId('kind').textContent=name+' · '+(advise?'Beispiel':steps[n][0]);
+ byId('result').textContent=next;
+ const warning=!match?'Bitte eine Produktversion wie 0.6.0 ohne führende Nullen eingeben.':
+  belowBase?'Die Basis liegt vor dem letzten bekannten Versionsschnitt.':
+  issueInput&&!/^[1-9]\d{0,14}$/.test(issue)?'Bitte eine gültige Issue-Nummer eingeben.':
+  n===3&&!advise&&!confirmation.checked?'Bitte die Hauptversion ausdrücklich bestätigen.':'';
+ const joint=code!=='PG'?' PE und PW 0.7.0 bleiben an alle vier Atelier-Pakete, die gemeinsame UX-Abnahme und separate Freigaben gebunden.':'';
+ byId('reason').textContent=warning||(advise?'Der Auftrag lässt die Versionswahl offen.':
+  n===0?'Die Produktnummer bleibt unverändert.':next===target&&given===base?'Das entspricht dem vorgesehenen Ziel.':
+  'Vorschlag für '+name+' auf Basis von '+given+'.')+joint;
+ const why=byId('why').value.trim();
+ const context=code+' · '+name+(issue?' · Issue #'+issue:'')+(why?'\nAnlass: '+JSON.stringify(why):'');
+ const task=advise?'Ergänze die Abschlussmeldung um eine Zeile „Versionsvorschlag · Produkt · bisher → neu · Build, Patch, Minor oder Major · Grund“. Bei rein interner Arbeit bleibt die Produktnummer gleich. Berücksichtige die tatsächlichen Änderungen seit dem letzten Versionsschnitt und bestehende Ziele. Gib nur eine Empfehlung ab. Lass Versionsentscheidung und Dateien unverändert.':
+ n===0?'Behalte die Produktversion bei. Prüfe, ob die Änderungen ohne neue Produktnummer gesammelt werden können. Ändere nichts.':
+ 'Lege '+next+' als '+steps[n][0]+'-Ziel auf Basis von '+given+' fest. Prüfe den Umfang seit dem letzten Versionsschnitt. Bei abweichender Basis oder einem konkurrierenden Ziel halte an und benenne den Konflikt. Bestätige ein bereits identisches Ziel ohne Doppelanlage. Dokumentiere eine neue Entscheidung im passenden Issue und bereite die Zieländerung als Draft-PR vor.';
+ promptBox.value=warning?'':['venomenon328/picross · main',context,'Lies AGENTS.md und docs/releases/README.md auf aktuellem main.',task+joint,'Keine Änderung an Buildnummern, Tags, Releases oder Betriebsschaltern. Kein Merge, keine Veröffentlichung.'].join('\n\n');
+ copy.disabled=!!warning;
+ statusLine.textContent='';
+}
+document.addEventListener('input',event=>{
+ if(event.target===product){pickProduct();return}
+ if(event.target!==confirmation)confirmation.checked=false;
+ render();
+});
+copy.addEventListener('click',async()=>{
+ if(!promptBox.value)return;
+ try{await navigator.clipboard.writeText(promptBox.value);statusLine.textContent='Kopiert.'}
+ catch{promptBox.focus();promptBox.select();statusLine.textContent='Markiert. Mit Strg+C kopieren.'}
+});
+pickProduct();
+</script>
+</html>
