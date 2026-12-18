@@ -24,7 +24,71 @@ def draft(rows):
                            target=json.loads(model.encode(rows, **EN)))).encode()
 
 
+def _source_stamp(root):
+    """Watch extract's inputs without reading record contents again."""
+    s = preview.sources
+    s.catalog_publication.require_idle(root)
+    paths = [root / name for name in (
+        s.CATALOG, s.ACCOUNT, s.PLAY, s.SETTINGS, s.HELP, s.TITLES, s.MANIFEST,
+        s.LANGUAGE, s.categories.PATH, s.current_content.RUNTIME,
+    )]
+    paths.extend(sorted((root / s.puzzle_record.DIRECTORY).iterdir()))
+    result = []
+    for path in paths:
+        info = path.stat()
+        result.append((path, s.catalog_io.signature(info), info.st_ctime_ns, info.st_mode))
+    return result
+
+
+def _snapshot(checkout, extract, stamp):
+    """Keep only immutable JSON between calls. Never cache custom readers."""
+    previous = frozen = None
+
+    def rows(root, **kwargs):
+        nonlocal previous, frozen
+        if root != checkout or kwargs:
+            return extract(root, **kwargs)
+        current = stamp(root)
+        if frozen is None or current != previous:
+            frozen = None
+            raw = json.dumps(extract(root), ensure_ascii=False)
+            if stamp(root) != current:
+                raise RuntimeError("Translation sources changed during extraction")
+            previous, frozen = current, raw
+        return json.loads(frozen)
+
+    return rows
+
+
+class SnapshotIsolation(unittest.TestCase):
+    def test_one_read_per_revision_and_independent_plural_forms(self):
+        calls = []
+
+        def extract(root):
+            calls.append(root)
+            return [{"text": {"other": len(calls)}}]
+
+        revision = 1
+        rows = _snapshot("checkout", extract, lambda root: revision)
+        rows("checkout")[0]["text"]["other"] = -1
+        self.assertEqual(rows("elsewhere")[0]["text"]["other"], 2)
+        self.assertEqual(rows("checkout")[0]["text"]["other"], 1)
+        revision += 1
+        self.assertEqual(rows("checkout")[0]["text"]["other"], 3)
+        self.assertEqual(calls, ["checkout", "elsewhere", "checkout"])
+
+
 class IntegratedEnglish(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._rows = staticmethod(_snapshot(preview.ROOT, preview.sources.extract, _source_stamp))
+        cls.addClassCleanup(delattr, cls, "_rows")
+
+    def setUp(self):
+        # Direct TestCase.run() has no class fixture and needs no shared state.
+        if hasattr(self, "_rows"):
+            self.enterContext(patch.object(preview.sources, "extract", self._rows))
+
     def test_inventory_routing_and_independent_diagnostics(self):
         root = preview.ROOT
         local = (root / "game/ui/local_text.gd").read_text(encoding="utf-8")
