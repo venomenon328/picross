@@ -152,7 +152,7 @@ def signatures(build, output):
     major, minor, patch_number = channel.version_tuple(candidate.version)
     # This in-memory target has no historical releases. Substitute the
     # predecessor and historical sequence only, never the candidate or its refs.
-    if candidate.version == '0.7.0':
+    if candidate.version == PE.build_version():
         old, identity, raw_hash = channel.BUILD_CUT[PE.key]
         predecessor = {'id': identity, 'sha256': raw_hash,
                        'manifest': {'version': old, 'distribution': PE.distribution.binding(),

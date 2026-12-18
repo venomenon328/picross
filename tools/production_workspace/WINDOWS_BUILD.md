@@ -52,11 +52,16 @@ For PE, preserve the [historical reservation](../../docs/tools/PRODUCTION_UPDATE
 when planning or resuming a build. A successful build grants no recovery approval.
 Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.
 
+The non-publishing dispatches exercise automatic updates from PW 0.7.95 to
+0.7.96 and from PE 0.7.69 to 0.7.70. Only the predecessor catalog row is
+synthetic history. The signed test candidate uses the inspected MSI and its
+actual helper. Production starts with a manual MSI upgrade to PW 0.7.95 or PE 0.7.69.
+
 ## Gebundener Bau und Version
 
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den
 0.1.0-Startanker. [release_channel.py](release_channel.py) plant aus der letzten
-vollständig geprüften veröffentlichten PW-Version den [Wechsel von 0.1.93 auf 0.7.0](../../docs/tools/PRODUCTION_UPDATES.md#build-070).
+vollständig geprüften veröffentlichten PW-Version den [Wechsel von 0.1.94 auf 0.7.95](../../docs/tools/PRODUCTION_UPDATES.md#build-070).
 Danach erhöht ein geänderter Appfingerprint den Patch um eins. Gleicher Fingerprint bleibt ohne neuen Bau.
 Keine fortlaufenden Versionscommits auf main. Der explizite Builderparameter
 `--version` verwendet ausschließlich die geplante Buildversion und verändert

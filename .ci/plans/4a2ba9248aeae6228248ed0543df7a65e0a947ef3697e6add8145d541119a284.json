@@ -6,7 +6,7 @@
     "tools.updates"
   ],
   "purpose": "Verify installer identities, mixed histories, authenticated transition and signed follow-up updates for PE and PW.",
-  "omitted": "No gameplay, UI, browser or server behavior changed. Verify the manual Windows upgrades and publisher readiness separately before merge.",
+  "omitted": "No gameplay, UI, browser or server behavior changed. Require both Windows installer diagnostics and publisher coordination before merge. Owner tests manual upgrades on production.",
   "test_changes": [
     {
       "path": "tools/test_production_installer.py",

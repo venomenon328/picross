@@ -50,7 +50,7 @@ must verify the ID, title, body, unpublished state, pinned manifest, signature
 and every payload byte before signing and again under confirmed ownership
 before each release, asset or ref write and visibility. Reject any other gap, changed binding or publication
 of 66. Only public 485392333 (0.2.65) with its pinned manifest can advance to
-0.2.67 for a changed payload. The next line starts at 0.7.0. A separate interrupted
+0.2.67 for a changed payload. After 0.2.68 the next line starts at 0.7.69. A separate interrupted
 successor still requires the identical original candidate.
 
 Both gate and publisher require repository variable `PE_RECOVERY_PLAN_SHA256`
@@ -65,9 +65,9 @@ the confirmed own claim. Keep 66 reserved after the transition.
 
 ### BUILD-070
 
-[PE und PW](https://github.com/venomenon328/picross/issues/1273) wechseln direkt auf technische Version 0.7.0. Vor dem Wechsel die Arbeit speichern, das jeweilige Programm schließen und das passende veröffentlichte Windows-MSI über die vorhandene Installation installieren. Das alte Programm kann den neuen Katalog ablehnen. Es gibt kein Brückenupdate. Nach dem Start die angezeigte Version und die eigenen Einstellungen prüfen.
+[PE und PW](https://github.com/venomenon328/picross/issues/1273) wechseln direkt auf PE 0.7.69 bzw. PW 0.7.95. Die Produktbezeichnung 0.7.0 bleibt erhalten. Vor dem Wechsel die Arbeit speichern, das jeweilige Programm schließen und das passende veröffentlichte Windows-MSI über die vorhandene Installation installieren. Das alte Programm kann den neuen Katalog ablehnen. Es gibt kein Brückenupdate. Nach dem Start die angezeigte Version und die eigenen Einstellungen prüfen.
 
-Der Publisher erhält die vollständige Historie bis PW 0.1.93 und PE 0.2.67 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und plant genau 0.7.0. Die neue Reihe beginnt bei Patch null, ohne Lücken oder weitere alte Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
+Der Publisher erhält die vollständige Historie bis PW 0.1.94 und PE 0.2.68 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und setzt die Buildnummer mit dem nächsten Patch der neuen Reihe fort. Für PE sind nur Patches ab 69, für PW ab 95 lückenlos zulässig. Die alte Reihe erhält keine weiteren Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
 
 Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG behält bis zum separaten Wechsel nach [#1270](https://github.com/venomenon328/picross/issues/1270) seine eigene Reihe.
 
@@ -276,8 +276,8 @@ upload failed. Check its exact source, title, status and body including manifest
 trust, fingerprint and signature digests. No signature file exists on this draft.
 With unchanged payload
 there is no build. Only public 483172876 (0.1.125) with its pinned manifest can
-advance to 0.1.128. Continue by one thereafter, checking both historical reservations
-and rejecting any other gap. Read-only jobs can see only the public history.
+advance to 0.1.128. Apply [PG-REC-129](#pg-rec-129) to the next transition.
+Keep both earlier reservations protected. Read-only jobs can see only the public history.
 The publisher must verify both reservations and the signed originals under the fixed PG root before signing,
 under the catalog lease and before visibility.
 
@@ -289,6 +289,43 @@ A changed plan requires fresh approval. Clear the variable after use. Before mer
 coordinate all affected publishers because the shared release code changes PW and PE
 inputs too. Stop on lost ownership or uncertain results and reconcile by reading
 the original entries. Never roll back by deleting releases or tags.
+
+### PG-REC-129
+
+[Approved target and exact identities](https://github.com/venomenon328/picross/issues/1270).
+This change does not activate publication.
+Keep the [earlier reservations](#pg-060-b) and the existing 125-to-128 transition.
+Also preserve empty draft 487247862 (pg-v0.1.129) indefinitely without a tag.
+Never resume, publish, replace or delete it. Pin its ID, tag name, title, source
+target, unpublished non-prerelease state, null publication time, exact body
+and empty asset inventory. Body digests do not prove any files exist.
+Reject other gaps, unexpected drafts and tags for reserved versions.
+Public planning accounts for the fixed gaps without asserting hidden state.
+The authenticated publisher checks all reservations before signing, under
+confirmed ownership and before visibility.
+
+Only verified public 487220688 (0.1.128) with its pinned manifest and signature
+can advance to 0.1.130. An unchanged fingerprint still means no build.
+For this transition both gate and publisher require the owner's exact
+`PG_RECOVERY_PLAN_SHA256` under the same plan and removal rules as PG-060-B.
+After 130 resume ordinary patch increments without a recovery variable.
+Only an identical, independently verified successor may resume.
+
+After a PG write, reconcile the release by ID, its assets and the full catalog
+against the expected change. Only a plausible lag in observing that write
+permits more reads with increasing delays, bounded by both time and attempts
+within existing budgets. Allow four metadata observations per mutation,
+waiting 1, 2 and 4 seconds before retries. Reject observations at or beyond
+45 seconds from the first read. A missing new draft, the single pending
+asset or the prior draft state during publication may lag. Only the exact
+new state permits progress. Binary verification is separate. Stop immediately on conflicting identities, content
+or ownership. Never assume a missing result means a failed write. Resolve lost
+responses by reads only. Stop if the outcome cannot be bound uniquely.
+Require agreement before proceeding. Recheck ownership, current main, push CI
+and attempt, trust, authority, reservations, tags, candidate and catalog capacity
+before further writes. Confirm visibility and signed bytes before reporting
+success. Release only the confirmed own claim. Diagnose phase, read source,
+attempt and differing field without logging raw bodies, credentials or headers.
 
 ### Historische Quellbindung bei REPO-SLIM-A
 

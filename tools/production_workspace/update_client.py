@@ -158,7 +158,7 @@ def latest_release(transport, cancel, deadline, *, app=PW):
     require(candidates, 'No published application release available')
     if app.distribution:
         patches = {v[2] for v in candidates if v[:2] == app.build_line}
-        require(not patches or len(patches) == max(patches) + 1, 'Incomplete build line')
+        require(not patches or len(patches) == max(patches) - app.first_patch + 1, 'Incomplete build line')
     return candidates[max(candidates)]
 
 

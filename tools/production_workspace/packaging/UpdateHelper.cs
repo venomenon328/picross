@@ -89,7 +89,12 @@ public static class UpdateHelper {
 #if PG
         Need(v.Minor == Minor);
 #else
-        Need(v.Minor == Minor || v.Minor == 7);
+#if PE
+        const int firstPatch = 69;
+#else
+        const int firstPatch = 95;
+#endif
+        Need(v.Minor == Minor || (v.Minor == 7 && v.Build >= firstPatch));
 #endif
         Need(v.Major == 0 && v.Build >= 0 && v.Build <= 65535 && v.Revision == -1 && v.ToString(3) == s);
         return v;

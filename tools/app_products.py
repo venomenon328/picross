@@ -61,8 +61,17 @@ class Product:
     def build_line(self):
         return (0, 7) if self.key in ('pw', 'pe') else self.line
 
+    @property
+    def first_patch(self):
+        return {'pe': 69, 'pw': 95}.get(self.key, 0)
+
+    def build_version(self, offset=0):
+        major, minor = self.build_line
+        return f'{major}.{minor}.{self.first_patch + offset}'
+
     def supports_line(self, version):
-        return version[:2] in (self.line, self.build_line)
+        return version[:2] == self.line or (
+            version[:2] == self.build_line and version[2] >= self.first_patch)
 
 
 PW = Product('pw', 'Picross-Produktionsassistent', 'Picross-Start', 'Picross-Produktionsassistent', 'PicrossProductionWorkspace', '0.1.0',

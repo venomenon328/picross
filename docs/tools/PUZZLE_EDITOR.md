@@ -635,7 +635,7 @@ Publisher erzeugte Updateautorität, `picross-pe-signature-v1`,
 `picross-pe-trust-v1`, Signaturdomäne ASCII `picross-pe-release-v2` plus NUL.
 Tags heißen `pe-vX.Y.Z`, MSI `Picross-Bestandseditor-X.Y.Z-windows-x64.msi`.
 The portable baseline is 0.2.0. MSI versions start at 0.2.1 and
-advance through 0.2.67 before the [manual switch to 0.7.0](PRODUCTION_UPDATES.md#build-070), preserving the
+advance through 0.2.68 before the [manual switch to 0.7.69](PRODUCTION_UPDATES.md#build-070), preserving the
 [permanent PE reservation](PRODUCTION_UPDATES.md#pe-rec-066).
 PW-Kandidaten sind in PE und PE-Kandidaten in PW unzulässig. Feste Produktadapter
 kommen aus dem Programmpaket, niemals aus Inhaltscheckout oder Updateauftrag.
