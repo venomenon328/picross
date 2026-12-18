@@ -172,6 +172,7 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 #translations details { padding:12px; border:1px solid var(--line); border-radius:6px }
 #translations summary { cursor:pointer; font-weight:600 }
 #translations textarea { font:inherit; resize:vertical; margin:4px 0 10px }
+#translations input::placeholder { color:var(--muted); opacity:1 }
 #translations input[type=checkbox] { accent-color:var(--accent) }
 #tr-new[open] { flex:1 1 540px }
 #tr-forms { border:0; padding:0; display:flex; gap:10px; flex-wrap:wrap }
