@@ -137,8 +137,8 @@ gehört zu C.
 Für Veröffentlichungen akzeptiert der Publisher ausschließlich eine tatsächliche
 erfolgreiche Package CI eines Main-Pushs. Die eigene PG-Auswahl erkennt auch
 geänderte Runtime-Inhalte ohne reguläres Playerartefakt. Identische Eingaben
-erzeugen keinen Bau. The next patch follows the verified public release, with the single
-[permanent PG reservation](../tools/PRODUCTION_UPDATES.md#pg-060-b) for 0.1.126. Der Kandidat wird als Draft geschrieben, vollständig binär
+erzeugen keinen Bau. The next patch follows the verified public release, with two
+[permanent PG reservations](../tools/PRODUCTION_UPDATES.md#pg-060-b) for 0.1.126 and 0.1.127. Der Kandidat wird als Draft geschrieben, vollständig binär
 zurückgeladen und nach erneuter Quell-, Autoritäts-, Trust- und Katalogprüfung
 sichtbar gemacht. Die Inbetriebnahme der PG-Parameter gehört zu GAME-APP-C.
 Gemeinsame Kernänderungen können reguläre PW-/PE-Publisher bei einem späteren

@@ -289,11 +289,33 @@ def release_files(api, entry, *, app=PW, authority_record=False):
     return manifest
 
 
-# PG-060-B: the signed but superseded draft consumes one number forever.
+# PG-060-C: both superseded drafts consume their numbers permanently.
 PG_BASE = (483172876, 'ab285c450eb0b5fa8cf1ec613b2ee7cdca1cb0102776d8ef94bb749a863a1d55')
 PG_RESERVED = (483213447, 'f8b85f4d4dd341114abcedab8a7e7fb65638ba40ddb65ebb0e435fed55a2d053',
                '3697bc1050a33bde99615e8040ffc714dda159e7e951ea7d40f62e7d21943c86')
 PG_TRUST = '660c39f48dbc186e4a9fccdd79ddf6d618fc235728b7c70a7c5e61c7e0a8498c'
+
+
+# Signing completed, but publication stopped before uploading any bytes.
+PG_EMPTY_SOURCE = '81b1226aebd7b9d1608c2c05ae3484aa2ac647d7'
+PG_EMPTY_BODY = (
+    f"PG APP-A pg-v0.1.127\nSource: {PG_EMPTY_SOURCE}\n"
+    "Fingerprint: 2794cd6fb8038ecafe4f40e2e31065e8088827b2a8c3c989db55aad4aa59f16e\n"
+    "Manifest: b1c314c36f315d4208b49a02e4281f3e54121a3836c6927f36ddf7c79201ccbd\n"
+    f"Trust: {PG_TRUST}\nSignature: 1f0272a964e534147c97c76aafc7b8b7d2a4875636b06c80ef3b514d9ea85ded")
+PG_RESERVED_TAGS = {'pg-v0.1.126', 'pg-v0.1.127'}
+
+
+def check_pg_reserved_tags(api):
+    for tag in PG_RESERVED_TAGS:
+        require(api.request(PREFIX + '/git/ref/tags/' + tag) is None, 'Reserved PG tag exists')
+
+
+def check_pg_empty(empty):
+    require(empty and empty['id'] == 487184982 and empty['draft'] is True and empty['prerelease'] is False
+            and empty['published_at'] is None and empty['target_commitish'] == PG_EMPTY_SOURCE
+            and empty['name'] == 'pg-v0.1.127' and empty['body'] == PG_EMPTY_BODY and empty['assets'] == [],
+            'Missing or changed empty PG reservation')
 
 
 def pg_history(api, catalog, *, public):
@@ -304,12 +326,16 @@ def pg_history(api, catalog, *, public):
     require(base and base['id'] == PG_BASE[0] and base['draft'] is False, 'Missing PG predecessor')
     published = {t for t, r in by_tag.items() if not r['draft']}
     last = max(version_tuple(t.removeprefix(PG.prefix))[2] for t in published)
-    require(published == {f'pg-v0.1.{i}' for i in range(1, last + 1) if i != 126},
+    require(published == {f'pg-v0.1.{i}' for i in range(1, last + 1) if i not in (126, 127)},
             'Unexpected PG publication gap')
-    tag = 'pg-v0.1.126'
-    require(api.request(PREFIX + '/git/ref/tags/' + tag) is None, 'Reserved PG tag exists')
-    require(set(by_tag) - published <= {tag, f'pg-v0.1.{max(126, last) + 1}'}, 'Unexpected PG draft')
-    entry = by_tag.get(tag)
+    check_pg_reserved_tags(api)
+    require(set(by_tag) - published <= PG_RESERVED_TAGS | {f'pg-v0.1.{max(127, last) + 1}'}, 'Unexpected PG draft')
+    empty = by_tag.get('pg-v0.1.127')
+    if empty is None and public:
+        print('PG 127 draft hidden or missing. Authenticated verification required before signing.')
+    else:
+        check_pg_empty(empty)
+    entry = by_tag.get('pg-v0.1.126')
     if entry is None and public:
         print('PG 126 draft hidden or missing. Authenticated verification required before signing.')
         return
@@ -363,7 +389,7 @@ def next_version(inputs, previous, *, app=PW):
     current = previous['manifest']['version'] if previous else release(app=app)['version']
     if app == PG and current == '0.1.125':
         require((previous['id'], previous['sha256']) == PG_BASE, 'Unbound PG predecessor')
-        return '0.1.127'
+        return '0.1.128'
     major, minor, patch = version_tuple(current)
     require((major, minor) == app.line and patch < 65535, 'Application publication line exhausted')
     return f'{major}.{minor}.{patch + 1}'
@@ -581,7 +607,7 @@ def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=N
     """Secret-free checks BEFORE a job may reference the signing environment."""
     require(enabled and signing_enabled and not planned['diagnostic'], 'Publication activation/source gate is closed')
     manifest, _ = _candidate(build, planned, app=app, target=target)
-    if app == PG and planned['version'] == '0.1.127':
+    if app == PG and planned['version'] == '0.1.128':
         require(os.environ.get('PG_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
                 'PG recovery needs approval for this exact plan')
     pending = _fresh(api, planned, app=app, target=target, public=public)
@@ -753,7 +779,8 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
                 verify_tag(api, planned['authority']['manifest'], allow_missing=False)
             stable = [r for r in current_rows if r['tag_name'].startswith(PG.prefix) and r['tag_name'] != manifest['tag']]
             require(sorted(map(pg_identity, stable)) == snapshot, 'PG catalog changed during publication')
-            require(api.request(PREFIX + '/git/ref/tags/pg-v0.1.126') is None, 'Reserved PG tag exists')
+            check_pg_reserved_tags(api)
+            check_pg_empty(next((r for r in stable if r['tag_name'] == 'pg-v0.1.127'), None))
             require(trusted_run(api, planned['run_id'], manifest['source_commit']) == planned['run_attempt'],
                     'Source CI attempt changed')
             active = candidates[0] if candidates else None
