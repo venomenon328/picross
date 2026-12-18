@@ -183,7 +183,10 @@ static func book(r: SceneTree) -> void:
 		if s.timing == null: s.bind_time(guest.time_profile(), Timing.Origin.FRESH, clock)
 	await frames(r)
 	var a: Session = app.sessions[0]
+	# The smallest other sheet keeps a zoom step free at any earlier UI scale.
 	var b: Session = app.sessions[1]
+	for s: Session in app.sessions.slice(1):
+		if s.player.width * s.player.height < b.player.width * b.player.height: b = s
 	r.check(a.timing != null and b.timing != null and not started(a) and not started(b), "ZE book sessions carry fresh v6 clocks")
 	# Opening, the book animation, viewing and pointer motion start nothing.
 	r.check(book.request_open(str(a.definition.id)) and moving(r), "ZE book opening animates")
