@@ -102,7 +102,9 @@ func deliver() -> void:
 
 func reconcile(session: Session) -> void:
 	var checkpoint := http(HTTPClient.METHOD_GET, profile.api_path("/device/checkpoint"))
-	check(checkpoint.status == 200 and profile.bind_checkpoint(checkpoint.body, options.generation), "bind v4 checkpoint")
+	var bound: bool = checkpoint.status == 200 and profile.bind_checkpoint(checkpoint.body, options.generation)
+	check(bound, "bind v4 checkpoint")
+	if not bound: bind_diagnosis(checkpoint)
 	var listing := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles"))
 	check(listing.status == 200, "v4 inventory")
 	for row: Dictionary in listing.body.get("items", []):
@@ -110,6 +112,21 @@ func reconcile(session: Session) -> void:
 		var record := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles/" + session.definition.id))
 		check(record.status == 200 and profile.accept_record(session, record.body, clock), "adopt the server state")
 		deliver()
+
+## Names the failed condition of bind_checkpoint for the service log.
+func bind_diagnosis(checkpoint: Dictionary) -> void:
+	var body: Dictionary = checkpoint.body if checkpoint.body is Dictionary else {}
+	var state: Dictionary = profile._state
+	var last: Dictionary = state.get("receipt", {})
+	var reply: Variant = JSON.parse_string(str(body.get("response_body", "null")))
+	print("TIME_SYNC_BIND ", JSON.stringify({"http": checkpoint.status, "format": body.get("format"),
+		"valid": Protocol.valid_checkpoint(body, profile._context.account, profile._context.device, profile._space, true),
+		"generation": str(options.generation) == str(state.get("generation")), "confirmed": profile.flush_confirmed(),
+		"server_seq": body.get("last_request_seq"), "local_seq": state.get("sequence"),
+		"request": not state.get("request", {}).is_empty(), "receipt": not last.is_empty(),
+		"hash": not last.is_empty() and Protocol.request_hash(last.request) == body.get("last_request_hash"),
+		"status": last.get("status") == body.get("response_status"), "reply": reply == last.get("reply"),
+		"reply_integral": Protocol.integral(reply) == Protocol.integral(last.get("reply"))}))
 
 func next_request() -> Dictionary:
 	var request := profile.resume_request()
