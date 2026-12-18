@@ -25,8 +25,8 @@ Read the single JSON block as UTF-8. Keys are closed. Product keys select the fi
   "products": {
     "PG": {
       "retrospective": {"first": "0.1.0", "last": "0.5.9", "count": 30},
-      "target": {"version": "0.6.0", "state": "planned", "issue": 1176},
-      "current": null
+      "target": null,
+      "current": {"version": "0.6.0", "build": "0.1.128", "source": "ec91b8d993846063fd00b46e5ecefed14df41cd3", "release": "https://github.com/venomenon328/picross/releases/tag/pg-v0.1.128"}
     },
     "PW": {
       "retrospective": {"first": "0.2.0", "last": "0.6.1", "count": 15},

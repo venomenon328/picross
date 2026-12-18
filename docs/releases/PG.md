@@ -2,15 +2,13 @@
 
 [Versionsübersicht](README.md) · [Technische Details](PG-TECH.md)
 
-Die 30 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 30 Versionen bis einschließlich 0.5.9 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.6.0
 
-**0.6.0 · Geplant nach [#1176](https://github.com/venomenon328/picross/issues/1176)**
+Veröffentlicht · 2026-12-18 · Kürzere Wege durchs Buch
 
-Unter „Anzeige“ kannst du die Buchbewegung auf „Kurz“ stellen. Das Buch bewegt sich dann beim Öffnen eines Rätsels, bei der Rückkehr zum Katalog und beim Umblättern schneller. „Normal“ bleibt voreingestellt. Das gelöste Motiv enthüllt sich in beiden Fällen im gewohnten Tempo.
-
-**Rückblick seit dem letzten öffentlichen Build** · Du kannst zwischen Deutsch und Englisch wechseln, nach dem Lösen mehr über dein Motiv lesen und im Katalog gezielt Rätsel mit einem oder zwei Sternen finden.
+Unter **Einstellungen → Anzeige → Buchbewegung** kannst du „Kurz“ wählen. Dann öffnet sich ein Rätsel schneller, und du blätterst zügiger durch den Katalog. „Normal“ bleibt voreingestellt. Das gelöste Bild erscheint in beiden Fällen im gewohnten Tempo. **Rückblick seit Build 0.1.125** · Du kannst zwischen Deutsch und Englisch wechseln. Mit „Sterne verbessern“ findest du im freien Katalog Rätsel mit einem oder zwei Beststernen. Die Texte zu freigespielten Motiven liegen in beiden Sprachen vor. Im Buch sind die Notizen noch nicht sichtbar.
 
 ## 0.5.9
 
