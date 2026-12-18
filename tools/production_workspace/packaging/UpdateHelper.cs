@@ -86,7 +86,17 @@ public static class UpdateHelper {
     }
     static Version VersionOf(string s) {
         var v = new Version(s);
-        Need(v.Major == 0 && v.Minor == Minor && v.Build >= 0 && v.Build <= 65535 && v.Revision == -1 && v.ToString(3) == s);
+#if PG
+        Need(v.Minor == Minor);
+#else
+#if PE
+        const int firstPatch = 69;
+#else
+        const int firstPatch = 95;
+#endif
+        Need(v.Minor == Minor || (v.Minor == 7 && v.Build >= firstPatch));
+#endif
+        Need(v.Major == 0 && v.Build >= 0 && v.Build <= 65535 && v.Revision == -1 && v.ToString(3) == s);
         return v;
     }
     static string ProductCode(string version) {
@@ -409,6 +419,7 @@ public static class UpdateHelper {
             Need(Hex(nonce,48) && Path.IsPathRooted(state) && Path.GetFullPath(state)==state &&
                  !String.Equals(state,Install,StringComparison.OrdinalIgnoreCase) && !state.StartsWith(Install+"\\",StringComparison.OrdinalIgnoreCase) &&
                  Hex(Text(d,"binding"),64) && Hex(Text(d,"commit"),40) && Hex(Text(d,"exe_sha256"),64) && Number(d,"exe_bytes")>0 &&
+                 VersionOf(version).Minor==VersionOf(Text(d,"old_version")).Minor &&
                  VersionOf(version)>VersionOf(Text(d,"old_version")));
             Need(Text(d,"upgrade")==Upgrade && Text(d,"product")==ProductCode(version) && Text(d,"old_product")==ProductCode(Text(d,"old_version")));
 #if PG
@@ -473,7 +484,7 @@ public static class UpdateHelper {
             Need(Text(components,"version")==version && Text(components,"commit")==Text(d,"commit") && Text(components,"product_code")==Text(d,"product"));
             Need(HashFile(Exe)==Text(d,"exe_sha256") && new FileInfo(Exe).Length==Number(d,"exe_bytes"));
             var pe=FileVersionInfo.GetVersionInfo(Exe);
-            Need(pe.FileMajorPart==0 && pe.FileMinorPart==Minor && pe.FileBuildPart==VersionOf(version).Build && pe.FilePrivatePart==0);
+            Need(pe.FileMajorPart==0 && pe.FileMinorPart==VersionOf(version).Minor && pe.FileBuildPart==VersionOf(version).Build && pe.FilePrivatePart==0);
 #if PG
             Need(Text(components,"format")=="picross-pg-build-v2" && Text(components,"upgrade_code")==Upgrade &&
                  Text(components,"payload_fingerprint")==Text(d,"fingerprint"));

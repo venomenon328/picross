@@ -244,6 +244,8 @@ class DistributionTests(unittest.TestCase):
              'user.email=iso-d@example.invalid', *args], cwd=root, text=True, stderr=subprocess.PIPE).strip()
 
     def setup_channels(self):
+        # Replay the historical takeover with synthetic repositories and no later cuts.
+        self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
         read = lambda path: payload.git(ROOT, 'show', 'HEAD:' + path)
         methods = payload.pw_method_files(read)
         source, source_sha = self.origin('source', {
@@ -304,7 +306,96 @@ class DistributionTests(unittest.TestCase):
         return channel.publish(api, context.root, plan, enabled=True, signing_enabled=True,
                                secret=secret, app=app, target=target)
 
+    def test_manual_minor_cut_and_signed_followup(self):
+        from tools.production_workspace import helper_diagnostic, update_client
+        for app in (PW, PE):
+            with self.subTest(product=app.key):
+                first, second = ('0.7.95', '0.7.96') if app == PW else ('0.7.69', '0.7.70')
+                with self.assertRaises(ValueError):
+                    release(version=app.build_version(-1), app=app)
+                old, identity, raw_hash = channel.BUILD_CUT[app.key]
+                prior = {'id': identity, 'sha256': raw_hash, 'manifest': {
+                    'version': old, 'payload_fingerprint': 'old', 'distribution': app.distribution.binding()}}
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, prior, app=app), first)
+                with (patch.object(channel, 'git', side_effect=[b'a' * 40, b'']),
+                      patch.object(channel, 'fingerprint', return_value={'sha256': 'changed'}),
+                      patch.object(channel, 'legacy_authority', return_value=prior)):
+                    dispatch = channel.plan(None, self.root, 'a' * 40, app=app, target=app.distribution)
+                self.assertTrue(dispatch['diagnostic'])
+                self.assertEqual(dispatch['version'], second)
+                with self.assertRaises(ValueError):
+                    channel.plan_version({'sha256': 'changed'}, dict(prior, id=1), app=app)
+                self.assertEqual(release(version=old, app=app)['upgrade_code'],
+                                 release(version=first, app=app)['upgrade_code'])
+                trust, secret = test_identity(app=app)
+                context = SimpleNamespace(api=MemoryGitHub(app=app), root=self.root, trust=trust)
+                rows = [{'id': identity, 'tag_name': app.prefix + old, 'draft': False, 'prerelease': False}]
+                for version in (first, second):
+                    _, manifest = AppReleaseTests.candidate(context, version, app=app, separated=True)
+                    files = {n: (self.root / n).read_bytes() for n in manifest['assets']}
+                    raw, sig = update_verifier._sign(manifest, files, secret, trust, app=app)
+                    candidate = update_verifier._verify(raw, sig, files, trust, app=app)
+                    with self.assertRaises(ValueError):
+                        update_verifier.assess_update(candidate, old, app=app)
+                    cancel = threading.Event()
+                    if version == first:
+                        transport = helper_diagnostic.SyntheticChannel(raw, sig, files, app=app)
+                        with self.assertRaisesRegex(ValueError, 'manually via MSI'):
+                            update_client._discover(old, cancel, transport,
+                                lambda data, signature: update_verifier._verify_metadata(
+                                    data, signature, trust, app=app), app=app)
+                        self.assertEqual(len(transport.calls), 5)
+                        self.assertFalse(any(url.endswith('.msi') for url in transport.calls))
+                    else:
+                        _, metadata, assets = helper_diagnostic.discover_patch(
+                            raw, sig, files, trust, cancel, app=app)
+                        self.assertEqual(metadata.binding, candidate.binding)
+                        self.assertEqual(set(assets), set(files) | {'manifest.json', 'manifest.sig.json'})
+                    rows.append(dict(rows[0], id=len(rows), tag_name=app.prefix + version))
+                    previous = {'manifest': manifest}
+                    self.assertIsNone(channel.plan_version({'sha256': manifest['payload_fingerprint']},
+                                                           previous, app=app))
+                    if version == first:
+                        self.assertEqual(channel.plan_version({'sha256': 'changed'}, previous, app=app), second)
+                    else:
+                        self.assertEqual(update_verifier.assess_update(candidate, first, app=app), 'update')
+                transport = MagicMock()
+                transport.read.return_value = payload.canonical(rows[::-1])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[-1])
+                for bad in ([rows[0], rows[2]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
+                    transport.read.return_value = payload.canonical(bad)
+                    with self.assertRaises(ValueError):
+                        update_client.latest_release(transport, None, 60, app=app)
+
+    def test_pe_diagnostic_resumes_only_after_synthetic_read_failure(self):
+        from tools.puzzle_editor import diagnostic
+        trust, _ = test_identity(app=PE)
+        context = SimpleNamespace(api=MemoryGitHub(app=PE), root=self.root, trust=trust)
+        plan, _ = AppReleaseTests.candidate(context, PE.build_version(1), app=PE, separated=True)
+        with (patch.object(channel, 'git', side_effect=[context.api.source.encode(), b'']),
+              patch.object(channel, 'fingerprint', return_value={'sha256': plan['payload_fingerprint']})):
+            self.assertTrue(diagnostic.signatures(self.root, self.root)['partial_upload_resume'])
+
+    def test_minor_inventory_respects_frozen_history_and_first_patch(self):
+        for app in (PW, PE):
+            old, identity, raw_hash = channel.BUILD_CUT[app.key]
+            floor = version_tuple(channel.TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+            history = {app.prefix + old.rsplit('.', 1)[0] + '.' + str(i)
+                       for i in range(floor + 1, version_tuple(old)[2] + 1) if app != PE or i != 66}
+            bindings = {app.prefix + old: (identity, raw_hash)}
+            first, second = app.prefix + app.build_version(), app.prefix + app.build_version(1)
+            self.assertEqual(channel.distribution_sequence(app, history, bindings), (app.prefix + old, first))
+            self.assertEqual(channel.distribution_sequence(app, history | {first}, bindings), (first, second))
+            for bad in (history - {app.prefix + old}, history | {second},
+                        history | {app.prefix + app.build_version(-1)}, history | {first, app.prefix + app.build_version(2)},
+                        history | {app.prefix + old.rsplit('.', 1)[0] + '.100'}):
+                with self.assertRaises(ValueError):
+                    channel.distribution_sequence(app, bad, bindings)
+            with self.assertRaises(ValueError):
+                channel.distribution_sequence(app, history, {})
+
     def test_pe_permanent_reservation_across_public_and_private_views(self):
+        self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
         from tools.production_workspace import update_client
         api, target = MemoryGitHub(app=PE), DistributionGitHub(PE)
         trust, secret = test_identity(app=PE)
@@ -474,6 +565,37 @@ class DistributionTests(unittest.TestCase):
                 transport = MagicMock()
                 transport.read.return_value = payload.canonical(target.entries)
                 self.assertEqual(update_client.latest_release(transport, None, 60, app=PE)['id'], 3)
+                # Switch this same signed inventory, including the hidden PE draft.
+                with patch.dict(channel.BUILD_CUT, pe=('0.2.67', latest['id'], latest['sha256'])):
+                    self.check_minor_publication(api, info, latest)
+                    self.assertTrue(historical['draft'])
+
+    def check_minor_publication(self, api, info, previous):
+        app, target, context, _ = info
+        for version in (app.build_version(), app.build_version(1)):
+            rows = [{'file': version + '.py', 'mode': '100644', 'bytes': 1, 'sha256': '2' * 64}]
+            inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
+                      'files': rows}
+            self.assertEqual(channel.plan_version(inputs, previous, app=app), version)
+            plan, _ = AppReleaseTests.candidate(context, version, previous, app=app, separated=True,
+                                                inventory=inputs)
+            self.publish(api, info, plan)
+            previous, draft, pending = channel.distribution_inventory(target, app)
+            self.assertIsNone(draft)
+            self.assertIsNone(pending)
+            self.assertEqual(previous['manifest']['version'], version)
+            self.assertIsNone(channel.plan_version(inputs, previous, app=app))
+
+    def test_pw_distribution_minor_publication(self):
+        source, api, channels = self.setup_channels()
+        info = channels[0]
+        app, target, _, _ = info
+        plan, _ = self.prepare(source, api, info)
+        self.publish(api, info, plan)
+        latest = channel.distribution_inventory(target, app)[0]
+        with patch.dict(channel.BUILD_CUT, pw=(latest['manifest']['version'], latest['id'], latest['sha256'])):
+            self.check_minor_publication(api, info, latest)
+
 
     def test_isolated_authority_and_verified_roundtrip(self):
         from tools.production_workspace import update_client

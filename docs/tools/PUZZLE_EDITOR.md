@@ -635,7 +635,7 @@ Publisher erzeugte Updateautorität, `picross-pe-signature-v1`,
 `picross-pe-trust-v1`, Signaturdomäne ASCII `picross-pe-release-v2` plus NUL.
 Tags heißen `pe-vX.Y.Z`, MSI `Picross-Bestandseditor-X.Y.Z-windows-x64.msi`.
 The portable baseline is 0.2.0. MSI versions start at 0.2.1 and
-then advance one patch on payload change, skipping the
+advance through 0.2.68 before the [manual switch to 0.7.69](PRODUCTION_UPDATES.md#build-070), preserving the
 [permanent PE reservation](PRODUCTION_UPDATES.md#pe-rec-066).
 PW-Kandidaten sind in PE und PE-Kandidaten in PW unzulässig. Feste Produktadapter
 kommen aus dem Programmpaket, niemals aus Inhaltscheckout oder Updateauftrag.
@@ -677,7 +677,7 @@ ersetzt keine persönliche Installations-/Bedienprobe und keine Betriebsfreigabe
 
 Vertrag vor konsumierendem Code gemäß [Paketentscheidung #691](https://github.com/venomenon328/picross/issues/691#umsetzungsvorbereitung-pe-app-b--startgate-selbstupdate-und-sicherer-wiederanlauf).
 Der gemeinsame PW-Client, Verifier, private Stage und C#-Helfer verwenden nur
-fest eingebaute PW-/PE-Adapter. PE bleibt auf pe-v0.2.x, eigener MSI-Identität,
+fest eingebaute PW-/PE-Adapter. PE bleibt an pe-v0.2.x und pe-v0.7.x, eigene MSI-Identität,
 Programmpfad und PE-Trust gebunden; Datencheckout und --state liefern keine
 Programmautorität. PW-Wireformen und sein aktiver Releasebetrieb bleiben erhalten.
 

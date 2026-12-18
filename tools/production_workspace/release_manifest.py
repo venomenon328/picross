@@ -62,7 +62,7 @@ def validate_manifest(value, *, app=PW):
         require(value['platform'] == 'windows-x64' and value['channel'] == 'stable' and
                 hex_string(value['signing_key_id'], 64), 'Invalid platform/channel/signing key')
     version = version_tuple(value['version'])
-    require(version[:2] == app.line and version > version_tuple(app.anchor) and value['tag'] == app.prefix + value['version'],
+    require(app.supports_line(version) and version > version_tuple(app.anchor) and value['tag'] == app.prefix + value['version'],
             'Unsupported published version')
     require(hex_string(value['source_commit'], 40) and hex_string(value['payload_fingerprint'], 64),
             'Invalid source/fingerprint')

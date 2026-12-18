@@ -19,7 +19,7 @@ def launcher_version_text():
         from .release import version_tuple
         built = json.loads(Path(__file__).with_name('build.json').read_text(encoding='utf-8'))
         version = built['version']
-        if built['format'] == 'picross-windows-app-v1' and version_tuple(version)[:2] == PW.line:
+        if built['format'] == 'picross-windows-app-v1' and PW.supports_line(version_tuple(version)):
             return 'Version ' + version
     except (OSError, ValueError, KeyError, TypeError):
         pass

@@ -427,7 +427,13 @@ def authority(api, *, app=PW, bound=False, public=False, catalog=None):
 def next_version(inputs, previous, *, app=PW):
     require(release(app=app)['version'] == app.anchor, 'The release start anchor must remain ' + app.anchor)
     if previous:
-        require(version_tuple(previous['manifest']['version'])[:2] == app.line, 'Foreign version authority')
+        require(app.supports_line(version_tuple(previous['manifest']['version'])), 'Foreign version authority')
+    if previous and app.distribution and BUILD_CUT[app.key] is not None:
+        version, identity, manifest_hash = BUILD_CUT[app.key]
+        if previous['manifest']['version'] == version:
+            require((previous['id'], previous['sha256']) == (identity, manifest_hash),
+                    'Unbound build transition authority')
+            return app.build_version()
     if app == PG and previous:
         require(PG.prefix + previous['manifest']['version'] not in PG_RESERVED_TAGS, 'Reserved PG authority')
     if previous and previous['manifest']['payload_fingerprint'] == inputs['sha256']:
@@ -441,7 +447,7 @@ def next_version(inputs, previous, *, app=PW):
                 'Unbound PG 128 authority')
         return '0.1.130'
     major, minor, patch = version_tuple(current)
-    require((major, minor) == app.line and patch < 65535, 'Application publication line exhausted')
+    require(app.supports_line((major, minor, patch)) and patch < 65535, 'Application publication line exhausted')
     return f'{major}.{minor}.{patch + 1}'
 
 
@@ -527,12 +533,48 @@ def pe_history(target, published, drafts, tags, reservations):
     del reservations[tag]
 
 
+# Last stable releases before the manual MSI transition. Keep these separate
+# from TAKEOVER, which binds the original source-to-distribution cut.
+BUILD_CUT = {
+    'pw': ('0.1.94', 487848963, '7a9ced10f07e7db8500b48233d15d44b290ec30f1bfd658b20db1e23f3fbf3c4'),
+    'pe': ('0.2.68', 487848757, '029e58642b7e00ced9a7249a40a391c4d0b2fbcdf4761369f0331e07abbe11bc'),
+}
+
+
+def distribution_sequence(app, published, reservations):
+    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+    old = app.prefix + '.'.join(map(str, app.line)) + '.'
+    active = app.prefix + '.'.join(map(str, app.build_line)) + '.'
+    skipped = {66} if app == PE else set()
+    cut = BUILD_CUT[app.key]
+    if cut:
+        version, identity, manifest_hash = cut
+        last = version_tuple(version)[2]
+        require(reservations.get(app.prefix + version) == (identity, manifest_hash),
+                'Missing or changed build transition authority')
+        patches = {version_tuple(tag.removeprefix(app.prefix))[2] for tag in published if tag.startswith(active)}
+        count = len(patches)
+        following = app.first_patch + count
+        latest = active + str(following - 1) if count else app.prefix + version
+        successor = active + str(following) if following <= 65535 else None
+    else:
+        # Historical inventory used by the original takeover diagnostics.
+        last = max((version_tuple(t.removeprefix(app.prefix))[2] for t in published), default=floor)
+        latest = old + str(last) if published else None
+        following = last + (2 if last + 1 in skipped else 1)
+        successor = old + str(following) if following <= 65535 else None
+    expected = {old + str(i) for i in range(floor + 1, last + 1) if i not in skipped}
+    if cut:
+        expected.update(active + str(i) for i in range(app.first_patch, following))
+    require(set(published) == expected, 'Distribution release history has a version gap')
+    return latest, successor
+
+
 def distribution_inventory(target, app):
     prefix = repository_prefix(target)
     rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
-    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
-    version_prefix = app.prefix + '.'.join(map(str, app.line)) + '.'
-    tag_pattern = re.escape(version_prefix) + r'(?:0|[1-9][0-9]{0,4})'
+    prefixes = [app.prefix + '.'.join(map(str, line)) + '.' for line in (app.line, app.build_line)]
+    tag_pattern = '(?:' + '|'.join(map(re.escape, prefixes)) + r')(?:0|[1-9][0-9]{0,4})'
     tags = distribution_refs(target, app, 'refs/tags/')
     require(all(re.fullmatch(tag_pattern, tag) for tag in tags), 'Unexpected distribution tag')
     reservations = {}
@@ -556,15 +598,8 @@ def distribution_inventory(target, app):
 
     if app == PE:
         pe_history(target, published, drafts, tags, reservations)
-    last_patch = max((version_tuple(tag.removeprefix(app.prefix))[2] for tag in published), default=floor)
-    consumed = {66} if app == PE else set()
-    require(last_patch <= 65535 and
-            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)
-                               if patch not in consumed}, 'Distribution release history has a version gap')
-    next_patch = last_patch + (2 if last_patch + 1 in consumed else 1)
-    next_tag = version_prefix + str(next_patch)
-    require(not drafts or (next_patch <= 65535 and set(drafts) == {next_tag}),
-            'Unexpected distribution draft version')
+    latest, next_tag = distribution_sequence(app, published, reservations)
+    require(not drafts or (next_tag and set(drafts) == {next_tag}), 'Unexpected distribution draft version')
     published_tags = set(published)
     require(published_tags <= tags <= reservations.keys() <= published_tags | drafts.keys(),
             'Distribution tag, version reservation and release inventories disagree')
@@ -574,7 +609,7 @@ def distribution_inventory(target, app):
 
     previous = None
     if published:
-        tag = version_prefix + str(last_patch)
+        tag = latest
         previous = release_files(target, published[tag], app=app, authority_record=True)
         require(previous['sha256'] == reservations[tag][1], 'Published manifest differs from its version reservation')
     return previous, drafts.get(next_tag), reservations.get(next_tag)
@@ -589,6 +624,11 @@ def distribution_authority(source_api, target, app):
 
 
 def plan_version(inputs, previous, *, app):
+    if BUILD_CUT[app.key] is not None:
+        require(previous and 'distribution' in previous['manifest'], 'Missing distribution predecessor')
+        current = previous['manifest']['version']
+        require(current == BUILD_CUT[app.key][0] or version_tuple(current)[:2] == app.build_line,
+                'Unexpected distribution predecessor')
     if previous and app.distribution and 'distribution' not in previous['manifest']:
         # A first distribution release always advances, even with an identical payload.
         inputs = {'sha256': None}
@@ -622,7 +662,10 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
         # authorize a publish and is independent of anonymous target API quotas.
         previous = (legacy_authority(api, app, diagnostic=True) if run_id is None
                     else distribution_authority(api, target, app)[0])
-        version = plan_version(inputs, previous, app=app)
+        # Dispatch only: test the first automatic patch against an installed
+        # first build. Production uses the manual MSI transition via plan_version.
+        version = (app.build_version(1) if run_id is None and BUILD_CUT[app.key] is not None
+                   else plan_version(inputs, previous, app=app))
         binding = distribution_binding(app)
     else:
         previous = None if app == PG and run_id is None else authority(api, app=app, public=app == PG)
