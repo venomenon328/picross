@@ -238,6 +238,23 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 @media(max-width:850px) { header { flex-wrap:wrap } #tr-work article { padding:8px } #tr-work table { font-size:12px } #tr-work td,#tr-work th { padding:6px } }
 
 /* Editorial workspace */
+#pair { width:min(1550px,96vw); max-height:94vh; margin:auto; padding:0; border:1px solid var(--line); border-radius:14px }
+#pair::backdrop { background:#091e20bd }
+#pair #notes { padding:0 28px 28px; max-width:none }
+#pair #notes > .tr-line { position:sticky; top:0; z-index:2; background:var(--surface); padding:14px 0; border-bottom:1px solid var(--line) }
+#pair #n-count,#pair #n-refresh,#pair #notes > .tr-line label,#pair #notes .n-grid > div:first-child,#pair #n-translate { display:none }
+#pair #notes .n-grid { display:block }
+#pair .pair-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
+#pair .pair-columns > div { background:var(--panel); padding:20px; border-radius:10px; min-width:0 }
+#pair #notes .n-context { grid-template-columns:160px minmax(0,1fr); margin:14px 0 }
+#pair #n-image { height:104px }
+#pair #n-ref { overflow-wrap:anywhere }
+#pair #english section { padding:14px 0; border-bottom:1px solid var(--line); margin-bottom:12px }
+#pair #english button { margin:4px 8px 4px 0 }
+#pair #english .tr-text,#pair pre { white-space:pre-wrap; overflow-wrap:anywhere }
+#pair pre { max-height:360px; overflow:auto }
+#pair a { display:block }
+#pair textarea { line-height:1.55 }
 #notes { max-width:1420px; margin:auto; padding:16px clamp(14px,3vw,42px); overflow-wrap:anywhere }
 #notes .n-grid { display:grid; grid-template-columns:minmax(265px,28%) minmax(0,1fr); gap:28px }
 #notes .n-grid > div:first-child { position:sticky; top:10px; align-self:start; max-height:95vh; display:flex; flex-direction:column; gap:8px; overflow:auto }

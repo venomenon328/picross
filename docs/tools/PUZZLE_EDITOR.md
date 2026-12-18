@@ -868,6 +868,27 @@ already matching record. Dropping an earlier category edit also drops dependent
 notes. The existing publication command, gates and merge readback still apply.
 Developer checkouts use the same content transaction without a queue.
 
+## Paired motif editing
+
+Open **DE / EN · Texte** from the selected registered ID, including hidden entries. The dialog uses the actual reveal, existing name plan and the private German desk. Validate the entire reviewed pair, including evidence and any exception. Confirm replacement separately, apply through the existing writer, then reopen the actual ID and extract translations again. Evidence alone does not change a text version. A different image suspends info until the German context matches again. An unchanged name remains independent.
+
+The English column and Lokalisierung share pending values by exact motif key with their source and target snapshots in the tab. Returning to a changed row requires reconciliation. An open batch still owns its selection. A paired prompt contains one eligible German key regardless of other marks. Preview, correction, replacement protection and explicit review use the same service as single editing. Discard explicitly or save before quitting. Reopen to resolve uncertain writes. Public English initializes only a missing private file. A partial private file wins in full.
+
+### Private intake and release selection
+
+The existing authenticated translation POST routes, profile lock and revision limits also govern the [handoff](I18N_EDIT.md#paired-motif-exchange).
+
+| Action | Body and effect |
+| --- | --- |
+| `intake` | `id,revision,raw`. Compare the selected ID, current registered German, both current targets, previous basis and proposal. A missing source blocks that field. Returns preview or prior receipt. |
+| `receive` | Same plus `preview,choices`. Each key maps to null to keep or to booleans `compare,confirm` for reconciliation and individual protection. Reopen on any change. One private write, verified before confirmation. |
+| `release` | `keys,revision`. Select current reviewed private EN name or info keys for a later order. Requires a managed stock at fresh main. |
+| `candidate` | Same plus `preview`. Repeat the full comparison and supply validated file contents for inspection only. |
+
+A private `catalog-translations/intake-<uuid>.json` intent binds packet digest, transfer, before/after private digests and the unchanged source and target basis. Retry only the same proven decision from the same before state. A matching after digest recovers a lost confirmation. A sealed completed receipt remains idempotent even after later edits. With unexplained bytes stop and compare. No receipt depends on a production branch.
+
+D3 reads the selected main objects in a temporary directory, validates the merged language, reports coverage, retired keys and title checks, and projects names and info. Only selected reviewed entries may differ in `content/i18n/en.json`. Only necessary matching overrides may differ in `game/data/i18n-names-en.json`. Check selected local German against main and verify both main and draft revision again before output. Keep unrelated and retired entries. Missing, stale or unchecked translations stay out of the projection. Preserve German fallback and the game's earned access. Generated info files belong exclusively in an isolated game export. No queue edits, automatic Git operation for publication, activation or release. A later content order must compare again and verify published bytes.
+
 ## Translation workspace
 
 Open **Lokalisierung** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.

@@ -60,6 +60,7 @@ function losses(){
  return items;
 }
 function confirmLeave(){
+ if(!allowTextSwitch()){renderNavigation();return false;}
  const items=losses();
  const trigger=document.activeElement;
  if(!items.length||confirm('Beim Wechsel entfallen diese Vormerkungen für '+detail.title+':\n• '+items.join('\n• ')+'\nJetzt wechseln?'))return true;
@@ -155,6 +156,8 @@ function updatePrompt(){
   if(route.error)throw Error(route.error);
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
+   if($('approveGerman')&&!$('approveGerman').checked)
+    throw Error('Deutschen Text, Bild und Belege prüfen und diese Fassung freigeben.');
    const images=PW.finalAssets(detail,intent);
    if([images.raster,images.reveal,images.background].filter(Boolean).some(a=>!readyImages.has(a.id))){
     throw Error('Die Originalbilder der Schlussauswahl zuerst vollständig laden. Bei einem Bildfehler gezielt erneut laden.');
@@ -178,7 +181,9 @@ function updatePrompt(){
    $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
    box.value=PW.prompt(detail,intent,personal);
-   const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
+   if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
+     box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
+    const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
    if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
   }
   if(detail&&pending){
@@ -481,6 +486,12 @@ function workflow(view,value){
   const label=node('label'),merge=node('input');merge.type='checkbox';merge.id='finalMerge';merge.checked=personal.merge;
   merge.onchange=()=>{personal.merge=merge.checked;saveOptions();updatePrompt();};
   label.append(merge,node('span',' Nach erfüllten Pflichtgates nach main mergen und Produktion abschließen'));
+  if(['content_ready','background_review'].includes(value.facts.state)&&value.facts.originals?.record?.info){
+   const approval=node('label'),check=node('input');
+   check.type='checkbox';check.id='approveGerman';check.onchange=updatePrompt;
+   approval.append(check,node('span',' Bild, Name, Kategorie, Text und Belege geprüft · diese deutsche Fassung freigeben'));
+   scope.append(approval);
+  }
   scope.append(label);
   if(value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
    const auth=node('select');auth.id='finalAuth';
@@ -625,7 +636,7 @@ function newDraft(id){
  if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
- $('view').replaceChildren(node('h2','Neues Motiv'));progress($('view'),null);workflow($('view'),null);renderDrafts();
+ $('view').replaceChildren(node('h2','Neues Motiv'));textTrigger($('view'));progress($('view'),null);workflow($('view'),null);renderDrafts();
  $('jobs').selectedIndex=-1;
 }
 function renderDrafts(){
@@ -636,6 +647,7 @@ function renderDrafts(){
  select.value=draft?.id||'';select.onchange=()=>{if(select.value)newDraft(select.value);select.value=draft?.id||'';};label.append(select);list.append(label);
  if(draft){
   const remove=node('button','Entwurf verwerfen','discard');remove.onclick=()=>{
+   if(!allowTextSwitch())return;
    const removed=draft,index=drafts.indexOf(draft);
    drafts.splice(index,1);draft=null;saveDrafts();dispose();intent={};renderDrafts();
    $('view').replaceChildren(node('h2','Entwurf verworfen'),node('p','Bis zum nächsten Wechsel kannst du ihn hier wiederherstellen.'));
@@ -735,6 +747,7 @@ function chooseMotif(puzzleId){
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
  if(!motif&&!order)$('versions').hidden=true;
+ textTrigger(view);
  if(order)receiptPanel(view);
  renderFinal();
 }
@@ -960,7 +973,7 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
 }
 const pendingNotes=new Map();
 globalThis.addEventListener?.('beforeunload',event=>{
- if(pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
+ if(textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
 });
 function editorialPanel(view,value){
  const note=value.facts.originals?.record?.info;
@@ -1014,6 +1027,7 @@ function editorialPanel(view,value){
  }
  function changed(){
   invalidate();
+  if($('approveGerman'))$('approveGerman').checked=false;
   pendingNotes.set(key,{binding:basis,draft});
   message.textContent=stale()?warning:'Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
   updatePrompt();
@@ -1061,7 +1075,11 @@ function editorialPanel(view,value){
     // Saving the text leaves candidate and grid choices unsent.
     const pendingText=pendingNotes.has(key);
     viewEdited=pendingText||losses().length?1:0;
-    if(!pendingText)message.textContent='Gesichert. Veröffentlichung läuft.';
+    if(!pendingText)message.textContent='Lokal vorgemerkt. Veröffentlichung und Rücklesen ausstehend.';
+    if($('textDialog')?.open){
+     $('textFeedback').textContent='Speicherung läuft. Zurück zum ursprünglichen Empfang und veröffentlichten Stand bestätigen.';
+     form.inert=true;
+    }
     updatePrompt();
    }
   }catch(exc){message.textContent=exc.message;}
@@ -1108,7 +1126,8 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
  const ticket=++navigationEpoch,prior=listing;
  // Fetch against the prospective snapshot before dropping any inputs. Opaque
  // snapshot and job IDs rotate even when the underlying originals are identical.
- if(detail&&!loadedDetail&&(explicit||losses().length||pendingNotes.has(detail.puzzle_id))){
+ if(draft&&!allowTextSwitch())return;
+ if(detail&&!loadedDetail&&(explicit||textInputs.has(detail.puzzle_id)||losses().length||pendingNotes.has(detail.puzzle_id))){
   try{
    loadedDetail=await(await request('/api/jobs/'+id)).json();
    if(ticket!==navigationEpoch||prior!==listing||sourceClosed(job.puzzle_id))return;
@@ -1143,7 +1162,7 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
   view.append(node('span',value.puzzle_id+' · '+value.revision+' · '+(value.source==='remote'?'Remote':'Lokal')+' '+value.commit.slice(0,8),'identity'));
   view.append(node('span',({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
   if(value.facts.test_only)view.append(node('span','Technische Testdaten','badge'));
-  progress(view,value);metadata(view,value);
+  textTrigger(view);progress(view,value);metadata(view,value);
   const comparing=value.facts.state==='reveal_review';
   if(!comparing&&value.facts.published)publishedContext(view,value);
   // Original pending gates are historical context, not fresh reader failures.
@@ -1668,5 +1687,253 @@ async function pollFinal(){
  }catch(exc){error(exc.message);}
  const timer=setTimeout(pollFinal,3000);timer.unref?.();
 }
+// Private copy never enters intent, the production clipboard or the diagnostic log.
+const textInputs = new Map(), textFocus = new Map();
+function textCall(action,key=null,expected=null,view=null,data=null){
+ return request('/api/private-texts',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({action,key,expected,view,data})}).then(r=>r.json());
+}
+function textAction(parent,label,fn,cls){
+ const b=node('button',label,cls);
+ b.type='button';
+ b.onclick=async()=>{
+  b.disabled=true;
+  try{await fn();}
+  catch(e){$('textFeedback').textContent=e.message;$('textFeedback').focus();}
+  finally{b.disabled=false;}
+ };
+ parent.append(b);
+ return b;
+}
+function textTrigger(view){
+ textAction(view,'DE / EN · Texte',()=>openTexts()).id='texts';
+}
+function downloadText(packet){
+ const a=node('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:'application/json'}));
+ a.download=packet.id+'-'+packet.transfer+'.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function openTextDialog(title){
+ const dialog=$('textDialog');
+ const heading=node('h2',title),bar=node('div',undefined,'dialogbar'),feedback=node('p','','hint');
+ feedback.id='textFeedback';feedback.tabIndex=-1;feedback.setAttribute('role','status');
+ function back(){
+  if(![...dialog.querySelectorAll('[data-reply]')].some(el=>el.value)||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
+ }
+ dialog.oncancel=e=>{e.preventDefault();back();};
+ bar.append(heading);textAction(bar,'Zurück',back);
+ dialog.replaceChildren(bar,feedback);
+ if(!dialog.open)dialog.showModal();
+ return dialog;
+}
+async function textLibrary(){
+ const dialog=openTextDialog('Private Texte · nur in diesem Profil');
+ const {rows}=await textCall('list');
+ dialog.append(node('p','Exportkopien bleiben separat im Downloadordner. Dort nach bestätigtem Eingang selbst löschen.'));
+ if(!rows.length)dialog.append(node('p','Noch keine gespeicherten Texte.'));
+ for(const row of rows){
+  const title=(row.id||'W7 · '+row.key.slice(0,8))+' · '+(row.name||'Ohne Namen');
+  if(row.error)dialog.append(node('p',title+' · Defekt, Original gesperrt.','validation'));
+  else textAction(dialog,title+(row.pending?' · Übergabe offen':''),()=>openTexts(row.key));
+ }
+}
+async function openTexts(archive=null){
+ const epoch=generation, value=archive?null:detail, local=archive?null:draft;
+ const order=archive?null:currentOrder();
+ const view=value?{jid:active.id,snapshot:listing.snapshot,commit:value.commit}:null;
+ const key=archive||local?.id||order?.draft_id;
+ const dialog=openTextDialog('DE / EN · Texte');
+ const feedback=$('textFeedback');
+ const columns=node('div',undefined,'textColumns'), de=node('div'), en=node('div');
+ columns.append(de,en);dialog.append(columns);
+ const record=value?.facts.originals?.record;
+ const name=record?.title||value?.title;
+ const note=value&&$('view').querySelector('.motifNote');
+ if(value){
+  de.append(node('h3','Deutsch · '+value.puzzle_id),node('h2',name),node('p','Kategorie · '+(record?.category_id||'noch offen')));
+  const reveal=record?.selected?.reveal||intent.selection;
+  const asset=value.assets.find(a=>a.id===reveal);
+  if(asset){
+   const image=node('img');image.alt='Abschlussbild · '+reveal;
+   const picture=node('details'),caption=node('summary','Originalbild prüfen · '+reveal);
+   picture.className='textPicture';picture.append(caption,image);picture.open=true;de.append(picture);
+   assetURL(active.id,asset,epoch,controller.signal).then(url=>image.src=url).catch(()=>image.alt='Bild nicht verfügbar');
+  }
+  if(value.facts.state!=='registered'){
+   textAction(de,'Gebundene Namenskorrektur vorbereiten',()=>{
+    const title=prompt('Gewünschter deutscher Name für '+value.puzzle_id,name);
+    if(!title?.trim()||title===name)return;
+    const out=node('textarea');out.readOnly=true;out.rows=5;
+    out.value='Namenskorrektur für '+value.puzzle_id+' auf '+value.commit+' · '+value.record.file+
+     '\nDeutscher Name '+JSON.stringify(name)+' → '+JSON.stringify(title)+
+     '. Aktuelle Bindung prüfen, nur über zulässige Korrektur ändern. Motivtext und Endabnahme danach neu prüfen.';
+    de.append(out);out.focus();out.select();
+   }).disabled=!!(order||pending||remoteFresh===false);
+  }
+  if(note){
+   const slot=node('div');note.replaceWith(slot);de.append(note);
+   const form=note.querySelector('details:has(textarea)');
+   if(form)form.open=true;
+   if(form&&(order||pending||remoteFresh===false||record.state==='registered'))form.inert=true;
+   dialog.onclose=()=>{if(form)form.inert=false;slot.replaceWith(note);dialog.onclose=null;};
+  }else de.append(node('p','Kein gebundener deutscher Redaktionstext.'));
+ }
+ if(!view&&!key){feedback.textContent='Quelle noch nicht bestätigt. Ursprünglichen Vorgang fortsetzen.';return;}
+ let result;
+ try{result=await textCall(view?'find':'open',key,null,view);}
+ catch(error){
+  feedback.textContent='Englisch nicht verfügbar · '+error.message+' Deutsch bleibt unabhängig.';
+  return;
+ }
+ if(!feedback.isConnected||epoch!==generation||!dialog.open)return;
+ const {saved,source,id,mapping}=result;
+ const handle=result.key, expected=saved?.digest||null;
+ const locked=result.locked||!!order||!!saved?.pending||!!(archive&&saved?.id)||!!(value&&(pending||remoteFresh===false));
+ const context=id||saved?.id||handle, input=textInputs.get(context)||textInputs.get(handle);
+ if(locked)feedback.textContent=order?'Gesperrt · zurück zum ursprünglichen Empfang.':saved?.pending?'Übergabe offen · Original geschützt.':'Nur Lesen · zur Bearbeitung den aktuellen Bestand öffnen.';
+ const call=(action,data)=>textCall(action,handle,expected,view,data);
+ const state={texts:{},de:{},ai:{...input?.ai},confirm:null};
+ const fields={},chosen={},dirty=new Set(input?.dirty);
+ const identify=id||saved?.id||'W7 · '+handle.slice(0,8);
+ if(value)de.append(node('p','Arbeitsstand · '+value.commit,'hint'));
+ dialog.querySelector('h2').textContent='DE / EN · '+identify;
+ if(!value)de.append(node('h3',saved?.id?'Deutsch · letzter Quellstand':'Deutsch · privater Entwurf'),node('p','Vom kreativen Briefing getrennt.'));
+ en.append(node('h3','Englisch · optional'),node('p',locked?'Nur Lesen · Original erhalten':saved?'Privat gespeichert · ungeprüft':'Privater Vorschlag · noch nicht gespeichert'));
+ const changed=kind=>{
+  dirty.add(kind);textInputs.set(context,{...state,dirty,expected});
+  feedback.textContent='Ungespeichert · '+[...dirty].join(', ')+' · Nur gespeicherte Texte bleiben nach Neustart erhalten.';
+ };
+ let conflict=false;
+ function box(parent,title,kind,text,disabled,edit){
+  const wrap=node('label',title),el=node('textarea');
+  el.rows=kind==='name'?1:8;el.value=text;el.readOnly=disabled;
+  el.oninput=()=>{edit(el.value);changed(title);};
+  wrap.append(el);parent.append(wrap);return el;
+ }
+ for(const [kind,label] of [['name','Name'],['info','Information']]){
+  const old=saved?.fields[kind];
+  const german=source?.[kind]??input?.de[kind]??old?.de??'';
+  state.de[kind]=german;
+  state.texts[kind]=input?.texts[kind]??old?.text??'';
+  if(!value)box(de,label+' DE',kind,german,locked,t=>state.de[kind]=t);
+  const missing=value&&!german, stale=old?.text&&old.de!==german;
+  const status=missing?'Gesperrt · deutsche Quelle fehlt oder Vorschlag offen':stale?'Veraltet · vergleichen':
+   !state.texts[kind]?'Fehlt · ergänzen':input?'Ungespeichert':(old?.origin==='ai'?'KI':'Handarbeit')+' · ungeprüft';
+  const field=fields[kind]=box(en,label+' EN · '+status,kind,state.texts[kind],locked||missing,t=>{
+   state.texts[kind]=t;delete state.ai[kind];
+  });
+  field.lang='en';
+  if(old)en.append(node('p','Zielbasis · '+(old.base==='unknown'?'unbekannt':old.base?.text||'nachweislich leer'),'hint'));
+  if(stale||mapping||input&&(input.expected!==expected||input.de[kind]!==german)){
+   conflict=true;
+   en.append(node('p','Bisher DE · '+(input?.de[kind]||old?.de||'—')+'\nGespeichert EN · '+(old?.text||'—'),'noteText'));
+   if(input&&!locked&&!missing)textAction(en,'Gespeicherten Wert einsetzen',()=>{field.value=old?.text||'';field.oninput();});
+  }
+  if(locked||!id||missing)continue;
+  if(saved?.id){
+   const line=node('div',undefined,'actions'),wrap=node('label','Zur Übergabe');
+   const pick=chosen[kind]=node('input');pick.type='checkbox';pick.disabled=!old?.text||stale;
+   wrap.prepend(pick);line.append(wrap);en.append(line);
+   textAction(line,'KI-Auftrag · '+label,async()=>{
+    if(stale||dirty.size)throw Error('Zuerst vergleichen und privat speichern.');
+    const job=await call('prompt',{kind});
+    const area=node('div');en.append(area);
+    const out=box(area,'Nur diesen Auftrag kopieren',kind,job.prompt,true);out.rows=4;
+    textAction(area,'Kopieren',()=>navigator.clipboard.writeText(job.prompt));
+    const raw=box(area,'JSON-Antwort',kind,'',false,()=>{});
+    raw.dataset.reply='true';raw.oninput=()=>feedback.textContent='Offene KI-Antwort · nur in diesem Fenster';
+    textAction(area,'Antwort prüfen',async()=>{
+     const {text}=await call('reply',{kind,job:job.job,raw:raw.value});
+     const corrected=box(area,'Vorschlag · ungeprüft',kind,text,false,()=>{});
+     corrected.dataset.reply='true';corrected.oninput=()=>feedback.textContent='Korrektur offen';
+     textAction(area,'Ins Formular übernehmen',()=>{
+      field.value=corrected.value;field.oninput();
+      if(text===field.value)state.ai[kind]=job.job;
+      area.remove();field.focus();
+     });
+    });
+    textAction(area,'Ablehnen',()=>area.remove());
+   });
+  }
+ }
+ if(!locked){
+  if(mapping)en.append(node('p','Zuordnung prüfen · '+handle+' → '+id+' · '+view.commit+' · '+(result.receipt?.request||'Auftragskennung im Briefing'),'noteText'));
+  if(id&&!saved?.id)en.append(node('p','Für einen KI-Auftrag oder Export zuerst am bestätigten Motiv speichern.','hint'));
+  textAction(en,mapping?'Zuordnung und Übertragung bestätigen':'Privat speichern',async()=>{
+   if(en.querySelector('[data-reply]'))throw Error('KI-Antwort zuerst übernehmen oder ablehnen.');
+   if(conflict||Object.keys(state.de).some(k=>saved?.fields[k].text&&saved.fields[k].de!==state.de[k])){
+    if(!confirm('Gezeigte Fassungen verglichen und Übertragung auf '+identify+' bestätigen?'))return;
+    state.confirm=context;
+   }
+   for(const [kind,field] of Object.entries(fields)){
+    for(const input of [field,...(!value?[de.querySelectorAll('textarea')[kind==='name'?0:1]]:[])]){
+     const text=input.value,limit=kind==='name'?128:16384;
+     if(text&&(!text.trim()||[...text].length>limit||kind==='name'&&/[\t\n]/.test(text))){
+      input.setAttribute('aria-invalid','true');input.focus();
+      input.addEventListener('input',()=>input.removeAttribute('aria-invalid'),{once:true});
+      feedback.textContent=(kind==='name'?'Einzeiliger Name':'Information')+' · höchstens '+limit+' Zeichen, nicht nur Leerraum.';
+      return;
+     }
+    }
+   }
+   columns.inert=true;
+   try{
+    const reply=await call('save',state);
+    textInputs.delete(context);textInputs.delete(handle);
+    if(local){local.orderCode=reply.code;saveDrafts();updatePrompt();}
+    dialog.onclose?.();await openTexts(archive);
+   }catch(error){
+    if(error.message.includes('Entwurf geändert')){
+     textInputs.set(context,{...state,dirty,expected});
+     dialog.onclose?.();await openTexts(archive);
+     $('textFeedback').textContent='Parallel geändert. Eingabe und gespeicherten Stand vergleichen.';
+    }else throw error;
+   }finally{columns.inert=false;}
+  },'primary');
+  if(saved?.id)textAction(en,'Auswahl exportieren',async()=>{
+   if(dirty.size||en.querySelector('[data-reply]'))throw Error('Zuerst privat speichern.');
+   const result=await call('export',Object.keys(chosen).filter(k=>chosen[k].checked));
+   downloadText(result.saved.pending);dialog.close();
+  });
+ }
+ if(saved?.pending){
+  const packet=saved.pending;
+  en.append(node('p','Übergabe offen · '+packet.transfer+' · Exportkopien getrennt löschen.'));
+  textAction(en,'Erneut herunterladen',()=>downloadText(packet));
+  for(const [action,label] of [['received','Eingang bestätigen'],['abort','Übergabe abbrechen']]){
+   textAction(en,label,async()=>{
+    if(action==='received'&&prompt('Vollständige PE-Eingangsbestätigung einfügen')!==packet.digest)throw Error('Bestätigung stimmt nicht.');
+    if(action==='abort'&&!confirm('Übergabe abbrechen? Exportkopien separat löschen.'))return;
+    await call(action,packet.digest);dialog.close();
+   });
+  }
+ }else if(archive&&saved){
+  textAction(en,'Privates Original löschen',async()=>{
+   if(input||dirty.size)throw Error('Offene Eingaben zuerst klären und gespeichertes Original neu öffnen.');
+   if(!confirm(identify+' · Beide angezeigten Fassungen endgültig löschen? Exportkopien bleiben separat.'))return;
+   await call('delete',handle);textInputs.delete(context);dialog.close();
+  });
+ }
+ if(input)textAction(en,'Offene Eingabe verwerfen',()=>{
+  if(confirm('Offene Eingabe für '+identify+' verwerfen?')){textInputs.delete(context);textInputs.delete(handle);dialog.close();}
+ });
+ const inputs=[...columns.querySelectorAll('textarea,input,select')];
+ inputs.forEach((element,i)=>element.addEventListener('focusout',()=>{
+  textFocus.set(context,[i,element.selectionStart,element.selectionEnd,element.scrollTop]);
+ }));
+ const [index,start,end,scroll]=textFocus.get(context)||[inputs.indexOf(fields.name)];
+ const target=inputs[index];
+ target?.focus({preventScroll:true});
+ if(target?.selectionStart!=null&&start!=null){target.setSelectionRange(start,end);target.scrollTop=scroll;}
+}
+
+function allowTextSwitch(){
+ const key=detail?.puzzle_id||draft?.id;
+ const items=[...(textInputs.get(key)?.dirty||[])];
+ if(pendingNotes.has(key))items.push('Motivtext DE und Belege');
+ return !items.length||confirm('Ungespeichert · '+items.join(', ')+'. Im Tab behalten und wechseln?');
+}
+if($('privateLibrary'))$('privateLibrary').onclick=()=>textLibrary().catch(e=>error(e.message));
 // Read both local status views before opening a saved selection from Git.
 Promise.all([pollFinal(),pollInbox()]).finally(pollSources);

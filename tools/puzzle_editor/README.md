@@ -6,6 +6,16 @@ definiert die lokale API und ihre Grenzen; der
 [Paketentscheid](https://github.com/venomenon328/picross/issues/640)
 führt K01–K08, T01–T03, unabhängiges Review A01 und persönliche Bedienprobe U01.
 
+## Beide Sprachen am Motiv
+
+Öffne **DE / EN · Texte** am ausgewählten Rätsel, auch wenn es ausgeblendet ist. Prüfe Namen über die Rätselpflege. Vergleiche den deutschen Text mit Bild, Kategorie und Belegen. Speichere den Entwurf, prüfe die Fassung und bestätige beim Übernehmen gegebenenfalls das Ersetzen. Kontrolliere den neu gelesenen Stand.
+
+Rechts steht der englische Entwurf. Nur beim ersten Mal dient öffentliches Englisch als Ausgangspunkt. Lücken im privaten Stand bleiben leer. **Vorschau** zeigt den Vergleich. Bestätige geschützte Änderungen einzeln. Eine KI-Antwort kannst du korrigieren oder ablehnen. Markiere nur selbst geprüfte Fassungen als geprüft. **Lokalisierung** zeigt dieselbe offene Eingabe. Bei Konflikten wähle zwischen Eingabe und gespeichertem Text und prüfe erneut. Nur gespeicherte Arbeit überlebt sicher einen Neustart.
+
+Für **Private PW-Übergabe** wähle die Datei am registrierten Motiv. Vergleiche den Eingang mit Deutsch, Zielbasis und beiden heutigen Fassungen. Entscheide jedes Feld einzeln. Bei unklarem Ausgang öffne dieselbe Datei erneut. Übertrage erst die angezeigte Eingangsbestätigung zurück ins PW. Bei einem ungeklärten Zwischenstand behalte beide Originale.
+
+Im eigenen Bestand kannst du geprüfte Namen und Informationen für einen späteren **Sprach-PR** auswählen. Prüfe die Schlüssel und die Dateiliste gegen den aktuellen Hauptbranch. Die Ausgabe ist eine lokale Vorschau. Die Pflegeliste bleibt unverändert. Veröffentlichung und erneute Prüfung gehören zu einem eigenen Auftrag.
+
 ## Motivinformationen
 
 1. **Motivinformationen** öffnet direkt das ausgewählte Rätsel im lokalen Stand. Eingaben aus der Rätselpflege bleiben bis zur Übernahme getrennt. Ohne Auswahl zuerst nach Name, ID oder Kategorie suchen. Zielsprache bei Bedarf wählen. Mehrere Filter gelten gleichzeitig. Auch ausgeblendete Rätsel erscheinen. Bei gleichen Namen entscheidet die ID. „Deutsch ausgesetzt“ bedeutet, dass die alte Prüfung nicht mehr zum Motivkontext passt.

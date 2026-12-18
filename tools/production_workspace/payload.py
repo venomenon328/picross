@@ -25,7 +25,7 @@ IGNORED = {
     'update_diagnostic.py',  # Isolated synthetic signing adapter; never frozen.
     'helper_diagnostic.py', 'packaging/HelperDiagnostic.cs',  # Explicit, non-installing T02 adapter.
 }
-PW_WRITER_MODULES = frozenset({'tools.motif_info', 'tools.i18n_model', 'tools.production_git_workspace', 'tools.production_worktree_publish',
+PW_WRITER_MODULES = frozenset({'tools.i18n_sources', 'tools.i18n_edit', 'tools.motif_info', 'tools.i18n_model', 'tools.production_git_workspace', 'tools.production_worktree_publish',
                                'tools.production_worktree_resume',
                                'tools.work_publish', 'tools.publish_git', 'tools.publication_diagnostic', 'tools.ci_growth',
                                'tools.ci_plan', 'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
@@ -67,7 +67,7 @@ PE_DIAGNOSTIC = {'diagnostic.py', 'frozen_diagnostic.py'}
 
 
 def pe_selected(path):
-    if path in {'tools/ci_plan.py', 'tools/ci_paths.py', 'tools/i18n_edit.py', 'tools/i18n_model.py', 'tools/i18n_sources.py',
+    if path in {'tools/ci_plan.py', 'tools/ci_paths.py', 'tools/i18n_edit.py', 'tools/i18n_preview.py', 'tools/i18n_model.py', 'tools/i18n_sources.py',
                 'tools/motif_info.py', 'tools/motif_stock.py'}:
         return True
     if path in {'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py', 'tools/work_refs.py', '.github/workflows/pe-installer.yml'}:

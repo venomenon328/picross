@@ -182,6 +182,8 @@ async function leave(id = current?.detail.id, reload = false) {
 }
 function choose(id) {
   if (busy || pendingRead) return;
+  const unsaved = window.pendingEnglish?.() || [];
+  if (unsaved.length && id !== current?.detail.id && !confirm('Ungespeichert · '+unsaved.join(', ')+'. Im Tab behalten und wechseln?')) return;
   focusId = id;
   $('list').focus();
   renderList(false);
@@ -602,7 +604,7 @@ async function recover() {
 }
 $('recover').onclick = () => perform(recover);
 $('stop').onclick = async () => {
-  if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
+  if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. '+(window.pendingEnglish?.() || []).join(', ')+' ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
   try { await api('stop', {confirmed: true}); message('Editor beendet neue Arbeit und wartet auf laufende Fachoperationen.'); } catch (error) { message(error.message, true); }
 };
 $('categories').onclick = () => perform(async () => {

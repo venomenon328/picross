@@ -94,6 +94,24 @@ In PE, paste originals in any order, separated by a line containing only `---`. 
 
 Invalid documents, duplicate fields, unexpected IDs, policy or version mismatches, malformed forms, invalid decisions and size violations raise ValueError with a field, key or parser location. Any selected source version or saved row change, including creation or review, invalidates the batch. Start a fresh selection on conflict. No partial result or input mutation.
 
+## Paired motif exchange
+
+Both tools request just the selected available German name or information for the bound ID. Use the same context, hints, job/template validation and decision rules above. Do not copy previous targets, marked neighbors, private evidence or paths. Inspect free prose before copying. Correct a suggestion manually or reject it. Neither reply nor import grants review.
+
+The separate PW → PE file is UTF-8 JSON, at most 192 KiB. Reject duplicate or unknown members, invalid types, a second ID, missing sources and invalid model strings. The closed envelope has exactly these fields.
+
+| Field | Value |
+| --- | --- |
+| `format` | `pw-english/v1` |
+| `transfer` | Canonical lowercase random UUID v4 |
+| `id` | One production ID valid in the language model |
+| `fields` | One or both exact keys `puzzle.<id>.name`, `puzzle.<id>.info` |
+| `digest` | Lowercase SHA-256 of UTF-8 JSON of the other members, recursively sorted keys, compact separators, non-ASCII characters unescaped |
+
+Each field has exactly `de,version,text,origin,base`. German and proposed English are nonblank literal strings up to 16,384 Unicode characters, names one line up to 128 characters. Use the [model](I18N_MODEL.md) version for the corresponding extracted source including the motif title hint. Origin is `ai` or `manual`. Basis is the complete previous EN target row for that key, null for proven absence or the string `unknown` when unavailable. PW emits unknown without verified target knowledge. No auxiliary metadata, paths, credentials or internal evidence. The checksum detects damage and binds the receipt. It cannot authenticate an author or prove a review.
+
+[PE intake](PUZZLE_EDITOR.md#private-intake-and-release-selection) shows former and current sources, public and private targets and incoming text. Clarify an unknown or changed basis explicitly. Keep or accept each field separately, confirm protected handwork and unchanged stale rebinding individually. Cancellation before apply has no write. Changed text starts unchecked. Reopen the exact file after interruption and keep the [PW original](PRODUCTION_WORKSPACE.md#private-state-and-identity) until receipt or explicit cancellation.
+
 ## Executable example
 
 Run from the repository root with Python 3.11+. This simulated exchange uses only temporary files.

@@ -10,10 +10,11 @@
   <button id="reload">Neu laden</button>
   <button id="stop">Beenden</button>
 </header>
+<dialog id="pair" aria-label="DE / EN · Texte"></dialog>
 <section id="notes" hidden aria-labelledby="n-heading">
   <div class="tr-line"><h2 id="n-heading">Motivinformationen</h2><span id="n-count" class="badge"></span>
     <label>Zielsprache<select id="n-locale"></select></label><button id="n-refresh">Neu einlesen</button>
-    <span id="n-message" role="status"></span></div>
+    <button id="pair-back" hidden>Zurück zum Motiv</button><span id="n-message" role="status"></span></div>
   <div class="n-grid">
     <div>
       <label>Suche nach Name, ID oder Kategorie<input type="search" id="n-query"></label>
@@ -33,7 +34,10 @@
         <div class="n-context"><img id="n-image" alt="Aktuelles Abschlussbild">
           <div><h2 id="n-name"></h2><p id="n-context"></p><small id="n-ref"></small>
           <div class="tr-line"><a id="n-download">Aktuelles Bild speichern</a><button id="n-translate">Zur Übersetzung</button></div></div></div>
-        <div id="n-compare"></div>
+        <div class="pair-columns"><div>
+        <div id="pairedName" hidden><label>Deutscher Name · Rätselpflege<input id="de-name" maxlength="128"></label>
+          <button id="name-plan">Änderungen in der Rätselpflege prüfen</button></div>
+        <details id="n-originals"><summary>Fassungen und Belege vergleichen</summary><div id="n-compare"></div></details>
         <h3 id="n-title"></h3>
         <p>Was ist das und was macht es besonders? Eigene Worte wählen, Überlieferungen kennzeichnen und reale Aussagen einzeln belegen. 50–90 Wörter in ein bis zwei Absätzen.</p>
         <div id="n-form">
@@ -60,6 +64,7 @@
         <div id="n-plan" hidden><h3>Übernahme in den lokalen Bestand</h3><div id="n-delta"></div>
           <label><input type="checkbox" id="n-replace">Genau diese bisherige Prüfung durch die neue ersetzen</label>
           <button class="primary" id="n-apply">In Bestand übernehmen</button></div>
+        </div><div id="english" hidden></div></div>
       </div>
     </div>
   </div>
@@ -143,6 +148,7 @@
 <form id="form" hidden novalidate>
   <div class="detail-heading">
     <div><h2 id="title"></h2><code id="identity"></code> <strong id="outside" hidden>Außerhalb des Filters</strong></div>
+    <button id="texts" type="button">DE / EN · Texte</button>
     <strong id="dirty" class="badge" role="status">Gespeichert</strong>
     <div class="actions"><button id="check" type="submit" class="primary">Prüfen / Vorschau</button><button id="discard" type="button">Verwerfen</button></div>
   </div>

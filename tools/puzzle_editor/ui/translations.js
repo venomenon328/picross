@@ -187,7 +187,9 @@
       start.setAttribute('aria-label','Bearbeiten · ' + key);
       start.disabled = row.status.missing_source;
       action.append(start);
-      tr.append(cell,de,node('td',display(row.target?.text),'tr-text'),node('td',status(row)),
+      const open = draft.locale==='en' && pending.get(key);
+      tr.append(cell,de,node('td',display(open ? open.text : row.target?.text),'tr-text'),
+        node('td',open ? 'Ungespeichert · '+status(row) : status(row)),
         node('td',artwork(row.status)),action);
       rows.append(tr);
     }
@@ -195,8 +197,290 @@
     count();
   }
 
+  // One pending value per EN key. Keep the source and old target for reconciliation.
+  const pending = new Map(), caret = new Map();
+  let activePair;
+  const pairJobs = new Set(), downloads = [];
+  function releasePair() {
+    for (const job of pairJobs) call('cancel',{id:job}).catch(()=>{});
+    pairJobs.clear();
+    downloads.splice(0).forEach(url=>URL.revokeObjectURL(url));
+  }
+  function mayCloseEnglish(scope = $('english'), keep = null) {
+    return ![...scope.querySelectorAll('[data-unsaved]')].some(el =>
+      !keep?.contains(el) && (el.value || el.dataset.unsaved === 'correction')) ||
+      confirm('Offene KI-Antwort oder Korrektur EN verwerfen?');
+  }
+  window.mayCloseEnglish = mayCloseEnglish;
+  const pairKey = key => /^puzzle\.[^.]+\.(name|info)$/.test(key);
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const conflicts = (item,row) => item && (!same(item.row.de,row.de) || !same(item.row.target,row.target));
+  function remember(key,row,text) {
+    pending.set(key,{row,text});
+    updateDirty();
+  }
+  window.pendingEnglish = () => [...pending.keys()];
+  window.detachEnglish = () => {
+    if (!mayCloseEnglish()) return false;
+    releasePair(); activePair = null;
+    return true;
+  };
+  window.attachEnglish = async id => {
+    const area = $('english');
+    releasePair();
+    area.replaceChildren(node('p','Englisch wird geladen …'));
+    try {
+      if (uncertain) throw Error('Speicherstand unklar. In Lokalisierung zuerst '+draft.locale+' neu öffnen.');
+      activePair = await call('open',{locale:'en'});
+      drawEnglish(id);
+    } catch (e) {
+      area.replaceChildren(node('p',e.message,'error'));
+    }
+  };
+
+  function drawEnglish(id) {
+    releasePair();
+    const data = activePair, area = $('english');
+    const info = node('p',data.private ? 'Privater Entwurf · gespeichert' : 'Öffentlich · noch kein privater Entwurf','badge');
+    const result = node('div');
+    result.setAttribute('role','status');
+    const bind = {locale:'en',revision:data.revision};
+    const keys = ['puzzle.'+id+'.name','puzzle.'+id+'.info'];
+    const selected = new Set();
+    function action(label,fn,field) {
+      const control = node('button',label);
+      control.type='button';
+      control.onclick = () => perform(async () => {
+        if (activePair !== data) return;
+        try { await fn(); }
+        catch (e) {
+          const message = 'Bitte prüfen · '+e.message;
+          if (field) fieldError(field,message,e.message);
+          else { result.replaceChildren(node('p',message,'error')); result.scrollIntoView({block:'nearest'}); }
+        }
+      });
+      return control;
+    }
+    const reopen = action('Neu vergleichen',()=>mayCloseEnglish() && window.attachEnglish(id));
+    area.replaceChildren(node('h2','Englisch'),info,reopen);
+    for (const key of keys) {
+      const row = data.rows[key], kind = row.de.kind, name = kind === 'name' ? 'Name' : 'Information';
+      const box = node('section'), label = node('label',name+' · '+status(row));
+      const input = node('textarea'), state = node('strong'), tools = node('div',undefined,'tr-line');
+      const detail = node('details'), reviewArea = node('div');
+      input.id='en-'+kind; input.rows=kind==='name'?1:7; input.lang='en';
+      const item = pending.get(key);
+      const old = row.target?.text || '';
+      input.value = item?.text ?? old;
+      input.readOnly = row.status.missing_source || !!conflicts(item,row);
+      state.textContent = item ? 'Ungespeichert' : '';
+      input.onblur = () => caret.set(key,[input.selectionStart,input.selectionEnd,input.scrollTop]);
+      if (caret.has(key)) {
+        const [start,end,scroll] = caret.get(key);
+        input.setSelectionRange(start,end); input.scrollTop=scroll;
+      }
+      const manualHere = () => draft?.locale==='en' && manual?.key===key;
+      if (manualHere() && draft.revision!==data.revision) {
+        input.readOnly=true;
+        tools.append('Geänderten Stand zuerst in Lokalisierung vergleichen.');
+      }
+      let previous = input.value;
+      input.oninput = () => {
+        if (!mayCloseEnglish(reviewArea)) {
+          input.value = previous;
+          return;
+        }
+        previous = input.value;
+        if (job) {
+          pairJobs.delete(job);
+          call('cancel',{id:job}).catch(()=>{});
+          job=null;
+        }
+        result.replaceChildren();
+        remember(key,row,input.value);
+        if (manualHere() && draft.revision===data.revision) {
+          manual.input.value=input.value;
+          manual.input.oninput();
+        }
+        state.textContent='Ungespeichert';
+        reviewArea.replaceChildren();
+      };
+      label.append(input);
+      detail.append(node('summary','Quelle und Fassungen'),node('p',key+' · '+data.revision.slice(0,10)),
+        node('p','Deutsch im Bestand · '+display(row.de.text),'tr-text'),
+        node('p','Öffentlich · '+display(data.public[key]?.text),'tr-text'),
+        node('p','Privat · '+(data.private ? display(old) : '—'),'tr-text'));
+      box.append(label,state,tools,reviewArea,detail); area.append(box);
+      if (row.status.missing_source) {
+        tools.append('Gesperrt · Deutsch zuerst prüfen und übernehmen.');
+        continue;
+      }
+      if (conflicts(item,row)) {
+        tools.append(node('p','Konflikt · Bisher DE · '+item.row.de.text+'\nJetzt DE · '+row.de.text+
+          '\nGespeichert EN · '+display(old),'tr-text'));
+        tools.append(action('Eingabe neu prüfen',()=>{ if (mayCloseEnglish()) { remember(key,row,item.text);drawEnglish(id); } }),
+          action('Gespeicherten Text verwenden',()=>{ if (mayCloseEnglish()) { pending.delete(key);updateDirty();drawEnglish(id); } }));
+        continue;
+      }
+      const guard = () => {
+        if (uncertain || (draft?.locale==='en' && !field('work').hidden &&
+            (!manualHere() || views.size || draft.revision!==data.revision)))
+          throw Error('Offene Vorschau oder Sammelpflege in Lokalisierung zuerst abschließen.');
+      };
+      let job;
+      const cancel = async () => {
+        if (job) {
+          await call('cancel',{id:job});
+          pairJobs.delete(job);
+        }
+        job=null; reviewArea.replaceChildren();
+      };
+      function preview(view) {
+        const change = view.changes[key];
+        const check = checkbox('Genau diese Fassung geprüft'), protect = checkbox('Ersetzung oder Neubindung bestätigen');
+        const text = node('p','Gespeichert · '+display(old)+'\nVorschlag · '+change.after.text+' · '+origin[change.after.origin],'tr-text');
+        protect.wrap.hidden=!change.protected;
+        const correction=node('textarea');
+        correction.id='correction-'+kind;
+        if (change.after.text !== input.value) correction.dataset.unsaved='correction';
+        correction.value=change.after.text;correction.rows=input.rows;
+        correction.setAttribute('aria-label','Korrektur · '+name);
+        const revise=action('Korrektur erneut prüfen',async()=>{
+          preview(await send('revise',{job,preview:view.preview,edits:{[key]:correction.value}}));
+        },correction);
+        const save=action('Annehmen und privat speichern',async()=>{
+          guard();
+          if (!mayCloseEnglish($('english'),reviewArea)) return;
+          if (change.protected && !protect.box.checked) throw Error('Ersetzung einzeln bestätigen.');
+          const choices={[key]:{confirm:protect.box.checked,review:check.box.checked}};
+          remember(key,row,change.after.text);
+          try {
+            activePair=await call('apply',{job,preview:view.preview,choices});
+          } catch(e) {
+            activePair=null;
+            area.replaceChildren(node('p','Speicherung unklar · '+e.message,'error'));
+            const reread=node('button','Stand neu lesen');
+            reread.onclick=()=>perform(()=>window.attachEnglish(id));area.append(reread);
+            return;
+          }
+          pending.delete(key);
+          if (manualHere()) { await release();resetWork(); }
+          if (draft?.locale==='en' && !marks.size && field('work').hidden) showDraft(activePair);
+          updateDirty();drawEnglish(id);
+          focusAfter=$('en-'+kind);
+        });
+        save.className='primary';
+        correction.oninput=()=>{correction.dataset.unsaved='correction';save.disabled=true;revise.hidden=false;};
+        revise.hidden=true;
+        const correct=node('details');
+        correct.append(node('summary','Korrigieren'),correction,revise);
+        reviewArea.replaceChildren(text,correct,check.wrap,protect.wrap,save,action('Ablehnen',cancel));
+        focusAfter=change.protected?protect.box:save;
+      }
+      tools.append(action('Vorschau',async()=>{
+        guard();if(!mayCloseEnglish(reviewArea))return;await cancel();
+        const view=await send('direct',{...bind,key,text:input.value});job=view.job;pairJobs.add(job);preview(view);
+      },input),action('KI-Auftrag',async()=>{
+        guard();
+        if (!mayCloseEnglish(reviewArea)) return;
+        if (row.target&&!row.status.unchecked&&!confirm('Geprüften Text neu übersetzen lassen?'))return;
+        await cancel();
+        const group=await call('group',{...bind,filters:{key,include_reviewed:true},index:0,glossary:null});
+        job=group.job;pairJobs.add(job);
+        const raw=node('textarea'), prompt=node('textarea');
+        prompt.readOnly=true;prompt.value=group.prompt;prompt.rows=4;
+        raw.id='reply-'+kind;
+        raw.dataset.unsaved='true';
+        raw.setAttribute('aria-label','JSON-Antwort · '+name);
+        raw.placeholder='Vollständige JSON-Antwort';
+        reviewArea.replaceChildren(prompt,action('Auftrag kopieren',()=>navigator.clipboard.writeText(group.prompt)),
+          raw,action('Antwort vergleichen',async()=>preview(await call('reply',{job,raw:raw.value})),raw),action('Abbrechen',cancel));
+      }));
+      if (item) tools.append(action('Eingabe verwerfen',async()=>{
+        if (!mayCloseEnglish() || !confirm(name+' EN verwerfen?')) return;
+        await cancel();pending.delete(key);
+        if (manualHere()) { await release();resetWork(); }
+        updateDirty();drawEnglish(id);
+      }));
+      if (row.status.text_ready && data.private) {
+        const pick=checkbox('Für Sprach-PR');
+        pick.box.onchange=()=>{if(pick.box.checked)selected.add(key);else selected.delete(key);result.replaceChildren();};
+        tools.append(pick.wrap);
+      }
+    }
+    const file=node('input'); file.type='file';file.accept='.json';
+    const upload=node('label','Private PW-Übergabe');upload.append(file);
+    const receive=action('Eingang vergleichen',async()=>{
+      if (!file.files.length||file.files[0].size>192*1024)throw Error('Eine Übergabe bis 192 KiB auswählen.');
+      const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.files[0].arrayBuffer());
+      const request={id,raw,revision:data.revision};
+      const response=await call('intake',request);
+      if (response.received) return receipt(response);
+      const choices={},checks=[];
+      result.replaceChildren(node('h3',response.retry?'Unterbrochen · Ausgang unverändert':'Eingang prüfen'));
+      for(const [key,row] of Object.entries(response.comparison)){
+        const incoming=row.incoming, old=incoming.base;
+        const compare=row.compare;
+        const card=node('article'), accept=node('select');
+        accept.append(new Option('Entscheiden …',''),new Option('Behalten','keep'),new Option('Übernehmen','take'));
+        accept.options[2].disabled=row.status.missing_source;
+        const agree=checkbox('Abweichung oder unbekannte Basis geklärt'), replace=checkbox('Geschützten Text einzeln ersetzen');
+        agree.wrap.hidden=!compare;replace.wrap.hidden=!row.protected;
+        card.append(node('h3',key+' · '+status(row)),node('p',[
+          'DE damals · '+incoming.de,'DE heute · '+display(row.de.text)+(row.stale?' · geändert oder ausgesetzt':''),
+          'EN damals · '+(old==='unknown'?'Unbekannt':old?origin[old.origin]+' · '+old.text:'Nachweislich leer'),
+          'Öffentlich · '+(row.public?origin[row.public.origin]+' · '+row.public.text:'—'),
+          'Privat · '+(data.private&&row.target?origin[row.target.origin]+' · '+row.target.text:'—'),
+          'Eingang · '+origin[incoming.origin]+' · ungeprüft · '+incoming.text].join('\n'),'tr-text'),
+          accept,agree.wrap,replace.wrap);
+        checks.push(()=>{
+          if (!accept.value) throw Error('Jedes Feld entscheiden.');
+          if (accept.value==='take'&&pending.has(key)) throw Error('Offene Eingabe zuerst klären · '+key);
+          choices[key]=accept.value==='take'?{confirm:replace.box.checked,compare:agree.box.checked}:null;
+        });
+        result.append(card);
+      }
+      result.append(action('Einmal privat übernehmen',async()=>{
+        checks.forEach(check=>check());
+        if (draft?.locale==='en'&&!field('work').hidden) throw Error('Lokalisierung zuerst abschließen.');
+        if (!mayCloseEnglish()) return;
+        const answer=await call('receive',{...request,preview:response.preview,choices});
+        await window.attachEnglish(id);receipt(answer);
+      }),action('Abbrechen',()=>result.replaceChildren()));
+      result.scrollIntoView();
+    });
+    function receipt(answer) {
+      const proof=node('textarea');proof.readOnly=true;proof.value=answer.received;
+      $('en-result').replaceChildren(node('p','Eingang bestätigt · für PW kopieren'+(answer.current?'':' · inzwischen geändert')),proof);
+      proof.select();
+    }
+    const releaseButton=action('Sprach-PR prüfen',async()=>{
+      const keys=[...selected];
+      if (noteDirty||dirty) throw Error('Deutsche Eingaben zuerst klären.');
+      if (!keys.length||keys.some(k=>pending.has(k))) throw Error('Gespeicherte geprüfte Texte auswählen.');
+      const packet={keys,revision:data.revision};
+      const report=await call('release',packet);
+      result.replaceChildren(node('h3','Nur Vorschau · main '+report.main),
+        node('pre',JSON.stringify(report,null,2)),action('Deltas erneut prüfen und ausgeben',async()=>{
+          if (noteDirty||dirty||keys.some(k=>pending.has(k))) throw Error('Eingaben geändert. Neu vergleichen.');
+          const verified=await call('candidate',{...packet,preview:report.preview});
+          result.replaceChildren(node('h3','Geprüfte Vorschau · keine Veröffentlichung'));
+          for (const [path,content] of Object.entries(verified.contents)) {
+            const link=node('a',path+' · '+verified.files[path].sha256);
+            link.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+            downloads.push(link.href);
+            link.download=path.split('/').pop();result.append(link);
+          }
+        }));
+      result.scrollIntoView();
+    });
+    file.onchange=()=>result.replaceChildren();
+    result.id='en-result';
+    area.append(upload,receive,releaseButton,result);
+  }
+
   function updateDirty() {
-    translationDirty = !field('work').hidden || marks.size > 0 || !!archive || !!field('locale').value;
+    translationDirty = pending.size > 0 || !field('work').hidden || marks.size > 0 || !!archive || !!field('locale').value;
   }
   function mayReplace() {
     if (!draft || (field('work').hidden && !marks.size)) return true;
@@ -378,6 +662,7 @@
   field('cancel').onclick = run(async () => {
     if ((manual || session || field('glossary')?.value) && !confirm('Auftrag und offene Eingaben verwerfen?')) return;
     await release();
+    if (manual && draft.locale==='en') pending.delete(manual.key);
     resetWork();
     render(page);
     focusAfter = marks.size ? field('build') : field('search');
@@ -421,13 +706,24 @@
     const row = draft.rows[key];
     const area = start(key + ' · ' + status(row));
     area.append(node('p', display(row.de.text), 'tr-text'), node('p', describe(row.de), 'tr-text muted'));
-    const read = inputs(area, 'Zieltext', row.de, text ?? row.target?.text, () => {
+    const paired = draft.locale==='en' && pairKey(key);
+    const open = paired && pending.get(key);
+    if (paired && text!=null) remember(key,row,text);
+    if (conflicts(open,row) && text==null) {
+      area.append(node('p','Konflikt · Frühere Quelle · '+open.row.de.text+'\nEingabe · '+open.text+
+        '\nJetzt gespeichert · '+display(row.target?.text),'tr-text'),
+        button('Eingabe neu prüfen',()=>{remember(key,row,open.text);resetWork();return direct(key);}),
+        button('Gespeicherten Text verwenden',()=>{pending.delete(key);resetWork();return direct(key);}));
+      return;
+    }
+    const read = inputs(area, 'Zieltext', row.de, text ?? open?.text ?? row.target?.text, () => {
+      if (paired) remember(key,row,read());
       views.clear(); edits.clear(); choices.clear();
       field('preview').replaceChildren();
       field('save').hidden = true;
     });
-    manual = {key, read};
     const input = area.querySelector('textarea');
+    manual = {key, read, input};
     focusAfter = input;
     area.append(button('Vorschau erstellen', async () => {
       await release();
@@ -443,7 +739,7 @@
     const area = start('Auswahl prüfen · ' + marks.size + ' Texte · ' + draft.locale);
     const visible = new Set(matches);
     const keys = [...marks].sort();
-    const blocked = keys.filter(k => !eligible(draft.rows[k]));
+    const blocked = keys.filter(k => !eligible(draft.rows[k]) || (draft.locale==='en' && pending.has(k)));
     const excluded = matches.filter(k => !marks.has(k));
     const details = node('details');
     details.append(node('summary',excluded.length + ' Treffer ausgeschlossen'),
@@ -676,6 +972,10 @@
       };
       const read = inputs(correction,'Korrektur',row.de,edits.get(key) ?? row.after.text,() => {
         edits.set(key,read());
+        if (manual && draft.locale==='en' && pairKey(key)) {
+          manual.input.value=read();
+          remember(key,draft.rows[key],read());
+        }
         choices.delete(key);
         reflect(); ready();
       });
@@ -705,6 +1005,8 @@
     try {
       const result = session ? await send('finish',{batch:session.batch,answers}) :
         await call('apply',{job:manual.job,...answers[manual.job]});
+      // A batch never owns pending edits. They were entered after selection.
+      if (!session && draft.locale==='en' && choices.get(manual.key)) pending.delete(manual.key);
       showDraft(result);
       report(accepted + ' angenommen · ' + (result.private ? 'Privater Entwurf gelesen.' : 'Öffentliche Fassung unverändert.'));
       focusAfter = field('search');

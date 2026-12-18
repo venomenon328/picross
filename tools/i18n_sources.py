@@ -733,6 +733,11 @@ def _categories(data):
 
 
 @catalog_io.bounded
+def motif_name(name):
+    return dict(name, context="Earned motif title on the album card, completion page and in confirmations",
+                hint="One short line, max 128 characters. Keep proper names and literal braces.")
+
+
 def _names(root, catalog, *, strict=False):
     # The registry bounds membership. Only the leading record supplies copy.
     path = current_content.RUNTIME
@@ -760,9 +765,7 @@ def _names(root, catalog, *, strict=False):
                     text = saved["player"]["row"]["text"]
             name, info = model.puzzle(identifier, record["name"], text)
             result.append(info)
-            result.append(dict(name, location=path + ":name",
-                               context="Earned motif title on the album card, completion page and in confirmations",
-                               hint="One short line, max 128 characters. Keep proper names and literal braces."))
+            result.append(dict(motif_name(name), location=path + ":name"))
         catalog_publication.require_idle(root)
         return result
     except (Aborted, ValueError, OSError, TypeError, KeyError) as error:
