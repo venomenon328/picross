@@ -10,8 +10,9 @@ from contextlib import contextmanager
 import shutil
 import time
 
-from native_contract import (SCOPES, WORKER_CHECKS, CATALOG_GROUPS, CATALOG_PARTS, CATALOG_CASES,
-                             RP6_CAPTURES, RP6_STATES, artifacts, checks, coverage, requested_groups)
+from native_contract import (SCOPES, WORKER_CHECKS, CATALOG_GROUPS, CATALOG_MODES, CATALOG_PARTS, CATALOG_SPLITS,
+                             CATALOG_CASES, RP6_CAPTURES, RP6_STATES, artifacts, catalog_phases, checks, coverage,
+                             requested_groups)
 from zs2_evidence import validate_log as validate_zs2_log
 def unique(pairs):
     result = {}
@@ -416,12 +417,10 @@ def validate_catalog_probe(mode, original, phase, directory):
 def validate_catalog(group, directory, workspace, report):
     modes = CATALOG_GROUPS[group]
     phases = {row['name']: row for row in report['checks']}
-    if group in CATALOG_PARTS:
-        ordered = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
-        if group == 'catalog.pages':
-            ordered.append('kat2-pages-import')
-        if list(phases) != ordered + ['kat2-' + modes[0], 'kat2-imported-base-copies']:
-            raise ValueError('Unexpected catalog phase order')
+    # Derive the exact serial order from the contract, independent of the producer.
+    ordered = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
+    if [row['name'] for row in report['checks']] != ordered + catalog_phases(group):
+        raise ValueError('Unexpected catalog phase order')
     logs = {name + '.log' for name, row in phases.items() if 'log' in row}
     expected = {'product-report.json', *('logs/' + name for name in logs),
                 *('selected/' + name for name in artifacts(group))}
@@ -442,7 +441,9 @@ def validate_catalog(group, directory, workspace, report):
         raise ValueError('Incomplete/changed/shared catalog imported base copies')
     summary = read(base/'summary.json')
     originals = [read(base/(mode+'.json')) for mode in modes]
-    if (summary != dict(format='picross-kat2-product-v1', test_only=True, reports=originals)
+    # A split names its half; a full or single-mode summary never carries a part.
+    part = {'part': group} if group in CATALOG_SPLITS else {}
+    if (summary != dict(format='picross-kat2-product-v1', test_only=True, reports=originals, **part)
             or report['kat2'] != summary):
         raise ValueError('Catalog originals disagree with summary or group')
     for mode, original in zip(modes, originals):
@@ -456,7 +457,7 @@ def validate_original_payload(result, root, player_root=None, failure_context=No
     failure_context = failure_context if failure_context is not None else {}
     groups = result['groups']
     if (result.get('format') != 'picross-native-result-v1' or result['status'] != 'success'
-            or groups != requested_groups(groups)
+            or groups != requested_groups(groups, internal=True)
             or result['expected'] != coverage(groups)):
         raise ValueError('Invalid native selection/result')
     rows = result['results']
@@ -465,7 +466,7 @@ def validate_original_payload(result, root, player_root=None, failure_context=No
     inventory = result['files']
     names = [r['file'] for r in inventory]
     actual = sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and p.relative_to(root).as_posix() != 'native-result.json')
-    if CATALOG_PARTS.keys() & set(groups):
+    if (CATALOG_PARTS.keys() | CATALOG_SPLITS.keys()) & set(groups):
         top = set(groups) | {g+'-process.log' for g in groups}
         if {name.split('/', 1)[0] for name in names} != top:
             raise ValueError('Missing or unrelated native group files')
@@ -610,6 +611,21 @@ def validate_original_payload(result, root, player_root=None, failure_context=No
                 verification_seconds=verification_times)
 
 
+def validate_split_ownership(plan, groups):
+    """Re-derive that this job owns exactly one catalog half of an eligible bound PR plan."""
+    package = plan.get('package')
+    modes = [m for split in CATALOG_SPLITS.values() for m in split]
+    if (sorted(modes) != sorted(CATALOG_MODES) or len(modes) != len(set(modes))
+            or len(groups) != 1 or groups[0] not in CATALOG_SPLITS
+            or plan.get('modules') != ['native.' + groups[0]] or plan.get('event') != 'pull_request'
+            or not isinstance(package, dict) or not isinstance(package.get('modules'), list)
+            or package['modules'].count('native.catalog') != 1
+            or any(m.removeprefix('native.') in CATALOG_GROUPS and m != 'native.catalog' for m in package['modules'])
+            or package.get('evidence', {}).get('mode') != 'none'
+            or plan.get('player', {}).get('required') is not False):
+        raise ValueError('Catalog split without an eligible bound PR plan')
+
+
 def validate_all(plan, root, player_root, outputs, gate_attempt):
     result = read(root/'native-result.json')
     identity = result['identity']
@@ -626,8 +642,12 @@ def validate_all(plan, root, player_root, outputs, gate_attempt):
     if identity['source_tree_dirty'] is not False or result['groups'] != plan['native_groups'] or result['expected'] != plan['native_expected']:
         raise ValueError('Native actual selection/source mismatch')
     groups = plan['native_groups']
-    if CATALOG_PARTS.keys() & set(groups) or ('catalog' in groups and 'modules' in plan):
-        expected = requested_groups([m.removeprefix('native.') for m in plan['modules'] if m.startswith('native.')])
+    splits = CATALOG_SPLITS.keys() & set(groups)
+    if splits:
+        validate_split_ownership(plan, groups)
+    if CATALOG_PARTS.keys() & set(groups) or splits or ('catalog' in groups and 'modules' in plan):
+        expected = requested_groups([m.removeprefix('native.') for m in plan['modules'] if m.startswith('native.')],
+                                    internal=bool(splits))
         binding = {key: plan[key] for key in ('plan_path', 'plan_sha256')}
         if (groups != expected or identity.get('package_plan') != binding
                 or (plan['event'] == 'pull_request' and not re.fullmatch(r'\.ci/plans/[0-9a-f]{64}\.json', binding['plan_path']))

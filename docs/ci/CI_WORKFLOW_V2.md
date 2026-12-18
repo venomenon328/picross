@@ -11,6 +11,8 @@ Picross Package CI. Authority and procedure follow [WORKFLOW](../dev-rules/WORKF
   - Each module runs as its own `verify` matrix part on a separate runner. Each part reads the same original plan and freshly checks its membership plus head, base and test merge; parts never take over each other's results. The Windows build is its own part unless `native.export` already delivers it.
   - Originals of the selected modules are verified independently inside the producing job.
   - Missing, skipped, aborted or failed parts are no success. Without modules and without a build obligation, an explicit `source` part checks the binding.
+  - `ci-required` re-reads the event and plan digest and requires exactly the selection's parts; an aggregate matrix `success` alone is not enough.
+  - A PR plan with `native.catalog` and `evidence.mode=none` runs it as two internal [halves](CI_C_NATIVE_GROUPS.md#catalog-halves-ci-kat-a); never a plan value.
 - Windows download: EXE, console helper, PCK, guide and licenses in one flat ZIP; no technical tree. A Linux export is never a claimed Windows start.
 - `main` runs only this core. It inherits no modules from the package just merged. Build exceptions apply on `main` too.
 

@@ -1,0 +1,34 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1235",
+  "package": "CI-KAT-A",
+  "modules": [
+    "tools.ci",
+    "native.catalog"
+  ],
+  "purpose": "Run the complete PR catalog without evidence as two internal halves on two runners and verify selection, gate and independent readers. tools.ci covers selection, harness and readers; native.catalog exercises both real halves. Compare once against a serial native.catalog Package dispatch at the same tree.",
+  "omitted": "No other native, production, browser, server or full tool suites; game, data and assertions are unchanged. Unchanged consumers are covered by synthetic selection counterexamples. No Windows start or personal operation is evidenced. No permanent benchmark.",
+  "core_change": "Derive two internal catalog parts from native.catalog for PR plans with evidence.mode=none, keep them out of plans and dispatch, and let ci-required re-read the event and require exactly the bound matrix.",
+  "test_changes": [
+    {
+      "path": "tools/test_ci_modular.py",
+      "disposition": "core",
+      "reason": "Cheap counterexamples for no/full catalog, mixed plans, single choices, export reuse, evidence, dispatch, internal parts and wrong matrices in the gate."
+    },
+    {
+      "path": "tools/test_ci_c.py",
+      "disposition": "change-scoped",
+      "reason": "In tools.ci: disjoint complete union, regular/restart order, wrong binding, rehashed missing or foreign originals, incomplete checkpoints, swapped reports and a half presented as the full catalog."
+    },
+    {
+      "path": "tools/test_ci_pr_binding.py",
+      "disposition": "change-scoped",
+      "reason": "Keep the existing gate counterexamples against the new re-reading gate instead of the removed inline script."
+    }
+  ],
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

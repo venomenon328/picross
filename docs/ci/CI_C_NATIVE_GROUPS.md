@@ -45,6 +45,21 @@ Each single mode runs the common resource, archive, atlas, version and import ch
 
 The reader checks the event and package binding, expected phases, copies, exact originals, hashes, summary, positive assertions and native log. Pages requires layout, pages, sorting, sbr-scrollbars, k-a-filter-rules, k-a-filter-navigation and k-b-recent in order. Information has no such checkpoints. Its two success records bracket the final return check before the quit attempt. Exit zero and matching damaged and foreign slot hashes before and after exit are mandatory.
 
+### Catalog halves (CI-KAT-A)
+
+Decision: [#1235](https://github.com/venomenon328/picross/issues/1235#issuecomment-7852488778). For a PR plan with `native.catalog` and `evidence.mode=none`, [selection](../../tools/ci_modular.py) replaces that module's matrix part by the internal parts `native.catalog.split-a` and `native.catalog.split-b`; the plan still names only `native.catalog`.
+
+| Part | Phases after the common import, in this order |
+| --- | --- |
+| A | pages import and pages, kk |
+| B | `background-contract`, regular → restart (same saves and language choice), empty, invalid, adapter export/registration/import/probe, information, kb, ke, at import and probe |
+
+- `CATALOG_SPLITS` in [native_contract.py](../../tools/native_contract.py) partitions the eleven modes exactly once and keeps B in serial order; `catalog_phases` derives each part's phases from it. Each part builds the same imported base as the full group, including the KE reveal fixture, and makes one byte-verified copy per own mode: eleven copies in total.
+- Each part has its own runner, project, profiles, display, saves and output. No state, result cache or registry access is shared between them.
+- The [reader](../../tools/native_results.py) in each part re-derives ownership: a bound PR plan with exactly one `native.catalog`, no other catalog module, `evidence.mode=none`, no player duty and exactly this one half. It then checks the exact phase order (for every catalog group), files, copies, hashes, positive assertions and logs, including the 7 pages, 12 KK and 11 KE checkpoints, the KE boundary pair, the background marker, adapter registration, quit slot bytes and AT pixels. A half's summary carries `part`; a full or single-mode summary never does, so no half passes as a full report.
+- `ci-required` re-reads the plan and requires the exact matrix. A missing, duplicate, reordered or foreign half, or a full catalog part beside the halves, stays red.
+- Local `p1_product.py --groups catalog.split-a` accepts one half alone for diagnosis. Single pages/information choices, their combination and the exclusion against the full group are unchanged.
+
 KL-A / #523 ergänzt im vorhandenen `catalog/pages`-Prozess eine kleine
 synthetische Zeilen-/Geometrieprobe: drei bzw. zwei Referenzspalten, selbständig
 zentrierte volle/angebrochene Zeilen für 1/2/5/11/12/13/23/24 Karten, gezielte

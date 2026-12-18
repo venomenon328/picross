@@ -56,7 +56,8 @@ def cached_archives_ready(cache, host):
 
 def requested(args):
     if args.groups is not None:
-        return requested_groups(args.groups.split(','))
+        # A catalog split is accepted only alone; Package CI never offers it as a module.
+        return requested_groups(args.groups.split(','), internal=True)
     # Backwards-compatible manual defaults. The old integration flag widens to
     # history/catalog/completion; exact new groups can be chosen independently.
     groups = ['core', 'export']
