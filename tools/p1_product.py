@@ -438,7 +438,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.core:
             evidence.scope_start("core")
         evidence.report["project_name"] = project_name(root / "game/project.godot")
-        registry = json.loads((root / "game/data/registry.json").read_text(encoding="utf-8"))
         evidence.report["book_resources"] = python_phase("current-resource-hashes", z2_resources.verify)
         editor = toolchain.EDITORS[host]
 
@@ -622,6 +621,8 @@ def main(argv: list[str] | None = None) -> int:
                 evidence.scope_done("perf_b")
             if args.export:
                 evidence.scope_start("export")
+                registry = json.loads((root / "game/data/registry.json").read_text(encoding="utf-8"))
+                expected_visible = sum(entry["visible"] for entry in registry["entries"])
                 background_sources = background_import.source_inventory(root)
                 restore_player_catalog(root, project, background_inventory=background_sources)
                 info = i18n_info.project(root)
@@ -634,7 +635,7 @@ def main(argv: list[str] | None = None) -> int:
                 run("windows-export", base + ["--export-debug", "P1 Windows x86_64", str(build / "picross-p1.exe")])
                 i18n_info.verify(build / "picross-p1.pck", info)
                 evidence.report["content_pack"] = za1_product.audit_pack(root, engine, build / "picross-p1.exe", environment,
-                    run, sum(e["visible"] for e in registry["entries"]), "player-content-pck",
+                    run, expected_visible, "player-content-pck",
                     background_inventory=background_sources)
                 if host == "Windows":
                     run("windows-exported-start", [str(build / "picross-p1.console.exe"), "--headless", "--", "--p1-smoke"], "P1_START_OK")

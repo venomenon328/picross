@@ -1,3 +1,8 @@
+import builtins
+from contextlib import contextmanager, nullcontext, redirect_stderr
+import hashlib
+import io
+import json
 import tempfile
 import os
 import platform
@@ -16,6 +21,25 @@ from p1_product import (EXPECTED_PROJECT_NAME, package, package_player, player_e
                         project_name, require_clean_output, require_foreign_slot_failure)
 from gp48_delivery import PLAYER_FILES, verify_player_package
 from ci_scope import FLAGS, JOBS, classify, evaluate
+
+
+@contextmanager
+def guard_registry(source):
+    """Observe direct, pathlib and shutil (including copytree) source opens."""
+    accesses = []
+
+    def watch(original):
+        def checked(path, *args, **kwargs):
+            if not isinstance(path, int) and Path(os.fsdecode(path)).resolve() == source.resolve():
+                accesses.append(str(path))
+            return original(path, *args, **kwargs)
+        return checked
+
+    with (patch("builtins.open", watch(builtins.open)), patch("io.open", watch(io.open)),
+          patch("os.open", watch(os.open)), patch("shutil.copyfile", watch(shutil.copyfile))):
+        yield
+    if accesses:
+        raise AssertionError(f"Unexpected source registry access: {accesses}")
 
 
 class ProductHarnessTests(unittest.TestCase):
@@ -240,9 +264,90 @@ class ProductHarnessTests(unittest.TestCase):
                     self.fail("must preserve caller import configuration")
             self.assertEqual(project.read_bytes(), existing)
 
+    def test_group_registry_isolation_and_export_count(self):
+        import background_import
+        import i18n_info
+        import p1_product as runner
+
+        fixtures = Path("tests/puzzle_production/fixtures/catalog")
+        mixed = json.dumps({"entries": [{"visible": v} for v in (True, False, True)]}).encode()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(Path(__file__).resolve().parents[1] / fixtures, root / fixtures)
+            source = root / "game/data/registry.json"
+            source.parent.mkdir(parents=True)
+            (root / "game/project.godot").write_text(f'config/name="{EXPECTED_PROJECT_NAME}"', encoding="utf-8")
+
+            def history(output, *args):
+                (output / "integration").mkdir()
+                return {}
+
+            # Real group dispatch, fixture installation, local import preparation and
+            # restoration. Replace external processes and unrelated stock projections.
+            def invoke(group, raw):
+                if raw is None:
+                    source.unlink(missing_ok=True)
+                else:
+                    source.write_bytes(raw)
+                output = Path(tempfile.mkdtemp(dir=root))
+                inventory = dict(format=background_import.FORMAT, assets=[],
+                                 registry_sha256=hashlib.sha256(raw or b"").hexdigest())
+                with (
+                    redirect_stderr(io.StringIO()),
+                    guard_registry(source) if group == "history" else nullcontext(),
+                    patch.object(runner, "__file__", str(root / "tools/p1_product.py")),
+                    patch.object(runner, "source_identity", return_value={}),
+                    patch.object(runner.z2_resources, "verify", return_value={}),
+                    patch.object(runner.perf_b_resources, "verify_runtime", return_value={}),
+                    patch.object(runner.toolchain, "request_json"),
+                    patch.object(runner.toolchain, "official_asset_urls"),
+                    patch.object(runner.toolchain, "download_asset", return_value={}),
+                    patch.object(runner.toolchain, "extract_editor", return_value="engine"),
+                    patch.object(runner.toolchain, "extract_windows_templates"),
+                    patch.object(runner, "run_phase", return_value=dict(
+                        timed_out=False, exit_code=0, output=runner.toolchain.EXPECTED_VERSION)),
+                    patch.object(runner, "run_integration", side_effect=history) as restart,
+                    patch.object(background_import, "source_inventory", return_value=inventory) as stock,
+                    patch.object(background_import, "verify_import", return_value={}),
+                    patch.object(i18n_info, "project", return_value={"de": b"{}", "en": b"{}"}),
+                    patch.object(i18n_info, "verify"),
+                    patch.object(runner.za1_product, "audit_pack", side_effect=PreflightError("wrong count")) as audit,
+                ):
+                    status = runner.main(["--native-group", group, "--cache-dir", str(root / "cache"),
+                                          "--output-dir", str(output)])
+                if audit.called:
+                    report = json.loads((output / "product-report.json").read_text(encoding="utf-8"))
+                    self.assertEqual(report["failure"]["message"], "wrong count")
+                return status, restart, stock, audit
+
+            for raw, count in ((mixed, 2), (b'{"entries": []}', 0), (None, None), (b"{", None)):
+                with self.subTest(raw=raw):
+                    status, restart, stock, audit = invoke("history", raw)
+                    self.assertEqual(status, 0)
+                    restart.assert_called_once()
+                    stock.assert_not_called()
+                    audit.assert_not_called()
+                    status, _, stock, audit = invoke("export", raw)
+                    self.assertEqual(status, 1)
+                    if count is not None:
+                        audit.assert_called_once()
+                        self.assertEqual(audit.call_args.args[5:7], (count, "player-content-pck"))
+                    else:
+                        stock.assert_not_called()
+                        audit.assert_not_called()
+
+            fixture = root / fixtures / "runtime.json"
+            for damaged in (b"{", None):
+                if damaged is None:
+                    fixture.unlink()
+                else:
+                    fixture.write_bytes(damaged)
+                status, restart, _, _ = invoke("history", mixed)
+                self.assertEqual(status, 1)
+                restart.assert_not_called()
+
     def test_native_fixture_catalog_is_bounded_and_player_export_keeps_real_content(self):
         from product_fixtures import copy_regression_game, restore_player_catalog
-        import json
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temporary:
             temp = Path(temporary)
@@ -261,12 +366,18 @@ class ProductHarnessTests(unittest.TestCase):
             for name in ("pz-not-a-fixture.png", "pz-not-a-fixture.txt", "pz-not-a-fixture.png.import"):
                 (backgrounds / name).write_bytes(b"must not enter the regression copy")
             project = temp / "regression"
+            import i18n_info
+            (source / "game/model/registry.json").write_bytes(b"other")
             original_copy = shutil.copyfile
             def bounded_copy(src, dst, *args, **kwargs):
                 self.assertNotEqual(Path(src).parent, backgrounds)
                 return original_copy(src, dst, *args, **kwargs)
-            with patch("shutil.copyfile", side_effect=bounded_copy):
+            with patch("shutil.copyfile", bounded_copy), guard_registry(source / "game/data/registry.json"):
                 copy_regression_game(source, project)
+                pair = i18n_info.fixtures(project)
+                for locale, name in i18n_info.PATHS.items():
+                    self.assertEqual((project / name).read_bytes(), pair[locale])
+            self.assertEqual((project / "model/registry.json").read_bytes(), b"other")
             self.assertEqual(len(json.loads((project / "data/registry.json").read_text())["entries"]), 6)
             self.assertFalse((project / "data/content").exists())
             self.assertFalse((project / "art/content").exists())
@@ -282,7 +393,6 @@ class ProductHarnessTests(unittest.TestCase):
 
     def test_legacy_geometry_append_rejects_current_background_shapes_before_writes(self):
         from product_fixtures import install_runtime_fixtures
-        import json
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary)
@@ -439,7 +549,6 @@ class ProductHarnessTests(unittest.TestCase):
     def test_native_pack_audit_targets_separate_pack_and_binds_its_bytes(self):
         from za1_product import audit_pack
         from unittest.mock import Mock
-        import hashlib
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             executable = root / "picross-p1.exe"

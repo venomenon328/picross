@@ -272,6 +272,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/integration_input.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/manual_derivation.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/metadata_cli.py': ('solver', 'images', 'adapter', 'catalog'),
+ 'tools/puzzle_production/motif_transfer.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/operation_diagnostics.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/p1_export.py': ('solver', 'images', 'adapter'),
  'tools/puzzle_production/paired_solver.py': ('solver', 'images', 'adapter', 'catalog'),
