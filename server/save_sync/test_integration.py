@@ -914,6 +914,8 @@ def offline_clients(p, godot, work):
     assert [(c["active_ms"], c["first_solution"], c["stars"]) for c in booked] == [(12 * MINUTE, True, 3)]
     assert solved["record"]["save"]["completed"] is False and solved["record"]["time"]["active_ms"] == 12 * MINUTE
     # A fourth device discards the completed board: the open board stays current, the attempt stays closed.
+    # Like every fresh device, D reads the inventory before its first write.
+    d.http("GET", "/v4/spaces/precampaign-v1/puzzles")
     conflicts = d.http("GET", path + "/conflicts").body["items"]
     assert len(conflicts) == 1
     current = d.http("GET", path).body
