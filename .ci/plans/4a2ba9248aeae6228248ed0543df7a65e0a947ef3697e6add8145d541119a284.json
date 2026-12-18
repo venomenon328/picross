@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1273",
+  "package": "BUILD-070",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Verify installer identities, mixed histories, authenticated transition and signed follow-up updates for PE and PW.",
+  "omitted": "No gameplay, UI, browser or server behavior changed. Verify the manual Windows upgrades and publisher readiness separately before merge.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Keep transition, history, signature and subsequent update cases in the installer suite."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

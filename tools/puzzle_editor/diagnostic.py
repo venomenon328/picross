@@ -150,15 +150,28 @@ def signatures(build, output):
     api=MemoryGitHub(app=PE);api.source=provenance['source_commit'];api.run['head_sha']=api.source
     target = DistributionGitHub(PE)
     major, minor, patch_number = channel.version_tuple(candidate.version)
-    predecessor = None
-    if patch_number > 1:
-        predecessor = {'manifest': {'version': f'{major}.{minor}.{patch_number - 1}',
+    # This in-memory target has no historical releases. Substitute the
+    # predecessor and historical sequence only, never the candidate or its refs.
+    if candidate.version == '0.7.0':
+        old, identity, raw_hash = channel.BUILD_CUT[PE.key]
+        predecessor = {'id': identity, 'sha256': raw_hash,
+                       'manifest': {'version': old, 'distribution': PE.distribution.binding(),
                                     'payload_fingerprint': '0' * 64}}
-    # Substitute the old authority only. Exercise the real distribution inventory
-    # and version reservation checks before and after the synthetic publication.
-    legacy_tag = PE.prefix + f'{major}.{minor}.{max(0, patch_number - 1)}'
+    elif patch_number:
+        predecessor = {'manifest': {'version': f'{major}.{minor}.{patch_number - 1}',
+                                    'distribution': PE.distribution.binding(), 'payload_fingerprint': '0' * 64}}
+    else:
+        raise ValueError('Unexpected diagnostic baseline')
+
+    def sequence(app, published, reservations):
+        tag = PE.prefix + candidate.version
+        require(set(published) <= {tag}, 'Unexpected synthetic history')
+        return (tag, None) if published else (None, tag)
+
     with (patch.object(verifier, 'production_trust', return_value=trust),
-          patch.dict(channel.TAKEOVER, {PE.key: (None, legacy_tag, None, None)})):
+          patch.object(channel, 'pe_history', return_value=None),
+          patch.object(channel, 'distribution_sequence', side_effect=sequence),
+          patch.dict(channel.BUILD_CUT, {} if minor == 7 else {'pe': None})):
         with patch.object(channel, 'legacy_authority', return_value=predecessor):
             plan=channel.plan(api,Path(__file__).resolve().parents[2],api.source,9,app=PE,target=target)
             require(plan['version'] == candidate.version and

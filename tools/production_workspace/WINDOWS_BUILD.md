@@ -56,10 +56,10 @@ Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleing
 
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den
 0.1.0-Startanker. [release_channel.py](release_channel.py) plant aus der letzten
-vollständig geprüften veröffentlichten PW-Version bei geändertem Appfingerprint
-Patch +1, zuerst 0.1.1; gleicher Fingerprint bleibt ohne neuen Bau/Release.
+vollständig geprüften veröffentlichten PW-Version den [Wechsel von 0.1.93 auf 0.7.0](../../docs/tools/PRODUCTION_UPDATES.md#build-070).
+Danach erhöht ein geänderter Appfingerprint den Patch um eins. Gleicher Fingerprint bleibt ohne neuen Bau.
 Keine fortlaufenden Versionscommits auf main. Der explizite Builderparameter
-`--version` verwendet ausschließlich die geplante 0.1.x-Version und verändert
+`--version` verwendet ausschließlich die geplante Buildversion und verändert
 keine Quelldatei. MSI-Version, ProductCode, EXE-Versionsressource, eingebettete
 Manifeste, MSI-Dateiname und Deliveryreport erhalten denselben Wert. UpgradeCode
 bleibt gleich, ProductCode ist deterministisch neu je Version. Ungültige Version,

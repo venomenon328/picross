@@ -50,7 +50,7 @@ must verify the ID, title, body, unpublished state, pinned manifest, signature
 and every payload byte before signing and again under confirmed ownership
 before each release, asset or ref write and visibility. Reject any other gap, changed binding or publication
 of 66. Only public 485392333 (0.2.65) with its pinned manifest can advance to
-0.2.67 for a changed payload. Continue by one thereafter. A separate interrupted
+0.2.67 for a changed payload. The next line starts at 0.7.0. A separate interrupted
 successor still requires the identical original candidate.
 
 Both gate and publisher require repository variable `PE_RECOVERY_PLAN_SHA256`
@@ -62,6 +62,14 @@ Stop on unknown state and reconcile the original inventory without deleting
 or relabeling anything. After a lost publication response verify visibility
 and bytes first. Escalate unresolved outcomes to the operator. Release only
 the confirmed own claim. Keep 66 reserved after the transition.
+
+### BUILD-070
+
+[PE und PW](https://github.com/venomenon328/picross/issues/1273) wechseln direkt auf technische Version 0.7.0. Vor dem Wechsel die Arbeit speichern, das jeweilige Programm schließen und das passende veröffentlichte Windows-MSI über die vorhandene Installation installieren. Das alte Programm kann den neuen Katalog ablehnen. Es gibt kein Brückenupdate. Nach dem Start die angezeigte Version und die eigenen Einstellungen prüfen.
+
+Der Publisher erhält die vollständige Historie bis PW 0.1.93 und PE 0.2.67 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und plant genau 0.7.0. Die neue Reihe beginnt bei Patch null, ohne Lücken oder weitere alte Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
+
+Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG behält bis zum separaten Wechsel nach [#1270](https://github.com/venomenon328/picross/issues/1270) seine eigene Reihe.
 
 ### Regular distribution reservations
 
@@ -209,11 +217,11 @@ Clients. Kapazitätsreserve, Wartezeit und Rückbau stehen im
 Versionsautorität bestehen.
 
 [`release_channel.py`](../../tools/production_workspace/release_channel.py) liest
-den letzten gültigen veröffentlichten `pw-v0.1.x`-Release samt kanonischem
+den letzten gültigen veröffentlichten PW-Release samt kanonischem
 `manifest.json` und lädt dessen gebundene Assets binär zurück. Unvollständige
 oder fremde veröffentlichte PW-Einträge sind Fehler, keine neue Startlinie.
 Gleicher Fingerprint erzeugt keinen Bau, keine neue Version und keinen Release;
-andernfalls folgt genau Patch +1 ab 0.1.0.
+für den einmaligen Reihenwechsel und die folgenden Patches gilt [BUILD-070](#build-070).
 `--version` injiziert die geplante Version in den vorhandenen Builder und Inspector,
 ohne `release.json` oder den Sourcecheckout zu verändern. ProductCode bleibt
 deterministisch je Version, UpgradeCode bleibt gleich. Der Inspector prüft auch
@@ -315,7 +323,7 @@ Kryptografie, kein Netzwerk-/Datenwriter und kein Aufruf von MSI oder Shell.
 upgrade_code,assets,inspection` und zusätzlich `platform="windows-x64"`,
 `channel="stable"`, `signing_key_id`. Repository ist `venomenon328/picross`, Status
 `production`; Source ist eine volle SHA, Fingerprint SHA-256, Version höher als
-0.1.0 in der MSI-Linie 0.1.x. ProductCode ist versionsspezifisch, UpgradeCode fest.
+0.1.0 in der historischen MSI-Linie 0.1.x. Für die Distribution gilt [BUILD-070](#build-070). ProductCode ist versionsspezifisch, UpgradeCode fest.
 `assets` bindet genau MSI, `.sha256`, `START.txt`, `delivery.json`, `inputs.json`
 mit jeweils exakt `bytes` (positive Ganzzahl, kein Boolean) und `sha256`.
 Die bestehenden geschlossenen Inspektionsfelder und Delivery-/Inputbindungen bleiben.
@@ -477,7 +485,7 @@ und der PW-Fehlerpfad dessen Fehlertyp. PE, PG und sämtliche Downloadanfragen
 verwenden den anonymen Opener. Der Client verwendet weder Umgebungsproxys noch Git-Credentials oder
 Produktionsremotes. Höchstens vier Seiten à 100
 Releases und 4 MiB, zehn Sekunden je Socketoperation, 60 Sekunden Metadatenbudget;
-unvollständiger Katalog ist ein Fehler. Höchste veröffentlichte 0.1.x-Version
+unvollständiger Katalog ist ein Fehler. Die höchste veröffentlichte unterstützte Version
 entscheidet, ohne älteren Fallback. API-Redirects sind verboten; Assetredirects
 gehen höchstens zweimal an den expliziten GitHub-Releaseasset-Host mit festem
 Pfadmuster. Die zum festen Kanal gehörenden signierten Metadaten werden vor Nutzdownloads mit `verify_metadata` geprüft.
@@ -567,7 +575,7 @@ Technische Grundlagen: [Prozess-Wait](https://learn.microsoft.com/en-us/windows/
 [#691 / PE-APP-B](https://github.com/venomenon328/picross/issues/691#umsetzungsvorbereitung-pe-app-b--startgate-selbstupdate-und-sicherer-wiederanlauf)
 verwendet denselben Client, Stage, Verifier und externen C#-Helfer über feste
 PW-/PE-Adapter. Ohne Adapter bleibt der PW-Einstieg unverändert. PE hat eigene
-0.2.x-Tags, Programm-/MSI-/Trustidentität, .updates-Zustand und einen separat
+0.2.x- und 0.7.x-Tags, Programm-/MSI-/Trustidentität, .updates-Zustand und einen separat
 kompilierten Helfer; keine freien Produktparameter aus dem Checkout oder Netz.
 PE bestätigt sein natives Fenster über private IPC statt PW-HTTP-Bereitschaft.
 Der geschlossene Vertrag steht in [PE §15](PUZZLE_EDITOR.md#15-pe-app-b--startgate-und-sicherer-wiederanlauf).

@@ -19,7 +19,7 @@ def launcher_version_text():
         return "Entwicklerversion"
     from tools.production_workspace.release import version_tuple
     try:
-        if version_tuple(VERSION)[:2] == PE.line:
+        if PE.supports_line(version_tuple(VERSION)):
             return "Version " + VERSION
     except ValueError:
         pass

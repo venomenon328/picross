@@ -335,6 +335,6 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--version', help='Explicitly planned 0.1.x publication version; source stays unchanged')
+    parser.add_argument('--version', help='Explicitly planned publication version; source stays unchanged')
     args = parser.parse_args()
     build(args.output, version=args.version)

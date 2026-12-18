@@ -134,8 +134,9 @@ def assess_update(candidate, local_version, local_binding=None, *, app=PW):
     require(type(candidate) in (VerifiedMetadata, VerifiedCandidate), 'Verified candidate required')
     _manifest(candidate.manifest_bytes, app=app)
     current = version_tuple(local_version)
-    require(current[:2] == app.line, 'Unsupported local application version')
+    require(app.supports_line(current), 'Unsupported local application version')
     incoming = version_tuple(candidate.version)
+    require(incoming[:2] == current[:2], 'Install the new build line manually via MSI')
     require(incoming >= current, 'Downgrade rejected')
     if incoming == current:
         require(hex_string(local_binding, 64) and local_binding == candidate.binding,

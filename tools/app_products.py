@@ -57,6 +57,14 @@ class Product:
     @property
     def line(self): return tuple(map(int, self.anchor.split('.')[:2]))
 
+    @property
+    def build_line(self):
+        return (0, 7) if self.key in ('pw', 'pe') else self.line
+
+    def supports_line(self, version):
+        return version[:2] in (self.line, self.build_line)
+
+
 PW = Product('pw', 'Picross-Produktionsassistent', 'Picross-Start', 'Picross-Produktionsassistent', 'PicrossProductionWorkspace', '0.1.0',
              'production_workspace', 'Picross-Produktionsassistent', 'assets/launcher.ico',
              Distribution('venomenon328/picross-pw', 1482489022, '20d14e217ac8b95c26eacb3610ca66ddabe0b948'))

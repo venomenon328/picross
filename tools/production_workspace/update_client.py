@@ -141,12 +141,13 @@ def latest_release(transport, cancel, deadline, *, app=PW):
             if row['draft'] or not row['tag_name'].startswith(app.key + '-'):
                 continue
             if app.distribution:
-                require(not row['prerelease'] and row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'),
+                require(not row['prerelease'] and row['tag_name'].startswith(app.prefix),
                         'Unexpected application release in distribution')
             elif row['prerelease'] or not row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'):
                 continue
             version = row['tag_name'].removeprefix(app.prefix)
             key = version_tuple(version)
+            require(app.supports_line(key), 'Unexpected application release in distribution')
             require(key not in candidates and type(row.get('id')) is int and row['id'] > 0 and
                     row['id'] not in ids, 'Ambiguous release authority')
             candidates[key] = row; ids.add(row['id'])
@@ -155,6 +156,9 @@ def latest_release(transport, cancel, deadline, *, app=PW):
     else:
         raise ValueError('Release catalog limit reached; freshness is unknown')
     require(candidates, 'No published application release available')
+    if app.distribution:
+        patches = {v[2] for v in candidates if v[:2] == app.build_line}
+        require(not patches or len(patches) == max(patches) + 1, 'Incomplete build line')
     return candidates[max(candidates)]
 
 
