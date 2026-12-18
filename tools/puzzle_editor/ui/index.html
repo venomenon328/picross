@@ -5,7 +5,7 @@
   <div class="brand"><span class="eyebrow">Picross · Atelier</span><h1>Bestandseditor</h1></div>
   <details class="checkout"><summary>Verbindung</summary><div><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div></details>
   <button id="notes-toggle" aria-controls="notes" aria-expanded="false">Motivinformationen</button>
-  <button id="workspace" aria-controls="translations" aria-expanded="false">Übersetzungen</button>
+  <button id="workspace" aria-controls="translations" aria-expanded="false">Lokalisierung</button>
   <button id="theme" aria-pressed="false">Dunkel</button>
   <button id="reload">Neu laden</button>
   <button id="stop">Beenden</button>
@@ -66,11 +66,10 @@
 </section>
 <section id="translations" hidden aria-labelledby="tr-title">
   <div class="tr-line">
-    <h2 id="tr-title">Übersetzungen</h2>
+    <h2 id="tr-title">Lokalisierung</h2>
     <strong id="tr-language" class="badge">Keine Sprache geöffnet</strong>
     <span id="tr-count"></span>
   </div>
-  <p>Deutsche Spieltexte · Katalog, Kategorienamen, Motivnamen, Spielerhilfe, Partie, Einstellungen, Spielerkonto, Sprachwahl, Webrahmen und drei Bildtitel. Ohne lokalen Entwurf öffnet en den englischen Spielbestand. Änderungen bleiben als lokaler Entwurf getrennt von Rätselpflege und Veröffentlichung.</p>
   <div class="tr-line">
     <label>Sprachstände<select id="tr-local"></select></label>
     <button id="tr-open">Öffnen / aktualisieren</button>
@@ -92,6 +91,7 @@
   </div>
   <p id="tr-message" role="status" aria-live="polite"></p>
   <div id="tr-content" hidden>
+    <details id="tr-archive" hidden><summary>Frühere Eingaben vergleichen</summary><div></div></details>
     <div id="tr-work" hidden>
       <h3 id="tr-heading"></h3>
       <div id="tr-input"></div>
@@ -101,28 +101,27 @@
         <button id="tr-cancel">Bearbeitung verwerfen</button>
       </div>
     </div>
+    <div id="tr-browser">
     <div id="tr-filters" class="tr-line">
-      <label>Bereich<select id="tr-area"><option value="">Alle Bereiche</option><option value="ui.catalog">Katalog</option><option value="ui.play">Partie</option><option value="ui.account">Spielerkonto und Sync</option><option value="ui.options">Einstellungen und Buchnavigation</option><option value="ui.options.web">Webrahmen</option><option value="ui.settings.language">Sprachwahl</option><option value="category">Kategorien</option><option value="puzzle">Alle Motivtexte</option><option value="puzzle.name">Motivnamen</option><option value="puzzle.info">Motivinformationen</option><option value="ui.help">Spielerhilfe</option><option value="ui.title">Bildtitel</option></select></label>
+      <label class="tr-search">Suche<input type="search" id="tr-search" placeholder="Schlüssel, Deutsch oder Ziel"></label>
+      <label>Bereich<select id="tr-area"><option value="">Alle Bereiche</option><option value="ui.catalog">Katalog</option><option value="ui.play">Partie</option><option value="ui.account">Spielerkonto und Sync</option><option value="nav">Menü und Navigation</option><option value="ui.options">Einstellungen und Buchnavigation</option><option value="ui.options.web">Webrahmen</option><option value="ui.settings.language">Sprachwahl</option><option value="category">Kategorien</option><option value="puzzle">Alle Motivtexte</option><option value="puzzle.name">Motivnamen</option><option value="puzzle.info">Motivinformationen</option><option value="ui.help">Spielerhilfe</option><option value="ui.title">Bildtitel</option></select></label>
       <label class="check"><input type="checkbox" id="tr-missing">Fehlend</label>
       <label class="check"><input type="checkbox" id="tr-stale">Veraltet</label>
       <label class="check"><input type="checkbox" id="tr-unchecked">Ungeprüft</label>
+      <label>Weitere Filter<select id="tr-state"><option value="">Alle</option><option value="text_ready">Geprüft</option><option value="missing_source">Deutsch fehlt</option><option value="art">Bildprüfung offen</option><option value="selected">Markierte</option></select></label>
     </div>
-    <details id="tr-exchange">
-      <summary>KI-Auftrag aus der gefilterten Tabelle</summary>
-      <p>Nur den Auftrag kopieren. Glossar auf private Angaben prüfen. Es wird nichts automatisch übertragen.</p>
-      <label>Glossar (optional)<textarea id="tr-glossary" rows="2" maxlength="16384"></textarea></label>
-      <div class="tr-line">
-        <label class="check"><input type="checkbox" id="tr-reviewed">Aktuelle geprüfte Texte einschließen</label>
-        <label>Gruppengröße<select id="tr-size"><option>1</option><option>3</option><option>5</option><option selected>10</option><option>20</option></select></label>
-        <label>Gruppe<select id="tr-group"></select></label>
-        <button id="tr-build" class="primary">Auftrag erstellen</button>
-      </div>
-      <p id="tr-keys" class="muted"></p>
-    </details>
+    <div class="tr-line tr-bulk">
+      <button id="tr-all">Alle Treffer markieren</button><button id="tr-none">Treffer abwählen</button>
+      <label><input type="checkbox" id="tr-reviewed">Geprüfte einbeziehen</label>
+      <strong id="tr-total" role="status"></strong>
+      <button id="tr-build" class="primary">Auswahl prüfen</button>
+    </div>
+    <div id="tr-pages" class="tr-line"></div>
     <div class="tr-scroll"><table>
-      <thead><tr><th>Deutsch und Kontext</th><th>Zieltext</th><th>Textstatus</th><th>Bildbindung und Dateien</th><th>Bearbeitung</th></tr></thead>
+      <thead><tr><th>Wahl</th><th>Deutsch und Kontext</th><th>Zieltext</th><th>Textstatus</th><th>Bildprüfung</th><th>Einzeln</th></tr></thead>
       <tbody id="tr-rows"></tbody>
     </table></div>
+    </div>
     <details id="tr-retired"><summary>Entfallene Texte · nur zur Ansicht</summary><div></div></details>
   </div>
 </section>

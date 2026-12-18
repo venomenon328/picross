@@ -167,11 +167,12 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 }
 
 /* Translation workspace */
-#translations { max-width:1400px; margin:auto; padding:24px clamp(14px,3vw,42px); overflow-wrap:anywhere }
+#translations { width:min(1460px,100%); margin:0 auto; padding:12px var(--space); overflow-wrap:anywhere }
 #translations h2, #translations label, #translations fieldset, #tr-new { margin:0 }
 #translations details { padding:12px; border:1px solid var(--line); border-radius:6px }
 #translations summary { cursor:pointer; font-weight:600 }
 #translations textarea { font:inherit; resize:vertical; margin:4px 0 10px }
+#translations input::placeholder { color:var(--muted); opacity:1 }
 #translations input[type=checkbox] { accent-color:var(--accent) }
 #tr-new[open] { flex:1 1 540px }
 #tr-forms { border:0; padding:0; display:flex; gap:10px; flex-wrap:wrap }
@@ -179,7 +180,7 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 #tr-forms legend { margin-bottom:8px }
 .tr-line { gap:14px; flex-wrap:wrap; padding:8px 0 }
 .tr-line:has(select) { align-items:end }
-#tr-message { position:sticky; top:0; z-index:2; padding:12px; background:var(--status); border-radius:5px }
+#tr-message { position:relative; z-index:2; padding:12px; background:var(--status); border-radius:5px }
 #tr-message:empty { display:none }
 #tr-message.error { background:var(--error); color:var(--error-text) }
 #tr-work { padding:18px; border:2px solid var(--accent); border-radius:8px; margin:16px 0; scroll-margin-top:70px }
@@ -191,13 +192,47 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 #translations th, #translations td { padding:12px; vertical-align:top; border-bottom:1px solid var(--line); white-space:pre-wrap }
 #translations th { background:var(--selected) }
 #translations .tr-scroll table { min-width:760px }
-#translations .tr-scroll th:first-child { width:32% }
-#translations .tr-scroll th:nth-child(2) { width:23% }
+#translations .tr-scroll th:first-child { width:62px }
+#translations .tr-scroll th:nth-child(2) { width:29% }
+#translations .tr-scroll th:nth-child(3) { width:22% }
+#translations .tr-scroll th:last-child { width:116px }
+#translations .tr-scroll :is(th,td) { padding:9px }
+#translations .tr-scroll tr:has(:checked) { background:var(--selected) }
+#translations .tr-scroll details { background:transparent; border:0 }
+#translations .tr-scroll input { margin:5px 10px }
+#translations .tr-line { gap:10px }
+#translations .tr-bulk { background:var(--panel); padding:10px; border-radius:8px; margin:4px 0 10px }
+#translations .tr-bulk strong { margin-left:auto; font-size:14px }
+#translations .tr-bulk label { padding:6px 0 }
+#translations .tr-search { flex:1 1 165px }
+#tr-pages:empty { display:none }
+#tr-filters .check { padding-block:8px }
+#tr-preview .tr-line { align-items:center }
+#tr-preview .tr-line strong { margin-right:auto }
+#tr-preview article h3 { font:600 19px Georgia,serif }
+#tr-work p, #tr-archive p { margin-block:8px }
+#tr-work .tr-line label { flex:0 1 auto }
+#tr-work .tr-line label:has(#tr-group) { flex:1 }
+#tr-work .tr-line label:has(#tr-size) { width:160px }
+#tr-work .tr-line label:has(#tr-glossary) { flex:1 1 270px }
+#tr-work textarea { background:var(--input) }
+#tr-work summary { color:var(--text) }
+#tr-work .tr-bulk { position:sticky; top:0; z-index:1; border:1px solid var(--border) }
+#tr-work article { scroll-margin-top:150px }
+#tr-work h3:focus { outline-offset:3px }
+#tr-save { margin-right:12px }
+#tr-archive { border-left:5px solid var(--warning-text) }
+#tr-message { max-height:22vh; overflow:auto }
+@media(max-width:1050px) {
+  #translations .tr-line { gap:8px }
+  #translations .tr-bulk { padding:7px }
+  #tr-work { padding:10px }
+  #tr-filters select { max-width:226px }
+}
 #translations .tr-scroll details { margin:7px 0 0; padding:8px; font-size:13px }
 #translations .tr-scroll summary { font-weight:400; color:var(--muted) }
 #translations .tr-scroll tr:hover { background:var(--hover) }
 #translations .tr-text { white-space:pre-wrap; unicode-bidi:plaintext }
-#tr-exchange { margin:10px 0 16px }
 #tr-preview { scroll-margin-top:70px }
 #tr-preview td.changed { background:var(--selected); font-weight:600 }
 @media(max-width:850px) { header { flex-wrap:wrap } #tr-work article { padding:8px } #tr-work table { font-size:12px } #tr-work td,#tr-work th { padding:6px } }

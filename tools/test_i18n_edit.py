@@ -164,3 +164,25 @@ class EditTests(unittest.TestCase):
             changed = stock([PAGE], m.translation(PAGE, text, "manual", reviewed=reviewed, **JA))
             with self.assertRaisesRegex(ValueError, "target changed"):
                 job.apply(changed, raw, {key: choose(view[key])}, origin="manual")
+
+    def test_exact_groups_reject_ineligible_and_pack_full_escaped_replies(self):
+        from tools.puzzle_editor import translation_batch as batch
+
+        data = stock([PAGE, NAME, TWIN, EMPTY, TITLE],
+                     m.translation(TITLE, "Guide", "manual", reviewed=True, **JA))
+        rows = data.inventory()[0]
+        keys = [NAME["key"], TWIN["key"]]
+        for bad in ([], keys * 2, ["unknown"], [EMPTY["key"]], [TITLE["key"]]):
+            with self.assertRaises(ValueError):
+                batch.pack(data, rows, bad, 10, False, None)
+        groups = batch.pack(data, rows, keys[::-1], 100, False, "用語")
+        job, group = next(iter(groups.items()))
+        self.assertEqual(group["keys"], keys)
+        limit = group["estimate"]
+        for delta, count in ((-1, 2), (0, 1), (1, 1)):
+            with patch.object(batch, "POST", limit + delta):
+                self.assertEqual(len(batch.pack(data, rows, keys, 2, False, None)), count)
+        with patch.object(batch, "POST", 10), self.assertRaisesRegex(ValueError, NAME["key"]):
+            batch.pack(data, rows, keys, 2, False, None)
+        with patch.object(batch.model, "LIMIT", 100), self.assertRaisesRegex(ValueError, NAME["key"]):
+            batch.pack(data, rows, keys, 2, False, "X" * 100)

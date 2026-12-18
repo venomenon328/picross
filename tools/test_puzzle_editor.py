@@ -80,6 +80,125 @@ class EditorHTTPTests(unittest.TestCase):
         write_json(self.root/src.MANIFEST, dict(format="picross-view-title-art-v1", assets=assets))
         return language, choice
 
+    def test_exact_waves_protected_review_and_one_private_write(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translation_batch as batch, translations
+
+        policy = dict(locale="en", forms=["one", "other"])
+        rows = [model.ui(f"ui.test.key{i:02}", "Text", "Label") for i in range(18)]
+        keys = [r["key"] for r in rows[:-1]]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        original = [model.translation(r, "Private", "manual", reviewed=True, **policy)
+                    for r in (rows[0], rows[-1], model.ui("ui.test.old", "Alt", "Label"))]
+        public.write_bytes(model.encode(original, **policy))
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            opened = self.translation("open", locale="en")
+            plan = dict(locale="en", revision=opened["revision"], keys=keys[::-1], size=1,
+                        include_reviewed=True, glossary=None)
+            self.translation("plan", 409, **dict(plan, include_reviewed=False))
+            service = self.service.translations
+            for foreign in (False, True):
+                if foreign:
+                    other = self.translation("plan", **dict(plan, keys=keys[:1]))["batch"]
+                before = dict(service.batches)
+                # Discard the response. Only the handle sent by this tab is known.
+                handle = "a" * 32
+                self.translation("plan", batch=handle, **dict(plan, keys=keys[:16]))
+                self.assertEqual(batch.active(service.batches), 16)
+                self.translation("plan", 409, batch=handle, **plan)
+                self.translation("cancel", id=handle)
+                self.assertEqual(self.translation("open", locale="en"), opened)
+                self.assertEqual(service.batches, before)
+                self.assertFalse(service.transfers)
+                if foreign:
+                    self.translation("wave", batch=other)
+                    self.translation("cancel", id=other)
+            first = self.translation("plan", **plan)
+            self.assertEqual(len(first["prompts"]), 16)
+            self.assertEqual([k for i in first["order"] for k in first["groups"][i]], keys)
+            self.translation("plan", 409, **plan)
+            token = first["batch"]
+            self.translation("finish", 409, batch=token, answers={})
+            answers = {}
+
+            def process(wave):
+                for job, prompt in reversed(list(wave["prompts"].items())):
+                    self.assertNotIn("Private", prompt)
+                    reply = json.loads(prompt)["reply"]
+                    entry, = reply["entries"]
+                    key = entry["key"]
+                    entry["text"] = "Example"
+                    args = dict(batch=token, job=job, raw=json.dumps(reply))
+                    if key == keys[0]:
+                        self.translation("stage", 409, **dict(args, raw=json.dumps(dict(reply, locale="ja"))))
+                        with patch.object(batch, "POOL", 1):
+                            self.translation("stage", 409, **args)
+                    view = self.translation("stage", **args)
+                    if key == keys[0]:
+                        self.assertTrue(view["changes"][key]["protected"])
+                        self.translation("stage", 409, **args)
+                    choice = None if key == keys[1] else dict(confirm=False, review=True)
+                    answers[job] = dict(preview=view["preview"], choices={key: choice})
+
+            process(first)
+            process(self.translation("wave", batch=token))
+            with patch.object(translations, "write_atomic", wraps=translations.write_atomic) as writer:
+                self.translation("finish", 409, batch=token, answers=answers)
+                writer.assert_not_called()
+                first_id = first["order"][0]
+                answers[first_id]["choices"][keys[0]]["confirm"] = True
+                saved = self.translation("finish", batch=token, answers=answers)
+                writer.assert_called_once()
+            self.assertTrue(saved["private"])
+            self.assertEqual(saved, self.translation("open", locale="en"))
+            self.assertIsNone(saved["rows"][keys[1]]["target"])
+            self.assertEqual(saved["rows"][rows[-1]["key"]]["target"], original[1])
+            self.assertEqual(saved["retired"], original[2:])
+            self.assertEqual(public.read_bytes(), model.encode(original, **policy))
+            self.assertFalse(self.service.translations.batches)
+
+    def test_chunk_binding_reissue_and_identical_private_copy(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translations
+        from hashlib import sha256
+
+        rows = [model.ui("ui.test." + k, k, "Label") for k in ("a", "b")]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        policy = dict(locale="en", forms=["one", "other"])
+        public.write_bytes(model.encode([], **policy))
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            rev = self.translation("open", locale="en")["revision"]
+            raw = json.dumps(dict(locale="en", revision=rev, keys=[r["key"] for r in rows],
+                                  size=2, include_reviewed=False, glossary=None, batch="b" * 32))
+            start = dict(action="plan", batch="b" * 32, bytes=len(raw), sha256=sha256(raw.encode()).hexdigest())
+            upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
+            self.translation("chunk", upload=upload, index=0, text=raw[:20])
+            self.translation("cancel", id=start["batch"])
+            self.assertFalse(self.service.translations.transfers)
+            for complete in (False, True):
+                upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
+                self.translation("chunk", upload=upload, index=0, text=raw[:20])
+                self.translation("chunk", 409, upload=upload, index=0, text=raw[:20])
+                if complete:
+                    self.translation("chunk", upload=upload, index=1, text=raw[20:])
+                    plan = self.translation("complete", upload=upload)
+                else:
+                    self.translation("complete", 409, upload=upload)
+            job, = plan["groups"]
+            split = self.translation("split", batch=plan["batch"], job=job)
+            self.assertEqual(len(split["prompts"]), 2)
+            self.assertNotIn(job, split["groups"])
+            self.translation("stage", 409, batch=plan["batch"], job=job, raw="{}")
+            saved = self.translation("create", **policy)
+            self.assertNotEqual(saved["revision"], rev)
+            with patch.object(translations, "write_atomic") as writer:
+                self.translation("wave", 409, batch=plan["batch"])
+                writer.assert_not_called()
+
     def test_language_source_and_old_draft(self):
         from tools import i18n_sources as src, i18n_model as model
 

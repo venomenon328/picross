@@ -383,7 +383,7 @@ Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 
 **Maintenance state in the browser**
 
-- Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Übersetzungen** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
+- Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Lokalisierung** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
 - Checking writes no content. Compare actual file targets against both old and new runtime image references under `game/`. Count same-path replacements, distinguish background preferences and exclude unused uploads, identical bytes and unrelated files. Show the writing set, including changed catalog profiles, and a reset warning and proof only for changed logic on this ID.
 - Apply only on explicit request. An unchanged plan has a normal plan ID and a no-op receipt without a queue entry. After writer acknowledgement reopen the catalog and selected detail, including effective images and grid. Clear import notices. If the receipt is missing, block new work until explicit readback. Never replay the write. Publication is separate (§16).
 - With a checked plan, either workspace switch, direct discard, preview cancellation, row change by mouse or keyboard and **Neu laden** ask once about discarding the plan, inputs and imports. Cancel keeps the current selection, focus in maintenance, fields, preview and original lifetimes. Independent editorial drafts retain their own protections.
@@ -870,7 +870,7 @@ Developer checkouts use the same content transaction without a queue.
 
 ## Translation workspace
 
-Open **Übersetzungen** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
+Open **Lokalisierung** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
 
 ### Sources and state
 
@@ -888,7 +888,7 @@ Open **Übersetzungen** without selecting a puzzle. Translation inputs stay in t
 - Under the program state directory only, `catalog-translations/draft-<locale>.json` holds exactly `format` = `picross-pe-catalog-titles-v1`, `forms` (target categories) and `target` (the [model](I18N_MODEL.md#wire-contract) target object). This partial draft has a 16 MiB + 1024 byte envelope limit. Validate the locale before constructing a path. No full language files, browser persistence, puzzle queue, Git operations or automatic transfers.
 - Serialize under the service and settings locks. Bind the session, stock generation and base, source, language policy and saved target to a revision. Opening a language reads fresh data. Selection, preview, correction and application reject stale state across the entire draft. Recheck before writing. Flush and atomically replace one valid draft. An interrupted or lost response requires reopening to see which version persisted.
 - For illustrated titles, open, preview and save report German and target wording, illustration binding and actual file checks separately. See [title verification](I18N_EDIT.md). A draft never supplies paths or confirms a drawing. Preserve old partial drafts even if the public language now has verified titles.
-- Keep up to 16 jobs in service memory. A stock operation or service restart invalidates them. Each new preview replaces the previous decision binding for that job. Job snapshots and decision tokens stay on the server.
+- Keep up to 16 active jobs across all tabs. A stock operation or service restart invalidates them. Each new preview replaces the previous decision binding for that job. Job snapshots and decision tokens stay on the server.
 
 ### HTTP contract
 
@@ -905,7 +905,29 @@ Use §11 transport, including the 256 KiB request limit. POST under `/api/pe/v1/
 | `revise` | `job,preview,edits` mapping selected keys to complete replacements relative to the original suggestion | New preview |
 | `apply` | `job,preview,choices` covering every key. Null rejects, otherwise exactly `confirm,review` (booleans). Confirm must equal the protection flag. | Saved inventory |
 
-Inventory returns `locale,forms,revision,rows,retired`. Revision is a SHA-256 string, rows the Stock inventory map and retired an array of preserved target rows. Filters are a subset of Stock's `area,size,include_reviewed,missing,stale,unchecked`. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes are the complete Job preview map with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
+Inventory returns `locale,forms,revision,rows,retired,private,public`. Revision is a session-bound SHA-256 over generation, base, policy, source, effective target, public bytes and private envelope digest or absence. Rows are the Stock inventory. Retired is the preserved target array. The boolean private identifies the effective source. Public maps keys to published English rows, empty without a baseline. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes expose the Job preview with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
+
+### Exact selection and joint review
+
+The UI uses the following routes for external exchange. The single-group filter route remains for existing callers. Follow [selection and protection](I18N_EDIT.md#selection). All IDs except the 64-hex batch preview are random 32-hex handles. All operations use the same service and settings locks.
+
+| Route | Request fields | Result |
+| --- | --- | --- |
+| plan | `locale,revision,keys,size,include_reviewed,glossary` plus optional `batch`. Nonempty unique key array, integer 1–100, boolean, string or null | Wave |
+| wave | `batch` | Wave with available slots filled |
+| split | `batch,job` for one active group of at least two rows | Wave replacing that group with smaller groups and new IDs |
+| stage | `batch,job,raw` with one original reply string | Batch plus preview for that active job. Accept each job once |
+| correct | `batch,job,preview,edits` as for revise | Batch plus new preview bound to original reply and corrections |
+| finish | `batch,answers` with exactly one `{preview,choices}` per job, choices as for apply | Read-back inventory after reconciling all groups |
+| cancel | `id` of batch or single job | `cancelled=true`. No write |
+
+Before sending a plan the tab generates a fresh random 32-character lowercase hex `batch` and keeps it through the response. The service rejects collisions. Older callers may omit it for a server-generated ID. On response loss cancel that handle, retaining it until cancellation succeeds. After an uncertain apply or finish, lock editing across workspace switches and discard until the same locale reopens successfully. Keep inputs for comparison and never replay the write.
+
+A wave returns `batch,order,groups,prompts`. Order lists all job IDs. Groups maps each to its keys and prompts maps only active IDs to copyable strings. Retain the ordered union digest, group bindings, original accepted replies, corrections and preview bindings until completion, cancellation or invalidation. Inactive planned slots and staged previews require no live Job. Count single jobs and active prompts together. Never evict another tab's work to make room.
+
+For oversized plan, finish, correct, direct or revise bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Use the same batch as the payload for plan, correct and finish, otherwise null (also null for a plan without a handle). Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
+
+The shared pool charges actual compact UTF-8 JSON for batches and pending transfers. Reserve the estimated escaped return per missing answer and correction, preview overhead and a decision allowance per job and key. Check 64 MiB before issuing prompts and before retaining each addition. On excess leave accepted siblings intact. The bound concerns serialized data only. At finish rebuild every preview and check every decision against fresh inputs before encoding once. Compare again before a changed draft's single atomic replacement and verify the private bytes on readback. No-op decisions keep the previous binding.
 
 ## Katalogprofile für Abschlussbilder
 
