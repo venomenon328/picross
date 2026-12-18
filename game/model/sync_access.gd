@@ -12,7 +12,9 @@ func _init() -> void:
 	var https := Protocol.matches(server,"\\Ahttps://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9_-]+)*\\z")
 	var local := Protocol.matches(server,"\\Ahttp://(127\\.0\\.0\\.1|localhost|\\[::1\\])(:[0-9]+)?(/[A-Za-z0-9_-]+)*\\z")
 	if not https and not (local and ProjectSettings.get_setting("picross/sync/loopback_test",false)): server = ""
-	directory = Profile.ROOT.path_join(server.sha256_text())
+	# The explicit time test mode keeps credentials in its isolated profile too.
+	var root := Profile.TimeTest.base().path_join("accounts") if Profile.TimeTest.active() else Profile.ROOT
+	directory = root.path_join(server.sha256_text())
 
 func read(path: String) -> Dictionary:
 	if not Recent.safe_file(path): return {}

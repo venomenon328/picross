@@ -41,9 +41,11 @@ func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
-	var root := "user://p1/guest-spaces/v3".path_join(space)
+	# Only the explicit time test mode opens the v6 guest, in its own profile root.
+	var timed := AccountProfile.TimeTest.active()
+	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile
-	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root)):
+	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
 		return null
 	return guest_profile._store
 
