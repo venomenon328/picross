@@ -158,6 +158,14 @@ Ergebniscaches. Bytegleich geprüfte Importbasiskopien für Katalog, EA und ZA-1
 sparen Imports, bleiben aber anschließend getrennt. Die Herkunft/Messung ist
 im jeweiligen Originalbericht gebunden.
 
+Common setup neither reads nor copies the source `game/data/registry.json`.
+The isolated project uses six fixtures, empty DE/EN motif resources and the
+bundled translations and language defaults. Import copies and the synthetic
+ZA-1 export use their project data. Only regular `native.export` counts visible
+source entries before restoring the player catalog for the external PCK audit.
+Background inventory, registry comparison and copy, motif projection and
+player import still require production data. See [access costs](CI_SELECTION_GUIDE.md).
+
 Unter Linux können catalog/graphics mit den übrigen seriellen Gruppen auf
 eigenen Xvfb-Displays überlappen; export wartet auf beide Rendergruppen.
 Unter Windows laufen native Fenster wegen des Fokus seriell. Linux-Software-

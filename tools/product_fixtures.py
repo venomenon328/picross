@@ -127,6 +127,8 @@ def copy_regression_game(root: Path, project: Path) -> None:
         result = ordinary(directory, names)
         if Path(directory) == root / "game/art":
             result.update(("backgrounds", "catalog"))
+        if Path(directory) == root / "game/data":
+            result.add("registry.json")
         return result
     shutil.copytree(root / "game", project, ignore=ignored)
     install_runtime_fixtures(root, project)
