@@ -796,7 +796,7 @@ def godot_project(cache, work):
     return lambda role: toolchain.isolated_environment(work / ("profile-" + role), host), engine, project
 
 
-def time_client(godot, work, client, role, **options):
+def time_client(godot, work, client, role, profile=None, **options):
     """One real v6 client process: its own profile root, device ID and session."""
     environment, engine, project = godot
     out = work / (role + ".json")
@@ -805,7 +805,7 @@ def time_client(godot, work, client, role, **options):
             "--account=" + client.get("account")["account_id"], "--device=" + client.device,
             "--generation=" + client.generation, "--token=" + client.token, "--out=" + str(out)]
     args += [f"--{key}={value}" for key, value in options.items()]
-    result = subprocess.run(args, env=environment(role), capture_output=True, text=True, timeout=600)
+    result = subprocess.run(args, env=environment(profile or role), capture_output=True, text=True, timeout=600)
     if result.returncode or "TIME_SYNC_CLIENT OK" not in result.stdout or "SCRIPT ERROR" in result.stdout + result.stderr:
         raise AssertionError(f"time client {role} failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
     return json.loads(out.read_text(encoding="utf-8"))
@@ -835,7 +835,7 @@ def time_clients(p, cache, work):
     assert [(c["active_ms"], c["stars"], c["first_solution"]) for c in final["completions"]] == [(2_700_000, 3, True)]
     assert [r["active_ms"] for r in three["records"]] == [2_700_000]
     # The first device comes back later: it adopts the booked result and adds nothing.
-    again = time_client(godot, work, first, "first-again", minutes=0)
+    again = time_client(godot, work, first, "first-again", profile="first", minutes=0)
     assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [2_700_000]
     assert first.http("GET", record).body == final
 

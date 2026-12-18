@@ -3,15 +3,14 @@
   "issue": "https://github.com/venomenon328/picross/issues/1178",
   "package": "ZEIT-SYNC-B",
   "modules": [
-    "tools.ci",
     "delivery",
     "sync.server",
     "native.core",
     "native.history",
     "native.adapters"
   ],
-  "purpose": "Verify attempt time over v4 and the v6 client in the explicit time test mode. sync.server runs the real service image with migration 005: v4 beside v3 on one watermark, absolute time with lost responses and replays, pure-time and raster conflicts without a sum, resolve and restore with their own time, one booked completion per attempt (identical repeat, completion_conflict), 3 then 1 star with best 3, discarded and unmeasured attempts without completion, a v3 writer without time loss, quotas and backup/restore including time; then three real Godot clients with separate roots and devices (20 + 15 + 10 min, a night pause, repeated transmissions, the third on the deferred web confirmation path) reach exactly 2 700 000 ms. native.core runs the v4 protocol, receipt, adoption and equal-state cases and the updated v6 journal regressions. native.history and native.adapters re-check restart, history and storage adapters on the changed journal and profile. delivery re-checks the web build with the test-mode switch. tools.ci covers the sync.server toolchain flag. Regular Windows x64 build.",
-  "omitted": "No graphics, catalog, export or production module, as decided: no drawing, catalog, export or content change. The changed book expectation in time_book_cases.gd runs in the catalog information process; it was run locally and is reported in the PR. No real accounts, live service or deployment. The one-off real-browser check is reported in the PR, not kept as a test.",
+  "purpose": "Verify attempt time over v4 and the v6 client in the explicit time test mode. sync.server runs the real service image with migration 005: v4 beside v3 on one watermark, absolute time with lost responses and replays, pure-time and raster conflicts without a sum, resolve and restore with their own time, one booked completion per attempt (identical repeat, completion_conflict), 3 then 1 star with best 3, discarded and unmeasured attempts without completion, a v3 writer without time loss, quotas and backup/restore including time; then three real Godot clients with separate roots and devices (20 + 15 + 10 min, a night pause, repeated transmissions, the third on the deferred web confirmation path) reach exactly 2 700 000 ms. native.core runs the v4 protocol, receipt, adoption and equal-state cases and the updated v6 journal regressions. native.history and native.adapters re-check restart, history and storage adapters on the changed journal and profile. delivery re-checks the web build with the test-mode switch. Regular Windows x64 build.",
+  "omitted": "No graphics, catalog, export or production module, as decided: no drawing, catalog, export or content change. The changed book expectation in time_book_cases.gd runs in the catalog information process; it was run locally and is reported in the PR. No real accounts, live service or deployment. The one-off real-browser check is reported in the PR, not kept as a test. tools.ci is not selected, as decided; the changed test_ci_modular.py passes locally (tools.ci on main currently fails test_production_ci on the unassigned motif_transfer.py from #1266, unrelated to this package).",
   "test_changes": [
     {
       "path": "server/save_sync/test_integration.py",
