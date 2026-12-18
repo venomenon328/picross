@@ -210,12 +210,15 @@ func _parse(path: String, definition: Dictionary) -> Dictionary:
 	file.close()
 	return _parse_bytes(bytes, definition)
 
-func _parse_bytes(bytes: PackedByteArray, definition: Dictionary) -> Dictionary:
+func _parse_bytes(bytes: PackedByteArray, definition: Dictionary, report_revision: bool = false) -> Dictionary:
 	if not SaveRevision.Recent.valid_utf8(bytes): return {"status":"invalid","error":"Ungültiges UTF-8."}
 	var raw: String = bytes.get_string_from_utf8()
 	var parser: JSON = JSON.new()
 	if parser.parse(raw) != OK or not Registry.unique_keys(raw):
 		return {"status": "invalid", "error": "JSON beschädigt."}
+	if report_revision and parser.data is Dictionary and parser.data.get("definition_id") == definition.id \
+			and integer(parser.data.get("definition_revision")) and parser.data.definition_revision != definition.revision:
+		return {"status":"revision"}
 	var error: String = validate_slot(parser.data, definition)
 	if not error.is_empty() and older_slot(parser.data,definition):
 		return {"status":"older","data":parser.data}

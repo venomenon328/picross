@@ -277,6 +277,102 @@ func _safe_slot(key: String) -> bool:
 		if not Recent.safe_file(_store.path_for(key, suffix)): return false
 	return true
 
+## Inspect a confirmed v5 slot without entering the mutating load/recovery path.
+func preview_legacy_time(definition: Dictionary, clock: Timing.Clock = Timing.Clock.new()) -> Dictionary:
+	if _timed or _space != Protocol.PRECAMPAIGN or _journal == null:
+		return {"status":"not_v5"}
+	if _blocked != "": return {"status":_blocked}
+	if not Recent.safe_file(_journal.path) or not Recent.safe_file(_journal.path + ".tmp"):
+		return {"status":"unsafe_path"}
+	if not _journal.acquire(): return {"status":"locked"}
+	var result := _preview_locked(definition, clock)
+	_journal.release()
+	return result
+
+func _preview_locked(definition: Dictionary, clock: Timing.Clock) -> Dictionary:
+	var source := Journal.new(_root)
+	source.space = _space
+	var image := source.read_image()
+	if image.is_empty(): return {"status":"invalid_journal"}
+	if source.digest != _journal.digest or FileAccess.get_sha256(source.path) != source.digest: return {"status":"stale"}
+	if image.get("context") != _context or image != JSON.parse_string(JSON.stringify(_state, "", true, true)):
+		return {"status":"context_mismatch"}
+	if not image.intent.is_empty(): return {"status":"intent"}
+	if not flush_confirmed() or not _pending_help.is_empty() or not _pending_attempt.is_empty():
+		return {"status":"pending"}
+	if not definition.get("id") is String: return {"status":"definition"}
+	var key := _store.key_for_definition(definition.id)
+	if key.is_empty() or definition != Definition.load_fixture(key): return {"status":"definition"}
+	if not _safe_slot(key): return {"status":"unsafe_path"}
+	for temporary: bool in [false, true]:
+		var marker := Store.SaveRevision.marker_path(_store, key, temporary)
+		if not Recent.safe_file(marker): return {"status":"unsafe_path"}
+		if FileAccess.file_exists(marker): return {"status":"reset"}
+	if FileAccess.file_exists(_store.path_for(key, ".tmp")) or FileAccess.file_exists(source.path + ".tmp"):
+		return {"status":"temporary"}
+	return _preview_files(key, definition, image, clock)
+
+func _preview_files(key: String, definition: Dictionary, image: Dictionary, clock: Timing.Clock) -> Dictionary:
+	var slot: Dictionary = image.slots.get(definition.id, {})
+	var backup := _preview_file(_store.path_for(key, ".bak"), definition)
+	if backup.status == "revision": return {"status":"backup_revision"}
+	if backup.status == "invalid": return {"status":"invalid_backup"}
+	var primary := _preview_file(_store.path_for(key), definition)
+	if primary.status == "missing" and backup.status == "missing":
+		return {"status":"no_slot" if slot.is_empty() else "missing_primary"}
+	if primary.status == "revision": return {"status":"revision"}
+	if primary.status != "valid":
+		return {"status":"recovery_required" if backup.status == "valid" else "invalid_primary"}
+	if slot.is_empty(): return {"status":"untracked"}
+	if not locally_confirmed(int(slot.local)): return {"status":"pending"}
+	for id: String in image.slots:
+		if id != definition.id and image.slots[id].local == slot.local:
+			return {"status":"ambiguous_slot"}
+	var data: Dictionary = primary.data
+	# v5 binds the saved projection. Later server observations can raise the ledger.
+	var progress := Protocol.progress(data, _space)
+	if JSON.stringify(progress, "", true, true).sha256_text() != slot.digest:
+		return {"status":"digest_mismatch"}
+	var queued: Dictionary = image.entries.get(str(int(slot.local)), {})
+	if not queued.is_empty() and (queued.id != definition.id or queued.operation != "snapshot"
+			or Protocol.progress(queued.value, _space) != progress):
+		return {"status":"ambiguous_slot"}
+	var known: Dictionary = image.highs.get(definition.id, {}).get("typed", {}).get(data.attempt.id, {})
+	if known.is_empty() or not Protocol.includes_uses(known.uses, data.attempt.uses):
+		return {"status":"attempt_mismatch"}
+	for id: String in image.highs:
+		if id != definition.id and image.highs[id].typed.has(data.attempt.id):
+			return {"status":"attempt_mismatch"}
+	_store.with_highs(data)
+	if data.attempt.uses != known.uses or data.attempt.completion_uses != known.completion_uses \
+			or not _store.validate_slot(data, definition).is_empty():
+		return {"status":"attempt_mismatch"}
+	return _preview_archive(definition, data, int(slot.local), primary.sha256, clock)
+
+func _preview_file(path: String, definition: Dictionary) -> Dictionary:
+	var file := Timed._read(path)
+	if file.error == ERR_FILE_NOT_FOUND: return {"status":"missing"}
+	if file.error != OK: return {"status":"invalid"}
+	var parsed := _store._parse_bytes(file.bytes, definition, true)
+	if parsed.status == "valid":
+		parsed.sha256 = Timed._digest(file.bytes)
+	return parsed
+
+func _preview_archive(definition: Dictionary, data: Dictionary, local: int, sha256: String, clock: Timing.Clock) -> Dictionary:
+	var session := Session.new(definition)
+	Store.apply(data, session)
+	var origin := session.legacy_origin()
+	var profile := time_profile()
+	if not session.bind_time(profile, origin, clock): return {"status":"binding"}
+	var archive := session.export_time()
+	var check := Session.new(definition)
+	Store.apply(data, check)
+	if check.import_time(profile, archive, clock) != OK or check.export_time() != archive:
+		return {"status":"archive"}
+	return {"status":"ready", "origin":origin, "archive":archive, "data":data,
+		"binding":session._time_binding(profile), "journal_sha256":_journal.digest,
+		"local":local, "primary_sha256":sha256}
+
 func load_slot(definition: Dictionary, clock: Timing.Clock = Timing.Clock.new()) -> Dictionary:
 	if not _space.is_empty() and not flush_confirmed(): return {"status":"pending","error":"Lokale Sicherung ausstehend."}
 	if not _begin(): return {"status":"error","error":last_error()}
