@@ -1036,7 +1036,93 @@ class AppReleaseTests(unittest.TestCase):
             channel.authority(api, app=PG)
         plan, _ = self.candidate('0.1.131', current, app=PG, inventory=inventory)
         publish()
-        self.assertEqual(public()['manifest']['version'], '0.1.131')
+        return channel.release_files(api, api.entries[-1], app=PG, authority_record=True)
+
+    def check_pg_switch(self, last, inventory):
+        from tools import app_products
+        from tools.app_products import PG
+        from tools.game_app.update_diagnostic import GameChannel
+        from tools.production_workspace import update_client
+
+        api = self.api
+        pin = (last['id'], last['sha256'], last['signature_sha256'])
+        with patch.multiple(app_products, PG_PIN=pin, PG_SOURCE=api.source):
+            previous = channel.authority(api, app=PG)
+            self.assertEqual(previous, last)
+            self.assertEqual(previous['manifest']['version'], '0.1.131')
+            for key in ('id', 'sha256', 'signature_sha256'):
+                with patch.dict(last, {key: None}), self.assertRaises(ValueError):
+                    channel.next_version({'sha256': 'changed'}, last, app=PG)
+            with patch.object(api, 'entries', api.entries[:-1]), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
+            cut = api.entries[-1]
+            for version, inputs in [('0.6.131', None), ('0.6.132', inventory)]:
+                with self.subTest(version=version):
+                    self.assertIsNone(channel.next_version({'sha256': previous['manifest']['payload_fingerprint']},
+                                                           previous, app=PG))
+                    self.assertEqual(channel.next_version({'sha256': 'changed'}, previous, app=PG), version)
+                    plan, provenance = self.candidate(version, previous, app=PG, inventory=inputs)
+                    plan['format'] = 'picross-pg-plan-v1'
+                    with (patch.object(channel, 'git', side_effect=[api.source.encode(), b'']),
+                          patch.object(channel, 'fingerprint', return_value={'sha256': plan['payload_fingerprint']})):
+                        self.assertEqual(channel.plan(api, self.root, api.source, 9, app=PG), plan)
+                    files = {n: (self.root / n).read_bytes() for n in provenance['assets']}
+                    raw, sig = update_verifier._sign(provenance, files, self.secret, self.trust, app=PG)
+                    transport = GameChannel(raw, sig, files)
+                    def discover(local):
+                        return update_client.discover(local, threading.Event(), transport=transport, app=PG)
+                    with self.assertRaisesRegex(ValueError, 'manually'):
+                        discover('0.1.131')
+                    self.assertEqual(len(transport.calls), 5)
+                    with patch.dict(transport.ref['object'], sha='0' * 40), self.assertRaises(ValueError):
+                        discover('0.6.131')
+                    for bad in ('0.1.132', '0.6.130', '0.7.131', '0.6.0131'):
+                        with self.assertRaises(ValueError):
+                            release(version=bad, app=PG)
+                        with patch.dict(transport.row, tag_name=PG.prefix + bad), self.assertRaises(ValueError):
+                            update_client.latest_release(transport, threading.Event(), channel.time.monotonic() + 60, app=PG)
+                    if version == '0.6.132':
+                        self.assertEqual(discover('0.6.131')[0].version, version)
+                        with patch.object(transport, 'rows', transport.rows[:-1]), self.assertRaises(ValueError):
+                            discover('0.6.131')
+                    with self.assertRaisesRegex(ValueError, 'Downgrade'):
+                        discover('0.6.133')
+                    def publish():
+                        self.publish(api, self.root, plan, enabled=True, app=PG)
+                    api.writes.clear()
+                    with patch.dict(cut, id=900), self.assertRaises(ValueError):
+                        publish()
+                    with patch.dict(api.tags, {provenance['tag']: api.source}), self.assertRaises(ValueError):
+                        publish()
+                    with patch.dict(plan, version='0.6.133'), self.assertRaises(ValueError):
+                        publish()
+                    self.assertFalse(api.writes)
+                    original = api.request
+
+                    def interrupt(path, **options):
+                        if path.endswith('/assets?name=START.txt'):
+                            raise OSError('interrupted before upload')
+                        return original(path, **options)
+
+                    with patch.object(api, 'request', side_effect=interrupt), patch.object(
+                            channel.time, 'sleep'), self.assertRaises(ValueError):
+                        publish()
+                    draft = api.entries[-1]
+                    self.assertTrue(draft['draft'])
+                    self.assertIsNone(api.catalog_owner)
+                    with patch.dict(draft, body='foreign'), self.assertRaises(ValueError):
+                        publish()
+                    publish()
+                    self.assertFalse(draft['draft'])
+                    self.assertIsNone(api.catalog_owner)
+                    previous = channel.authority(api, app=PG)
+                    self.assertEqual(previous['manifest']['version'], version)
+                    self.assertEqual(previous['manifest']['upgrade_code'], last['manifest']['upgrade_code'])
+                    self.assertNotEqual(previous['manifest']['product_code'], last['manifest']['product_code'])
+            with patch.object(api, 'entries', api.entries[:-2] + api.entries[-1:]), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
+            with patch.dict(cut['assets'][-1], digest='sha256:' + '0' * 64), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
 
     @patch.object(channel, 'pg_history', return_value=None)
     def test_pg_mutation_reconciliation(self, _history):
@@ -1192,7 +1278,10 @@ class AppReleaseTests(unittest.TestCase):
                 if i == 125:
                     api.request(path, method='PATCH', value={'draft': False})
 
-            with patch.multiple(channel, PG_BASE=pins[0][:2], PG_RESERVED=pins[1], PG_TRUST=trust):
+            validate_cut = channel.pg_cut
+            # Replay the historical recovery before the final old build existed.
+            with patch.multiple(channel, PG_BASE=pins[0][:2], PG_RESERVED=pins[1], PG_TRUST=trust), patch.object(
+                    channel, 'pg_cut') as cut:
                 api.writes.clear()
                 reserved = dict(id=487184982, tag_name='pg-v0.1.127', name='pg-v0.1.127', draft=True,
                                 prerelease=False, published_at=None, target_commitish=channel.PG_EMPTY_SOURCE,
@@ -1269,7 +1358,9 @@ class AppReleaseTests(unittest.TestCase):
                 self.assertEqual(update_client.latest_release(transport, None, 60, app=PG)['id'], 128)
                 pin = latest['id'], latest['sha256'], latest['signature_sha256']
                 with patch.object(channel, 'PG_128', pin):
-                    self.check_pg_130(latest, inventory)
+                    last = self.check_pg_130(latest, inventory)
+                    cut.side_effect = validate_cut
+                    self.check_pg_switch(last, inventory)
                 del api.entries[1]
                 with self.assertRaisesRegex(ValueError, 'gap'):
                     channel.authority(api, app=PG)

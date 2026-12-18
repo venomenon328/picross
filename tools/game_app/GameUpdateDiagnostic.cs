@@ -90,6 +90,11 @@ public static class GameUpdateDiagnostic {
             Console.WriteLine("waiting"); Console.ReadLine(); return 0;
         }
         Type helper=Assembly.LoadFile(args[0]).GetType("UpdateHelper",true);
+        var version=Method(helper,"VersionOf");
+        version.Invoke(null,new object[]{"0.6.131"});
+        version.Invoke(null,new object[]{"0.6.132"});
+        foreach(string invalid in new[]{"0.1.131","0.6.130","0.7.131","0.6.65536"})
+            Reject(()=>version.Invoke(null,new object[]{invalid}));
         var identity=Method(helper,"MsiIdentity");
         identity.Invoke(null,new object[]{args[1],args[2],args[3],args[4]});
         Reject(()=>identity.Invoke(null,new object[]{args[1],args[2],args[3],Guid.Empty.ToString()}));

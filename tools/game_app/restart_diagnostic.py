@@ -65,7 +65,7 @@ def run(state, image, output, mode):
 
         def discover(*args, **kwargs):
             searches.append(True)
-            return SimpleNamespace(version='0.1.99'), {}
+            return SimpleNamespace(version=PG.build_version(2)), {}
 
         original = restart.data
         def reply(value):

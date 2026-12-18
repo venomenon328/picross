@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1274",
+  "package": "PG-BUILD-060",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Core and player plus tools.updates for pinned PG history, manual MSI cut, signed client, claim, resume and next patch. Run the separate Windows installer diagnostic at the PR head for the manual MSI and automatic successor.",
+  "omitted": "No game logic, web, server or content changes. Real Windows 11 per-user upgrade, settings, saves and follow-up update require owner verification with published builds. No live release. Diagnostic originals expire after review under the workflow retention limits.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Extend synthetic signed recovery history through the PG switch, interrupted draft and successor without stored binaries."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

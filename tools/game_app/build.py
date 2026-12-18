@@ -56,7 +56,7 @@ def build_player_image(output, product):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--version', default='0.1.1')
+    parser.add_argument('--version', default=PG.build_version(1))
     args = parser.parse_args()
     run(args.output.resolve(), version=args.version, app=PG)
 
