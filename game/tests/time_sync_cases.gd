@@ -145,5 +145,12 @@ static func devices(t: SceneTree) -> void:
 	var reopened := device("a", Sync.DEVICE, false)
 	t.check(reopened != null and reopened.status().revisions[id].server == 3 and reopened.status().sequence == 1,
 		"synced v6 image reopens")
+	# The service sends its stored receipt as JSON text: numbers parse as floats.
+	var stored := checkpoint(Sync.DEVICE, 1)
+	stored.last_request_hash = Protocol.request_hash(request)
+	stored.response_status = 200
+	stored.response_body = JSON.stringify(timed_reply(request, "ok", 1))
+	t.check(reopened != null and reopened.bind_checkpoint(JSON.parse_string(JSON.stringify(stored)), Sync.EPOCH),
+		"restarted device binds its stored v4 receipt")
 	var conflict := timed_reply(final, "completion_conflict", 3)
 	t.check(Protocol.valid_reply(final, 409, conflict, SPACE), "v4 names a differing completion")

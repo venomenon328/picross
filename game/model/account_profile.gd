@@ -1048,7 +1048,7 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 			var last: Dictionary = _state.receipt
 			if last.is_empty():
 				if _state.archive.get("recovery",{}).get("checkpoint") != checkpoint: return false
-			elif Protocol.request_hash(last.request) != checkpoint.last_request_hash or last.status != checkpoint.response_status or not Journal.Registry.unique_keys(checkpoint.response_body) or JSON.parse_string(checkpoint.response_body) != last.reply: return false
+			elif Protocol.request_hash(last.request) != checkpoint.last_request_hash or last.status != checkpoint.response_status or not Journal.Registry.unique_keys(checkpoint.response_body) or Protocol.integral(JSON.parse_string(checkpoint.response_body)) != Protocol.integral(last.reply): return false
 		_checkpoint_seen = true
 		return true
 	if not request.is_empty():
