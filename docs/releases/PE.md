@@ -2,15 +2,13 @@
 
 [Versionsübersicht](README.md) · [Technische Details](PE-TECH.md)
 
-Die 10 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 10 Versionen bis einschließlich 0.6.2 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.7.0
 
-**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
+Veröffentlicht · 2026-12-18 · Rätsel und Übersetzungen im Atelier pflegen
 
-Am Rätsel sollen deutsche und englische Texte direkt nebeneinander bearbeitbar sein. Für größere Übersetzungsaufträge sollst du die gewünschten Texte über Filter und einzelne Häkchen zusammenstellen können.
-
-Werkstatt und Editor sollen die gemeinsame Version erst erhalten, wenn alle vier Atelier-Pakete umgesetzt sind und der Eigentümer beide Werkzeuge in einer gemeinsamen Bedienprobe abgenommen hat.
+Im Atelier kannst du mehrere Rätsel nacheinander bearbeiten, Bilder vergleichen und die Arbeit nach einem Konflikt fortsetzen. Namen und Infotexte siehst du direkt am Motiv auf Deutsch und Englisch. Für größere Übersetzungen markierst du einzelne Texte oder alle Treffer. Deine Auswahl bleibt beim Wechsel der Filter erhalten. Vorschläge kannst du vor der Übernahme einzeln korrigieren.
 
 ## 0.6.2
 

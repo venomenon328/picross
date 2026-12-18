@@ -2,15 +2,15 @@
 
 [Versionsübersicht](README.md) · [Für die Nutzung](PE.md)
 
-Die 10 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 10 Versionen bis einschließlich 0.6.2 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.7.0
 
-**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
+Veröffentlicht · 2026-12-18 · Rätsel und Übersetzungen im Atelier pflegen
 
-Für den gemeinsamen Versionsstand die abgenommenen Wege für Direktpflege, Sprachansicht und Sammelauswahl dokumentieren. Entwurf, geprüfte Übernahme und Veröffentlichung getrennt ausweisen.
+Das Atelier bündelt Serienpflege, Bildvergleich und die Wiederaufnahme bei Konflikten. Die Lokalisierungsansicht erhält die Auswahl über Filterwechsel hinweg und schützt neuere Einzelentwürfe bei der Stapelprüfung. Die direkte DE/EN-Pflege am Motiv und die Übernahme privater PW-Entwürfe trennen Prüfung und Veröffentlichung. Englische Texte gelangen über einen eigenen Sprach-PR in den Bestand. Build 0.2.66 bleibt als unveröffentlichter Entwurf reserviert. [PE 0.7.0 (Build 0.2.67)](https://github.com/venomenon328/picross-pe/releases/tag/pe-v0.2.67) wurde für Windows ausgeliefert.
 
-Voraussetzung für PW und PE sind alle vier Atelier-Pakete (UX-PE-BESTAND, UX-PW-PRODUKTION, UX-LOK und UX-DEEN) und die dokumentierte gemeinsame Bedienprobe des Eigentümers (UX-ABNAHME). Für jedes Werkzeug den verifizierten Build und den zugehörigen Quellstand getrennt angeben.
+Quellen · [8b35ebd7](https://github.com/venomenon328/picross/commit/8b35ebd7d605202a762322c402577a8e71b47443) · [9a69ae26](https://github.com/venomenon328/picross/commit/9a69ae26bb37dc802889f2aaffc00c728c73a889) · [50a31055](https://github.com/venomenon328/picross/commit/50a31055c2a6a3dd68f53098f0760975179e8141) · [b6804019](https://github.com/venomenon328/picross/commit/b68040199a2391889e55094f4fc9a56239251558) · [a7817e1f](https://github.com/venomenon328/picross/commit/a7817e1fa6e47a69979d43272d30633524f5da3f)
 
 ## 0.6.2
 

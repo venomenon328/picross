@@ -2,15 +2,15 @@
 
 [Versionsübersicht](README.md) · [Für die Nutzung](PW.md)
 
-Die 15 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 15 Versionen bis einschließlich 0.6.1 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.7.0
 
-**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
+Veröffentlicht · 2026-12-18 · Vom ersten Entwurf bis zum fertigen Motiv
 
-Für den gemeinsamen Versionsstand den ausgewählten Produktionsablauf, den Schutz von Entwürfen und die Textübergabe an den Editor anhand der Abschlussprobe dokumentieren. Nur tatsächlich umgesetzte Varianten aufführen.
+Das Atelier führt durch die fünf Produktionsschritte und zeigt Auftragsumfang, Sperren und Wiederaufnahme am Motiv. Der Vergleich von Kandidaten und der Schutz offener Eingaben begleiten Korrekturen. Deutsche Namen und Infotexte bleiben die Quelle. Englische Fassungen sind optional und werden als private Entwürfe bewusst an den Bestandseditor übergeben. Die Übergabe veröffentlicht keine Übersetzung. [PW 0.7.0 (Build 0.1.93)](https://github.com/venomenon328/picross-pw/releases/tag/pw-v0.1.93) wurde für Windows ausgeliefert.
 
-Voraussetzung für PW und PE sind alle vier Atelier-Pakete (UX-PE-BESTAND, UX-PW-PRODUKTION, UX-LOK und UX-DEEN) und die dokumentierte gemeinsame Bedienprobe des Eigentümers (UX-ABNAHME). Für jedes Werkzeug den verifizierten Build und den zugehörigen Quellstand getrennt angeben.
+Quellen · [2f9030af](https://github.com/venomenon328/picross/commit/2f9030af1e98564780dd65899c5f1e05456f2923) · [50a31055](https://github.com/venomenon328/picross/commit/50a31055c2a6a3dd68f53098f0760975179e8141) · [a7817e1f](https://github.com/venomenon328/picross/commit/a7817e1fa6e47a69979d43272d30633524f5da3f)
 
 ## 0.6.1
 
