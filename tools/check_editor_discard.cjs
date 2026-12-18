@@ -58,6 +58,13 @@ async function fetch(url, options) {
       requests.push(body);
       return start({id:body.id,plan:'checked',files:plannedFiles,kind:'metadata',after:[]});
     case 'discard': return ok({discarded:true});
+    case 'translations/open': {
+      const rows = {};
+      for (let i=0; i<42; i++) rows['puzzle.pz-'+i+'.name'] = {
+        de:{kind:'name',text:'Fuchs '+i,variables:[]},status:{missing:true}};
+      rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
+      return ok({locale:'en',forms:['one','other'],rows,retired:[],revision:'base'});
+    }
     case 'translations/list': return ok({locales:[]});
     case 'notes/list': return start({rows:entries});
     case 'notes/open':
@@ -305,4 +312,24 @@ test('blocked prefix, waiting suffix and journal-specific confirmation', async (
   assert.doesNotMatch(context.question,/legt einen PR an/);
   assert.doesNotMatch(run('publicationStatus({step:"pr"})'), /PR #/);
   assert.match(run('publicationStatus({step:"merged"})'), /Merge bestätigt/);
+});
+
+test('localization keeps exceptions and off-page marks when filters change', async () => {
+  get('tr-retired').querySelector = () => element();
+  get('tr-area').value = 'puzzle.name';
+  await click('tr-open');
+  assert.equal(get('tr-rows').children.length,40);
+  await click('tr-all');
+  const box = get('tr-rows').children[0].children[0].children[0];
+  box.checked = false;
+  box.onchange();
+  get('tr-area').value = 'nav';
+  get('tr-filters').onchange({target:get('tr-area')});
+  await click('tr-all');
+  assert.equal(get('tr-total').textContent,'1 sichtbar · 41 verdeckt · 42 gesamt');
+  await click('tr-none');
+  get('tr-area').value = 'puzzle.name';
+  get('tr-filters').onchange({target:get('tr-area')});
+  assert.equal(get('tr-total').textContent,'41 sichtbar · 0 verdeckt · 41 gesamt');
+  assert.equal(get('tr-rows').children[0].children[0].children[0].checked,false);
 });

@@ -415,6 +415,8 @@ class Service:
         require(row["id"] == body["id"], "Ziel-ID stimmt nicht mit dem Plan überein.")
         work = io.external(row["work"])
         def complete(result, ignored):
+            if result["status"] == "updated":
+                self.translations.reset()
             if self.stock is not None and result["status"] == "updated":
                 self.record(row)
             for identifier, previous in self.details.items():
@@ -680,6 +682,7 @@ class Handler(BaseHTTPRequestHandler):
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.invalidate()
                     def recovered(value, work):
+                        s.translations.reset()
                         if s.stock:
                             from . import info_queue
                             info_queue.reconcile(s.stock)

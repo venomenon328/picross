@@ -109,7 +109,7 @@ if (typeof document !== 'undefined') (() => {
     if (plan && !await leave()) return;
     focusAfter = $('notes-toggle');
     $('translations').hidden = true;
-    $('workspace').textContent = 'Übersetzungen';
+    $('workspace').textContent = 'Lokalisierung';
     $('workspace').setAttribute('aria-expanded','false');
     $('maintenance').hidden = $('reload').hidden = true;
     panel.hidden = false;

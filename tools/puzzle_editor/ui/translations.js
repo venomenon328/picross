@@ -17,7 +17,34 @@
       status.ready ? 'Vollständig' : 'Offen'].join(' · ');
   }
   const flags = ['missing', 'stale', 'unchecked'];
-  let draft, selection, preview, groups = [], decisions = [], corrections = [];
+  const marks = new Set(), views = new Map(), choices = new Map(), edits = new Map();
+  const limit = 256 * 1024;
+  const bytes = value => new TextEncoder().encode(JSON.stringify(value));
+  let draft, session, manual, archive, matches = [], page = 0, reviewPage = 0, uncertain = false;
+
+  async function send(action, body) {
+    const raw = bytes(body);
+    if (raw.length <= limit) return call(action, body);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+    const sha256 = [...digest].map(n => n.toString(16).padStart(2, '0')).join('');
+    const {upload} = await call('begin', {action, batch:body.batch || null, bytes:raw.length, sha256});
+    try {
+      // Chunk the original JSON string without splitting UTF-16 surrogate pairs.
+      const source = JSON.stringify(body);
+      for (let i = 0, index = 0; i < source.length; index++) {
+        let end = Math.min(i + 60000, source.length);
+        if (/[\uD800-\uDBFF]/.test(source[end-1])) end--;
+        const piece = {upload, index, text:source.slice(i,end)};
+        if (bytes(piece).length > limit) throw new Error('Teil zu groß.');
+        await call('chunk', piece);
+        i = end;
+      }
+    } catch (error) {
+      await call('forget', {upload}).catch(() => {});
+      throw error;
+    }
+    return call('complete', {upload});
+  }
 
   function node(tag, text, cls) {
     const item = document.createElement(tag);
@@ -49,8 +76,8 @@
           [/^\$/, 'Nur das vollständige Antwortobjekt ohne Markdown einfügen.']
         ].find(([pattern]) => pattern.test(error.message));
         if (invalidField) {
-          report('Antwort konnte nicht geprüft werden.', true);
-          fieldError(invalidField, hint?.[1] || 'Vollständige JSON-Antwort mit der Auftragsvorlage vergleichen.', error.message);
+          report('Eingabe konnte nicht geprüft werden.', true);
+          fieldError(invalidField, hint?.[1] || error.message, error.message);
         } else report((hint ? hint[1] + ' ' : '') + error.message, true);
       }
     });
@@ -91,102 +118,168 @@
       'Formen · ' + (de.plural ? de.plural + ' → ' + draft.forms.join(', ') : 'Einzeltext')].join('\n');
   }
 
-  function filters() {
-    const result = {area: field('area').value || null, size: Number(field('size').value),
-      include_reviewed: field('reviewed').checked};
-    for (const name of flags) if (field(name).checked) result[name] = true;
-    return result;
+  function eligible(row) {
+    return !row.status.missing_source && (!row.target || row.status.unchecked || field('reviewed').checked);
   }
 
-  function render() {
-    const f = filters();
-    const rows = field('rows'), eligible = [];
-    rows.replaceChildren();
-    for (const key of Object.keys(draft.rows).sort()) {
-      const row = draft.rows[key];
-      const matches = ['puzzle.name', 'puzzle.info'].includes(f.area)
-        ? row.de.kind === f.area.slice(7) : !f.area || key.startsWith(f.area + '.');
-      if (!matches || flags.some(k => f[k] && !row.status[k])) continue;
-      if (!row.status.missing_source && (!row.status.text_ready || f.include_reviewed)) eligible.push(key);
-      const tr = node('tr');
-      const de = node('td'), details = node('details');
-      details.append(node('summary', key), node('p', describe(row.de)));
-      if (row.de.kind === 'info' || row.de.kind === 'name')
-        de.append(node('div', row.de.kind === 'info' ? 'Motivinformation' : 'Motivname', 'muted'));
-      de.append(node('strong', display(row.de.text), 'tr-text'), details);
-      const edit = node('td');
-      const start = button('Bearbeiten', () => direct(key, row));
-      start.setAttribute('aria-label', 'Bearbeiten · ' + key);
-      start.disabled = row.status.missing_source;
-      edit.append(start);
-      tr.append(de, node('td', display(row.target?.text), 'tr-text'), node('td', status(row)),
-        node('td', artwork(row.status)), edit);
-      rows.append(tr);
-    }
-    field('count').textContent = rows.childElementCount + ' von ' + Object.keys(draft.rows).length + ' Texten';
-    groups = [];
-    field('group').replaceChildren();
-    for (let i = 0; i < eligible.length; i += f.size) {
-      const keys = eligible.slice(i, i + f.size);
-      field('group').add(new Option((groups.length + 1) + ' · ' + keys.length + ' Texte', groups.length));
-      groups.push(keys);
-    }
-    showGroup();
-  }
-
-  function showGroup() {
-    const keys = groups[field('group').selectedIndex];
-    field('keys').textContent = keys ? keys.join(' · ') : 'Keine passenden Texte für einen Auftrag.';
-    field('build').disabled = !keys;
-  }
-
-  function resetWork() {
-    selection = preview = null;
-    decisions = [];
-    corrections = [];
-    field('work').hidden = true;
-    field('input').replaceChildren();
-    field('preview').replaceChildren();
-    field('save').hidden = true;
+  function count() {
+    const visible = matches.filter(k => marks.has(k)).length;
+    field('total').textContent = visible + ' sichtbar · ' + (marks.size-visible) + ' verdeckt · ' + marks.size + ' gesamt';
+    field('build').disabled = !marks.size;
+    field('none').disabled = !visible;
+    field('all').disabled = !matches.some(k => eligible(draft.rows[k]) && !marks.has(k));
     updateDirty();
   }
 
+  function pages(area, total, index, jump) {
+    area.replaceChildren();
+    if (total <= 40) return;
+    const prev = button('Vorherige', () => jump(index-1));
+    const next = button('Nächste', () => jump(index+1));
+    prev.disabled = !index;
+    next.disabled = (index+1)*40 >= total;
+    area.append(prev, node('span', (index+1) + ' / ' + Math.ceil(total/40)), next);
+  }
+
+  function render(index = 0) {
+    const query = field('search').value.toLowerCase().trim();
+    const area = field('area').value, filter = field('state').value;
+    matches = Object.keys(draft.rows).sort().filter(key => {
+      const {de,target,status:s} = draft.rows[key];
+      const scoped = area === 'nav' ? key === 'ui.options.back' || key.includes('.nav.') :
+        ['puzzle.name','puzzle.info'].includes(area) ? de.kind === area.slice(7) :
+        !area || key.startsWith(area + '.');
+      return scoped && flags.every(k => !field(k).checked || s[k]) &&
+        (!filter || (filter === 'selected' ? marks.has(key) : filter === 'art' ? s.image && !s.ready : s[filter])) &&
+        (!query || [key,display(de.text),display(target?.text)].some(v => v.toLowerCase().includes(query)));
+    });
+    page = Math.min(index, Math.max(Math.ceil(matches.length/40)-1,0));
+    pages(field('pages'), matches.length, page, n => { render(n); focusAfter = field('rows').querySelector('button:enabled') || field('search'); });
+    const rows = field('rows');
+    rows.replaceChildren();
+    for (const key of matches.slice(page*40,page*40+40)) {
+      const row = draft.rows[key], tr = node('tr'), cell = node('td');
+      const box = node('input');
+      box.type = 'checkbox';
+      box.setAttribute('aria-label','Markieren · ' + key);
+      box.checked = marks.has(key);
+      box.disabled = !box.checked && !eligible(row);
+      box.onchange = () => {
+        if (box.checked) marks.add(key); else marks.delete(key);
+        if (filter === 'selected') render(page);
+        else { box.disabled = !box.checked && !eligible(row); count(); }
+      };
+      cell.append(box);
+      const de = node('td'), details = node('details');
+      details.append(node('summary',key),node('p',describe(row.de)));
+      de.append(node('strong',display(row.de.text),'tr-text'),details);
+      const action = node('td'), start = button('Bearbeiten', () => direct(key));
+      start.setAttribute('aria-label','Bearbeiten · ' + key);
+      start.disabled = row.status.missing_source;
+      action.append(start);
+      tr.append(cell,de,node('td',display(row.target?.text),'tr-text'),node('td',status(row)),
+        node('td',artwork(row.status)),action);
+      rows.append(tr);
+    }
+    field('count').textContent = matches.length + ' von ' + Object.keys(draft.rows).length + ' Texten';
+    count();
+  }
+
   function updateDirty() {
-    translationDirty = !field('work').hidden || !!field('glossary').value || !!field('locale').value;
+    translationDirty = !field('work').hidden || marks.size > 0 || !!archive || !!field('locale').value;
   }
-
   function mayReplace() {
-    return field('work').hidden || confirm('Laufende Bearbeitung einschließlich Eingaben und Vorschau verwerfen?');
+    if (!draft || (field('work').hidden && !marks.size)) return true;
+    return confirm(draft.locale + ' · ' + draft.forms.join(', ') + ' · Stand ' + draft.revision.slice(0,8) +
+      ' · ' + marks.size + ' Markierungen leeren und aktuelle Bearbeitung beenden? ' +
+      'Zieltexte zum Vergleich im Tab behalten. Offene Antworten, Glossar und Entscheidungen gehen verloren.');
   }
+  window.addEventListener('pagehide', event => {
+    const id = session?.batch || manual?.job;
+    if (event.persisted || !id) return;
+    fetch('/api/pe/v1/translations/cancel', {method:'POST',keepalive:true,
+      headers:{'X-PE-Session':token,'Content-Type':'application/json'},body:JSON.stringify({id})}).catch(() => {});
+  });
 
+  function resetWork() {
+    session = manual = null;
+    views.clear(); edits.clear(); choices.clear();
+    uncertain = false;
+    reviewPage = 0;
+    field('work').hidden = field('save').hidden = true;
+    field('browser').hidden = false;
+    field('input').replaceChildren();
+    field('preview').replaceChildren();
+    updateDirty();
+  }
+  async function release() {
+    const id = session?.batch || manual?.job;
+    if (id) await call('cancel',{id});
+  }
+  function keep() {
+    const texts = new Map();
+    if (manual && !views.size) texts.set(manual.key, manual.read());
+    for (const view of views.values()) for (const [k,r] of Object.entries(view.changes))
+      texts.set(k, edits.get(k) ?? r.after.text);
+    if (texts.size) {
+      if (archive && !confirm('Vorherigen Vergleich durch diese Eingaben ersetzen?')) return false;
+      archive = {locale:draft.locale, revision:draft.revision, rows:draft.rows, texts};
+    }
+    return true;
+  }
+  function compare() {
+    const area = field('archive');
+    area.hidden = !archive;
+    if (!archive) return;
+    const body = area.querySelector('div');
+    body.replaceChildren(node('p',archive.locale + ' · Stand ' + archive.revision.slice(0,8) + ' · Nur in diesem Tab.'));
+    for (const [k,text] of archive.texts) {
+      const old = archive.rows[k], fresh = draft.rows[k];
+      const card = node('article');
+      card.append(node('strong',k),node('p','Bisher · ' + display(old.de.text) + ' → ' + display(old.target?.text),'tr-text'),
+        node('p','Jetzt · ' + display(fresh?.de.text) + ' → ' + display(fresh?.target?.text),'tr-text'),
+        node('p','Frühere Eingabe · ' + display(text),'tr-text'));
+      if (draft.locale === archive.locale && fresh && !fresh.status.missing_source)
+        card.append(button('Als neue Einzelpflege verwenden',() => direct(k,text)));
+      body.append(card);
+    }
+    body.append(button('Vergleich entfernen',() => {
+      if (confirm('Frühere Eingaben verwerfen?')) { archive = null; body.replaceChildren(); compare(); updateDirty(); }
+    }));
+  }
   function showDraft(data) {
     draft = data;
+    marks.clear();
     resetWork();
+    field('reviewed').checked = false;
     field('content').hidden = false;
-    field('language').textContent = data.locale + ' · ' + data.forms.join(', ');
+    field('language').textContent = data.locale + ' · ' + data.forms.join(', ') +
+      (data.private ? ' · Privater Entwurf' : ' · Öffentlich · noch kein Entwurf');
     field('local').value = data.locale;
     field('retired').hidden = !data.retired.length;
     const retired = field('retired').querySelector('div');
     retired.replaceChildren();
     for (const row of data.retired) retired.append(node('p', row.key + ' · ' + origin[row.origin] +
       '\n' + display(row.text), 'tr-text'));
+    compare();
     render();
   }
 
   async function languages() {
     const {locales} = await call('list', {});
-    field('local').replaceChildren(...locales.map(code => new Option(code, code)));
+    field('local').replaceChildren(...locales.map(code => new Option(code === 'en' ? 'Englisch · en' : code, code)));
     field('open').disabled = !locales.length;
     if (!locales.length) field('new').open = true;
     if (draft) field('local').value = draft.locale;
   }
 
   window.openInfoTranslation = async (locale, key) => {
-    if (!mayReplace()) return;
+    if (!mayReplace() || !keep()) { if (draft) field('local').value=draft.locale; return; }
     await languages();
     const data = await call('open', {locale});
     const row = data.rows[key];
     if (!row || row.status.missing_source) throw new Error('Deutsche Quelle fehlt oder ist ausgesetzt.');
+    await release();
     field('area').value = 'puzzle.info';
     for (const name of flags) field(name).checked = false;
     showDraft(data);
@@ -195,7 +288,7 @@
     $('maintenance').hidden = $('reload').hidden = true;
     $('workspace').textContent = 'Zur Rätselpflege';
     $('workspace').setAttribute('aria-expanded', 'true');
-    direct(key, row);
+    await direct(key);
   };
 
   $('workspace').onclick = run(async () => {
@@ -204,26 +297,41 @@
     focusAfter = $('workspace');
     panel.hidden = !panel.hidden;
     $('maintenance').hidden = $('reload').hidden = !panel.hidden;
-    $('workspace').textContent = panel.hidden ? 'Übersetzungen' : 'Zur Rätselpflege';
+    $('workspace').textContent = panel.hidden ? 'Lokalisierung' : 'Zur Rätselpflege';
     $('workspace').setAttribute('aria-expanded', String(!panel.hidden));
     if (panel.hidden) renderList(false);
     else {
       await languages();
-      if (draft && field('work').hidden && field('local').value)
-        showDraft(await call('open', {locale:draft.locale}));
-      if (!field('work').hidden) report('Bearbeitung erhalten. Beim Speichern wird der Stand erneut geprüft.');
+      if (!draft || !field('local').value) return;
+      const fresh = await call('open', {locale:draft.locale});
+      if (!marks.size && field('work').hidden) showDraft(fresh);
+      else if (fresh.revision !== draft.revision) {
+        if (mayReplace() && keep()) {
+          showDraft(fresh);
+          field('archive').open = !!archive;
+          report('Stand gewechselt. Bitte neu auswählen.');
+        } else {
+          uncertain = field('save').disabled = true;
+          report('Alter Stand zum Vergleich erhalten. Zum Weiterarbeiten neu öffnen.',true);
+        }
+      } else report('Bearbeitung erhalten. Beim Speichern wird der Stand erneut geprüft.');
     }
   });
 
   field('open').onclick = run(async () => {
-    if (!mayReplace()) return;
-    showDraft(await call('open', {locale: field('local').value}));
+    if (!mayReplace()) { if (draft) field('local').value=draft.locale; return; }
+    const fresh = await call('open', {locale:field('local').value});
+    if (!keep()) return;
+    await release();
+    showDraft(fresh);
+    field('archive').open = !!archive;
     report('Quelle und Entwurf neu gelesen.');
   });
   field('create').onclick = run(async () => {
-    if (!mayReplace()) return;
+    if (!mayReplace() || !keep()) { if (draft) field('local').value=draft.locale; return; }
     const forms = [...field('forms').querySelectorAll('input:checked')].map(box => box.value);
     const data = await call('create', {locale: field('locale').value, forms});
+    await release();
     field('locale').value = '';
     if (![...field('local').options].some(option => option.value === data.locale))
       field('local').add(new Option(data.locale, data.locale));
@@ -232,27 +340,37 @@
     showDraft(data);
     report('Lokaler Entwurf angelegt.');
   });
-  field('locale').oninput = field('glossary').oninput = updateDirty;
-  field('filters').onchange = field('reviewed').onchange = field('size').onchange = render;
-  field('group').onchange = showGroup;
-  field('cancel').onclick = () => { if (mayReplace()) { resetWork(); report('Bearbeitung verworfen.'); } };
-
+  field('locale').oninput = updateDirty;
+  field('filters').onchange = event => { if (event.target !== field('search')) render(); };
+  field('search').oninput = () => render();
+  field('reviewed').onchange = () => {
+    const box = field('reviewed');
+    if (box.checked && !confirm('Auch geprüfte Texte für die KI-Auswahl freigeben? Handarbeit bleibt bei der Übernahme geschützt.')) box.checked = false;
+    if (!box.checked) {
+      const protectedKeys = [...marks].filter(k => draft.rows[k].target && !draft.rows[k].status.unchecked);
+      if (protectedKeys.length && !confirm(protectedKeys.length + ' geprüfte Markierungen entfernen, auch verdeckte?')) box.checked = true;
+      else protectedKeys.forEach(k => marks.delete(k));
+    }
+    render(page);
+  };
+  field('all').onclick = () => { matches.forEach(k => { if (eligible(draft.rows[k])) marks.add(k); }); render(page); };
+  field('none').onclick = () => { matches.forEach(k => marks.delete(k)); render(page); };
+  field('cancel').onclick = run(async () => {
+    if ((manual || session || field('glossary')?.value) && !confirm('Auftrag und offene Eingaben verwerfen?')) return;
+    await release();
+    resetWork();
+    render(page);
+    focusAfter = marks.size ? field('build') : field('search');
+  });
   function start(title) {
     resetWork();
     field('work').hidden = false;
+    field('browser').hidden = true;
     field('heading').textContent = title;
+    field('heading').tabIndex = -1;
+    focusAfter = field('heading');
     updateDirty();
-    field('work').scrollIntoView({block: 'start'});
     return field('input');
-  }
-
-  function invalidate() {
-    preview = null;
-    decisions = [];
-    corrections = [];
-    field('preview').replaceChildren();
-    field('save').hidden = true;
-    report('Eingabe geändert. Bitte neue Vorschau erstellen.');
   }
 
   function inputs(container, label, de, text, changed) {
@@ -262,6 +380,7 @@
       const input = node('textarea');
       input.value = variants(text)[form] ?? '';
       input.rows = de.kind === 'info' ? 8 : 2;
+      input.id = 'tr-text-' + (++inputId);
       input.oninput = changed;
       fields[form] = input;
       wrap.append(input);
@@ -274,117 +393,295 @@
     return {locale: draft.locale, revision: draft.revision};
   }
 
-  function direct(key, row) {
-    if (!mayReplace()) return;
+  let inputId = 0;
+  async function direct(key, text) {
+    if ((!field('work').hidden || marks.size) && (!mayReplace() || !keep())) return;
+    await release();
+    marks.clear();
+    const row = draft.rows[key];
     const area = start(key + ' · ' + status(row));
     area.append(node('p', display(row.de.text), 'tr-text'), node('p', describe(row.de), 'tr-text muted'));
-    const read = inputs(area, 'Zieltext', row.de, row.target?.text, invalidate);
+    const read = inputs(area, 'Zieltext', row.de, text ?? row.target?.text, () => {
+      views.clear(); edits.clear(); choices.clear();
+      field('preview').replaceChildren();
+      field('save').hidden = true;
+    });
+    manual = {key, read};
+    const input = area.querySelector('textarea');
+    focusAfter = input;
     area.append(button('Vorschau erstellen', async () => {
-      showPreview(await call('direct', {...binding(), key, text: read()}));
-    }));
+      await release();
+      const data = await send('direct', {...binding(), key, text:read()});
+      manual.job = data.job;
+      choices.clear(); edits.clear(); views.clear();
+      views.set(data.job,data);
+      review();
+    },input));
   }
 
-  field('build').onclick = run(async () => {
-    if (!mayReplace()) return;
-    const index = field('group').selectedIndex;
-    const data = await call('group', {...binding(), filters: filters(), index, glossary: field('glossary').value || null});
-    const area = start('KI-Auftrag · ' + draft.locale + ' · Gruppe ' + (index + 1));
-    selection = data.job;
-    const prompt = node('textarea');
-    prompt.readOnly = true;
-    prompt.rows = 5;
-    prompt.value = data.prompt;
-    prompt.setAttribute('aria-label', 'Auftrag');
-    const reply = node('textarea');
-    reply.id = 'tr-reply';
-    reply.rows = 6;
-    reply.spellcheck = false;
-    reply.oninput = invalidate;
-    const label = node('label', 'Antwort einfügen');
-    label.append(reply);
-    area.append(prompt, button('Auftrag kopieren', async () => {
-      try { await navigator.clipboard.writeText(data.prompt); report('Auftrag kopiert.'); }
-      catch { report('Kopieren gesperrt. Auftrag im oberen Feld markieren und mit Strg+C kopieren.', true); }
-    }), label, button('Antwort prüfen', async () => {
-      clearError(reply);
-      showPreview(await call('reply', {job: selection, raw: reply.value}));
-    }, reply));
+  field('build').onclick = run(() => {
+    const area = start('Auswahl prüfen · ' + marks.size + ' Texte · ' + draft.locale);
+    const visible = new Set(matches);
+    const keys = [...marks].sort();
+    const blocked = keys.filter(k => !eligible(draft.rows[k]));
+    const excluded = matches.filter(k => !marks.has(k));
+    const details = node('details');
+    details.append(node('summary',excluded.length + ' Treffer ausgeschlossen'),
+      node('p',excluded.map(k => k + ' · ' + status(draft.rows[k])).join('\n'),'tr-text'));
+    area.append(details);
+    for (const k of keys) {
+      const r = draft.rows[k], card = node('article');
+      card.append(node('strong',k + (visible.has(k) ? '' : ' · verdeckt')),
+        node('p',display(r.de.text) + '\n→ ' + display(r.target?.text),'tr-text'),
+        node('p',describe(r.de),'tr-text muted'),node('p',status(r) +
+          (r.target && !r.status.unchecked && r.target.origin === 'manual' ? ' · Handarbeit geschützt' : '') +
+          (r.status.stale ? ' · Unveränderte Neubindung geschützt' : '')));
+      area.append(card);
+    }
+    if (blocked.length) throw new Error('Zuerst abwählen · ' + blocked.join(', '));
+    area.append(node('p','Nur deutsche Texte und Übersetzungshinweise werden kopiert. Glossar vorab auf private Angaben prüfen.'));
+    const line = node('div',undefined,'tr-line');
+    const size = node('input'), glossary = node('textarea');
+    size.id='tr-size'; size.type='number'; size.min=1; size.max=100; size.value=10;
+    glossary.id='tr-glossary'; glossary.rows=2;
+    for (const [label,control] of [['Texte je Gruppe',size],['Glossar (optional)',glossary]]) {
+      const wrap = node('label',label);
+      wrap.append(control); line.append(wrap);
+    }
+    const build = button('Bestätigen und aufteilen',async () => {
+      if (!size.value || !size.checkValidity()) return fieldError(size,'Ganze Zahl zwischen 1 und 100 eingeben.');
+      const result = await send('plan',{...binding(),keys,size:Number(size.value),
+        include_reviewed:field('reviewed').checked,glossary:glossary.value || null});
+      exchange(result);
+    },glossary);
+    build.className='primary';
+    line.append(build);
+    area.append(line);
   });
 
-  function comparison(row) {
+  function exchange(result) {
+    const pendingText = field('reply')?.value || '';
+    const union = Object.values(result.groups).flat();
+    if (new Set(union).size !== marks.size || union.length !== marks.size || union.some(k => !marks.has(k))) {
+      throw new Error('Auswahl stimmt nicht mit den Gruppen überein.');
+    }
+    session = result;
+    field('heading').textContent = 'Manueller Austausch · ' + draft.locale + ' · ' + marks.size + ' Texte';
+    const area = field('input'), prompt = node('textarea'), reply = node('textarea');
+    const line = node('div',undefined,'tr-line'), group = node('select');
+    const jobs = result.order;
+    group.id='tr-group';
+    prompt.readOnly=true; prompt.rows=4;
+    prompt.setAttribute('aria-label','Auftrag');
+    reply.value = pendingText;
+    reply.id='tr-reply'; reply.rows=5; reply.spellcheck=false;
+    const label = node('label','Aktive Gruppe'), returns = node('label','Antworten einfügen · je ein JSON-Objekt, getrennt durch eine eigene Zeile mit ---');
+    label.append(group); returns.append(reply);
+    const pending = node('strong');
+    const activeKeys = node('p',undefined,'muted');
+    const copy = button('Auftrag kopieren',async () => {
+      try { await navigator.clipboard.writeText(prompt.value); report('Auftrag kopiert.'); }
+      catch { prompt.select(); focusAfter = prompt; report('Kopieren gesperrt. Markierten Auftrag mit Strg+C kopieren.',true); }
+    });
+    const split = button('Kleiner aufteilen',async () => {
+      if (!confirm('Nur diese Gruppe mit neuen Kennungen anfordern? Alte Antworten dafür sind ungültig.')) return;
+      exchange(await call('split',{batch:session.batch,job:group.value}));
+    });
+    const more = button('Nächste Gruppen',async () => exchange(await call('wave',{batch:session.batch})));
+    group.onchange = () => {
+      prompt.value = session.prompts[group.value] || '';
+      activeKeys.textContent = result.groups[group.value]?.join(' · ') || '';
+    };
+    function refresh() {
+      const active = jobs.filter(id => session.prompts[id] && !views.has(id));
+      pending.textContent = views.size + ' / ' + jobs.length + ' geprüft';
+      group.replaceChildren(...active.map(id => new Option((jobs.indexOf(id)+1) + ' · ' + result.groups[id].join(', '), id)));
+      group.onchange();
+      more.hidden = !!active.length || views.size === jobs.length;
+      label.hidden = prompt.hidden = copy.hidden = split.hidden = !active.length;
+    }
+    const submit = button('Antworten prüfen',async () => {
+      clearError(reply);
+      const failures = [], errors = [];
+      const originals = reply.value.split(/\r?\n---\r?\n/);
+      let received = 0;
+      for (const raw of originals) {
+        report('Prüfe Antwort ' + (++received) + ' von ' + originals.length + ' …');
+        try {
+          const job = JSON.parse(raw)?.job;
+          if (!Object.hasOwn(session.prompts,job) || views.has(job)) throw new Error('Falsche, doppelte oder ersetzte Auftragskennung.');
+          const body = {batch:session.batch,job,raw};
+          if (bytes(body).length > limit) {
+            group.value = job;
+            throw new Error('Gruppe ' + (jobs.indexOf(job)+1) + ' zu groß. Kleiner aufteilen und neu anfordern.');
+          }
+          views.set(job,await call('stage',body));
+        } catch (error) {
+          failures.push(raw);
+          errors.push(error instanceof SyntaxError ? 'Ungültiges JSON.' : error.message);
+        }
+      }
+      reply.value = failures.join('\n---\n');
+      refresh(); review();
+      if (errors.length && failures.length) {
+        try {
+          const id = JSON.parse(failures[0]).job;
+          if (Object.hasOwn(session.prompts,id) && !views.has(id)) { group.value = id; group.onchange(); }
+        } catch { /* Keep malformed input for repair. */ }
+      }
+      if (errors.length) throw new Error(errors.join('\n'));
+      report('Gültige Antworten im Tab vorgemerkt. Noch nichts gespeichert.');
+      if (!more.hidden) focusAfter=more;
+      else if (!copy.hidden) focusAfter=group;
+    },reply);
+    submit.className='primary';
+    area.replaceChildren(line,activeKeys,prompt,returns,submit);
+    line.append(label,copy,split,pending,more);
+    refresh();
+    focusAfter = group;
+  }
+
+  function comparison(key,row) {
     const table = node('table'), header = node('tr');
-    for (const name of ['Form', 'Bisher', 'Vorschlag', 'Ergebnis']) header.append(node('th', name));
+    for (const name of ['Form', 'Öffentlich', 'Privat gespeichert', 'Vorschlag · ' + origin[row.proposed_origin], 'Ergebnis']) header.append(node('th', name));
     table.append(header);
-    const values = [row.target?.text, row.suggestion, row.after.text].map(variants);
+    const values = [draft.public[key]?.text, draft.private ? row.target?.text : undefined, row.suggestion, row.after.text].map(variants);
     for (const form of new Set(values.flatMap(item => Object.keys(item)))) {
       const tr = node('tr');
       const changed = row.changed_forms.includes(form);
       tr.append(node('td', (form || 'Text') + (changed ? ' · geändert' : ' · gleich')));
-      values.forEach((value, i) => tr.append(node('td', value[form] ?? '—', changed && i === 2 ? 'changed tr-text' : 'tr-text')));
+      values.forEach((value, i) => tr.append(node('td', value[form] ?? '—', changed && i === 3 ? 'changed tr-text' : 'tr-text')));
       table.append(tr);
     }
     return table;
   }
 
-  function showPreview(data) {
-    selection = data.job;
-    preview = data.preview;
-    decisions = [];
-    corrections = [];
+  function review() {
     const area = field('preview');
-    area.replaceChildren(node('h3', 'Vorschau · ' + draft.locale));
-    const revise = button('Korrekturen erneut prüfen', async () => {
-      const edits = Object.fromEntries(corrections.map(read => read()));
-      showPreview(await call('revise', {job: selection, preview, edits}));
+    const entries = [...views.values()].flatMap(view => Object.entries(view.changes).map(([k,r]) => [k,r,view]));
+    if (!entries.length) return;
+    const bar = node('div',undefined,'tr-line tr-bulk'), progress = node('strong');
+    area.replaceChildren(bar);
+    function ready() {
+      const open = entries.filter(([k,r]) => !choices.has(k) ||
+        (r.protected && choices.get(k) && !choices.get(k).confirm));
+      progress.textContent = open.length + ' von ' + entries.length + ' offen';
+      field('save').hidden = false;
+      field('save').disabled = !!(uncertain || edits.size || open.length ||
+        (session && entries.length !== marks.size));
+      accept.disabled = reject.disabled = !!edits.size;
+      revise.hidden = !edits.size;
+    }
+    function bulk(yes) {
+      for (const [k,r] of entries) {
+        if (!yes) choices.set(k,null);
+        else if (!r.protected && !choices.get(k)) choices.set(k,{confirm:false,review:false});
+      }
+      review();
+    }
+    const accept = button('Alle annehmen',() => bulk(true));
+    const reject = button('Alle verwerfen',() => bulk(false));
+    const revise = button('Korrekturen erneut prüfen',async () => {
+      for (const [job,view] of views) {
+        const keys = Object.keys(view.changes);
+        if (!keys.some(k => edits.has(k))) continue;
+        const values = Object.fromEntries(keys.map(k => [k, edits.get(k) ?? view.changes[k].after.text]));
+        const body = {job,preview:view.preview,edits:values};
+        try {
+          const fresh = session ? await send('correct',{...body,batch:session.batch}) : await send('revise',body);
+          views.set(job,fresh);
+          keys.forEach(k => edits.delete(k));
+        } catch (error) {
+          const key = keys.find(k => edits.has(k) && error.message.includes(k)) || keys.find(k => edits.has(k));
+          reviewPage = Math.floor(entries.findIndex(([k]) => k === key)/40);
+          review();
+          const input = [...area.querySelectorAll('textarea')].find(t => t.dataset.key === key);
+          fieldError(input,'Korrektur prüfen · ' + key,error.message);
+          return;
+        }
+      }
+      review();
     });
-    revise.hidden = true;
-    function edited() {
-      field('save').hidden = true;
-      revise.hidden = false;
-      report('Korrekturen vor dem Speichern erneut prüfen. Entscheidungen danach neu treffen.');
-    }
-    for (const [key, row] of Object.entries(data.changes)) {
+    bar.append(progress,accept,reject,revise);
+    const pager = node('div',undefined,'tr-line');
+    pages(pager,entries.length,reviewPage,n => { reviewPage=n; review(); });
+    area.append(pager);
+    for (const [key,row] of entries.slice(reviewPage*40,reviewPage*40+40)) {
       const card = node('article');
-      card.append(node('strong', key + ' · ' + display(row.de.text), 'tr-text'), node('p', describe(row.de), 'muted tr-text'),
-        comparison(row), node('p', status(row) + ' → ' + origin[row.after.origin] +
-          ' · ' + (row.resulting_status.unchecked ? 'Ungeprüft' : 'Geprüft') +
-          (row.resulting_status.image ? ' · ' + artwork(row.resulting_status) : '')));
+      card.append(node('h3',display(row.de.text),'tr-text'),node('code',key),
+        node('p',describe(row.de),'muted tr-text'),comparison(key,row));
       const correction = node('details');
-      correction.append(node('summary', 'Korrigieren'));
-      const read = inputs(correction, 'Korrektur', row.de, row.after.text, edited);
-      corrections.push(() => [key, read()]);
-      const line = node('div', undefined, 'tr-line');
+      correction.append(node('summary','Korrigieren'));
+      correction.open = edits.has(key);
+      const line = node('div',undefined,'tr-line'), outcome = node('strong');
       const action = node('select');
-      action.setAttribute('aria-label', 'Entscheidung · ' + key);
-      action.append(new Option('Entscheiden …', ''), new Option('Annehmen', 'yes'), new Option('Verwerfen', 'no'));
-      const review = checkbox('Als geprüft markieren');
+      action.setAttribute('aria-label','Entscheidung · ' + key);
+      action.append(new Option('Entscheiden …',''),new Option('Annehmen','yes'),new Option('Verwerfen','no'));
+      const check = checkbox('Als geprüft markieren');
       const protect = checkbox(row.changed_forms.length ?
-        'Geprüfte Handarbeit ersetzen' : 'Unveränderten Text an die neue Quelle binden', 'check tr-protect');
+        'Geprüfte Handarbeit ersetzen' : 'Unveränderten Text an die neue Quelle binden','check tr-protect');
+      function reflect() {
+        const choice = choices.get(key);
+        action.disabled = edits.has(key);
+        action.value = choice ? 'yes' : choice === null ? 'no' : '';
+        check.wrap.hidden = !choice;
+        protect.wrap.hidden = !row.protected || !choice;
+        check.box.checked = !!choice?.review;
+        protect.box.checked = !!choice?.confirm;
+        const result = origin[row.after.origin] + ' · ' +
+          (choice?.review || !row.resulting_status.unchecked ? 'Geprüft' : 'Ungeprüft');
+        outcome.textContent = edits.has(key) ? 'Korrektur erneut prüfen' : choice === null ?
+          'Bleibt · ' + status(row) : status(row) + ' → ' + result +
+          (row.protected && !choice?.confirm ? ' · Geschützt' : '') +
+          (row.resulting_status.image ? ' · Bild · ' + artwork(row.resulting_status) : '');
+      }
       action.onchange = () => {
-        review.wrap.hidden = action.value !== 'yes';
-        protect.wrap.hidden = !row.protected || action.value !== 'yes';
-        review.box.checked = protect.box.checked = false;
+        if (!action.value) choices.delete(key);
+        else choices.set(key,action.value === 'yes' ? {confirm:false,review:false} : null);
+        reflect(); ready();
       };
-      action.onchange();
-      line.append(action, review.wrap, protect.wrap);
-      card.append(correction, line);
-      area.append(card);
-      decisions.push(() => {
-        if (!action.value) throw new Error(key + ' · Bitte annehmen oder verwerfen.');
-        return [key, action.value === 'no' ? null : {confirm: protect.box.checked, review: review.box.checked}];
+      check.box.onchange = protect.box.onchange = () => {
+        choices.set(key,{confirm:protect.box.checked,review:check.box.checked});
+        reflect(); ready();
+      };
+      const read = inputs(correction,'Korrektur',row.de,edits.get(key) ?? row.after.text,() => {
+        edits.set(key,read());
+        choices.delete(key);
+        reflect(); ready();
       });
+      for (const input of correction.querySelectorAll('textarea')) input.dataset.key = key;
+      if (archive?.locale === draft.locale && archive.texts.has(key))
+        correction.append(button('Frühere Eingabe einsetzen',() => {
+          edits.set(key,archive.texts.get(key)); choices.delete(key); review();
+        }));
+      reflect();
+      line.append(outcome,action,check.wrap,protect.wrap);
+      card.append(correction,line);
+      area.append(card);
     }
-    area.append(revise);
-    field('save').hidden = false;
-    area.scrollIntoView({block: 'start'});
-    report('Vorschau vollständig. Änderungen ansehen und je Zeile entscheiden.');
+    ready();
+    focusAfter = edits.size ? revise : accept;
+    area.scrollIntoView({block:'start'});
   }
 
   field('save').onclick = run(async () => {
-    const choices = Object.fromEntries(decisions.map(read => read()));
-    const result = await call('apply', {job: selection, preview, choices});
-    showDraft(result);
-    report('Entscheidungen gespeichert · ' + Object.values(choices).filter(Boolean).length + ' angenommen.');
-    field('message').scrollIntoView({block: 'nearest'});
+    if (uncertain || field('save').disabled) return;
+    const answers = {};
+    for (const [job,view] of views) {
+      answers[job] = {preview:view.preview,choices:Object.fromEntries(Object.keys(view.changes).map(k => [k,choices.get(k)]))};
+    }
+    const accepted = [...choices.values()].filter(Boolean).length;
+    report('Prüfe vollständigen Sprachstand …');
+    try {
+      const result = session ? await send('finish',{batch:session.batch,answers}) :
+        await call('apply',{job:manual.job,...answers[manual.job]});
+      showDraft(result);
+      report(accepted + ' angenommen · ' + (result.private ? 'Privater Entwurf gelesen.' : 'Öffentliche Fassung unverändert.'));
+      focusAfter = field('search');
+    } catch (error) {
+      uncertain = field('save').disabled = true;
+      report('Speichern nicht bestätigt. Zum Vergleich neu öffnen. ' + error.message,true);
+      focusAfter = field('open');
+    }
   });
 })();
