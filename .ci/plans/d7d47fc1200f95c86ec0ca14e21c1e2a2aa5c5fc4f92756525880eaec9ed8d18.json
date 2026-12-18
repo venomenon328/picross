@@ -56,6 +56,11 @@
       "path": "game/tests/time_book_cases.gd",
       "disposition": "change-scoped",
       "reason": "In the real book, time alone now queues the newer time in place of the older upload; the marker stays unchanged."
+    },
+    {
+      "path": "game/tests/rp6_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "ZS-A2: the selected native.adapters group aborted in the RP6 restored check because the catalog card wraps the motif name on purpose. The check now reads the caption with its line breaks as spaces, as the catalog filter cases do. The existing permanent probe stays; no product change."
     }
   ],
   "core_change": "sync.server now sets the toolchain flag and passes the toolchain cache to the service test, which starts real Godot clients. No new job, no other selection change.",
