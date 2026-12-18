@@ -47,20 +47,69 @@ class PackageContract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.validate(dict(package(), modules=modules))
 
-    def test_catalog_matrix_requires_successful_core_and_all_parts(self):
-        import textwrap
+    def test_full_catalog_splits_only_for_pr_plans_without_evidence(self):
+        split = ['native.catalog.split-a', 'native.catalog.split-b']
+        review = {'mode': 'review', 'purpose': 'Reviewer', 'expires': '2999-01-01', 'files': {'native.catalog': ['x']}}
+        def plan(modules, *, event='pull_request', evidence=None, player=True):
+            return {'event': event, 'modules': modules, 'player': {'required': player},
+                    'package': {'modules': modules, 'evidence': evidence or {'mode': 'none'}}}
+        for modules, event, evidence, parts in [
+                ([], 'pull_request', None, ['player']),
+                (['native.catalog'], 'pull_request', None, ['player', *split]),
+                (['tools.ci', 'native.core', 'native.catalog', 'native.export'], 'pull_request', None,
+                 ['tools.ci', 'native.core', *split, 'native.export']),
+                (['native.catalog.pages', 'native.catalog.information'], 'pull_request', None,
+                 ['player', 'native.catalog.pages', 'native.catalog.information']),
+                (['native.catalog'], 'pull_request', review, ['player', 'native.catalog']),
+                (['native.catalog'], 'pull_request', {'mode': 'failure'}, ['player', 'native.catalog']),
+                (['native.catalog'], 'workflow_dispatch', None, ['player', 'native.catalog']),
+                ([], 'push', None, ['player'])]:
+            with self.subTest(modules=modules, event=event, evidence=evidence):
+                selection = plan(modules, event=event, evidence=evidence)
+                self.assertEqual(ci.execution_parts(selection), parts)
+                for part in parts:
+                    execution = ci.execution_plan(selection, part)
+                    if part in split:
+                        group = part.removeprefix('native.')
+                        self.assertEqual(execution['modules'], [part])
+                        self.assertFalse(execution['player']['required'])
+                        self.assertEqual(ci.legacy_binding(execution)['native_groups'], [group])
+                        self.assertTrue(ci.setup_flags(execution)['toolchain'])
+                for other in {*split, 'native.catalog'} - set(parts):
+                    with self.assertRaises(ValueError):
+                        ci.execution_plan(selection, other)
+        # Internal halves are never plan or dispatch values, alone or mixed.
+        for modules in ([split[0]], split, ['native.catalog', split[1]], ['native.catalog.split-c']):
+            with self.assertRaises(ValueError):
+                self.validate(dict(package(), modules=modules))
+            with self.assertRaises(ValueError):
+                ci.selected_modules(modules)
+
+    def test_gate_requires_the_exact_bound_matrix(self):
         workflow = (ci.ROOT/'.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
         self.assertIn('part: ${{ fromJSON(needs.docs.outputs.parts) }}', workflow)
-        gate = workflow.split('  ci-required:', 1)[1].split("python3 - <<'PY'", 1)[1]
-        script = textwrap.dedent(gate.split('\n          PY', 1)[0])
-        parts = ['player', 'native.catalog.pages', 'native.catalog.information']
-        for core, result, expected in [('success', status, parts) for status in
-                                       ('success', 'failure', 'cancelled', 'skipped', '')] + [
-                ('failure', 'success', parts), ('success', 'success', []), ('success', 'success', parts*2)]:
-            process = subprocess.run([sys.executable, '-c', script], capture_output=True,
-                                     env=dict(os.environ, DOCS_RESULT=core, PARTS_RESULT=result,
-                                              EXPECTED_PARTS=json.dumps(expected)))
-            self.assertEqual(process.returncode == 0, core == result == 'success' and expected == parts)
+        gate = workflow.split('  ci-required:', 1)[1].split('  review-attachment:', 1)[0]
+        self.assertIn('uses: actions/checkout@', gate)
+        self.assertIn('python3 tools/ci_modular.py gate --binding "$CI_PLAN_BINDING"', gate)
+        self.assertNotIn('permissions', gate)
+        plan = {'event': 'pull_request', 'modules': ['tools.ci', 'native.catalog'], 'player': {'required': True},
+                'package': {'modules': ['tools.ci', 'native.catalog'], 'evidence': {'mode': 'none'}}}
+        binding = ci.hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+        parts = ['player', 'tools.ci', 'native.catalog.split-a', 'native.catalog.split-b']
+        self.assertEqual(ci.gate(plan, binding, json.dumps(parts), 'success', 'success'), parts)
+        for matrix in ([], parts[:-1], parts + parts[-1:], parts[:2] + parts[:1:-1], parts + ['native.core'],
+                       ['player', 'tools.ci', 'native.catalog'], parts[:2] + ['native.catalog'] + parts[2:]):
+            with self.subTest(matrix=matrix), self.assertRaises(ValueError):
+                ci.gate(plan, binding, json.dumps(matrix), 'success', 'success')
+        for core, result in [('failure', 'success'), ('', 'success')] + [
+                ('success', status) for status in ('failure', 'cancelled', 'skipped', '')]:
+            with self.subTest(core=core, result=result), self.assertRaises(ValueError):
+                ci.gate(plan, binding, json.dumps(parts), core, result)
+        for wrong in ('', 'f' * 64):
+            with self.assertRaises(ValueError):
+                ci.gate(plan, wrong, json.dumps(parts), 'success', 'success')
+        with self.assertRaises(ValueError):
+            ci.gate(plan, binding, '{"a": 1, "a": 2}', 'success', 'success')
 
     def test_only_canonical_plan_paths_are_build_free(self):
         for path in (PLAN, PLAN.upper(), PLAN + '/file', ci.ci_plan.LEGACY, '.ci/plans/bad.json'):
