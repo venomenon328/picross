@@ -7,7 +7,7 @@
 ## Order of decisions
 
 1. Clarify requirements, quality expectations and blocking decisions.
-2. Check whether the package splits sensibly into independently testable end states.
+2. Cut the package as large as one coherent, reviewable end state allows (owner decision 2026-12-18, [#1178](https://github.com/venomenon328/picross/issues/1178)). Bundle steps of one feature that would be merged in sequence anyway, including its model, storage and wiring layers. Split only for a concrete reason: an open or independent product decision, a different acceptance actor or release gate, separable parallel work, or a diff one review can no longer judge as a whole. An intermediate state without its own use is no such reason; inside a large package, an ordered commit series and a staged test plan keep the review traceable.
 3. Determine the execution and verification paths that are actually available.
 4. Choose the preferred path, ChatGPT or Codex, by expected result quality.
 5. Reassess the model and reasoning combination for this package, if delegation is due; do not copy the last recommendation.
