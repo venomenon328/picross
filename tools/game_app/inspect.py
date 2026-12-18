@@ -171,7 +171,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--expected-commit', required=True)
     parser.add_argument('--compare-build', action='store_true')
-    parser.add_argument('--version', default='0.1.1')
+    parser.add_argument('--version', default=PG.build_version(1))
     args = parser.parse_args()
     verify(args.build.resolve(), args.output.resolve(), args.expected_commit, compare_build=args.compare_build,
            version=args.version, app=PG)

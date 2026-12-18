@@ -23,7 +23,6 @@ public static class UpdateHelper {
     const string ProductTitle="Picross-Spiel", InstallFolder="PicrossGame", Executable="Picross-Game.exe", UpdateFolder=".updates";
     const string Upgrade="C1DB6F47-0935-41B8-978E-627D4015B360", RegistryPath=@"Software\PicrossGame\Installer";
     const string HandoffFormat="picross-pg-update-handoff-v1";
-    const int Minor=1;
 #elif PE
     const string ProductTitle="Picross-Bestandseditor", InstallFolder="PicrossPuzzleEditor", Executable="Picross-Bestandseditor.exe", UpdateFolder=".updates";
     const string Upgrade="6A6CBDE3-60BA-4A72-A44E-D1F3AF186985", RegistryPath=@"Software\PicrossPuzzleEditor\Installer";
@@ -87,7 +86,7 @@ public static class UpdateHelper {
     static Version VersionOf(string s) {
         var v = new Version(s);
 #if PG
-        Need(v.Minor == Minor);
+        Need(v.Minor == 6 && v.Build >= 131);
 #else
 #if PE
         const int firstPatch = 69;
