@@ -35,7 +35,7 @@ func _init(server: String, account: String, device: String, gen: String, progres
 	store.space = space
 
 func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
-	if journal == null or not Protocol.valid_checkpoint(checkpoint,context.account,context.device,space) or not journal.acquire(): return false
+	if journal == null or not valid_checkpoint(checkpoint) or not journal.acquire(): return false
 	image = journal.read_image()
 	source_hash = FileAccess.get_sha256(journal.path) if FileAccess.file_exists(journal.path) else ""
 	journal.release()
@@ -54,10 +54,12 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 		effect_key = "effect.compare"
 		return true
 	if not original.has_all(["seq","local","body","method","path","base","context","device","generation"]) or original.context != root or original.device != bound.device or original.generation != image.generation: return false
-	var prefix := "/v1" if space.is_empty() else ("/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
+	# A v6 journal may hold a prepared v3 request or a v4 (timed) one. Each keeps its own path and format.
+	var timed: bool = space == Protocol.PRECAMPAIGN and str(original.get("path","")).begins_with("/v4/")
+	var prefix := "/v1" if space.is_empty() else ("/v4/spaces/" if timed else "/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
 	if original.method != "POST" or not Protocol.matches(original.path,"\\A" + prefix + "/puzzles/[A-Za-z0-9_-]{1,128}/mutations\\z") or not original.body is String or not Journal.Registry.unique_keys(original.body): return false
 	var body: Variant = JSON.parse_string(original.body)
-	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("progress_space","") != space or body.get("format") != (Protocol.FORMAT if space.is_empty() else Protocol.scoped_format("sync",space)): return false
+	if not body is Dictionary or not Protocol.count(original.seq,1) or original.seq != body.get("request_seq") or not Protocol.count(original.base) or original.base != body.get("base_server_revision") or body.get("progress_space","") != space or body.get("format") != (Protocol.FORMAT if space.is_empty() else Protocol.scoped_format("sync",space,timed)): return false
 	if old_epoch or old_device or original.seq < checkpoint.last_request_seq:
 		effect_key = "effect.expired"
 	elif original.seq == checkpoint.last_request_seq:
@@ -68,8 +70,13 @@ func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 	else: return false
 	return true
 
+## v3 and v4 checkpoints share one device watermark per space.
+func valid_checkpoint(cp: Dictionary) -> bool:
+	return Protocol.valid_checkpoint(cp,context.account,context.device,space) \
+		or (space == Protocol.PRECAMPAIGN and Protocol.valid_checkpoint(cp,context.account,context.device,space,true))
+
 func verify_receipt(cp: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp, context.account,context.device,space) or original.is_empty() or cp.last_request_seq != original.seq or cp.last_request_hash != Protocol.request_hash(original): return false
+	if not valid_checkpoint(cp) or original.is_empty() or cp.last_request_seq != original.seq or cp.last_request_hash != Protocol.request_hash(original): return false
 	if not Journal.Registry.unique_keys(cp.response_body): return false
 	var inner: Variant = JSON.parse_string(cp.response_body)
 	return inner is Dictionary and Protocol.valid_reply(original,int(cp.response_status),inner,space) and inner.sequence_consumed

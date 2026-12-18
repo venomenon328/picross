@@ -953,6 +953,29 @@ and keeps its save, journal and marker behaviour.
   binds its own writer.
 
 The loss window of [periodic local publication](SAVE_SYNC.md#periodic-local-publication)
-applies unchanged. Productive v6 activation, account migration, offline
-conflicts and cross-device reconciliation, browser persistence, repair,
+applies unchanged. Productive v6 activation, account migration, repair,
 orphans and storage limits stay separate work.
+
+### Synchronizing timed test sessions
+
+[ZEIT-SYNC-B](SAVE_SYNC.md#zeit-sync-b--attempt-time-over-v4) syncs v6
+accounts over v4 in the explicit time test mode only (native launch argument
+`--picross-time-test=<name>`, web URL parameter `picross-time-test=<name>`).
+It opens an isolated profile root, accepts only synthetic `timetest` accounts
+and leaves the player on v5.
+
+- Every confirmed save of an account session queues the absolute time of its
+  generation with the progress. A device adds only the time it measured
+  itself, on top of the time it adopted.
+- `accept_record(session, record, clock)` adopts another device's progress,
+  time and booked completions into a new local generation. It requires the
+  current bound session outside gestures, no pending work for that sheet and
+  no outstanding confirmation. A positive start returns true; the session
+  changes only after the generation's local confirmation. The writer becomes
+  stale and the page binds a new one. The adopted clock stays paused until
+  the page makes it playable again (Z2). A completion booked by the service
+  replaces the local result for that attempt.
+- `confirm_equal(session, record)` drops a pending upload only for equal
+  progress and equal time.
+- Conflicts show the affected version as before; each version carries its
+  own time. An older service without v4 keeps the work locally pending.

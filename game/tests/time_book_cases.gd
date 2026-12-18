@@ -278,8 +278,11 @@ static func account(r: SceneTree) -> void:
 	var marker := FileAccess.get_file_as_bytes(p._recent.path)
 	clock.ticks += 30_000
 	await E.frames(r)
-	r.check(b.slot_generation == 2 and p.status().entries == queue and FileAccess.get_file_as_bytes(p._recent.path) == marker,
-		"TB time alone keeps queue and marker")
+	# ZEIT-SYNC-B: time alone queues the newer time in place of the older upload.
+	var entries: Dictionary = p.status().entries
+	r.check(b.slot_generation == 2 and entries.keys() == ["2"] and entries["2"].value == queue.values()[0].value
+		and int(entries["2"].attempt_time.active_ms) > int(queue.values()[0].attempt_time.active_ms)
+		and FileAccess.get_file_as_bytes(p._recent.path) == marker, "TB time alone keeps marker and queues only the new time")
 	app._undo()
 	await E.frames(r)
 	r.check(b.slot_generation == 3 and b.player.cursor == 0, "TB undo saves through the writer")
