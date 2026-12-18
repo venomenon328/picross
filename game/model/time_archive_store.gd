@@ -16,6 +16,9 @@ func _init(root: String, profile: Profile) -> void:
 
 func prepare(session: Session, generation: Variant, primary: PackedByteArray, view: Dictionary = {}) -> Dictionary:
 	var reference := _expected(session, generation, primary, false, view)
+	return _prepare_reference(session, reference)
+
+func _prepare_reference(session: Session, reference: Dictionary) -> Dictionary:
 	if reference.is_empty():
 		return {"error": ERR_INVALID_DATA}
 	var bytes := session.export_time()

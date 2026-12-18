@@ -285,11 +285,21 @@ func preview_legacy_time(definition: Dictionary, clock: Timing.Clock = Timing.Cl
 	if not Recent.safe_file(_journal.path) or not Recent.safe_file(_journal.path + ".tmp"):
 		return {"status":"unsafe_path"}
 	if not _journal.acquire(): return {"status":"locked"}
-	var result := _preview_locked(definition, clock)
+	var result := _legacy_source()
+	if result.status == "ready":
+		result = _legacy_slot(definition, result.image)
+		if result.status == "ready":
+			var primary: Dictionary = result.primary
+			_store.with_highs(primary.data)
+			if primary.data.attempt.uses != result.known.uses or primary.data.attempt.completion_uses != result.known.completion_uses \
+					or not _store.validate_slot(primary.data, definition).is_empty():
+				result = {"status":"attempt_mismatch"}
+			else:
+				result = _preview_archive(definition, primary.data, result.local, primary.sha256, clock)
 	_journal.release()
 	return result
 
-func _preview_locked(definition: Dictionary, clock: Timing.Clock) -> Dictionary:
+func _legacy_source() -> Dictionary:
 	var source := Journal.new(_root)
 	source.space = _space
 	var image := source.read_image()
@@ -300,6 +310,10 @@ func _preview_locked(definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 	if not image.intent.is_empty(): return {"status":"intent"}
 	if not flush_confirmed() or not _pending_help.is_empty() or not _pending_attempt.is_empty():
 		return {"status":"pending"}
+	if FileAccess.file_exists(source.path + ".tmp"): return {"status":"temporary"}
+	return {"status":"ready", "image":image}
+
+func _legacy_slot(definition: Dictionary, image: Dictionary) -> Dictionary:
 	if not definition.get("id") is String: return {"status":"definition"}
 	var key := _store.key_for_definition(definition.id)
 	if key.is_empty() or definition != Definition.load_fixture(key): return {"status":"definition"}
@@ -308,11 +322,11 @@ func _preview_locked(definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 		var marker := Store.SaveRevision.marker_path(_store, key, temporary)
 		if not Recent.safe_file(marker): return {"status":"unsafe_path"}
 		if FileAccess.file_exists(marker): return {"status":"reset"}
-	if FileAccess.file_exists(_store.path_for(key, ".tmp")) or FileAccess.file_exists(source.path + ".tmp"):
+	if FileAccess.file_exists(_store.path_for(key, ".tmp")):
 		return {"status":"temporary"}
-	return _preview_files(key, definition, image, clock)
+	return _preview_files(key, definition, image)
 
-func _preview_files(key: String, definition: Dictionary, image: Dictionary, clock: Timing.Clock) -> Dictionary:
+func _preview_files(key: String, definition: Dictionary, image: Dictionary) -> Dictionary:
 	var slot: Dictionary = image.slots.get(definition.id, {})
 	var backup := _preview_file(_store.path_for(key, ".bak"), definition)
 	if backup.status == "revision": return {"status":"backup_revision"}
@@ -343,11 +357,7 @@ func _preview_files(key: String, definition: Dictionary, image: Dictionary, cloc
 	for id: String in image.highs:
 		if id != definition.id and image.highs[id].typed.has(data.attempt.id):
 			return {"status":"attempt_mismatch"}
-	_store.with_highs(data)
-	if data.attempt.uses != known.uses or data.attempt.completion_uses != known.completion_uses \
-			or not _store.validate_slot(data, definition).is_empty():
-		return {"status":"attempt_mismatch"}
-	return _preview_archive(definition, data, int(slot.local), primary.sha256, clock)
+	return {"status":"ready", "primary":primary, "backup":backup, "known":known, "local":int(slot.local)}
 
 func _preview_file(path: String, definition: Dictionary) -> Dictionary:
 	var file := Timed._read(path)
@@ -356,6 +366,7 @@ func _preview_file(path: String, definition: Dictionary) -> Dictionary:
 	var parsed := _store._parse_bytes(file.bytes, definition, true)
 	if parsed.status == "valid":
 		parsed.sha256 = Timed._digest(file.bytes)
+		parsed.bytes = file.bytes
 	return parsed
 
 func _preview_archive(definition: Dictionary, data: Dictionary, local: int, sha256: String, clock: Timing.Clock) -> Dictionary:

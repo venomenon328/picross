@@ -28,6 +28,9 @@ func run() -> void:
 	if isolated.is_empty() or trace_path.is_empty() or plan_path.is_empty():
 		fail("isolated root, plan and trace required")
 		return
+	if not preload("res://tests/guest_time_cases.gd").restart(stage == "writer"):
+		fail("guest time migration " + stage)
+		return
 	if not account.open(SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
 		fail("account open: " + str(account.reconciliation().reason))
 		return
