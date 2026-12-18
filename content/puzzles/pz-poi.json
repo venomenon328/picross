@@ -301,38 +301,38 @@
   "name": "Poi",
   "reveal": {
     "asset": {
-      "bytes": 1136173,
+      "bytes": 913694,
       "file": "game/art/content/pz-poi.png",
-      "sha256": "d139728b2726f142922513a85b1e81f16bbabd9c97ba812385fed512406b3297"
+      "sha256": "0a91cea73f5ad2bfe6c18b11761f787006f329b2ea1b98ae484f0423d8321e9d"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 13352,
+            "bytes": 13346,
             "file": "game/art/catalog/pz-poi-ui100.png",
-            "sha256": "d294bd6c032da532976c5519953fac50e8ad3979fda558d6827c34c860edfb32"
+            "sha256": "f36538338e3ef64d2a60662f5b332c0afdbc36902af048362fc109a4df275aeb"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 112
+          "width": 115
         },
         {
           "asset": {
-            "bytes": 19123,
+            "bytes": 19184,
             "file": "game/art/catalog/pz-poi-ui125.png",
-            "sha256": "e63d2ad88cbd340087a444462d69def887850f789e3efc82b53f8ed226686b65"
+            "sha256": "b3e8bbe1ba2cc3296afb3ee8acb23bde2e2f8fcbf1f6b79dd681292e30a4a482"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 140
+          "width": 144
         }
       ],
-      "source_height": 1254,
-      "source_width": 1254
+      "source_height": 1240,
+      "source_width": 1269
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-poi",
   "visible": true
