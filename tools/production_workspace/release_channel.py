@@ -22,6 +22,7 @@ from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, require, diges
                                validate_manifest, verify_files)
 from . import release_catalog, update_verifier
 
+from tools import app_products
 from tools.app_products import PE, PG, PW, SOURCE_REPOSITORY_ID as REPOSITORY_ID
 MANIFEST = 'manifest.json'
 PREFIX = '/repos/' + REPOSITORY
@@ -319,7 +320,7 @@ PG_129_BODY = (
     "Fingerprint: b6f45be08e1664e647cc1f5703acf6b007b57f537a755f30b4c0290dff9443bf\n"
     "Manifest: b43fc7216d6a2068f199a859c4975763aa651c48594c315b8866cdf649984861\n"
     f"Trust: {PG_TRUST}\nSignature: 05971572c77a5bd0c2bbb708fb9c92511720d42c99089bb52b9d981a3f6130d1")
-PG_RESERVED_TAGS = frozenset(('pg-v0.1.126', 'pg-v0.1.127', 'pg-v0.1.129'))
+PG_RESERVED_TAGS = frozenset(f'pg-v0.1.{i}' for i in app_products.PG_RESERVED_PATCHES)
 
 
 def pg_tags(api):
@@ -345,6 +346,12 @@ def check_pg_empty(api, empty, tag, identity, source, body):
     require(api.pages(f'/releases/{identity}/assets') == [], 'PG reservation asset inventory changed')
 
 
+def pg_cut(by_tag):
+    tag = PG.prefix + app_products.PG_LAST
+    require(tag in by_tag, 'Missing final PG 0.1 release')
+    app_products.check_pg_predecessor(by_tag[tag])
+
+
 def pg_history(api, catalog, *, public):
     rows = [r for r in catalog if r['tag_name'].startswith('pg-')]
     by_tag = {r['tag_name']: r for r in rows}
@@ -352,8 +359,11 @@ def pg_history(api, catalog, *, public):
     base = by_tag.get('pg-v0.1.125')
     require(base and base['id'] == PG_BASE[0] and base['draft'] is False, 'Missing PG predecessor')
     published = {t for t, r in by_tag.items() if not r['draft']}
-    last = max(version_tuple(t.removeprefix(PG.prefix))[2] for t in published)
-    require(published == {f'pg-v0.1.{i}' for i in range(1, last + 1)} - PG_RESERVED_TAGS,
+    last = max(version_tuple(t.removeprefix(PG.prefix))[2] for t in published if t.startswith('pg-v0.1.'))
+    active = {t for t in published if t.startswith('pg-v0.6.')}
+    expected = {f'pg-v0.1.{i}' for i in range(1, last + 1)} - PG_RESERVED_TAGS
+    expected.update(PG.prefix + PG.build_version(i) for i in range(len(active)))
+    require(published == expected,
             'Unexpected PG publication gap')
     require(pg_tags(api) == {t: by_tag[t]['target_commitish'] for t in published}, 'PG tag inventory changed')
     if last >= 130:
@@ -362,8 +372,10 @@ def pg_history(api, catalog, *, public):
         require(predecessor['id'] == PG_128[0] and len(hashes) == len(predecessor['assets']) == 7 and
                 hashes.get(MANIFEST) == 'sha256:' + PG_128[1] and
                 hashes.get(update_verifier.SIGNATURE) == 'sha256:' + PG_128[2], 'Changed PG 128 history')
-    successor = {125: 128, 128: 130}.get(last, last + 1)
-    require(set(by_tag) - published <= PG_RESERVED_TAGS | {f'pg-v0.1.{successor}'}, 'Unexpected PG draft')
+    pg_cut(by_tag)
+    successor = (PG.build_version(len(active)) if last == PG.first_patch
+                 else '0.1.' + str({125: 128, 128: 130}.get(last, last + 1)))
+    require(set(by_tag) - published <= PG_RESERVED_TAGS | {PG.prefix + successor}, 'Unexpected PG draft')
     for tag, identity, source, body in (
             ('pg-v0.1.127', 487184982, PG_EMPTY_SOURCE, PG_EMPTY_BODY),
             ('pg-v0.1.129', 487247862, PG_129_SOURCE, PG_129_BODY)):
@@ -403,9 +415,12 @@ def authority(api, *, app=PW, bound=False, public=False, catalog=None):
     entries = [r for r in catalog if r['tag_name'].startswith(app.key + '-') and not r['draft']]
     seen = set()
     for entry in entries:
-        require(re.fullmatch(re.escape(app.prefix + '.'.join(map(str, app.line)) + '.') + r'(0|[1-9][0-9]*)', entry['tag_name']) and not entry['prerelease'],
+        tag = entry['tag_name']
+        require(tag.startswith(app.prefix) and entry['prerelease'] is False, 'Invalid published application release')
+        version = version_tuple(tag.removeprefix(app.prefix))
+        require(version[:2] == app.line if app != PG else app.supports_line(version),
                 'Invalid published application release')
-        require(version_tuple(entry['tag_name'][len(app.prefix):]) > version_tuple(app.anchor), 'Published version is not above the start anchor')
+        require(version > version_tuple(app.anchor), 'Published version is not above the start anchor')
         require(entry['tag_name'] not in seen, 'Duplicate published version')
         seen.add(entry['tag_name'])
     if app == PG:
@@ -419,9 +434,19 @@ def authority(api, *, app=PW, bound=False, public=False, catalog=None):
     if app == PG and result['manifest']['version'] == '0.1.128':
         require((result['id'], result['sha256'], result['signature_sha256']) == PG_128,
                 'Changed PG 128 authority')
+    elif app == PG and result['manifest']['version'] == app_products.PG_LAST:
+        check_pg_authority(result)
     elif not bound:
         del result['signature_sha256']
     return result
+
+
+def check_pg_authority(record):
+    manifest = record['manifest']
+    require((record['id'], record['sha256'], record.get('signature_sha256')) == app_products.PG_PIN and
+            manifest['source_commit'] == app_products.PG_SOURCE and
+            manifest['tag'] == PG.prefix + app_products.PG_LAST and
+            digest(canonical(manifest)) == record['sha256'], 'Unbound final PG authority')
 
 
 def next_version(inputs, previous, *, app=PW):
@@ -435,6 +460,9 @@ def next_version(inputs, previous, *, app=PW):
                     'Unbound build transition authority')
             return app.build_version()
     if app == PG and previous:
+        if previous['manifest']['version'] == app_products.PG_LAST:
+            check_pg_authority(previous)
+            return None if previous['manifest']['payload_fingerprint'] == inputs['sha256'] else PG.build_version()
         require(PG.prefix + previous['manifest']['version'] not in PG_RESERVED_TAGS, 'Reserved PG authority')
     if previous and previous['manifest']['payload_fingerprint'] == inputs['sha256']:
         return None
@@ -669,7 +697,7 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
         binding = distribution_binding(app)
     else:
         previous = None if app == PG and run_id is None else authority(api, app=app, public=app == PG)
-        version = next_version(inputs, previous, app=app)
+        version = PG.build_version(1) if app == PG and run_id is None else next_version(inputs, previous, app=app)
         binding = {}
     return {**binding, 'format': 'picross-' + app.key + ('-plan-v2' if binding else '-plan-v1'), 'source_commit': source, 'run_id': run_id, 'run_attempt': attempt,
             'payload_fingerprint': inputs['sha256'], 'authority': previous, 'version': version,

@@ -1,5 +1,6 @@
 """Excluded Windows diagnosis of the actual PG candidate, launcher and helper."""
 import argparse
+from io import BytesIO
 import os
 from pathlib import Path
 import subprocess
@@ -9,12 +10,14 @@ import tempfile
 import threading
 import time
 import urllib.request
+from urllib.response import addinfourl
 import xml.etree.ElementTree as ET
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 from tools import p1_preflight as toolchain
 from tools.game_app.gate_diagnostic import probe as gate_probe
+from tools import app_products
 from tools.app_products import PE, PG
 from tools.production_workspace import update_client as client, update_verifier as verifier
 from tools.production_workspace.helper_diagnostic import SyntheticChannel
@@ -42,6 +45,51 @@ def frozen_module(archive, module):
     return copy
 
 
+class GameChannel(SyntheticChannel):
+    """Model the paginated public history. Only the candidate has downloadable bytes."""
+
+    def __init__(self, raw, signature, files):
+        super().__init__(raw, signature, files, app=PG)
+        self.ref = {'ref': 'refs/tags/' + self.row['tag_name'],
+                    'object': {'type': 'commit', 'sha': self.row['target_commitish']}}
+        if self.row['tag_name'].startswith('pg-v0.1.'):
+            return
+        for number in range(1, PG.first_patch + 1):
+            if number not in app_products.PG_RESERVED_PATCHES:
+                self.rows.append(dict(id=1000 + number, tag_name=f'pg-v0.1.{number}', draft=False, prerelease=False))
+        identity, manifest, sig = app_products.PG_PIN
+        hashes = {'manifest.json': manifest, 'manifest.sig.json': sig, **dict.fromkeys(files, '0' * 64)}
+        self.rows[-1].update(id=identity, target_commitish=app_products.PG_SOURCE, published_at='synthetic',
+                             assets=[dict(name=k, state='uploaded', digest='sha256:' + v) for k, v in hashes.items()])
+        for offset in range(int(self.row['tag_name'].split('.')[-1]) - PG.first_patch):
+            self.rows.append(dict(id=2000 + offset, tag_name=PG.prefix + PG.build_version(offset),
+                                  draft=False, prerelease=False))
+
+    def metadata_transport(self, client):
+        """Keep the real URL checks and streaming reader, replace only HTTP."""
+        transport = client.Transport(app=PG)
+
+        def respond(request, *, timeout):
+            url = request.full_url
+            require(not request.has_header('Authorization'), 'Unexpected PG credentials')
+            if url.startswith(self.base + '/'):
+                require(request.get_header('Accept') == 'application/vnd.github+json', 'Expected API request')
+            else:
+                require(url.rsplit('/', 1)[-1] in ('manifest.json', 'manifest.sig.json'), 'Early payload request')
+            body = self.read(url, client.PAGE_BYTES, threading.Event(), time.monotonic() + timeout)
+            return addinfourl(BytesIO(body), {'Content-Length': str(len(body))}, url, 200)
+
+        transport.opener.open = respond
+        return transport
+
+    def read(self, url, limit, cancel, deadline):
+        if url.startswith(self.base + '/releases?'):
+            start = (int(url.rsplit('=', 1)[1]) - 1) * 100
+            with patch.object(self, 'rows', self.rows[start:start + 100]):
+                return super().read(url, limit, cancel, deadline)
+        return super().read(url, limit, cancel, deadline)
+
+
 def client_probe(build, work, output, introduction):
     from PyInstaller.archive.readers import CArchiveReader
     launcher = build / 'dist' / PG.executable / (PG.executable + '.exe')
@@ -62,10 +110,24 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
         del secret
     authenticate = lambda body, sig: verifier._verify_metadata(body, sig, trust, app=PG)
     verify = lambda body, sig, assets: verifier._verify(body, sig, assets, trust, app=PG)
-    transport = SyntheticChannel(raw, signature, files, app=PG)
+    transport = GameChannel(raw, signature, files)
+    http = transport.metadata_transport(client)
     cancel = threading.Event()
-    metadata, assets = client._discover(PG.anchor, cancel, transport, authenticate, app=PG)
-    require(len(transport.calls) == 3, 'Downloaded payload before metadata authorization')
+    legacy = provenance['version'].startswith('0.1.')
+    reads = len(transport.rows) // 100 + 4  # catalog pages, tag, manifest and signature
+    if not legacy:
+        rejected(lambda: client._discover(app_products.PG_LAST, cancel, http, authenticate, app=PG),
+                 'automatic MSI line change')
+        require(len(transport.calls) == reads, 'Expected catalog, tag and signed metadata only')
+        transport.calls.clear()
+    local_version = PG.anchor if legacy else PG.build_version()
+    if provenance['version'] == local_version:
+        # The first MSI is installed manually. Authenticate its identity before inspecting its bytes.
+        metadata = authenticate(raw, signature)
+        assets = client.release_assets(transport.row, app=PG)
+    else:
+        metadata, assets = client._discover(local_version, cancel, http, authenticate, app=PG)
+        require(len(transport.calls) == reads, 'Downloaded payload before metadata authorization')
     stage = Stage(work / '.updates')
     try:
         whole = client._download(metadata, assets, stage, cancel, transport, verify)
@@ -76,12 +138,12 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
                             payload_fingerprint=metadata.payload_fingerprint,
                             product_code=provenance['product_code'], upgrade_code=provenance['upgrade_code'])
     transport.calls.clear()
-    client._discover(local.version, cancel, transport, authenticate, installation=local, app=PG)
-    require(len(transport.calls) == 3, 'Equal PG version downloaded payload bytes')
+    client._discover(local.version, cancel, http, authenticate, installation=local, app=PG)
+    require(len(transport.calls) == reads, 'Equal PG version downloaded payload bytes')
     local.commit = '0' * 40
-    rejected(lambda: client._discover(local.version, cancel, transport, authenticate, installation=local, app=PG),
+    rejected(lambda: client._discover(local.version, cancel, http, authenticate, installation=local, app=PG),
              'mismatched same-version installation')
-    rejected(lambda: client._discover('0.1.65535', cancel, transport, authenticate, app=PG), 'older PG release')
+    rejected(lambda: client._discover('0.6.65535', cancel, http, authenticate, app=PG), 'older PG release')
     rejected(lambda: verifier.verify_metadata(raw, signature, app=PG), 'test root in production')
     rejected(lambda: verifier._verify_metadata(raw, signature, {**trust, 'format': PE.trust}, app=PE), 'PG in PE')
     msi = release(version=whole.version, app=PG)['filename']
@@ -93,9 +155,13 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
     def download_offer(meta, links, stage, cancelled, *, progress, app):
         return client._download(meta, links, stage, cancelled, transport, verify, progress=progress)
 
-    gate = gate_probe(work / 'gate', output, metadata, assets, download_offer, capture=introduction)
+    gate = {'manual_msi': True}
+    if local_version != whole.version:
+        gate = gate_probe(work / 'gate', output, metadata, assets, download_offer, capture=introduction,
+                          installed=local_version)
     (output / 'native-gate.json').write_bytes(canonical(gate))
-    return {'commit': whole.source_commit, 'candidate_bytes': sum(map(len, files.values())),
+    return {'commit': whole.source_commit, 'version': whole.version, 'manual_from': None if legacy else app_products.PG_LAST,
+            'candidate_bytes': sum(map(len, files.values())),
             'msi_bytes': whole.msi_bytes, 'msi_sha256': whole.msi_sha256, 'manifest_sha256': whole.binding,
             'positive': 'embedded PYZ client and verifier verified and staged real candidate bytes', 'same_version': 'metadata only',
             'rejected': ['foreign product', 'synthetic key in production', 'tampered MSI', 'local identity mismatch', 'older release']}

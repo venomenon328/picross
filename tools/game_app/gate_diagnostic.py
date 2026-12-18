@@ -16,7 +16,7 @@ from tools.production_workspace.release_manifest import require
 from tools.production_workspace.update_storage import Preferences
 
 
-def probe(work, output, metadata, assets, download_offer, *, capture):
+def probe(work, output, metadata, assets, download_offer, *, capture, installed):
     directory = work / 'Programs' / PG.install_directory
     directory.mkdir(parents=True)
     state = work / PG.state_directory
@@ -95,7 +95,7 @@ def probe(work, output, metadata, assets, download_offer, *, capture):
         root.after(150, act)
         return view
 
-    identity = SimpleNamespace(executable=directory / (PG.executable + '.exe'), version=PG.anchor)
+    identity = SimpleNamespace(executable=directory / (PG.executable + '.exe'), version=installed)
     with patch.object(gate, 'LauncherWindow', open_window), patch.object(windows, 'installation', return_value=identity), \
             patch.object(client, 'discover', discover), patch.object(client, 'download', download):
         for scenario in ('first', 'enable', 'close', 'play_search', 'play_offer', 'download', 'opt_out'):
@@ -103,7 +103,7 @@ def probe(work, output, metadata, assets, download_offer, *, capture):
                 release_search.set()
             else:
                 release_search.clear()
-            gate.startup(state, directory, lambda: starts.append(scenario), version=PG.anchor)
+            gate.startup(state, directory, lambda: starts.append(scenario), version=installed)
             # Retire Tk callback cycles on the GUI thread before the next update worker starts.
             gc.collect()
             require(not observations[-1]['errors'], str(observations[-1]['errors']))

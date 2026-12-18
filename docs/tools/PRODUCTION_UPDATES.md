@@ -69,7 +69,15 @@ the confirmed own claim. Keep 66 reserved after the transition.
 
 Der Publisher erhält die vollständige Historie bis PW 0.1.94 und PE 0.2.68 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und setzt die Buildnummer mit dem nächsten Patch der neuen Reihe fort. Für PE sind nur Patches ab 69, für PW ab 95 lückenlos zulässig. Die alte Reihe erhält keine weiteren Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
 
-Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG behält bis zum separaten Wechsel nach [#1270](https://github.com/venomenon328/picross/issues/1270) seine eigene Reihe.
+Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG follows [PG-BUILD-060](#pg-build-060).
+
+### PG-BUILD-060
+
+[Owner decision](https://github.com/venomenon328/picross/issues/1274) after the [regular follow-up](https://github.com/venomenon328/picross/issues/1270#issuecomment-7842782971). Keep the patch counter. Picross 0.6.0 retains its original [build designation](../releases/README.md).
+
+- Close 0.1.x at [0.1.131](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.131). Bind its release ID, source, tag target and both signed metadata digests to [the pinned values](../../tools/app_products.py). Check the complete history including the three [unpublished reservations](#pg-rec-129). Reject any other gap, duplicate or line.
+- For changed payload only, plan 0.6.131 directly and then increment by one. The normal main CI, signing, claim, exact draft recovery and readback rules apply. The earlier recovery approvals do not apply to this switch. Coordinate PG, PW and PE before integration because shared files affect all three fingerprints.
+- Install the first MSI manually over the old installation. Old clients may ignore the new line. The new client verifies the mixed catalog and the highest signed candidate. Automatic updates stay within the installed line. See [Windows installation](../operations/WINDOWS_GAME_APP.md#installation-und-start).
 
 ### Regular distribution reservations
 
