@@ -48,28 +48,44 @@ func select_pilot() -> void:
 	check(app.session == app.sessions[pilot_index] and (app.ending.visible if app.session.completed else app.work.visible), "regular album click selects pilot and saved completion scene")
 	app.board.restore_view(app.board.capture_view().merged({"zoom":72,"overview":false},true))
 
+## The deliberate wrong input: the first background cell in reading order.
+## It is the corner for the pilots; a registration whose corner is part of
+## the motif (the ZA-1 colour fixture) uses its first background cell instead.
+func wrong_cell() -> Vector2i:
+	var matrix: Array = app.session.definition.solution
+	for y: int in range(matrix.size()):
+		for x: int in range(matrix[y].size()):
+			if matrix[y][x] == 0: return Vector2i(x,y)
+	return Vector2i(-1,-1)
+
+func wrong_index() -> int:
+	var cell: Vector2i = wrong_cell()
+	return cell.y * app.session.player.width + cell.x
+
 func partial() -> void:
 	check(not app.session.completed and app.session.reveal().is_empty(), "fresh pilot hides reveal")
 	check(not app.title.text.contains(app.session.definition.reveal.name), "fresh pilot title hides motif name")
-	check(app.session.definition.solution[0][0] == 0, "deliberate wrong corner is background")
-	click(cell_point(Vector2i.ZERO))
-	check(app.mini.cells[0] == 1 and not app.session.completed, "own incorrect miniature retained")
+	var wrong: int = wrong_index()
+	check(wrong >= 0 and (wrong == 0 or not OS.get_environment("ZA1_ID").is_empty()), "deliberate wrong cell is background")
+	click(cell_point(wrong_cell()))
+	check(app.mini.cells[wrong] == 1 and not app.session.completed, "own incorrect miniature retained")
 	click(app.undo_button.get_global_rect().get_center())
-	check(app.mini.cells[0] == -1, "mouse undo")
+	check(app.mini.cells[wrong] == -1, "mouse undo")
 	click(app.redo_button.get_global_rect().get_center())
-	check(app.mini.cells[0] == 1 and app.session.player.undo_used, "mouse redo")
+	check(app.mini.cells[wrong] == 1 and app.session.player.undo_used, "mouse redo")
 	check(app._flush_current(), "partial flush")
 	app.show_album()
-	check(app.album_previews[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].cells[0] == 1 and app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload.is_empty() and not app.choices[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].caption.text.contains(app.session.definition.reveal.name), "album own wrong miniature and no spoiler/name")
+	check(app.album_previews[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].cells[wrong] == 1 and app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload.is_empty() and not app.choices[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].caption.text.contains(app.session.definition.reveal.name), "album own wrong miniature and no spoiler/name")
 
 func choose_color(color: int) -> void:
 	click(app.palette_row.get_child(color - 1).get_global_rect().get_center())
 	check(app.board.active_color == color and not app.board.eraser and not app.board.hand, "real palette selects fill color")
 
 func finish() -> void:
-	check(app.session.player.cells[0] == 1 and app.session.player.undo_used and not app.session.completed, "new process restores partial and history")
-	click(cell_point(Vector2i.ZERO), MOUSE_BUTTON_RIGHT)
-	check(app.session.player.cells[0] == 0, "real conversion removes incorrect fill")
+	var wrong: int = wrong_index()
+	check(app.session.player.cells[wrong] == 1 and app.session.player.undo_used and not app.session.completed, "new process restores partial and history")
+	click(cell_point(wrong_cell()), MOUSE_BUTTON_RIGHT)
+	check(app.session.player.cells[wrong] == 0, "real conversion removes incorrect fill")
 	var matrix: Array = app.session.definition.solution
 	var width: int = app.session.player.width
 	var last: Vector2i = Vector2i(-1, -1)
@@ -108,7 +124,13 @@ func finish() -> void:
 	check(app.reveal_view.payload == app.session.definition.reveal and app.completion_title.text == app.session.definition.reveal.name, "exact completion asset and name")
 	if pilot_index == 2:
 		check(app.completion_title.text == "TEST ONLY Muster 4" and app.reveal_view.payload.image == "res://art/fixtures/t04.svg", "retained T-04 name and SVG binding")
-	check(app.session.player.cells.count(-1) > 0, "unknown background allowed")
+	# The converted wrong input is the only background cell of a registration
+	# with a single one (the ZA-1 colour fixture); then none can stay unknown.
+	var background: int = 0
+	for row: Array in matrix:
+		for value: Variant in row:
+			if int(value) == 0: background += 1
+	check(app.session.player.cells.count(-1) > 0 or background == 1, "unknown background allowed")
 	app.show_album()
 	check(app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].visible and app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload.definition_id == app.session.definition.id, "earned pilot artwork bound to its album slot")
 	if pilot_index == 2:

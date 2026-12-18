@@ -60,7 +60,12 @@
     {
       "path": "game/tests/rp6_probe.gd",
       "disposition": "change-scoped",
-      "reason": "ZS-A2: the selected native.adapters group aborted in the RP6 restored check because the catalog card wraps the motif name on purpose. The check now reads the caption with its line breaks as spaces, as the catalog filter cases do. The existing permanent probe stays; no product change."
+      "reason": "ZS-A2: the selected native.adapters group had not run for a long time and aborted on stale expectations. The RP6 restored check now reads the wrapped catalog caption with its line breaks as spaces, as the catalog filter cases do. The deliberate wrong input is the first background cell instead of the corner, which is part of the motif in the ZA-1 colour fixture; for the pilots it is still the corner. A registration with a single background cell keeps none unknown after the conversion. The existing permanent probe stays; no product change."
+    },
+    {
+      "path": "game/tests/za1_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "ZS-A2: the ZA-1 pixel oracle reads the album preview at the same deliberate wrong cell as the inherited RP6 partial stage, not at the corner. Existing permanent probe; no product change."
     }
   ],
   "core_change": "sync.server now sets the toolchain flag and passes the toolchain cache to the service test, which starts real Godot clients. No new job, no other selection change.",
