@@ -798,6 +798,13 @@ the profile always reads under lock, even if passed a cached projection.
   also prevents a usable session. `new_session` returns null on failure.
   Never expose a partially restored session, start a replacement clock or
   choose an older game because of an archive error.
+- A zero result from an interrupted save, help publication or attempt switch
+  blocks the instance. Discard it and reopen the profile. Reopening cancels an
+  unchanged pre-state, finishes an installed target and
+  [resumes an interrupted rotation](SAVE_SYNC.md#transaction-and-recovery)
+  only from fully proven files. The finished generation then needs its own
+  local confirmation like any regularly installed target. Otherwise opening
+  fails and leaves every file unchanged.
 
 ### Coordinating timed saves
 

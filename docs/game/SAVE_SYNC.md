@@ -902,9 +902,32 @@ before clearing the intent. If interrupted, the intent still identifies
 the candidate and cancellation can resume even after removal. A later
 save may use different bytes, including a new attempt ID on a fresh sheet.
 
+Reopening after the slot writer began rotating a changed slot with a
+predecessor resumes exactly two intermediate states.
+
+| Actual state | Remaining steps |
+| --- | --- |
+| The journal names an earlier Backup whose slot file is missing. Primary is exactly the confirmed predecessor. | Move Primary to Backup, then continue with the next row. |
+| Primary is missing. Backup is exactly the confirmed previous Primary. | Install the temp as Primary. Keep the Backup unchanged. |
+
+Under the existing writer lock, before the first change and again before
+each move, require the unchanged journal digest and intent, a safe slot
+without reset marker and the exact roles. Treat only a true absence as a
+free path. The temp must equal the intent's serialization including the
+final LF and hash. Import the predecessor with its Primary reference and
+the target with its prepared time reference separately, then verify the
+transition with the regular validators. After each move reread the actual
+files. Any interruption leaves one of these states, the installed target
+or a block, and a new process continues from there. Then use the regular
+target check and publication. Only that clears the intent and takes over
+generation, time base, best, help and completions once. Never sample a
+clock, repeat help, roll back, break a lock or remove the orphaned archive
+of the earlier Backup. The failed live call confirms nothing.
+
 A temp without a matching intent blocks writes even if it matches the next
-save. A partial rotation, unsafe path, mismatched temp or damaged required
-pair blocks recovery and preserves the files.
+save. Any other partial rotation, an intact pre-state the cancellation
+cannot prove, an unsafe path, a mismatched temp or a damaged required pair
+blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
 lock. Repair, reset and remote adoption remain disabled
 in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.

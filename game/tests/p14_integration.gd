@@ -31,6 +31,9 @@ func run() -> void:
 	if not preload("res://tests/guest_time_cases.gd").restart(stage == "writer"):
 		fail("guest time migration " + stage)
 		return
+	if not preload("res://tests/time_journal_cases.gd").rotation_restart(stage == "writer"):
+		fail("resumed rotation " + stage)
+		return
 	if not account.open(SyncCases.HOST,SyncCases.ACCOUNT,SyncCases.DEVICE,SyncCases.EPOCH,stage == "writer"):
 		fail("account open: " + str(account.reconciliation().reason))
 		return
