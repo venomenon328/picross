@@ -271,7 +271,9 @@ polls it on every frame, also without input. Catalog, information, sheet,
 profile, card reset and both quit paths first stop the clock, end gestures and
 flush. They start their motion only after a confirmed or untouched state; a
 pending or failed save refuses the motion without waiting, and the clock counts
-again once the sheet is usable. A motion's presentation never writes. Order,
+again once the sheet is usable. A refusal for the publication the boundary
+made itself keeps the stop until the next sheet input; see the P1 navigation
+order. A motion's presentation never writes. Order,
 retry and loss window: [P1 book save coordination](PROTOTYPE_P1.md#book-save-coordination).
 
 Erzwungene Zielstabilisierung wartet nicht auf einen noch ungeladenen Hintergrund.

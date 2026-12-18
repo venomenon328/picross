@@ -80,6 +80,7 @@ static func run(r: SceneTree) -> void:
 	await periodic(r)
 	await quit_retry(r)
 	await profile_switch(r)
+	await leave_hold(r)
 	await account(r)
 
 ## Guest with deferred confirmations: viewing, the first threshold, a pause
@@ -256,6 +257,59 @@ static func profile_switch(r: SceneTree) -> void:
 		"TB old profile holds 31 000 ms")
 	r.check(other.status().slots.is_empty() and archives(other).is_empty() and not E.started(fresh),
 		"TB new profile untouched by the old tickets")
+
+## Web-like deferred confirmation of the boundary's own publication. The
+## refused return keeps its stop past the confirmation, so the repetition
+## finds no change and passes without another write. A sheet edit ends the
+## hold and the clock counts again.
+static func leave_hold(r: SceneTree) -> void:
+	await r.new_app(E.StepContent)
+	var app: Control = r.app
+	var clock := Clock.new()
+	var adapter := Sync.Deferred.new()
+	var p := local("time-book/leave-hold")
+	r.check(open(p, true, true, adapter), "TB hold guest")
+	await bind_app(r, p, clock)
+	var a: Session = app.sessions[0]
+	r.check(await open_sheet(r, a), "TB hold sheet open")
+	await ruler(r)
+	clock.ticks += 5_000
+	await E.frames(r)
+	r.check(adapter.deliveries.is_empty() and not await leave_sheet(r) and app.time_hold
+		and adapter.deliveries.size() == 1 and E.active(a) == 5_000, "TB return publishes and is refused while pending")
+	clock.ticks += 10_000
+	await E.frames(r)
+	Help.reply(adapter.deliveries[0], true)
+	clock.ticks += 10_000
+	await E.frames(r)
+	r.check(app.time_hold and E.active(a) == 5_000 and adapter.deliveries.size() == 1
+		and app.time_writer.status() == Status.CONFIRMED, "TB refused return keeps its stop past the confirmation")
+	r.check(await leave_sheet(r) and adapter.deliveries.size() == 1 and not app.time_hold and E.active(a) == 5_000,
+		"TB repeated return passes without another write")
+	r.check(await open_sheet(r, a), "TB hold sheet reopened")
+	clock.ticks += 3_000
+	await E.frames(r)
+	r.check(not await leave_sheet(r) and app.time_hold and adapter.deliveries.size() == 2 and E.active(a) == 8_000,
+		"TB second return refused while its publication is pending")
+	await cell(r, Vector2i(0, 0))
+	clock.ticks += 2_000
+	await E.frames(r)
+	r.check(not app.time_hold and E.active(a) == 10_000, "TB sheet edit ends the hold and the clock counts again")
+	var replied := await drain(r, adapter, 1)
+	var left := await leave_sheet(r)
+	if not left:
+		replied = await drain(r, adapter, replied)
+		left = await leave_sheet(r)
+	await drain(r, adapter, replied)
+	r.check(left and app.album.visible, "TB hold sheet leaves after the edit is saved")
+
+## Confirm every delivery from index on, including follow-ups they cause.
+static func drain(r: SceneTree, adapter: RefCounted, index: int) -> int:
+	while index < adapter.deliveries.size():
+		Help.reply(adapter.deliveries[index], true)
+		index += 1
+		await E.frames(r)
+	return index
 
 ## Synthetic account with immediate confirmation: edits, marker and queue,
 ## time alone, undo and redo, help, a card attempt change, completion after

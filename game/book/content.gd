@@ -548,8 +548,9 @@ func _time_playable() -> bool:
 	return book != null and book.state == book.State.WORK and not book.release_barrier \
 		and not presentation_locked and super._time_playable()
 
+## Includes the navigation stop of the base page while a flush is decided.
 func _time_transition() -> bool:
-	return presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
+	return super._time_transition() or presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
 
 func work_input_available() -> bool:
 	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()

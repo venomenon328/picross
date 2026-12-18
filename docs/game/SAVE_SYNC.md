@@ -859,7 +859,9 @@ sends regular saves, deferred view saves, undo, redo and the first
 completion through the same writer and lets a navigation pass only after
 `CONFIRMED` or an untouched `IDLE`. While a publication is pending,
 navigation and quit are refused rather than awaited, so nothing beyond the
-coalesced follow-up is ever queued. A failed save keeps its demand until an
+coalesced follow-up is ever queued. A navigation refused only for the
+publication it made itself keeps the clock stopped until the next sheet
+input, so the repeated navigation passes without another write. A failed save keeps its demand until an
 explicit retry; a negative ticket is retried on its own generation. A
 profile switch forced past this check leaves the old writer serving only its
 outstanding ticket. The loss window above still applies to the book.

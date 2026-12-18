@@ -929,7 +929,16 @@ and keeps its save, journal and marker behaviour.
   `CONFIRMED` or an untouched `IDLE`. `PENDING` and `FAILED` refuse it without
   waiting and without queueing a later transition. The page then releases its
   own stop; every other reason stays, and the clock counts again only on a
-  usable sheet. Further reasons and repeated flushes without change add no
+  usable sheet. Exception: if the boundary itself published the time and is
+  refused with `PENDING` (on the web the outstanding IDBFS callback), the page
+  keeps its stop. It also keeps it when a repetition during that hold is
+  refused with `PENDING` again. The stop ends with the next gesture, edit or
+  player action on the sheet, a failure, or a changed binding, not with the
+  confirmation. A repeated attempt then finds no change and passes once
+  confirmed. Releasing the stop at once would let every repetition publish
+  again and wait again. A refusal for older pending work releases the stop as
+  above. In the book, this stop applies in addition to the motion's own
+  `TRANSITION`. Further reasons and repeated flushes without change add no
   generation. A first start is saved even at 0 ms. `BLOCKED` and `STALE`
   publish and confirm nothing; such a profile needs reopening as above, so the
   page does not trap the player on it.
