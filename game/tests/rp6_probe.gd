@@ -118,7 +118,7 @@ func restored() -> void:
 	check(app.session.completed and app.session.is_solution() and app.session.player.undo_used, "second restart restores completed pilot")
 	check(app.store.load_slot(app.session.definition).status == "loaded", "separate fixed slot loaded")
 	app.show_album()
-	check(app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload == app.session.definition.reveal and app.choices[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].caption.text.contains(app.session.definition.reveal.name), "restored correct earned album asset and name")
+	check(app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload == app.session.definition.reveal and app.choices[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].caption.text.replace("\n"," ").contains(app.session.definition.reveal.name), "restored correct earned album asset and name")
 	if pilot_index == 2:
 		var first: Dictionary = app.store.load_slot(app.sessions[0].definition)
 		var unknown: int = saved_unknown_count(first)
