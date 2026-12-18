@@ -260,6 +260,7 @@ func zoom(direction: int, _anchor: Vector2) -> void:
 	# Reuse the book's actual-hull sidebar correction after a capacity change.
 	viewport_layout_requested.emit()
 	_layout()
+	time_action.emit(AttemptTime.Action.ZOOM)
 	view_changed.emit()
 
 func capture_view() -> Dictionary:

@@ -274,6 +274,7 @@ func _begin(kind: String, prior: Dictionary = {}) -> void:
 	app.process_mode = Node.PROCESS_MODE_DISABLED
 	held_buttons = Input.get_mouse_button_mask()
 	release_barrier = true
+	app.sync_attempt_time()
 	_prepare(generation)
 
 func request_open(id: String) -> bool:
@@ -498,6 +499,7 @@ func _process(_delta: float) -> void:
 		release_barrier = false
 		app.album.locked = false
 		app.process_mode = Node.PROCESS_MODE_INHERIT
+		app.sync_attempt_time()
 		if prepared_generation >= 0:
 			var follow := queued_page
 			_clear_page_input()
@@ -590,6 +592,7 @@ func _finish_settle() -> void:
 	app.presentation_locked = false
 	settling = false
 	motion_kind = ""
+	app.sync_attempt_time()
 
 func request_quit() -> void:
 	# Invalidate all pending awaits before asking the existing native/Web

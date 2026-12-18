@@ -512,9 +512,14 @@ func leave_app() -> void: exit_requested.emit()
 
 func quit_after_flush() -> void:
 	if accounts != null and accounts.navigation_locked(): return
-	if not _flush_current(): return
+	set_time_closing(true)
+	if not _flush_current():
+		set_time_closing(false)
+		return
 	# Web waits for the guest in the same bounded phase as other local writes.
-	if not OS.has_feature("web") and guest_flush_pending(): return
+	if not OS.has_feature("web") and guest_flush_pending():
+		set_time_closing(false)
+		return
 	if accounts and accounts.profile:
 		if OS.has_feature("web"):
 			var deadline := Time.get_ticks_msec()+15000
@@ -522,6 +527,7 @@ func quit_after_flush() -> void:
 				if Time.get_ticks_msec() >= deadline:
 					accounts.problem = "sync.exit"
 					accounts.refresh_status()
+					set_time_closing(false)
 					return
 				await get_tree().process_frame
 		accounts.exiting()
@@ -532,6 +538,14 @@ func _web_lifecycle(arguments: Array) -> void:
 	if arguments == ["retry"] and _confirmation_failed() and account_profile._guest:
 		account_profile.retry_local()
 	super._web_lifecycle(arguments)
+
+## Playable only after the book opening or transition and its input barrier.
+func _time_playable() -> bool:
+	return book != null and book.state == book.State.WORK and not book.release_barrier \
+		and not presentation_locked and super._time_playable()
+
+func _time_transition() -> bool:
+	return presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
 
 func work_input_available() -> bool:
 	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()
