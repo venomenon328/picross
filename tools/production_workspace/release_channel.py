@@ -772,6 +772,10 @@ def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=N
     return pending
 
 
+class CatalogLeaseChanged(ValueError):
+    """The catalog claim is no longer ours to release."""
+
+
 @contextmanager
 def app_catalog_writer(api, source):
     ref = 'heads/' + release_catalog.LOCK_BRANCH
@@ -788,16 +792,23 @@ def app_catalog_writer(api, source):
         require(time.monotonic() < deadline, 'Catalog lease busy; retry publication')
         time.sleep(2)
 
+    lost = False
+
     def confirm():
+        nonlocal lost
         owner = api.request(PREFIX + '/git/ref/' + ref)
-        require(owner and owner['object']['sha'] == source, 'Catalog lease changed')
+        if not owner or owner['object']['sha'] != source:
+            lost = True
+            raise CatalogLeaseChanged('Catalog lease changed')
 
     try:
         confirm()
         yield confirm
     finally:
-        confirm()
-        api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
+        # Never reclaim a lost lease or mask the original ownership failure.
+        if not lost:
+            confirm()
+            api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
 
 
 @contextmanager
@@ -1098,14 +1109,14 @@ class PGPublication:
         self.check_source()
         try:
             response = self.api.request(PREFIX + path, **options)
-        except (RuntimeError, OSError, HTTPException, json.JSONDecodeError):
+        except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
             # A transport failure says nothing about whether GitHub applied the write.
             response = None
         if response is not None:
             if added:
                 try:
                     asset = strict_json(response)
-                except json.JSONDecodeError:
+                except (json.JSONDecodeError, UnicodeDecodeError):
                     return self.reconcile(phase, added)
                 self.check(asset.get('name') == added, 'response', 'asset.name')
                 self.assets([asset], 'response', added, single=True)
@@ -1117,6 +1128,8 @@ class PGPublication:
     def run(self, draft):
         try:
             return self.publish(draft)
+        except CatalogLeaseChanged:
+            raise ValueError(f'PG {self.phase} view=claim attempt={self.attempt} field=owner.sha') from None
         except (KeyError, TypeError, IndexError, UnicodeError, OSError, HTTPException, RuntimeError) as error:
             raise ValueError(f'PG {self.phase} view=api attempt={self.attempt} field={type(error).__name__}') from None
 

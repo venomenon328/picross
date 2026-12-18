@@ -1043,14 +1043,15 @@ class AppReleaseTests(unittest.TestCase):
         from tools.app_products import PG
         self.trust, self.secret = test_identity(app=PG)
         plan, _ = self.candidate(app=PG)
-        for scenario in ('lag', 'direct', 'assets', 'lost', 'missing', 'deadline', 'duplicate', 'foreign', 'body', 'bytes',
+        for scenario in ('lag', 'direct', 'assets', 'lost', 'utf8', 'utf8-corrupt', 'utf8-conflict',
+                         'missing', 'deadline', 'duplicate', 'foreign', 'body', 'bytes',
                          'asset-id', 'partial', 'owner', 'main', 'attempt', 'publish-stuck'):
             with self.subTest(scenario=scenario), patch.object(update_verifier, 'production_trust',
                                                              return_value=self.trust):
                 api = MemoryGitHub(app=PG)
                 original = api.request
                 clock, delays = [0], []
-                stale = []
+                stale, public_reads, deletes = [], [], []
 
                 def sleep(seconds):
                     delays.append(seconds)
@@ -1069,7 +1070,24 @@ class AppReleaseTests(unittest.TestCase):
                         stale.append(json.loads(json.dumps(api.entries)))
                     if scenario == 'partial' and mutation and len(api.writes) == 2:
                         raise RuntimeError('uncertain')
+                    if options.get('method') == 'DELETE':
+                        deletes.append(route)
                     result = original(path, **options)
+                    if scenario.startswith('utf8'):
+                        if mutation:
+                            if options['method'] == 'PATCH':
+                                verify.reset_mock()
+                            # Apply the write once, then truncate its HTTP response inside a character.
+                            with patch.object(channel.urllib.request, 'build_opener') as opener:
+                                response = opener.return_value.open.return_value.__enter__.return_value
+                                response.read.return_value = b'{"name":"\xc3'
+                                return channel.GitHub.request(api, path, **options)
+                        if options.get('binary') and not api.entries[0]['draft']:
+                            asset_id = int(route.rsplit('/', 1)[1])
+                            asset = next(a for a in api.entries[0]['assets'] if a['id'] == asset_id)
+                            public_reads.append(asset['name'])
+                            if scenario == 'utf8-corrupt' and asset['name'] == update_verifier.SIGNATURE:
+                                return b'!' + result[1:]
                     if scenario == 'direct' and route == '/releases/1' and not delays and not mutation:
                         return None
                     if scenario == 'assets' and route.startswith('/releases/1/assets?per_page=') and result and not delays:
@@ -1087,7 +1105,7 @@ class AppReleaseTests(unittest.TestCase):
                             result[0]['id'] = 999
                         if scenario == 'body':
                             result[0]['body'] = 'PRIVATE'
-                        if scenario == 'asset-id' and result[0]['assets']:
+                        if scenario in ('asset-id', 'utf8-conflict') and result[0]['assets']:
                             result[0]['assets'][0]['id'] += 1
                         if scenario == 'publish-stuck':
                             result[0].update(draft=True, published_at=None)
@@ -1100,16 +1118,23 @@ class AppReleaseTests(unittest.TestCase):
 
                 with patch.object(api, 'request', side_effect=request), patch.object(
                         channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
-                            channel.time, 'sleep', side_effect=sleep):
-                    if scenario in ('lag', 'direct', 'assets', 'lost'):
+                            channel.time, 'sleep', side_effect=sleep), patch.object(
+                                update_verifier, 'verify_candidate', wraps=update_verifier.verify_candidate) as verify:
+                    if scenario in ('lag', 'direct', 'assets', 'lost', 'utf8'):
                         publish()
-                        self.assertEqual(delays, [1] * {'lag': 9, 'lost': 0}.get(scenario, 1))
+                        self.assertEqual(delays, [1] * {'lag': 9, 'lost': 0, 'utf8': 0}.get(scenario, 1))
                         self.assertEqual(len(api.writes), 9)
                         self.assertFalse(api.entries[0]['draft'])
+                        if scenario == 'utf8':
+                            files = {a['name']: api.blobs[a['id']] for a in api.entries[0]['assets']}
+                            manifest = files.pop(channel.MANIFEST)
+                            signature = files.pop(update_verifier.SIGNATURE)
+                            verify.assert_called_once_with(manifest, signature, files, app=PG)
                     else:
                         with self.assertRaises(ValueError) as error:
                             publish()
-                        count = {'bytes': 2, 'asset-id': 2, 'partial': 2, 'publish-stuck': 9}.get(scenario, 1)
+                        count = {'bytes': 2, 'asset-id': 2, 'partial': 2, 'utf8-conflict': 2,
+                                 'publish-stuck': 9, 'utf8-corrupt': 9}.get(scenario, 1)
                         self.assertEqual(len(api.writes), count)
                         if scenario in ('partial', 'missing', 'publish-stuck'):
                             self.assertEqual(delays, [1, 2, 4])
@@ -1117,10 +1142,21 @@ class AppReleaseTests(unittest.TestCase):
                             self.assertEqual(delays, [1])
                         else:
                             self.assertEqual(delays, [])
+                        if scenario == 'owner':
+                            self.assertEqual(str(error.exception), 'PG create view=claim attempt=2 field=owner.sha')
+                            self.assertEqual(deletes, [])
+                        if scenario == 'utf8-conflict':
+                            self.assertIn('upload view=release attempt=1 field=asset.id', str(error.exception))
+                        if scenario == 'utf8-corrupt':
+                            self.assertIn('digest mismatch', str(error.exception))
                         if scenario == 'body':
                             self.assertIn('create view=catalog attempt=1 field=body', str(error.exception))
                             self.assertNotIn('PRIVATE', str(error.exception))
                 self.assertEqual(api.catalog_owner, 'b' * 40 if scenario == 'owner' else None)
+                if scenario in ('utf8', 'utf8-corrupt'):
+                    self.assertEqual(api.writes, [('POST', '/releases')] + [('POST', '/releases/1/assets')] * 7
+                                     + [('PATCH', '/releases/1')])
+                    self.assertCountEqual(public_reads, [a['name'] for a in api.entries[0]['assets']])
                 if scenario == 'partial':
                     with patch.dict(api.entries[0], body='other'), self.assertRaisesRegex(ValueError, 'field=body'):
                         publish()
