@@ -48,6 +48,8 @@ The [pre-merge diagnostic requirement](../../docs/tools/PRODUCTION_UPDATES.md#4-
 applies to changes to this dependency set.
 
 PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
+For PE, preserve the [historical reservation](../../docs/tools/PRODUCTION_UPDATES.md#pe-rec-066)
+when planning or resuming a build. A successful build grants no recovery approval.
 Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.
 
 ## Gebundener Bau und Version
