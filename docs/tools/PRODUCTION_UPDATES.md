@@ -40,6 +40,31 @@ Formen und die Versionsautorität im Spielrepository weiter.
   signierten Autorität starten. Ein Draft für genau die nächste Version darf
   mit demselben gebundenen Kandidaten fortgesetzt werden.
 
+### PE-REC-066
+
+[Bound originals](https://github.com/venomenon328/picross/issues/1253) identify
+the one permanently unpublished PE draft 486337810 (0.2.66). Preserve all seven
+files, its tag and its reservation at the PE anchor. Public readers can account
+for this exact ref pair without seeing the draft. The authenticated publisher
+must verify the ID, title, body, unpublished state, pinned manifest, signature
+and every payload byte before signing and again under confirmed ownership
+before each release, asset or ref write and visibility. Reject any other gap, changed binding or publication
+of 66. Only public 485392333 (0.2.65) with its pinned manifest can advance to
+0.2.67 for a changed payload. Continue by one thereafter. A separate interrupted
+successor still requires the identical original candidate.
+
+Both gate and publisher require repository variable `PE_RECOVERY_PLAN_SHA256`
+for this transition. Keep it unset until the owner approves the exact product,
+main push, CI attempt, authority and fingerprint. Use the lowercase SHA-256 of
+the canonical plan.json from that run. Remove the value after use. Coordinate
+all publishers before merge because the shared code changes PG and PW inputs.
+Stop on unknown state and reconcile the original inventory without deleting
+or relabeling anything. After a lost publication response verify visibility
+and bytes first. Escalate unresolved outcomes to the operator. Release only
+the confirmed own claim. Keep 66 reserved after the transition.
+
+### Regular distribution reservations
+
 Der Publisher reserviert jede Version vor der Sichtbarkeit des geprüften
 Drafts dauerhaft am Distributionsanker. Der vom Taginventar getrennte Ref
 `refs/heads/picross-release-reserved/<Release-Tag>/<Release-ID>/<Manifest-SHA256>`
@@ -65,10 +90,10 @@ Der Produktionsplan und das vorgeschaltete Gate prüfen den öffentlichen
 Zielkatalog. Ein Diagnosedispatch plant aus dem festen signierten
 Übernahmeoriginal am Quellrepo und baut für den fest gebundenen Zielkanal.
 Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung.
-Sieht der anonyme Pfad eine Reservierung ohne öffentlichen Release, stoppt er.
-Einen solchen unveröffentlichten Draft kann der authentisierte Publisher nur
-mit dem ursprünglichen Plan, identischer Release-ID und vollständig
-zurückgeprüften Kandidatenbytes fortsetzen. Dazu den fehlgeschlagenen
+Public planning stops at any unpublished reservation except the exact
+[PE historical pair](#pe-rec-066).
+Only a separate successor draft can resume with the original plan, release ID
+and fully verified candidate bytes. Dazu den fehlgeschlagenen
 Publisherjob des ursprünglichen Laufs wiederholen, solange Plan und
 Kandidat verfügbar und ihre Bindungen weiterhin gültig sind.
 Ein verbliebener Claim ist über Zielref, Commit, Vorgang und Nonce

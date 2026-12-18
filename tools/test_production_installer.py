@@ -304,6 +304,154 @@ class DistributionTests(unittest.TestCase):
         return channel.publish(api, context.root, plan, enabled=True, signing_enabled=True,
                                secret=secret, app=app, target=target)
 
+    def test_pe_permanent_reservation_across_public_and_private_views(self):
+        from tools.production_workspace import update_client
+        api, target = MemoryGitHub(app=PE), DistributionGitHub(PE)
+        trust, secret = test_identity(app=PE)
+        context = SimpleNamespace(api=api, root=self.root, trust=trust)
+        info = PE, target, context, secret
+        hashes = []
+        anchor = PE.distribution.anchor
+        with patch.object(update_verifier, 'production_trust', return_value=trust), patch.dict(
+                channel.TAKEOVER, pe=(1, 'pe-v0.2.64', 'unused', 'unused')):
+            for patch_number in (65, 66):
+                original, v = AppReleaseTests.candidate(context, f'0.2.{patch_number}', app=PE, separated=True)
+                files = {n: (self.root / n).read_bytes() for n in v['assets']}
+                raw, sig = update_verifier._sign(v, files, secret, trust, app=PE)
+                prefix = channel.repository_prefix(target)
+                entry = target.request(prefix + '/releases', method='POST', value=dict(
+                    tag_name=v['tag'], name=v['tag'], target_commitish=anchor, draft=True, prerelease=False,
+                    body=channel.draft_body(PE, v, raw, sig, original)))
+                identity = entry['id']
+                hashes.append((identity, channel.digest(raw)))
+                path = prefix + f'/releases/{identity}'
+                for n, b in {**files, channel.MANIFEST: raw, update_verifier.SIGNATURE: sig}.items():
+                    target.request(path + '/assets?name=' + n, method='POST', raw=b)
+                target.reservations[f"{v['tag']}/{identity}/{channel.digest(raw)}"] = anchor
+                target.tags[v['tag']] = anchor
+                if patch_number == 65:
+                    target.request(path, method='PATCH', value={'draft': False})
+
+            def inventory():
+                return channel.distribution_inventory(target, PE)
+
+            with patch.multiple(channel, PE_BASE=hashes[0], PE_RESERVED=hashes[1],
+                                PE_SIGNATURE=channel.digest(sig), PE_TRUST=original['trust_sha256']):
+                previous, draft, pending = inventory()
+                self.assertIsNone(draft)
+                self.assertIsNone(pending)
+                with patch.object(target, 'token', None), patch.object(
+                        target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                    self.assertEqual(inventory(), (previous, None, None))
+                self.assertIsNone(channel.plan_version({'sha256': v['payload_fingerprint']}, previous, app=PE))
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, previous, app=PE), '0.2.67')
+                historical = target.entries.pop()
+                with self.assertRaisesRegex(ValueError, 'missing|Missing'):
+                    inventory()
+                target.entries.append(historical)
+                for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40)]:
+                    with patch.dict(historical, {key: bad}), self.assertRaises(ValueError):
+                        inventory()
+                with patch.dict(target.tags, {'pe-v0.2.66': 'b' * 40}), self.assertRaises(ValueError):
+                    inventory()
+                rogue = 'pe-v0.2.67/3/' + '1' * 64
+                with patch.dict(target.reservations, {rogue: anchor}), self.assertRaises(ValueError):
+                    inventory()
+                with patch.dict(channel.TAKEOVER, pe=(1, 'pe-v0.2.63', '', '')), self.assertRaisesRegex(
+                        ValueError, 'version gap'):
+                    inventory()
+                with self.assertRaises(ValueError):
+                    channel.distribution_authority(api, target, PW)
+                for collection in (target.tags, target.reservations):
+                    with patch.dict(collection, {}, clear=True), self.assertRaises(ValueError):
+                        inventory()
+                for asset in historical['assets']:
+                    with patch.dict(target.blobs, {asset['id']: b'bad'}), self.assertRaises(ValueError):
+                        inventory()
+                rows = [{'file': 'next.py', 'mode': '100644', 'bytes': 1, 'sha256': '1' * 64}]
+                inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
+                          'files': rows}
+                planned, _ = AppReleaseTests.candidate(context, '0.2.67', previous, app=PE,
+                                                       separated=True, inventory=inputs)
+                target.journal.clear()
+                with self.assertRaisesRegex(ValueError, 'approval'):
+                    self.publish(api, info, planned)
+                self.assertEqual(target.journal, [])
+                with patch.dict(os.environ, PE_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(planned))):
+                    with patch.dict(planned, run_attempt=2), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    with patch.object(target, 'catalog_owner', 'b' * 40), self.assertRaisesRegex(ValueError, 'busy'):
+                        self.publish(api, info, planned)
+                    with patch.dict(historical, body='other source'), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.journal, [])
+                    with patch.object(target, 'token', None), patch.object(
+                            target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                        self.assertEqual(channel.authorize(api, self.root, planned, enabled=True,
+                                         signing_enabled=True, app=PE, target=target), (None, None))
+                    request = target.request
+
+                    def lose_claim(path, **options):
+                        result = request(path, **options)
+                        if path.endswith('/git/refs') and options.get('method') == 'POST':
+                            target.catalog_owner = 'b' * 40
+                        return result
+
+                    with patch.object(target, 'request', side_effect=lose_claim), self.assertRaisesRegex(
+                            ValueError, 'no longer owned'):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.catalog_owner, 'b' * 40)
+                    self.assertEqual(len(target.entries), 2)
+                    target.catalog_owner = None
+
+                    # Change history after the first upload. The next upload must stop.
+                    original_body = historical['body']
+
+                    def race(path, **options):
+                        result = request(path, **options)
+                        if options.get('upload'):
+                            historical['body'] = 'changed'
+                        return result
+
+                    with patch.object(target, 'request', side_effect=race), self.assertRaisesRegex(
+                            ValueError, 'historical originals'):
+                        self.publish(api, info, planned)
+                    historical['body'] = original_body
+                    partial = inventory()[1]
+                    self.assertEqual(len(partial['assets']), 1)
+                    self.assertIsNone(target.catalog_owner)
+                    target.journal.clear()
+                    with patch.dict(target.blobs, {partial['assets'][0]['id']: b'bad'}), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.journal, [])
+
+                    def interrupt(path, **options):
+                        if options.get('method') == 'PATCH':
+                            raise RuntimeError('interrupted')
+                        return request(path, **options)
+
+                    with patch.object(target, 'request', side_effect=interrupt):
+                        with self.assertRaisesRegex(ValueError, 'Publication not confirmed'):
+                            self.publish(api, info, planned)
+                    self.assertEqual(inventory()[1]['id'], 3)
+                    with patch.object(target, 'token', None), patch.object(
+                            target, 'asset', side_effect=lambda row: target.blobs[row['id']]), self.assertRaises(
+                                ValueError):
+                        inventory()  # A second hidden reservation is never a public placeholder.
+                    target.failure = ('PATCH', '/releases/3')
+                    self.publish(api, info, planned)
+                self.assertTrue(historical['draft'])
+                latest = inventory()[0]
+                self.assertEqual(latest['id'], 3)
+                with patch.object(target, 'token', None), patch.object(
+                        target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                    self.assertEqual(inventory(), (latest, None, None))
+                self.assertIsNone(channel.plan_version(inputs, latest, app=PE))
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, latest, app=PE), '0.2.68')
+                transport = MagicMock()
+                transport.read.return_value = payload.canonical(target.entries)
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=PE)['id'], 3)
+
     def test_isolated_authority_and_verified_roundtrip(self):
         from tools.production_workspace import update_client
         from tools.production_workspace.helper_diagnostic import SyntheticChannel
