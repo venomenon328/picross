@@ -34,6 +34,9 @@ PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/cand
 MODULES = (FULL_TOOLS, PLAN_WEB_DATA, *TOOL_GROUPS, 'preflight', 'delivery', 'sync.server',
            *(f'native.{g}' for g in NATIVE),
            *(f'production.{g}' for g in PRODUCTION))
+# CI-KAT-A: internal execution parts only, derived from native.catalog. Never in MODULES,
+# so plans and dispatch inputs cannot select them.
+CATALOG_SPLIT_PARTS = tuple('native.' + g for g in native_contract.CATALOG_SPLITS)
 CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test_ci_modular.py',
               '.github/workflows/ci-modular.yml', 'tools/build_main_player.py', 'tools/ci_paths.py',
               'tools/ci_production_plan.py', 'tools/ci_plan.py'}
@@ -332,7 +335,7 @@ def command(args, name, work, rows, *, cwd=ROOT, env=None):
 
 def legacy_binding(plan):
     import production_contract
-    native = [g for g in NATIVE if 'native.' + g in plan['modules']]
+    native = [g for g in (*NATIVE, *native_contract.CATALOG_SPLITS) if 'native.' + g in plan['modules']]
     production = [g for g in PRODUCTION if 'production.' + g in plan['modules']]
     return {**plan, 'native_groups': native, 'native_expected': native_contract.coverage(native),
             'production_groups': production, 'production_expected': production_contract.coverage(production)}
@@ -445,10 +448,19 @@ def run_plan_web_data(plan, work, rows, *, root=ROOT):
             output.rename(work / PLAN_WEB_REVIEW_FILE)
 
 
+def split_catalog(plan):
+    """Only PR plans with the complete catalog and no evidence run it as two halves."""
+    return (plan.get('event') == 'pull_request' and 'native.catalog' in plan['modules']
+            and plan.get('package', {}).get('evidence', {}).get('mode') == 'none')
+
+
 def execution_parts(plan):
     """Partition requested work without changing any module's proof obligations."""
     modules = selected_modules(plan['modules'])
     player = ['player'] if plan['player']['required'] and 'native.export' not in modules else []
+    if split_catalog(plan):
+        index = modules.index('native.catalog')
+        modules = modules[:index] + list(CATALOG_SPLIT_PARTS) + modules[index + 1:]
     return player + modules or ['source']
 
 
@@ -457,8 +469,24 @@ def execution_plan(plan, part=None):
         return plan
     if part not in execution_parts(plan):
         raise ValueError('Unrequested CI execution part: ' + part)
-    return {**plan, 'modules': [part] if part in MODULES else [],
+    return {**plan, 'modules': [part] if part in MODULES or part in CATALOG_SPLIT_PARTS else [],
             'player': {**plan['player'], 'required': part in ('player', 'native.export')}}
+
+
+def gate(plan, binding, parts, docs_result, parts_result):
+    """ci-required: the matrix must be exactly the parts of the independently re-read plan."""
+    if docs_result != 'success':
+        raise ValueError('Core did not succeed')
+    if binding != hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest():
+        raise ValueError('Gate selection differs from core selection')
+    expected = execution_parts(plan)
+    actual = strict_json(parts) if isinstance(parts, str) else None
+    if (not isinstance(actual, list) or not actual or len(actual) != len(set(actual))
+            or actual != expected):
+        raise ValueError('Missing, duplicate, reordered or foreign execution parts')
+    if parts_result != 'success':
+        raise ValueError('Requested execution parts failed, were cancelled or skipped')
+    return expected
 
 
 def setup_flags(selection):
@@ -624,7 +652,7 @@ def execute(plan, output, cache, *, part=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['plan', 'run'])
+    parser.add_argument('action', choices=['plan', 'run', 'gate'])
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--cache-dir', type=Path)
     parser.add_argument('--binding', help='Digest of the full plan selected by the core')
@@ -636,6 +664,11 @@ def main():
         if args.binding is not None and args.binding != binding:
             raise ValueError('Execution plan differs from core selection')
         selected = execution_plan(plan, args.part)
+        if args.action == 'gate':
+            parts = gate(plan, args.binding, os.environ.get('EXPECTED_PARTS'),
+                         os.environ.get('DOCS_RESULT'), os.environ.get('PARTS_RESULT'))
+            summary('All requested execution parts succeeded: ' + ', '.join(parts))
+            return 0
         if args.action == 'plan':
             summary('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```')
             if os.environ.get('GITHUB_OUTPUT'):

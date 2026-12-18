@@ -75,7 +75,7 @@ Use [production ownership](../../tools/production_contract.py) with [integration
 
 ## Catalog risks
 
-Only `pages` and `information` have individual modules. Choose both only after excluding every other row, including shared consumers such as cards, reset, empty and invalid catalogs. This duplicates fixture setup and language bundle access on two runners. Any other row or unclear impact calls for `native.catalog` alone for this area. Add independent risks from other areas. With no catalog risk omit all three. Phase names alone are never plan values. The right column identifies what a narrower substitute can miss. Follow [run and fixture](../../tools/kat2_product.py), [probe dispatch](../../game/tests/kat2_probe.gd) and [native group contract](CI_C_NATIVE_GROUPS.md).
+Only `pages` and `information` have individual modules. Choose both only after excluding every other row, including shared consumers such as cards, reset, empty and invalid catalogs. This duplicates fixture setup and language bundle access on two runners. Any other row or unclear impact calls for `native.catalog` alone for this area. Add independent risks from other areas. With no catalog risk omit all three. Phase names alone are never plan values. Without evidence, a PR runs `native.catalog` as [two internal halves](CI_C_NATIVE_GROUPS.md#catalog-halves-ci-kat-a) on two runners; this shortens the wait, not the coverage, and needs one extra runner setup. Never write the halves into a plan. The right column identifies what a narrower substitute can miss. Follow [run and fixture](../../tools/kat2_product.py), [probe dispatch](../../game/tests/kat2_probe.gd) and [native group contract](CI_C_NATIVE_GROUPS.md).
 
 | Phase | Change or risk to exercise | Gap if dropped |
 | --- | --- | --- |
