@@ -1,7 +1,9 @@
 extends RefCounted
 ## Maps the page state and deliberate player actions onto the bound attempt
 ## clock of the active session. It owns no time and no counter. Without a
-## bound clock (the v5 player) every call is a no-op.
+## bound clock (the v5 player) every call is a no-op. It alone sets and clears
+## the page reasons, including CLOSED, SHEET and PROFILE; the page never raises
+## them through TimeSaving.interrupt(). HELP_PENDING stays with the model.
 const AttemptTime = preload("res://model/attempt_time.gd")
 const Block = AttemptTime.Block
 

@@ -63,8 +63,9 @@ func _needed(force: bool) -> bool:
 	if force: return not saved.started or current.active_ms != saved.active_ms
 	return current.active_ms - saved.active_ms >= INTERVAL_MS
 
-func due() -> bool:
-	return _gate() == Status.IDLE and _needed(false)
+## In memory only: whether poll(), or flush() with force, would publish now.
+func due(force: bool = false) -> bool:
+	return _gate() == Status.IDLE and _needed(force)
 
 func status() -> Status:
 	var gate := _gate()

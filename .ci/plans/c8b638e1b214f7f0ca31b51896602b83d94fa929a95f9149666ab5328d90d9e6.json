@@ -1,0 +1,36 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-BUCHSICHERUNG-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.history",
+    "native.completion"
+  ],
+  "purpose": "Verify the page coordinator that saves an isolated v6 attempt in the real book. native.core runs the writer, journal and controlled-ticket regressions on the touched model accessors. native.catalog (complete) runs the book cases in the information process: fresh and loaded guest and synthetic account, viewing without a slot, start without a move, 29 999/30 000 ms, a pause at 32 345 ms during an open ticket with a second blocker and one follow-up, a new instance reading 32 345 ms and completion at exactly 40 000 ms, a refused quit with retry and a late callback, a profile switch with an open confirmation, help, a card attempt change, completion after undo, a read-only Backup and the unchanged v5 control, plus the existing information page, card reset, sheet switch and quit flows. native.history re-checks restart, marker and redo on the changed save path; native.completion re-checks the immediate completion save and transition. Regular Windows x64 build.",
+  "omitted": "Unchanged graphics, adapters, export format, browser and server. No real operating system events, browser persistence or cross-platform durability are proven; focus and minimizing are injected. The one-off 65 000 ms book simulation is reported in the PR, not kept as a test.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_book_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Small permanent book-path regressions of the page save coordinator with an injected clock, isolated roots and real files."
+    },
+    {
+      "path": "game/tests/time_event_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The page now binds fresh clocks and publishes thinking time; the event case injects the page clock and expects a slot without a move."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the book save cases in the existing information process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

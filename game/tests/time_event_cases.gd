@@ -178,9 +178,9 @@ static func book(r: SceneTree) -> void:
 	var guest := Guest.new()
 	guest.clock = clock
 	r.check(guest.open_guest(SPACE, true, null, true), "ZE isolated v6 guest opens")
+	# The page binds fresh v6 sheets once with its clock source.
+	app.time_clock = clock
 	app.rebind_profile(guest)
-	for s: Session in app.sessions:
-		if s.timing == null: s.bind_time(guest.time_profile(), Timing.Origin.FRESH, clock)
 	await frames(r)
 	var a: Session = app.sessions[0]
 	# The smallest other sheet keeps a zoom step free at any earlier UI scale.
@@ -212,7 +212,8 @@ static func book(r: SceneTree) -> void:
 	clock.ticks += 1_200_000
 	await frames(r)
 	r.check(active(a) == 1_200_000, "ZE twenty minutes of thinking count")
-	r.check(a.player.history.is_empty() and a.slot_generation == 0, "ZE a started clock writes no move or slot")
+	# The page coordinator publishes the thinking time, never as a move.
+	r.check(a.player.history.is_empty() and a.slot_generation > 0, "ZE a started clock writes no move")
 	# Player help, then settings, both pause. Focus is lost on the
 	# information page and the page closes first: resume only after both.
 	app.show_information("help")
