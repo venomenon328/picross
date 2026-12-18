@@ -10,7 +10,7 @@ const elements = new Map();
 function element(id) {
   return {
     id, value:'', dataset:{}, style:{}, children:[], hidden:true, scrollTop:0, clientHeight:300,
-    classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
+    checkValidity:() => true, classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
     addEventListener(type, fn) { this['on'+type] = fn; },
     parentElement:{}, add:noop, append(...items) {
       this.children.push(...items);
@@ -33,6 +33,8 @@ const document = {
   createTextNode:noop, querySelector:element, querySelectorAll:() => ['check','apply'].map(get),
 };
 let plannedFiles = [];
+let savedText, replaceDraft, planHandle, cancelled;
+const key = 'ui.options.back';
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
 const calls = [], requests = [];
 const entries = ['01','02'].map(id => ({id, name:'Segel '+id, category_id:'sea', visible:true}));
@@ -40,7 +42,10 @@ async function fetch(url, options) {
   const route = url.slice('/api/pe/v1/'.length);
   const body = typeof options.body === 'string' && JSON.parse(options.body);
   calls.push(route);
-  if (route === fail) throw Error('offline');
+  if (route === fail || (route === 'translations/cancel' && fail === 'translations/plan')) {
+    if (route === 'translations/plan') planHandle = body.batch;
+    throw Error('offline');
+  }
   const ok = data => ({ok:true, json:() => data});
   function start(result) {
     job = {id:'job', state:'done', result};
@@ -58,14 +63,31 @@ async function fetch(url, options) {
       requests.push(body);
       return start({id:body.id,plan:'checked',files:plannedFiles,kind:'metadata',after:[]});
     case 'discard': return ok({discarded:true});
+    case 'translations/plan':
+      planHandle = body.batch;
+      return ok({batch:body.batch, order:['job'], groups:{job:[key]}, prompts:{job:'prompt'}});
+    case 'translations/cancel':
+      cancelled = body.id;
+      return ok({cancelled:true});
+    case 'translations/direct':
+    case 'translations/stage': {
+      const row = {de:{text:'Zurück',variables:[]},status:{missing:true},changed_forms:[''],
+        suggestion:'Back',after:{text:'Back',origin:'manual'},resulting_status:{unchecked:true}};
+      return ok({job:'job',preview:'preview',changes:{[key]:row}});
+    }
+    case 'translations/apply':
+    case 'translations/finish':
+      if (replaceDraft) savedText = 'Back';
+      throw Error('offline');
     case 'translations/open': {
       const rows = {};
       for (let i=0; i<42; i++) rows['puzzle.pz-'+i+'.name'] = {
         de:{kind:'name',text:'Fuchs '+i,variables:[]},status:{missing:true}};
       rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
-      return ok({locale:'en',forms:['one','other'],rows,retired:[],revision:'base'});
+      if (savedText) rows[key].target = {text:savedText,origin:'manual'};
+      return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
     }
-    case 'translations/list': return ok({locales:[]});
+    case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});
     case 'notes/open':
       return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
@@ -84,7 +106,7 @@ async function fetch(url, options) {
   }
 }
 const context = vm.createContext({
-  document, fetch, window:{addEventListener:noop}, location:{hash:''},
+  document, fetch, TextEncoder, crypto:require('node:crypto').webcrypto, window:{addEventListener:noop}, location:{hash:''},
   history:{replaceState:noop}, sessionStorage:{getItem:noop}, setTimeout:setImmediate,
   ResizeObserver:class { observe() {} }, Option:class {},
   URL:{createObjectURL:asset => 'blob:'+asset, revokeObjectURL:noop},
@@ -333,3 +355,73 @@ test('localization keeps exceptions and off-page marks when filters change', asy
   assert.equal(get('tr-total').textContent,'41 sichtbar · 0 verdeckt · 41 gesamt');
   assert.equal(get('tr-rows').children[0].children[0].children[0].checked,false);
 });
+
+function findControl(root, name) {
+  if (root.textContent === name || root.id === name) return root;
+  for (const child of root.children || []) {
+    const found = findControl(child, name);
+    if (found) return found;
+  }
+}
+const input = name => findControl(get('tr-input'), name);
+
+async function openNavigation() {
+  accept = true;
+  get('tr-area').value = 'nav';
+  get('tr-local').value = 'en';
+  get('tr-retired').querySelector = () => element();
+  get('tr-archive').querySelector = () => get('comparison');
+  await click('tr-open');
+}
+
+test('lost plan can be cancelled by its original handle', async () => {
+  await openNavigation();
+  await click('tr-all');
+  await click('tr-build');
+  fail = 'translations/plan';
+  await input('Bestätigen und aufteilen').onclick();
+  fail = '';
+  await click('tr-cancel');
+  assert.match(planHandle, /^[a-f0-9]{32}$/);
+  assert.equal(cancelled, planHandle);
+});
+
+for (const action of ['apply','finish']) for (const written of [false,true]) {
+  test('lost '+action+' locks editing until readback, replacement '+written, async () => {
+    replaceDraft = written;
+    savedText = undefined;
+    await openNavigation();
+    if (action === 'finish') {
+      await click('tr-all');
+      await click('tr-build');
+      await input('Bestätigen und aufteilen').onclick();
+      input('tr-reply').value = '{"job":"job"}';
+      await input('Antworten prüfen').onclick();
+    } else {
+      await findControl(get('tr-rows'),'Bearbeiten').onclick();
+      input('label').children[0].value = 'Back';
+      await input('Vorschau erstellen').onclick();
+    }
+    await findControl(get('tr-preview'),'Alle annehmen').onclick();
+    const start = calls.length;
+    await click('tr-save');
+    fail = 'translations/open';
+    await click('tr-cancel');
+    await click('tr-build');
+    await click('tr-open');
+    get('translations').hidden = false;
+    await click('workspace');
+    await click('workspace');
+    await click('tr-save');
+    assert.equal(get('tr-content').inert,true);
+    assert.match(get('tr-message').textContent,/neu öffnen/);
+    assert.ok(calls.slice(start).includes('translations/open'));
+    assert.deepEqual(calls.slice(start).filter(r => /\/(plan|direct|apply|finish)$/.test(r)),['translations/'+action]);
+    fail = '';
+    await click('tr-open');
+    assert.equal(get('tr-content').inert,false);
+    const card = get('comparison').children[1];
+    assert.ok(card.children[2].textContent.endsWith(written ? 'Back' : '—'));
+    assert.match(card.children[3].textContent,/Back/);
+  });
+}

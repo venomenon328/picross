@@ -98,6 +98,23 @@ class EditorHTTPTests(unittest.TestCase):
             plan = dict(locale="en", revision=opened["revision"], keys=keys[::-1], size=1,
                         include_reviewed=True, glossary=None)
             self.translation("plan", 409, **dict(plan, include_reviewed=False))
+            service = self.service.translations
+            for foreign in (False, True):
+                if foreign:
+                    other = self.translation("plan", **dict(plan, keys=keys[:1]))["batch"]
+                before = dict(service.batches)
+                # Discard the response. Only the handle sent by this tab is known.
+                handle = "a" * 32
+                self.translation("plan", batch=handle, **dict(plan, keys=keys[:16]))
+                self.assertEqual(batch.active(service.batches), 16)
+                self.translation("plan", 409, batch=handle, **plan)
+                self.translation("cancel", id=handle)
+                self.assertEqual(self.translation("open", locale="en"), opened)
+                self.assertEqual(service.batches, before)
+                self.assertFalse(service.transfers)
+                if foreign:
+                    self.translation("wave", batch=other)
+                    self.translation("cancel", id=other)
             first = self.translation("plan", **plan)
             self.assertEqual(len(first["prompts"]), 16)
             self.assertEqual([k for i in first["order"] for k in first["groups"][i]], keys)
@@ -156,8 +173,12 @@ class EditorHTTPTests(unittest.TestCase):
         with patch("tools.i18n_sources.extract", return_value=rows):
             rev = self.translation("open", locale="en")["revision"]
             raw = json.dumps(dict(locale="en", revision=rev, keys=[r["key"] for r in rows],
-                                  size=2, include_reviewed=False, glossary=None))
-            start = dict(action="plan", batch=None, bytes=len(raw), sha256=sha256(raw.encode()).hexdigest())
+                                  size=2, include_reviewed=False, glossary=None, batch="b" * 32))
+            start = dict(action="plan", batch="b" * 32, bytes=len(raw), sha256=sha256(raw.encode()).hexdigest())
+            upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
+            self.translation("chunk", upload=upload, index=0, text=raw[:20])
+            self.translation("cancel", id=start["batch"])
+            self.assertFalse(self.service.translations.transfers)
             for complete in (False, True):
                 upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
                 self.translation("chunk", upload=upload, index=0, text=raw[:20])

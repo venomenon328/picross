@@ -913,7 +913,7 @@ The UI uses the following routes for external exchange. The single-group filter 
 
 | Route | Request fields | Result |
 | --- | --- | --- |
-| plan | `locale,revision,keys,size,include_reviewed,glossary`. Nonempty unique key array, integer 1–100, boolean, string or null | Wave |
+| plan | `locale,revision,keys,size,include_reviewed,glossary` plus optional `batch`. Nonempty unique key array, integer 1–100, boolean, string or null | Wave |
 | wave | `batch` | Wave with available slots filled |
 | split | `batch,job` for one active group of at least two rows | Wave replacing that group with smaller groups and new IDs |
 | stage | `batch,job,raw` with one original reply string | Batch plus preview for that active job. Accept each job once |
@@ -921,9 +921,11 @@ The UI uses the following routes for external exchange. The single-group filter 
 | finish | `batch,answers` with exactly one `{preview,choices}` per job, choices as for apply | Read-back inventory after reconciling all groups |
 | cancel | `id` of batch or single job | `cancelled=true`. No write |
 
+Before sending a plan the tab generates a fresh random 32-character lowercase hex `batch` and keeps it through the response. The service rejects collisions. Older callers may omit it for a server-generated ID. On response loss cancel that handle, retaining it until cancellation succeeds. After an uncertain apply or finish, lock editing across workspace switches and discard until the same locale reopens successfully. Keep inputs for comparison and never replay the write.
+
 A wave returns `batch,order,groups,prompts`. Order lists all job IDs. Groups maps each to its keys and prompts maps only active IDs to copyable strings. Retain the ordered union digest, group bindings, original accepted replies, corrections and preview bindings until completion, cancellation or invalidation. Inactive planned slots and staged previews require no live Job. Count single jobs and active prompts together. Never evict another tab's work to make room.
 
-For oversized plan, finish, correct, direct or revise bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Batch is null except for correct and finish. Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
+For oversized plan, finish, correct, direct or revise bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Use the same batch as the payload for plan, correct and finish, otherwise null (also null for a plan without a handle). Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
 
 The shared pool charges actual compact UTF-8 JSON for batches and pending transfers. Reserve the estimated escaped return per missing answer and correction, preview overhead and a decision allowance per job and key. Check 64 MiB before issuing prompts and before retaining each addition. On excess leave accepted siblings intact. The bound concerns serialized data only. At finish rebuild every preview and check every decision against fresh inputs before encoding once. Compare again before a changed draft's single atomic replacement and verify the private bytes on readback. No-op decisions keep the previous binding.
 

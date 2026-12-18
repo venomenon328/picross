@@ -22,6 +22,9 @@
   const bytes = value => new TextEncoder().encode(JSON.stringify(value));
   let draft, session, manual, archive, matches = [], page = 0, reviewPage = 0, uncertain = false;
 
+  let pendingPlan;
+  const activeId = () => pendingPlan || session?.batch || manual?.job;
+
   async function send(action, body) {
     const raw = bytes(body);
     if (raw.length <= limit) return call(action, body);
@@ -59,11 +62,18 @@
     if (error) field('message').scrollIntoView({block: 'nearest'});
   }
 
+  function requireReadback(detail = '') {
+    report('Stand unklar. Bitte ' + draft.locale + ' zum Vergleich neu öffnen.' + detail, true);
+    focusAfter = field('open');
+  }
+
   function run(action, invalidField) {
     return () => perform(async () => {
+      if (uncertain && action !== reopen && action !== workspace) return requireReadback();
       report('');
       try { await action(); }
       catch (error) {
+        if (uncertain) return requireReadback(' ' + error.message);
         const hint = [
           [/placeholder/, 'Jeden Platzhalter genau einmal verwenden.'],
           [/^locale: unexpected/, 'Antwort gehört zu einer anderen Sprache.'],
@@ -195,7 +205,7 @@
       'Zieltexte zum Vergleich im Tab behalten. Offene Antworten, Glossar und Entscheidungen gehen verloren.');
   }
   window.addEventListener('pagehide', event => {
-    const id = session?.batch || manual?.job;
+    const id = activeId();
     if (event.persisted || !id) return;
     fetch('/api/pe/v1/translations/cancel', {method:'POST',keepalive:true,
       headers:{'X-PE-Session':token,'Content-Type':'application/json'},body:JSON.stringify({id})}).catch(() => {});
@@ -204,7 +214,6 @@
   function resetWork() {
     session = manual = null;
     views.clear(); edits.clear(); choices.clear();
-    uncertain = false;
     reviewPage = 0;
     field('work').hidden = field('save').hidden = true;
     field('browser').hidden = false;
@@ -213,8 +222,9 @@
     updateDirty();
   }
   async function release() {
-    const id = session?.batch || manual?.job;
+    const id = activeId();
     if (id) await call('cancel',{id});
+    pendingPlan = null;
   }
   function keep() {
     const texts = new Map();
@@ -248,6 +258,7 @@
     }));
   }
   function showDraft(data) {
+    uncertain = field('content').inert = false;
     draft = data;
     marks.clear();
     resetWork();
@@ -274,6 +285,7 @@
   }
 
   window.openInfoTranslation = async (locale, key) => {
+    if (uncertain) throw new Error('Zuerst in Lokalisierung ' + draft.locale + ' neu öffnen.');
     if (!mayReplace() || !keep()) { if (draft) field('local').value=draft.locale; return; }
     await languages();
     const data = await call('open', {locale});
@@ -291,7 +303,8 @@
     await direct(key);
   };
 
-  $('workspace').onclick = run(async () => {
+  $('workspace').onclick = run(workspace);
+  async function workspace() {
     if (!$('notes').hidden && !window.closeNotes()) return;
     if (panel.hidden && plan && !await leave()) return;
     focusAfter = $('workspace');
@@ -302,6 +315,8 @@
     if (panel.hidden) renderList(false);
     else {
       await languages();
+      if (uncertain) return requireReadback();
+      if (pendingPlan) await release();
       if (!draft || !field('local').value) return;
       const fresh = await call('open', {locale:draft.locale});
       if (!marks.size && field('work').hidden) showDraft(fresh);
@@ -311,22 +326,27 @@
           field('archive').open = !!archive;
           report('Stand gewechselt. Bitte neu auswählen.');
         } else {
-          uncertain = field('save').disabled = true;
+          uncertain = field('content').inert = field('save').disabled = true;
           report('Alter Stand zum Vergleich erhalten. Zum Weiterarbeiten neu öffnen.',true);
         }
       } else report('Bearbeitung erhalten. Beim Speichern wird der Stand erneut geprüft.');
     }
-  });
+  }
 
-  field('open').onclick = run(async () => {
+  field('open').onclick = run(reopen);
+  async function reopen() {
+    if (uncertain && field('local').value !== draft.locale) {
+      field('local').value = draft.locale;
+      return requireReadback();
+    }
     if (!mayReplace()) { if (draft) field('local').value=draft.locale; return; }
     const fresh = await call('open', {locale:field('local').value});
-    if (!keep()) return;
+    if (!keep()) { if (uncertain) requireReadback(); return; }
     await release();
     showDraft(fresh);
     field('archive').open = !!archive;
     report('Quelle und Entwurf neu gelesen.');
-  });
+  }
   field('create').onclick = run(async () => {
     if (!mayReplace() || !keep()) { if (draft) field('local').value=draft.locale; return; }
     const forms = [...field('forms').querySelectorAll('input:checked')].map(box => box.value);
@@ -450,9 +470,19 @@
     }
     const build = button('Bestätigen und aufteilen',async () => {
       if (!size.value || !size.checkValidity()) return fieldError(size,'Ganze Zahl zwischen 1 und 100 eingeben.');
-      const result = await send('plan',{...binding(),keys,size:Number(size.value),
-        include_reviewed:field('reviewed').checked,glossary:glossary.value || null});
-      exchange(result);
+      if (pendingPlan) await release();
+      pendingPlan = crypto.randomUUID().replaceAll('-', '');
+      try {
+        const result = await send('plan',{...binding(),batch:pendingPlan,keys,size:Number(size.value),
+          include_reviewed:field('reviewed').checked,glossary:glossary.value || null});
+        if (result.batch !== pendingPlan) throw new Error('Falsche Auftragskennung.');
+        exchange(result);
+        pendingPlan = null;
+      } catch (error) {
+        // Keep the handle if cancellation also fails, for retry, reopen or pagehide.
+        await release();
+        throw error;
+      }
     },glossary);
     build.className='primary';
     line.append(build);
@@ -679,7 +709,7 @@
       report(accepted + ' angenommen · ' + (result.private ? 'Privater Entwurf gelesen.' : 'Öffentliche Fassung unverändert.'));
       focusAfter = field('search');
     } catch (error) {
-      uncertain = field('save').disabled = true;
+      uncertain = field('content').inert = field('save').disabled = true;
       report('Speichern nicht bestätigt. Zum Vergleich neu öffnen. ' + error.message,true);
       focusAfter = field('open');
     }

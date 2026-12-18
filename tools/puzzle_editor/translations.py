@@ -1,6 +1,7 @@
 """Session-local translation jobs over PE-owned, partial language drafts."""
 from dataclasses import dataclass
 import json
+import re
 import secrets
 
 from tools import i18n_edit as edit, i18n_model as model, i18n_sources as sources
@@ -281,14 +282,23 @@ class Translations:
         self.remember(selection)
         return result
 
+    def check_plan_handle(self, token):
+        require(type(token) is str and re.fullmatch("[0-9a-f]{32}", token) is not None
+                and token not in self.batches and token not in self.selections
+                and all(part["batch"] != token for part in self.transfers.values()),
+                "Ungültige oder bereits verwendete Auftragskennung.")
+
     def transfer(self, directory, action, body):
         """Long selections and decisions use a single-use, length and SHA-bound upload."""
         if action == "begin":
             exact_keys(body, {"action", "batch", "bytes", "sha256"})
             target, owner = body["action"], body["batch"]
-            require(target in ("plan", "finish", "correct", "direct", "revise") and
-                    (type(owner) is str and owner in self.batches
-                     if target in ("correct", "finish") else owner is None), "Ungültiges Ziel.")
+            if target == "plan" and owner is not None:
+                self.check_plan_handle(owner)
+            elif target in ("correct", "finish"):
+                require(type(owner) is str and owner in self.batches, "Ungültiges Ziel.")
+            else:
+                require(target in ("plan", "direct", "revise") and owner is None, "Ungültiges Ziel.")
             require(type(body["bytes"]) is int and 0 < body["bytes"] <= batch.POOL and
                     type(body["sha256"]) is str and len(body["sha256"]) == 64, "Bindung fehlt.")
             token = secrets.token_hex(16)
@@ -325,9 +335,12 @@ class Translations:
                   "wave": {"batch"}, "split": {"batch", "job"},
                   "stage": {"batch", "job", "raw"}, "correct": {"batch", "job", "preview", "edits"},
                   "finish": {"batch", "answers"}}
+        if action == "plan" and "batch" in body:
+            fields["plan"].add("batch")
         exact_keys(body, fields[action])
         if action == "plan":
-            token = secrets.token_hex(16)
+            token = body["batch"] if "batch" in body else secrets.token_hex(16)
+            self.check_plan_handle(token)
             session = dict(locale=body["locale"], revision=body["revision"], glossary=body["glossary"])
         else:
             token = body["batch"]
