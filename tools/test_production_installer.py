@@ -404,6 +404,29 @@ class DistributionTests(unittest.TestCase):
                     self.assertEqual(len(target.entries), 2)
                     target.catalog_owner = None
 
+                    # B01: even an exact reservation is premature during a partial upload.
+                    def reserve_after_first_upload(path, **options):
+                        result = request(path, **options)
+                        if options.get('upload') and len(target.entries[-1]['assets']) == 1:
+                            draft = target.entries[-1]
+                            digest = draft['body'].split('Manifest: ')[1].splitlines()[0]
+                            target.reservations[f"{draft['tag_name']}/{draft['id']}/{digest}"] = anchor
+                            target.journal.clear()
+                        return result
+
+                    with (
+                        patch.object(target, 'entries', target.entries.copy()),
+                        patch.dict(target.reservations),
+                        patch.dict(target.blobs),
+                        patch.object(target, 'request', side_effect=reserve_after_first_upload),
+                    ):
+                        with self.assertRaisesRegex(ValueError, 'reserved during upload'):
+                            self.publish(api, info, planned)
+                        self.assertEqual(len(target.entries[-1]['assets']), 1)
+                        self.assertEqual(target.journal, [
+                            ('DELETE', '/git/refs/heads/' + channel.release_catalog.LOCK_BRANCH, None)])
+                        self.assertIsNone(target.catalog_owner)
+
                     # Change history after the first upload. The next upload must stop.
                     original_body = historical['body']
 

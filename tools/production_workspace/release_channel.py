@@ -843,6 +843,8 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
         else:
             require(active and active['id'] == release_id and active['body'] == body and
                     active['name'] == manifest['tag'], 'Changed PE candidate')
+            if options.get('upload'):
+                require(reserved is None, 'PE candidate reserved during upload')
             final = options['method'] == 'PATCH'
             names = check_pe_assets(target, active, uploads, complete=path == '/git/refs' or final)
             require(names == present, 'PE upload inventory changed')
