@@ -13,9 +13,8 @@
     <div class="headerInner">
       <div class="heading">
         <p class="eyebrow"><span class="brandMark" aria-hidden="true"></span> Picross · Produktionswerkstatt</p>
-        <h1>Vom Motiv <em>zum Rätsel</em></h1>
+        <h1>Atelier</h1>
       </div>
-      <div class="tileArt" aria-hidden="true"><span class="paperTile"><i></i></span></div>
       <label class="themeLabel">Darstellung<select id="theme"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
     </div>
   </header>
@@ -46,9 +45,7 @@
             <p id="versionNotes" class="hint"></p>
           </details>
           <details><summary>Gespeicherte Motivtexte</summary><div id="draftList"></div><p class="hint">Lokale Eingaben vor der Veröffentlichung.</p></details>
-          <details><summary>Auftragsoptionen</summary>
-            <label><input id="merge" type="checkbox" checked> Schlussauftrag: Squash-Merge und Produktionsabschluss nach erfüllten Pflichtgates</label>
-          </details>
+          <button id="undoDraft" hidden>Verwerfen rückgängig</button>
         </div>
       </aside>
       <section class="jobArea" aria-label="Aktiver Arbeitsbereich">

@@ -235,13 +235,17 @@ Veröffentlichungsguards; der Betriebsentscheid steht unter „Geltung und Quell
 ### PG-060-B
 
 [Verified originals](https://github.com/venomenon328/picross/issues/1250#issuecomment-7823481780)
-bind the only PG exception. Keep unpublished draft 483213447 (0.1.126) and all seven
+bind the first PG reservation. Keep unpublished draft 483213447 (0.1.126) and all seven
 assets permanently, without a tag. Its pinned signed manifest binds the old source,
-fingerprint and MSI. Never resume, publish or replace it. With unchanged payload
+fingerprint and MSI. Never resume, publish or replace it. Also preserve [empty draft 487184982](https://github.com/venomenon328/picross/issues/1250#issuecomment-7825000050)
+(0.1.127) permanently without assets or tag. Signing finished before the first
+upload failed. Check its exact source, title, status and body including manifest,
+trust, fingerprint and signature digests. No signature file exists on this draft.
+With unchanged payload
 there is no build. Only public 483172876 (0.1.125) with its pinned manifest can
-advance to 0.1.127. Continue by one thereafter, checking the historical reservation
+advance to 0.1.128. Continue by one thereafter, checking both historical reservations
 and rejecting any other gap. Read-only jobs can see only the public history.
-The publisher must verify the draft under the fixed PG root before signing,
+The publisher must verify both reservations and the signed originals under the fixed PG root before signing,
 under the catalog lease and before visibility.
 
 Keep publication closed until the owner approves the exact main push, CI attempt,

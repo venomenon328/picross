@@ -58,7 +58,7 @@ const PW = (()=>{
   for(const [step,executor] of Object.entries(defaultExecutors)){
    preferences[step]=executors.includes(selected[step])?selected[step]:executor;
   }
-  return {auth:v.auth==='gh'?'gh':'env',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
+  return {auth:v.auth==='env'?'env':'gh',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
  }
  function executionOrder(route,action,opts){
   const n=route.step;
@@ -219,12 +219,20 @@ const PW = (()=>{
   }
   return result;
  }
- function orderIntent(intent,action=intent.action){
-  if(action!=='assessment')return intent;
-  return {action,selection:intent.selection,kind:intent.kind,findings:intent.findings};
+ // Project the same unsent form for the effect, the prompt and the intake.
+ function orderIntent(value,intent){
+  const action=intent.action||'continue';
+  if(action==='assessment')return {action,selection:intent.selection,kind:intent.kind,findings:intent.findings};
+  if(action==='resume'){
+   const n=step(value);
+   return {action,brief:intent.brief,reference:intent.reference,inputImage:intent.inputImage,
+    referenceError:intent.referenceError,notes:n===1?intent.notes:'',parameters:n===2?intent.parameters:'',
+    context:n===4?intent.context:'',grid:n<=2?intent.grid:null,removeGrid:n<=2?intent.removeGrid:null};
+  }
+  return intent;
  }
  function inboxInputs(value,intent,action){
-  intent=orderIntent(intent,action);
+  intent=orderIntent(value,intent);
   if(action!=='correction'&&['rework','background_change'].includes(intent.action)&&intent.feedback?.trim())
    throw Error('Für den eingegebenen Änderungswunsch den Empfangsauftrag „Gewählte Variante korrigieren“ wählen.');
   const grid=value?gridChanges(value,intent):gridRequest(intent.grid);
@@ -237,6 +245,41 @@ const PW = (()=>{
    feedback:action==='correction'?(intent.feedback||'').trim():'',
    reference, grid
   };
+ }
+ function orderEffect(value,form,personal){
+  const intent=orderIntent(value,form),route=orderTarget(value,intent);
+  if(route.error)return route.error;
+  const n=route.step,executor=personal.executors[n],bind=route.inbox&&executor==='ChatGPT';
+  const action=intent.action||'continue',final=closing(value,intent);
+  const items=[],local=[];
+  if(action==='assessment')items.push(intent.selection+' unverändert neu bewerten');
+  else if(action==='rework')items.push('Ein Nachfolger für '+route.target);
+  else if(action==='raster_diagnosis')items.push(intent.diagnosis?.kind==='crop'?'Beschnitt und Korridor':'Randentscheidung');
+  else if(action==='resume')items.push('Offene Arbeit · keine neue Freigabe');
+  else if(final){
+   if(value.facts.state==='registered')items.push('Nur Git-/PR-Abschluss');
+   else{
+    items.push(value.facts.state==='editorially_approved'?'Bereits abgenommen':'Endabnahme'+(value.facts.originals?.record?.info?' mit deutschem Text und Belegen':''));
+    const choice=value.facts.state==='background_review'?intent.selection:value.facts.background_choice;
+    if(choice)items.push(({none:'Ohne Hintergrund',standard:'Standardhintergrund'})[choice]||'Hintergrund '+choice);
+   }
+   items.push(personal.merge?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
+  }else if(intent.selection)items.push('Wahl '+intent.selection);
+  if(action==='continue'&&Number.isInteger(intent.parameter))items.push('Korridor '+(intent.parameter+1));
+  if(form.selection&&!intent.selection)local.push('Wahl '+form.selection);
+  const decisions=action==='raster_diagnosis'?[]:findingOrders(value,intent);
+  if(decisions.length)items.push(decisions.length===1?'1 Befundentscheidung':decisions.length+' Befundentscheidungen');
+  else if(Object.keys(form.findings||{}).length)local.push('Befunde');
+  if(action==='assessment'||n>2&&action!=='rework'){
+   if(Object.values(form.grid||{}).some(Boolean)||Object.values(form.removeGrid||{}).some(Boolean))local.push('Rastervorgaben');
+  }else items.push(...(value?gridChanges(value,intent):gridRequest(intent.grid)));
+  for(const [key,used] of [['notes',n===1],['parameters',n===2||n===3&&action==='rework'],
+   ['context',n===4],['feedback',['rework','background_change'].includes(action)]]){
+   if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
+  }
+  const impact=bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
+   'Kopieren allein erteilt keine Freigabe.'+(action==='continue'&&intent.selection?' Erst Senden erklärt die Wahl.':'');
+  return ['Schritt '+n+' · '+executor,...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
  }
  function choiceReady(value,target,intent){
   const card=value?.facts.candidates?.[target];
@@ -326,7 +369,7 @@ const PW = (()=>{
   ];
  }
  function prompt(value,intent={},personal={}){
-  intent=orderIntent(intent);
+  intent=orderIntent(value,intent);
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
   const n=route.step;
   if(route.error)throw Error(route.error);
@@ -439,6 +482,6 @@ const PW = (()=>{
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
   return lines.join('\n\n');
  }
- return {steps,step,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ return {steps,step,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

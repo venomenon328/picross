@@ -111,6 +111,10 @@ func _time_solved() -> bool:
 func _has_work() -> bool:
 	return help_count > 0 or player.undo_used or not player.history.is_empty() or player.cells.count(-1) != player.cells.size()
 
+func legacy_origin() -> AttemptTime.Origin:
+	if _time_solved(): return AttemptTime.Origin.LEGACY_SOLVED
+	return AttemptTime.Origin.LEGACY_STARTED if _has_work() else AttemptTime.Origin.FRESH
+
 func _time_candidate(binding: Dictionary, origin: AttemptTime.Origin,
 		clock: AttemptTime.Clock, state: Variant) -> AttemptTime:
 	if binding.is_empty() or _time_solved() != (origin == AttemptTime.Origin.LEGACY_SOLVED):

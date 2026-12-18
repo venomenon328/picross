@@ -621,8 +621,9 @@ class AppReleaseTests(unittest.TestCase):
         self.assertEqual(len(self.api.entries), 399)
         self.assertEqual(channel.authority(self.api)['manifest']['version'], planned['version'])
 
+    @patch.object(channel, 'check_pg_empty', return_value=None)
     @patch.object(channel, 'pg_history', return_value=None)
-    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self, _history):
+    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self, _history, _empty):
         # Capacity fixture models the first release of each product.
         from tools.app_products import PW, PE, PG, PRODUCTS
         from tools.production_workspace import update_client
@@ -653,9 +654,10 @@ class AppReleaseTests(unittest.TestCase):
                 row = update_client.latest_release(transport, None, 60, app=app)
                 self.assertEqual(row['id'], expected_id)
 
+    @patch.object(channel, 'check_pg_empty', return_value=None)
     @patch.object(channel, 'pg_history', return_value=None)
-    def test_pg_authority_requires_signed_correct_product_and_main_push(self, _history):
-        # Synthetic bootstrap predates the fixed 125/126 history.
+    def test_pg_authority_requires_signed_correct_product_and_main_push(self, _history, _empty):
+        # Synthetic bootstrap predates the fixed 125–127 history.
         from tools.app_products import PE, PG, PW
         self.api.app = PG
         self.trust, self.secret = test_identity(app=PG)
@@ -704,13 +706,17 @@ class AppReleaseTests(unittest.TestCase):
 
             with patch.multiple(channel, PG_BASE=pins[0][:2], PG_RESERVED=pins[1], PG_TRUST=trust):
                 api.writes.clear()
+                reserved = dict(id=487184982, tag_name='pg-v0.1.127', name='pg-v0.1.127', draft=True,
+                                prerelease=False, published_at=None, target_commitish=channel.PG_EMPTY_SOURCE,
+                                body=channel.PG_EMPTY_BODY, assets=[])
+                api.entries.append(dict(reserved))
                 base = channel.authority(api, app=PG)
                 self.assertIsNone(channel.next_version({'sha256': v['payload_fingerprint']}, base, app=PG))
-                self.assertEqual(channel.next_version({'sha256': 'changed'}, base, app=PG), '0.1.127')
+                self.assertEqual(channel.next_version({'sha256': 'changed'}, base, app=PG), '0.1.128')
                 rows = [{'file': 'next.py', 'mode': '100644', 'bytes': 1, 'sha256': '1' * 64}]
                 inventory = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
                              'files': rows}
-                plan, _ = self.candidate('0.1.127', base, app=PG, inventory=inventory)
+                plan, _ = self.candidate('0.1.128', base, app=PG, inventory=inventory)
                 plan['format'] = 'picross-pg-plan-v1'
 
                 def publish():
@@ -718,11 +724,24 @@ class AppReleaseTests(unittest.TestCase):
 
                 with self.assertRaisesRegex(ValueError, 'approval'):
                     publish()
+                empty = api.entries.pop()
+                with patch('builtins.print') as report:
+                    self.assertEqual(channel.authority(api, app=PG, public=True), base)
+                    report.assert_called_once_with(
+                        'PG 127 draft hidden or missing. Authenticated verification required before signing.')
+                with self.assertRaisesRegex(ValueError, 'reservation'):
+                    channel.authority(api, app=PG)
                 draft = api.entries.pop()
                 self.assertEqual(channel.authority(api, app=PG, public=True), base)
                 with self.assertRaisesRegex(ValueError, 'reservation'):
                     channel.authority(api, app=PG)
-                api.entries.append(draft)
+                api.entries.extend([draft, empty])
+                for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40),
+                                 ('prerelease', True), ('name', 'other'), ('assets', [{}]), ('published_at', 'now')]:
+                    with self.subTest(key=key), patch.dict(empty, {key: bad}), self.assertRaises(ValueError):
+                        channel.authority(api, app=PG)
+                with patch.dict(api.tags, {empty['tag_name']: api.source}), self.assertRaises(ValueError):
+                    channel.authority(api, app=PG)
                 for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40)]:
                     with patch.dict(draft, {key: bad}), self.assertRaises(ValueError):
                         channel.authority(api, app=PG)
@@ -752,14 +771,16 @@ class AppReleaseTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, 'lost upload'):
                         publish()
                     publish()
-                self.assertEqual(len(api.entries), 127)
+                self.assertEqual(len(api.entries), 128)
+                self.assertEqual(api.entries[-2], reserved)
+                self.assertNotIn(empty['tag_name'], api.tags)
                 self.assertTrue(draft['draft'])
                 self.assertNotIn(draft['tag_name'], api.tags)
                 latest = channel.authority(api, app=PG)
-                self.assertEqual(channel.next_version({'sha256': 'changed'}, latest, app=PG), '0.1.128')
+                self.assertEqual(channel.next_version({'sha256': 'changed'}, latest, app=PG), '0.1.129')
                 transport = MagicMock()
-                transport.read.return_value = payload.canonical(api.entries[-3:])
-                self.assertEqual(update_client.latest_release(transport, None, 60, app=PG)['id'], 127)
+                transport.read.return_value = payload.canonical(api.entries[-4:])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=PG)['id'], 128)
                 del api.entries[1]
                 with self.assertRaisesRegex(ValueError, 'gap'):
                     channel.authority(api, app=PG)

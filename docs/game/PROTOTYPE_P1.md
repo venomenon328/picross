@@ -617,8 +617,8 @@ The session retains its results across attempts.
 adds a separate, opt-in byte round trip. Load and validate the game first.
 Call `Session.import_time(profile, bytes, clock)` with the independently known
 profile and the matching generation. Pass `null` for absence (`ERR_FILE_NOT_FOUND`).
-Only the caller can establish a fresh or legacy origin and call `bind_time`
-accordingly. Empty or malformed bytes, incompatible versions, foreign identities
+The caller must establish the origin before calling `bind_time`. For an isolated
+v5 profile use the [read-only preview](#previewing-a-v5-attempt). Empty or malformed bytes, incompatible versions, foreign identities
 and inconsistent results return `ERR_INVALID_DATA`. Never silently replace a bad
 archive with a fresh clock. `export_time()` returns a new `PackedByteArray` or
 empty bytes on failure, including when no timer is bound.
@@ -658,6 +658,26 @@ conflicting retained history returns `ERR_ALREADY_IN_USE`. Open clocks resume
 only after renewed playability. Closed clocks stay closed, with result
 corrections still possible for the current measured UUID. A new attempt
 retains records and needs a new binding.
+
+### Previewing a v5 attempt
+
+On an idle isolated guest or synthetic account, call
+`AccountProfile.preview_legacy_time(definition, clock)` with one registered current
+sheet. See [source checks and statuses](SAVE_SYNC.md#read-only-v5-time-preview).
+Only `ready` carries a result. To replay it independently, construct a new
+`Session(definition)`, apply `SaveStore.apply(result.data, session)`, then call
+`session.import_time(profile.time_profile(), result.archive, clock)`. The preview
+already checks this round trip. It grants no profile write binding.
+
+`origin` uses the session's own completion and work checks in order.
+
+- `LEGACY_SOLVED` preserves an unknown time, even after undo or a completion
+  with zero helps. No checkpoint or record is invented on replay.
+- `LEGACY_STARTED` includes cells, undo, redo-only history or charged help.
+  The paused checkpoint starts with zero **measured remainder**, unknown start
+  and permanent `incomplete`. Counting resumes only when playable and unblocked.
+- `FRESH` waits for deliberate activity. Prior best stars, view settings, the
+  recent marker and file dates prove no work. Unsaved interactions are unknowable.
 
 ### Prepared local time files
 
@@ -763,6 +783,35 @@ the profile always reads under lock, even if passed a cached projection.
   Never expose a partially restored session, start a replacement clock or
   choose an older game because of an archive error.
 
-The player still opens v5. This local test path leaves migration, other
-slot mutations, page events, periodic saves, real browser confirmation,
-transport and final account attribution for later work.
+### Coordinating timed saves
+
+Use [TimeSaving](../../game/model/time_saving.gd) only for the isolated v6
+sessions above. Keep one writer alive per profile. After fresh clock binding
+or confirmed Primary load, call `bind(profile, session)`. A recovered Backup
+is read-only. Keep the final view in `session.view_state`.
+
+1. Set playability, blockers and activity on `session.timing`. Call `poll()`
+   regularly, including during uninterrupted thinking. `due()` is an optional
+   in-memory check for work ready to publish. Viewing alone creates no slot.
+2. Finish or cancel gestures first. Call `save()` for each committed change,
+   including undo, and immediately on first completion. Use this instead of
+   direct profile saves while bound. Polling also detects a frozen completion.
+3. Call `interrupt(reason)` to block the clock before flushing. Use `flush()`
+   to repeat the check while paused. Wait for `CONFIRMED` or an untouched
+   `IDLE` before leaving. Clear each blocker independently and restore
+   playability only when fully usable. Resuming needs no save.
+4. Keep polling pending work. `status()` only observes. `CONFIRMED` covers
+   the required publication, even while a new partial interval accumulates.
+   `PENDING` includes unresolved gestures, tickets and queued work. On
+   `FAILED` use explicit `retry()`. A storage block returns `BLOCKED`.
+   `STALE` means the binding cannot be used.
+5. Use the profile help and attempt APIs above between writes. Respect
+   their input suspension and confirmation rules. Poll after help to
+   reconcile a pending pause. After a confirmed attempt change, call
+   `detach()` and bind again. For sheet or profile changes first interrupt,
+   wait and detach the old writer.
+
+The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
+determines the possible loss window. The player still opens v5. Migration,
+other slot mutations, page events, real browser confirmation, transport
+and final account attribution remain separate work.

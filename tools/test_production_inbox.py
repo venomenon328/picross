@@ -317,7 +317,8 @@ class InboxTests(unittest.TestCase):
                 previous['assets'].append(asset('existing', role, 'teal'))
                 record = {**previous, 'format': current.findings.PUBLISHED}
                 record_hash = contract.io.checksum(current.encoded(record))
-                source = {'id': 'row', 'puzzle_id': job, 'commit': head, 'source': 'remote', 'ref': 'content/pw/' + job}
+                source = {'id': 'row', 'puzzle_id': job, 'revision': 'current', 'commit': head,
+                          'source': 'remote', 'ref': 'content/pw/' + job}
                 self.service.status.return_value.update(mode='remote', jobs=[source], errors=[], motifs=[
                     {'puzzle_id': job, 'current_job': 'row', 'notes': [], 'versions': [{'sources': ['row']}]}])
                 self.service.selected = Mock(return_value={**source, '_record': record,
