@@ -11,7 +11,7 @@
     {
       "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
-      "reason": "Extend synthetic signed recovery history through the PG switch, interrupted draft and successor without stored binaries."
+      "reason": "Extend synthetic signed recovery history through the PG switch, interrupted draft and successor without stored binaries. Exercise equal and newer PG metadata through the real transport with simulated HTTP and reject foreign tags and redirects (B-PG-01)."
     }
   ],
   "core_change": null,

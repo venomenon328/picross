@@ -1038,6 +1038,30 @@ class AppReleaseTests(unittest.TestCase):
         publish()
         return channel.release_files(api, api.entries[-1], app=PG, authority_record=True)
 
+    def test_pg_tag_transport_boundary(self):
+        from tools.app_products import PG
+        from tools.production_workspace import update_client as client
+
+        http = client.Transport(app=PG, use_workspace_token=True)
+        self.assertFalse(http.use_workspace_token)
+        base = client.repository_url(PG)
+        tag = '/git/ref/tags/pg-v0.6.132'
+        cancel = threading.Event()
+        deadline = channel.time.monotonic() + 60
+        with patch.object(http.opener, 'open') as opener:
+            for url in (base, client.repository_url(PE) + tag, base + tag.replace('pg-', 'pe-'),
+                        base + tag + '/extra', base + tag + '?other', base + tag.replace('0.6.', '0.7.')):
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    http.read(url, client.PAGE_BYTES, cancel, deadline)
+            opener.assert_not_called()
+            redirected = 'https://release-assets.githubusercontent.com/github-production-release-asset/1/abc'
+            opener.return_value.__enter__.return_value.geturl.return_value = redirected
+            with self.assertRaisesRegex(ValueError, 'Update source changed'):
+                http.read(base + tag, client.PAGE_BYTES, cancel, deadline)
+            request = opener.call_args.args[0]
+            with self.assertRaisesRegex(ValueError, 'API redirect rejected'):
+                client.Redirects(PG).redirect_request(request, None, 302, '', {}, redirected)
+
     def check_pg_switch(self, last, inventory):
         from tools import app_products
         from tools.app_products import PG
@@ -1069,8 +1093,18 @@ class AppReleaseTests(unittest.TestCase):
                     files = {n: (self.root / n).read_bytes() for n in provenance['assets']}
                     raw, sig = update_verifier._sign(provenance, files, self.secret, self.trust, app=PG)
                     transport = GameChannel(raw, sig, files)
-                    def discover(local):
-                        return update_client.discover(local, threading.Event(), transport=transport, app=PG)
+                    http = transport.metadata_transport(update_client)
+
+                    def discover(local, installation=None):
+                        return update_client.discover(local, threading.Event(), transport=http,
+                                                      installation=installation, app=PG)
+
+                    installed = SimpleNamespace(version=version, commit=provenance['source_commit'],
+                                                payload_fingerprint=provenance['payload_fingerprint'],
+                                                product_code=provenance['product_code'], upgrade_code=provenance['upgrade_code'])
+                    self.assertEqual(discover(version, installed)[0].version, version)
+                    self.assertEqual(len(transport.calls), 5)
+                    transport.calls.clear()
                     with self.assertRaisesRegex(ValueError, 'manually'):
                         discover('0.1.131')
                     self.assertEqual(len(transport.calls), 5)

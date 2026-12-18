@@ -1,5 +1,6 @@
 """Excluded Windows diagnosis of the actual PG candidate, launcher and helper."""
 import argparse
+from io import BytesIO
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from urllib.response import addinfourl
 import xml.etree.ElementTree as ET
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
@@ -63,6 +65,23 @@ class GameChannel(SyntheticChannel):
             self.rows.append(dict(id=2000 + offset, tag_name=PG.prefix + PG.build_version(offset),
                                   draft=False, prerelease=False))
 
+    def metadata_transport(self, client):
+        """Keep the real URL checks and streaming reader, replace only HTTP."""
+        transport = client.Transport(app=PG)
+
+        def respond(request, *, timeout):
+            url = request.full_url
+            require(not request.has_header('Authorization'), 'Unexpected PG credentials')
+            if url.startswith(self.base + '/'):
+                require(request.get_header('Accept') == 'application/vnd.github+json', 'Expected API request')
+            else:
+                require(url.rsplit('/', 1)[-1] in ('manifest.json', 'manifest.sig.json'), 'Early payload request')
+            body = self.read(url, client.PAGE_BYTES, threading.Event(), time.monotonic() + timeout)
+            return addinfourl(BytesIO(body), {'Content-Length': str(len(body))}, url, 200)
+
+        transport.opener.open = respond
+        return transport
+
     def read(self, url, limit, cancel, deadline):
         if url.startswith(self.base + '/releases?'):
             start = (int(url.rsplit('=', 1)[1]) - 1) * 100
@@ -92,11 +111,12 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
     authenticate = lambda body, sig: verifier._verify_metadata(body, sig, trust, app=PG)
     verify = lambda body, sig, assets: verifier._verify(body, sig, assets, trust, app=PG)
     transport = GameChannel(raw, signature, files)
+    http = transport.metadata_transport(client)
     cancel = threading.Event()
     legacy = provenance['version'].startswith('0.1.')
     reads = len(transport.rows) // 100 + 4  # catalog pages, tag, manifest and signature
     if not legacy:
-        rejected(lambda: client._discover(app_products.PG_LAST, cancel, transport, authenticate, app=PG),
+        rejected(lambda: client._discover(app_products.PG_LAST, cancel, http, authenticate, app=PG),
                  'automatic MSI line change')
         require(len(transport.calls) == reads, 'Expected catalog, tag and signed metadata only')
         transport.calls.clear()
@@ -106,7 +126,7 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
         metadata = authenticate(raw, signature)
         assets = client.release_assets(transport.row, app=PG)
     else:
-        metadata, assets = client._discover(local_version, cancel, transport, authenticate, app=PG)
+        metadata, assets = client._discover(local_version, cancel, http, authenticate, app=PG)
         require(len(transport.calls) == reads, 'Downloaded payload before metadata authorization')
     stage = Stage(work / '.updates')
     try:
@@ -118,12 +138,12 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
                             payload_fingerprint=metadata.payload_fingerprint,
                             product_code=provenance['product_code'], upgrade_code=provenance['upgrade_code'])
     transport.calls.clear()
-    client._discover(local.version, cancel, transport, authenticate, installation=local, app=PG)
+    client._discover(local.version, cancel, http, authenticate, installation=local, app=PG)
     require(len(transport.calls) == reads, 'Equal PG version downloaded payload bytes')
     local.commit = '0' * 40
-    rejected(lambda: client._discover(local.version, cancel, transport, authenticate, installation=local, app=PG),
+    rejected(lambda: client._discover(local.version, cancel, http, authenticate, installation=local, app=PG),
              'mismatched same-version installation')
-    rejected(lambda: client._discover('0.6.65535', cancel, transport, authenticate, app=PG), 'older PG release')
+    rejected(lambda: client._discover('0.6.65535', cancel, http, authenticate, app=PG), 'older PG release')
     rejected(lambda: verifier.verify_metadata(raw, signature, app=PG), 'test root in production')
     rejected(lambda: verifier._verify_metadata(raw, signature, {**trust, 'format': PE.trust}, app=PE), 'PG in PE')
     msi = release(version=whole.version, app=PG)['filename']

@@ -85,8 +85,11 @@ class Transport:
 
     def transfer(self, url, output, limit, cancel, deadline, *, expected=None, received=None):
         repo = repository_url(self.app)
-        api = (url.startswith(repo + '/releases?') or self.app.distribution is not None
-               and (url == repo or url.startswith(repo + '/git/ref/tags/' + self.app.prefix)))
+        tag_prefix = repo + '/git/ref/tags/' + self.app.prefix
+        api = (url.startswith(repo + '/releases?') or
+               (self.app.distribution is not None and (url == repo or url.startswith(tag_prefix))))
+        if self.app == PG and url.startswith(tag_prefix):
+            api = PG.supports_line(version_tuple(url[len(tag_prefix):]))
         require(api or url.startswith(download_prefix(self.app)), 'Foreign channel')
         allowed_url(url, initial=url)
         checkpoint(cancel, deadline)
