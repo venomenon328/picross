@@ -512,7 +512,9 @@ func leave_app() -> void: exit_requested.emit()
 
 func quit_after_flush() -> void:
 	if accounts != null and accounts.navigation_locked(): return
+	# Block the clock first, then end gestures, then flush (P1).
 	set_time_closing(true)
+	_cancel_interaction()
 	if not _flush_current():
 		set_time_closing(false)
 		return

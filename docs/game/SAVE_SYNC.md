@@ -853,6 +853,17 @@ Delayed polls, gestures, failed writes and outstanding tickets can extend
 that window beyond 30 seconds. No platform durability guarantee follows
 from the polling interval.
 
+In the book the [page coordinator](PROTOTYPE_P1.md#book-save-coordination)
+is the only caller for an isolated v6 profile. It polls on every frame,
+sends regular saves, deferred view saves, undo, redo and the first
+completion through the same writer and lets a navigation pass only after
+`CONFIRMED` or an untouched `IDLE`. While a publication is pending,
+navigation and quit are refused rather than awaited, so nothing beyond the
+coalesced follow-up is ever queued. A failed save keeps its demand until an
+explicit retry; a negative ticket is retried on its own generation. A
+profile switch forced past this check leaves the old writer serving only its
+outstanding ticket. The loss window above still applies to the book.
+
 ### Transaction and recovery
 
 1. Hold the existing writer lock and check the journal digest. Verify both

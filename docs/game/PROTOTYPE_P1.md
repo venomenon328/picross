@@ -835,8 +835,9 @@ is read-only. Keep the final view in `session.view_state`.
    wait and detach the old writer.
 
 The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
-determines the possible loss window. The player still opens v5. Account migration,
-other slot mutations, connecting this coordinator to the page, real browser
+determines the possible loss window. The page uses this coordinator as
+described in [book save coordination](#book-save-coordination). The player
+still opens v5. Account migration, other slot mutations, real browser
 confirmation, transport and final account attribution remain separate work.
 
 ### Attempt time events
@@ -885,3 +886,73 @@ receives no call, and no slot, journal or marker byte changes.
   headless display server never reports it. The browser mapping is fixed here
   and in code only; its proof belongs to the web confirmation. Starting v6 in
   the player is separate work.
+- Ownership (ZEIT-BUCHSICHERUNG-A, review note ZE-O1): this mapping alone sets
+  and clears the page reasons, including `CLOSED`, `SHEET` and `PROFILE`. The
+  page never calls `TimeSaving.interrupt()`, so a refused quit clears exactly
+  its own `CLOSED`. `HELP_PENDING` stays with the help model.
+
+### Book save coordination
+
+[ZEIT-BUCHSICHERUNG-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7838540864)
+connects [TimeSaving](../../game/model/time_saving.gd) to the real book. It
+applies only to an explicitly bound isolated v6 guest or synthetic v6 account
+in `precampaign-v1`. The player still starts v5; a v5 profile gets no writer
+and keeps its save, journal and marker behaviour.
+
+- **Clocks.** When the page loads the profile it gives each fresh sheet one
+  `FRESH` clock from its clock source (`time_clock`, the system clock unless a
+  test injects one). Loaded sheets keep the clock restored with their slot.
+  Binding and viewing write nothing.
+- **One writer.** The page holds one writer for the active profile, bound to
+  the current session and its attempt. A recovered Backup, an error slot, a
+  foreign session or a sheet without a clock gets none. A previous binding is
+  given up only after `detach()` succeeds, that is after its own publication
+  is confirmed. After a confirmed attempt change the stale writer is replaced
+  by a fresh binding; no due time carries over to another UUID, sheet or
+  profile.
+- **Polling.** Every frame and every page event map the page state first and
+  then poll: `poll()` while the clock counts, `flush()` while it is paused. A
+  due publication first takes the final view and drops a deferred view save it
+  covers. Without due work this is in-memory only. Gestures are never saved;
+  the writer waits until they end.
+- **Saves.** Committed edits, undo, redo, tool and deferred view saves and the
+  first completion call `save()` on the same writer, never the profile
+  directly. A completion, also by help or after undo, freezes the record and is
+  published at once. Only a real edit moves the resume marker, once, after the
+  writer reports `CONFIRMED`. Time alone leaves rating, catalog status, the
+  account queue and prepared requests unchanged.
+- **Navigation order.** Catalog, information sections, sheet switch, card
+  reset or new attempt, profile switch and both quit paths: (1) the page
+  reasons stop the clock (`CLOSED` for quit, otherwise a `TRANSITION` held
+  while flushing), (2) gestures end or are discarded as before, (3) a pending
+  view save or the writer's `flush()` runs. The navigation proceeds only on
+  `CONFIRMED` or an untouched `IDLE`. `PENDING` and `FAILED` refuse it without
+  waiting and without queueing a later transition. The page then releases its
+  own stop; every other reason stays, and the clock counts again only on a
+  usable sheet. Further reasons and repeated flushes without change add no
+  generation. A first start is saved even at 0 ms. `BLOCKED` and `STALE`
+  publish and confirm nothing; such a profile needs reopening as above, so the
+  page does not trap the player on it.
+- **Focus, minimizing, hidden tab.** The reason applies at once and the paused
+  state is flushed in the same event or frame. Pending work is served while
+  the clock is paused. Background confirmation lets thinking time continue.
+- **Failures.** A rejected write shows the existing save error; the existing
+  retry action or the next navigation attempt calls `retry()`. A negative
+  ticket is retried with `retry_local()` on the same generation. There is no
+  retry per frame. Late, duplicate or foreign replies are ignored by the
+  ticket check and never trigger a navigation or touch a new attempt.
+- **Help and attempts.** A help request needs a writer without queued work and
+  uses its own tickets; the confirmed help becomes the new basis. A new
+  attempt first flushes the current sheet. For another sheet's catalog card
+  the one writer moves to that sheet for the switch and returns to the active
+  sheet once the switch is confirmed.
+- **Profile switch.** The account switch refuses while a save is pending.
+  When `rebind_profile` is called anyway, the old sessions pause with
+  `PROFILE`, the old writer flushes and, if it cannot detach yet, keeps
+  serving only its outstanding ticket before it is released. The new profile
+  binds its own writer.
+
+The loss window of [periodic local publication](SAVE_SYNC.md#periodic-local-publication)
+applies unchanged. Productive v6 activation, account migration, offline
+conflicts and cross-device reconciliation, browser persistence, repair,
+orphans and storage limits stay separate work.

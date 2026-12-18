@@ -27,6 +27,16 @@ var window_minimized := false
 var _observed_minimized := false
 var web_hidden := false
 var time_closing := false
+# Book save coordination for an isolated v6 profile (P1 "Book save
+# coordination"). One live writer per active profile, none for v5.
+const TimeSaving = preload("res://model/time_saving.gd")
+const TimeStatus = TimeSaving.Status
+var time_clock: AttemptTimeEvents.AttemptTime.Clock = AttemptTimeEvents.AttemptTime.Clock.new()
+var time_writer: TimeSaving
+# Writers of a replaced profile that still own an outstanding publication.
+var time_retiring: Array[TimeSaving] = []
+# TRANSITION while a navigation flushes, before the page shows its target.
+var time_handover := false
 const BookButton = preload("res://ui/book_button.gd")
 const BookChoice = preload("res://ui/book_choice.gd")
 const BookControls = preload("res://ui/book_controls.gd")
@@ -295,9 +305,13 @@ func _load_profile_slots() -> void:
 		var result: Dictionary = account_profile.load_slot(data) if account_profile else store.load_slot(data)
 		if result.get("revision_reset",false): revision_reset_ids.append(str(data.id))
 		if account_profile != null and not account_profile._space.is_empty():
-			var bound := account_profile.new_session(data,result)
+			var bound := account_profile.new_session(data,result,time_clock)
 			if bound == null: result.status = "error"
-			else: item = bound
+			else:
+				item = bound
+				# A fresh v6 sheet gets its clock once. Loaded clocks come with the slot.
+				if account_profile._timed and result.status == "fresh" and bound.timing == null:
+					bound.bind_time(account_profile.time_profile(), AttemptTimeEvents.AttemptTime.Origin.FRESH, time_clock)
 		elif result.status in ["loaded", "recovered", "backup_invalid"]:
 			SaveStore.apply(result.data, item)
 		session_indices[str(data.id)] = sessions.size()
@@ -314,6 +328,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	# Old sessions keep their PROFILE pause; the new ones get only page reasons.
 	time_events.leave(TimeBlock.PROFILE)
 	_cancel_interaction()
+	_time_retire_writer()
 	save_timer.stop()
 	reset_dialog.hide()
 	repair_dialog.hide()
@@ -333,6 +348,14 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 
 func _write_profile_slot(item: Session, view: Dictionary) -> String:
 	if not account_profile: return store.write_slot(item,view)
+	var writer := _time_bind(item) if item == session else null
+	if writer != null:
+		# The same writer serves edits, views, undo and completion. A rejected
+		# write is retried only on such an explicit request, never per frame.
+		var result := writer.retry() if writer.status() == TimeStatus.FAILED else writer.save()
+		if result in [TimeStatus.CONFIRMED, TimeStatus.IDLE, TimeStatus.PENDING]: return ""
+		if result == TimeStatus.FAILED and account_profile.local_failed(): return ""
+		return _profile_error()
 	if account_profile.save(item,view) > 0: return ""
 	return _profile_error()
 
@@ -872,6 +895,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
 		board.invalidate_reveal_context()
 		_cancel_interaction()
+		# The clock already stopped; publish the paused state at once.
+		_time_service()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
 		leave_app()
 
@@ -953,7 +978,7 @@ func _save_current() -> bool:
 	if save_error.is_empty():
 		slot_status[sessions.find(session)] = "loaded"
 		var id: String = str(session.definition.id)
-		if pending_edits.has(id):
+		if pending_edits.has(id) and _time_marker_ready():
 			pending_edits.erase(id)
 			recent.edited(session)
 	else:
@@ -963,11 +988,23 @@ func _save_current() -> bool:
 	_update_status()
 	return save_error.is_empty()
 
-func _flush_current() -> bool:
+## Secure the active sheet before a navigation. With leaving, a bound v6
+## clock first stops (TRANSITION) and must reach CONFIRMED or an untouched
+## IDLE; a refusal lets it count again once the sheet is usable.
+func _flush_current(leaving: bool = true) -> bool:
 	if help_pending(): return false
+	var handover := leaving and _time_eligible(session)
+	if handover:
+		time_handover = true
+		_apply_time_events()
+	var ok := true
 	if (save_timer != null and not save_timer.is_stopped()) or (board != null and session != null and ((_puzzle_view_active() and board.capture_view() != session.view_state) or not slot_errors[sessions.find(session)].is_empty())):
-		return _save_current()
-	return true
+		ok = _save_current()
+	if ok and handover: ok = _time_settled()
+	if handover:
+		if ok: _end_time_handover.call_deferred()
+		else: _end_time_handover()
+	return ok
 
 func _update_status() -> void:
 	if status_label == null or session == null:
@@ -1022,6 +1059,8 @@ func _reset_selected() -> void:
 	var index: int = int(session_indices[id])
 	var target: Session = sessions[index]
 	if target != session and not _flush_current(): return
+	# A v6 switch needs the current attempt confirmed first (P1).
+	if target == session and _time_eligible(session) and not _flush_current(): return
 	if target == session and save_timer != null: save_timer.stop()
 	var error := ""
 	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN and slot_status[index] == "error":
@@ -1030,6 +1069,8 @@ func _reset_selected() -> void:
 		if fresh == null: error = _profile_error()
 		else: sessions[index] = fresh
 	elif account_profile:
+		# Another card's attempt change needs the one writer on that sheet.
+		if _time_eligible(target): _time_bind(target)
 		var version := account_profile.new_attempt(target) if not account_profile._space.is_empty() else account_profile.reset(id)
 		if version <= 0: error = _profile_error()
 	else: error = store.reset_slot(store.key_for_definition(id))
@@ -1139,8 +1180,8 @@ func leave_app() -> void:
 		if not language.pending.is_empty():
 			set_time_closing(false)
 			return
-	_cancel_interaction()
 	set_time_closing(true)
+	_cancel_interaction()
 	if _flush_current():
 		if recent != null: recent.retry()
 		if OS.has_feature("web"):
@@ -1357,8 +1398,12 @@ func _request_help(kind: String) -> void:
 	if help_pending() or session == null or session.gesture.active or not has_campaign_help(): return
 	if kind == "reveal" and (not work_input_available() or not board.layout_valid or board.input_route_owned()): return
 	if not account_profile._current_session(session) or session.remaining_help(kind) == 0: return
-	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
+	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(false): return
 	if not account_profile.flush_confirmed(): return
+	# The help ticket covers elapsed time. It never overtakes queued writer work.
+	if time_writer != null and _time_eligible(session) and not time_writer.allows_action(session):
+		time_writer.poll()
+		return
 	var index := -1
 	var errors: Array[int] = []
 	if kind == "reveal":
@@ -1949,7 +1994,7 @@ func _time_playable() -> bool:
 		and work.is_visible_in_tree() and board.is_visible_in_tree()
 
 func _time_transition() -> bool:
-	return false
+	return time_handover
 
 func _time_reasons() -> Dictionary:
 	var info := information.visible
@@ -1975,8 +2020,110 @@ func sync_attempt_time() -> void:
 			_observed_minimized = minimized
 			window_minimized = minimized
 	if web_hidden and OS.has_feature("web"): web_hidden = _document_hidden()
+	_apply_time_events()
+	_time_service()
+
+func _apply_time_events() -> void:
+	if album == null or board == null or information == null or work == null:
+		return
 	time_events.apply(session, _time_playable(), _time_reasons())
 
 func _time_action(action: int) -> void:
 	sync_attempt_time()
 	time_events.activity(session, action)
+
+## A v6 session that may own the profile's writer: a fresh or loaded slot with
+## a bound clock. Recovery, errors, foreign sessions and v5 get none.
+func _time_eligible(item: Session) -> bool:
+	if account_profile == null or not account_profile._timed or item == null or item.timing == null:
+		return false
+	var index := sessions.find(item)
+	return index >= 0 and slot_status[index] in ["fresh", "loaded"] and account_profile._owns_session(item)
+
+## The profile's one writer, bound to item. The previous binding is given up
+## only once its own publication is confirmed (detach() refuses otherwise).
+func _time_bind(item: Session) -> TimeSaving:
+	if not _time_eligible(item):
+		return null
+	if time_writer != null and time_writer._session == item and time_writer._bound():
+		return time_writer
+	if time_writer != null:
+		if not time_writer.detach():
+			return null
+		time_writer = null
+	var writer := TimeSaving.new()
+	if not writer.bind(account_profile, item):
+		return null
+	time_writer = writer
+	return writer
+
+## Poll on every frame and page event, also without input. Without due work
+## this stays in memory: no file, archive or catalog work per frame.
+func _time_service() -> void:
+	for old: TimeSaving in time_retiring.duplicate():
+		# A replaced profile's writer keeps serving its outstanding ticket.
+		if old.flush() == TimeStatus.PENDING:
+			continue
+		old.detach()
+		time_retiring.erase(old)
+	var writer := _time_bind(session)
+	if writer == null:
+		if time_writer != null:
+			# Another card's attempt change or an old binding still waits.
+			if _time_eligible(time_writer._session): time_writer.poll()
+			elif time_writer.detach(): time_writer = null
+		return
+	var paused := not session.timing.running()
+	if writer.due(paused): _time_capture_view()
+	_time_feedback(writer.flush() if paused else writer.poll())
+
+## The final view goes into the publication; a deferred view save it covers
+## is dropped. Previews never reach the slot: the writer waits for gestures.
+func _time_capture_view() -> void:
+	if board != null and board.session == session and _puzzle_view_active():
+		session.view_state = board.capture_view()
+		if save_timer != null: save_timer.stop()
+
+## Navigation boundary: the clock is already blocked. CONFIRMED or an
+## untouched IDLE completes it; PENDING and FAILED refuse without waiting.
+## BLOCKED and STALE publish nothing and confirm nothing.
+func _time_settled() -> bool:
+	var writer := _time_bind(session)
+	if writer == null:
+		return not account_profile._blocked.is_empty() or account_profile.flush_confirmed()
+	if session.gesture.active: board.cancel_gesture()
+	if writer.due(true): _time_capture_view()
+	var state: int = writer.flush()
+	_time_feedback(state)
+	return state in [TimeStatus.CONFIRMED, TimeStatus.IDLE, TimeStatus.BLOCKED, TimeStatus.STALE]
+
+## Only a real edit moves the resume marker, once, after its confirmed save.
+## A rejected write uses the existing error and retry path.
+func _time_feedback(state: int) -> void:
+	var index := sessions.find(session)
+	var id := str(session.definition.id)
+	if state == TimeStatus.CONFIRMED and pending_edits.has(id) and slot_errors[index].is_empty():
+		pending_edits.erase(id)
+		recent.edited(session)
+	elif state == TimeStatus.FAILED and not account_profile.local_failed() and slot_errors[index].is_empty():
+		save_error = _profile_error()
+		slot_errors[index] = save_error
+		_update_status()
+
+func _time_marker_ready() -> bool:
+	return time_writer == null or time_writer._session != session or time_writer.status() == TimeStatus.CONFIRMED
+
+func _end_time_handover() -> void:
+	if time_handover:
+		time_handover = false
+		sync_attempt_time()
+
+## A profile change pauses with PROFILE first. A writer that cannot detach yet
+## keeps serving its outstanding publication until confirmed.
+func _time_retire_writer() -> void:
+	if time_writer == null:
+		return
+	if time_writer._session == session: _time_capture_view()
+	time_writer.flush()
+	if not time_writer.detach(): time_retiring.append(time_writer)
+	time_writer = null
