@@ -184,5 +184,5 @@ class EditTests(unittest.TestCase):
                 self.assertEqual(len(batch.pack(data, rows, keys, 2, False, None)), count)
         with patch.object(batch, "POST", 10), self.assertRaisesRegex(ValueError, NAME["key"]):
             batch.pack(data, rows, keys, 2, False, None)
-        with patch.object(m, "LIMIT", 100), self.assertRaisesRegex(ValueError, NAME["key"]):
+        with patch.object(batch.model, "LIMIT", 100), self.assertRaisesRegex(ValueError, NAME["key"]):
             batch.pack(data, rows, keys, 2, False, "X" * 100)
