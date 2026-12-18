@@ -83,6 +83,7 @@ async function fetch(url, options) {
       const rows = {};
       for (let i=0; i<42; i++) rows['puzzle.pz-'+i+'.name'] = {
         de:{kind:'name',text:'Fuchs '+i,variables:[]},status:{missing:true}};
+      rows['puzzle.pz-0.info'] = {de:{kind:'info',text:'Fuchs',variables:[]},status:{missing_source:true}};
       rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
       if (savedText) rows[key].target = {text:savedText,origin:'manual'};
       return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
@@ -373,6 +374,35 @@ async function openNavigation() {
   get('tr-archive').querySelector = () => get('comparison');
   await click('tr-open');
 }
+
+test('paired name and localization share one open value while missing info stays locked', async () => {
+  await openNavigation();
+  get('tr-area').value = 'puzzle.name';
+  get('tr-filters').onchange({target:get('tr-area')});
+  await context.window.attachEnglish('pz-0');
+  const pair = () => findControl(get('english'),'en-name');
+  assert.equal(findControl(get('english'),'en-info').readOnly,true);
+  pair().value = 'Cloud whale';
+  pair().oninput();
+  assert.ok(context.window.detachEnglish());
+  const area = get('tr-input'), original = area.querySelector;
+  area.querySelector = selector => selector === 'textarea' ? input('label').children[0] : original.call(area,selector);
+  try {
+    await findControl(get('tr-rows'),'Bearbeiten').onclick();
+  } finally { area.querySelector = original; }
+  const field = input('label').children[0];
+  assert.equal(field.value,'Cloud whale');
+  field.value = 'Sky whale';
+  field.oninput();
+  await context.window.attachEnglish('pz-0');
+  assert.equal(pair().value,'Sky whale');
+  pair().value = 'Whale';
+  pair().oninput();
+  assert.equal(field.value,'Whale');
+  assert.ok(context.window.detachEnglish());
+  await click('tr-cancel');
+  assert.equal(context.window.pendingEnglish().length,0);
+});
 
 test('lost plan can be cancelled by its original handle', async () => {
   await openNavigation();

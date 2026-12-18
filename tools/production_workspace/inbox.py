@@ -47,6 +47,7 @@ class Inbox:
     def update_view(self):
         with self.view_lock:
             self.view = {'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
+                         'text_receipts': dict(self.data.get('text_receipts', {})),
                          'generations': dict(self.data['generations']), 'orders': [
                 {**{k: order.get(k) for k in ('puzzle_id', 'request_id', 'draft_id', 'phase', 'step', 'status',
                                               'paused', 'result', 'prompt', 'brief', 'inputs', 'intent')},
@@ -229,6 +230,10 @@ class Inbox:
                     else:
                         self.discard_stage(order)
                         if action == 'acknowledge':
+                            local = order.get('draft_id')
+                            if matched and local and not order['source']['work_head'] and self.data['drafts'].get(local) == job:
+                                self.data.setdefault('text_receipts', {})[job] = dict(
+                                    key=local, id=job, request=order['request_id'], head=order['result']['head'])
                             self.data['abandoned_work'].pop(order['puzzle_id'], None)
                     if action == 'cancel' and not order['source']['work_head'] and order['puzzle_id'] not in self.data['drafts'].values():
                         self.data['drafts'][str(uuid4())] = order['puzzle_id']

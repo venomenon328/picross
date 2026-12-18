@@ -47,7 +47,7 @@ def _decode(raw, locale, forms):
         raise ValueError("PE draft: excessive JSON nesting") from error
 
 
-def _project(current, targets, locale, forms, scope):
+def _project(current, targets, locale, forms, scope, *, root=None):
     if scope not in PREVIEWS:
         raise ValueError(f"Unknown preview scope: {scope}")
     area, prefix, suffix, wire_format = PREVIEWS[scope]
@@ -55,8 +55,8 @@ def _project(current, targets, locale, forms, scope):
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
     if any(row["kind"] == "title" for row in current):
-        german = sources.title_stock(ROOT, "de")
-        target = sources.title_stock(ROOT, locale)
+        german = sources.title_stock(root or ROOT, "de")
+        target = sources.title_stock(root or ROOT, locale)
     by_key = {row["key"]: row for row in current}
     for key, state in states.items():
         reasons = [flag for flag in ("missing_source", "missing", "stale", "unchecked") if state[flag]]

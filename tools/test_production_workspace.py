@@ -316,6 +316,55 @@ class MotifParameterTests(unittest.TestCase):
         service.repository.refresh = advance_source
         return service
 
+    def test_private_w7_identity_revision_and_export(self):
+        from tools.production_workspace.private_texts import Drafts, filename
+        from tools.puzzle_production.motif_transfer import packet
+        service = self.service()
+        listing = service.status()
+        job = listing['jobs'][0]
+        view = dict(jid=job['id'], snapshot=listing['snapshot'], commit=job['commit'])
+
+        def call(action, key=None, expected=None, data=None, source=None):
+            return service.texts.action(dict(action=action, key=key, expected=expected, data=data, view=source))
+
+        key = call('open')['key']
+        data = dict(texts=dict(name='Cloud whale', info=''), de=dict(name='Wolkenwal', info=''), confirm=None, ai={})
+        saved = call('save', key, data=data)
+        service.texts = Drafts(service)
+        revision = saved['saved']['digest']
+        self.assertEqual(call('open', key)['saved']['digest'], revision)
+        with self.assertRaises(ValueError):
+            call('save', key, data=data)
+        with self.assertRaises(ValueError):
+            call('open', key, source=view)
+        self.assertNotIn('Cloud whale', json.dumps(service.status()))
+        detail = service.detail(job['id'])
+        self.assertNotIn('Cloud whale', json.dumps(detail))
+        detail['facts']['originals']['record']['brief'] += '\n' + saved['code']
+        with patch.object(service, 'detail', return_value=detail):
+            mapping = call('find', source=view)
+            self.assertTrue(mapping['mapping'])
+            data['de'] = mapping['source']
+            with self.assertRaises(ValueError):
+                call('save', key, revision, data, view)
+            data['confirm'] = mapping['id']
+            bound = call('save', key, revision, data, view)['saved']
+        service.texts = Drafts(service)
+        self.assertEqual(call('find', source=view)['saved'], bound)
+        prompt = call('prompt', key, bound['digest'], dict(kind='name'), view)['prompt']
+        self.assertNotIn('Cloud whale', prompt)
+        self.assertEqual(len(json.loads(prompt)['german']), 1)
+        pending = call('export', key, bound['digest'], ['name'], view)['saved']
+        with self.assertRaises(ValueError):
+            call('delete', key, pending['digest'], key)
+        receipt = call('download', key, pending['digest'])['packet']
+        self.assertEqual(packet(json.dumps(receipt).encode())['id'], job['puzzle_id'])
+        result = call('received', key, pending['digest'], receipt['digest'])
+        self.assertIsNone(result['saved']['pending'])
+        (self.state / filename(key)).write_bytes(b'broken')
+        self.assertTrue(call('list')['rows'][0]['error'])
+        self.assertEqual((self.state / filename(key)).read_bytes(), b'broken')
+
     def test_motif_parameter_form_and_source_adoption(self):
         service = self.service()
         server = Server(service)

@@ -80,6 +80,104 @@ class EditorHTTPTests(unittest.TestCase):
         write_json(self.root/src.MANIFEST, dict(format="picross-view-title-art-v1", assets=assets))
         return language, choice
 
+    def test_private_intake_binding_interruption_and_replay(self):
+        from unittest.mock import patch
+        from uuid import uuid4
+        from tools import i18n_model as model
+        from tools.puzzle_production import motif_transfer as wire
+        pid = "pz-current"
+        row = wire.source_row(pid, "name", "Wolkenwal")
+        key = row["key"]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        target = model.translation(row, "Sky whale", "manual", reviewed=True, **wire.POLICY)
+        public.write_bytes(model.encode([target], **wire.POLICY))
+        field = dict(de=row["text"], version=model.version(row), text="Cloud whale", origin="manual", base="unknown")
+        doc = dict(format=wire.FORMAT, transfer=str(uuid4()), id=pid, fields={key:field})
+        raw = json.dumps(wire.seal(doc))
+        svc = self.service.translations
+        with patch("tools.i18n_sources.extract", return_value=[row]):
+            request = dict(id=pid, revision=self.translation("open", locale="en")["revision"], raw=raw)
+            for bad in (raw.replace("Cloud", "X"), raw + " "*wire.LIMIT, raw.replace("{", '{"id":"x",', 1),
+                        json.dumps(wire.seal(dict(doc, path="x"))), json.dumps(wire.seal(dict(doc, id="pz-other"))),
+                        json.dumps(wire.seal(dict(doc, fields={key:dict(field, version=None)})))):
+                self.translation("intake", 409, **dict(request, raw=bad))
+            self.translation("intake", 409, **dict(request, id="pz-other"))
+            for base in (None, target):
+                packet = wire.seal(dict(doc, fields={key:dict(field, base=base)}))
+                self.assertEqual(wire.packet(model._bytes(packet)), packet)
+            preview = self.translation("intake", **request)
+            self.assertTrue(preview["comparison"][key]["protected"])
+            choices = {key:dict(confirm=True, compare=False)}
+            request.update(preview=preview["preview"], choices=choices)
+            self.translation("receive", 409, **request)
+            choices[key]["compare"] = True
+            with patch.object(svc, "save", side_effect=OSError("before")):
+                self.translation("receive", 409, **request)
+            svc.reset()
+            opened = self.translation("open", locale="en")
+            self.assertFalse(opened["private"])
+            retry = dict(id=pid, revision=opened["revision"], raw=raw)
+            preview = self.translation("intake", **retry)
+            self.assertTrue(preview["retry"])
+            with patch("tools.puzzle_editor.intake.finish", side_effect=OSError("after")):
+                self.translation("receive", 409, preview=preview["preview"], choices=choices, **retry)
+            svc.reset()
+            with patch.object(svc, "save", side_effect=AssertionError):
+                for _ in range(2):
+                    self.assertEqual(self.translation("intake", **retry)["received"], wire.seal(doc)["digest"])
+            result = self.translation("open", locale="en")
+            self.assertTrue(result["private"])
+            self.assertTrue(result["rows"][key]["status"]["unchecked"])
+            self.assertEqual(result["rows"][key]["target"]["text"], "Cloud whale")
+            self.assertEqual(result["public"][key], target)
+
+    def test_selection_only_release_and_source_versions(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model, i18n_preview
+        from tools.puzzle_editor import language_release as release, translations
+        from tools.puzzle_production.motif_transfer import POLICY, source_row
+        name, info = [source_row("pz-current", kind, value) for kind, value in
+                      (("name", "Wolkenwal"), ("info", "Ein Absatz."))]
+        rows = [name, info]
+        retired = source_row("pz-retired", "name", "Alt")
+
+        def reviewed(row, text):
+            return model.translation(row, text, "manual", reviewed=True, **POLICY)
+
+        old = [reviewed(name, "Sky whale"), reviewed(info, "A paragraph."), reviewed(retired, "Old")]
+        private = [reviewed(name, "Cloud whale"), reviewed(info, "Keep private.")]
+        public = self.root/translations.ENGLISH
+        public.parent.mkdir()
+        public.write_bytes(model.encode(old, **POLICY))
+        formatted = (json.dumps(json.loads(public.read_bytes()), ensure_ascii=False, sort_keys=True, indent=2)
+                     + "\n").encode()
+        public.write_bytes(formatted)
+        stock = translations.Language(model.encode(rows, locale="de"), model.encode(private, **POLICY),
+                                      "en", POLICY["forms"], True, public.read_bytes(), "revision")
+        (self.root/release.NAMES).write_bytes(i18n_preview._project(rows, old, scope="names", **POLICY)[0])
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            _, files = release.candidate(self.root, stock, [name["key"]])
+            self.assertEqual(set(files), {translations.ENGLISH, release.NAMES})
+            self.assertEqual(model.decode(files[translations.ENGLISH], **POLICY), [private[0], *old[1:]])
+            def selected(row):
+                return json.dumps(row, ensure_ascii=False, sort_keys=True, indent=2).replace("\n", "\n    ").encode()
+            self.assertEqual(files[translations.ENGLISH], formatted.replace(selected(old[0]), selected(private[0])))
+            rows[0] = dict(name, text="Abendwal")
+            with self.assertRaises(ValueError):
+                release.candidate(self.root, stock, [name["key"]])
+            states, _ = model.evaluate(rows, private, **POLICY)
+            self.assertTrue(states[name["key"]]["stale"])
+            self.assertTrue(states[info["key"]]["ready"])
+            rows[:] = [name, dict(info, text=None)]
+            states, _ = model.evaluate(rows, private, **POLICY)
+            self.assertTrue(states[info["key"]]["missing_source"])
+            self.assertTrue(states[name["key"]]["ready"])
+            rows[1] = dict(info, text="Anderer Absatz.")
+            self.assertTrue(model.evaluate(rows, private, **POLICY)[0][info["key"]]["stale"])
+            rows[1] = info
+            self.assertTrue(model.evaluate(rows, private, **POLICY)[0][info["key"]]["ready"])
+
     def test_exact_waves_protected_review_and_one_private_write(self):
         from unittest.mock import patch
         from tools import i18n_model as model

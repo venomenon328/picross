@@ -21,6 +21,12 @@ Use separate Windows process, PE state and browser profiles. Run the native laun
 
 Count each field entry, selection, activation, navigation key and confirmation once. Log explicit refocusing, scroll distances, repeated work, failures and workspace changes separately. Measure from Start to an interactive list, search to second apply, file selection to checked grid, German edit to saved translation and lost response to confirmed publication. Record environment, timing boundaries, internal waits and external delays separately. Compare the same selection in compact light and large dark views, then vary theme at fixed size.
 
+## Paired rehearsal at 1920 × 1080 or larger
+
+- T5–T6. From a hidden ID open both columns once. Edit, cancel leaving, undo or withdraw, compare evidence, approve, replace, read back and save English. Count M4 actions and area switches. Test parallel edits and caret restoration from both entry points.
+- T7. Rename Wolkenwal to Abendwal and compare Cloud whale. Change one paragraph, then only its evidence. Replace the reveal, verify suspension and identical reactivation. Compare Sky whale with the incoming proposal, distinguish absent and unknown bases, interrupt before and after the write and reopen twice. Test malformed, oversized, foreign and stale inputs.
+- T7 release. In isolated managed stock select reviewed keys only. Race main and the private revision. Compare all remaining bytes, name projection and both packed info resources on Windows and Web. Check missing and stale fallback independently. Keep the maintenance queue and public files unchanged.
+
 ## Reading the inventory
 
 Each row names an entry point, state and purpose. Repeated controls share an ID where they perform the same action. Task numbers locate the PR protocol. **UI** means exercised or observed in that task. **S** marks source-only paths, including alternatives within a UI row. **Keep** and **Improve** are options for evaluation. Frequency is unknown. A rare safeguard still needs an accessible path.

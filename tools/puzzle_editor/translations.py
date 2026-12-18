@@ -160,14 +160,19 @@ class Translations:
             target = model._bytes(doc["target"]) + b"\n"
         return language(target, forms)
 
-    def save(self, directory, stock, previous=None):
+    @staticmethod
+    def envelope(stock):
         require(len(stock.target) <= model.LIMIT, "Zieldatei zu groß.")
         raw = model._bytes(dict(format=DRAFT, forms=stock.forms, target=json.loads(stock.target))) + b"\n"
         require(len(raw) <= LIMIT, "Teilentwurf zu groß.")
+        return raw
+
+    def save(self, directory, stock, previous=None, *, materialize=False):
+        raw = self.envelope(stock)
         if previous is not None:
             fresh = self.open(directory, stock.locale)
             require(self.revision(fresh) == previous, CONFLICT)
-            if json.loads(fresh.target) == json.loads(stock.target):
+            if (fresh.private or not materialize) and json.loads(fresh.target) == json.loads(stock.target):
                 return inventory(self.root, fresh, previous)
         else:
             require(io.read(directory, filename(stock.locale), LIMIT, missing=True) is None, CONFLICT)
@@ -201,6 +206,12 @@ class Translations:
             return self.dispatch(directory, action, body)
 
     def dispatch(self, directory, action, body):
+        if action in ("intake", "receive"):
+            from .intake import intake
+            return intake(self, directory, body, action == "receive")
+        if action in ("release", "candidate"):
+            from .language_release import prepare
+            return prepare(self, directory, body, action == "candidate")
         if action == "list":
             exact_keys(body, set())
             locales = []
@@ -250,7 +261,9 @@ class Translations:
             changes = selection.job.preview(stock, selection.raw, origin=selection.origin, edits=edits)
             return selection.show(self.root, selection.raw, edits, changes)
         target = selection.apply(stock, body["choices"])
-        result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision)
+        accepted = any(choice is not None for choice in body["choices"].values())
+        result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision,
+                           materialize=accepted and stock.locale == "en")
         self.selections.pop(selection.job.id, None)
         return result
 
@@ -272,7 +285,7 @@ class Translations:
         else:
             options, index = body["filters"], body["index"]
             require(isinstance(options, dict) and options.keys() <=
-                    {"area", "missing", "stale", "unchecked", "include_reviewed", "size"},
+                    {"key", "area", "missing", "stale", "unchecked", "include_reviewed", "size"},
                     "Ungültige Filter.")
             jobs = stock.groups(**options)
             require(type(index) is int and 0 <= index < len(jobs), "Keine passende Gruppe.")

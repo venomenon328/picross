@@ -20,6 +20,12 @@ Use a fresh Windows process profile, local synthetic Git checkout and separate s
 
 For each layout compare compact and large viewports in light and dark at the same scale. Check keyboard focus, overflow inside cards as well as page width, scroll distance and manual copy fallback. Count one activation, committed choice or field entry per action. Record scroll, context changes, repeat inputs and errors separately. Time T1 from Save to usable list, T2 from selection to enabled card, T4 from opening B to copy confirmation and T5 from restart to actionable receipt and then to re-copy. Separate external waiting and human reading time.
 
+## Paired rehearsal at 1920 × 1080 or larger
+
+- T3–T5. Save a local W7 name and two paragraphs, reopen, cancel a switch and retain the caret. Compare a first Codex order and an inbox receipt. Neither contains English. Wrong ID, ambiguous assignment, stale tab and corrupt draft must leave the original intact. Restart on each side of explicit assignment.
+- T6–T7. Select B, inspect the evidence, change the working text and await publication. Compare the successor. Request one field, reject or correct its reply and inspect both saved values. During a lock return to the original receipt. Repeat with no English.
+- T8. Choose no background. Require current German approval for copy and local completion. Export privately, interrupt, finish production independently, reopen the original without its branch and repeat the download. Test confirmation and cancellation separately, then preview deletion. Check exported copies separately.
+
 ## Reading the inventory
 
 Each row identifies a control or one repeated action across equivalent cards. The task and source column locates its evidence. **UI** means exercised or observed in that task, **S** means source only, including untriggered alternatives explicitly marked S. The [issue](https://github.com/venomenon328/picross/issues/1227) links the PR step record by task. Keep IDs stable when labels change. K means keep, I improve, C combine. Dispositions describe the audit rationale. Use the current entries when repeating a task. Usage frequency is unknown.
