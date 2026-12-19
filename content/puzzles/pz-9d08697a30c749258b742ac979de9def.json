@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 1485194,
+      "bytes": 1177800,
       "file": "game/art/backgrounds/pz-9d08697a30c749258b742ac979de9def.png",
-      "sha256": "7f8d5265bec6db4e62c8db95877e51d9043d4f4424b389e29263d91c17565185"
+      "sha256": "7a257cd4da10d67fae9e5c596a2c5338e6380a0de2d24c7110c8df6c9e30f419"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "gebaeude-bauwerke",
@@ -324,38 +324,38 @@
   "name": "Petronas Towers",
   "reveal": {
     "asset": {
-      "bytes": 2607585,
+      "bytes": 2467516,
       "file": "game/art/content/petronas_towers_001.png",
-      "sha256": "b51083a47a82936189f9b991d2462940c39c78293e6721bc1411dcf1067c8e8e"
+      "sha256": "7ace8493699f4b1da8a69a2bb9c95c08989937272715a6b1fffd3a11a8446d4c"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 13221,
+            "bytes": 14846,
             "file": "game/art/catalog/pz-9d08697a30c749258b742ac979de9def-ui100.png",
-            "sha256": "462c17a5171afda364d8a3a36451ecace520553e3aa40c4614bd8cfb8a633040"
+            "sha256": "722db3faf955f543323da436fcca203c8f8c89bb74d62e9f66f741163b5305f8"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 75
+          "width": 68
         },
         {
           "asset": {
-            "bytes": 20839,
+            "bytes": 23187,
             "file": "game/art/catalog/pz-9d08697a30c749258b742ac979de9def-ui125.png",
-            "sha256": "b6318d50de51b06c85d4b08dc0a87fd0954aaab9a2388ef00eb6eddd674bd8f4"
+            "sha256": "0f541cc93bf8abbfea9bb2eb51f9271c962ba8d07bec5a76d077e6a88a586876"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 94
+          "width": 85
         }
       ],
-      "source_height": 1536,
-      "source_width": 1024
+      "source_height": 1618,
+      "source_width": 972
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "petronas_towers_001",
   "visible": true

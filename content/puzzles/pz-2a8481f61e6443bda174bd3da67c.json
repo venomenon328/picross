@@ -14,101 +14,100 @@
   },
   "background": {
     "asset": {
-      "bytes": 621084,
+      "bytes": 641248,
       "file": "game/art/backgrounds/pz-2a8481f61e6443bda174bd3da67c.png",
-      "sha256": "e00564e352a423f393bad6a08d840dbfae33469981cc991173acd5c6ac7207d2"
+      "sha256": "9e0458a5352b06bc3ad0c7599b873c13490097e1e8c3774307446fe8b903dbd8"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 6483,
+    "bytes": 7993,
     "file": "game/data/content/brandenburger_tor_001.json",
-    "sha256": "9021e828087d070457210b75dccdbf35fb01f2dde4be739eee3dd433ff29f831"
+    "sha256": "71e24afb6b5f2b0724d6eecacdd1294b4e0f1670c7326add643240c67d87ea34"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "deb6139f2236467cc088aa04f6ac77f645da55ad53e522547eafec79266f4ae2",
+      "analysis_hash": "8f33ad98aff122be6cecc1eed224f850871eecc0ba841ca6e64eda409795b679",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          317905,
-          823768
+          3880800,
+          9118499
         ],
-        "spans": 195,
-        "strong_waves": 0,
-        "wave_count": 9
+        "spans": 396,
+        "strong_waves": 1,
+        "wave_count": 12
       },
       "reason": null,
-      "result_hash": "f9a6661f4d9827f8860dc91baad1df38d8af54b86f36ef48054bf2eb19bd41ae",
+      "result_hash": "191265f6e59ed3d9a772e00b49d086c0234f45024b7ebc65648335287037ad96",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 1200,
         "clue_length_histogram": {
-          "1": 16,
-          "10": 4,
-          "11": 1,
-          "12": 3,
-          "15": 1,
-          "19": 2,
-          "2": 4,
-          "21": 12,
-          "22": 2,
-          "24": 2,
-          "26": 2,
-          "3": 50,
-          "36": 1,
-          "38": 5,
-          "4": 33,
+          "1": 30,
+          "12": 4,
+          "13": 2,
+          "14": 1,
+          "17": 10,
+          "2": 33,
+          "20": 6,
+          "27": 2,
+          "3": 76,
+          "36": 2,
+          "38": 1,
+          "4": 21,
           "40": 1,
-          "5": 2,
-          "7": 12
+          "5": 16,
+          "6": 8,
+          "7": 4,
+          "9": 2
         },
         "colors": 1,
-        "geometric_slack": 1114,
+        "geometric_slack": 1087,
         "height": 30,
-        "mandatory_gaps": 84,
-        "short_blocks": 20,
-        "total_clue_length": 1202,
-        "total_clues": 153,
+        "mandatory_gaps": 149,
+        "short_blocks": 63,
+        "total_clue_length": 1164,
+        "total_clues": 219,
         "width": 40
       },
-      "trace_hash": "de81339b7922eecc453eaeb73f589acf1040ae63132ae42c1b9747c365d6d3f1"
+      "trace_hash": "b63aba218e12f04c61ac922f25908b2ff7d3ee5eafcc494a2dd84c75ad4c8571"
     },
     "logic_binding": {
-      "matrix_hash": "4d371a5ebd56d24a53e5539eca2b94cf6411d1fa11c4032f973a70900d11ebaf"
+      "matrix_hash": "053c32e38896628b99666f3975a6fa6d4af855d1ae7a91b6cd2197f25ab04082"
     },
     "rating": {
-      "analysis_result_hash": "f9a6661f4d9827f8860dc91baad1df38d8af54b86f36ef48054bf2eb19bd41ae",
+      "analysis_result_hash": "191265f6e59ed3d9a772e00b49d086c0234f45024b7ebc65648335287037ad96",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "14ff83a8c8d79099bb9dffe44084e1fe96a67ec40b1780407db5e10399ed6a0c",
+      "rating_hash": "fa2259bd4047cb69b3a0b21507431f7765e0930a0dab520166bbe80a727389dc",
       "result": {
         "boundary_margin": [
-          12530056879,
-          51567876800
+          9928454845923,
+          26320219097536
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            1243,
-            3130
+            1969,
+            3790
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            93,
-            1100
+            267,
+            2380
           ],
           "geometry_workload": [
             11,
@@ -119,155 +118,154 @@
             1
           ],
           "search": [
-            953715,
-            3295072
+            2910600,
+            9118499
           ],
           "search_peak": [
-            953715,
-            3295072
+            2910600,
+            9118499
           ],
           "search_recurrence": [
             0,
             1
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            3600249,
-            5508800
+            2319519,
+            2886464
           ]
         },
-        "display_score": "1.192982",
+        "display_score": "2.622782",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 2,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            317905,
-            823768
+            3880800,
+            9118499
           ],
-          "spans": 195,
-          "strong_waves": 0,
-          "wave_count": 9
+          "spans": 396,
+          "strong_waves": 1,
+          "wave_count": 12
         },
         "near_boundary": false,
         "score": [
-          61519539839,
-          51567876800
+          69032202446685,
+          26320219097536
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.192982",
-            "level": 2,
+            "display_score": "2.622782",
+            "level": 3,
             "score": [
-              61519539839,
-              51567876800
+              69032202446685,
+              26320219097536
             ]
           },
           "demand_minus20": {
-            "display_score": "1.142982",
-            "level": 2,
+            "display_score": "2.322782",
+            "level": 3,
             "score": [
-              58941145999,
-              51567876800
+              305680683587121,
+              131601095487680
             ]
           },
           "demand_plus20": {
-            "display_score": "1.242982",
-            "level": 2,
+            "display_score": "2.922782",
+            "level": 3,
             "score": [
-              64097933679,
-              51567876800
+              384641340879729,
+              131601095487680
             ]
           },
           "search_minus20": {
-            "display_score": "1.135094",
-            "level": 2,
+            "display_score": "2.558943",
+            "level": 3,
             "score": [
-              58534411889,
-              51567876800
+              67351934023005,
+              26320219097536
             ]
           },
           "search_plus20": {
-            "display_score": "1.250869",
-            "level": 2,
+            "display_score": "2.686622",
+            "level": 3,
             "score": [
-              64504667789,
-              51567876800
+              70712470870365,
+              26320219097536
             ]
           },
           "workload_minus20": {
-            "display_score": "1.062273",
-            "level": 2,
+            "display_score": "2.462065",
+            "level": 3,
             "score": [
-              136947884153,
-              128919692000
+              81002620137861,
+              32900273871920
             ]
           },
           "workload_plus20": {
-            "display_score": "1.323691",
-            "level": 2,
+            "display_score": "2.783499",
+            "level": 3,
             "score": [
-              85324907521,
-              64459846000
+              183155771957703,
+              65800547743840
             ]
           }
         },
         "sensitivity_levels": [
-          2,
-          2
+          3,
+          3
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 1200,
           "clue_length_histogram": {
-            "1": 16,
-            "10": 4,
-            "11": 1,
-            "12": 3,
-            "15": 1,
-            "19": 2,
-            "2": 4,
-            "21": 12,
-            "22": 2,
-            "24": 2,
-            "26": 2,
-            "3": 50,
-            "36": 1,
-            "38": 5,
-            "4": 33,
+            "1": 30,
+            "12": 4,
+            "13": 2,
+            "14": 1,
+            "17": 10,
+            "2": 33,
+            "20": 6,
+            "27": 2,
+            "3": 76,
+            "36": 2,
+            "38": 1,
+            "4": 21,
             "40": 1,
-            "5": 2,
-            "7": 12
+            "5": 16,
+            "6": 8,
+            "7": 4,
+            "9": 2
           },
           "colors": 1,
-          "geometric_slack": 1114,
+          "geometric_slack": 1087,
           "height": 30,
-          "mandatory_gaps": 84,
-          "short_blocks": 20,
-          "total_clue_length": 1202,
-          "total_clues": 153,
+          "mandatory_gaps": 149,
+          "short_blocks": 63,
+          "total_clue_length": 1164,
+          "total_clues": 219,
           "width": 40
         }
       },
       "source": {
-        "bytes": 6483,
+        "bytes": 7993,
         "definition_id": "pz-2a8481f61e6443bda174bd3da67c",
-        "engine_logic_hash": "deb6139f2236467cc088aa04f6ac77f645da55ad53e522547eafec79266f4ae2",
+        "engine_logic_hash": "8f33ad98aff122be6cecc1eed224f850871eecc0ba841ca6e64eda409795b679",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "9021e828087d070457210b75dccdbf35fb01f2dde4be739eee3dd433ff29f831"
+        "runtime_revision": 2,
+        "sha256": "71e24afb6b5f2b0724d6eecacdd1294b4e0f1670c7326add643240c67d87ea34"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-2a8481f61e6443bda174bd3da67c",
@@ -319,38 +317,38 @@
   "name": "Brandenburger Tor",
   "reveal": {
     "asset": {
-      "bytes": 1978700,
+      "bytes": 2187415,
       "file": "game/art/content/brandenburger_tor_001.png",
-      "sha256": "496479ab0cd2b214560f5f9f18ea6067ac21b91aab76af48874282aacd63af48"
+      "sha256": "9877990e674d672264285dd57f46b56952ab12839ff5e750903f066f420e778c"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 28501,
+            "bytes": 28466,
             "file": "game/art/catalog/pz-2a8481f61e6443bda174bd3da67c-ui100.png",
-            "sha256": "fc43d810e854c5a42902929a215fc553160c43ece917fdc8d0de1ddc224f712d"
+            "sha256": "4b591e17cf873be9b45f332a66ceacc465df95404ad0911ff9376b246087de91"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 168
+          "width": 150
         },
         {
           "asset": {
-            "bytes": 41759,
+            "bytes": 41949,
             "file": "game/art/catalog/pz-2a8481f61e6443bda174bd3da67c-ui125.png",
-            "sha256": "c4095e2d226f1acd1930b6bb8c4a69cf12f3730b4fdff74c36aca52d630456ad"
+            "sha256": "ab5b54225086e91c8a125aed0d55af906a020af0e88f4124c4f1b5320903dd2b"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 210
+          "width": 187
         }
       ],
-      "source_height": 1024,
-      "source_width": 1536
+      "source_height": 1086,
+      "source_width": 1448
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "brandenburger_tor_001",
   "visible": true
