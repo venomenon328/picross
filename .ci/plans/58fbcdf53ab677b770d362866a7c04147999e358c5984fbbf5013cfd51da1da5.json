@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1290",
+  "package": "PW-GRID-VALIDATION-A",
+  "modules": [
+    "tools.pw.workspace"
+  ],
+  "purpose": "Repair the public raster validation interface; cover valid, optional and invalid numeric inputs in the existing PW Node-backed workspace suite.",
+  "omitted": "No game, browser diagnostics, remote, publication, installer, production data or extra artifacts: only the existing JS export changes. The owner's visual acceptance is on the productive build.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Tiny permanent regression for the public UI validator in the existing workspace module; no new core job."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
