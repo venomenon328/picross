@@ -51,6 +51,7 @@ func run() -> void:
 	preload("res://tests/ku_b_cases.gd").run(self)
 	preload("res://tests/sd2_c_cases.gd").run(self)
 	preload("res://tests/pe_a1_cases.gd").run(self)
+	preload("res://tests/slot_index_cases.gd").run(self)
 	preload("res://tests/hz_cases.gd").run(self)
 	preload("res://tests/hz_b_cases.gd").run(self)
 	preload("res://tests/hz_c_cases.gd").run(self)

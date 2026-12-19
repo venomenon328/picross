@@ -58,22 +58,45 @@ def instrument(game):
         "backup",
         'result = _store.load_slot(definition) if protect else {"status":"error","error":"Alte Rasterfassung nicht gesichert."}',
     )
-    span(
+    # Registry access: membership lookups, index rebuilds, ordered key lists
+    # and every deep copy of all rows.
+    edit(
+        game,
         "model/save_store.gd",
-        "registryCopies",
-        "for entry: Dictionary in Registry.entries():",
-        "result.append(entry.key)",
+        "\treturn not id.is_empty() and Registry.has_key(id)",
+        '\tif Study.detail: Study.start("membership")\n\tvar member := not id.is_empty() and Registry.has_key(id)\n\tif Study.detail: Study.stop()\n\treturn member',
     )
-    span(p, "second", "var session := Session.new(definition)")
+    reg = "model/content_registry.gd"
+    span(reg, "registryIndex", "var ids: Dictionary = {}", "indexed_generation = generation")
+    span(reg, "registryKeys", "for item: Dictionary in _index():", "result.append(str(item.key))")
+    edit(
+        game,
+        reg,
+        'var result: Array[Dictionary] = []\n\tfor item: Dictionary in _load().get("entries", []):\n\t\tresult.append(item.duplicate(true))\n\treturn result',
+        'if Study.detail: Study.start("registryEntries")\n\tvar result: Array[Dictionary] = []\n\tfor item: Dictionary in _load().get("entries", []):\n\t\tresult.append(item.duplicate(true))\n\tif Study.detail: Study.stop()\n\treturn result',
+    )
+    # Since #1262 the v5 archive preview builds a session with the same line.
+    edit(
+        game,
+        p,
+        'return slot.get("session")\n\tvar session := Session.new(definition)',
+        'return slot.get("session")\n\tif Study.detail: Study.start("second")\n\tvar session := Session.new(definition)\n\tif Study.detail: Study.stop()',
+    )
     span(p, "apply", "Store.apply(slot.data,session)")
+    # Since #1237 one render filters, sorts and adds the page cards in one loop.
     span(
         cat,
         "filter",
-        "filtered_ids.clear()",
-        "if _matches(id): filtered_ids.append(id)",
+        "var hits := matching_states(filters)",
+        "filtered_ids.assign(hits.keys())",
     )
-    span(cat, "sort", "filtered_ids.sort_custom(_before)")
-    span(cat, "cards", "_add_card(id)")
+    edit(
+        game,
+        cat,
+        "\tfiltered_ids.sort_custom(_before)\n\tif not selected_id in filtered_ids",
+        '\tif Study.detail: Study.start("sort")\n\tfiltered_ids.sort_custom(_before)\n\tif Study.detail: Study.stop()\n\tif not selected_id in filtered_ids',
+    )
+    span(cat, "cards", "for id: String in _page_ids(): _add_card(id, hits[id])")
     span("ui/reveal.gd", "image", "artwork = load(path) as Texture2D")
     span("book/main.gd", "layout", "add_child(app)")
     span(

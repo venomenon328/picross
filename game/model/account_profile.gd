@@ -279,7 +279,7 @@ func observe_generation(generation: String) -> bool:
 	return _blocked.is_empty()
 
 func _safe_slot(key: String) -> bool:
-	if not key in _store.registered_ids(): return false
+	if not _store.registered(key): return false
 	for suffix: String in Store.SaveRevision.SUFFIXES:
 		if not Recent.safe_file(_store.path_for(key, suffix)): return false
 	return true

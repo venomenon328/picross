@@ -169,8 +169,9 @@ func run() -> void:
 	# Fresh product lifecycle with no session: both valid empty and invalid data.
 	var registry: Dictionary = Registry.cached.duplicate(true)
 	for invalid: bool in [false,true]:
-		Registry.cached = registry.duplicate(true)
-		Registry.cached.entries = []
+		var empty: Dictionary = registry.duplicate(true)
+		empty.entries = []
+		Registry.cached = empty
 		Registry.load_error = "synthetic invalid registry" if invalid else ""
 		book = load("res://main.tscn").instantiate()
 		root.add_child(book)
@@ -187,8 +188,9 @@ func run() -> void:
 		check(book.app.album.visible and book.capture == null,"null session returns without retained resources")
 		book.free()
 		await frames()
-	Registry.cached = registry.duplicate(true)
-	Registry.cached.entries = []
+	var emptied: Dictionary = registry.duplicate(true)
+	emptied.entries = []
+	Registry.cached = emptied
 	Registry.load_error = ""
 	book = load("res://main.tscn").instantiate()
 	root.add_child(book)

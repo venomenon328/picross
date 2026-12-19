@@ -4,12 +4,17 @@ const PATH: String = "res://data/registry.json"
 const CATALOG_FORMAT := "picross-runtime-registry-v9"
 const CAPABILITY_PATH: String = "res://data/background-capability.json"
 const Difficulty = preload("res://model/catalog_difficulty.gd")
-static var cached: Dictionary = {}
+## The loaded catalog is sealed read-only. Replace it only by assignment; that
+## bumps the generation and the next lookup rebuilds the key/ID index once.
+static var cached: Dictionary = {}:
+	set(value):
+		cached = _sealed(value)
+		generation += 1
+static var generation: int = 0
 static var load_error: String = ""
 const BACKGROUND_PROFILES: Array = ["picross-background-png2304-v1", "picross-background-png2304x768-v1"]
 static var background_profiles: Array = ["picross-background-png2304-v1"]
-static var indexed_cache: Dictionary = {}
-static var indexed_count: int = -1
+static var indexed_generation: int = -1
 static var id_positions: Dictionary = {}
 static var key_positions: Dictionary = {}
 const LEGACY_BACKGROUND: Dictionary = {"status":"legacy", "image_revision":null, "asset":null}
@@ -296,18 +301,52 @@ static func categories() -> Array[Dictionary]:
 		result.append(item.duplicate(true))
 	return result
 
+## Seal top-level containers and rows in place. A later in-place write fails
+## loudly instead of silently diverging from the index.
+static func _sealed(value: Dictionary) -> Dictionary:
+	for field: String in ["entries", "categories"]:
+		var items: Variant = value.get(field)
+		if items is Array:
+			for item: Variant in items:
+				if item is Dictionary: item.make_read_only()
+			items.make_read_only()
+	value.make_read_only()
+	return value
+
+## Read-only lookup tables bound to the current catalog generation. A failed
+## load leaves the empty catalog, so no earlier assignment survives it.
 static func _index() -> Array:
-	var catalog: Dictionary = _load()
-	var items: Array = catalog.get("entries", [])
-	if not is_same(indexed_cache, catalog) or indexed_count != items.size():
-		id_positions.clear()
-		key_positions.clear()
+	_load()
+	var items: Array = cached.get("entries", [])
+	if indexed_generation != generation:
+		var ids: Dictionary = {}
+		var keys: Dictionary = {}
 		for index: int in range(items.size()):
-			id_positions[items[index].id] = index
-			key_positions[items[index].key] = index
-		indexed_cache = catalog
-		indexed_count = items.size()
+			ids[items[index].id] = index
+			keys[items[index].key] = index
+		ids.make_read_only()
+		keys.make_read_only()
+		id_positions = ids
+		key_positions = keys
+		indexed_generation = generation
 	return items
+
+static func has_key(key: String) -> bool:
+	_index()
+	return key_positions.has(key)
+
+## Save slot of a registered key without copying its row; "" when unknown.
+static func slot_of(key: String) -> String:
+	var items: Array = _index()
+	var index: int = key_positions.get(key, -1)
+	return str(items[index].save_slot) if index >= 0 else ""
+
+## A fresh list of registered keys in catalog order, without row copies.
+static func keys() -> Array[String]:
+	var result: Array[String] = []
+	for item: Dictionary in _index():
+		result.append(str(item.key))
+	return result
 
 static func by_key(key: String) -> Dictionary:
 	var items: Array = _index()

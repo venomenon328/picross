@@ -104,6 +104,13 @@ static func definition(identifier: String, name: String) -> Dictionary:
 		"columns":[[{"length":1,"color":1}],[{"length":1,"color":1}]],
 		"reveal":{"version":1,"definition_id":identifier,"name":name,"image":"res://art/fixtures/t01.svg"}}
 
+## The registry is sealed; change a row through a replaced catalog copy.
+static func replace_row(id: String, changes: Dictionary) -> void:
+	var next: Dictionary = Registry.cached.duplicate(true)
+	for row: Dictionary in next.entries:
+		if row.id == id: row.merge(changes, true)
+	Registry.cached = next
+
 static func save_cases(runner: SceneTree, version: int = 7) -> void:
 	var original: Dictionary = Registry.cached
 	var data: Dictionary = registry("legacy", version)
@@ -156,11 +163,9 @@ static func save_cases(runner: SceneTree, version: int = 7) -> void:
 		var before: Dictionary = JSON.parse_string(JSON.stringify(Store.snapshot(session, session.view_state)))
 		runner.check(store.write_slot(session, session.view_state).is_empty(), "PE-A1 actual initial save " + state)
 		var save_bytes: PackedByteArray = FileAccess.get_file_as_bytes(store.path_for(key))
-		for row: Dictionary in Registry.cached.entries:
-			if row.id == entry.id:
-				row.name = "After " + state
-				row.category_id = "renamed-category"
-				if version == 8: row.reveal = row.reveal.get_basename() + ".png"
+		var renamed: Dictionary = {"name": "After " + state, "category_id": "renamed-category"}
+		if version == 8: renamed.reveal = str(Registry.by_id(entry.id).reveal).get_basename() + ".png"
+		replace_row(entry.id, renamed)
 		var current_definition: Dictionary = Definition.load_fixture(key)
 		var expected: Dictionary = old_definition.duplicate(true)
 		expected.reveal.name = "After " + state
@@ -168,12 +173,10 @@ static func save_cases(runner: SceneTree, version: int = 7) -> void:
 		runner.check(current_definition == expected, "PE-A1/A2 shared loader only overlays current presentation v%d/%s" % [version, state])
 		runner.check(Definition.validate(current_definition).is_empty(), "PE-A1/A2 current actual reveal validates v%d/%s" % [version, state])
 		if version == 7:
-			for row: Dictionary in Registry.cached.entries:
-				if row.id == entry.id: row.reveal = row.reveal.get_basename() + ".png"
+			replace_row(entry.id, {"reveal": str(Registry.by_id(entry.id).reveal).get_basename() + ".png"})
 			var unmigrated: Dictionary = Definition.load_fixture(key)
 			runner.check(unmigrated.reveal.image == old_definition.reveal.image and not Definition.validate(unmigrated).is_empty(), "PE-A2 v7 cannot acquire current-image overlay without migration " + state)
-			for row: Dictionary in Registry.cached.entries:
-				if row.id == entry.id: row.reveal = entry.reveal
+			replace_row(entry.id, {"reveal": entry.reveal})
 		runner.check(Registry.by_id(entry.id).category_id == "renamed-category", "PE-A1 indexed lookup uses current category " + state)
 		var loaded: Dictionary = store.load_slot(current_definition)
 		runner.check(loaded.status == "loaded", "PE-A1 old save remains compatible " + state)
@@ -193,13 +196,11 @@ static func save_cases(runner: SceneTree, version: int = 7) -> void:
 				if version == 8:
 					runner.check(restored.reveal().image == expected.reveal.image, "PE-A2 solved reveal uses current PNG resource")
 		if version == 8:
-			for row: Dictionary in Registry.cached.entries:
-				if row.id == entry.id: row.reveal = row.reveal.get_basename() + ".svg"
+			replace_row(entry.id, {"reveal": str(Registry.by_id(entry.id).reveal).get_basename() + ".svg"})
 			var returned: Dictionary = Definition.load_fixture(key)
 			expected.reveal.image = old_definition.reveal.image
 			runner.check(returned == expected and Definition.validate(returned).is_empty(), "PE-A2 PNG to SVG retains current name and definition identity " + state)
-			for row: Dictionary in Registry.cached.entries:
-				if row.id == entry.id: row.reveal = "art/fixtures/foreign.svg"
+			replace_row(entry.id, {"reveal": "art/fixtures/foreign.svg"})
 			runner.check(Definition.load_fixture(key).is_empty(), "PE-A2 rejects a foreign live reveal stem " + state)
 		runner.check(FileAccess.get_file_as_bytes(path) == definition_bytes, "PE-A1 overlay leaves definition bytes unchanged " + state)
 		runner.check(FileAccess.get_file_as_bytes(store.path_for(key)) == save_bytes, "PE-A1 load leaves save bytes unchanged " + state)
