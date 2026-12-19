@@ -32,6 +32,7 @@ services:
       SYNC_DEVICES: ${SYNC_DEVICES:-100}
       SYNC_AUTH_NAME: ${SYNC_AUTH_NAME:-10}
       SYNC_AUTH_IP: ${SYNC_AUTH_IP:-100}
+      SYNC_ALLOW_TIMETEST: ${SYNC_ALLOW_TIMETEST:-0}
     ports:
       - "127.0.0.1:${SYNC_PORT:-8000}:8000"
     command: ["sh", "-ec", "python -m sync.admin migrate && exec python -m uvicorn sync.api:app --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers"]

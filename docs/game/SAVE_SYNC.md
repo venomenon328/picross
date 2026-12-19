@@ -360,7 +360,8 @@ Registrierung sind ungültige/verbrauchte Einladungen und belegte Namen einheitl
 
 ### SYNC-P06: begrenzte Historie und Kontingente
 
-Default: aktueller Stand plus zehn frühere angenommene Fassungen je Rätsel;
+Default: aktueller Stand plus zehn frühere angenommene Fassungen je Rätsel
+(gezählt werden gespeicherte Fassungen; v4-Zeitstände fasst [ZEIT-DIENST-B](#service-rules) zusammen);
 maximal fünf offene Konfliktkandidaten je Rätsel. Überzählige älteste **angenommene**
 Historienfassungen dürfen beim erfolgreichen Schreiben entfernt werden, offene
 Konflikte nie automatisch. Bei voller Konfliktablage folgt `conflict_limit`
@@ -998,6 +999,26 @@ remove it and keeps its formats, receipts and sequence. Auth stays on v1.
 - v3 writes keep the stored time. Quotas count time and completions, the
   history limit (SYNC-P06) applies to stored versions, and backup and
   restore include all time data. v1 and v2 are unchanged.
+- **Time-only versions** ([ZEIT-DIENST-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7867793048), ZS-O1).
+  An applied v4 snapshot whose progress row (after the service applies help
+  and best values) equals the previous current version's, and whose time is
+  not `measured`, is a time-only version: it changes only the time of the
+  same attempt. A time-only version that follows a time-only version
+  replaces it in the history, so a run keeps only its newest version.
+  Versions with other progress or another attempt, a booked completion,
+  v3 writes, `reset`, `resolve`, `discard` and `restore` are never replaced
+  and end a run. The history limit counts stored versions (the current one
+  plus ten earlier ones), so a run counts once. A replaced revision behaves
+  like one that fell out of the history: `404` on read, `history_missing`
+  on restore. Revision numbers, receipts with retries and lost responses,
+  watermarks, conflict candidates with their own time, completions, the v3
+  view and quotas are unchanged. Backup and restore keep the coalesced
+  history exactly.
+- **Reserved test names** (ZS-O2). By default the service rejects a new
+  registration whose lowercased username starts with `timetest` with
+  `422 invalid_request`. No account is created and the invitation stays
+  valid. Only the explicit test configuration `SYNC_ALLOW_TIMETEST=1` of an
+  isolated service lifts it. Existing accounts, login and sync are unchanged.
 
 ### Client in time test mode
 

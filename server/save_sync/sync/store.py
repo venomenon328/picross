@@ -452,6 +452,7 @@ def apply(db, device, key, current, body):
         # A chosen version brings its own complete time. Without one, the attempt keeps its time.
         offered = source["attempt_time"]
     stamp = None
+    time_only = False
     if save and key[1]:
         data = json.loads(save)
         apply_highs(db, key, data)
@@ -461,16 +462,40 @@ def apply(db, device, key, current, body):
             stamp = effective_time(db, key, data["attempt"]["id"])
             if timed:
                 achievement.update(time=stamp, completion=completion)
+                time_only = time_only_version(db, key, revision, data, body)
     revision += 1
     db.execute(
-        """INSERT INTO versions(account_id,progress_space,puzzle_id,server_revision,definition_revision,save,device_id,device_name,attempt_time)
-                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-        (*key, revision, definition, save, device["device_id"], device["device_name"], Jsonb(stamp) if stamp else None),
+        """INSERT INTO versions(account_id,progress_space,puzzle_id,server_revision,definition_revision,save,device_id,device_name,attempt_time,time_only)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+        (*key, revision, definition, save, device["device_id"], device["device_name"], Jsonb(stamp) if stamp else None,
+         time_only),
     )
     db.execute("UPDATE puzzles SET server_revision=%s WHERE account_id=%s AND progress_space=%s AND puzzle_id=%s", (revision, *key))
-    db.execute("DELETE" + VERSION + " AND server_revision<%s", (*key, revision - 10))
+    if time_only:
+        # ZS-O1: of a run of time-only versions only the newest stays in the history.
+        db.execute("DELETE" + VERSION + " AND server_revision=%s AND time_only", (*key, revision - 1))
+    # SYNC-P06 counts stored versions: the current one plus ten earlier ones.
+    db.execute(
+        "DELETE" + VERSION + " AND server_revision < (SELECT min(server_revision) FROM (SELECT server_revision"
+        + VERSION + " ORDER BY server_revision DESC LIMIT %s) AS kept)",
+        (*key, *key, HISTORY + 1),
+    )
     check_quota(db, key[0])
     return "ok", revision, cid, achievement
+
+
+HISTORY = 10
+
+
+def time_only_version(db, key, revision, data, body):
+    """An applied v4 snapshot that leaves the current progress row unchanged and changes only its attempt's time.
+
+    The progress row includes the attempt. A measured snapshot books or repeats a completion and never counts.
+    """
+    if not revision or body.time.status == "measured":
+        return False
+    row = db.execute("SELECT save" + VERSION + " AND server_revision=%s", (*key, revision)).fetchone()
+    return row is not None and row["save"] is not None and json.loads(row["save"]) == data
 
 
 def checkpoint(device):
