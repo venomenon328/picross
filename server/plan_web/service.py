@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 from .contracts import (Fault, COMMENTS, INBOX, RES, ID, PUZZLE, UUID, check, context, fields, number,
-                        operation, plaintext, reason, resolution, serialized, token, utc)
+                        operation, plaintext, reason, reservation_allowed, resolution, serialized, token, utc)
 
 
 @dataclass
@@ -187,7 +187,7 @@ class Service:
                 expect(entry, request["expected_revision"])
                 if identifier not in puzzles and not (entry and chapter is None):
                     raise Fault("not_found")
-                if reason(puzzles, chapters, identifier, chapter):
+                if not reservation_allowed(puzzles, chapters, identifier, chapter):
                     raise Fault("chapter_not_eligible")
                 return dict(chapter_id=chapter, revision=current_revision(entry) + 1, updated_at=utc(),
                             report_context=report, last_operation=op)

@@ -192,10 +192,18 @@ bestehenden Ausfallstatus.
 
 ## Vormerken eines Rätsels
 
-Integrierte sichtbare Rätsel können auf eines ihrer aktuell als `passend`
-oder `denkbar` beurteilten Kapitel vorgemerkt werden. Höchstens eine
-Vormerkung je Rätsel, unabhängig von mehreren Eignungen. Änderung zeigt
-bisheriges und neues Kapitel, bevor bewusst gespeichert wird.
+Integrierte sichtbare Rätsel können auf jedes ihrer als `passend` oder
+`denkbar` beurteilten Kapitel vorgemerkt werden, solange das Kapitel im
+aktiven Bericht vorhanden ist. Bei `assessed` ist die Vormerkung gültig.
+Bei `stale` bleiben die gespeicherten Empfehlungen ausdrücklich als
+prüfbedürftig auswählbar und speicherbar; die bestätigte Vormerkung hat
+`validity=needs_review` und `reason=assessment_stale`. Sie zählt erst nach
+aktueller bestätigter Beurteilung derselben Beziehung als gültig. Andere
+Kapitel, `unreviewed`, `unresolved`, `no_fit`, ausgeblendete oder entfernte
+Rätsel erlauben keine neue Kapitelvormerkung. Die Oberfläche zeigt beide
+Eignungsstärken und den Prüfstatus in der Auswahl. Höchstens eine Vormerkung
+je Rätsel, unabhängig von mehreren Eignungen. Änderung zeigt bisheriges und
+neues Kapitel, bevor bewusst gespeichert wird.
 
 In other suitable chapters, the puzzle remains in the normal suitability pool
 with explicit text **Bereits für … vorgemerkt**; color or a tooltip alone is
@@ -325,7 +333,10 @@ Bei `valid` ist `reason=null`; andernfalls erster zutreffender
 Grund in dieser Reihenfolge: `puzzle_missing`, `puzzle_hidden`,
 `chapter_missing`, `assessment_unreviewed`, `assessment_stale`,
 `chapter_ineligible`. Ein vorhandenes Kapitel ohne aktuelle passende/
-denkbare Beziehung fällt unter den letzten Grund.
+denkbare Beziehung fällt bei aktueller Beurteilung unter den letzten Grund.
+Die Schreibzulässigkeit ist davon getrennt: eine frühere Empfehlung bei
+`assessment_stale` darf vorläufig gespeichert werden, aber kein Kapitel ohne
+solche Beziehung und kein fehlendes oder ausgeblendetes Objekt.
 
 ### planning/idea-inbox.json
 

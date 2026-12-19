@@ -44,6 +44,13 @@ export function matches(row) {
   return row.assessment.status === "assessed" ? row.assessment.matches : [];
 }
 
+// Former recommendations remain available for provisional reservations, not suitability totals.
+export function reservationMatches(row, chapters) {
+  if (!row?.visible || !["assessed", "stale"].includes(row.assessment.status)) return [];
+  return row.assessment.matches.filter(item => chapters.has(item.chapter) &&
+    ["passend", "denkbar"].includes(item.strength));
+}
+
 export function filterRows(rows, filter, { ideas = false } = {}) {
   const query = normalize((filter.search || "").trim());
   return rows.filter((row) => {
