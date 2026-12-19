@@ -66,6 +66,11 @@
       "path": "game/tests/za1_probe.gd",
       "disposition": "change-scoped",
       "reason": "ZS-A2: the ZA-1 pixel oracle reads the album preview at the same deliberate wrong cell as the inherited RP6 partial stage, not at the corner. Existing permanent probe; no product change."
+    },
+    {
+      "path": "game/tests/rp6_capture.gd",
+      "disposition": "change-scoped",
+      "reason": "ZS-A2, owner decision after the bisect in PR #1281: the catalog page at 1280x720 / UI 125 % shrank stepwise (#533, #538, #554, #866), so a 279 px card no longer fits the 236 px viewport. SYNC-B2 (#866) made this the catalog rule: ensure_in_scroll shows a card whole when it fits and otherwise its complete picture area. The RP6 reachability check now asserts exactly that rule instead of whole cards. Existing permanent probe; no product or layout change."
     }
   ],
   "core_change": "sync.server now sets the toolchain flag and passes the toolchain cache to the service test, which starts real Godot clients. No new job, no other selection change.",
