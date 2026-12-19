@@ -62,6 +62,7 @@ Formen, nicht die Definition des Motivs.
 | idee-taro | Taro | 15 × 20 | monochrom | Eine konische Knolle mit wenigen kräftigen ringförmigen Schalenstreifen, davor eine dicke angeschnittene Scheibe. Die helle Schnittfläche hebt sich deutlich von der dunklen Schale ab. |
 | idee-olluco | Olluco | 15 × 15 | farbig | Drei unterschiedlich geformte kleine gelbe und rosarote längliche Knollen versetzt angeordnet, eine angeschnitten mit heller Schnittfläche. Wenige große Flecken statt feiner Schalenzeichnung. |
 | idee-chayote | Chayote | 15 × 20 | farbig | Ein einzelner hellgrüner birnenförmiger Fruchtkörper mit tief gefurchtem breitem unteren Ende und zwei breiten dunkleren Längsrippen; leicht geneigt. |
+| idee-wasserspinat | Wasserspinat | 20 × 20 | monochrom | Ein kleines schräg gestelltes Bündel langer, hohler Stängel mit mehreren deutlich pfeilförmigen Blättern und frei sichtbaren Stielzwischenräumen. |
 | idee-maiskolben | Maiskolben | 15 × 20 | farbig | Ein einzelner gelber Maiskolben mit wenigen breiten Reihen angedeuteter Körner und zwei nach unten aufgebogenen grünen Hüllblättern. |
 | idee-paprikazopf | Ungarischer Paprikazopf | 15 × 20 | farbig | Ein senkrecht hängender Strang aus dicht gebündelten, langen roten Gewürzpaprikaschoten an einer Schnur mit grünen Stielansätzen. |
 | idee-bananenbluete | Bananenblüte | 15 × 20 | farbig | Eine hängende, zapfenförmige Blüte aus dunkelvioletten Hüllblättern, von denen eines aufklappt und eine Reihe gelber Einzelblüten zeigt. |
@@ -234,6 +235,7 @@ Formen, nicht die Definition des Motivs.
 | idee-blauwal | Blauwal vor Sri Lanka | 25 × 15 | farbig | Ein langgestreckter blaugrauer Wal knapp unter der Wasseroberfläche mit hellen Fleckenflächen, kleiner Rückenfinne und hoher Blasfontäne darüber. |
 | idee-koralle | Rote Edelkoralle | 20 × 20 | farbig | Ein frei stehender, kräftig roter Korallenzweig mit wenigen dicken Ästen und kleinen weißen Polypenpunkten auf hellblauem Grund. |
 | idee-alien-korallenwesen | Alien-Korallenwesen | 20 × 20 | farbig | Schwimmendes fremdartiges Wasserwesen mit fächerförmigen verzweigten Korallenarmen, großen Augen und farbigem Körperkern. |
+| idee-seegurke | Seegurke | 20 × 15 | farbig | Länglicher braun-oranger, leicht gebogener Körper am Meeresboden, wenige breite Warzenfelder, klar erkennbare weiche Enden und eine kleine Tentakelkrone. |
 | idee-karibik-manati | Karibik-Manati | 20 × 15 | monochrom | Rundliches schwimmendes Wasserwesen mit stumpfer Schnauze, zwei kurzen Vorderflossen und breitem löffelförmigem Schwanz; wenige helle Binnenflächen. |
 | idee-muraene | Mittelmeer-Muräne | 25 × 15 | farbig | Eine aus einer Felsspalte ragende Muräne mit langem braunem, gelb geflecktem Körper und geöffnetem Maul. Der Fels bildet eine große graue Fläche. |
 | idee-narwal | Narwal | 25 × 15 | monochrom | Ein schwimmender gefleckter Wal mit rundem Kopf und langem, gerade nach vorn ragendem, spiralig gedrehtem Stoßzahn. |

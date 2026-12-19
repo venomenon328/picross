@@ -5,7 +5,7 @@
   "modules": [
     "tools.plan_web.data"
   ],
-  "purpose": "Motivpflege: 31 offizielle Ideen entfernen, 14 regional umdeuten oder konkretisieren und 150 neue Ideen mit Kapitelbeurteilungen ergänzen.",
+  "purpose": "Motivpflege: 29 offizielle Ideen entfernen, 14 regional umdeuten oder konkretisieren und 150 neue Ideen mit Kapitelbeurteilungen ergänzen.",
   "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Keine Inbox-Entscheidungen, kein Live-Publish.",
   "test_changes": [],
   "core_change": null,
