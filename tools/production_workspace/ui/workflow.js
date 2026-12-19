@@ -482,6 +482,6 @@ const PW = (()=>{
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
   return lines.join('\n\n');
  }
- return {steps,step,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ return {steps,step,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

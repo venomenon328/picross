@@ -699,6 +699,25 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(offer_ready(motif, {'missing': [], 'findings': [{'eligible': True}]}))
         self.assertFalse(offer_ready(raster, {'missing': ['Kein Proof'], 'findings': []}))
 
+    def test_grid_request_validates_optional_form_fields(self):
+        module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
+        script = r"""
+const assert = require('node:assert/strict');
+const PW = require(process.argv[1]);
+assert.deepEqual(PW.gridRequest({width:'25'}), ['Breite: ungefähr 25 Zellen.']);
+assert.deepEqual(PW.gridRequest({height:'20'}), ['Höhe: ungefähr 20 Zellen.']);
+assert.deepEqual(PW.gridRequest({width:'',height:'',colors:''}), []);
+assert.doesNotThrow(()=>PW.gridRequest({width:'1',height:'50',sizeAccuracy:'exact'}));
+assert.doesNotThrow(()=>PW.gridRequest({colors:'4',mode:'color',colorAccuracy:'exact'}));
+assert.doesNotThrow(()=>PW.gridRequest({colors:'1',colorAccuracy:'exact'}));
+for(const [field,value] of [['width','0'],['height','51'],['width','2.5'],['height','abc']])
+  assert.throws(()=>PW.gridRequest({[field]:value}), /ganze Zahl von 1 bis 50/);
+assert.throws(()=>PW.gridRequest({colors:'9',mode:'color'}), /ganze Zahl von 2 bis 8/);
+"""
+        result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
+                                text=True, encoding='utf-8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_workspace_order_effect_and_payload_share_intentions(self):
         module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
         script = r"""
