@@ -298,18 +298,37 @@ mindestens eine Beziehung mit `chapter,strength,reason`, einer Stärke
 `null`. `unresolved` und `no_fit` erhalten eine Begründung in `note` und
 eine leere Beziehungsliste. `preferred` ist `null` oder genau eine ID aus
 den Beziehungen. Fehlender Eintrag und veraltete Bindung stehen sichtbar
-offen. Ihre Beziehungen zählen in keinem Kapitelpool.
+offen. Ihre Beziehungen zählen in keinem Kapitelpool. Bei Rätseln bleiben
+frühere passende und denkbare Empfehlungen als vorläufige Vormerkung
+[auswählbar](PLAN_WEB_WRITES.md#vormerken-eines-rätsels).
 
-`basis` aus der Ausgabe von `basis` bindet bei Rätseln den Motivnamen,
-die Kategorie-ID und die Bildidentität der kleinen Katalogvorschau. Bei Ideen
-bindet sie Name, Kategorie-ID, Beschreibung, Breite, Höhe und Typ. Alle
-Bindungen sind SHA-256 über kanonisches UTF-8-JSON. Die Kapitelbindung
+`basis` aus der Ausgabe von `basis` bindet bei Rätseln die redaktionelle
+Motividentität: SHA-256 über das kanonische UTF-8-JSON-Array
+`["puzzle-motif-v2", id, name, category_id]`. Die stabile Rätsel-ID, der
+Motivname und die Kategorie-ID sind maßgeblich; die Bild-, Raster- und
+Hintergrundbytes gehören nicht dazu. Die Vorschau und alle anderen
+Berichtsressourcen bleiben unabhängig davon vollständig an den Quellcommit
+und ihre geprüften Hashes gebunden. Eine reine gestalterische Überarbeitung
+ändert die Kapitelbeurteilung nicht. Ändert sich bei gleichem Namen und
+gleicher Kategorie der fachlich relevante Bildinhalt, muss diese Änderung
+redaktionell neu beurteilt werden; der Bericht erkennt keine Motivsemantik
+in Pixeln. Bei Ideen bindet `basis` weiterhin Name, Kategorie-ID,
+Beschreibung, Breite, Höhe und Typ. Alle Bindungen sind SHA-256 über
+kanonisches UTF-8-JSON. Die Kapitelbindung
 enthält bei Eignungen die aus `chapters` ausgegebenen Hashes der genannten
 Kapitel. Bei offenen oder abgelehnten Einschätzungen hat sie allein den
 Schlüssel `all` mit der ausgegebenen Gesamtsumme der Kapitelbindungen als
 Hash. Die Darstellungsreihenfolge und Änderungen außerhalb dieser Daten
 wirken sich auf keine Bindung aus. Eine weitreichende Änderung, etwa ein
 neues Kapitel, kann gerade zuvor kapitellose Motive neu prüfenswert machen.
+
+Die einmalige Umstellung auf `puzzle-motif-v2` in
+[PLAN-WEB-RESERVATIONS-A](https://github.com/venomenon328/picross/issues/1308)
+vergleicht alle alten Motiv- und Kapitelbindungen; nur bereits aktuelle
+oder anhand der tatsächlich geänderten Vorschau fachlich neu geprüfte
+Beurteilungen erhalten die neue Bindung. Sie ändert weder Eignungsstärken
+noch ungeklärte Entscheidungen automatisch. Keine Migration beim
+Berichtsbau, keine Änderung an Ideen- oder Betriebsdaten.
 
 `produced` ist ein weiterhin lesbares Kompatibilitätsfeld für ältere
 Quellstände: nach Kandidaten-ID indiziert mit

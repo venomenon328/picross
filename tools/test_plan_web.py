@@ -63,6 +63,15 @@ class EditorialTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "doppelte Kandidaten-ID"):
                 model.read_candidates(root, {"essbar"})
 
+    def test_puzzle_motif_basis_survives_presentation_changes(self):
+        puzzle = dict(id="pz-tasse", name="Tasse", category="haushalt", preview="old.png", width=12, height=10)
+        basis = model.puzzle_basis(puzzle)
+        self.assertEqual(basis, model.digest(["puzzle-motif-v2", "pz-tasse", "Tasse", "haushalt"]))
+        self.assertEqual(basis, model.puzzle_basis(puzzle | {"preview": "new.png", "width": 20,
+                                                               "grid": "new-grid.png", "background": "new-bg.png"}))
+        for change in ({"id": "pz-kanne"}, {"name": "Kanne"}, {"category": "essen"}):
+            self.assertNotEqual(basis, model.puzzle_basis(puzzle | change))
+
     def test_stale_and_invalid_are_distinct(self):
         basis = model.digest("motiv")
         chapters = {"nord": model.digest("nord"), "sued": model.digest("sued")}
