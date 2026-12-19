@@ -198,17 +198,17 @@
     "915bbb17-0cdf-4b06-a443-33850d43c6d8": {
       "create_payload_sha256": "fc6f7714bb5ec5e9893d293e22a136ab7312ba9243288a826bdbe5ab99e56a10",
       "created_at": "2026-12-03T18:39:10Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-19T13:12:59Z",
       "last_operation": {
-        "id": "915bbb17-0cdf-4b06-a443-33850d43c6d8",
-        "payload_sha256": "fc6f7714bb5ec5e9893d293e22a136ab7312ba9243288a826bdbe5ab99e56a10"
+        "id": "06824ea9-6e32-4b19-866a-5aaca8e617ad",
+        "payload_sha256": "ab43a0f9214715b56818eaf38f993a926751c4fca8e2364f89520ac519c9654b"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
         "kind": "puzzle"
       },
-      "text": "Überarbeiten: Symmetrie und gleichmäßiger Rahmen"
+      "text": null
     },
     "a1dee68f-28aa-4525-85b3-11db3f0d47dc": {
       "create_payload_sha256": "ea177fc4951e1b4ac2ff19e4eda6840f972885bc59ff4e72fd643a345d8c2764",
