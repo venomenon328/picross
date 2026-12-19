@@ -304,18 +304,18 @@
   "name": "Om",
   "reveal": {
     "asset": {
-      "bytes": 1369591,
+      "bytes": 1492298,
       "file": "game/art/content/om_001.png",
-      "sha256": "3ce9799443da21c46dc63754670f3fb89ec3822ca267c26c27d1e4cb4ce3387e"
+      "sha256": "7a0508860f22cb75add5551c0bb0c219c2bb22f048643380d21c2f1611abc2ce"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 18922,
+            "bytes": 19981,
             "file": "game/art/catalog/pz-87bf2975c82540a399a3d0c7fa180a25-ui100.png",
-            "sha256": "1e6127dd388afffc7e350b1c550ceb0a79507c42a100f357ae6a3a83d7334a8e"
+            "sha256": "b6497d109fdcd39de6ff7632d8ef9967a2fa95b02b445f7c2c005c754600de84"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -323,9 +323,9 @@
         },
         {
           "asset": {
-            "bytes": 27198,
+            "bytes": 28778,
             "file": "game/art/catalog/pz-87bf2975c82540a399a3d0c7fa180a25-ui125.png",
-            "sha256": "efd902a30774d70183903244afe6820da65369c1bfb5fbceee313eb0f136e23f"
+            "sha256": "e1410cadc849612427a65fd6b85124ba4da6dede3d67d852ed1acdcf8c302aa9"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -335,7 +335,7 @@
       "source_height": 1254,
       "source_width": 1254
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "om_001",
   "visible": true
