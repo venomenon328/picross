@@ -1195,13 +1195,16 @@ func card_geometry() -> Array:
 func catalog_labels() -> void:
 	# Fixed metadata examples, independent of the production inventory.
 	var levels: Array = [null,"L1","L2","L3","L4","L5"]
+	var rated: Dictionary = Registry.cached.duplicate(true)
 	for index: int in range(app.sessions.size()):
 		var value: Variant = null
 		if levels[index] != null:
 			value = {"method":"picross-difficulty-orientation-v3","level":levels[index],"assessment_type":"instrumented","confidence":"medium","plausible_range":[levels[index],levels[index]],"r4_required":index == 5}
 		app.album.metadata[app.sessions[index].definition.id]["difficulty"] = value
-		for entry: Dictionary in Registry.cached.entries:
+		for entry: Dictionary in rated.entries:
 			if entry.id == app.sessions[index].definition.id: entry.difficulty = value
+	# The registry is sealed; the rated rows enter through a replaced copy.
+	Registry.cached = rated
 	for spec: Array in [[1280,720,1.25],[1920,1080,1.0]]:
 		surface.size = Vector2i(spec[0],spec[1])
 		app.set_ui_scale(float(spec[2]))

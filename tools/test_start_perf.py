@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -41,6 +42,38 @@ class RecipeTests(unittest.TestCase):
             (path / "data/registry.json").touch()
             with self.assertRaises(ValueError):
                 recipe.generate(path, 150)
+
+    def test_anchors_bind_current_game(self):
+        # Positive control: every anchor hits the current sources exactly once.
+        def ignore(path, names):
+            return [
+                n
+                for n in names
+                if not (Path(path, n).is_dir() or n.endswith((".gd", ".html")))
+                and n != "project.godot"
+            ]
+
+        with TemporaryDirectory() as temp:
+            game = Path(temp) / "game"
+            shutil.copytree(build.ROOT / "game", game, ignore=ignore)
+            project = game / "project.godot"
+            lines = [
+                f'sync/api_base="{recipe.SERVER}"'
+                if line.startswith("sync/api_base=")
+                else line
+                for line in project.read_text("utf8").splitlines()
+            ]
+            project.write_text("\n".join(lines) + "\n", encoding="utf8")
+            instrument.instrument(game)
+            store = (game / "model/save_store.gd").read_text("utf8")
+            registry = (game / "model/content_registry.gd").read_text("utf8")
+            self.assertEqual(store.count('Study.start("membership")'), 1)
+            for tag in ("registryIndex", "registryKeys", "registryEntries"):
+                self.assertEqual(registry.count(f'Study.start("{tag}")'), 1, tag)
+            self.assertEqual(
+                registry.count("Study.start("), registry.count("Study.stop()")
+            )
+            self.assertNotIn("registryCopies", store + registry)
 
     def test_abort_removes_profile_and_skips_warm(self):
         with TemporaryDirectory() as temp:
