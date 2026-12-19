@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 1054751,
+      "bytes": 1568641,
       "file": "game/art/backgrounds/pz-72eb9b188896440c8a9a833e803835ec.png",
-      "sha256": "b0e847fc48cf773f7b955488bfc9a3ffa856c45904f6ed6b28880909e10389ed"
+      "sha256": "90fc150678e1f323f15056e7aff4e6b29bb6a3c7fd6f2f370463c6b9d2de4b06"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "saeuger",

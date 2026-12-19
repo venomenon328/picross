@@ -316,18 +316,18 @@
   "name": "Reisterrassen",
   "reveal": {
     "asset": {
-      "bytes": 3696872,
+      "bytes": 3622509,
       "file": "game/art/content/pz-reisterrassen.png",
-      "sha256": "8226bcc46ebdb6fe252903229fa385c3187d0015304d820686630944190404fd"
+      "sha256": "de9977b21c35b8a58eb5652dd6d19306fb91560d22ab828f66ffb6da62ac15bc"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 43850,
+            "bytes": 46204,
             "file": "game/art/catalog/pz-reisterrassen-ui100.png",
-            "sha256": "d29f35c626055923899e1fa6b82d040c13342bafb018fcba82c134b5aa6b9477"
+            "sha256": "3d7111198c556b45155322b95cc32023da4688c3de82a25492007fe96e6522bb"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -335,9 +335,9 @@
         },
         {
           "asset": {
-            "bytes": 67176,
+            "bytes": 70688,
             "file": "game/art/catalog/pz-reisterrassen-ui125.png",
-            "sha256": "aef95a2a093142504de86e7230334b8ef0409608d5acb6bd625777d1531e14f2"
+            "sha256": "a257f1864d239b8f83eaee6bf865292ac5a774e535e253ecf2aa83b190a11b31"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -347,7 +347,7 @@
       "source_height": 1024,
       "source_width": 1536
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-reisterrassen",
   "visible": true
