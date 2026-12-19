@@ -1,0 +1,4 @@
+author: OpenAI ChatGPT, native Bildgenerierung im Nutzerauftrag
+changes: Originalbytes unverändert übernommen; separate deterministische Ableitung im HG31-Profil.
+source: Eigenständiges natives ImageGen-Original für diesen Produktionsauftrag
+usage_basis: Auftragsbezogen generierte Kontextzeichnung zur Verwendung im beauftragten Picross-Rätsel; keine fremden Bildvorlagen.
