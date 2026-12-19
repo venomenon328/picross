@@ -13,7 +13,7 @@
     "native.export",
     "delivery"
   ],
-  "purpose": "Check locale preference including the incomplete Spanish release, translated UI and headings, PE drafts, generated resources, game installer inputs, Windows pack and web delivery. Check editorial equivalence and rendering once locally.",
+  "purpose": "Check locale preference including the incomplete Spanish release, complete British and American English targets, reapproved German motif notes and the new Eiffel Tower note, translated UI and headings, PE drafts, generated resources, game installer inputs, Windows pack and web delivery. Check editorial equivalence and rendering once locally.",
   "omitted": "No live deployment, account server, solver, adapters or gameplay changes. No separate browser dispatch or manual Windows acceptance in this package.",
   "test_changes": [
     {
