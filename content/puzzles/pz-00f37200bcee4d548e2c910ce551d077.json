@@ -308,38 +308,38 @@
   "name": "Drachenfrucht",
   "reveal": {
     "asset": {
-      "bytes": 2049368,
+      "bytes": 2513511,
       "file": "game/art/content/drachenfrucht_001.png",
-      "sha256": "5c0b9e57e2a66edfcdd223d72718383c62b205766eb59247bac0a290aaa81070"
+      "sha256": "35251c0d0eeb6d93675378a1f3b7fe0fafb12631dd9ee0e2e7e62dcdc28a00c2"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25634,
+            "bytes": 26028,
             "file": "game/art/catalog/pz-00f37200bcee4d548e2c910ce551d077-ui100.png",
-            "sha256": "9030bc706cfaa49bf275da82b38ccc4724595292ac028e952be6797d02995b6c"
+            "sha256": "35b279474bcee16c55cc7070bbcb8da46d47321333591ba1332e639953683fd3"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 112
+          "width": 105
         },
         {
           "asset": {
-            "bytes": 37439,
+            "bytes": 38690,
             "file": "game/art/catalog/pz-00f37200bcee4d548e2c910ce551d077-ui125.png",
-            "sha256": "91337b045e9441ab1eba274a3ba869e6af2838f94cff01846324e6e4e259dc21"
+            "sha256": "5bdc44af46df9a87531d74e1a05cede4f2765a1311d14407aee44f1af8f6f0d1"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 140
+          "width": 132
         }
       ],
-      "source_height": 1254,
-      "source_width": 1254
+      "source_height": 1295,
+      "source_width": 1214
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "drachenfrucht_001",
   "visible": true
