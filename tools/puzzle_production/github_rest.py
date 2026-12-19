@@ -12,7 +12,6 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 from tools import work_refs
 from tools.app_products import PW
-from tools.production_workspace.release import version_tuple
 from tools.work_refs import REPOSITORY
 API = 'https://api.github.com/repos/' + REPOSITORY
 TOKEN_NAMES = ('GH_TOKEN', 'GITHUB_TOKEN')
@@ -155,6 +154,10 @@ def _pw_update_tag(route):
     prefix = '/git/ref/tags/' + PW.prefix
     if not route.startswith(prefix):
         return False
+    # Only the installed updater uses this route; the single-file launcher
+    # deliberately does not bundle the installed release module.
+    from tools.production_workspace.release import version_tuple
+
     try:
         return PW.supports_line(version_tuple(route.removeprefix(prefix)))
     except ValueError:
