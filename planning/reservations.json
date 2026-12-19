@@ -1196,6 +1196,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:50:19Z"
     },
+    "pz-orang-utan": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "54365cdc-d3b3-4d49-8c62-e8185e28f488",
+        "payload_sha256": "70704a1176764daaa099653ee0d558b91745e8e6658c71c6b13b5622bc93374e"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T23:00:02Z"
+    },
     "pz-orbitalstadt": {
       "chapter_id": "science-fiction-alienwelten",
       "last_operation": {
