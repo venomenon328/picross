@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 448951,
+      "bytes": 1071053,
       "file": "game/art/backgrounds/pz-pfingstrose.png",
-      "sha256": "3b3001d95d05f710a30322429f4f493cac84fa13c770490aad0865873fbdd8ca"
+      "sha256": "00264f778d15f85f83be2a6d438c1c81e6c8e05677d8cd46cd57086c5235ae3e"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "blumen-pflanzen",

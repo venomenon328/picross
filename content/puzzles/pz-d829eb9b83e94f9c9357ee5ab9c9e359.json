@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 625902,
+      "bytes": 1144536,
       "file": "game/art/backgrounds/pz-d829eb9b83e94f9c9357ee5ab9c9e359.png",
-      "sha256": "e2c2b77307592016b0844991d3a524ff077f33f2dec2792865d511a91c088ecc"
+      "sha256": "db95205e266c6b4443d458325e9c7e3c59e2b52a5d406e8959588de3264c5880"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "menschen-berufe",
