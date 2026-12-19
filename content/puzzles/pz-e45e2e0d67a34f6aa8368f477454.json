@@ -23,13 +23,13 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 9667,
+    "bytes": 9824,
     "file": "game/data/content/koelner_dom_001.json",
-    "sha256": "20fb5ac1bd16183a00de4f8413c8b0763f624467d5a5dacf76f3bf4f328473b7"
+    "sha256": "d7ba886a3a927d1bc0e77b70078642c4fe04825abf7d954d5183e4bd27eb43ff"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "47a4537632f55e6a8e22a61b95e800a618aaa857c6187fae48a2810d0db6ca68",
+      "analysis_hash": "c5510f1dc29b5bd0960325484547633d235fc98cb7782af0e3fc387ff383f182",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -38,83 +38,90 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          121486,
-          406455
+          35392,
+          117711
         ],
-        "spans": 348,
+        "spans": 381,
         "strong_waves": 0,
-        "wave_count": 10
+        "wave_count": 14
       },
       "reason": null,
-      "result_hash": "b64410af967211794560a284d123a1687cb82a2082a8273298ae0155ba02800a",
+      "result_hash": "66629ccf4fc481509b2b78a3e85d28806c6ecead89f448211124c33cf65e6cee",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 1500,
         "clue_length_histogram": {
-          "1": 32,
-          "10": 2,
+          "1": 85,
+          "10": 1,
           "11": 8,
-          "13": 8,
+          "12": 3,
+          "13": 2,
           "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 1,
+          "18": 2,
           "19": 2,
-          "2": 80,
+          "2": 33,
+          "20": 1,
           "21": 2,
-          "23": 2,
-          "24": 2,
-          "25": 2,
-          "26": 2,
-          "28": 2,
-          "3": 30,
-          "30": 1,
-          "31": 2,
-          "36": 2,
-          "39": 2,
-          "4": 34,
-          "40": 2,
-          "5": 30,
-          "6": 6,
-          "8": 2,
-          "9": 6
+          "22": 1,
+          "23": 1,
+          "26": 1,
+          "28": 1,
+          "3": 48,
+          "30": 2,
+          "32": 1,
+          "33": 1,
+          "37": 1,
+          "4": 33,
+          "40": 1,
+          "42": 1,
+          "5": 8,
+          "6": 3,
+          "7": 8,
+          "8": 6,
+          "9": 7
         },
         "colors": 1,
-        "geometric_slack": 1249,
+        "geometric_slack": 1412,
         "height": 50,
-        "mandatory_gaps": 183,
-        "short_blocks": 112,
-        "total_clue_length": 1568,
-        "total_clues": 263,
+        "mandatory_gaps": 190,
+        "short_blocks": 118,
+        "total_clue_length": 1398,
+        "total_clues": 270,
         "width": 30
       },
-      "trace_hash": "eb51fe9ee7a80af8f0a84a322084acf35c8e185fd112e13bd630a6bc6d18fd9c"
+      "trace_hash": "5f014533173c11d6a9c7206a30356d29794cbd96f0bfa2a0fcb06355b49c4f29"
     },
     "logic_binding": {
-      "matrix_hash": "5d66e34925d86fc4e7e101e49cea9edd1e9202c6416f81ed52b6804d88e9bc67"
+      "matrix_hash": "12c21c0f6ee73c587c8d198563a608543997d975b317ff00b11979607676e62b"
     },
     "rating": {
-      "analysis_result_hash": "b64410af967211794560a284d123a1687cb82a2082a8273298ae0155ba02800a",
+      "analysis_result_hash": "66629ccf4fc481509b2b78a3e85d28806c6ecead89f448211124c33cf65e6cee",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "e0d710d034de056194cc7b71f516829c503b5a31c4327e8a3b87bf16d4eaa61d",
+      "rating_hash": "578fe2d5ede9e29501b8a155c5a6d31008effe14fb6458fe37979d8f06e86fee",
       "result": {
         "boundary_margin": [
-          366054987379,
-          932092360920
+          119934588919,
+          295562119380
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            2453,
-            4230
+            253,
+            430
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            447,
-            4280
+            993,
+            9220
           ],
           "geometry_workload": [
             7,
@@ -125,12 +132,12 @@
             1
           ],
           "search": [
-            60743,
-            270970
+            8848,
+            39237
           ],
           "search_peak": [
-            60743,
-            270970
+            8848,
+            39237
           ],
           "search_recurrence": [
             0,
@@ -141,11 +148,11 @@
             4
           ],
           "workload": [
-            5975375,
-            6879672
+            1326189,
+            1506548
           ]
         },
-        "display_score": "1.342724",
+        "display_score": "1.355785",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -156,73 +163,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            121486,
-            406455
+            35392,
+            117711
           ],
-          "spans": 348,
+          "spans": 381,
           "strong_waves": 0,
-          "wave_count": 10
+          "wave_count": 14
         },
         "near_boundary": false,
         "score": [
-          1251542730253,
-          932092360920
+          40071860233,
+          29556211938
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.342724",
+            "display_score": "1.355785",
             "level": 2,
             "score": [
-              1251542730253,
-              932092360920
+              40071860233,
+              29556211938
             ]
           },
           "demand_minus20": {
-            "display_score": "1.292724",
+            "display_score": "1.305785",
             "level": 2,
             "score": [
-              1204938112207,
-              932092360920
+              385940496361,
+              295562119380
             ]
           },
           "demand_plus20": {
-            "display_score": "1.392724",
+            "display_score": "1.405785",
             "level": 2,
             "score": [
-              1298147348299,
-              932092360920
+              415496708299,
+              295562119380
             ]
           },
           "search_minus20": {
-            "display_score": "1.297890",
+            "display_score": "1.310684",
             "level": 2,
             "score": [
-              6048767693117,
-              4660461804600
+              193694332813,
+              147781059690
             ]
           },
           "search_plus20": {
-            "display_score": "1.387558",
+            "display_score": "1.400885",
             "level": 2,
             "score": [
-              6466659609413,
-              4660461804600
+              69008089839,
+              49260353230
             ]
           },
           "workload_minus20": {
-            "display_score": "1.169013",
+            "display_score": "1.179728",
             "level": 2,
             "score": [
-              544813996939,
-              466046180460
+              348682924537,
+              295562119380
             ]
           },
           "workload_plus20": {
-            "display_score": "1.516435",
+            "display_score": "1.531841",
             "level": 2,
             "score": [
-              117788122219,
-              77674363410
+              452754280123,
+              295562119380
             ]
           }
         },
@@ -234,52 +241,59 @@
           "adjacent_color_changes": 0,
           "cells": 1500,
           "clue_length_histogram": {
-            "1": 32,
-            "10": 2,
+            "1": 85,
+            "10": 1,
             "11": 8,
-            "13": 8,
+            "12": 3,
+            "13": 2,
             "14": 2,
+            "15": 2,
+            "16": 2,
+            "17": 1,
+            "18": 2,
             "19": 2,
-            "2": 80,
+            "2": 33,
+            "20": 1,
             "21": 2,
-            "23": 2,
-            "24": 2,
-            "25": 2,
-            "26": 2,
-            "28": 2,
-            "3": 30,
-            "30": 1,
-            "31": 2,
-            "36": 2,
-            "39": 2,
-            "4": 34,
-            "40": 2,
-            "5": 30,
-            "6": 6,
-            "8": 2,
-            "9": 6
+            "22": 1,
+            "23": 1,
+            "26": 1,
+            "28": 1,
+            "3": 48,
+            "30": 2,
+            "32": 1,
+            "33": 1,
+            "37": 1,
+            "4": 33,
+            "40": 1,
+            "42": 1,
+            "5": 8,
+            "6": 3,
+            "7": 8,
+            "8": 6,
+            "9": 7
           },
           "colors": 1,
-          "geometric_slack": 1249,
+          "geometric_slack": 1412,
           "height": 50,
-          "mandatory_gaps": 183,
-          "short_blocks": 112,
-          "total_clue_length": 1568,
-          "total_clues": 263,
+          "mandatory_gaps": 190,
+          "short_blocks": 118,
+          "total_clue_length": 1398,
+          "total_clues": 270,
           "width": 30
         }
       },
       "source": {
-        "bytes": 9667,
+        "bytes": 9824,
         "definition_id": "pz-e45e2e0d67a34f6aa8368f477454",
-        "engine_logic_hash": "47a4537632f55e6a8e22a61b95e800a618aaa857c6187fae48a2810d0db6ca68",
+        "engine_logic_hash": "c5510f1dc29b5bd0960325484547633d235fc98cb7782af0e3fc387ff383f182",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "20fb5ac1bd16183a00de4f8413c8b0763f624467d5a5dacf76f3bf4f328473b7"
+        "runtime_revision": 3,
+        "sha256": "d7ba886a3a927d1bc0e77b70078642c4fe04825abf7d954d5183e4bd27eb43ff"
       }
     },
-    "rating_revision": 4
+    "rating_revision": 5
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-e45e2e0d67a34f6aa8368f477454",
