@@ -5,8 +5,8 @@
   "modules": [
     "tools.pw.workspace"
   ],
-  "purpose": "Repair the public raster validation interface; cover valid, optional and invalid numeric inputs in the existing PW Node-backed workspace suite.",
-  "omitted": "No game, browser diagnostics, remote, publication, installer, production data or extra artifacts: only the existing JS export changes. The owner's visual acceptance is on the productive build.",
+  "purpose": "Repair the public raster validation interface; cover valid, optional and invalid numeric inputs in the existing PW Node-backed workspace suite. Regenerate the bundled CMD from the exact current sources.",
+  "omitted": "No game, browser diagnostics, remote, publication, installer, production data or extra artifacts: only the existing JS export and regenerated fallback launcher are product changes. The owner's visual acceptance is on the productive build.",
   "test_changes": [
     {
       "path": "tools/test_production_workspace.py",
