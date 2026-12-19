@@ -1274,6 +1274,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:03Z"
     },
+    "pz-pinguin": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "dd63efa3-7515-493c-9b51-cf32b93edbdb",
+        "payload_sha256": "8f62b03733a85f4cc51af0aa15f92472e5015546eea6d6ebeaf9e5f79a8176e4"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T23:00:44Z"
+    },
     "pz-quipu": {
       "chapter_id": "suedamerika",
       "last_operation": {
