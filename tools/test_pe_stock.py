@@ -1037,15 +1037,11 @@ class IntegratedTests(unittest.TestCase):
         self.assertIsNone(service.status()["stock"]["publication"])
 
     def test_interrupted_before_checkout_keeps_foreign_work(self):
+        from tools.puzzle_editor import integrated
         self.stalled()
         main = self.integrate()
         preview = self.check()
-        real = stocks.Stock.git
-        def crash(stock, *args, **kwargs):
-            if args[:1] == ("checkout",):
-                raise OSError("power")
-            return real(stock, *args, **kwargs)
-        with patch.object(stocks.Stock, "git", crash), self.assertRaisesRegex(OSError, "power"):
+        with patch.object(integrated, "checkout_main", side_effect=OSError("power")), self.assertRaisesRegex(OSError, "power"):
             self.complete(preview["selection"])
         foreign = self.stock.data/"docs/foreign.md"
         foreign.parent.mkdir(exist_ok=True); foreign.write_text("x", encoding="utf-8")
@@ -1061,6 +1057,7 @@ class IntegratedTests(unittest.TestCase):
     def test_interrupted_inside_checkout_reaches_explicit_resume(self):
         import http.client
         import time
+        from tools.puzzle_editor import integrated
         from tools.puzzle_editor.server import API, Service, catalog
 
         self.stalled()
@@ -1068,19 +1065,44 @@ class IntegratedTests(unittest.TestCase):
         main = self.add_foreign_record()
         preview = self.check()
         self.assertTrue(preview["complete"])
-        real = stocks.Stock.git
+        real = integrated.install_path
         foreign_record = puzzle_record.path("pz-oryx")
+        admin = integrated.git_admin(self.stock)
+        lock = admin/"index.lock"
 
-        def crash(stock, *args, **kwargs):
-            if args[:1] == ("checkout",):
-                # Git has written a new record but has not replaced the registry.
-                (stock.data/foreign_record).write_bytes(real(stock, "show", main + ":" + foreign_record))
-                raise OSError("power")
-            return real(stock, *args, **kwargs)
+        # A Git lock with no bound ownership must block even the initial
+        # confirmation, preserving the unconfirmed journal and the queue.
+        lock.write_bytes(b"foreign lock")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Git-Sperre"):
+            self.complete(preview["selection"])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(lock.read_bytes(), b"foreign lock")
+        lock.unlink()
 
-        with patch.object(stocks.Stock, "git", crash), self.assertRaisesRegex(OSError, "power"):
+        def crash(stock, path, sha, stage):
+            # The real transition has reserved Git's index and HEAD locks, and
+            # writes one of the new paths before the process is interrupted.
+            # Its Git-created target index has not been installed yet.
+            target = integrated.tree_blobs(stock, main, [foreign_record])[foreign_record]
+            real(stock, foreign_record, target, stage)
+            raise OSError("power")
+
+        with patch.object(integrated, "install_path", crash), self.assertRaisesRegex(OSError, "power"):
             self.complete(preview["selection"])
         self.assertIn("integrated", publication.load(self.stock))
+        _, anchors = integrated.checkout_locks(self.stock, publication.load(self.stock))
+        self.assertTrue(lock.samefile(anchors["index"]))
+        self.assertTrue((admin/"HEAD.lock").samefile(anchors["HEAD"]))
+        self.assertEqual(lock.read_bytes()[:4], b"DIRC")
+        self.assertEqual(integrated.head(self.stock), self.op["base"])
+        # Verify the exact remainder is a real lock at Git's normal index
+        # path, including the native Git refusal reproduced in the review.
+        interrupted = self.snapshot()
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            git(self.stock.data, "checkout", "-f", "--detach", main)
+        self.assertIn(b"index.lock", failure.exception.stderr)
+        self.assertEqual(self.snapshot(), interrupted)
         with self.assertRaisesRegex(ValueError, "inventory differs"):
             catalog(self.stock.data)
         before = self.snapshot()
@@ -1121,6 +1143,20 @@ class IntegratedTests(unittest.TestCase):
                 self.assertTrue(resumed["resume"] and resumed["complete"])
                 self.assertEqual(self.snapshot(), before)
                 body = {"auth": "gh", "selection": resumed["selection"]}
+                # Identical lock bytes are insufficient when the lock is not
+                # the journal's own file. Preserve even this ambiguous lock.
+                lock_bytes = lock.read_bytes()
+                lock.unlink()
+                lock.write_bytes(lock_bytes)
+                self.assertFalse(lock.samefile(anchors["index"]))
+                blocked = self.snapshot()
+                self.assertIn("Git-Sperre", job("stock/integrated/complete", body, success=False))
+                self.assertEqual(self.snapshot(), blocked)
+                self.assertEqual(lock.read_bytes(), lock_bytes)
+                self.assertFalse(lock.samefile(anchors["index"]))
+                lock.unlink()
+                import os
+                os.link(anchors["index"], lock)
                 # Unknown bytes must survive an attempted resume.
                 for path in (foreign_record, *stocks.INDEXES):
                     with self.subTest(path=path):
@@ -1130,15 +1166,34 @@ class IntegratedTests(unittest.TestCase):
                         damaged = self.snapshot()
                         self.assertIn("Fremde Änderung", job("stock/integrated/complete", body, success=False))
                         self.assertEqual(self.snapshot(), damaged)
+                        self.assertTrue(lock.samefile(anchors["index"]))
                         local.write_bytes(raw)
                 # One of the two indexes has also reached main, the other
                 # still has the published bytes. The catalog is still mixed.
                 path = stocks.INDEXES[0]
                 (self.stock.data/path).write_bytes(self.stock.git("show", main + ":" + path))
+                # Another interruption after the real index is committed but
+                # before HEAD is committed must also be resumable.
+                replace = os.replace
+                def stop_after_index(source, target):
+                    replace(source, target)
+                    if source == lock and target == admin/"index":
+                        raise OSError("power after index")
+                with patch.object(integrated.os, "replace", stop_after_index):
+                    self.assertIn("power after index", job("stock/integrated/complete", body, success=False))
+                self.assertFalse(lock.exists())
+                self.assertTrue((admin/"index").samefile(anchors["index"]))
+                self.assertTrue((admin/"HEAD.lock").samefile(anchors["HEAD"]))
+                self.assertEqual(integrated.head(self.stock), self.op["base"])
+                self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
+                self.assertIn("integrated", publication.load(self.stock))
                 result = job("stock/integrated/complete", body)
             self.assertEqual(result["status"], "integrated")
             self.assertEqual(self.stock.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
             self.assertFalse(self.stock.changed_paths())
+            self.assertFalse(lock.exists())
+            self.assertFalse((admin/"HEAD.lock").exists())
+            self.assertFalse(any(admin.glob("pe-integrated-*")))
             self.assertEqual(self.stock.entries(), [])
             self.assertIsNone(publication.load(self.stock))
             self.assertIsNone(publication.last(self.stock)["merge"])

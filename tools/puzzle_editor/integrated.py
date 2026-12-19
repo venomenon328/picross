@@ -13,7 +13,12 @@ the stock's object store; it never changes the worktree, queue or journal.
 from datetime import datetime, timezone
 from hashlib import sha1
 import hmac
+import os
+from pathlib import Path
 import re
+import stat
+import tempfile
+import uuid
 
 from tools.puzzle_production import catalog_io as io, categories, current_content, editor_change, github_rest
 from tools.puzzle_production.authoring_package import require
@@ -250,6 +255,7 @@ def check(stock, secret, report=lambda text: None):
     op, raw = journal(stock)
     if "integrated" in op:
         return resume_preview(stock, secret, op, raw)
+    checkout_locks(stock, op)
     report("Journal und Pflegeliste prüfen …")
     rows, state, entries = local_state(stock, op)
     final = scope(rows, entries)[0]
@@ -290,6 +296,7 @@ def complete(stock, secret, selection, report=lambda text: None):
             "Stand seit der Prüfung geändert. „Übernahme auf main prüfen“ erneut ausführen.")
     op = publication.load(stock)
     if not preview["resume"]:
+        checkout_locks(stock, op)
         op["integrated"] = dict(main=preview["main"], pr=op["pr"], closed_at=preview["closed_at"],
                                 entries=op["entries"], confirmed=now())
         publication.save(stock, op)  # From here a restart can only continue this exact completion.
@@ -317,12 +324,166 @@ def between(stock, base, journal_tree, main, final):
             continue
         own = path in final and stocks.file_hash(stock.data, path) == final[path]
         require(own or (path not in final and local == old[path]), "Fremde Änderung im PE-Bestand: " + path)
+    return new
+
+
+def git_admin(stock):
+    admin = io.external(Path(stock.text("rev-parse", "--absolute-git-dir", cwd=stock.data)))
+    require(admin.parent == stock.db/"worktrees", "Ungültiger Git-Arbeitsstand des PE.")
+    return admin
+
+
+def regular(path):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 1024,
+            "Fremde Git-Sperre im PE-Bestand: " + path.name)
+    return info
+
+
+def lock_identity(path):
+    info = regular(path)
+    require(info.st_ino != 0, "Git-Abschlussdatei hat keine belegbare Dateiidentität: " + path.name)
+    return dict(device=format(info.st_dev, "x"), inode=format(info.st_ino, "x"), sha256=io.checksum(path.read_bytes()))
+
+
+def checkout_locks(stock, op):
+    """Only a hard link to this completion's prepared file proves a Git lock is ours."""
+    admin = git_admin(stock)
+    checkout = op.get("integrated", {}).get("checkout")
+    anchors = {}
+    if checkout is not None:
+        require(isinstance(checkout, dict) and set(checkout) == {"id", "index", "HEAD"}
+                and re.fullmatch(r"[0-9a-f]{32}", checkout["id"]), "Ungültiger Abschlusszustand.")
+        anchors = {name: admin/("pe-integrated-" + checkout["id"] + "-" + name) for name in ("index", "HEAD")}
+    for name in ("index", "HEAD"):
+        lock = admin/(name + ".lock")
+        anchor = anchors.get(name)
+        if anchor is not None and os.path.lexists(anchor):
+            require(lock_identity(anchor) == checkout[name], "Git-Abschlussdatei weicht ab: " + name)
+        if os.path.lexists(lock):
+            regular(lock)
+            require(anchor is not None and os.path.lexists(anchor) and os.path.samefile(lock, anchor),
+                    "Fremde oder nicht belegbare Git-Sperre im PE-Bestand: " + lock.name)
+    return admin, anchors
+
+
+def prepare_checkout(stock, op, admin):
+    """Make a target index using Git without letting a child mutate the live worktree."""
+    main = op["integrated"]["main"]
+    key = uuid.uuid4().hex
+    index = admin/("pe-integrated-" + key + "-index")
+    target_head = admin/("pe-integrated-" + key + "-HEAD")
+    try:
+        # Git may outlive a terminated PE during this preparation, but it can
+        # write only its isolated temporary index, never a live worktree lock.
+        with tempfile.TemporaryDirectory(prefix="pe-integrated-index-", dir=stock.base) as folder:
+            scratch = Path(folder)/"index"
+            stock.git("-c", "core.splitIndex=false", "read-tree", main, cwd=stock.data,
+                      env={"GIT_INDEX_FILE": str(scratch)})
+            stocks.write_atomic(admin, index.name, scratch.read_bytes())
+        stocks.write_atomic(admin, target_head.name, (main + "\n").encode("ascii"))
+        op["integrated"]["checkout"] = dict(id=key, index=lock_identity(index), HEAD=lock_identity(target_head))
+        publication.save(stock, op)
+    except Exception:
+        # A failed journal write could have committed the binding before its
+        # error was reported. Preserve it in that case.
+        saved = publication.load(stock)
+        if saved.get("integrated", {}).get("checkout", {}).get("id") != key:
+            index.unlink(missing_ok=True)
+            target_head.unlink(missing_ok=True)
+        raise
+
+
+def install_path(stock, path, sha, stage):
+    target = io.safe(stock.data, path)
+    if sha is None:
+        target.unlink(missing_ok=True)
+    else:
+        raw = stock.git("--no-replace-objects", "cat-file", "blob", sha, timeout=300)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Stage outside the worktree. A crash cannot leave partial or temporary
+        # content bytes in the catalog or obscure the next transition check.
+        with stage.open("wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(stage, target)
+
+
+def bound_git_state(stock, op, admin):
+    main = op["integrated"]["main"]
+    commits = (op["base"], main)
+    regular(admin/"HEAD")
+    regular(admin/"index")
+    require((admin/"HEAD").read_bytes() in tuple((commit + "\n").encode() for commit in commits),
+            "Fremder Git-HEAD im PE-Bestand.")
+    require(any(not stock.git("diff", "--cached", "--name-only", commit, cwd=stock.data)
+                for commit in commits), "Fremder Git-Index im PE-Bestand.")
+
+
+def checkout_main(stock, op, final):
+    """Use Git's lock/rename protocol with journal-bound, prebuilt lock contents.
+
+    Unlike a checkout subprocess, the live transition has no child writer that
+    can outlive the PE's OS-owned instance lock. A hard interruption can leave
+    both Git locks, but their identities and bytes are recoverable independently.
+    """
+    mark = op["integrated"]
+    admin, anchors = checkout_locks(stock, op)
+    if not anchors:
+        prepare_checkout(stock, op, admin)
+        admin, anchors = checkout_locks(stock, op)
+    # A previous attempt can have committed either Git lock already. The
+    # corresponding anchor remains until the entire checkout is verified.
+    for name, anchor in anchors.items():
+        require(os.path.lexists(anchor), "Git-Abschlussdatei fehlt: " + name)
+    require(anchors["HEAD"].read_bytes() == (mark["main"] + "\n").encode("ascii") and
+            not stock.git("diff", "--cached", "--name-only", mark["main"], cwd=stock.data,
+                          env={"GIT_INDEX_FILE": str(anchors["index"]), "GIT_OPTIONAL_LOCKS": "0"}),
+            "Git-Abschlussdateien passen nicht zum bestätigten main-Stand.")
+    for name, anchor in anchors.items():
+        lock = admin/(name + ".lock")
+        if not os.path.lexists(lock):
+            try:
+                os.link(anchor, lock)
+            except FileExistsError:
+                raise ValueError("Fremde Git-Sperre im PE-Bestand: " + lock.name) from None
+    checkout_locks(stock, op)
+    bound_git_state(stock, op, admin)
+    paths = between(stock, op["base"], op["tree"], mark["main"], final)
+    # The stage name is unique to the confirmed journal. It never contains an
+    # original, and may be incomplete after a crash during a write.
+    stage = io.safe(admin, "pe-integrated-" + mark["checkout"]["id"] + "-payload")
+    for path, sha in sorted(paths.items()):
+        if local_blob(stock, path) != sha:
+            install_path(stock, path, sha, stage)
+    for name in ("index", "HEAD"):
+        checkout_locks(stock, op)
+        lock, target = admin/(name + ".lock"), admin/name
+        if not os.path.samefile(lock, target):
+            os.replace(lock, target)
+    stage.unlink(missing_ok=True)
+
+
+def finish_checkout(stock, op):
+    """Retire only our proven locks and anchors, after the target is clean."""
+    admin, anchors = checkout_locks(stock, op)
+    for name, anchor in anchors.items():
+        lock = admin/(name + ".lock")
+        if os.path.lexists(lock):
+            checkout_locks(stock, op)
+            lock.unlink()
+        anchor.unlink(missing_ok=True)
+    if anchors:
+        io.safe(admin, "pe-integrated-" + op["integrated"]["checkout"]["id"] + "-payload").unlink(missing_ok=True)
 
 
 def finish(stock, op, report):
     mark = op["integrated"]
     main = mark["main"]
     require(stocks.SHA.fullmatch(main) and mark["entries"] == op["entries"], "Ungültiger Abschlusszustand.")
+    admin, _ = checkout_locks(stock, op)
+    bound_git_state(stock, op, admin)
     rows = stock.entries()
     if head(stock) != main or stock.changed_paths():
         report("Bestand auf den geprüften main-Stand setzen …")
@@ -336,15 +497,12 @@ def finish(stock, op, report):
             require((raw is None) == (expected is None) and (raw is None or io.checksum(raw) == expected),
                     "Geprüfter main-Stand passt nicht mehr: " + path)
         between(stock, op["base"], op["tree"], main, final)
-        stock.git("checkout", "-f", "--detach", main, cwd=stock.data, timeout=1800)
-        tracked = set(stock.text("ls-tree", "-r", "--name-only", main).splitlines())
-        for path in final:
-            if path not in tracked:
-                io.safe(stock.data, path).unlink(missing_ok=True)
+        checkout_main(stock, op, final)
         require(head(stock) == main and not stock.changed_paths(), "PE-Bestand nach dem Umstellen nicht sauber.")
     for path, sha in tree_blobs(stock, main, stocks.INDEXES).items():
         require(sha is not None and local_blob(stock, path) == sha,
                 "Gemeinsamer Index weicht vom bestätigten main-Stand ab: " + path)
+    finish_checkout(stock, op)
     report("Pflegeliste abschließen …")
     stock.clear()
     stock.save_state(main, 0)

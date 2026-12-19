@@ -112,7 +112,10 @@ Pflegeliste samt Importkopien ist geleert und das Ergebnis heißt „anderweitig
 integriert“. Wird der Abschluss unterbrochen, setzt **Lokalen Abschluss
 fortsetzen** genau diesen Vorgang fort, auch bei einem nur teilweise umgestellten
 Bestand. Abweichende, keinem gebundenen Stand zugehörige Dateien bleiben erhalten
-und sperren die Fortsetzung. Auf GitHub ändert sich nichts.
+und sperren die Fortsetzung. Auch die vom unterbrochenen Abschluss eindeutig
+gebundenen Git-Sperren werden bei der ausdrücklichen Fortsetzung abgeschlossen.
+Fremde oder nicht belegbare Git-Sperren bleiben erhalten und blockieren den
+Abschluss. Auf GitHub ändert sich nichts.
 
 Alternativ das portable Diagnose-ZIP vollständig in einen eigenen Programmordner entpacken und
 `Picross-Bestandseditor.exe` doppelt anklicken. Kein Administrator, Pythonsetup,
