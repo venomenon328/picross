@@ -338,6 +338,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:39:55Z"
     },
+    "pz-azulejo": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "c66fba15-b84f-4704-a22e-9aa1f31d5e31",
+        "payload_sha256": "f3963327db986b1e284008bdc6ee521004b5334ed4bee48160a36e319938fdcc"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T22:57:15Z"
+    },
     "pz-b180c25084a34b019f35ad2244f03c24": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
