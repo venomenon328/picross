@@ -1,0 +1,66 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1192",
+  "package": "SLOT-INDEX-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.adapters",
+    "tools.ci"
+  ],
+  "purpose": "Slot membership through a read-only registry key index instead of a deep copy of all rows per check. native.core runs the new slot index cases (different ID/key/slot, invisible entry, foreign/empty/path-like keys and suffixes without write effect, mutated return lists, same-size swap with changed slot, empty catalog, failed load and reload, repeated hits and misses without index rebuild) plus the existing save, recovery, journal, revision and start cases on the sealed registry. native.catalog runs fully because error card, filters, restart and guest/account profile binding meet in it. native.adapters covers foreign slots and the registered RP6 and ZA-1 paths. tools.ci runs the start_perf positive anchor control. Regular Windows x64 build.",
+  "omitted": "No history, graphics, completion, export, server, delivery or production module: replay logic, rendering, the service, hosting and content stay unchanged. The one-off Windows base/head comparison and the small real-browser web guest probe are reported in the PR, not kept as tests; the browser probe covers no full browser compatibility. book_integration.gd runs in the opt-in book lifecycle, which no module schedules; it was run locally.",
+  "test_changes": [
+    {
+      "path": "game/tests/slot_index_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Small permanent synthetic membership regressions for the sealed key index in the existing core process."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Register the slot index cases in the existing core process."
+    },
+    {
+      "path": "game/tests/pe_a1_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "game/tests/kat1_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "game/tests/sd2_c_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "game/tests/multicolor_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "game/tests/book_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "The loaded registry is sealed; the case now builds a modified copy and assigns it instead of writing rows in place. Same assertions."
+    },
+    {
+      "path": "tools/test_start_perf.py",
+      "disposition": "change-scoped",
+      "reason": "Positive control: every start_perf anchor binds the current game sources exactly once, including the new registry spans."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
