@@ -1,0 +1,353 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:05:13Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:05:13Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 942152,
+      "file": "game/art/backgrounds/pz-weltraumaufzug.png",
+      "sha256": "f044610b055284aca0e8b53cc5430ba8b3508a5e32662e104c9dc88fd9dcce96"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "technik-erfindungen",
+  "definition": {
+    "bytes": 3103,
+    "file": "game/data/content/pz-weltraumaufzug.json",
+    "sha256": "f72d99de3edfc778a7d3e2d63af6223f38ff6f1b5e550b2401d291560a8f4e01"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "da305495b28abf7caf2ee04fa213e83e24b362a8a21fc4871ab2e584198aa9ed",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          6591,
+          16121
+        ],
+        "spans": 95,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "196e1e720bd10bb8d206d7e68ef3d5865d451593540483ac24e19f81c5bdf126",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 496,
+        "clue_length_histogram": {
+          "1": 4,
+          "12": 2,
+          "14": 1,
+          "15": 2,
+          "16": 2,
+          "2": 26,
+          "3": 12,
+          "4": 10,
+          "5": 6,
+          "6": 7
+        },
+        "colors": 1,
+        "geometric_slack": 663,
+        "height": 31,
+        "mandatory_gaps": 25,
+        "short_blocks": 30,
+        "total_clue_length": 304,
+        "total_clues": 72,
+        "width": 16
+      },
+      "trace_hash": "853ef93ca676957942d1ac24128e90e0b41fc047b54d7549e6afbd86214b620b"
+    },
+    "logic_binding": {
+      "matrix_hash": "8a4588512ca1e4643e55a23d7726bc17d7946bfe4492b8adf41db033faa56d78"
+    },
+    "rating": {
+      "analysis_result_hash": "196e1e720bd10bb8d206d7e68ef3d5865d451593540483ac24e19f81c5bdf126",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "26204ca920dbcf23130c0b4dd71fda9d2aa0491b3f02e9ab6e63146c8bc5fa64",
+      "result": {
+        "boundary_margin": [
+          570685947,
+          7480144000
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            22,
+            145
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            48,
+            875
+          ],
+          "geometry_workload": [
+            99,
+            896
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            19773,
+            64484
+          ],
+          "search_peak": [
+            19773,
+            64484
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            1029851,
+            3248000
+          ]
+        },
+        "display_score": "0.873707",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            6591,
+            16121
+          ],
+          "spans": 95,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          6535450853,
+          7480144000
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.873707",
+            "level": 1,
+            "score": [
+              6535450853,
+              7480144000
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.823707",
+            "level": 1,
+            "score": [
+              6161443653,
+              7480144000
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.923707",
+            "level": 1,
+            "score": [
+              6909458053,
+              7480144000
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.812380",
+            "level": 1,
+            "score": [
+              6076717253,
+              7480144000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.935033",
+            "level": 1,
+            "score": [
+              6994184453,
+              7480144000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.810292",
+            "level": 1,
+            "score": [
+              7576376853,
+              9350180000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.937121",
+            "level": 1,
+            "score": [
+              17524500559,
+              18700360000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 496,
+          "clue_length_histogram": {
+            "1": 4,
+            "12": 2,
+            "14": 1,
+            "15": 2,
+            "16": 2,
+            "2": 26,
+            "3": 12,
+            "4": 10,
+            "5": 6,
+            "6": 7
+          },
+          "colors": 1,
+          "geometric_slack": 663,
+          "height": 31,
+          "mandatory_gaps": 25,
+          "short_blocks": 30,
+          "total_clue_length": 304,
+          "total_clues": 72,
+          "width": 16
+        }
+      },
+      "source": {
+        "bytes": 3103,
+        "definition_id": "pz-weltraumaufzug",
+        "engine_logic_hash": "da305495b28abf7caf2ee04fa213e83e24b362a8a21fc4871ab2e584198aa9ed",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "f72d99de3edfc778a7d3e2d63af6223f38ff6f1b5e550b2401d291560a8f4e01"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-weltraumaufzug",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-weltraumaufzug",
+        "image": {
+          "bytes": 822887,
+          "file": "game/art/content/pz-weltraumaufzug.png",
+          "sha256": "177f0ecaaaa09b459dbde13e3cc8195bb3fe99b1b131f1b417299f0110ce0670"
+        },
+        "name": "Weltraumaufzug",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-weltraumaufzug",
+      "kind": "fact",
+      "revision": "b2e83580cf93eb7a811439c63b8b9724ca66f8e6b27df1f86c9e8ac679a64568",
+      "sources": [
+        {
+          "claim": "Konzept eines mit der Erde verbundenen Bandes, Gegengewicht und mechanische Aufzüge für Nutzlast und Menschen.",
+          "locator": "https://www.esa.int/ESA_Multimedia/Images/2004/12/The_space_elevator",
+          "title": "ESA – The space elevator (2004)"
+        },
+        {
+          "claim": "Geostationärer Orbit in 35.786 km Höhe über dem Äquator, synchron zur Erdrotation, scheinbar über einem festen Ort.",
+          "locator": "https://www.esa.int/ro/articles/about-us/directorates/space-transportation/types-of-orbits",
+          "title": "ESA – Types of orbits, Geostationary orbit (GEO)"
+        },
+        {
+          "claim": "Prinzip des Weltraumlifts mit selbst gespanntem Seil und Gegengewicht; extrem reißfestes Kabel als zentrale Materialanforderung.",
+          "locator": "https://www.esa.int/Space_in_Member_States/Germany/Mit_dem_Fahrstuhl_ins_All",
+          "title": "ESA – Mit dem Fahrstuhl ins All?"
+        },
+        {
+          "claim": "Synchroner Aufbau mit Schwerpunkt im geostationären Orbit; Entwicklung ultrahochfester Verbundstoffe für das Seil als zentrale technische Herausforderung.",
+          "locator": "https://ntrs.nasa.gov/citations/20060000015",
+          "title": "NASA – Critical Technologies for the Development of Future Space Elevator Systems (2005), NTRS 20060000015"
+        }
+      ],
+      "version": "1272f60bb7584d92cd47a33eeb3f7d9ae8e2442d694be580997f1bf9edd1a48b"
+    },
+    "player": {
+      "id": "pz-weltraumaufzug",
+      "revision": "b2e83580cf93eb7a811439c63b8b9724ca66f8e6b27df1f86c9e8ac679a64568",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-weltraumaufzug.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Weltraumaufzug soll Menschen und Fracht entlang eines gespannten Seils von der Erdoberfläche ins All befördern. In rund 35.786 Kilometern Höhe über dem Äquator würde eine Station mit der Erdrotation Schritt halten und dadurch über demselben Ort zu stehen scheinen. Ein Gegengewicht weiter draußen hielte das Seil gespannt. Besonders knifflig ist der Werkstoff: Er müsste zugleich extrem leicht und zugfest sein, damit das Seil sein eigenes Gewicht aushält.",
+        "variables": []
+      },
+      "version": "1272f60bb7584d92cd47a33eeb3f7d9ae8e2442d694be580997f1bf9edd1a48b"
+    }
+  },
+  "mode": "mono",
+  "name": "Weltraumaufzug",
+  "reveal": {
+    "asset": {
+      "bytes": 822887,
+      "file": "game/art/content/pz-weltraumaufzug.png",
+      "sha256": "177f0ecaaaa09b459dbde13e3cc8195bb3fe99b1b131f1b417299f0110ce0670"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 5758,
+            "file": "game/art/catalog/pz-weltraumaufzug-ui100.png",
+            "sha256": "952982eaa84f4e280ad6ce8b78eeae5d171f908893680ce22fca255ea6516b0d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 56
+        },
+        {
+          "asset": {
+            "bytes": 8271,
+            "file": "game/art/catalog/pz-weltraumaufzug-ui125.png",
+            "sha256": "eb8c5f371210980bf8e1d7d125ee8038546975b2cc4260e1dde362e313b44ee2"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 70
+        }
+      ],
+      "source_height": 1774,
+      "source_width": 887
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-weltraumaufzug",
+  "visible": true
+}
