@@ -3,17 +3,17 @@
     "049dbd06-5d3c-430d-a6bd-1108fa996e3f": {
       "create_payload_sha256": "58bdc85015744cdf577c38c72dacfed91f50ff33f3e0658282275d4c9256073e",
       "created_at": "2026-12-06T23:40:16Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-19T13:12:39Z",
       "last_operation": {
-        "id": "049dbd06-5d3c-430d-a6bd-1108fa996e3f",
-        "payload_sha256": "58bdc85015744cdf577c38c72dacfed91f50ff33f3e0658282275d4c9256073e"
+        "id": "089ea5d2-33ba-488b-ad89-d6933fc99aa0",
+        "payload_sha256": "15a223b18ce5c0ff94d501fc017bd82a92f7d2835bce4867c171405665c58106"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-72eb9b188896440c8a9a833e803835ec",
         "kind": "puzzle"
       },
-      "text": "Überarbeiten -> Markantere Augen im Raster"
+      "text": null
     },
     "0a99fbb1-8a8a-429b-85bb-315347559a8b": {
       "create_payload_sha256": "15d0c56d6e9df7a9bdfea2788ff45c41acce3ce3a4e74addb79bc68f5a1d9c37",
