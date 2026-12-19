@@ -108,17 +108,17 @@
     "3763461c-11f3-4cc8-bd5e-95ce6551af85": {
       "create_payload_sha256": "bc945c134805549302a3c4c48d6e2cb052ac13d43d9e717242cba1666b10c946",
       "created_at": "2026-12-03T18:37:28Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-19T13:12:49Z",
       "last_operation": {
-        "id": "3763461c-11f3-4cc8-bd5e-95ce6551af85",
-        "payload_sha256": "bc945c134805549302a3c4c48d6e2cb052ac13d43d9e717242cba1666b10c946"
+        "id": "9d1a334f-2328-4693-a3a6-100c560f3c6f",
+        "payload_sha256": "0cc16ec82cec91fedc4ae1c903957b59f4733593230c47c5b1df461eee8d3191"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-makirolle",
         "kind": "puzzle"
       },
-      "text": "Unterbrochener Nori-Rand triggert mich, evtl. überarbeiten"
+      "text": null
     },
     "379d82c2-a34d-4157-8f50-8dacbad587eb": {
       "create_payload_sha256": "1d0d65218763b103d40a543bfae388b8e8ce539934fdedccfb10bbb236bdfa95",
