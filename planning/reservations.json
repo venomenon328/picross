@@ -585,6 +585,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:51:38Z"
     },
+    "pz-d829eb9b83e94f9c9357ee5ab9c9e359": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "0f1a1cbd-3fbd-4d27-88af-5b1f82881c9d",
+        "payload_sha256": "2cad260648bb230add44cc675fa4e708bdfe27ba48d32c565d2c047641d8ab7f"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T22:59:45Z"
+    },
     "pz-dallah": {
       "chapter_id": "nordafrika",
       "last_operation": {
