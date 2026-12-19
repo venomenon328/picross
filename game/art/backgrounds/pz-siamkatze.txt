@@ -1,0 +1,4 @@
+author: ChatGPT / OpenAI ImageGen, beauftragt durch den Projekteigentümer
+changes: Original unverändert, vollständige Leinwand per HG31 auf 2304 × 768 skaliert.
+source: Eigenständige ImageGen-Kontextzeichnung für pz-siamkatze aus Textbriefing ohne Fremdvorlage.
+usage_basis: Auftragsbezogen generierter Output zur Nutzung im Picross-Projekt gemäß OpenAI Europe Terms of Use (Ownership of content): https://openai.com/policies/eu-terms-of-use/
