@@ -121,6 +121,8 @@ class PackageContract(unittest.TestCase):
         plan = dict(modules=['sync.server'], player={'required': True}, source_head='a'*40,
                     base_commit='b'*40, tested_checkout='c'*40, run_id='12', run_attempt='1')
         self.assertEqual(ci.execution_parts(plan), ['player', 'sync.server'])
+        # Real Godot clients run against the service: the part restores the pinned toolchain.
+        self.assertTrue(ci.setup_flags(ci.execution_plan(plan, 'sync.server'))['toolchain'])
         path = 'server/save_sync/sync/api.py'
         def required(paths, **options):
             return ci.player_requirement(paths, ['sync.server'], event='pull_request', **options)['required']

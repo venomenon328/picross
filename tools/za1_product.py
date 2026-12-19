@@ -67,7 +67,14 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     # Explicit synthetic compatibility fixture after real current registration;
     # no mixed v7/T-* form and no loss of edited metadata or background bindings.
     from tests.puzzle_production.catalog_fixtures import pre_metadata
+    current = json.loads((project / "data/registry.json").read_text(encoding="utf-8"))
     pre_metadata(checkout, runtime_version=5)
+    # The v5 fixture has no catalog profiles. Their registered previews would
+    # otherwise stay unreferenced in the exported PCK and fail its exact
+    # catalog inventory.
+    for entry in current["entries"]:
+        for profile in entry["catalog_reveal"]["profiles"]:
+            (project / profile["asset"]["file"]).unlink()
     install_runtime_fixtures(root, project, append=True)
     import i18n_info
     info = i18n_info.fixtures(project)

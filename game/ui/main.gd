@@ -37,6 +37,16 @@ var time_writer: TimeSaving
 var time_retiring: Array[TimeSaving] = []
 # TRANSITION while a navigation flushes, before the page shows its target.
 var time_handover := false
+# A navigation refused while its own publication waits for its confirmation
+# (on the web the IDBFS callback) keeps that TRANSITION until the next sheet
+# input or a failure, so the repeated navigation finds no change.
+var time_hold := false
+# Writer state of the last navigation boundary, -1 when none was reached, and
+# whether that boundary published the time itself.
+var time_boundary := -1
+var time_boundary_wrote := false
+# Sheet history mark taken when the hold began; any edit since releases it.
+var time_hold_mark: Array = []
 const BookButton = preload("res://ui/book_button.gd")
 const BookChoice = preload("res://ui/book_choice.gd")
 const BookControls = preload("res://ui/book_controls.gd")
@@ -990,11 +1000,17 @@ func _save_current() -> bool:
 
 ## Secure the active sheet before a navigation. With leaving, a bound v6
 ## clock first stops (TRANSITION) and must reach CONFIRMED or an untouched
-## IDLE; a refusal lets it count again once the sheet is usable.
-func _flush_current(leaving: bool = true) -> bool:
+## IDLE; a refusal lets it count again once the sheet is usable. Only a
+## navigation (hold) keeps the stop past its own PENDING publication; a page
+## lifecycle flush never does, since no input follows the tab's return.
+func _flush_current(leaving: bool = true, hold: bool = true) -> bool:
 	if help_pending(): return false
 	var handover := leaving and _time_eligible(session)
+	var held := time_hold
+	time_boundary = -1
+	time_boundary_wrote = false
 	if handover:
+		time_hold = false
 		time_handover = true
 		_apply_time_events()
 	var ok := true
@@ -1003,6 +1019,12 @@ func _flush_current(leaving: bool = true) -> bool:
 	if ok and handover: ok = _time_settled()
 	if handover:
 		if ok: _end_time_handover.call_deferred()
+		# Releasing the stop here would let the clock run on, so every repeated
+		# attempt would publish again and wait again. Nothing is queued: the
+		# player repeats the navigation, which then finds no change.
+		elif hold and time_boundary == TimeStatus.PENDING and (time_boundary_wrote or held):
+			time_hold = true
+			time_hold_mark = [session.player.history.size(), session.player.cursor]
 		else: _end_time_handover()
 	return ok
 
@@ -1226,7 +1248,8 @@ func _web_lifecycle(_arguments: Array) -> void:
 	if web_leaving: return
 	board.invalidate_reveal_context()
 	_cancel_interaction()
-	_flush_current()
+	# Not a navigation: the stop ends at once, HIDDEN alone pauses the clock.
+	_flush_current(true, false)
 	if recent != null: recent.retry()
 	language.retry()
 	_retry_motion()
@@ -1981,7 +2004,9 @@ func _layout_book(prepare_board: bool = false) -> void:
 	laying_out = false
 
 func _document_hidden() -> bool:
-	return OS.has_feature("web") and JavaScriptBridge.eval("document.hidden", true) == true
+	# The bridge returns a JavaScript boolean as int or bool depending on the
+	# engine path; a string compares the same way on every path.
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("document.hidden ? 'hidden' : 'visible'", true)) == "hidden"
 
 ## A quit attempt pauses the clock; a refused or failed quit releases it again.
 func set_time_closing(value: bool) -> void:
@@ -2029,6 +2054,8 @@ func _apply_time_events() -> void:
 	time_events.apply(session, _time_playable(), _time_reasons())
 
 func _time_action(action: int) -> void:
+	# A player action on the sheet ends a held navigation stop.
+	_release_time_hold()
 	sync_attempt_time()
 	time_events.activity(session, action)
 
@@ -2066,6 +2093,11 @@ func _time_service() -> void:
 			continue
 		old.detach()
 		time_retiring.erase(old)
+	if time_hold and (time_writer == null or time_writer._session != session or session.gesture.active
+			or time_hold_mark != [session.player.history.size(), session.player.cursor]
+			or time_writer.status() in [TimeStatus.FAILED, TimeStatus.BLOCKED, TimeStatus.STALE]):
+		_release_time_hold()
+		return
 	var writer := _time_bind(session)
 	if writer == null:
 		if time_writer != null:
@@ -2092,8 +2124,10 @@ func _time_settled() -> bool:
 	if writer == null:
 		return not account_profile._blocked.is_empty() or account_profile.flush_confirmed()
 	if session.gesture.active: board.cancel_gesture()
-	if writer.due(true): _time_capture_view()
+	time_boundary_wrote = writer.due(true)
+	if time_boundary_wrote: _time_capture_view()
 	var state: int = writer.flush()
+	time_boundary = state
 	_time_feedback(state)
 	return state in [TimeStatus.CONFIRMED, TimeStatus.IDLE, TimeStatus.BLOCKED, TimeStatus.STALE]
 
@@ -2112,6 +2146,11 @@ func _time_feedback(state: int) -> void:
 
 func _time_marker_ready() -> bool:
 	return time_writer == null or time_writer._session != session or time_writer.status() == TimeStatus.CONFIRMED
+
+func _release_time_hold() -> void:
+	if time_hold:
+		time_hold = false
+		_end_time_handover()
 
 func _end_time_handover() -> void:
 	if time_handover:

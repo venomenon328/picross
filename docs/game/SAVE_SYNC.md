@@ -743,7 +743,7 @@ following closed changes.
 | --- | --- |
 | `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle and revision. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
 | Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. Only an explicit attempt change adds `previous_attempt`, the canonical UUIDv4 of the confirmed Primary. |
-| Queue | Only local account snapshots and preparation of an immutable v3 request are enabled. Guest queue stays empty. No time references enter progress, queue entries, requests or receipts. |
+| Queue | Account snapshots, conflict decisions, prepared requests and receipts follow [attempt time over v4](#zeit-sync-b--attempt-time-over-v4). A local account snapshot carries `attempt_time`, the closed v4 time of its own generation. A request prepared before that keeps its exact v3 bytes and path. Guest queue stays empty. No time reference or archive enters progress, queue entries, requests or receipts. |
 
 ### Isolated guest migration
 
@@ -792,7 +792,7 @@ its original generation, bytes and archive. Strip the switch field and
 time reference before queuing progress.
 
 Account snapshots retain their local generation order and edit basis.
-With no receipts enabled, each attempt has a last pending snapshot matching
+Before the first receipt or server revision, each attempt has a last pending snapshot matching
 its typed ledger entry. A prepared request may pin an earlier snapshot of
 the same attempt. Preserve its exact bytes and use its generation as
 `parent_local` for later snapshots of that sheet. Otherwise the parent is
@@ -859,7 +859,9 @@ sends regular saves, deferred view saves, undo, redo and the first
 completion through the same writer and lets a navigation pass only after
 `CONFIRMED` or an untouched `IDLE`. While a publication is pending,
 navigation and quit are refused rather than awaited, so nothing beyond the
-coalesced follow-up is ever queued. A failed save keeps its demand until an
+coalesced follow-up is ever queued. A navigation refused only for the
+publication it made itself keeps the clock stopped until the next sheet
+input, so the repeated navigation passes without another write. A failed save keeps its demand until an
 explicit retry; a negative ticket is retried on its own generation. A
 profile switch forced past this check leaves the old writer serving only its
 outstanding ticket. The loss window above still applies to the book.
@@ -940,5 +942,97 @@ save. Any other partial rotation, an intact pre-state the cancellation
 cannot prove, an unsafe path, a mismatched temp or a damaged required pair
 blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
-lock. Repair, reset and remote adoption remain disabled
-in this mode. This protocol makes no power-loss, IDBFS or device-sync claim.
+lock. Repair, reset, device recovery and request abandonment remain disabled
+in this mode. Remote adoption follows [attempt time over v4](#zeit-sync-b--attempt-time-over-v4).
+This protocol makes no power-loss or IDBFS claim.
+
+## ZEIT-SYNC-B · Attempt time over v4
+
+[Package decision](https://github.com/venomenon328/picross/issues/1178#issuecomment-7840398134).
+Only the explicit time test mode below uses it. The player stays on v5,
+natively and on the web. No real profile is migrated.
+
+### Protocol
+
+`/v4/spaces/{space}` is a closed extension of v3. It reads and writes the
+same progress rows, history, conflicts, device watermark and receipts as
+`/v3/spaces/{space}`. A v3 client on the same account sees no time, cannot
+remove it and keeps its formats, receipts and sequence. Auth stays on v1.
+`GET /openapi.json` holds the complete schema.
+
+| Shape | v4 change |
+| --- | --- |
+| Mutation | `format: picross-sync/v4`. A snapshot adds `time`, the attempt time below for `save.attempt.id`. `time.status` is `open` exactly while `completion_uses` is null. `reset`, `resolve`, `discard` and `restore` keep their v3 fields. |
+| Attempt time | Exactly `attempt_id`, `status` (`open`, `measured`, `unknown`), `started`, `incomplete`, `start_unix`, `active_ms`, `end_unix`. It is the confirmed absolute active duration, never a delta. `unknown` has all values null or false. Otherwise `active_ms` is set and `start_unix` is null exactly when the attempt is unstarted or incomplete. `open` has no end and is started or empty at zero. `measured` is started and has an end. No process time and no time per move. |
+| Completion | Exactly `attempt_id`, `definition_revision`, `first_solution`, `incomplete`, `start_unix`, `active_ms`, `end_unix`, `checks`, `reveals`, `stars`. `start_unix` is null exactly for an incomplete measurement. Stars are `max(1, 3 - checks - reveals)`. |
+| Receipt | `format: picross-sync/v4`. The snapshot achievement adds `time`, the attempt's effective time or null, and `completion`, its booked completion or null. New code `completion_conflict`. |
+| Record and history version | Adds `time` (the version's stored time, for the current record the attempt's effective time) and `completions`, all booked completions of this account, space and puzzle in booking order. |
+| Candidate | Adds `time`, the candidate's own offered time, and `completions`. |
+| Checkpoint and abandon | `picross-device-checkpoint/v4` and `picross-request-abandon/v4` over the one shared watermark. |
+
+### Service rules
+
+- An applied v4 snapshot replaces the attempt's stored time. Retries, lost
+  responses and replays return the stored receipt and change nothing.
+- A snapshot on an older base is a conflict candidate with its own time. The
+  current time is never summed, for equal or different rasters alike.
+  `resolve` and `restore` take the chosen version's stored time.
+- A `measured` snapshot books exactly one completion per account, space,
+  puzzle, revision and attempt UUID, whether applied or saved as a conflict.
+  An identical repeat returns the booked completion. A differing one is
+  rejected with `completion_conflict` and consumes the sequence. Rows are
+  append-only. A booked completion freezes the attempt's time.
+- A booked completion closes its attempt, as the v3 help ledger freezes its
+  basis on the same request. `resolve`, `discard` and `restore` choose the
+  board only. If an unsolved version of that attempt stays or becomes
+  current, the record still shows the frozen `completion_uses` and the
+  booked `measured` time, never an open time. Later open times of the
+  attempt count nothing. A device adopts the closed attempt without an open
+  clock. When it finishes the board it sends the booked time, which is
+  accepted as the identical repeat; its own differing measurement is
+  rejected with `completion_conflict`.
+- The service assigns first solution, both help counts and stars from the
+  frozen help basis. The first solution needs no earlier best and no earlier
+  completion of the puzzle. Best, help highs and unlocks stay independent of
+  time. `unknown` and v3 completions book nothing.
+- v3 writes keep the stored time. Quotas count time and completions, the
+  history limit (SYNC-P06) applies to stored versions, and backup and
+  restore include all time data. v1 and v2 are unchanged.
+
+### Client in time test mode
+
+The test mode is off by default. A native launch argument
+`--picross-time-test=<name>` or a web URL parameter `picross-time-test=<name>`
+opens an isolated profile root `user://time-test-<name>` with its own access
+files. Only accounts whose username starts with `timetest` sign in there.
+Guests use the same root. Device recovery is not offered in this mode.
+
+- A local account snapshot queues its `attempt_time`, computed from the
+  verified target of the same generation. A save that changes neither progress
+  nor time queues nothing. A time-only change queues a snapshot and compacts
+  older pending ones of the same attempt as before. Uploads use the existing
+  D04 schedule with its collection delay, backoff and `Retry-After`; never per
+  second.
+- A request prepared before keeps its exact v3 bytes and path. Snapshots with
+  `attempt_time` and all decisions of a timed account use v4.
+- Journal v6 records requests and receipts in the same checksummed image. A
+  synchronized image allows terminal entries, server revisions and edit lines.
+  Recovery and archive rules are unchanged.
+- Start reconciliation reads the v4 inventory and checkpoint. Equal progress
+  and equal time confirm the upload. A server state without local work is
+  adopted with `accept_record(session, record, clock)`: a new local
+  generation whose archive takes the service's time and completions. Local
+  completion records are kept; booked completions are final. The adopted
+  clock resumes paused (Z2). The live session changes only after local
+  confirmation.
+- Conflicts appear in the existing conflict list. Each version brings its own
+  time.
+- An older service without v4 answers 404. The work stays locally pending.
+
+The web build uses the same journal, archive and rotation rules over the
+serialized IDBFS path. It confirms only after the real storage callback.
+Visibility and `leave_app` reach the clock through the existing event
+binding and page coordinator.
+
+Not included: automatic migration of real profiles, player activation,
+visible time, orphan cleanup, repair and releases.

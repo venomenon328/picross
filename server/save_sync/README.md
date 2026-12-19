@@ -7,9 +7,9 @@ Der Dienst prüft die Struktur des Rätselfortschritts. Die geprüfte Eigenschaf
 `GET /openapi.json`.
 
 Start und `sync.admin migrate` aktualisieren eine bestehende Datenbank in
-einer Transaktion auf Stand 4. Der Schritt 1 → 2 projiziert frühere Saves auf
+einer Transaktion auf Stand 5. Der Schritt 1 → 2 projiziert frühere Saves auf
 `picross-progress/v1`. Der Schritt 2 → 3 bindet die vorhandenen Zeilen an den
-reservierten v1-Raum. Schritt 3 → 4 trennt v2- und v3-Fortschritt und legt die Typverwendungen für v3 an. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
+reservierten v1-Raum. Schritt 3 → 4 trennt v2- und v3-Fortschritt und legt die Typverwendungen für v3 an. Schritt 4 → 5 legt die Versuchszeit und die Abschlüsse für v4 an. Bestehende Geräte, Wasserstände und Receiptbytes bleiben
 erhalten. Neue Raumgeräte haben eigene Wasserstände und Receipts. Das Schema
 schlüsselt Rätsel und Revisionen über Konto, Fortschrittsraum und Rätsel-ID.
 Leistungs- und Versuchshöchststände liegen außerhalb der Versionsrotation.
@@ -18,7 +18,7 @@ Dessen Wertung berücksichtigt die bereits bekannten Hilfen derselben
 Versuchs-ID. Die unveränderliche Snapshotquittung meldet die dabei ermittelte
 Bestwertung und die wirksamen Hilfezähler auch bei einem gespeicherten Konflikt.
 
-Backup und direkter Restore verlangen Stand 4. Zur Übernahme eines älteren
+Backup und direkter Restore verlangen Stand 5. Zur Übernahme eines älteren
 Archivs den dazu passenden Dienststand in einer leeren isolierten Datenbank
 verwenden, das Archiv mit dessen Restorewerkzeug zurücksichern, den Dienst
 anhalten und die Datenbank dort mit dem neuen Dienst migrieren. Nach Kontrolle
@@ -138,3 +138,20 @@ angenommene Abschlussgrundlage. v3-Schlüssel haben intern das Präfix `/v3/`,
 das außerhalb der v2-Raumgrammatik liegt. Readiness, v3-Checkpoint und einen
 isolierten Backup-/Restore prüfen, anschließend den B-Client veröffentlichen.
 Alte Archive behalten den oben dokumentierten Wiederherstellungsweg.
+
+## v4 attempt time (ZEIT-SYNC-B)
+
+`/v4/spaces/{space}` reads and writes the same progress rows, device watermark
+and receipts as `/v3/spaces/{space}`. A v4 snapshot adds `time`: the absolute,
+confirmed active time of its attempt UUID (`open`, `measured` or `unknown`).
+Migration 005 adds `attempt_times` (one current time per attempt),
+`completions` (append-only, one row per account, space, puzzle and attempt) and
+an `attempt_time` column on versions and candidates. An applied v4 snapshot
+replaces the attempt's time; a conflict keeps the candidate's own time and
+never sums. A resolve or restore takes the chosen version's stored time. A
+booked completion freezes the attempt's time. The service assigns its first
+solution flag, check and reveal counts and stars from the frozen help basis.
+An identical repeat returns the booked completion; a differing one is rejected
+with `completion_conflict`. v3 requests leave stored time unchanged and their
+records show none. Quotas count the time data. Backup and restore include it.
+No live operation, deployment or real account is part of this package.

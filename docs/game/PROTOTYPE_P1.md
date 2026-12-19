@@ -929,13 +929,25 @@ and keeps its save, journal and marker behaviour.
   `CONFIRMED` or an untouched `IDLE`. `PENDING` and `FAILED` refuse it without
   waiting and without queueing a later transition. The page then releases its
   own stop; every other reason stays, and the clock counts again only on a
-  usable sheet. Further reasons and repeated flushes without change add no
+  usable sheet. Exception: if the boundary itself published the time and is
+  refused with `PENDING` (on the web the outstanding IDBFS callback), the page
+  keeps its stop. It also keeps it when a repetition during that hold is
+  refused with `PENDING` again. The stop ends with the next gesture, edit or
+  player action on the sheet, a failure, or a changed binding, not with the
+  confirmation. A repeated attempt then finds no change and passes once
+  confirmed. Releasing the stop at once would let every repetition publish
+  again and wait again. A refusal for older pending work releases the stop as
+  above. In the book, this stop applies in addition to the motion's own
+  `TRANSITION`. Further reasons and repeated flushes without change add no
   generation. A first start is saved even at 0 ms. `BLOCKED` and `STALE`
   publish and confirm nothing; such a profile needs reopening as above, so the
   page does not trap the player on it.
 - **Focus, minimizing, hidden tab.** The reason applies at once and the paused
   state is flushed in the same event or frame. Pending work is served while
   the clock is paused. Background confirmation lets thinking time continue.
+  The web lifecycle flush is no navigation: it releases its own stop even
+  when its publication is `PENDING`, so the clock counts again without input
+  once the tab is visible.
 - **Failures.** A rejected write shows the existing save error; the existing
   retry action or the next navigation attempt calls `retry()`. A negative
   ticket is retried with `retry_local()` on the same generation. There is no
@@ -953,6 +965,29 @@ and keeps its save, journal and marker behaviour.
   binds its own writer.
 
 The loss window of [periodic local publication](SAVE_SYNC.md#periodic-local-publication)
-applies unchanged. Productive v6 activation, account migration, offline
-conflicts and cross-device reconciliation, browser persistence, repair,
+applies unchanged. Productive v6 activation, account migration, repair,
 orphans and storage limits stay separate work.
+
+### Synchronizing timed test sessions
+
+[ZEIT-SYNC-B](SAVE_SYNC.md#zeit-sync-b--attempt-time-over-v4) syncs v6
+accounts over v4 in the explicit time test mode only (native launch argument
+`--picross-time-test=<name>`, web URL parameter `picross-time-test=<name>`).
+It opens an isolated profile root, accepts only synthetic `timetest` accounts
+and leaves the player on v5.
+
+- Every confirmed save of an account session queues the absolute time of its
+  generation with the progress. A device adds only the time it measured
+  itself, on top of the time it adopted.
+- `accept_record(session, record, clock)` adopts another device's progress,
+  time and booked completions into a new local generation. It requires the
+  current bound session outside gestures, no pending work for that sheet and
+  no outstanding confirmation. A positive start returns true; the session
+  changes only after the generation's local confirmation. The writer becomes
+  stale and the page binds a new one. The adopted clock stays paused until
+  the page makes it playable again (Z2). A completion booked by the service
+  replaces the local result for that attempt.
+- `confirm_equal(session, record)` drops a pending upload only for equal
+  progress and equal time.
+- Conflicts show the affected version as before; each version carries its
+  own time. An older service without v4 keeps the work locally pending.

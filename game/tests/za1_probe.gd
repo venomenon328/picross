@@ -56,7 +56,8 @@ func shot(stage: String) -> void:
 		if stage == "partial":
 			var preview: Control = app.album_previews[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))]
 			var step: float = preview.image_rect().size.x/app.session.player.width
-			var point: Vector2i = Vector2i(preview.global_position + Vector2.ONE*step*0.5)
+			# The deliberate wrong input of the partial stage (rp6_probe.wrong_cell()).
+			var point: Vector2i = Vector2i(preview.global_position + (Vector2(wrong_cell()) + Vector2.ONE*0.5)*step)
 			check(image.get_pixelv(point).is_equal_approx(Color(app.session.definition.palette[0].color)), "native own wrong album cell pixel retained")
 	else:
 		var reveal: Control = app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))] if app.album.visible else app.reveal_view

@@ -54,7 +54,7 @@ The expected path must be absent at B and added as a regular `100644` blob in B 
 
 | Module | Scope |
 | --- | --- |
-| `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). SQLite or internal calls do not replace it. |
+| `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). Three real Godot v6 clients (pinned toolchain, separate profile roots and devices) sync attempt time over v4. SQLite or internal calls do not replace it. |
 | `tools` | Full Python tool diagnosis with optional product-head preview. Rejected together with a group it already contains; allowed with `tools.plan_web.data`. |
 | `tools.plan_web.data` | Full bound PLAN-WEB report from the real sources of `tested_checkout` (`kind=preview`, expected commit and kind checked), checked by the existing manifest/output readers, plus static resolution orders and small synthetic regressions. Bad or missing files, invalid data or references, and reader errors fail. A bare exit code, `basis`, mock data or old results do not count. No fixed real motif or puzzle counts. No operational data writes. Python and Git only. |
 | `tools.plan_web.generator` | Report generator and rendering (Python, Node, POSIX) |

@@ -155,20 +155,25 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		# Every slot can be brought into view, including the bottom row at 125%.
+		# Catalog rule (ensure_in_scroll): a card that fits its viewport is
+		# shown whole; a taller card shows at least its complete picture area
+		# (the shared image rectangle of preview, unknown mark and artwork).
 		for choice: Button in app.choices:
 			app.album.ensure_control_visible(choice)
 			await process_frame
 			await process_frame
 			var scroller: ScrollContainer = app.album.right_scroll if app.album.right_grid.is_ancestor_of(choice) else app.album.scroll
+			var tall: bool = choice.size.y > scroller.size.y
+			var target: Control = choice.picture if tall else choice
 			# Measure inside the actual clip's coordinate system. Adding the
 			# fractional projected paper origin separately to each global edge
 			# can create a one-float-ULP overrun even at identical local edges.
-			var bounds := Rect2(Vector2.ZERO,choice.size)
-			var item: CanvasItem = choice
+			var bounds := Rect2(Vector2.ZERO,target.size)
+			var item: CanvasItem = target
 			while item != scroller:
 				bounds = item.get_transform()*bounds
 				item = item.get_parent() as CanvasItem
-			check(Rect2(Vector2.ZERO,scroller.size).encloses(bounds), "all six choices reachable inside their scroll viewport: %s card%s viewport%s" % [choice.sheet_number,bounds,scroller.size])
+			check(bounds.has_area() and Rect2(Vector2.ZERO,scroller.size).encloses(bounds), "all six choices reachable inside their scroll viewport (%s): %s card%s viewport%s" % ["picture" if tall else "whole card",choice.sheet_number,bounds,scroller.size])
 		check(app.album_reveals[app.album.visible_ids.find(str(app.sessions[pilot_index].definition.id))].payload.is_empty(), "album no hidden reveal payload")
 		app.album.ensure_control_visible(app.album_previews[app.album.visible_ids.find(str(app.session.definition.id))])
 		await shot("album-partial-%d-ui%d" % [spec[0],spec[2]*100])

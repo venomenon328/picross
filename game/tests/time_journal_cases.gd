@@ -108,13 +108,18 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 		and p.request_help(stale, "reveal", 22, Callable()) == 0, "stale session cannot save, switch or reveal")
 	t.check(p.request_help(s, "reveal", 21, Callable()) == 0, "current session rejects a background cell")
 	var request := {}
-	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
+	# ZEIT-SYNC-B: a v6 account uploads over v4, with the confirmed absolute time.
+	var checkpoint := {"format":"picross-device-checkpoint/v4","progress_space":SPACE,"account_id":Sync.ACCOUNT,
 		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
 	if not guest:
 		t.check(p.bind_checkpoint(checkpoint, Sync.EPOCH), "isolated checkpoint")
 		request = p.prepare(1, 0)
-		t.check(not request.is_empty() and not request.body.contains("archive") and not request.body.contains("time"),
-			"ordinary v3 request")
+		var sent: Variant = JSON.parse_string(request.get("body", "null"))
+		t.check(not request.is_empty() and not request.body.contains("archive") and request.path.begins_with("/v4/spaces/")
+			and sent.format == "picross-sync/v4" and sent.time.attempt_id == sent.save.attempt.id
+			and sent.time.status == "open" and sent.time.end_unix == null
+			and int(sent.time.active_ms) == int(p._time_bases[t.fixture.id].active_ms),
+			"v4 request with absolute time")
 	var queue: Dictionary = p.status().entries
 	t.check(queue.keys() == ([] if guest else ["1"]), "only A queued for account")
 	clock.ticks = 19876
@@ -170,7 +175,9 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 	if guest:
 		t.check(entries.is_empty(), "guest stays local")
 	else:
-		t.check(entries.size() == 2 and entries.has_all(["1","3"]) and entries["1"] == queue["1"]
+		# ZEIT-SYNC-B: C changed only time. It replaces B's upload, never the request.
+		t.check(entries.size() == 3 and entries.has_all(["1","3","4"]) and entries["1"] == queue["1"]
+			and entries["4"].value == queue["1"].value and int(entries["4"].attempt_time.active_ms) == 25000
 			and restarted.bind_checkpoint(checkpoint, Sync.EPOCH)
 			and restarted.resume_request() == request, "exact request and queue survive B and C")
 	var path := Profile.Timed.new(p._root, p)._path(p.status().slots[id].primary)
@@ -378,8 +385,12 @@ static func retry_after_temp(t: SceneTree, existing: bool, recover: bool) -> voi
 			and s.timing.checkpoint().active_ms == (257 if existing else 57) and s.time_records().is_empty(),
 			"retry confirms exactly one time generation " + server)
 		t.check(FileAccess.get_file_as_bytes(primary) == expected and state.intent.is_empty(), "exact retry bytes " + server)
-		t.check(state.entries.keys() == ["1"] and state.entries["1"].value.attempt.id == s.attempt_id
-			and (not existing or state.entries == prior.entries), "one pending progress entry " + server)
+		# ZEIT-SYNC-B: a view save with newer time replaces the older upload of the same attempt.
+		var key := str(version)
+		t.check(state.entries.keys() == [key] and state.entries[key].value.attempt.id == s.attempt_id
+			and int(state.entries[key].attempt_time.active_ms) == (257 if existing else 57)
+			and (not existing or (prior.entries.size() == 1 and state.entries[key].value == prior.entries.values()[0].value)),
+			"one pending progress entry " + server)
 		var slot: Dictionary = state.slots[t.fixture.id]
 		if existing:
 			t.check(slot.backup == prior.slots[t.fixture.id].primary and FileAccess.get_file_as_bytes(backup) == previous,
@@ -441,8 +452,9 @@ static func cleanup_failures(t: SceneTree) -> void:
 		var reader := ReopenAdapter.new()
 		reader.owner = weakref(restart)
 		t.check(restart.open_space(SPACE, server, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, reader, true), "reopen " + fault)
-		t.check(not reader.locked and not restart.flush_confirmed() and reader.deliveries.size() == 2,
-			"reopen dispatches both generations outside the lock")
+		# ZEIT-SYNC-B: generation 2 carries newer time, so it replaced the upload of 1.
+		t.check(not reader.locked and not restart.flush_confirmed() and reader.deliveries.size() == 1
+			and restart.status().entries.keys() == ["2"], "reopen dispatches every generation outside the lock")
 		for item: Array in reader.deliveries: item[1].call(item[0], true)
 		var loaded := restart.new_session(t.fixture)
 		t.check(loaded != null and loaded.slot_generation == 2 and loaded.timing.checkpoint().active_ms == 20
@@ -537,7 +549,7 @@ static func rotation(name: String, guest: bool, create := false, boundary := "",
 	return p if open(p, guest, create, adapter) else null
 
 static func device_checkpoint() -> Dictionary:
-	return {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
+	return {"format":"picross-device-checkpoint/v4","progress_space":SPACE,"account_id":Sync.ACCOUNT,
 		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
 
 # Exact bytes of every file the profile can own. Absence is null.
@@ -716,7 +728,8 @@ static func resumed_rotation(t: SceneTree, kind: String, guest: bool, earlier: b
 			and FileAccess.get_sha256(files._path(slot.backup)) == slot.backup.archive_sha256,
 			label + "both archive bindings")
 		var keys: Array = prior.entries.keys()
-		if not guest and kind != "view": keys.append(str(int(intent.local)))
+		# ZEIT-SYNC-B: a view save with newer time is uploaded like any other change.
+		if not guest: keys.append(str(int(intent.local)))
 		t.check(state.entries.keys() == keys, label + "one booking in the queue")
 		if not guest:
 			t.check(q.bind_checkpoint(device_checkpoint(), Sync.EPOCH) and q.resume_request() == request
@@ -882,13 +895,16 @@ static func attempts(t: SceneTree, guest: bool) -> void:
 	var ref: Dictionary = p.status().slots[id].primary
 	var displaced := Profile.Timed.new(p._root, p)._path(p.status().slots[id].backup)
 	var a_bytes := FileAccess.get_file_as_bytes(primary)
-	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":SPACE,"account_id":Sync.ACCOUNT,
+	var checkpoint := {"format":"picross-device-checkpoint/v4","progress_space":SPACE,"account_id":Sync.ACCOUNT,
 		"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,"response_status":null,"response_body":null}
 	var request := {}
 	if not guest:
 		t.check(p.bind_checkpoint(checkpoint, Sync.EPOCH), "bind A request")
 		request = p.prepare(2, 0)
-		t.check(not request.is_empty() and not request.body.contains("time"), "prepare A without time")
+		# ZEIT-SYNC-B: the completed A carries its measured time, never an archive.
+		var sent: Variant = JSON.parse_string(request.get("body", "null"))
+		t.check(not request.is_empty() and not request.body.contains("archive") and sent.time.status == "measured"
+			and int(sent.time.active_ms) == int(first[0].active_ms), "prepare A with measured v4 time")
 	var stale := p.new_session(t.fixture)
 	var wrong := p.new_session(t.fixture)
 	wrong.timing._binding.profile = "foreign"
@@ -966,8 +982,9 @@ static func attempts(t: SceneTree, guest: bool) -> void:
 		t.check(last.bind_checkpoint(checkpoint, Sync.EPOCH) and last.resume_request() == request
 			and last.resume_request().body.to_utf8_buffer() == request.body.to_utf8_buffer(),
 			"identical prepared A bytes after D")
-		var expected := {"2": a, "4": b, "5": c, "7": d}
-		t.check(entries.size() == 4, "only superseded B compacted")
+		# ZEIT-SYNC-B: C's ruler time (6) is new measured time and replaces its fresh upload (5).
+		var expected := {"2": a, "4": b, "6": c, "7": d}
+		t.check(entries.size() == 4 and int(entries["6"].attempt_time.active_ms) == 271, "only superseded B compacted")
 		for key: String in expected:
 			t.check(entries.has(key) and entries[key].value.attempt.id == expected[key]
 				and entries[key].parent_local == (0 if key == "2" else 2) and entries[key].base_server_revision == 0,

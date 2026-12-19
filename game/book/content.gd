@@ -41,9 +41,11 @@ func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
-	var root := "user://p1/guest-spaces/v3".path_join(space)
+	# Only the explicit time test mode opens the v6 guest, in its own profile root.
+	var timed := AccountProfile.TimeTest.active()
+	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile
-	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root)):
+	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
 		return null
 	return guest_profile._store
 
@@ -546,8 +548,9 @@ func _time_playable() -> bool:
 	return book != null and book.state == book.State.WORK and not book.release_barrier \
 		and not presentation_locked and super._time_playable()
 
+## Includes the navigation stop of the base page while a flush is decided.
 func _time_transition() -> bool:
-	return presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
+	return super._time_transition() or presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
 
 func work_input_available() -> bool:
 	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()
