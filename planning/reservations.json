@@ -1404,6 +1404,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:30:17Z"
     },
+    "pz-schweizer-taschenmesser": {
+      "chapter_id": "west-mitteleuropa",
+      "last_operation": {
+        "id": "38aaccd3-8e21-4bb2-b6ed-24f18212c2d6",
+        "payload_sha256": "8fe0186d56ca181a4802420c993d95e224a7fba18ba40c381280883c22af7fc4"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T23:01:37Z"
+    },
     "pz-sepak-takraw": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
