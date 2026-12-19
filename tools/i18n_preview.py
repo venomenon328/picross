@@ -15,6 +15,25 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 # Installed player bundles. The player selects only one and other.
 INSTALLED = ("en", "en-US", "es-ES")
+EXTRA = "game/data/extra-languages.json"
+
+
+def extra_languages(root):
+    return extra_in_game(root / "game")
+
+
+def extra_in_game(game):
+    raw = sources.catalog_io.read(game, EXTRA.removeprefix("game/"), 16384, missing=True)
+    ids = json.loads(raw.decode("utf-8")) if raw is not None else []
+    if not isinstance(ids, list):
+        raise ValueError("Expected a list of additional player languages")
+    for code in ids:
+        model._policy(code, ["one", "other"])
+    if ids != sorted(set(ids)) or set(ids).intersection((*INSTALLED, "en-GB")):
+        raise ValueError("Duplicate or reserved player language")
+    return ids
+
+
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
     "names": ("puzzle.", "puzzle.", ".name", "picross-names-preview/v1"),

@@ -279,3 +279,12 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
   #notes .n-grid > div:first-child { position:static; max-height:none }
   #n-list { max-height:32vh }
 }
+#tr-manager { margin:8px 0; background:var(--panel) }
+#tr-languages { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr)); gap:12px }
+#tr-languages article { display:flex; flex-direction:column; gap:9px; padding:14px; border:1px solid var(--line); border-radius:8px }
+#tr-languages progress { width:100%; accent-color:var(--accent) }
+#tr-languages small { color:var(--muted) }
+#tr-languages button:nth-of-type(2) { margin-top:auto }
+#tr-implementation:not(:empty) { padding:14px; margin-top:12px; border-left:4px solid var(--accent) }
+#tr-implementation details { max-height:40vh; overflow:auto }
+#tr-implementation :is(button,a) { margin:8px }

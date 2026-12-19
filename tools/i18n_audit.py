@@ -18,7 +18,7 @@ def audit(locale, forms, pack=None):
     if locale == "en-GB":
         locale = "en"
     model._policy(locale, forms)
-    if locale in preview.INSTALLED and set(forms) != {"one", "other"}:
+    if locale in (*preview.INSTALLED, *preview.extra_languages(root)) and set(forms) != {"one", "other"}:
         raise ValueError("Installed languages require one and other")
     sources = preview.sources.extract(root)
     target = model.decode((root / f"content/i18n/{locale}.json").read_bytes(), locale=locale, forms=forms)
@@ -49,7 +49,7 @@ def audit(locale, forms, pack=None):
             info["fallback"] = sorted(k for k in report["omitted"] if k.startswith("puzzle.") and k.endswith(".info")
                                       and not states[k]["missing_source"])
             if pack is not None:
-                if locale not in preview.INSTALLED:
+                if locale not in (*preview.INSTALLED, *preview.extra_languages(root)):
                     raise ValueError("Player pack comparison requires an installed language")
                 info["packed"] = i18n_info.verify(pack, i18n_info.project(root))
             continue

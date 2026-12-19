@@ -3,6 +3,8 @@ extends RefCounted
 ## separate language preference decision, independent of this inventory.
 const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
+const Preference = preload("res://model/language_preference.gd")
+static var extra: Array[String] = Preference.additional()
 const RESOURCES := {
 	"info": {"de": "res://data/i18n-info-de.json", "en": "res://data/i18n-info-en.json", "en-US": "res://data/i18n-info-en-US.json", "es-ES": "res://data/i18n-info-es-ES.json"},
 	"names": {"en": "res://data/i18n-names-en.json", "en-US": "res://data/i18n-names-en-US.json", "es-ES": "res://data/i18n-names-es-ES.json"},
@@ -38,6 +40,8 @@ static func source(scope: String, locale: String, inputs: Dictionary[String, Pac
 
 static func bundled(scope: String, locale: String) -> PackedByteArray:
 	var path: String = RESOURCES.get(scope, {}).get(locale, "")
+	if RESOURCES.has(scope) and locale in extra:
+		path = "res://data/i18n-%s-%s.json" % [scope, locale]
 	if path.is_empty() or not FileAccess.file_exists(path): return PackedByteArray()
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > 16777216: return PackedByteArray()
@@ -75,7 +79,7 @@ static func motif_texts(locale: String, inputs: Dictionary[String, PackedByteArr
 	const FORMAT := "picross-info-preview/v1"
 	var german := read_preview(source("info", "de", inputs), FORMAT, "de")
 	var translated: Dictionary = {}
-	if locale in ["en", "en-US", "es-ES"]:
+	if locale in ["en", "en-US", "es-ES"] or locale in extra:
 		translated = read_preview(source("info", locale, inputs), FORMAT, locale)
 	var result: Dictionary[String, String] = {}
 	var puzzle_id := RegEx.create_from_string(r"^pz-[a-z0-9][a-z0-9-]{0,59}\z")

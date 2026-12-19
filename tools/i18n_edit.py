@@ -42,7 +42,7 @@ class Stock:
 
     def groups(self, *, area=None, key=None, size=10, include_reviewed=False, **filters):
         """Intersect independent status filters. Group in stable key order."""
-        m._require(type(size) is int and 1 <= size <= 100, "size", "expected 1..100")
+        m._require(type(size) is int and 1 <= size <= 150, "size", "expected 1..150")
         m._require(type(include_reviewed) is bool and
                    filters.keys() <= {"missing", "stale", "unchecked"} and
                    all(type(v) is bool for v in filters.values()), "filters", "invalid filter")
@@ -69,7 +69,7 @@ def exact_groups(stock, rows, keys, size, include_reviewed, glossary, fits):
     """Pack a confirmed set from one validated inventory, measuring whole exchanges."""
     m._require(type(keys) is list and keys and all(type(k) is str for k in keys)
                and len(keys) == len(set(keys)), "keys", "empty or duplicate selection")
-    m._require(type(size) is int and 1 <= size <= 100, "size", "expected 1..100")
+    m._require(type(size) is int and 1 <= size <= 150, "size", "expected 1..150")
     m._require(type(include_reviewed) is bool, "include_reviewed", "expected boolean")
     if glossary is not None:
         m._string(glossary, "glossary")
@@ -149,7 +149,7 @@ class Job:
         for field, expected in (("format", "i18n-reply/v1"), ("job", self.id), ("locale", self.locale)):
             m._require(doc[field] == expected, field, "unexpected value")
         entries = doc["entries"]
-        m._require(type(entries) is list and len(entries) <= 100, "entries", "expected array <=100")
+        m._require(type(entries) is list and len(entries) <= 150, "entries", "expected array <=150")
         expected = {r["de"]["key"]: r for r in json.loads(self._snapshot)}
         texts = {}
         for i, entry in enumerate(entries):

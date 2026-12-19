@@ -217,6 +217,22 @@ class StockTests(unittest.TestCase):
         plan = self.note("preview")
         return {key: plan[key] for key in ("plan", "previous", "revision")}
 
+    def test_language_pr_is_separate_and_retry_reuses_verified_head(self):
+        from tools.puzzle_editor import language_management as languages
+        api = FakeGitHub(self.stock, self.origin)
+        base = self.stock.remote_main()
+        files = {"game/data/extra-languages.json": b'["fr-FR"]\n'}
+        with patch.object(publication, "api", side_effect=api.api) as calls:
+            result = languages.publish(self.stock, base, "fr-FR", files, "a"*64)
+            self.assertEqual(languages.publish(self.stock, base, "fr-FR", files, "a"*64), result)
+            creates = [c.args[2] for c in calls.call_args_list if c.args[:2] == ("pulls", "POST")]
+            self.assertEqual(len(creates), 1)
+            self.assertTrue(creates[0]["draft"])
+            with self.assertRaises(ValueError):
+                languages.publish(self.stock, base, "fr-FR", {"game/data/extra-languages.json": b"[]"}, "a"*64)
+        self.assertEqual(self.stock.remote_main(), base)
+        self.assertFalse(api.merges or self.stock.changed_paths() or publication.load(self.stock))
+
     def test_info_developer_rejects_oversize_and_forged_review(self):
         from tools.puzzle_editor import notes
         state = {}

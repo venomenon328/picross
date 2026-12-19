@@ -29,6 +29,19 @@ var pending: String:
 var error: String:
 	get: return _write_error if _web == null else str(_web.languageError)
 
+static func additional() -> Array[String]:
+	var ids: Array[String] = []
+	const FILE := "res://data/extra-languages.json"
+	if not FileAccess.file_exists(FILE): return ids
+	var file := FileAccess.open(FILE, FileAccess.READ)
+	if file == null or file.get_length() > 16384: return ids
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Array:
+		for code: Variant in parsed:
+			if code is String and _valid(code) and code != "en" and code not in RELEASED and code not in ids:
+				ids.append(code)
+	return ids
+
 func _init(released: Array[String] = RELEASED, location: String = PATH) -> void:
 	_path = location
 	if OS.has_feature("web"):
@@ -37,6 +50,8 @@ func _init(released: Array[String] = RELEASED, location: String = PATH) -> void:
 		for locale: String in released:
 			if _valid(locale) and locale not in _available:
 				_available.append(locale)
+		if released == RELEASED:
+			_available.append_array(additional())
 	_confirmed = _read(_path if FileAccess.file_exists(_path) else _path + ".bak")
 	if _confirmed == "en" and "en-GB" in _available:
 		_confirmed = "en-GB"

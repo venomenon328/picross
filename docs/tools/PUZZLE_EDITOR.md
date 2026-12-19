@@ -929,13 +929,39 @@ Use §11 transport, including the 256 KiB request limit. POST under `/api/pe/v1/
 
 Inventory returns `locale,forms,revision,rows,retired,private,public`. Revision is a session-bound SHA-256 over generation, base, policy, source, effective target, public bytes and private envelope digest or absence. Rows are the Stock inventory. Retired is the preserved target array. The boolean private identifies the effective source. Public maps keys to published English rows, empty without a baseline. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes expose the Job preview with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
 
+### Language management
+
+The overview uses the same fixed public targets and private drafts as editing.
+[French](../../content/i18n/fr-FR.json) starts with zero entries. Absent entries
+produce blank template strings. Never store empty strings as completed rows.
+An installed locale can also have a partial private draft. Count current
+translations and reviewed texts separately. Exclude retired keys from totals.
+
+| POST route | Closed request | Result |
+| --- | --- | --- |
+| overview | Empty | managed and languages with locale, private, installed, total, translated, text_ready, missing_source, missing, stale, unchecked, retired or locale and error |
+| implementation | locale, revision | main, preview digest, changed keys with before and after text, ready, total and file hashes |
+| implement | Same plus preview and auth (gh or env) | Open draft PR number and head after explicit confirmation |
+
+Only the managed stock can publish. Rebuild the preview against fresh main
+objects and check the local revision again. Require matching German and public
+targets and at least one current reviewed text. Overlay reviewed edits only,
+preserving other public rows. Show replacements before upload. For additional
+languages use the [release list](I18N_MODEL.md#bundled-text). A private draft
+never enters the Git index. Stage only the target, changed projections,
+registration if needed and a branch plan in a separate temporary index.
+Use the [verified PE publisher](GIT_PUBLICATION.md) with one parent and a
+deterministic branch. On retry verify the same tree, parent, message and head.
+Never merge or write the maintenance journal. Refresh the stock after merge.
+The paired motif selection remains preview-only.
+
 ### Exact selection and joint review
 
 The UI uses the following routes for external exchange. The single-group filter route remains for existing callers. Follow [selection and protection](I18N_EDIT.md#selection). All IDs except the 64-hex batch preview are random 32-hex handles. All operations use the same service and settings locks.
 
 | Route | Request fields | Result |
 | --- | --- | --- |
-| plan | `locale,revision,keys,size,include_reviewed,glossary` plus optional `batch`. Nonempty unique key array, integer 1–100, boolean, string or null | Wave |
+| plan | `locale,revision,keys,size,include_reviewed,glossary` plus optional `batch`. Nonempty unique key array, integer 1–150, boolean, string or null | Wave |
 | wave | `batch` | Wave with available slots filled |
 | split | `batch,job` for one active group of at least two rows | Wave replacing that group with smaller groups and new IDs |
 | stage | `batch,job,raw` with one original reply string | Batch plus preview for that active job. Accept each job once |

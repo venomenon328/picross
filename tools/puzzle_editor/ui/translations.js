@@ -135,7 +135,10 @@
   function count() {
     const visible = matches.filter(k => marks.has(k)).length;
     field('total').textContent = visible + ' sichtbar · ' + (marks.size-visible) + ' verdeckt · ' + marks.size + ' gesamt';
-    field('build').disabled = !marks.size;
+    field('build').disabled = field('clear').disabled = !marks.size;
+    const selected = field('state').value === 'selected';
+    field('show').disabled = !marks.size && !selected;
+    field('show').textContent = selected ? 'Weitere Texte suchen' : 'Ganze Prompt-Liste';
     field('none').disabled = !visible;
     field('all').disabled = !matches.some(k => eligible(draft.rows[k]) && !marks.has(k));
     updateDirty();
@@ -544,6 +547,20 @@
   function showDraft(data) {
     uncertain = field('content').inert = false;
     draft = data;
+    field('implementation').replaceChildren();
+    if (overview) {
+      const current = overview.languages.find(r => r.locale === data.locale);
+      const states = Object.values(data.rows).map(row => row.status);
+      const count = key => states.filter(s => s[key]).length;
+      const stats = {locale:data.locale, private:data.private, installed:current?.installed || false,
+        total:states.length, translated:states.filter(s => !s.missing_source && !s.missing && !s.stale).length,
+        stale:count('stale'), unchecked:count('unchecked'), text_ready:count('text_ready'),
+        missing_source:count('missing_source'), missing:count('missing')};
+      if (current) overview.languages[overview.languages.indexOf(current)] = stats;
+      else overview.languages.push(stats);
+      renderManager();
+    }
+    field('manager').open = false;
     marks.clear();
     resetWork();
     field('reviewed').checked = false;
@@ -560,9 +577,79 @@
     render();
   }
 
+  const names = {en:'Englisch · en-GB', 'en-US':'Englisch · en-US', 'es-ES':'Spanisch · es-ES', 'fr-FR':'Französisch · fr-FR'};
+  let overview;
+  function renderManager() {
+    const container = field('languages');
+    container.replaceChildren();
+    for (const row of overview.languages) {
+      const code = row.locale, card = node('article');
+      const open = button(names[code] || code, async () => {
+        field('local').value = code;
+        await reopen();
+      });
+      card.append(open);
+      if (row.error) card.append(node('p',row.error,'error'));
+      else {
+        const progress = node('progress');
+        progress.max = row.total || 1;
+        progress.value = row.translated;
+        progress.setAttribute('aria-label','Übersetzt · ' + code);
+        const state = row.installed ? 'Implementiert' : row.text_ready === row.total ? 'Bereit' :
+          row.private ? 'In Arbeit' : 'Angelegt';
+        card.append(node('strong',state + (row.private && row.installed ? ' · lokaler Entwurf' : '')),
+          progress, node('span',row.translated + ' / ' + row.total + ' übersetzt · ' + row.text_ready + ' geprüft'),
+          node('small',row.missing + ' fehlen · ' + row.stale + ' veraltet · ' + row.unchecked +
+            ' ungeprüft · ' + row.missing_source + ' ohne Deutsch'));
+        const install = button(row.installed ? 'Implementierung aktualisieren' : 'Implementieren', () => implement(code));
+        install.disabled = !overview.managed || !row.text_ready;
+        card.append(install);
+        if (install.disabled) card.append(node('small',overview.managed ?
+          'Mindestens einen Text prüfen und speichern.' : 'Sprach-PR nur im eigenen PE-Bestand.'));
+      }
+      container.append(card);
+    }
+  }
+
+  async function implement(locale) {
+    if (!field('work').hidden || (locale === 'en' && pending.size))
+      throw Error('Bitte die offene Bearbeitung zuerst abschließen.');
+    const area = field('implementation');
+    area.replaceChildren();
+    report('Vergleiche gespeicherte Texte mit main …');
+    const data = await call('open',{locale});
+    const packet = {locale,revision:data.revision};
+    const result = await call('implementation',packet);
+    report('');
+    const details = node('details');
+    details.append(node('summary',Object.keys(result.changes).length + ' Textänderungen vergleichen'));
+    for (const [key,change] of Object.entries(result.changes))
+      details.append(node('p',key + '\n' + display(change.before) + ' → ' + display(change.after),'tr-text'));
+    const sendPR = button('Entwurfs-PR auf GitHub erstellen', async () => {
+      if (!confirm(locale + ' · Geprüfte Änderungen auf GitHub hochladen und einen Entwurfs-PR eröffnen?')) return;
+      report('Erstelle Sprach-PR …');
+      const {pr} = await call('implement',{...packet,preview:result.preview,auth:$('stock-auth').value});
+      area.replaceChildren(node('strong','PR #' + pr + ' erstellt · Integration offen'));
+      const link = node('a','Auf GitHub prüfen');
+      link.href = 'https://github.com/venomenon328/picross/pull/' + pr;
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      area.append(link);
+      report('Nach dem Merge den PE-Bestand aktualisieren.');
+    });
+    area.append(node('h3',(names[locale] || locale) + ' · Vorschau auf main ' + result.main.slice(0,8)),
+      node('p',result.ready + ' von ' + result.total + ' Texten geprüft. Für übrige Texte gilt der deutsche Rückfall. Bestehende geprüfte öffentliche Texte bleiben erhalten, soweit sie hier nicht ersetzt werden.'),
+      details,node('p',Object.keys(result.files).join(' · ')),sendPR,
+      button('Abbrechen',() => area.replaceChildren()));
+    area.scrollIntoView({block:'nearest'});
+  }
+
+  field('refresh').onclick = run(languages);
   async function languages() {
-    const {locales} = await call('list', {});
-    field('local').replaceChildren(...locales.map(code => new Option(code === 'en' ? 'Englisch · en-GB' : code === 'en-US' ? 'Englisch · en-US' : code === 'es-ES' ? 'Spanisch · es-ES' : code, code)));
+    field('implementation').replaceChildren();
+    overview = await call('overview', {});
+    const locales = overview.languages.map(row => row.locale);
+    renderManager();
+    field('local').replaceChildren(...locales.map(code => new Option(names[code] || code, code)));
     field('open').disabled = !locales.length;
     if (!locales.length) field('new').open = true;
     if (draft) field('local').value = draft.locale;
@@ -656,6 +743,19 @@
       else protectedKeys.forEach(k => marks.delete(k));
     }
     render(page);
+  };
+  field('show').onclick = () => {
+    field('area').value = field('search').value = '';
+    flags.forEach(k => { field(k).checked = false; });
+    field('state').value = field('state').value === 'selected' ? '' : 'selected';
+    render();
+  };
+  field('clear').onclick = () => {
+    if (confirm('Alle ' + marks.size + ' Texte aus der Prompt-Liste entfernen?')) {
+      marks.clear();
+      if (field('state').value === 'selected') field('state').value = '';
+      render();
+    }
   };
   field('all').onclick = () => { matches.forEach(k => { if (eligible(draft.rows[k])) marks.add(k); }); render(page); };
   field('none').onclick = () => { matches.forEach(k => marks.delete(k)); render(page); };
@@ -758,14 +858,18 @@
     area.append(node('p','Nur deutsche Texte und Übersetzungshinweise werden kopiert. Glossar vorab auf private Angaben prüfen.'));
     const line = node('div',undefined,'tr-line');
     const size = node('input'), glossary = node('textarea');
-    size.id='tr-size'; size.type='number'; size.min=1; size.max=100; size.value=10;
+    size.id='tr-size'; size.type='number'; size.min=1; size.max=150;
+    const everyShort = keys.every(k => ['name','category'].includes(draft.rows[k].de.kind));
+    size.value = keys.some(k => k.endsWith('.info')) ? 15 :
+      keys.some(k => k.startsWith('ui.help.')) ? 30 : everyShort ? 100 : 50;
+    area.append(node('p','Richtwerte je Auftrag · 15 Infotexte, 30 Hilfetexte, 50 UI-Texte oder 100 kurze Namen. Maximal 150, bei langen Texten automatisch weniger.'));
     glossary.id='tr-glossary'; glossary.rows=2;
     for (const [label,control] of [['Texte je Gruppe',size],['Glossar (optional)',glossary]]) {
       const wrap = node('label',label);
       wrap.append(control); line.append(wrap);
     }
     const build = button('Bestätigen und aufteilen',async () => {
-      if (!size.value || !size.checkValidity()) return fieldError(size,'Ganze Zahl zwischen 1 und 100 eingeben.');
+      if (!size.value || !size.checkValidity()) return fieldError(size,'Ganze Zahl zwischen 1 und 150 eingeben.');
       if (pendingPlan) await release();
       pendingPlan = crypto.randomUUID().replaceAll('-', '');
       try {
@@ -821,7 +925,7 @@
     function refresh() {
       const active = jobs.filter(id => session.prompts[id] && !views.has(id));
       pending.textContent = views.size + ' / ' + jobs.length + ' geprüft';
-      group.replaceChildren(...active.map(id => new Option((jobs.indexOf(id)+1) + ' · ' + result.groups[id].join(', '), id)));
+      group.replaceChildren(...active.map(id => new Option((jobs.indexOf(id)+1) + ' · ' + result.groups[id].length + ' Texte · ' + result.groups[id][0], id)));
       group.onchange();
       more.hidden = !!active.length || views.size === jobs.length;
       label.hidden = prompt.hidden = copy.hidden = split.hidden = !active.length;

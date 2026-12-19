@@ -114,6 +114,15 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 
 ### Bundled text
 
+[PE language management](PUZZLE_EDITOR.md#language-management) adds further
+locales through [extra-languages.json](../../game/data/extra-languages.json),
+a sorted unique array of target IDs (UTF-8, at most 16384 bytes) excluding
+the built-in locales and the British alias. Missing list means no additions.
+Use one and other. Register each target with all nine scope files in one PR.
+The builder creates the corresponding info resource per extra locale during
+export. Missing messages use German. Registration is independent of draft
+creation. A language may be partially implemented.
+
 The player uses `en-GB` for British English (default) and `en-US` for American English.
 The existing PE/PW code `en`, draft names, verified source bindings and `-en.json`
 resources remain the British edition. The game maps that edition at load time.
@@ -150,6 +159,6 @@ Run `python -m tools.i18n_audit` from the repository root for the public English
 
 [LocalText](../../game/ui/local_text.gd) maps each installed scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all ten sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `play_sources`, `name_sources`, `title_sources`, `help_sources` and `info_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
 
-Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German, both English editions and Spanish in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
+Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German, both English editions, Spanish and registered additions in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
 
-Keep private draft previews outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.
+Keep private draft previews outside version control. The offline preview command neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.

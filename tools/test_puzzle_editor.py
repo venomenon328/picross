@@ -132,6 +132,40 @@ class EditorHTTPTests(unittest.TestCase):
             self.assertEqual(result["rows"][key]["target"]["text"], "Cloud whale")
             self.assertEqual(result["public"][key], target)
 
+    def test_empty_french_overview_and_reviewed_subset(self):
+        from tools import i18n_model as model
+        from tools.puzzle_editor import language_management as management
+        self.translation_sources()
+        policy = dict(locale="fr-FR", forms=["one", "other"])
+        path = self.root/"content/i18n/fr-FR.json"
+        path.parent.mkdir()
+        original = model.encode([], **policy)
+        path.write_bytes(original)
+        self.assertEqual(self.translation("list")["locales"], ["fr-FR"])
+        initial, = self.translation("overview")["languages"]
+        self.assertFalse(initial["installed"] or initial["translated"] or initial["private"])
+        data = self.translation("open", locale="fr-FR")
+        for key, text, review in [("ui.settings.language.label", "Langue", True),
+                                  ("ui.settings.language.retry", "Réessayer", False)]:
+            view = self.translation("direct", locale="fr-FR", revision=data["revision"], key=key, text=text)
+            data = self.translation("apply", job=view["job"], preview=view["preview"],
+                                    choices={key: dict(confirm=False, review=review)})
+        row, = self.translation("overview")["languages"]
+        self.assertEqual((row["translated"], row["text_ready"], row["unchecked"]), (2, 1, 1))
+        self.translation("implementation", 409, locale="fr-FR", revision=data["revision"])
+        svc = self.service.translations
+        draft = svc.open(svc.settings.directory/"catalog-translations", "fr-FR")
+        report, files = management.candidate(self.root, draft)
+        self.assertEqual(report["ready"], 1)
+        self.assertEqual(json.loads(files["game/data/extra-languages.json"]), ["fr-FR"])
+        self.assertEqual(json.loads(files["game/data/i18n-language-fr-FR.json"])["overrides"],
+                         {"language.label": "Langue"})
+        self.assertEqual(len(model.decode(files["content/i18n/fr-FR.json"], **policy)), 1)
+        self.assertEqual(path.read_bytes(), original)
+        path.write_bytes(files["content/i18n/fr-FR.json"])
+        with self.assertRaises(ValueError):
+            management.candidate(self.root, draft)
+
     def test_selection_only_release_and_source_versions(self):
         from unittest.mock import patch
         from tools import i18n_model as model, i18n_preview
