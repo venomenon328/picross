@@ -3,10 +3,11 @@ import json
 import re
 
 if __package__:
-    from . import i18n_sources as sources, i18n_model as model
+    from . import i18n_sources as sources, i18n_model as model, i18n_preview
 else:
     import i18n_sources as sources
     import i18n_model as model
+    import i18n_preview
 
 
 def start_language(script):
@@ -23,7 +24,8 @@ def messages(root):
     rows = list(sources._ui(words, sources.SETTINGS, "ui.options.", sources.SETTINGS_METADATA,
                             sources.SETTINGS_SELECTORS))
     translations = {"de": words}
-    for locale, bundle in (("en-GB", "en"), ("en-US", "en-US"), ("es-ES", "es-ES")):
+    for bundle in (*i18n_preview.INSTALLED, *i18n_preview.extra_languages(root)):
+        locale = "en-GB" if bundle == "en" else bundle
         policy = dict(locale=bundle, forms=["one", "other"])
         target = model.decode((root / f"content/i18n/{bundle}.json").read_bytes(), **policy)
         states, _ = model.evaluate(rows, target, **policy)

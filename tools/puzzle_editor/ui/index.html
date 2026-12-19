@@ -94,6 +94,13 @@
       </div>
     </details>
   </div>
+  <details id="tr-manager" open>
+    <summary>Sprachverwaltung</summary>
+    <div class="tr-line"><span>Gespeicherte Texte · Spielstatus im geladenen Bestand</span>
+      <button id="tr-refresh">Status aktualisieren</button></div>
+    <div id="tr-languages"></div>
+    <div id="tr-implementation"></div>
+  </details>
   <p id="tr-message" role="status" aria-live="polite"></p>
   <div id="tr-content" hidden>
     <details id="tr-archive" hidden><summary>Frühere Eingaben vergleichen</summary><div></div></details>
@@ -116,9 +123,11 @@
       <label>Weitere Filter<select id="tr-state"><option value="">Alle</option><option value="text_ready">Geprüft</option><option value="missing_source">Deutsch fehlt</option><option value="art">Bildprüfung offen</option><option value="selected">Markierte</option></select></label>
     </div>
     <div class="tr-line tr-bulk">
-      <button id="tr-all">Alle Treffer markieren</button><button id="tr-none">Treffer abwählen</button>
+      <button id="tr-all">Treffer zur Prompt-Liste hinzufügen</button><button id="tr-none">Treffer entfernen</button>
       <label><input type="checkbox" id="tr-reviewed">Geprüfte einbeziehen</label>
       <strong id="tr-total" role="status"></strong>
+      <button id="tr-show">Ganze Prompt-Liste</button>
+      <button id="tr-clear">Liste leeren</button>
       <button id="tr-build" class="primary">Auswahl prüfen</button>
     </div>
     <div id="tr-pages" class="tr-line"></div>

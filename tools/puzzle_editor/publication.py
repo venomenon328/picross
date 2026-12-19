@@ -185,6 +185,12 @@ def check_changes(stock, changes, branch):
 
 
 def remote_commit(stock, op, main, tree, changes, message, report):
+    sha = verified_commit(stock, main, tree, changes, message, report)
+    op.update(step="ref", commit=sha)
+    save(stock, op)
+
+
+def verified_commit(stock, main, tree, changes, message, report):
     """Create blobs, tree and commit on GitHub and require exact hash equality."""
     main_commit = api("git/commits/" + main)
     require(main_commit["sha"] == main, "Main-Commit stimmt nicht.")
@@ -205,8 +211,7 @@ def remote_commit(stock, op, main, tree, changes, message, report):
     read = api("git/commits/" + commit["sha"])
     require(read["tree"]["sha"] == tree and [p["sha"] for p in read["parents"]] == [main] and read["message"] == message,
             "GitHub-Commit weicht ab.")
-    op.update(step="ref", commit=commit["sha"])
-    save(stock, op)
+    return commit["sha"]
 
 
 def ref_sha(branch):

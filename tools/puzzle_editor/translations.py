@@ -4,7 +4,7 @@ import json
 import re
 import secrets
 
-from tools import i18n_edit as edit, i18n_model as model, i18n_sources as sources
+from tools import i18n_edit as edit, i18n_model as model, i18n_sources as sources, i18n_preview as preview
 from tools.puzzle_production import catalog_io as io, categories
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import Aborted, exact_keys
@@ -12,7 +12,13 @@ from . import translation_batch as batch
 from .stock import write_atomic
 
 ENGLISH = "content/i18n/en.json"
-PUBLIC = {"en": ENGLISH, "en-US": "content/i18n/en-US.json", "es-ES": "content/i18n/es-ES.json"}
+PUBLIC = {code: f"content/i18n/{code}.json" for code in (*preview.INSTALLED, "fr-FR")}
+
+
+def public_paths(root):
+    return {**PUBLIC, **{code: f"content/i18n/{code}.json" for code in preview.extra_languages(root)}}
+
+
 DRAFT = "picross-pe-catalog-titles-v1"
 LIMIT = model.LIMIT + 1024
 CONFLICT = "Bestand oder Entwurf geändert. Zum Vergleich neu öffnen und erneut auswählen."
@@ -135,14 +141,15 @@ class Translations:
         name = filename(locale)
         raw = io.read(directory, name, LIMIT, missing=True)
         # Existing local drafts always win, including partial work from older versions.
-        published = io.read(self.root, PUBLIC[locale], model.LIMIT, missing=True) if locale in PUBLIC else None
+        path = public_paths(self.root).get(locale)
+        published = io.read(self.root, path, model.LIMIT, missing=True) if path else None
         if published is not None:
             model.decode(published, locale=locale, forms=["one", "other"])
             if raw is None:
                 forms = ["one", "other"]
                 if create is not None:
                     model._policy(locale, create["forms"])
-                    require(set(create["forms"]) == set(forms), "Englisch benötigt one und other.")
+                    require(set(create["forms"]) == set(forms), "Diese Sprache benötigt one und other.")
                     # Creation persists a compact private copy. Return the revision
                     # of those exact bytes so the first edit works without reopening.
                     policy = dict(locale=locale, forms=forms)
@@ -213,6 +220,9 @@ class Translations:
         if action in ("release", "candidate"):
             from .language_release import prepare
             return prepare(self, directory, body, action == "candidate")
+        if action in ("overview", "implementation", "implement"):
+            from .language_management import manage
+            return manage(self, directory, action, body)
         if action == "list":
             exact_keys(body, set())
             locales = []
@@ -221,7 +231,7 @@ class Translations:
                     locale = path.name[6:-5]
                     require(filename(locale) == path.name, "Unbekannte Entwurfsdatei.")
                     locales.append(locale)
-            for locale, source in PUBLIC.items():
+            for locale, source in public_paths(self.root).items():
                 if locale not in locales and io.read(self.root, source, model.LIMIT, missing=True) is not None:
                     locales.append(locale)
             return dict(locales=sorted(locales))
@@ -265,7 +275,7 @@ class Translations:
         target = selection.apply(stock, body["choices"])
         accepted = any(choice is not None for choice in body["choices"].values())
         result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision,
-                           materialize=accepted and stock.locale in PUBLIC)
+                           materialize=accepted and stock.published is not None)
         self.selections.pop(selection.job.id, None)
         return result
 

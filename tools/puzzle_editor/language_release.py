@@ -15,11 +15,13 @@ from .translations import ENGLISH, read_source
 NAMES = "game/data/i18n-names-en.json"
 
 
-def baseline(stock, main, root):
+def baseline(stock, main, root, *, resources=None):
     # Only the managed bare object store supplies files. No checkout hooks, user paths or code.
     paths = [ENGLISH, NAMES, "content/puzzles", "content/categories.json", "game/data/registry.json",
              sources.CATALOG, sources.HELP, sources.PLAY, sources.ACCOUNT, sources.SETTINGS,
              sources.LANGUAGE, sources.TITLES, "game/art/drawing/view_titles"]
+    if resources is not None:
+        paths = paths[2:] + resources
     raw = stock.git("archive", "--format=tar", main, "--", *paths)
     with tarfile.open(fileobj=BytesIO(raw), mode="r:") as archive:
         for member in archive:
@@ -32,9 +34,9 @@ def baseline(stock, main, root):
                 file.write(archive.extractfile(member).read())
 
 
-def preserve_layout(public, old, target):
-    compact = model.encode(target, **POLICY)
-    if public == model.encode(old, **POLICY):
+def preserve_layout(public, old, target, policy=POLICY):
+    compact = model.encode(target, **policy)
+    if public == model.encode(old, **policy):
         return compact
 
     def pretty(raw):

@@ -38,6 +38,20 @@ def choose(row, confirm=False, review=False):
 
 
 class EditTests(unittest.TestCase):
+    def test_mixed_selection_and_full_reply_up_to_150(self):
+        rows = [m.puzzle(f"pz-n{i}", str(i))[0] for i in range(149)] + [PAGE, TITLE]
+        data = stock(rows)
+        inventory, _ = data.inventory()
+        keys = list(inventory)
+        jobs = list(edit.exact_groups(data, inventory, keys, 150, False, None, lambda job: True))
+        self.assertEqual([len(part) for _, part in jobs], [150, 1])
+        job, part = jobs[0]
+        self.assertIn(PAGE["key"], part)
+        result = job.preview(data, reply(job, {key: PAGE_TEXT if key == PAGE["key"] else "Test" for key in part}))
+        self.assertEqual(set(result), set(part))
+        with self.assertRaises(ValueError):
+            list(edit.exact_groups(data, inventory, keys, 151, False, None, lambda job: True))
+
     def test_roundtrip(self):
         data = stock([PAGE, COUNT, NAME, TWIN, INFO])
         job, = data.groups()

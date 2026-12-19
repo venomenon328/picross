@@ -99,6 +99,10 @@ async function fetch(url, options) {
       if (savedText) rows[key].target = {text:savedText,origin:'manual'};
       return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
     }
+    case 'translations/overview': return ok({managed:true,languages:[
+      {locale:'fr-FR',installed:false,total:45,translated:0,text_ready:0,missing:45,stale:0,unchecked:0,missing_source:0},
+      {locale:'en',installed:true,total:45,translated:42,text_ready:42,missing:3,stale:0,unchecked:0,missing_source:0}
+    ]});
     case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});
     case 'notes/preview': return start({plan:'checked',revision:'current'});
@@ -350,6 +354,9 @@ test('blocked prefix, waiting suffix and journal-specific confirmation', async (
 });
 
 test('localization keeps exceptions and off-page marks when filters change', async () => {
+  await click('tr-refresh');
+  assert.equal(findControl(get('tr-languages'),'Implementieren').disabled,true);
+  assert.equal(findControl(get('tr-languages'),'Implementierung aktualisieren').disabled,false);
   get('tr-retired').querySelector = () => element();
   get('tr-area').value = 'puzzle.name';
   await click('tr-open');
@@ -362,6 +369,11 @@ test('localization keeps exceptions and off-page marks when filters change', asy
   get('tr-filters').onchange({target:get('tr-area')});
   await click('tr-all');
   assert.equal(get('tr-total').textContent,'1 sichtbar · 41 verdeckt · 42 gesamt');
+  await click('tr-show');
+  assert.equal(get('tr-total').textContent,'42 sichtbar · 0 verdeckt · 42 gesamt');
+  await click('tr-show');
+  get('tr-area').value = 'nav';
+  get('tr-filters').onchange({target:get('tr-area')});
   await click('tr-none');
   get('tr-area').value = 'puzzle.name';
   get('tr-filters').onchange({target:get('tr-area')});
