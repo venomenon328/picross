@@ -32,6 +32,13 @@ static func translated(r: SceneTree) -> void:
 		and app.catalog_title.texture.resource_path.ends_with("/catalog-en-US.png")
 		and app.language_choice.text == "English (US)" and app.language_choice.icon != null
 		and app.info.help_heading.texture != null and app.info.settings_heading.texture != null, "US titles and selector")
+	app.language.choose("es-ES")
+	await r.frames()
+	r.check(app.language_choice.text == "Español" and app.language_choice.icon != null
+		and app.language_text["language.label"] == "Idioma"
+		and app.catalog_title.accessibility_name == app.catalog_title.TITLES["catalog"]
+		and app.catalog_title.texture != null and not app.catalog_title.fallback.visible,
+		"Spanish selector, German title artwork until a Spanish title is reviewed")
 	app.language.choose("en-GB")
 	await r.frames()
 	var words: Dictionary = app.title_words.duplicate(true)

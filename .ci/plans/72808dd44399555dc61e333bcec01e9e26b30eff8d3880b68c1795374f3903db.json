@@ -13,7 +13,7 @@
     "native.export",
     "delivery"
   ],
-  "purpose": "Check locale preference, translated UI and headings, PE drafts, generated resources, game installer inputs, Windows pack and web delivery. Check editorial equivalence and rendering once locally.",
+  "purpose": "Check locale preference including the incomplete Spanish release, translated UI and headings, PE drafts, generated resources, game installer inputs, Windows pack and web delivery. Check editorial equivalence and rendering once locally.",
   "omitted": "No live deployment, account server, solver, adapters or gameplay changes. No separate browser dispatch or manual Windows acceptance in this package.",
   "test_changes": [
     {
@@ -49,7 +49,7 @@
     {
       "path": "game/tests/kat2_probe.gd",
       "disposition": "change-scoped",
-      "reason": "Three choices with flags and regional endonyms, test reversed order separately"
+      "reason": "Four choices with flags and regional endonyms, test reversed order separately"
     },
     {
       "path": "game/tests/p13_cases.gd",
@@ -64,7 +64,7 @@
     {
       "path": "game/tests/run_tests.gd",
       "disposition": "change-scoped",
-      "reason": "Default, legacy en mapping, invalid preferences and US persistence"
+      "reason": "Default, legacy en mapping, invalid preferences, US and Spanish persistence"
     },
     {
       "path": "game/tests/sync_account_cases.gd",
@@ -74,27 +74,27 @@
     {
       "path": "game/tests/view_title_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Switch live UK and US headings, text, icons and fallback"
+      "reason": "Switch live UK, US and Spanish headings, text, icons and fallback"
     },
     {
       "path": "tools/test_build_main_player.py",
       "disposition": "change-scoped",
-      "reason": "Reject missing, duplicated, incorrect and cross-locale info resources"
+      "reason": "Reject missing, duplicated, incorrect and cross-locale info resources for all installed languages"
     },
     {
       "path": "tools/test_i18n_preview.py",
       "disposition": "change-scoped",
-      "reason": "Bind American and British projections, artwork and shell startup"
+      "reason": "Bind American, British and Spanish projections, artwork and shell startup"
     },
     {
       "path": "tools/test_motif_info.py",
       "disposition": "change-scoped",
-      "reason": "Supply a separate US target in the isolated stock"
+      "reason": "Supply separate US and Spanish targets in the isolated stock"
     },
     {
       "path": "tools/test_p1_product.py",
       "disposition": "change-scoped",
-      "reason": "Provide the third generated info resource in the product fixture"
+      "reason": "Provide a generated info resource per installed language in the product fixture"
     },
     {
       "path": "tools/test_puzzle_editor.py",

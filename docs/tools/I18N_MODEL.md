@@ -122,6 +122,13 @@ reviews and `-en-US.json` projections. Rebuild with the exact target locale and
 the same two plural categories. The English editions share Help and Settings
 artwork. Use `python -m tools.i18n_audit --locale en-US` for the American edition.
 
+[Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
+with `-es-ES.json` projections and the same two plural categories `one` and
+`other`. It is incomplete: missing rows fall back to German one by one, and
+untranslated titles keep the German artwork. A private PE draft with other
+plural categories must be recreated with `one` and `other` before release. Use
+`python -m tools.i18n_audit --locale es-ES --forms one other`.
+
 For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. For scopes other than `info`, regenerate affected English resources with the same projection used for offline review. For example, after a reviewed settings or browser text change run
 
 ```python
@@ -135,7 +142,7 @@ Path("game/data/i18n-settings-en.json").write_bytes(data)
 
 ### Building and checking earned info
 
-Before Godot import, the [builder](../../tools/i18n_info.py) reads every registered record, including hidden puzzles, checks the registry projection and review context against the current categories, and projects both public English targets. It creates `data/i18n-info-de.json`, `data/i18n-info-en.json` and `data/i18n-info-en-US.json` only in the isolated game. Never check these files in. Missing, stale, unchecked and retired translations stay in the target and are omitted from the English projection. An empty set is valid. Invalid input structure, contradictory records or missing or different bytes in either exported PCK fail the build. Synthetic test catalogs use their own empty projections.
+Before Godot import, the [builder](../../tools/i18n_info.py) reads every registered record, including hidden puzzles, checks the registry projection and review context against the current categories, and projects every installed public target. It creates `data/i18n-info-de.json`, `data/i18n-info-en.json`, `data/i18n-info-en-US.json` and `data/i18n-info-es-ES.json` only in the isolated game. Never check these files in. Missing, stale, unchecked and retired translations stay in the target and are omitted from the target projections. An empty set is valid. Invalid input structure, contradictory records or missing or different bytes in either exported PCK fail the build. Synthetic test catalogs use their own empty projections.
 
 For a local comparison run `python -m tools.i18n_audit --pack path/to/index.pck` or supply `picross-p1.pck` from the same stock. `info.packed` reports byte counts and SHA-256 after exact comparison. A broken pack or a mismatch is an input error (exit 2). Editorial coverage and fallback remain separate from this check. Exit 1 with matching packed bytes means the editorial audit still has gaps. Builders require byte agreement regardless of coverage.
 
@@ -143,6 +150,6 @@ Run `python -m tools.i18n_audit` from the repository root for the public English
 
 [LocalText](../../game/ui/local_text.gd) maps each installed scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all ten sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `play_sources`, `name_sources`, `title_sources`, `help_sources` and `info_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
 
-Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German and both English editions in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
+Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German, both English editions and Spanish in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
 
 Keep private draft previews outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.

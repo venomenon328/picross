@@ -23,7 +23,7 @@ def messages(root):
     rows = list(sources._ui(words, sources.SETTINGS, "ui.options.", sources.SETTINGS_METADATA,
                             sources.SETTINGS_SELECTORS))
     translations = {"de": words}
-    for locale, bundle in (("en-GB", "en"), ("en-US", "en-US")):
+    for locale, bundle in (("en-GB", "en"), ("en-US", "en-US"), ("es-ES", "es-ES")):
         policy = dict(locale=bundle, forms=["one", "other"])
         target = model.decode((root / f"content/i18n/{bundle}.json").read_bytes(), **policy)
         states, _ = model.evaluate(rows, target, **policy)

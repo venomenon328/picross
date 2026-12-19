@@ -155,7 +155,7 @@ func test_language_preference() -> void:
 	const Language = preload("res://model/language_preference.gd")
 	var path := SaveStore.test_root_override.path_join("language-preference.txt")
 	var initial := Language.new(Language.RELEASED, path)
-	check(initial.available() == ["de", "en-GB", "en-US"] and initial.active == "en-GB" and initial.confirmed.is_empty(),
+	check(initial.available() == ["de", "en-GB", "en-US", "es-ES"] and initial.active == "en-GB" and initial.confirmed.is_empty(),
 		"British English is implicit")
 	check(not FileAccess.file_exists(path) and initial.choose("en-GB") and initial.confirmed == "en-GB",
 		"only explicit reselection saves the default")
@@ -167,6 +167,7 @@ func test_language_preference() -> void:
 	var restored := Language.new(Language.RELEASED, path)
 	check(restored.confirmed == "en-GB" and FileAccess.get_file_as_string(path) == "picross-language-v1\nen\n", "old English restored without rewriting")
 	check(restored.choose("en-US") and Language.new(Language.RELEASED, path).active == "en-US", "US English persists")
+	check(restored.choose("es-ES") and Language.new(Language.RELEASED, path).active == "es-ES", "Spanish persists")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path + ".bak")
 	var legacy := Language.new(["de"], path)

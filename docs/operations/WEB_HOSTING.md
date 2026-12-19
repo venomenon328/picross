@@ -247,10 +247,10 @@ Persönliche Probe, Mergefreigabe und Live-Deployment bleiben separate Aufträge
 
 ## Language persistence
 
-The regular builder generates all three [earned info resources](../tools/I18N_MODEL.md#building-and-checking-earned-info) before import and compares them with the exported `index.pck`. The test catalog gets three empty projections. Serve the built directory locally, load the game, then switch the browser offline for a runtime check. Info uses the restored game language and requires no further requests.
+The regular builder generates all [earned info resources](../tools/I18N_MODEL.md#building-and-checking-earned-info) before import and compares them with the exported `index.pck`. The test catalog gets empty projections for every installed language. Serve the built directory locally, load the game, then switch the browser offline for a runtime check. Info uses the restored game language and requires no further requests.
 
 
-The [web build](../../tools/i18n_web.py) derives the initial HTML language from `LanguagePreference.RELEASED` and verifies the [settings projection](../tools/I18N_MODEL.md#bundled-text). It embeds only the German and reviewed British and American English `web.*` messages as escaped JSON. The shell uses text nodes, a fixed guide link, the product name and the build ID. Before storage attachment it uses the release default `en-GB`, including in a blocked second tab. Browser and system locales have no effect. Unknown startup errors map to a fixed message.
+The [web build](../../tools/i18n_web.py) derives the initial HTML language from `LanguagePreference.RELEASED` and verifies the [settings projection](../tools/I18N_MODEL.md#bundled-text). It embeds only the German and reviewed British English, American English and Spanish `web.*` messages as escaped JSON. The shell uses text nodes, a fixed guide link, the product name and the build ID. Before storage attachment it uses the release default `en-GB`, including in a blocked second tab. Browser and system locales have no effect. Unknown startup errors map to a fixed message.
 
 After attachment the book supplies the active locale with its storage labels on startup and each switch. Re-render the document title, header, canvas fallback and current message from its key and progress. Keep that language after exit. Late progress cannot replace an error or exit message. No extra preference, file read or request is needed in the browser.
 

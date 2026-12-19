@@ -423,7 +423,7 @@ It is independent of puzzle slots, progress spaces, sync and other settings.
 - `available()` returns a copy of the explicitly released IDs. Require `de`
   and accept additional exact [target IDs](../tools/I18N_MODEL.md#wire-contract).
   Ignore invalid IDs. Without the required base, use German only. The released IDs are
-  `de`, `en-GB` and `en-US`. Drafts, labels, list order and system locale have no effect.
+  `de`, `en-GB`, `en-US` and `es-ES`. Drafts, labels, list order and system locale have no effect.
 - Honor an explicit v1 choice, including German from an older installation.
   Read legacy `en` as `en-GB` when available. Without a valid choice, start in `en-GB` (German if unavailable).
   An earlier implicit default creates no preference. Never migrate or write on load. German remains the fallback

@@ -95,7 +95,7 @@ class IntegratedEnglish(unittest.TestCase):
         editor = (root / "tools/puzzle_editor/ui/index.html").read_text(encoding="utf-8")
         current = preview.sources.extract(root)
         for scope, (area, _, _, _) in preview.SCOPES.items():
-            for bundle in ("en", "en-US"):
+            for bundle in preview.INSTALLED:
                 self.assertIn(f'"{bundle}": "res://data/i18n-{scope}-{bundle}.json"', local)
             self.assertIn(f'value="{area[:-1]}"', editor)
         # Exercise diagnostics on an altered in-memory inventory. No publication
@@ -116,10 +116,13 @@ class IntegratedEnglish(unittest.TestCase):
         root = preview.ROOT
         shell = (root / "game/web/shell.html").read_text(encoding="utf-8")
         script = 'const RELEASED: Array[String] = '
-        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en-US"], "de"), (["de", "en-GB"], "en-GB")]:
+        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en-US"], "de"), (["de", "es-ES"], "de"),
+                              (["de", "en-GB"], "en-GB")]:
             self.assertEqual(i18n_web.start_language(script + json.dumps(ids)), expected)
         messages = i18n_web.messages(root)
         self.assertEqual(messages["en-US"].keys(), messages["de"].keys())
+        self.assertEqual(messages["es-ES"].keys(), messages["de"].keys())
+        self.assertEqual(messages["es-ES"]["progress"], "Cargando el juego: {percent} %")
         self.assertEqual(messages["de"].keys(), messages["en-GB"].keys())
         self.assertEqual(messages["en-GB"]["progress"], "Loading game: {percent}%")
         messages["en-GB"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'

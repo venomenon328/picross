@@ -562,7 +562,7 @@
 
   async function languages() {
     const {locales} = await call('list', {});
-    field('local').replaceChildren(...locales.map(code => new Option(code === 'en' ? 'Englisch · en-GB' : code === 'en-US' ? 'Englisch · en-US' : code, code)));
+    field('local').replaceChildren(...locales.map(code => new Option(code === 'en' ? 'Englisch · en-GB' : code === 'en-US' ? 'Englisch · en-US' : code === 'es-ES' ? 'Spanisch · es-ES' : code, code)));
     field('open').disabled = !locales.length;
     if (!locales.length) field('new').open = true;
     if (draft) field('local').value = draft.locale;

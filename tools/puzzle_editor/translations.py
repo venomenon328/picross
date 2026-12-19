@@ -12,7 +12,7 @@ from . import translation_batch as batch
 from .stock import write_atomic
 
 ENGLISH = "content/i18n/en.json"
-PUBLIC = {"en": ENGLISH, "en-US": "content/i18n/en-US.json"}
+PUBLIC = {"en": ENGLISH, "en-US": "content/i18n/en-US.json", "es-ES": "content/i18n/es-ES.json"}
 DRAFT = "picross-pe-catalog-titles-v1"
 LIMIT = model.LIMIT + 1024
 CONFLICT = "Bestand oder Entwurf geändert. Zum Vergleich neu öffnen und erneut auswählen."

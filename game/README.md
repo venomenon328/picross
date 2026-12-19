@@ -295,7 +295,7 @@ Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
 Anzeigemodus, Sprache, UI-Skalierung und Buchbewegung nutzen ohne Fragezeichen die volle Zeilenbreite.
 Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**,
-**English (UK)** oder **English (US)** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
+**English (UK)**, **English (US)** oder **Español** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
 Wahl startet das Spiel auf britischem Englisch. Eine frühere Wahl von Englisch gilt als **English (UK)**. Deutsch bleibt erhalten, wenn du es gewählt hast.
 Die Auswahl gilt sofort für Gäste und Spielkonten im selben Windows-Benutzerprofil
 bzw. Browserprofil auf derselben Website. Auch eine erneute Wahl von **English (UK)** speichert
@@ -360,7 +360,7 @@ Das Spiel enthält bereits englische Texte für Katalog, Kategorien, Sprachwahl,
 Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
 Auch Fortsetzen, Arbeitsblatt, Wiederherstellung und Abschluss sind übersetzt.
 Verdiente Motivnamen sind ebenfalls übersetzt. Fehlt eine aktuelle Übersetzung, erscheint der deutsche Name.
-Der Webrahmen enthält die englischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“ (UK), „Puzzle Catalog“ (US), „Help“ und „Settings“ sind als Schriftzüge enthalten.
+Der Webrahmen enthält die englischen und spanischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“ (UK), „Puzzle Catalog“ (US), „Help“ und „Settings“ sind als Schriftzüge enthalten. Spanisch ist noch unvollständig; fehlende Texte erscheinen auf Deutsch.
 Die Sprache wechselst du über das Zahnrad.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 

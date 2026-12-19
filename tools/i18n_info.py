@@ -11,7 +11,7 @@ else:
 sources = preview.sources
 model = preview.model
 io = sources.catalog_io
-PATHS = {locale: f"data/i18n-info-{locale}.json" for locale in ("de", "en", "en-US")}
+PATHS = {locale: f"data/i18n-info-{locale}.json" for locale in ("de", *preview.INSTALLED)}
 TARGET = "content/i18n/en.json"
 
 
@@ -23,7 +23,7 @@ def project(root):
         catalog = cats.validate(io.json_bytes(io.read(root, cats.PATH, cats.MAX_BYTES), cats.MAX_BYTES))
         current = sources._names(root, catalog, strict=True)
         result = {"de": preview.german_info(current)}
-        for locale in ("en", "en-US"):
+        for locale in preview.INSTALLED:
             policy = dict(locale=locale, forms=["one", "other"])
             source = f"content/i18n/{locale}.json"
             target = model.decode(io.read(root, source, model.LIMIT), **policy)
@@ -55,7 +55,7 @@ def stage(game, pair):
 def fixtures(game):
     # Synthetic test registries have no approved records or public translations.
     pair = {"de": preview.german_info([])}
-    for locale in ("en", "en-US"):
+    for locale in preview.INSTALLED:
         pair[locale] = preview._project([], [], locale, ["one", "other"], "info")[0]
     stage(game, pair)
     return pair

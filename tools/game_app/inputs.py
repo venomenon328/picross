@@ -11,6 +11,7 @@ TOOLS = {
     'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py',
     'tools/build_main_player.py', 'tools/player_delivery_texts.py', 'tools/p1_preflight.py',
     'content/categories.json', 'content/i18n/en.json', 'content/i18n/en-US.json',
+    'content/i18n/es-ES.json',
     'tools/i18n_model.py', 'tools/i18n_sources.py', 'tools/i18n_preview.py',
     'tools/i18n_info.py', 'tools/motif_info.py',
     'tools/background_import.py', '.github/workflows/game-installer.yml', '.gitattributes',
