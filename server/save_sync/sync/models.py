@@ -1,5 +1,6 @@
 """Closed wire shapes and definition-independent progress validation."""
 
+import os
 import unicodedata
 from typing import Annotated, Generic, Literal, TypeVar
 
@@ -14,6 +15,23 @@ PuzzleId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 Uuid = Annotated[str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")]
 Secret = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
 Username = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$"), AfterValidator(str.lower)]
+# ZS-O2: names of synthetic time test accounts are reserved unless the service opts out explicitly.
+RESERVED_PREFIX = "timetest"
+_reservation = os.environ.get("SYNC_ALLOW_TIMETEST") or "0"
+if _reservation not in ("0", "1"):
+    raise ValueError("SYNC_ALLOW_TIMETEST must be 0 or 1")
+TIMETEST_ALLOWED = _reservation == "1"
+
+
+def unreserved(value: str) -> str:
+    if not TIMETEST_ALLOWED and value.startswith(RESERVED_PREFIX):
+        raise ValueError("reserved username")
+    return value
+
+
+NewUsername = Annotated[Username, AfterValidator(unreserved)]
+
+
 def password_bytes(value: str) -> str:
     if len(value.encode("utf-8")) > 1024:
         raise ValueError("password byte length")
@@ -55,7 +73,7 @@ class Save(Shape):
 
 
 class Register(Shape):
-    username: Username
+    username: NewUsername
     password: Password
     invitation: Secret
     device_name: DeviceName
