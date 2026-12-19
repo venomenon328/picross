@@ -1080,12 +1080,12 @@ class IntegratedTests(unittest.TestCase):
         self.assertEqual(lock.read_bytes(), b"foreign lock")
         lock.unlink()
 
-        def crash(stock, path, sha, stage):
+        def crash(stock, path, before, sha, stage):
             # The real transition has reserved Git's index and HEAD locks, and
             # writes one of the new paths before the process is interrupted.
             # Its Git-created target index has not been installed yet.
             target = integrated.tree_blobs(stock, main, [foreign_record])[foreign_record]
-            real(stock, foreign_record, target, stage)
+            real(stock, foreign_record, None, target, stage)
             raise OSError("power")
 
         with patch.object(integrated, "install_path", crash), self.assertRaisesRegex(OSError, "power"):
@@ -1172,6 +1172,27 @@ class IntegratedTests(unittest.TestCase):
                 # still has the published bytes. The catalog is still mixed.
                 path = stocks.INDEXES[0]
                 (self.stock.data/path).write_bytes(self.stock.git("show", main + ":" + path))
+                # A file changed after the transition scan must still be
+                # preserved at the last guard before the atomic replacement.
+                changed = {}
+                def late_change(stock, path, before, sha, stage):
+                    local = stock.data/path
+                    original = local.read_bytes() if local.exists() else None
+                    changed[path] = original
+                    local.parent.mkdir(parents=True, exist_ok=True)
+                    local.write_bytes(b"foreign after scan")
+                    return real(stock, path, before, sha, stage)
+                with patch.object(integrated, "install_path", late_change):
+                    self.assertIn("Fremde Änderung", job("stock/integrated/complete", body, success=False))
+                self.assertEqual(len(changed), 1)
+                for path, raw in changed.items():
+                    local = self.stock.data/path
+                    self.assertEqual(local.read_bytes(), b"foreign after scan")
+                    if raw is None:
+                        local.unlink()
+                    else:
+                        local.write_bytes(raw)
+                self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
                 # Another interruption after the real index is committed but
                 # before HEAD is committed must also be resumable.
                 replace = os.replace

@@ -314,17 +314,18 @@ def between(stock, base, journal_tree, main, final):
     paths |= set(stocks.INDEXES)
     old, new = tree_blobs(stock, base, list(paths)), tree_blobs(stock, main, list(paths))
     original = tree_blobs(stock, journal_tree, list(stocks.INDEXES))
+    updates = {}
     for path in sorted(paths):
         local = local_blob(stock, path)
         if path in stocks.INDEXES:
             require(original[path] and new[path] and local in (original[path], new[path]),
                     "Fremde Änderung im PE-Bestand: " + path)
-            continue
-        if local == new[path]:
-            continue
-        own = path in final and stocks.file_hash(stock.data, path) == final[path]
-        require(own or (path not in final and local == old[path]), "Fremde Änderung im PE-Bestand: " + path)
-    return new
+        elif local != new[path]:
+            own = path in final and stocks.file_hash(stock.data, path) == final[path]
+            require(own or (path not in final and local == old[path]), "Fremde Änderung im PE-Bestand: " + path)
+        if local != new[path]:
+            updates[path] = (local, new[path])
+    return updates
 
 
 def git_admin(stock):
@@ -387,16 +388,17 @@ def prepare_checkout(stock, op, admin):
     except Exception:
         # A failed journal write could have committed the binding before its
         # error was reported. Preserve it in that case.
-        saved = publication.load(stock)
+        saved = publication.load(stock) or {}
         if saved.get("integrated", {}).get("checkout", {}).get("id") != key:
             index.unlink(missing_ok=True)
             target_head.unlink(missing_ok=True)
         raise
 
 
-def install_path(stock, path, sha, stage):
+def install_path(stock, path, before, sha, stage):
     target = io.safe(stock.data, path)
     if sha is None:
+        require(local_blob(stock, path) in (before, sha), "Fremde Änderung im PE-Bestand: " + path)
         target.unlink(missing_ok=True)
     else:
         raw = stock.git("--no-replace-objects", "cat-file", "blob", sha, timeout=300)
@@ -407,6 +409,7 @@ def install_path(stock, path, sha, stage):
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
+        require(local_blob(stock, path) in (before, sha), "Fremde Änderung im PE-Bestand: " + path)
         os.replace(stage, target)
 
 
@@ -454,9 +457,8 @@ def checkout_main(stock, op, final):
     # The stage name is unique to the confirmed journal. It never contains an
     # original, and may be incomplete after a crash during a write.
     stage = io.safe(admin, "pe-integrated-" + mark["checkout"]["id"] + "-payload")
-    for path, sha in sorted(paths.items()):
-        if local_blob(stock, path) != sha:
-            install_path(stock, path, sha, stage)
+    for path, (before, sha) in paths.items():
+        install_path(stock, path, before, sha, stage)
     for name in ("index", "HEAD"):
         checkout_locks(stock, op)
         lock, target = admin/(name + ".lock"), admin/name
