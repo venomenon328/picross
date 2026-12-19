@@ -269,17 +269,17 @@
         "category_id": "voegel",
         "id": "pz-andenkondor",
         "image": {
-          "bytes": 1862429,
+          "bytes": 1831191,
           "file": "game/art/content/pz-andenkondor.png",
-          "sha256": "0e30cf994a1cd0c94e348a89247e4492f2f205f76136338d9b769b0537143dff"
+          "sha256": "04f7b74a5557d01d3d385295560839afd3ed6b86d8c9e8499a21f47a7f4d7b59"
         },
         "name": "Andenkondor",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-andenkondor",
       "kind": "fact",
-      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "revision": "52c62932160e4849d4f44b8f78399c2d0bd8e231f8d7705ac98c3884f684e685",
       "sources": [
         {
           "claim": "Segelflug über den Anden, Aas und Funktion des kahlen Kopfes",
@@ -291,7 +291,7 @@
     },
     "player": {
       "id": "pz-andenkondor",
-      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "revision": "52c62932160e4849d4f44b8f78399c2d0bd8e231f8d7705ac98c3884f684e685",
       "row": {
         "context": "Earned motif description",
         "hint": null,

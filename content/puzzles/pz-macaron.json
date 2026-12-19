@@ -259,17 +259,17 @@
         "category_id": "suesses-getraenke",
         "id": "pz-macaron",
         "image": {
-          "bytes": 2794678,
+          "bytes": 3190698,
           "file": "game/art/content/pz-macaron.png",
-          "sha256": "359d185a8dd61766d09e4756a464839f55a060c34976d27dd5c24274233f799c"
+          "sha256": "11f7f8b67244394e206d7b55ec3f7be0d8d6d0aefc0594b6a714f7bdc6ad2b1b"
         },
         "name": "Macaron",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-macaron",
       "kind": "fact",
-      "revision": "3688f1297c642c1dd28c3a86f4169afd1e116fe0268223e12314ac93a38cee11",
+      "revision": "ba689c5ce9dd02660149e985255328d3bbe4b1637efe67ba5f7141cae11c656f",
       "sources": [
         {
           "claim": "Zutaten der Schalen, Klopfen des Blechs und Füllungen",
@@ -281,7 +281,7 @@
     },
     "player": {
       "id": "pz-macaron",
-      "revision": "3688f1297c642c1dd28c3a86f4169afd1e116fe0268223e12314ac93a38cee11",
+      "revision": "ba689c5ce9dd02660149e985255328d3bbe4b1637efe67ba5f7141cae11c656f",
       "row": {
         "context": "Earned motif description",
         "hint": null,

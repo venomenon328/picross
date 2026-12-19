@@ -279,17 +279,17 @@
         "category_id": "gebaeude-bauwerke",
         "id": "pz-9d08697a30c749258b742ac979de9def",
         "image": {
-          "bytes": 2607585,
+          "bytes": 2467516,
           "file": "game/art/content/petronas_towers_001.png",
-          "sha256": "b51083a47a82936189f9b991d2462940c39c78293e6721bc1411dcf1067c8e8e"
+          "sha256": "7ace8493699f4b1da8a69a2bb9c95c08989937272715a6b1fffd3a11a8446d4c"
         },
         "name": "Petronas Towers",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-9d08697a30c749258b742ac979de9def",
       "kind": "fact",
-      "revision": "dfd1917c9e053e76aa563eb082a97be0e3e676222d4de660dd32ccc0d7510980",
+      "revision": "405b611e83f38706e910ab5018eda321670df93123ca066706c347bae35351ee",
       "sources": [
         {
           "claim": "Kuala Lumpur, zweigeschossige und beweglich angeschlossene Verbindungsbrücke",
@@ -301,7 +301,7 @@
     },
     "player": {
       "id": "pz-9d08697a30c749258b742ac979de9def",
-      "revision": "dfd1917c9e053e76aa563eb082a97be0e3e676222d4de660dd32ccc0d7510980",
+      "revision": "405b611e83f38706e910ab5018eda321670df93123ca066706c347bae35351ee",
       "row": {
         "context": "Earned motif description",
         "hint": null,

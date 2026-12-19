@@ -275,17 +275,17 @@
         "category_id": "landschaften-natur",
         "id": "pz-reisterrassen",
         "image": {
-          "bytes": 3696872,
+          "bytes": 3622509,
           "file": "game/art/content/pz-reisterrassen.png",
-          "sha256": "8226bcc46ebdb6fe252903229fa385c3187d0015304d820686630944190404fd"
+          "sha256": "de9977b21c35b8a58eb5652dd6d19306fb91560d22ab828f66ffb6da62ac15bc"
         },
         "name": "Reisterrassen",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-reisterrassen",
       "kind": "fact",
-      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "revision": "788f923a0638176cb217b87e639e0d24c50aeb3d81b5f6cefc09cf026430a8a7",
       "sources": [
         {
           "claim": "Bergbauern der Ifugao, Bewässerung, Gemüseanbau und Fischhaltung auf den Terrassen",
@@ -297,7 +297,7 @@
     },
     "player": {
       "id": "pz-reisterrassen",
-      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "revision": "788f923a0638176cb217b87e639e0d24c50aeb3d81b5f6cefc09cf026430a8a7",
       "row": {
         "context": "Earned motif description",
         "hint": null,

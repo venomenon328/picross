@@ -255,17 +255,17 @@
         "category_id": "sport-spiele",
         "id": "pz-carrom",
         "image": {
-          "bytes": 2734747,
+          "bytes": 3121799,
           "file": "game/art/content/pz-carrom.png",
-          "sha256": "cac05000ccabf23084921bd1510d0aa565f4e4480c6a56868d8723b9cfe60c74"
+          "sha256": "a790e63171e583bfe22d7df419a0c5d38eb41ef5191bad89bf6ed4cec1ce10f7"
         },
         "name": "Carrom",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-carrom",
       "kind": "fact",
-      "revision": "596f3a706d22b9431d97692b0a3aa94766cf826e0f80996c3be8cde17dbce860",
+      "revision": "5f653c9f75fee52aab8be17adebcc8abe0b1e85bcead3a226dfa951069fe3299",
       "sources": [
         {
           "claim": "Schnippen des Strikers, rote Queen und Regel zum Decken im selben oder folgenden Stoß",
@@ -277,7 +277,7 @@
     },
     "player": {
       "id": "pz-carrom",
-      "revision": "596f3a706d22b9431d97692b0a3aa94766cf826e0f80996c3be8cde17dbce860",
+      "revision": "5f653c9f75fee52aab8be17adebcc8abe0b1e85bcead3a226dfa951069fe3299",
       "row": {
         "context": "Earned motif description",
         "hint": null,

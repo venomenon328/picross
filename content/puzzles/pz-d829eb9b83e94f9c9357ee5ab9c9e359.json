@@ -286,17 +286,17 @@
         "category_id": "menschen-berufe",
         "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
         "image": {
-          "bytes": 1917222,
+          "bytes": 2503324,
           "file": "game/art/content/marie_curie_001.png",
-          "sha256": "6e45b1af156ae97217989d0dca99da60891ac765b7819fa0aab5f430f2a4c75b"
+          "sha256": "b6ead81aee05fb4cfdba7e5811717e62ac2689bc8447ea4da441fb00436dcd8d"
         },
         "name": "Marie Curie",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
       "kind": "fact",
-      "revision": "e9d5fb620dac85534e685700fe3471477466dd89ca29d836f2111901dd9c1607",
+      "revision": "6fa374d134594e18d241724ad95114a261b5db7cc023a2557d44ef0dc9ecc0d7",
       "sources": [
         {
           "claim": "Studium in Paris, Radioaktivität, Polonium und Radium sowie Nobelpreise in zwei Fächern",
@@ -308,7 +308,7 @@
     },
     "player": {
       "id": "pz-d829eb9b83e94f9c9357ee5ab9c9e359",
-      "revision": "e9d5fb620dac85534e685700fe3471477466dd89ca29d836f2111901dd9c1607",
+      "revision": "6fa374d134594e18d241724ad95114a261b5db7cc023a2557d44ef0dc9ecc0d7",
       "row": {
         "context": "Earned motif description",
         "hint": null,

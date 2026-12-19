@@ -276,17 +276,17 @@
         "category_id": "gebaeude-bauwerke",
         "id": "pz-2a8481f61e6443bda174bd3da67c",
         "image": {
-          "bytes": 1978700,
+          "bytes": 2187415,
           "file": "game/art/content/brandenburger_tor_001.png",
-          "sha256": "496479ab0cd2b214560f5f9f18ea6067ac21b91aab76af48874282aacd63af48"
+          "sha256": "9877990e674d672264285dd57f46b56952ab12839ff5e750903f066f420e778c"
         },
         "name": "Brandenburger Tor",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-2a8481f61e6443bda174bd3da67c",
       "kind": "fact",
-      "revision": "7f474d0516a723e8536c42c169431e7cd6439d048c358f695424b888f4f3bcf7",
+      "revision": "83a95506bf5a4b6d2ae3ab49eccc6d9dec8137663027e6cc1bbbd088d29c148f",
       "sources": [
         {
           "claim": "Quadriga von Schadow, Victoria und Reise nach Paris und zurück",
@@ -298,7 +298,7 @@
     },
     "player": {
       "id": "pz-2a8481f61e6443bda174bd3da67c",
-      "revision": "7f474d0516a723e8536c42c169431e7cd6439d048c358f695424b888f4f3bcf7",
+      "revision": "83a95506bf5a4b6d2ae3ab49eccc6d9dec8137663027e6cc1bbbd088d29c148f",
       "row": {
         "context": "Earned motif description",
         "hint": null,

@@ -267,17 +267,17 @@
         "category_id": "obst-nuesse",
         "id": "pz-00f37200bcee4d548e2c910ce551d077",
         "image": {
-          "bytes": 2049368,
+          "bytes": 2513511,
           "file": "game/art/content/drachenfrucht_001.png",
-          "sha256": "5c0b9e57e2a66edfcdd223d72718383c62b205766eb59247bac0a290aaa81070"
+          "sha256": "35251c0d0eeb6d93675378a1f3b7fe0fafb12631dd9ee0e2e7e62dcdc28a00c2"
         },
         "name": "Drachenfrucht",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-00f37200bcee4d548e2c910ce551d077",
       "kind": "fact",
-      "revision": "4ff9728519667b028ac0fb14132a53cb32cdefeb1f74081e825521babc918e30",
+      "revision": "bf7d06a73ead21b704448c443ce436db987b5530c80dcf1606d9789390b59e8e",
       "sources": [
         {
           "claim": "Kletterkaktus, Nachtblüte, Farben des Fruchtfleischs und essbare Samen",
@@ -289,7 +289,7 @@
     },
     "player": {
       "id": "pz-00f37200bcee4d548e2c910ce551d077",
-      "revision": "4ff9728519667b028ac0fb14132a53cb32cdefeb1f74081e825521babc918e30",
+      "revision": "bf7d06a73ead21b704448c443ce436db987b5530c80dcf1606d9789390b59e8e",
       "row": {
         "context": "Earned motif description",
         "hint": null,

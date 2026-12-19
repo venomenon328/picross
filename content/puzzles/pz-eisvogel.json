@@ -255,17 +255,17 @@
         "category_id": "voegel",
         "id": "pz-eisvogel",
         "image": {
-          "bytes": 1454879,
+          "bytes": 1362710,
           "file": "game/art/content/pz-eisvogel.png",
-          "sha256": "0db458c01de1ac120da20b58cc328c3d47289aa2a9af23ed537baa77dc225278"
+          "sha256": "44ace7114451d843a0528a4cd652c839b078898455c8ec24b445da89c62f74f0"
         },
         "name": "Eisvogel",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-eisvogel",
       "kind": "fact",
-      "revision": "647d9807d0007463e92f4a15683bbb5ac7cc44edd083df1c42b03bce9c39e0bf",
+      "revision": "dd360202767105c2cad3efc4b7592d5265e610258e3b5d5b08092303fdac7c85",
       "sources": [
         {
           "claim": "Jagdmethode und waagerechte Brutröhre am Steilufer",
@@ -277,7 +277,7 @@
     },
     "player": {
       "id": "pz-eisvogel",
-      "revision": "647d9807d0007463e92f4a15683bbb5ac7cc44edd083df1c42b03bce9c39e0bf",
+      "revision": "dd360202767105c2cad3efc4b7592d5265e610258e3b5d5b08092303fdac7c85",
       "row": {
         "context": "Earned motif description",
         "hint": null,

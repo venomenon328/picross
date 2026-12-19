@@ -284,17 +284,17 @@
         "category_id": "mythen-fantasie",
         "id": "pz-3e97c042f0bf474e8608a84ea034c246",
         "image": {
-          "bytes": 2210166,
+          "bytes": 2539745,
           "file": "game/art/content/yin_yang_001.png",
-          "sha256": "a3c192f26e416d4ce4fadf273239d181dda581cfc415bcd869ec1a65518b61fe"
+          "sha256": "c9b1cfeb89efd57ba931524a7df433966eaa4e03e8f3c5ccb482b6cb29c1d406"
         },
         "name": "Yin-Yang",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-3e97c042f0bf474e8608a84ea034c246",
       "kind": "fact",
-      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "revision": "00c93bfe2a4c9a7f9d27a231968843a3a9beb38aef6b81b6b61574d5dd306bb9",
       "sources": [
         {
           "claim": "Chinesische Philosophie, Sonnen- und Schattenseite eines Hügels und dynamisches Gleichgewicht",
@@ -306,7 +306,7 @@
     },
     "player": {
       "id": "pz-3e97c042f0bf474e8608a84ea034c246",
-      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "revision": "00c93bfe2a4c9a7f9d27a231968843a3a9beb38aef6b81b6b61574d5dd306bb9",
       "row": {
         "context": "Earned motif description",
         "hint": null,

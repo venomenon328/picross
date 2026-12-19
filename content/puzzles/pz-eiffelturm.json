@@ -250,8 +250,62 @@
     },
     "rating_revision": 1
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-eiffelturm",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-eiffelturm",
+        "image": {
+          "bytes": 1702738,
+          "file": "game/art/content/pz-eiffelturm.png",
+          "sha256": "edc5fb791e75819948393df81f75398a1cd0e939d4a0c28372b71e1f73516c66"
+        },
+        "name": "Eiffelturm",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eiffelturm",
+      "kind": "fact",
+      "revision": "7353b67f2cea1d415adad88a2e92c1391f911ae4d68ab682b52d5619aaf2834b",
+      "sources": [
+        {
+          "claim": "Im Schnitt alle sieben Jahre neu gestrichen, überwiegend von Hand mit dem Pinsel, rund 60 Tonnen Farbe je Kampagne",
+          "locator": "https://www.toureiffel.paris/en/the-monument/painting-eiffel-tower",
+          "title": "Painting the Eiffel Tower – Tour Eiffel (offizielle Website)"
+        },
+        {
+          "claim": "Wärme dehnt das Eisen aus; einseitige Sonne lässt den Turm leicht von der Sonne weg neigen",
+          "locator": "https://www.toureiffel.paris/en/news/history-and-culture/why-does-eiffel-tower-change-size",
+          "title": "Why does the Eiffel Tower change size? – Tour Eiffel (offizielle Website)"
+        },
+        {
+          "claim": "Errichtet für die Weltausstellung 1889 in Paris",
+          "locator": "https://www.toureiffel.paris/en/the-monument",
+          "title": "The Eiffel Tower – Tour Eiffel (offizielle Website)"
+        }
+      ],
+      "version": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891"
+    },
+    "player": {
+      "id": "pz-eiffelturm",
+      "revision": "7353b67f2cea1d415adad88a2e92c1391f911ae4d68ab682b52d5619aaf2834b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eiffelturm.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Eiffelturm braucht regelmäßig einen frischen Anstrich. Im Schnitt alle sieben Jahre streichen Malerteams die Eisenkonstruktion neu, größtenteils von Hand mit dem Pinsel. Für eine Kampagne kommen rund 60 Tonnen Farbe zusammen. Gebaut wurde der Turm für die Weltausstellung 1889 in Paris. Ganz still steht er trotzdem nicht: Scheint die Sonne nur auf eine Seite, dehnt sich das Eisen dort aus, und der Turm neigt sich ein kleines Stück von der Sonne weg.",
+        "variables": []
+      },
+      "version": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891"
+    }
+  },
   "mode": "mono",
   "name": "Eiffelturm",
   "reveal": {

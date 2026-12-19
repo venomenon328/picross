@@ -273,17 +273,17 @@
         "category_id": "gemuese-pilze-kraeuter",
         "id": "pz-aubergine",
         "image": {
-          "bytes": 1321121,
+          "bytes": 1699211,
           "file": "game/art/content/pz-aubergine.png",
-          "sha256": "248f420c3faf048e4b25203f0752f122b3c12c005b1c8036398f331b7df1a056"
+          "sha256": "a90a254cb41c101344a130af068d72fd0e49f642e4beb7b9e96fc3f7ab85068b"
         },
         "name": "Aubergine",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-aubergine",
       "kind": "fact",
-      "revision": "e680ed306b285e967adcbb82b960df55f7026f8798b34483616fd74f513dfc43",
+      "revision": "4b3fa98ae03514081db40a82f7898aa925747e2b18a205b120afbbeed31fe06f",
       "sources": [
         {
           "claim": "Verwandtschaft mit Tomate, Paprika und Kartoffel sowie Merkmale der Erntereife",
@@ -295,7 +295,7 @@
     },
     "player": {
       "id": "pz-aubergine",
-      "revision": "e680ed306b285e967adcbb82b960df55f7026f8798b34483616fd74f513dfc43",
+      "revision": "4b3fa98ae03514081db40a82f7898aa925747e2b18a205b120afbbeed31fe06f",
       "row": {
         "context": "Earned motif description",
         "hint": null,

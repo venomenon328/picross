@@ -284,17 +284,17 @@
         "category_id": "voegel",
         "id": "pz-25d245061b0c49c190788de8e5d0e45b",
         "image": {
-          "bytes": 1241679,
+          "bytes": 1567945,
           "file": "game/art/content/kolibri_001.png",
-          "sha256": "0afea62b0d1580edf84654ed327988383ab7ac4c872ae5f425e92f6a2907bb60"
+          "sha256": "31ce7218400eb5d86634ed90e7a02dab8a0d35b089bf815aac859458f07063c3"
         },
         "name": "Kolibri",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-25d245061b0c49c190788de8e5d0e45b",
       "kind": "fact",
-      "revision": "265f3b08e07ae5e0f92ff235e823a71c6b7aa714eb332b92a450096d0e882e5a",
+      "revision": "0f70a271738bf015981c30a547816c984e3c8e7d5b38761af99d7ea270e8ce34",
       "sources": [
         {
           "claim": "Nektaraufnahme, Schwirrflug mit Achterbewegung und Rückwärtsflug",
@@ -306,7 +306,7 @@
     },
     "player": {
       "id": "pz-25d245061b0c49c190788de8e5d0e45b",
-      "revision": "265f3b08e07ae5e0f92ff235e823a71c6b7aa714eb332b92a450096d0e882e5a",
+      "revision": "0f70a271738bf015981c30a547816c984e3c8e7d5b38761af99d7ea270e8ce34",
       "row": {
         "context": "Earned motif description",
         "hint": null,
