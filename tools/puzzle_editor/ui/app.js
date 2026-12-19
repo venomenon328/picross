@@ -27,7 +27,9 @@ function controls(value) {
   }
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value || locked;
   $('stock-auth').disabled = value || recovering;
-  $('stock-publish').disabled = value || !!pendingRead || recovering || (!stockState?.publication && (locked || !stockState?.entries.length));
+  $('stock-publish').disabled = value || !!pendingRead || recovering || !!stockState?.publication?.integrated ||
+    (!stockState?.publication && (locked || !stockState?.entries.length));
+  $('stock-integrated').disabled = value || !!pendingRead || recovering;
   $('stock-update').disabled = value || !!pendingRead || recovering || !!stockState?.publication;
   for (const button of $('stock-entries').querySelectorAll('button')) button.disabled = value || !!stockState?.publication;
 }
@@ -707,6 +709,7 @@ function publicationStatus(op) {
     ci:'Phase CI · Merge-Ausgang ungeklärt. Zuerst PR und Merge-Status lesen, bei offenem PR die Checks prüfen.',
     merged:'Merge bestätigt. Integrierte Dateien prüfen und den lokalen Abschluss fortsetzen.'
   };
+  if (op.integrated) return ['PR #' + op.pr, op.branch, 'Lokaler Abschluss bestätigt, noch nicht beendet. „Lokalen Abschluss fortsetzen“ wählen.'].join(' · ');
   const pr = Number.isSafeInteger(op.pr) && op.pr > 0 ? 'PR #' + op.pr : 'Keine bestätigte PR-Nummer';
   return [pr, op.branch, phase[op.step] || 'Phase unklar. Vorgang prüfen.'].filter(Boolean).join(' · ');
 }
@@ -724,6 +727,9 @@ function renderStock(stock) {
     ? 'Angehalten · ' + stock.applied + ' von ' + count + ' angewendet'
     : count ? count + (count === 1 ? ' unveröffentlichte Änderung' : ' unveröffentlichte Änderungen') : 'PE-Bestand';
   $('stock-publish').textContent = stock.publication ? 'Veröffentlichung fortsetzen' : 'Änderungen veröffentlichen';
+  // PE-LOKALABSCHLUSS-A: only a journal in phase CI with a confirmed PR can be checked against main.
+  $('stock-integrated').hidden = !(stock.publication?.step === 'ci' && stock.publication.pr);
+  $('stock-integrated').textContent = stock.publication?.integrated ? 'Lokalen Abschluss fortsetzen' : 'Übernahme auf main prüfen';
   if (blocked) $('stock-details').open = true;
   $('stock-summary').textContent = count ? 'Änderungen anzeigen' : 'Keine unveröffentlichten Änderungen';
   const list = $('stock-entries'); list.replaceChildren();
@@ -763,9 +769,12 @@ function renderStock(stock) {
     focusAfter = $('stock-publish');
   }
   else if (stock.last) {
-    $('stock-last').replaceChildren(document.createTextNode('Zuletzt veröffentlicht: '));
+    const other = stock.last.integrated;
+    $('stock-last').replaceChildren(document.createTextNode(other ? 'Anderweitig integriert: ' : 'Zuletzt veröffentlicht: '));
     const link = document.createElement('a'); link.href = 'https://github.com/venomenon328/picross/pull/' + stock.last.pr; link.target = '_blank'; link.rel = 'noopener';
-    link.textContent = 'PR #' + stock.last.pr; $('stock-last').append(link, document.createTextNode(' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
+    link.textContent = 'PR #' + stock.last.pr;
+    $('stock-last').append(link, document.createTextNode((other ? ' ohne Merge geschlossen · geprüft auf main ' + other.main.slice(0, 7) : '') +
+      ' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
   } else $('stock-last').textContent = '';
 }
 async function stockTask(route, body, done) {
@@ -784,6 +793,34 @@ async function stockTask(route, body, done) {
     throw new Error('Veröffentlichung nicht bestätigt. Stand neu einlesen.');
   if (!stockBlocked()) message(done);
 }
+$('stock-integrated').onclick = () => perform(async () => {
+  if (!stockState?.publication) return;
+  const {preview} = await job('stock/integrated/check', {auth: $('stock-auth').value});
+  await load();
+  const dialog = $('integrated-dialog');
+  $('integrated-source').textContent = (preview.resume ? 'Bestätigter Abschluss wird fortgesetzt. ' : '') +
+    'Ursprungs-PR #' + preview.pr + ' (' + preview.branch + ', ohne Merge geschlossen) · geprüfter main-Stand ' + preview.main;
+  $('integrated-list').replaceChildren(...preview.entries.map(entry => {
+    const li = document.createElement('li');
+    li.textContent = [entry.id, entry.summary, entry.integrated ? 'auf main nachgewiesen' : 'nicht nachgewiesen',
+      entry.imports && 'inkl. Importkopie', ...entry.reasons].filter(Boolean).join(' · ');
+    li.classList.toggle('conflict', !entry.integrated);
+    return li;
+  }));
+  $('integrated-warning').hidden = preview.complete;
+  $('integrated-imports').hidden = !preview.complete || !preview.imports;
+  $('integrated-effect').hidden = $('integrated-confirm').hidden = !preview.complete;
+  dialog.onclose = () => { if (!busy) $('stock-integrated').focus(); };
+  $('integrated-cancel').onclick = () => dialog.close();
+  $('integrated-confirm').onclick = () => perform(async () => {
+    dialog.close();
+    await stockTask('stock/integrated/complete', {auth: $('stock-auth').value, selection: preview.selection},
+      'Veröffentlichung lokal abgeschlossen. Anderweitig integriert, Bestand auf main ' + preview.main.slice(0, 7) + '.');
+  });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  focusAfter = $('integrated-cancel');
+});
 $('stock-update').onclick = () => perform(() => stockTask('stock/update', {}, 'Bestand auf dem aktuellen main-Stand. Unveröffentlichte Änderungen wurden erneut angewendet.'));
 $('stock-publish').onclick = () => perform(async () => {
   const count = stockState?.entries.length || 0, op = stockState?.publication;

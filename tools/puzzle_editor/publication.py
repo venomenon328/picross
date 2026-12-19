@@ -285,7 +285,9 @@ def own_pr(op):
             and pr["head"]["ref"] == op["branch"] and pr["base"]["ref"] == "main"
             and all(pr[side]["repo"]["full_name"] == github_rest.REPOSITORY for side in ("base", "head")),
             "PR gehört zu einem anderen Stand.")
-    require(pr["merged"] or pr["state"] == "open", "PR geschlossen.")
+    require(pr["merged"] or pr["state"] == "open",
+            "PR #%d ohne Merge geschlossen. Wurden die Änderungen auf anderem Weg in main übernommen, "
+            "klärt „Übernahme auf main prüfen“ den lokalen Abschluss (PE §16)." % op["pr"])
     return pr
 
 
@@ -424,6 +426,8 @@ def finish(stock, op, report):
 def publish(stock, replay_entry, report, auth):
     with publisher_auth(auth):
         op = load(stock)
+        require(not op or "integrated" not in op,
+                "Lokaler Abschluss bereits bestätigt. Mit „Lokalen Abschluss fortsetzen“ beenden.")
         attempt = op["attempt"] if op else 1
         while True:
             if op is None:

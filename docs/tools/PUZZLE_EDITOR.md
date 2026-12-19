@@ -762,6 +762,19 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 2. If present, close only the verified own unmerged PR without merging. Keep the original branch and commit. Once non-integration is confirmed, move the unchanged journal to a unique backup outside `bestand`. Keep the stock and entire `pflege` queue intact.
 3. Restart the updated PE and publish the queue again. PE fetches main, replays the entries and checks their bytes before creating a new attempt with its own branch and plan. Resolve any replay conflict first. Only the new PR's fresh checks can qualify it for merge.
 
+**Integrated elsewhere (PE-LOKALABSCHLUSS-A, [#1300](https://github.com/venomenon328/picross/issues/1300)).** A `ci` journal whose own PR was closed without merge can be finished locally when main already holds its changes. Code: `tools/puzzle_editor/integrated.py`. The normal resume names this option when it finds the PR closed.
+
+| Step | Binding behavior |
+| --- | --- |
+| Check | POST `stock/integrated/check` with `{auth}` runs as a task and writes nothing to stock, queue or journal; it only fetches Git objects. Allowed only for a `ci` journal with PR number. The PR must match number, repositories, `main` base, branch and journal head, and be `closed` with `merged=false` and no `merged_at`. Open or merged PRs keep the normal flow. A missing remote branch does not matter. Any API error or unclear identity blocks. The journal commit must have the journal tree and the base as its only parent. |
+| Local proof | The queue must equal the journal entries and summaries in order, be fully applied on the journal base, and match the worktree (`check_own`) and the stored import copies. A pending content recovery or motif intent blocks. The journal tree must hold the local final bytes of every own path. |
+| Compare | Bind the fresh main SHA. Per own path, the last entry of the whole queue counts, deletions included; main must hold exactly those bytes. Compare both indexes per affected puzzle ID (runtime row) and category ID (catalog and runtime entry), including the categories of affected puzzles, deletions and remaining references to a deleted category. Other main additions are allowed. An empty path set is no proof. Plans, merge history, PR titles and comments are ignored. |
+| Preview | Original PR, checked main, every entry with its result and reasons, and the import copies that completion deletes. Without a complete proof there is no selection and nothing changes. |
+| Complete | POST `stock/integrated/complete` with `{auth, selection}`. The selection is an HMAC of the session over journal bytes, stock state, queue, entry digests, main, PR state and result. Re-run the whole check first; any change needs a new check. Then record `integrated` (main, PR) in the journal, check out the main SHA after verifying that every worktree path holds the own final, the old base or main's bytes, clear the queue, set the stock to main and write `letzte-veroeffentlichung.json` with `merge: null` and `integrated`. Delete the journal last. |
+| Restart | A journal with `integrated` blocks publish and update. The same check returns a resume preview; completion continues exactly the recorded main. No automatic action at start. |
+
+GitHub stays read-only on this path: no push, ref, PR, merge, close or branch deletion.
+
 Die Merge-Freigabe ist die ausdrückliche Bedienhandlung „Änderungen
 veröffentlichen“ des Eigentümers. Die persönliche Bedienprobe erfolgt am
 produktiven PE.

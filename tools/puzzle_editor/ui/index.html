@@ -136,7 +136,7 @@
 <section id="stock" hidden>
   <div class="stock-head">
     <strong id="stock-title">PE-Bestand</strong><span id="stock-base" class="muted"></span>
-    <div class="stock-actions"><label class="inline">Anmeldung<select id="stock-auth"><option value="gh">GitHub CLI (gh)</option><option value="env">Umgebungstoken</option></select></label><button id="stock-update" type="button">Aktualisieren</button><button id="stock-publish" type="button">Änderungen veröffentlichen</button></div>
+    <div class="stock-actions"><label class="inline">Anmeldung<select id="stock-auth"><option value="gh">GitHub CLI (gh)</option><option value="env">Umgebungstoken</option></select></label><button id="stock-update" type="button">Aktualisieren</button><button id="stock-publish" type="button">Änderungen veröffentlichen</button><button id="stock-integrated" type="button" hidden>Übernahme auf main prüfen</button></div>
   </div>
   <p id="stock-last" class="muted"></p>
   <details id="stock-details"><summary id="stock-summary">Keine unveröffentlichten Änderungen</summary><ol id="stock-entries"></ol></details>
@@ -180,5 +180,15 @@
   <p class="banner" id="drop-imports" hidden>Die gespeicherten Importkopien werden ebenfalls gelöscht. Für einen erneuten Import brauchst du die Originaldateien.</p>
   <button id="drop-cancel" autofocus>Abbrechen</button>
   <button id="drop-confirm"></button>
+</dialog>
+<dialog id="integrated-dialog" aria-labelledby="integrated-title">
+  <h2 id="integrated-title">Übernahme auf main</h2>
+  <p id="integrated-source"></p>
+  <ol id="integrated-list"></ol>
+  <p class="banner" id="integrated-warning" hidden>Nicht vollständig auf main nachgewiesen. Der PE ändert nichts: Bestand, Pflegeliste, Importkopien und Veröffentlichungszustand bleiben erhalten. Ein lokaler Abschluss würde hier lokale Arbeit verlieren.</p>
+  <p id="integrated-imports" hidden>Gespeicherte Importkopien werden mit dem Abschluss gelöscht. Die Bilder sind auf main enthalten.</p>
+  <p id="integrated-effect" hidden>„Veröffentlichung lokal abschließen“ setzt den Bestand auf den geprüften main-Stand, leert die Pflegeliste und weist das Ergebnis als anderweitig integriert aus. Auf GitHub ändert sich nichts.</p>
+  <button id="integrated-cancel" autofocus>Abbrechen</button>
+  <button id="integrated-confirm" hidden>Veröffentlichung lokal abschließen</button>
 </dialog>
 </body></html>

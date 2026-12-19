@@ -142,7 +142,8 @@ class Service:
         op = publication.load(self.stock)
         return {"base": state["base"], "applied": state["applied"],
                 "entries": [{"name": r["name"], "id": r["id"], "summary": r["summary"]} for r in rows],
-                "publication": None if op is None else {k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                "publication": None if op is None else {**{k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                                                        "integrated": "integrated" in op},
                 "last": publication.last(self.stock), "auth": self.settings.read()["auth"]}
 
     def idle(self):
@@ -483,6 +484,8 @@ class Service:
 
     def update_stock(self):
         from . import publication
+        op = publication.load(self.stock)
+        require(not op or "integrated" not in op, "Lokaler Abschluss bestätigt. Zuerst „Lokalen Abschluss fortsetzen“.")
         return self.task("Bestand aktualisieren", lambda report: {"main": publication.update(self.stock, self.replay_entry, report)})
 
     def publish(self, body):
@@ -491,6 +494,18 @@ class Service:
         self.settings.update(auth=body["auth"])
         from . import publication
         return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
+
+    def integrated(self, body, confirm):
+        """PE-LOKALABSCHLUSS-A: read-only proof, or the completion bound to its preview (#1300)."""
+        exact_keys(body, {"auth", "selection"} if confirm else {"auth"})
+        require(body["auth"] in ("gh", "env"), "Unbekannte Anmeldung.")
+        from . import integrated, publication
+        def run(report):
+            with publication.publisher_auth(body["auth"]):
+                if confirm:
+                    return integrated.complete(self.stock, self.secret, body["selection"], report)
+                return {"preview": integrated.check(self.stock, self.secret, report)}
+        return self.task("Veröffentlichung lokal abschließen" if confirm else "Übernahme auf main prüfen", run)
 
     def drop_selection(self, name):
         from . import publication
@@ -657,6 +672,8 @@ class Handler(BaseHTTPRequestHandler):
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
                 if route == "stock/drop/preview": return self.reply(200, s.preview_drop(body))
+                if route == "stock/integrated/check": return self.reply(202, s.integrated(body, False))
+                if route == "stock/integrated/complete": return self.reply(202, s.integrated(body, True))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":
