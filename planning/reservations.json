@@ -702,6 +702,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:25:23Z"
     },
+    "pz-eisvogel": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "aec39f89-5329-4286-8e15-43d8cbafc809",
+        "payload_sha256": "42bab64d5178701aa58c9f9043ce3b432277f64b15d679afb32b70cb2fd4a715"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T22:58:20Z"
+    },
     "pz-f68e79ef419a4322b68d06817b39330d": {
       "chapter_id": "ostasien",
       "last_operation": {
