@@ -945,6 +945,9 @@ and keeps its save, journal and marker behaviour.
 - **Focus, minimizing, hidden tab.** The reason applies at once and the paused
   state is flushed in the same event or frame. Pending work is served while
   the clock is paused. Background confirmation lets thinking time continue.
+  The web lifecycle flush is no navigation: it releases its own stop even
+  when its publication is `PENDING`, so the clock counts again without input
+  once the tab is visible.
 - **Failures.** A rejected write shows the existing save error; the existing
   retry action or the next navigation attempt calls `retry()`. A negative
   ticket is retried with `retry_local()` on the same generation. There is no

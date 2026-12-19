@@ -81,6 +81,7 @@ static func run(r: SceneTree) -> void:
 	await quit_retry(r)
 	await profile_switch(r)
 	await leave_hold(r)
+	await hide_return(r)
 	await account(r)
 
 ## Guest with deferred confirmations: viewing, the first threshold, a pause
@@ -302,6 +303,46 @@ static func leave_hold(r: SceneTree) -> void:
 		left = await leave_sheet(r)
 	await drain(r, adapter, replied)
 	r.check(left and app.album.visible, "TB hold sheet leaves after the edit is saved")
+
+## ZS-B2: a hidden tab's lifecycle flush ends PENDING like a refused return,
+## but holds no stop. After the confirmation and the tab's return the clock
+## counts without any input; the frame hook's visibility reset is simulated.
+static func hide_return(r: SceneTree) -> void:
+	await r.new_app(E.StepContent)
+	var app: Control = r.app
+	var clock := Clock.new()
+	var adapter := Sync.Deferred.new()
+	var p := local("time-book/hide-return")
+	r.check(open(p, true, true, adapter), "TB hide guest")
+	await bind_app(r, p, clock)
+	var a: Session = app.sessions[0]
+	r.check(await open_sheet(r, a), "TB hide sheet open")
+	await ruler(r)
+	clock.ticks += 5_000
+	await E.frames(r)
+	app._web_lifecycle([])
+	app.web_hidden = true
+	app.sync_attempt_time()
+	r.check(adapter.deliveries.size() == 1 and app.time_writer.status() == Status.PENDING and not app.time_hold
+		and not app.time_handover and E.active(a) == 5_000, "TB hide flush publishes PENDING without a hold")
+	clock.ticks += 10_000
+	await E.frames(r)
+	Help.reply(adapter.deliveries[0], true)
+	await E.frames(r)
+	r.check(E.active(a) == 5_000 and app.time_writer.status() == Status.CONFIRMED, "TB hidden tab counts nothing")
+	app.web_hidden = false
+	app.sync_attempt_time()
+	clock.ticks += 7_000
+	await E.frames(r)
+	r.check(not app.time_hold and E.active(a) == 12_000 and app.work.visible,
+		"TB visible tab counts again without input")
+	var replied := await drain(r, adapter, 1)
+	var left := await leave_sheet(r)
+	if not left:
+		replied = await drain(r, adapter, replied)
+		left = await leave_sheet(r)
+	await drain(r, adapter, replied)
+	r.check(left and app.album.visible, "TB hide sheet leaves after its time is saved")
 
 ## Confirm every delivery from index on, including follow-ups they cause.
 static func drain(r: SceneTree, adapter: RefCounted, index: int) -> int:

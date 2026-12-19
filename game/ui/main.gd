@@ -1000,8 +1000,10 @@ func _save_current() -> bool:
 
 ## Secure the active sheet before a navigation. With leaving, a bound v6
 ## clock first stops (TRANSITION) and must reach CONFIRMED or an untouched
-## IDLE; a refusal lets it count again once the sheet is usable.
-func _flush_current(leaving: bool = true) -> bool:
+## IDLE; a refusal lets it count again once the sheet is usable. Only a
+## navigation (hold) keeps the stop past its own PENDING publication; a page
+## lifecycle flush never does, since no input follows the tab's return.
+func _flush_current(leaving: bool = true, hold: bool = true) -> bool:
 	if help_pending(): return false
 	var handover := leaving and _time_eligible(session)
 	var held := time_hold
@@ -1020,7 +1022,7 @@ func _flush_current(leaving: bool = true) -> bool:
 		# Releasing the stop here would let the clock run on, so every repeated
 		# attempt would publish again and wait again. Nothing is queued: the
 		# player repeats the navigation, which then finds no change.
-		elif time_boundary == TimeStatus.PENDING and (time_boundary_wrote or held):
+		elif hold and time_boundary == TimeStatus.PENDING and (time_boundary_wrote or held):
 			time_hold = true
 			time_hold_mark = [session.player.history.size(), session.player.cursor]
 		else: _end_time_handover()
@@ -1246,7 +1248,8 @@ func _web_lifecycle(_arguments: Array) -> void:
 	if web_leaving: return
 	board.invalidate_reveal_context()
 	_cancel_interaction()
-	_flush_current()
+	# Not a navigation: the stop ends at once, HIDDEN alone pauses the clock.
+	_flush_current(true, false)
 	if recent != null: recent.retry()
 	language.retry()
 	_retry_motion()
