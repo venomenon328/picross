@@ -357,6 +357,11 @@ class EditorHTTPTests(unittest.TestCase):
         target = model.translation(row, "First", "manual", reviewed=True, **policy)
         path.write_bytes(model.encode([target], **policy))
         self.assertEqual(self.translation("list")["locales"], ["en"])
+        us = dict(policy, locale="en-US")
+        american = model.translation(row, "US text", "manual", reviewed=True, **us)
+        path.with_name("en-US.json").write_bytes(model.encode([american], **us))
+        self.assertEqual(self.translation("list")["locales"], ["en", "en-US"])
+        self.assertEqual(self.translation("open", locale="en-US")["rows"][key]["target"], american)
         draft = self.home/"settings/catalog-translations/draft-en.json"
         opened = self.translation("open", locale="en")
         self.assertFalse(draft.exists())

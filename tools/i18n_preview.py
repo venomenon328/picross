@@ -101,7 +101,7 @@ def project(target: bytes | None, *, locale: str, forms, scope: str):
         return german_info(current), dict(missing_source=[r["key"] for r in current
                                                           if r["kind"] == "info" and r["text"] is None])
     rows = model.decode(target, locale=locale, forms=forms)
-    if locale == "en" and set(forms) != {"one", "other"}:
+    if locale in ("en", "en-GB", "en-US") and set(forms) != {"one", "other"}:
         raise ValueError("forms: en requires one and other")
     return _project(sources.extract(ROOT), rows, locale, forms, scope)
 

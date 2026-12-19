@@ -95,7 +95,8 @@ class IntegratedEnglish(unittest.TestCase):
         editor = (root / "tools/puzzle_editor/ui/index.html").read_text(encoding="utf-8")
         current = preview.sources.extract(root)
         for scope, (area, _, _, _) in preview.SCOPES.items():
-            self.assertIn(f'"{scope}": {{"en": "res://data/i18n-{scope}-en.json"}}', local)
+            for bundle in ("en", "en-US"):
+                self.assertIn(f'"{bundle}": "res://data/i18n-{scope}-{bundle}.json"', local)
             self.assertIn(f'value="{area[:-1]}"', editor)
         # Exercise diagnostics on an altered in-memory inventory. No publication
         # gate on later additions/renames to the German puzzle collection.
@@ -115,15 +116,16 @@ class IntegratedEnglish(unittest.TestCase):
         root = preview.ROOT
         shell = (root / "game/web/shell.html").read_text(encoding="utf-8")
         script = 'const RELEASED: Array[String] = '
-        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en"], "en")]:
+        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en-US"], "de"), (["de", "en-GB"], "en-GB")]:
             self.assertEqual(i18n_web.start_language(script + json.dumps(ids)), expected)
         messages = i18n_web.messages(root)
-        self.assertEqual(messages["de"].keys(), messages["en"].keys())
-        self.assertEqual(messages["en"]["progress"], "Loading game: {percent}%")
-        messages["en"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
+        self.assertEqual(messages["en-US"].keys(), messages["de"].keys())
+        self.assertEqual(messages["de"].keys(), messages["en-GB"].keys())
+        self.assertEqual(messages["en-GB"]["progress"], "Loading game: {percent}%")
+        messages["en-GB"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
         with patch.object(i18n_web, "messages", return_value=messages):
             html = i18n_web.embed(shell, root)
-        self.assertIn('<html lang="en">', html)
+        self.assertIn('<html lang="en-GB">', html)
         data = html.split("const messages = ", 1)[1].split(";\n", 1)[0]
         self.assertNotIn("<", data)
         self.assertEqual(json.loads(data), messages)
@@ -199,7 +201,13 @@ class IntegratedEnglish(unittest.TestCase):
         self.assertEqual({key: value["text"] for key, value in words.items()},
                          dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
         seen = set()
-        for locale, (name, digest) in preview.sources.TITLE_MANIFESTS.items():
+        for locale, (name, digest) in sorted(preview.sources.TITLE_MANIFESTS.items()):
+            if locale != "de":
+                target = (preview.ROOT / f"content/i18n/{locale}.json").read_bytes()
+                data, report = preview.project(target, locale=locale, forms=EN["forms"], scope="titles")
+                self.assertEqual(data, (preview.ROOT / f"game/data/i18n-titles-{locale}.json").read_bytes())
+                words = json.loads(data)["overrides"]
+                self.assertEqual(words["catalog"]["text"], "Puzzle Catalog" if locale == "en-US" else "Puzzle Catalogue")
             path = preview.ROOT / name
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
             manifest = json.loads(path.read_bytes())
@@ -214,10 +222,13 @@ class IntegratedEnglish(unittest.TestCase):
                 self.assertTrue(binding["matches"])
                 self.assertEqual(binding["file"], "verified")
                 self.assertEqual(binding["text"], entry["title"])
-                if locale == "en":
+                if locale != "de":
                     self.assertEqual(words[role]["sha256"], entry["sha256"])
                 png = path.parent / entry["file"]
-                self.assertNotIn(entry["sha256"], seen)
+                if locale == "en-US" and role != "catalog":
+                    self.assertIn(entry["sha256"], seen)
+                else:
+                    self.assertNotIn(entry["sha256"], seen)
                 seen.add(entry["sha256"])
                 self.assertEqual(png.stat().st_size, entry["bytes"])
                 self.assertEqual(sha256(png.read_bytes()).hexdigest(), entry["sha256"])

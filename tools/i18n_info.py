@@ -1,4 +1,4 @@
-"""Build the two literal motif resources and compare the actual Godot pack."""
+"""Build the literal motif resources and compare the actual Godot pack."""
 from hashlib import sha256
 from pathlib import Path
 import struct
@@ -11,22 +11,26 @@ else:
 sources = preview.sources
 model = preview.model
 io = sources.catalog_io
-PATHS = {locale: f"data/i18n-info-{locale}.json" for locale in ("de", "en")}
+PATHS = {locale: f"data/i18n-info-{locale}.json" for locale in ("de", "en", "en-US")}
 TARGET = "content/i18n/en.json"
 
 
 def project(root):
     """Use only the stock and public target. UI translation coverage is independent."""
+    source = "stock"
     try:
         cats = sources.categories
         catalog = cats.validate(io.json_bytes(io.read(root, cats.PATH, cats.MAX_BYTES), cats.MAX_BYTES))
         current = sources._names(root, catalog, strict=True)
-        policy = dict(locale="en", forms=["one", "other"])
-        target = model.decode(io.read(root, TARGET, model.LIMIT), **policy)
-        english, _ = preview._project(current, target, scope="info", **policy)
-        return {"de": preview.german_info(current), "en": english}
+        result = {"de": preview.german_info(current)}
+        for locale in ("en", "en-US"):
+            policy = dict(locale=locale, forms=["one", "other"])
+            source = f"content/i18n/{locale}.json"
+            target = model.decode(io.read(root, source, model.LIMIT), **policy)
+            result[locale], _ = preview._project(current, target, scope="info", **policy)
+        return result
     except (sources.Aborted, KeyError, TypeError, ValueError, OSError) as exc:
-        raise ValueError(f"Cannot build motif info from stock and {TARGET}: {exc}") from exc
+        raise ValueError(f"Cannot build motif info from {source}: {exc}") from exc
 
 
 def stage(game, pair):
@@ -50,8 +54,9 @@ def stage(game, pair):
 
 def fixtures(game):
     # Synthetic test registries have no approved records or public translations.
-    empty = preview._project([], [], "en", ["one", "other"], "info")[0]
-    pair = {"de": preview.german_info([]), "en": empty}
+    pair = {"de": preview.german_info([])}
+    for locale in ("en", "en-US"):
+        pair[locale] = preview._project([], [], locale, ["one", "other"], "info")[0]
     stage(game, pair)
     return pair
 

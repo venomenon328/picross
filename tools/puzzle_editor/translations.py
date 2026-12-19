@@ -12,6 +12,7 @@ from . import translation_batch as batch
 from .stock import write_atomic
 
 ENGLISH = "content/i18n/en.json"
+PUBLIC = {"en": ENGLISH, "en-US": "content/i18n/en-US.json"}
 DRAFT = "picross-pe-catalog-titles-v1"
 LIMIT = model.LIMIT + 1024
 CONFLICT = "Bestand oder Entwurf geändert. Zum Vergleich neu öffnen und erneut auswählen."
@@ -62,7 +63,7 @@ def inventory(root, stock, revision):
     saved = {t["key"]: t for t in model.decode(stock.target, **stock.policy)} if retired else {}
     public = {}
     if stock.published is not None:
-        public = {t["key"]: t for t in model.decode(stock.published, locale="en", forms=["one", "other"])}
+        public = {t["key"]: t for t in model.decode(stock.published, locale=stock.locale, forms=["one", "other"])}
     return dict(**stock.policy, revision=revision, rows=rows, public=public, private=stock.private,
                 retired=[saved[key] for key in retired])
 
@@ -134,9 +135,9 @@ class Translations:
         name = filename(locale)
         raw = io.read(directory, name, LIMIT, missing=True)
         # Existing local drafts always win, including partial work from older versions.
-        published = io.read(self.root, ENGLISH, model.LIMIT, missing=True) if locale == "en" else None
+        published = io.read(self.root, PUBLIC[locale], model.LIMIT, missing=True) if locale in PUBLIC else None
         if published is not None:
-            model.decode(published, locale="en", forms=["one", "other"])
+            model.decode(published, locale=locale, forms=["one", "other"])
             if raw is None:
                 forms = ["one", "other"]
                 if create is not None:
@@ -220,8 +221,9 @@ class Translations:
                     locale = path.name[6:-5]
                     require(filename(locale) == path.name, "Unbekannte Entwurfsdatei.")
                     locales.append(locale)
-            if "en" not in locales and io.read(self.root, ENGLISH, model.LIMIT, missing=True) is not None:
-                locales.append("en")
+            for locale, source in PUBLIC.items():
+                if locale not in locales and io.read(self.root, source, model.LIMIT, missing=True) is not None:
+                    locales.append(locale)
             return dict(locales=sorted(locales))
         if action == "create":
             exact_keys(body, {"locale", "forms"})
@@ -263,7 +265,7 @@ class Translations:
         target = selection.apply(stock, body["choices"])
         accepted = any(choice is not None for choice in body["choices"].values())
         result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision,
-                           materialize=accepted and stock.locale == "en")
+                           materialize=accepted and stock.locale in PUBLIC)
         self.selections.pop(selection.job.id, None)
         return result
 

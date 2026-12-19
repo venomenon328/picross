@@ -195,6 +195,10 @@ func puzzle_definitions() -> Array[Dictionary]:
 func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
+# PE and PW keep the original British source and its review bindings under en.
+func _select_language(id: String) -> void:
+	_apply_language("en" if id == "en-GB" else id)
+
 func _apply_language(locale: String) -> void:
 	_motif_texts = LocalText.motif_texts(locale, info_sources)
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
@@ -209,7 +213,7 @@ func _apply_language(locale: String) -> void:
 			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
 			settings_text.resolve("clues.browser"), language_text["language.error"],
 			play_text.resolve("save.failed"), play_text.resolve("save.browser"),
-			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), locale,
+			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), language.active,
 			settings_text.resolve("motion.failed"), settings_text.resolve("motion.browser"))
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
@@ -231,8 +235,8 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
 	if language == null: language = LanguagePreference.new()
 	book_motion = BookMotion.new()
-	_apply_language(language.active)
-	language.language_changed.connect(_apply_language)
+	_select_language(language.active)
+	language.language_changed.connect(_select_language)
 	clue_font_preference.load_selection()
 	ClueTypography.active_face = clue_font_preference.selection
 	ClueTypography.active_contour = clue_font_preference.contour

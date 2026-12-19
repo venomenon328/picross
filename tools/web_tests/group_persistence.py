@@ -49,7 +49,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     # A competing real document must be rejected before filesystem hydration.
     second = context.new_page(); second.goto(url)
     second.wait_for_function('document.getElementById("message").textContent.includes("another tab")')
-    assert second.evaluate('document.documentElement.lang') == 'en'
+    assert second.evaluate('document.documentElement.lang') == 'en-GB'
     assert not second.evaluate('window.picrossStorage.ready')
     assert not second.evaluate('!!picrossStorage.engine')
     assert second.evaluate('testIdbOpens===0')

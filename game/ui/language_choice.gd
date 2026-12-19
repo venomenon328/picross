@@ -4,7 +4,9 @@ const LocalText = preload("res://ui/local_text.gd")
 const Preference = preload("res://model/language_preference.gd")
 const LANGUAGES := {
 	"de": {"name":"Deutsch", "flag":"flag-de"},
-	"en": {"name":"English", "flag":"flag-gb"},
+	"en-GB": {"name":"English (UK)", "flag":"flag-gb"},
+	"en-US": {"name":"English (US)", "flag":"flag-us"},
+	"es-ES": {"name":"Español", "flag":"flag-es"},
 }
 const DE := {
 	"language.label":"Sprache",

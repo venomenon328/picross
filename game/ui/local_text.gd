@@ -4,16 +4,16 @@ extends RefCounted
 const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const RESOURCES := {
-	"info": {"de": "res://data/i18n-info-de.json", "en": "res://data/i18n-info-en.json"},
-	"names": {"en": "res://data/i18n-names-en.json"},
-	"play": {"en": "res://data/i18n-play-en.json"},
-	"titles": {"en": "res://data/i18n-titles-en.json"},
-	"account": {"en": "res://data/i18n-account-en.json"},
-	"catalog": {"en": "res://data/i18n-catalog-en.json"},
-	"categories": {"en": "res://data/i18n-categories-en.json"},
-	"language": {"en": "res://data/i18n-language-en.json"},
-	"settings": {"en": "res://data/i18n-settings-en.json"},
-	"help": {"en": "res://data/i18n-help-en.json"},
+	"info": {"de": "res://data/i18n-info-de.json", "en": "res://data/i18n-info-en.json", "en-US": "res://data/i18n-info-en-US.json"},
+	"names": {"en": "res://data/i18n-names-en.json", "en-US": "res://data/i18n-names-en-US.json"},
+	"play": {"en": "res://data/i18n-play-en.json", "en-US": "res://data/i18n-play-en-US.json"},
+	"titles": {"en": "res://data/i18n-titles-en.json", "en-US": "res://data/i18n-titles-en-US.json"},
+	"account": {"en": "res://data/i18n-account-en.json", "en-US": "res://data/i18n-account-en-US.json"},
+	"catalog": {"en": "res://data/i18n-catalog-en.json", "en-US": "res://data/i18n-catalog-en-US.json"},
+	"categories": {"en": "res://data/i18n-categories-en.json", "en-US": "res://data/i18n-categories-en-US.json"},
+	"language": {"en": "res://data/i18n-language-en.json", "en-US": "res://data/i18n-language-en-US.json"},
+	"settings": {"en": "res://data/i18n-settings-en.json", "en-US": "res://data/i18n-settings-en-US.json"},
+	"help": {"en": "res://data/i18n-help-en.json", "en-US": "res://data/i18n-help-en-US.json"},
 }
 static var placeholder := RegEx.create_from_string(r"\{([a-z]+)\}")
 static var invalid_control := RegEx.create_from_string(r"[\x00-\x08\x0b-\x1f]")
@@ -75,7 +75,7 @@ static func motif_texts(locale: String, inputs: Dictionary[String, PackedByteArr
 	const FORMAT := "picross-info-preview/v1"
 	var german := read_preview(source("info", "de", inputs), FORMAT, "de")
 	var translated: Dictionary = {}
-	if locale == "en":
+	if locale in ["en", "en-US"]:
 		translated = read_preview(source("info", locale, inputs), FORMAT, locale)
 	var result: Dictionary[String, String] = {}
 	var puzzle_id := RegEx.create_from_string(r"^pz-[a-z0-9][a-z0-9-]{0,59}\z")

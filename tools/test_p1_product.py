@@ -309,7 +309,7 @@ class ProductHarnessTests(unittest.TestCase):
                     patch.object(runner, "run_integration", side_effect=history) as restart,
                     patch.object(background_import, "source_inventory", return_value=inventory) as stock,
                     patch.object(background_import, "verify_import", return_value={}),
-                    patch.object(i18n_info, "project", return_value={"de": b"{}", "en": b"{}"}),
+                    patch.object(i18n_info, "project", return_value={"de": b"{}", "en": b"{}", "en-US": b"{}"}),
                     patch.object(i18n_info, "verify"),
                     patch.object(runner.za1_product, "audit_pack", side_effect=PreflightError("wrong count")) as audit,
                 ):

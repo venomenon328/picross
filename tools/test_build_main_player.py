@@ -48,14 +48,14 @@ class MainPlayerBuildTests(unittest.TestCase):
         pair = info.fixtures(self.build)
         self.assertNotIn(b"INTERNAL", old.read_bytes())
         rows = [(path, pair[locale]) for locale, path in info.PATHS.items()]
-        de, en = rows
+        de, en, us = rows
         for filename in ("picross-p1.pck", "index.pck"):
             target = self.build / filename
             target.write_bytes(pack(rows))
-            self.assertEqual(info.verify(target, pair).keys(), {de[0], en[0]})
-            for bad in ([de], [en], [de, en, de], [(de[0], en[1]), (en[0], de[1])],
-                        [de, (en[0], b"old")], [(de[0], b"INTERNAL"), en],
-                        [de, en, ("data/i18n-info-private.json", b"INTERNAL")]):
+            self.assertEqual(info.verify(target, pair).keys(), {de[0], en[0], us[0]})
+            for bad in ([de, en], [de, us], [en, us], [*rows, de], [de, en, (us[0], en[1])], [(de[0], en[1]), (en[0], de[1]), us],
+                        [de, (en[0], b"old"), us], [(de[0], b"INTERNAL"), en, us],
+                        [*rows, ("data/i18n-info-private.json", b"INTERNAL")]):
                 target.write_bytes(pack(bad))
                 with self.assertRaises(ValueError):
                     info.verify(target, pair)

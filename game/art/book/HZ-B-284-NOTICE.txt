@@ -28,3 +28,6 @@ bound as quit in that same source/generator/inventory (NAV-A, 2026-11-08).
 I18N-WAHL-A / Issue #1166, 2026-12-15. Original local drawings of the
 German and British flags for picross. The same source holds the colour
 layers and pen contours for flag-de and flag-gb. No third-party artwork.
+
+Original local vector drawings for the US and Spanish flags, 2026-12-19.
+The same source and generator bind flag-us and flag-es.
