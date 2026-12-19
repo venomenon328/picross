@@ -12,7 +12,7 @@ stehen im zuständigen Issue/PR.
 
 | Buchansicht | Großer Seitentitel (de / en) | Platz |
 | --- | --- | --- |
-| Katalog | **Rätselkatalog** / **Puzzle Catalogue** | Kopf der linken aufgeschlagenen Buchhälfte |
+| Katalog | **Rätselkatalog** / **Puzzle Catalogue** (UK) / **Puzzle Catalog** (US) | Kopf der linken aufgeschlagenen Buchhälfte |
 | Hilfe | **Hilfe** / **Help** | Kopf der rechten Informationsbuchseite; ersetzt nur den bisher sichtbaren Haupttitel „Spielerhilfe“ |
 | Einstellungen | **Einstellungen** / **Settings** | Kopf der linken Informationsbuchseite |
 
@@ -40,6 +40,10 @@ für Dateinamen, Maße, Bytezahlen, SHA-256, Quellcommit und Alpha-/optische Hü
 [NOTICE](../../game/art/drawing/view_titles/NOTICE.txt) bleiben unveränderte
 Herstellungs-/Herkunftsbelege. Keine nachträgliche Freistellung, Beschneidung,
 Neufärbung, Alphaersetzung oder Neucodierung der freigegebenen finalen Bytes.
+
+Das [US-Manifest](../../game/art/drawing/view_titles/manifest-en-US.json)
+bindet für en-US den eigenen Schriftzug `catalog-en-US.png` und verwendet die
+unveränderten englischen Originale für „Help“ und „Settings“.
 
 Das [englische Manifest](../../game/art/drawing/view_titles/manifest-en.json)
 bindet die drei eigenen Originale mit Suffix `-en.png` samt Referenzreihenfolge,

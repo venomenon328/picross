@@ -61,7 +61,7 @@ class GermanOnlyContent extends BookFixture.ImmediateContent:
 class SettingsContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		help_sources.en = preload("res://tests/help_language_cases.gd").english()
-		language = ReversedLanguage.new(Main.LanguagePreference.RELEASED, GermanOnlyContent.LOCATION)
+		language = ReversedLanguage.new(["de", "en-GB"], GermanOnlyContent.LOCATION)
 		catalog_sources.en = FilterCases.resource(FilterCases.EN)
 		category_sources.en = PackedByteArray()
 
@@ -241,14 +241,16 @@ func run() -> void:
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
 		var selector := app.language_choice
-		check(selector.is_visible_in_tree() and not selector.disabled and selector.item_count == 2
+		check(selector.is_visible_in_tree() and not selector.disabled and selector.item_count == 4
+			and selector.get_item_text(2) == "English (US)" and selector.get_item_icon(2) != null
+			and selector.get_item_text(3) == "Español" and selector.get_item_icon(3) != null
 			and selector.get_item_text(0) == "Deutsch" and selector.get_item_icon(0) != null
-			and selector.get_item_text(1) == "English" and selector.get_item_icon(1) != null
-			and selector.accessibility_name == "Language: English" and app.language.confirmed.is_empty(),
-			"Both released languages reachable without a puzzle on first start")
+			and selector.get_item_text(1) == "English (UK)" and selector.get_item_icon(1) != null
+			and selector.accessibility_name == "Language: English (UK)" and app.language.confirmed.is_empty(),
+			"All released languages reachable without a puzzle on first start")
 		if mode == "invalid":
 			await choose_option(selector, 1)
-			check(app.language.confirmed == "en", "Pointer reselection saves implicit English")
+			check(app.language.confirmed == "en-GB", "Pointer reselection saves implicit English")
 		app.show_information()
 		app.set_ui_scale(1.25)
 		app.set_puzzle_view(1)
@@ -257,7 +259,7 @@ func run() -> void:
 		check(save_bytes().is_empty(), "empty/error path writes no saves")
 	elif mode == "pages":
 		# The preceding restart can leave the added-date sort in this profile.
-		check(app.language.active == "en" and app.album.filter_panel.status.text == "Any"
+		check(app.language.active == "en-GB" and app.album.filter_panel.status.text == "Any"
 			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24
 			and app.album.category_choice.get_item_metadata(1) == "voegel"
 			and app.album.category_choice.get_item_text(1) == "Aves (6)",
@@ -446,32 +448,32 @@ func language_settings() -> void:
 	await frames()
 	choice = app.language_choice
 	check(choice.selected == 1 and choice.get_item_metadata(1) == "de" and choice.text == "Deutsch"
-		and choice.get_item_text(0) == "English" and choice.get_item_icon(0) != null, "Reordered release respects saved ID")
+		and choice.get_item_text(0) == "English (UK)" and choice.get_item_icon(0) != null, "Reordered release respects saved ID")
 	var pref: ReversedLanguage = app.language
 	var changes: Array[String] = []
 	pref.language_changed.connect(func(locale: String) -> void: changes.append(locale))
 	pref.fail_write = true
 	choice.set_item_icon(0,Main.BookControls.flag("absent",1.0))
 	await choose_option(choice,0)
-	check(choice.icon == null and choice.text == "English" and choice.caption.text == "Language"
-		and choice.accessibility_name == "Language: English" and choice.get_popup().get_item_text(0) == "English",
+	check(choice.icon == null and choice.text == "English (UK)" and choice.caption.text == "Language"
+		and choice.accessibility_name == "Language: English (UK)" and choice.get_popup().get_item_text(0) == "English (UK)",
 		"Missing flag leaves the active endonym and accessible name intact")
-	check(pref.pending == "en" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language choice."
+	check(pref.pending == "en-GB" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language choice."
 		and choice.retry.is_visible_in_tree() and choice.retry.accessibility_name == "Retry saving language choice"
 		and app.album.filter_panel.status.text == "Any", "Failed write keeps English active including the hidden catalog")
 	pref.fail_write = false
 	click(choice.retry)
 	await frames()
-	check(pref.confirmed == "en" and not choice.feedback.visible and not choice.retry.visible and changes == ["en"],
+	check(pref.confirmed == "en-GB" and not choice.feedback.visible and not choice.retry.visible and changes == ["en-GB"],
 		"Retry confirms once without another change")
 	await choose_option(choice,1)
-	check(pref.confirmed == "de" and changes == ["en","de"] and choice.accessibility_name == "Sprache: Deutsch"
+	check(pref.confirmed == "de" and changes == ["en-GB","de"] and choice.accessibility_name == "Sprache: Deutsch"
 		and app.album.filter_panel.status.text == "Alle" and save_bytes() == original, "Return by ID preserves puzzle slots")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path+".bak")
 	DirAccess.remove_absolute(foreign)
 	await new_app(SettingsContent)
-	check(app.language_choice.text == "English" and not FileAccess.file_exists(path), "Automatic test English does not write")
+	check(app.language_choice.text == "English (UK)" and not FileAccess.file_exists(path), "Automatic test English does not write")
 	await preload("res://tests/help_language_cases.gd").run(self)
 	await new_app()
 
@@ -990,9 +992,9 @@ func play_language() -> void:
 	var id: String = app.session.definition.id
 	var title := words.sheet(app.session)
 	app._ask_reset_id(id)
-	for locale: String in ["de","en","de"]:
+	for locale: String in ["de","en-GB","de"]:
 		app.language.choose(locale)
-		var en := locale == "en"
+		var en := locale == "en-GB"
 		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)
 			and app.reset_dialog.dialog_text.contains(app.title.text)
 			and app.reset_dialog.get_cancel_button().text == ("Cancel" if en else "Abbrechen")
@@ -1002,7 +1004,7 @@ func play_language() -> void:
 			"I18N live reset and locked zoom " + locale)
 	app.reset_dialog.hide()
 	app.reset_dialog.canceled.emit()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	check(app.reset_id.is_empty() and save_bytes() == before and app.title.text == title,
 		"I18N cancellation and language leave slot bytes untouched")
 	app.show_album()
@@ -1013,13 +1015,13 @@ func retry_language() -> void:
 	var english := "Retry saving"
 	# Inject only the displayed failure. Clear it before real navigation or saving.
 	retry_failure(retry, app.album.notices, english, german)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	check(not retry.visible, "I18N retry hidden before late failure")
 	retry_failure(retry, app.album.notices, english, german)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	app.select_puzzle(1)
 	retry_failure(retry, app.page, english, german)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	app.show_album()
 	retry_failure(retry, app.album.notices, english)
 
@@ -1048,7 +1050,7 @@ func language_handoff() -> void:
 	book._begin("page")
 	while book.state == book.State.PREPARING: await process_frame
 	check(book._prepared_page_valid(), "I18N prepared German spread")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	check(not book._prepared_page_valid(), "I18N language invalidates prepared spread")
 	await frames()
 	check(app.album.page_index == 1 and app.choices[1].caption.text == "26 sheet"

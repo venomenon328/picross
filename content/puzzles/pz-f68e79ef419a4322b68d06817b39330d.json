@@ -257,17 +257,17 @@
         "category_id": "gebaeude-bauwerke",
         "id": "pz-f68e79ef419a4322b68d06817b39330d",
         "image": {
-          "bytes": 918609,
+          "bytes": 1353782,
           "file": "game/art/content/torii_001.png",
-          "sha256": "3f68fdcfee77d780c4fd6de4693795fc680b86b98bbb201c54045a0e151dd167"
+          "sha256": "afb71b267b6b03b5dd7a00f37bf76a9be731e10acc9188737674b570c701d2ab"
         },
         "name": "Torii",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-f68e79ef419a4322b68d06817b39330d",
       "kind": "fact",
-      "revision": "84a23027155821d7f5b6e0666813c7fcda4104645adf33d0a27201f76837a1c1",
+      "revision": "8a1e92a1385ddb0897dabc1379fb92ff23ca254689e59c4891770f6e516f42a0",
       "sources": [
         {
           "claim": "Torii als Hinweis auf einen Shintō-Schrein",
@@ -284,7 +284,7 @@
     },
     "player": {
       "id": "pz-f68e79ef419a4322b68d06817b39330d",
-      "revision": "84a23027155821d7f5b6e0666813c7fcda4104645adf33d0a27201f76837a1c1",
+      "revision": "8a1e92a1385ddb0897dabc1379fb92ff23ca254689e59c4891770f6e516f42a0",
       "row": {
         "context": "Earned motif description",
         "hint": null,

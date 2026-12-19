@@ -257,17 +257,17 @@
         "category_id": "gerichte-herzhaftes",
         "id": "pz-makirolle",
         "image": {
-          "bytes": 2024203,
+          "bytes": 2286162,
           "file": "game/art/content/pz-makirolle.png",
-          "sha256": "d70ed6b2506deb2ff1e552d6b593e52f9038303ab1c376683a720bc7349c78e7"
+          "sha256": "a202b3820ea8b762a485113e342bdb36f2a96938da8589ee774e3017f3cca4e0"
         },
         "name": "Makirolle",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-makirolle",
       "kind": "fact",
-      "revision": "d0c0d3a893855f94f92c51f7c61ec6f303c18b976d97f44cd69dc6d950cb25e0",
+      "revision": "4f79f44917b284b5d285d3496157ffa236cf86ab98a8901f0b802711a906b6fa",
       "sources": [
         {
           "claim": "Japanische Maki mit Nori, Bambusmatte und Schneidetechnik für Futomaki",
@@ -279,7 +279,7 @@
     },
     "player": {
       "id": "pz-makirolle",
-      "revision": "d0c0d3a893855f94f92c51f7c61ec6f303c18b976d97f44cd69dc6d950cb25e0",
+      "revision": "4f79f44917b284b5d285d3496157ffa236cf86ab98a8901f0b802711a906b6fa",
       "row": {
         "context": "Earned motif description",
         "hint": null,

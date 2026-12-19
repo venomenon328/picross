@@ -42,7 +42,7 @@ static func motion(r: SceneTree) -> void:
 	app.language.choose("de")
 	r.check(choice.text == "Kurz" and choice.accessibility_name == "Buchbewegung"
 		and choice.tooltip_text.contains("Bildenthüllung"), "German scope and selection")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(choice.text == "Short" and choice.accessibility_name == "Book transitions"
 		and choice.accessibility_description.contains("picture reveal")
 		and app.BookMotion.new().selection == 1, "Live relabel and fresh preference load")
@@ -60,7 +60,7 @@ static func motion(r: SceneTree) -> void:
 
 static func translated(r: SceneTree) -> void:
 	var app: Control = r.app
-	r.check(app.language.active == "en" and app.settings_text.overrides.size() == app.settings_text.DE.size()
+	r.check(app.language.active == "en-GB" and app.settings_text.overrides.size() == app.settings_text.DE.size()
 		and app.actions.menu.tooltip_text == "Open settings" and app.actions.help.accessibility_name == "Open help"
 		and app.album_button.tooltip_text == "Back to the catalogue","Settings and work navigation use bundled English at startup")
 	app.show_information()
@@ -72,7 +72,7 @@ static func translated(r: SceneTree) -> void:
 	var initial := choice.selected
 	app.language.choose("de")
 	app.ui_scale_choice.grab_focus()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	for scale: float in [1.25,1.0]:
 		app.set_ui_scale(scale)
 		app.info.layout()
@@ -85,7 +85,7 @@ static func translated(r: SceneTree) -> void:
 	app.language.choose("de")
 	r.information_back_labels("Zurück zum Katalog")
 	app.settings_sources.en = PackedByteArray()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(app.settings_text.overrides.is_empty() and app.info.section == "help"
 		and app.information.get_node("help-access").tooltip_text == "Hilfe (aktuelle Ansicht)"
 		and app.actions.help.tooltip_text == "Open help","Explicit empty settings isolate fallback")
@@ -113,7 +113,7 @@ static func translated(r: SceneTree) -> void:
 	var deadline := control.deadline
 	app.language.choose("de")
 	r.check(control.preview and panel.shield.visible and panel.mode_choice.disabled and panel.accept.text == "Beibehalten","Preview stays locked on switch")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(control.deadline == deadline and control.active.mode == "exclusive" and panel.size_choice.text == "2560 × 1440 (desktop)","Language leaves deadline and desktop unchanged")
 	for seconds: int in [15,1,0]:
 		panel.refresh(deadline-seconds*1000)
@@ -145,7 +145,7 @@ static func translated(r: SceneTree) -> void:
 	app.info_scroll.scroll_vertical = 500
 	await r.frames()
 	var reading: int = app.info_scroll.scroll_vertical
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	await r.frames()
 	r.check(reading > 0 and app.info_scroll.scroll_vertical == reading, "Relabeling preserves settings scroll")
 	app.show_information("help")

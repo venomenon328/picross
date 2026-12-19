@@ -6,18 +6,18 @@ static func translated(r: SceneTree) -> void:
 	var headings := [app.catalog_title, app.info.help_heading, app.info.settings_heading]
 	var english := {"catalog":"Puzzle Catalogue", "help":"Help", "settings":"Settings"}
 	var bounds := {"catalog":Rect2(70,167,2038,410), "help":Rect2(54,49,1428,922), "settings":Rect2(134,74,1666,662)}
-	r.check(app.language.active == "en", "BTI: English startup")
-	for locale: String in ["en", "de", "en", "de", "en"]:
+	r.check(app.language.active == "en-GB", "BTI: English startup")
+	for locale: String in ["en-GB", "de", "en-GB", "de", "en-GB"]:
 		app.language.choose(locale)
 		await r.frames()
 		for heading: Control in headings:
 			var role: String = heading.role
-			var text: String = english[role] if locale == "en" else heading.TITLES[role]
-			var file := role + ("-en.png" if locale == "en" else ".png")
+			var text: String = english[role] if locale == "en-GB" else heading.TITLES[role]
+			var file := role + ("-en.png" if locale == "en-GB" else ".png")
 			r.check(heading.accessibility_name == text and heading.fallback.text == text
 				and heading.texture != null and heading.texture.resource_path.ends_with("/" + file)
 				and not heading.fallback.visible, "BTI: live and hidden titles " + file)
-			if locale == "en": r.check(heading.ink == bounds[role], "BTI: own optical bounds " + role)
+			if locale == "en-GB": r.check(heading.ink == bounds[role], "BTI: own optical bounds " + role)
 			if role != "catalog": app.show_information(role)
 			await r.frames()
 			var image: Rect2 = heading.image_rect()
@@ -26,6 +26,21 @@ static func translated(r: SceneTree) -> void:
 				and heading.ink_rect().get_center().distance_to(heading.size/2) < 0.01,
 				"BTI: visible, centred with full reserve " + file)
 		app.return_to_work()
+	app.language.choose("en-US")
+	await r.frames()
+	r.check(app.catalog_title.accessibility_name == "Puzzle Catalog" and app.catalog_title.texture != null
+		and app.catalog_title.texture.resource_path.ends_with("/catalog-en-US.png")
+		and app.language_choice.text == "English (US)" and app.language_choice.icon != null
+		and app.info.help_heading.texture != null and app.info.settings_heading.texture != null, "US titles and selector")
+	app.language.choose("es-ES")
+	await r.frames()
+	r.check(app.language_choice.text == "Español" and app.language_choice.icon != null
+		and app.language_text["language.label"] == "Idioma"
+		and app.catalog_title.accessibility_name == app.catalog_title.TITLES["catalog"]
+		and app.catalog_title.texture != null and not app.catalog_title.fallback.visible,
+		"Spanish selector, German title artwork until a Spanish title is reviewed")
+	app.language.choose("en-GB")
+	await r.frames()
 	var words: Dictionary = app.title_words.duplicate(true)
 	words.catalog.sha256 = words.help.sha256
 	words.help.text = "Guide"
@@ -67,7 +82,7 @@ static func substitute_bindings(r: SceneTree, english: Dictionary, bounds: Dicti
 		app.title_sources.en = JSON.stringify({
 			"format":"picross-titles-preview/v1", "locale":"en", "overrides":words
 		}).to_utf8_buffer()
-		app.language.choose("en")
+		app.language.choose("en-GB")
 		r.check(heading.texture == null and heading.ink == Rect2() and heading.fallback.is_visible_in_tree()
 			and heading.fallback.text == "Help" and heading.accessibility_name == "Help",
 			"BTI: malformed binding keeps English text " + type_string(typeof(invalid)))
@@ -77,7 +92,7 @@ static func substitute_bindings(r: SceneTree, english: Dictionary, bounds: Dicti
 				and not other.fallback.visible, "BTI: malformed help binding isolated from " + other.role)
 	app.language.choose("de")
 	app.title_sources.clear()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(heading.texture != null and heading.texture.resource_path.ends_with("/help-en.png")
 		and heading.ink == bounds.help and heading.accessibility_name == "Help" and not heading.fallback.visible,
 		"BTI: bundled English art restored on the same control")

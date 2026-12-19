@@ -269,17 +269,17 @@
         "category_id": "gerichte-herzhaftes",
         "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
         "image": {
-          "bytes": 2535758,
+          "bytes": 2692741,
           "file": "game/art/content/chicken_adobo.png",
-          "sha256": "d321cb52a6bcda782bba0829d2a7fa5eaeb91f7672807fd12ff6fec92d5113ce"
+          "sha256": "4d8306b7538ddec53c1eed2a4e65b5d1ae90eb15d5706325b9b15e3cf4c89e58"
         },
         "name": "Chicken Adobo",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
       "kind": "fact",
-      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "revision": "cf3018f7690bdf7211974389bfc800643d5cef36e371799a59366acbe3ca6815",
       "sources": [
         {
           "claim": "Philippinisches Hähnchengericht und Abfolge von Marinieren, Schmoren und Essigzugabe bei Vanjo Merano",
@@ -291,7 +291,7 @@
     },
     "player": {
       "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
-      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "revision": "cf3018f7690bdf7211974389bfc800643d5cef36e371799a59366acbe3ca6815",
       "row": {
         "context": "Earned motif description",
         "hint": null,

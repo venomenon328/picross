@@ -6,7 +6,7 @@
 
 The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. Opening the workspace extracts the player texts directly from the bound checkout. Drafts are local to PE state, separate from puzzle selection, maintenance and publication.
 
-For English without a private draft, the PE opens the [public target](../../content/i18n/en.json) for the installed areas. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Compare public and private versions in the preview. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
+Without a private draft, the PE opens the public [British](../../content/i18n/en.json) or [American](../../content/i18n/en-US.json) English or the [Spanish](../../content/i18n/es-ES.json) target for the installed areas. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Compare public and private versions in the preview. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
 
 <a id="partial-german-export"></a>
 

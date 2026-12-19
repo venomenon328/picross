@@ -25,6 +25,8 @@ MANIFEST = "game/art/drawing/view_titles/manifest.json"
 ART = {"catalog": "catalog.png", "help": "help.png", "settings": "settings.png"}
 # Pin the inventories independently of editable text and of the PNGs themselves.
 TITLE_MANIFESTS = {
+    "en-US": ("game/art/drawing/view_titles/manifest-en-US.json",
+              "64ee8dfc688a6a5e21de992041405b83a37403a9adcea4ec556483b370d3f3a0"),
     "de": (MANIFEST, "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"),
     "en": ("game/art/drawing/view_titles/manifest-en.json",
            "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"),

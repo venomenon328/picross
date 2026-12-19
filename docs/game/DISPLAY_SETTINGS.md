@@ -59,7 +59,7 @@ Auf der **vorhandenen linken Buch-Einstellungsseite** erscheint ein Abschnitt ‚Ä
 The [language selector](../../game/ui/language_choice.gd) follows HZ-D04 and
 uses the shared settings columns. It is available to guests even with an empty
 or invalid catalog. Only [released IDs](PROTOTYPE_P1.md#player-language-preference)
-appear as Deutsch and English with the German and UK flags. Selecting the current default explicitly saves it.
+appear as Deutsch, English (UK), English (US) and Espa√±ol with the corresponding flags. Selecting the current default explicitly saves it.
 Opening, cancelling, rebuilding or synchronizing the control never saves.
 The [flags](Z2_SELECTION.md#aktive-quellen) are decorative. The selector and
 popup retain readable endonyms without them.

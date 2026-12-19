@@ -280,17 +280,17 @@
         "category_id": "saeuger",
         "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
         "image": {
-          "bytes": 2381274,
+          "bytes": 2379305,
           "file": "game/art/content/carabao_kopf_001.png",
-          "sha256": "9754af1c084e389f84b06690d6b6a286846fd1e7149e1a62b8ade7146c5c3a39"
+          "sha256": "40c2dc119d037c517d6589638e19b8d5cde2f5a8c86ce68ae09e4f3d5ad5e877"
         },
         "name": "Carabao",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
       "kind": "fact",
-      "revision": "ecce0fd6324b376846d644ab832fec7a83137d808fd806ba93f2d14fcd795173",
+      "revision": "aff7e65027f143129fc4378c9bea5c15ff6e2c7cd68c522bc8a0c537808506b4",
       "sources": [
         {
           "claim": "Philippinischer Sumpfbüffel, Feldarbeit, Transport und wirtschaftliche Bedeutung",
@@ -302,7 +302,7 @@
     },
     "player": {
       "id": "pz-b5e2302bf71445c09caac76bbc2a7075",
-      "revision": "ecce0fd6324b376846d644ab832fec7a83137d808fd806ba93f2d14fcd795173",
+      "revision": "aff7e65027f143129fc4378c9bea5c15ff6e2c7cd68c522bc8a0c537808506b4",
       "row": {
         "context": "Earned motif description",
         "hint": null,

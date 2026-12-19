@@ -284,17 +284,17 @@
         "category_id": "obst-nuesse",
         "id": "pz-72561c715dd741f9b0082c7ad24802c1",
         "image": {
-          "bytes": 1308501,
+          "bytes": 2084198,
           "file": "game/art/content/pfirsich_001.png",
-          "sha256": "3706d19818ea7a61cbfcb95402554113d247f1063a2e2ca83e0cf5fe0c2f3cbe"
+          "sha256": "44eb86a7c198f99a8f1150cc03d3a3db3973a8e10c4e880f3ecde3340fe17907"
         },
         "name": "Pfirsich",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-72561c715dd741f9b0082c7ad24802c1",
       "kind": "fact",
-      "revision": "6aea13c35da4251f8dad76c38799fd31527ef1e6a0cd76e3d443c692a72ad8a3",
+      "revision": "e8636ae8e988ac60e67d22135cdd0acb52a383d979823884a03045a48ff44957",
       "sources": [
         {
           "claim": "Unterschied zwischen steinlösenden und haftenden Pfirsichen sowie Vorteil beim Einkochen",
@@ -306,7 +306,7 @@
     },
     "player": {
       "id": "pz-72561c715dd741f9b0082c7ad24802c1",
-      "revision": "6aea13c35da4251f8dad76c38799fd31527ef1e6a0cd76e3d443c692a72ad8a3",
+      "revision": "e8636ae8e988ac60e67d22135cdd0acb52a383d979823884a03045a48ff44957",
       "row": {
         "context": "Earned motif description",
         "hint": null,

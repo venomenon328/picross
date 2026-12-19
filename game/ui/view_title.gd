@@ -5,12 +5,14 @@ const LocalText = preload("res://ui/local_text.gd")
 const DIRECTORY := "res://art/drawing/view_titles/"
 # The same immutable inventories as i18n_sources. No paths from translation data.
 const MANIFESTS := {
+	"en-US": ["manifest-en-US.json", "64ee8dfc688a6a5e21de992041405b83a37403a9adcea4ec556483b370d3f3a0"],
 	"de": ["manifest.json", "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"],
 	"en": ["manifest-en.json", "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"],
 }
 # Lossless Godot imports fix RGB at transparent edges. Check the decoded
 # base level separately from the original PNG digest, including same-size swaps.
 const RGBA := {
+	"catalog-en-US.png": "8d0c501c66b07d8d6c1d81fff2dacf7e76cf6a250826e53c5132a714089198ec",
 	"catalog.png": "f3cc847cb42e4c96a6a381ee633e682d6dab4db4dccfd8083a5fc280d2638f02",
 	"help.png": "4e4eac8bceb8d80b6297ede54b66693a68de2c1e7edcf0dc84a3dbd7bd4f3711",
 	"settings.png": "9673b2dd41ef4e715b589cc5c22c9cebfa580f8a3fa7921262b6d28a1de142d3",
@@ -40,6 +42,7 @@ func configure(value: String, label: Label, locale: String, words: Dictionary) -
 	resized.connect(queue_redraw)
 
 static func inventory(locale: String) -> Dictionary:
+	if locale == "en-GB": locale = "en"
 	if not MANIFESTS.has(locale): return {}
 	var path: String = DIRECTORY + MANIFESTS[locale][0]
 	if not FileAccess.file_exists(path): return {}

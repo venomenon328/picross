@@ -304,17 +304,17 @@
         "category_id": "gebaeude-bauwerke",
         "id": "pz-e45e2e0d67a34f6aa8368f477454",
         "image": {
-          "bytes": 2741813,
+          "bytes": 2599795,
           "file": "game/art/content/koelner_dom_001.png",
-          "sha256": "5b5b97ec7bdf1965d38f65fe70e5cd51396e7c99454ae1a1390095dfb46e738e"
+          "sha256": "277291ae8f072d26aaff1812e8368e62404f44609cb9ea8800d5199c51bad723"
         },
         "name": "Kölner Dom",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-e45e2e0d67a34f6aa8368f477454",
       "kind": "fact",
-      "revision": "27f2d1cba61028e1b956de15fda92503a7bd7fef2de3eca7ce7d233ece862aa1",
+      "revision": "9894dca0e25888500fa2a5f2161fdde92fc2fd1319b2ad9d0bada1898f478c21",
       "sources": [
         {
           "claim": "Aufstieg im Südturm des Kölner Doms, Stufenzahl und Wechsel der Treppen",
@@ -326,7 +326,7 @@
     },
     "player": {
       "id": "pz-e45e2e0d67a34f6aa8368f477454",
-      "revision": "27f2d1cba61028e1b956de15fda92503a7bd7fef2de3eca7ce7d233ece862aa1",
+      "revision": "9894dca0e25888500fa2a5f2161fdde92fc2fd1319b2ad9d0bada1898f478c21",
       "row": {
         "context": "Earned motif description",
         "hint": null,

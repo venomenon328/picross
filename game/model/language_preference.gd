@@ -4,7 +4,7 @@ signal language_changed(locale: String)
 
 const PATH := "user://p1/language-preference.txt"
 const FORMAT := "picross-language-v1"
-const RELEASED: Array[String] = ["de", "en"]
+const RELEASED: Array[String] = ["de", "en-GB", "en-US", "es-ES"]
 const WRITE_ERROR := "Sprache konnte nicht gespeichert werden."
 
 var _available: Array[String] = ["de"]
@@ -38,6 +38,8 @@ func _init(released: Array[String] = RELEASED, location: String = PATH) -> void:
 			if _valid(locale) and locale not in _available:
 				_available.append(locale)
 	_confirmed = _read(_path if FileAccess.file_exists(_path) else _path + ".bak")
+	if _confirmed == "en" and "en-GB" in _available:
+		_confirmed = "en-GB"
 	if _confirmed not in _available:
 		_confirmed = ""
 	_active = _confirmed if not _confirmed.is_empty() else _start_locale()
@@ -46,7 +48,7 @@ func available() -> Array[String]:
 	return _available.duplicate()
 
 func _start_locale() -> String:
-	return "en" if "en" in _available else "de"
+	return "en-GB" if "en-GB" in _available else "de"
 
 static func _valid(locale: String) -> bool:
 	if locale == "de": return true

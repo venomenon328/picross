@@ -263,14 +263,14 @@ static func run(t: SceneTree) -> void:
 	app.session.best_stars = 2
 	app.language.choose("de")
 	app._ask_reset()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains("Wētā {name}"),
 		"I18N earned literal on the same pending reset")
 	app.language.choose("de")
 	t.check(app.reset_id == target_id and app.reset_dialog.dialog_text.contains(german_name),
 		"I18N reset restores the German name")
 	app.session.best_stars = 0
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	t.check(app.reset_id == target_id and not app.reset_dialog.dialog_text.contains("Wētā")
 		and not app.reset_dialog.dialog_text.contains(german_name), "I18N neutral first attempt")
 	app.language.choose("de")
@@ -295,7 +295,7 @@ static func run(t: SceneTree) -> void:
 	await t.process_frame
 	t.check(recovery_ui.slot_status[0] == "backup_invalid" and recovery_ui.choices[recovery_ui.album.visible_ids.find("T-01")].diagnosis.text.contains("Backup beschädigt") and recovery_ui.album.repair_buttons.has("T-01"), "P1.3 broken backup visibly reported at startup")
 	recovery_ui._ask_repair()
-	recovery_ui.language.choose("en")
+	recovery_ui.language.choose("en-GB")
 	t.check(recovery_ui.repair_dialog.dialog_text.contains("valid main save will replace the damaged backup")
 		and recovery_ui.repair_dialog.get_ok_button().text == "Replace backup"
 		and recovery_ui.repair_id == "T-01", "I18N renew from primary with stable target")

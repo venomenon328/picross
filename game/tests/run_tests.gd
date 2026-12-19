@@ -156,17 +156,26 @@ func test_language_preference() -> void:
 	const Language = preload("res://model/language_preference.gd")
 	var path := SaveStore.test_root_override.path_join("language-preference.txt")
 	var initial := Language.new(Language.RELEASED, path)
-	check(initial.available() == ["de", "en"] and initial.active == "en" and initial.confirmed.is_empty(),
-		"both released, English is implicit")
-	check(not FileAccess.file_exists(path) and initial.choose("en") and initial.confirmed == "en",
+	check(initial.available() == ["de", "en-GB", "en-US", "es-ES"] and initial.active == "en-GB" and initial.confirmed.is_empty(),
+		"British English is implicit")
+	check(not FileAccess.file_exists(path) and initial.choose("en-GB") and initial.confirmed == "en-GB",
 		"only explicit reselection saves the default")
-	check(Language.new(Language.RELEASED, path).confirmed == "en", "explicit English survives restart")
+	check(Language.new(Language.RELEASED, path).confirmed == "en-GB", "explicit English survives restart")
 	DirAccess.remove_absolute(path)
+	var old := FileAccess.open(path, FileAccess.WRITE)
+	old.store_string("picross-language-v1\nen\n")
+	old.close()
+	var restored := Language.new(Language.RELEASED, path)
+	check(restored.confirmed == "en-GB" and FileAccess.get_file_as_string(path) == "picross-language-v1\nen\n", "old English restored without rewriting")
+	check(restored.choose("en-US") and Language.new(Language.RELEASED, path).active == "en-US", "US English persists")
+	check(restored.choose("es-ES") and Language.new(Language.RELEASED, path).active == "es-ES", "Spanish persists")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bak")
 	var legacy := Language.new(["de"], path)
-	check(legacy.available() == ["de"] and legacy.active == "de" and not legacy.choose("en")
+	check(legacy.available() == ["de"] and legacy.active == "de" and not legacy.choose("en-GB")
 		and not FileAccess.file_exists(path), "German-only release rejects English without writing")
-	check(Language.new(["en", "de"], path).active == "en", "release order does not set the default")
-	check(Language.new(["en"], path).active == "de", "missing base language fails safely")
+	check(Language.new(["en-GB", "de"], path).active == "en-GB", "release order does not set the default")
+	check(Language.new(["en-GB"], path).active == "de", "missing base language fails safely")
 	var invalid := Language.new(["de", "de-AT", "EN", "en_US", "en\n", "../en"], path)
 	check(invalid.available() == ["de"], "only exact model IDs, no German variants")
 	check(legacy.choose("de") and legacy.confirmed == "de", "explicit German persists even as default")
@@ -178,14 +187,14 @@ func test_language_preference() -> void:
 	check(not pref.choose("fr") and changes.is_empty() and pref.pending.is_empty(), "rejected choice has no effect")
 	# A directory in the backup position prevents replacement on Windows and POSIX.
 	DirAccess.make_dir_absolute(path + ".bak")
-	check(pref.choose("en") and pref.active == "en" and pref.pending == "en", "failed write keeps session choice")
-	check(pref.confirmed == "de" and not pref.error.is_empty() and changes == ["en"], "only prior choice confirmed")
+	check(pref.choose("en-GB") and pref.active == "en-GB" and pref.pending == "en-GB", "failed write keeps session choice")
+	check(pref.confirmed == "de" and not pref.error.is_empty() and changes == ["en-GB"], "only prior choice confirmed")
 	check(FileAccess.get_file_as_bytes(path) == previous, "failed replacement preserves last bytes")
 	DirAccess.remove_absolute(path + ".bak")
 	pref.retry()
-	check(pref.error.is_empty() and pref.pending.is_empty() and pref.confirmed == "en", "retry confirms latest choice")
-	check(pref.choose("en") and changes == ["en"], "retry and reselection emit no duplicate")
-	check(Language.new(Language.RELEASED, path).active == "en" and Language.new(["de"], path).active == "de", "release withdrawal")
+	check(pref.error.is_empty() and pref.pending.is_empty() and pref.confirmed == "en-GB", "retry confirms latest choice")
+	check(pref.choose("en-GB") and changes == ["en-GB"], "retry and reselection emit no duplicate")
+	check(Language.new(Language.RELEASED, path).active == "en-GB" and Language.new(["de"], path).active == "de", "release withdrawal")
 	DirAccess.remove_absolute(path)
 	check(Language.new(Language.RELEASED, path).confirmed == "de" and not FileAccess.file_exists(path), "rename gap reads backup without repair")
 	for bad: String in ["", "picross-language-v2\nde\n", "picross-language-v1\nde", "picross-language-v1\nfr\n",
@@ -194,13 +203,13 @@ func test_language_preference() -> void:
 		file.store_string(bad)
 		file.close()
 		var loaded := Language.new(Language.RELEASED, path)
-		check(loaded.active == "en" and loaded.confirmed.is_empty(), "unusable primary uses release default")
+		check(loaded.active == "en-GB" and loaded.confirmed.is_empty(), "unusable primary uses release default")
 		check(FileAccess.get_file_as_bytes(path) == bad.to_ascii_buffer(), "no repairs on load")
 	var other := path.get_base_dir().path_join("unrelated.txt")
 	var foreign := FileAccess.open(other, FileAccess.WRITE)
 	foreign.store_string("unchanged")
 	foreign.close()
-	check(pref.choose("de") and changes == ["en", "de"] and Language.new(Language.RELEASED, path).confirmed == "de", "return to German")
+	check(pref.choose("de") and changes == ["en-GB", "de"] and Language.new(Language.RELEASED, path).confirmed == "de", "return to German")
 	check(FileAccess.get_file_as_string(other) == "unchanged", "other data untouched")
 	for location: String in [path, path + ".bak", other]:
 		DirAccess.remove_absolute(location)
@@ -378,7 +387,7 @@ func test_scene() -> void:
 	var expected_catalog: Array[String] = ["T-01", "T-02", "T-04", "T-06", "T-08", "T-09"]
 	check(app.sessions.size() == expected_catalog.size() and app.choices.size() == expected_catalog.size(), "album offers exactly six technical sheets")
 	var catalog_heading: Label = app.album.summary
-	check(app.language.active == "en" and app.language.confirmed.is_empty() and catalog_heading != null
+	check(app.language.active == "en-GB" and app.language.confirmed.is_empty() and catalog_heading != null
 		and catalog_heading.text == "6 matches · 0 of 6 solved", "album heading reflects the current catalog")
 	for i: int in range(mini(app.sessions.size(), expected_catalog.size())):
 		var definition: Dictionary = app.sessions[i].definition

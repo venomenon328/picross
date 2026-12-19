@@ -272,17 +272,17 @@
         "category_id": "gerichte-herzhaftes",
         "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
         "image": {
-          "bytes": 3592091,
+          "bytes": 2704937,
           "file": "game/art/content/hamburger_001.png",
-          "sha256": "aedc3cf877f4ac0547a61f592a078d6d13c4fd4cec945fd7980510506de26a92"
+          "sha256": "78363648201513f7deb320fb4f43bead1347778c18c1c3c4a08e7ee0f69315bc"
         },
         "name": "Hamburger",
-        "revision": 2
+        "revision": 3
       },
       "exception": null,
       "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
       "kind": "fact",
-      "revision": "3d31d58406b84664b894b38c6ce351f799e799748d734903fbd8aaaa88fc1cd7",
+      "revision": "ccb0205f93404f1a01776466a023e6565f43903a246783e6befc3eb5bf6cf8c9",
       "sources": [
         {
           "claim": "Rindfleisch, Größe des Bratlings und Zeitpunkt für die Käsescheibe",
@@ -294,7 +294,7 @@
     },
     "player": {
       "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
-      "revision": "3d31d58406b84664b894b38c6ce351f799e799748d734903fbd8aaaa88fc1cd7",
+      "revision": "ccb0205f93404f1a01776466a023e6565f43903a246783e6befc3eb5bf6cf8c9",
       "row": {
         "context": "Earned motif description",
         "hint": null,

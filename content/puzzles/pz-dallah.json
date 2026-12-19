@@ -265,17 +265,17 @@
         "category_id": "haushalt-alltag",
         "id": "pz-dallah",
         "image": {
-          "bytes": 1156383,
+          "bytes": 1201554,
           "file": "game/art/content/pz-dallah.png",
-          "sha256": "37391b38b95c553294d1e4bc28a5321019877ccaa448b72ca5e6fe309bd321ec"
+          "sha256": "cae56b090d2320af2c92f33a8e5ab78fb4100de82333399a9e1098fbfcaf1975"
         },
         "name": "Dallah",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-dallah",
       "kind": "fact",
-      "revision": "0ca8430b1a4a0473fa11bbb204304c3a3f9a1f98c44d4a337e5e493024a3938d",
+      "revision": "8878f9513f0932ef224f89826d09b8c03df519b690119ea83e77f08cf3c7325a",
       "sources": [
         {
           "claim": "Form der Dallah, arabische Kaffeekultur und Gastfreundschaft",
@@ -287,7 +287,7 @@
     },
     "player": {
       "id": "pz-dallah",
-      "revision": "0ca8430b1a4a0473fa11bbb204304c3a3f9a1f98c44d4a337e5e493024a3938d",
+      "revision": "8878f9513f0932ef224f89826d09b8c03df519b690119ea83e77f08cf3c7325a",
       "row": {
         "context": "Earned motif description",
         "hint": null,

@@ -205,6 +205,8 @@ if (!matchesNote(rows[0], 'pz-a', '', ['draft','stale']) ||
         target = model.encode([translated, model.translation(orphan, "Retired", "manual",
                                                              reviewed=True, **policy)], **policy)
         self.write(build.TARGET, target)
+        for locale in ("en-US", "es-ES"):
+            self.write(f"content/i18n/{locale}.json", model.encode([], locale=locale, forms=policy["forms"]))
 
         def publish(draft):
             player, internal = info.package(info.puzzle_record.context(self.record, dict(format=info.categories.FORMAT, categories=runtime["categories"])), draft)

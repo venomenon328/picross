@@ -332,7 +332,7 @@ static func performance_cases(probe) -> void:
 		"KAT-REPLAY-A backup action takes priority over an earned reveal")
 	app.language.choose("de")
 	probe.check(backup.repair.accessibility_name.ends_with("Blatt 02 · Neu"), "I18N repair name returns to German")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	probe.check(backup.repair.accessibility_name.ends_with("02 sheet · Fresh")
 		and backup.reset.accessibility_name.ends_with("02 sheet · Fresh"), "I18N repair and reset follow current language")
 	album.statuses[ids[1]] = "backup_invalid"

@@ -272,17 +272,17 @@
         "category_id": "gebaeude-bauwerke",
         "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
         "image": {
-          "bytes": 2194120,
+          "bytes": 2997350,
           "file": "game/art/content/warnemuende_001.png",
-          "sha256": "c8300e88d06a79457dbfcb40460521c7fd2cf4b9d2a8c1a2d2de6bfffde8231e"
+          "sha256": "9c003ed91ba9fb2cf607f3ff8bd0f5a5b9157f3157a1ff318c439a99838d08b5"
         },
         "name": "Warnemünde",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
       "kind": "fact",
-      "revision": "b335f8e8d985e516a52ff11fd248759b740b5ef5157ddf3044099111b37aef53",
+      "revision": "59e4e7cbced012ab37189aadd6ad563b3c88a8a59bdf991749a27d7d652e442e",
       "sources": [
         {
           "claim": "Seebad an der Warnowmündung, Leuchtturm und Teepott von 1967/68",
@@ -294,7 +294,7 @@
     },
     "player": {
       "id": "pz-8ecddf77e80c4543bf4ec714fe3d",
-      "revision": "b335f8e8d985e516a52ff11fd248759b740b5ef5157ddf3044099111b37aef53",
+      "revision": "59e4e7cbced012ab37189aadd6ad563b3c88a8a59bdf991749a27d7d652e442e",
       "row": {
         "context": "Earned motif description",
         "hint": null,

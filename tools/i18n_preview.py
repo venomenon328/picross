@@ -13,6 +13,8 @@ else:
     import i18n_sources as sources
 
 ROOT = Path(__file__).resolve().parents[1]
+# Installed player bundles. The player selects only one and other.
+INSTALLED = ("en", "en-US", "es-ES")
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
     "names": ("puzzle.", "puzzle.", ".name", "picross-names-preview/v1"),
@@ -101,8 +103,8 @@ def project(target: bytes | None, *, locale: str, forms, scope: str):
         return german_info(current), dict(missing_source=[r["key"] for r in current
                                                           if r["kind"] == "info" and r["text"] is None])
     rows = model.decode(target, locale=locale, forms=forms)
-    if locale == "en" and set(forms) != {"one", "other"}:
-        raise ValueError("forms: en requires one and other")
+    if locale in (*INSTALLED, "en-GB") and set(forms) != {"one", "other"}:
+        raise ValueError(f"forms: {locale} requires one and other")
     return _project(sources.extract(ROOT), rows, locale, forms, scope)
 
 
