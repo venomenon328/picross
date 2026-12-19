@@ -20,114 +20,114 @@
   },
   "category_id": "kleidung-accessoires",
   "definition": {
-    "bytes": 2126,
+    "bytes": 2218,
     "file": "game/data/content/pz-salakot.json",
-    "sha256": "3ee17a10dca668c5ae949c17c52c4952531fa90b8d836b2b397b7f0348f149b5"
+    "sha256": "df6f0e430bc9476eb69b98298ed24c7765279cda2910132e796214ff035e3ad4"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "f320d56705506da04353b3daebd34ff5fdfe115473442e33c748c48f21996704",
+      "analysis_hash": "5086cb360e25d5ffbd9e27ea9f5f03f65b2b1b697c29809645babb6acba002af",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 7,
+        "narrow_waves": 9,
         "pair_waves": 0,
         "peak_strain": [
-          817,
-          1298
+          25376,
+          35343
         ],
-        "spans": 110,
-        "strong_waves": 1,
-        "wave_count": 22
+        "spans": 103,
+        "strong_waves": 3,
+        "wave_count": 25
       },
       "reason": null,
-      "result_hash": "8458b21292bbe152e3edb68e60e66552f411cfea9f2bd2fb5860209a3da0e65f",
+      "result_hash": "6be79c0ef5367a5934229f3691c4c8c4b7ca91fe3ae85c73d252c74e90a5b1a4",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 210,
         "clue_length_histogram": {
-          "1": 17,
+          "1": 28,
           "10": 1,
-          "15": 1,
-          "2": 21,
-          "21": 1,
-          "3": 14,
-          "4": 1,
-          "8": 2,
+          "13": 1,
+          "19": 1,
+          "2": 22,
+          "3": 5,
+          "4": 2,
+          "5": 2,
           "9": 1
         },
         "colors": 1,
-        "geometric_slack": 216,
+        "geometric_slack": 232,
         "height": 10,
-        "mandatory_gaps": 28,
-        "short_blocks": 38,
-        "total_clue_length": 176,
-        "total_clues": 59,
+        "mandatory_gaps": 32,
+        "short_blocks": 50,
+        "total_clue_length": 156,
+        "total_clues": 63,
         "width": 21
       },
-      "trace_hash": "9bfaa6d3ed4fa9ef803a94a5119944ef76e00323711a78a8afa2de765649491b"
+      "trace_hash": "5a9d191e9c3e937eb1f66c95704c92b9f47ea303b138c7c74cbd8015bff2e8e3"
     },
     "logic_binding": {
-      "matrix_hash": "e4f2987c3c8fa85670df69e63e3c1582e2b036f6da34c56fee2f826b87c161bb"
+      "matrix_hash": "bd0bf0c82c64b28cdfdd7ab790f76566116eb59253bdbc7a786e9d62f9a887b6"
     },
     "rating": {
-      "analysis_result_hash": "8458b21292bbe152e3edb68e60e66552f411cfea9f2bd2fb5860209a3da0e65f",
+      "analysis_result_hash": "6be79c0ef5367a5934229f3691c4c8c4b7ca91fe3ae85c73d252c74e90a5b1a4",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "7e8d05d944eaa558cc8b2700d919f7f4792e6e2c81b24c5aff3898df4d8d4396",
+      "rating_hash": "238889c36476293dcc52ac76e7f4e572aaf4d13b931c16a37a3f9bd5048c0db5",
       "result": {
         "boundary_margin": [
-          2751104243,
-          5536002450
+          14453766562,
+          32852673315
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            209,
-            2190
+            253,
+            2230
           ],
           "demand": [
-            3,
-            2
+            5,
+            3
           ],
           "fragmentation_workload": [
-            267,
-            3800
+            41,
+            610
           ],
           "geometry_workload": [
             11,
             164
           ],
           "repetition": [
-            0,
-            1
+            1,
+            6
           ],
           "search": [
-            55655,
-            98648
+            30425,
+            47124
           ],
           "search_peak": [
-            2451,
-            5192
+            6344,
+            11781
           ],
           "search_recurrence": [
-            7,
-            76
+            3,
+            28
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            7942163,
-            34120200
+            2763397,
+            11154460
           ]
         },
-        "display_score": "2.296948",
+        "display_score": "2.560043",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 3,
@@ -135,76 +135,76 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 7,
+          "narrow_waves": 9,
           "pair_waves": 0,
           "peak_strain": [
-            817,
-            1298
+            25376,
+            35343
           ],
-          "spans": 110,
-          "strong_waves": 1,
-          "wave_count": 22
+          "spans": 103,
+          "strong_waves": 3,
+          "wave_count": 25
         },
         "near_boundary": false,
         "score": [
-          12715908653,
-          5536002450
+          84104253383,
+          32852673315
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.296948",
+            "display_score": "2.560043",
             "level": 3,
             "score": [
-              12715908653,
-              5536002450
+              84104253383,
+              32852673315
             ]
           },
           "demand_minus20": {
-            "display_score": "1.996948",
+            "display_score": "2.226710",
             "level": 3,
             "score": [
-              5527553959,
-              2768001225
+              73153362278,
+              32852673315
             ]
           },
           "demand_plus20": {
-            "display_score": "2.596948",
+            "display_score": "2.893376",
             "level": 3,
             "score": [
-              7188354694,
-              2768001225
+              95055144488,
+              32852673315
             ]
           },
           "search_minus20": {
-            "display_score": "2.184112",
+            "display_score": "2.430916",
             "level": 3,
             "score": [
-              48365003387,
-              22144009800
+              319448291257,
+              131410693260
             ]
           },
           "search_plus20": {
-            "display_score": "2.409783",
+            "display_score": "2.689170",
             "level": 3,
             "score": [
-              53362265837,
-              22144009800
+              117795245269,
+              43803564420
             ]
           },
           "workload_minus20": {
-            "display_score": "2.250394",
+            "display_score": "2.510495",
             "level": 3,
             "score": [
-              249163709273,
-              110720049000
+              1649529487603,
+              657053466300
             ]
           },
           "workload_plus20": {
-            "display_score": "2.343502",
+            "display_score": "2.609591",
             "level": 3,
             "score": [
-              86490878949,
-              36906683000
+              1714640647717,
+              657053466300
             ]
           }
         },
@@ -216,37 +216,37 @@
           "adjacent_color_changes": 0,
           "cells": 210,
           "clue_length_histogram": {
-            "1": 17,
+            "1": 28,
             "10": 1,
-            "15": 1,
-            "2": 21,
-            "21": 1,
-            "3": 14,
-            "4": 1,
-            "8": 2,
+            "13": 1,
+            "19": 1,
+            "2": 22,
+            "3": 5,
+            "4": 2,
+            "5": 2,
             "9": 1
           },
           "colors": 1,
-          "geometric_slack": 216,
+          "geometric_slack": 232,
           "height": 10,
-          "mandatory_gaps": 28,
-          "short_blocks": 38,
-          "total_clue_length": 176,
-          "total_clues": 59,
+          "mandatory_gaps": 32,
+          "short_blocks": 50,
+          "total_clue_length": 156,
+          "total_clues": 63,
           "width": 21
         }
       },
       "source": {
-        "bytes": 2126,
+        "bytes": 2218,
         "definition_id": "pz-salakot",
-        "engine_logic_hash": "f320d56705506da04353b3daebd34ff5fdfe115473442e33c748c48f21996704",
+        "engine_logic_hash": "5086cb360e25d5ffbd9e27ea9f5f03f65b2b1b697c29809645babb6acba002af",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "3ee17a10dca668c5ae949c17c52c4952531fa90b8d836b2b397b7f0348f149b5"
+        "runtime_revision": 2,
+        "sha256": "df6f0e430bc9476eb69b98298ed24c7765279cda2910132e796214ff035e3ad4"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-salakot",
