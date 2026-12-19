@@ -1,0 +1,344 @@
+{
+  "added": {
+    "added_at": "2026-12-19T17:43:11Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T17:43:11Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1344001,
+      "file": "game/art/backgrounds/pz-salmiaklakritz.png",
+      "sha256": "c6b6513c65a30d6d2658a291ee18d82c07c43a64738f5ba7750a40b75d24a900"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 1971,
+    "file": "game/data/content/pz-salmiaklakritz.json",
+    "sha256": "5254681474daa6c1b74adc62888ecd42a7d008e9ea5e4d40cca063723d2aca2a"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "06c9580b43fcb87c8c74624ff07c103227cea383d15788b1b5eabd91c0f63a98",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          5525,
+          13284
+        ],
+        "spans": 148,
+        "strong_waves": 0,
+        "wave_count": 18
+      },
+      "reason": null,
+      "result_hash": "2da02691b37dbb3a4c1bdd2573a8b279762d0148d45fa69275a7a1dbad6f91bd",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 210,
+        "clue_length_histogram": {
+          "1": 1,
+          "2": 5,
+          "3": 12,
+          "4": 10,
+          "5": 9,
+          "6": 10,
+          "7": 2,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 174,
+        "height": 14,
+        "mandatory_gaps": 22,
+        "short_blocks": 6,
+        "total_clue_length": 224,
+        "total_clues": 51,
+        "width": 15
+      },
+      "trace_hash": "e1db00f27e47eca9cfa574bdad4f0a1d7463d57fb02ac2aa8d5fb69d2f7f2972"
+    },
+    "logic_binding": {
+      "matrix_hash": "c435577f0bf5362b2f06acecb1f8dd2999aa85b1702024faac9fc7f24d21f360"
+    },
+    "rating": {
+      "analysis_result_hash": "2da02691b37dbb3a4c1bdd2573a8b279762d0148d45fa69275a7a1dbad6f91bd",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "e8974080d3655f0a6c583270c1c63a91ffc83ebadb05ec43a630859c60b3b1f3",
+      "result": {
+        "boundary_margin": [
+          112923601,
+          569927880
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            121,
+            2110
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            7,
+            80
+          ],
+          "geometry_workload": [
+            11,
+            244
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            5525,
+            17712
+          ],
+          "search_peak": [
+            5525,
+            17712
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            39113,
+            205936
+          ]
+        },
+        "display_score": "0.751863",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            5525,
+            13284
+          ],
+          "spans": 148,
+          "strong_waves": 0,
+          "wave_count": 18
+        },
+        "near_boundary": false,
+        "score": [
+          85701577,
+          113985576
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.751863",
+            "level": 1,
+            "score": [
+              85701577,
+              113985576
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.701863",
+            "level": 1,
+            "score": [
+              400011491,
+              569927880
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.801863",
+            "level": 1,
+            "score": [
+              457004279,
+              569927880
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.689476",
+            "level": 1,
+            "score": [
+              157180699,
+              227971152
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.814250",
+            "level": 1,
+            "score": [
+              61875203,
+              75990384
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.713878",
+            "level": 1,
+            "score": [
+              813717679,
+              1139855760
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.789849",
+            "level": 1,
+            "score": [
+              900313861,
+              1139855760
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 210,
+          "clue_length_histogram": {
+            "1": 1,
+            "2": 5,
+            "3": 12,
+            "4": 10,
+            "5": 9,
+            "6": 10,
+            "7": 2,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 174,
+          "height": 14,
+          "mandatory_gaps": 22,
+          "short_blocks": 6,
+          "total_clue_length": 224,
+          "total_clues": 51,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 1971,
+        "definition_id": "pz-salmiaklakritz",
+        "engine_logic_hash": "06c9580b43fcb87c8c74624ff07c103227cea383d15788b1b5eabd91c0f63a98",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "5254681474daa6c1b74adc62888ecd42a7d008e9ea5e4d40cca063723d2aca2a"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-salmiaklakritz",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-salmiaklakritz",
+        "image": {
+          "bytes": 2483186,
+          "file": "game/art/content/pz-salmiaklakritz.png",
+          "sha256": "fddbb09635f99894d809137470c2ef1536ec93ec5d06db7725c36948c9d8cf8f"
+        },
+        "name": "Salmiaklakritz",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-salmiaklakritz",
+      "kind": "fact",
+      "revision": "3167c5ccdb8d11e0a7ddd5052e4bcb8e5fd2da0c86f878acb9617ea2aac0b079",
+      "sources": [
+        {
+          "claim": "Rautenform und Zutaten Salmiaksalz (Ammoniumchlorid) sowie Süßholzwurzelextrakt sind bei Salmiakpastillen belegt.",
+          "locator": "https://salmix-lakritz.de/produkt/salmix-zuckerfrei/",
+          "title": "SALMIX Zuckerfrei – SALMIX Lakritz-Spezialitäten"
+        },
+        {
+          "claim": "Ammoniumchlorid prägt den herben Geschmack; salmiakki ist in Finnland, den anderen nordischen Ländern und den Niederlanden beliebt.",
+          "locator": "https://finland.fi/life-society/specialising-in-fierce-finnish-liquorice/",
+          "title": "Specialising in fierce Finnish liquorice – thisisFINLAND"
+        },
+        {
+          "claim": "Finnischer Name Salmiakki, salziger Geschmack durch Ammoniumchlorid und Verwendung in Eiscreme, Schokolade sowie Gebäck.",
+          "locator": "https://www.visitfinland.com/en/articles/best-finnish-desserts/",
+          "title": "Best Finnish desserts and where to try them – Visit Finland (April 2025)"
+        }
+      ],
+      "version": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09"
+    },
+    "player": {
+      "id": "pz-salmiaklakritz",
+      "revision": "3167c5ccdb8d11e0a7ddd5052e4bcb8e5fd2da0c86f878acb9617ea2aac0b079",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-salmiaklakritz.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Salmiaklakritz verdankt seinen kräftig salzig-herben Geschmack dem Salmiaksalz, chemisch Ammoniumchlorid. Zusammen mit dem Extrakt aus der Süßholzwurzel entsteht die unverwechselbare Süßigkeit, die es auch in klassischer Rautenform gibt. Besonders beliebt ist sie in den nordischen Ländern und in den Niederlanden. In Finnland heißt sie Salmiakki, und dort hat der Geschmack sogar Eiscreme, Schokolade und Gebäck erobert.",
+        "variables": []
+      },
+      "version": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09"
+    }
+  },
+  "mode": "mono",
+  "name": "Salmiaklakritz",
+  "reveal": {
+    "asset": {
+      "bytes": 2483186,
+      "file": "game/art/content/pz-salmiaklakritz.png",
+      "sha256": "fddbb09635f99894d809137470c2ef1536ec93ec5d06db7725c36948c9d8cf8f"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23709,
+            "file": "game/art/catalog/pz-salmiaklakritz-ui100.png",
+            "sha256": "f8e6210ed703dcb89702ae9e4955770e2446b1591a23b60cb1b39f67060199a1"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 118
+        },
+        {
+          "asset": {
+            "bytes": 35191,
+            "file": "game/art/catalog/pz-salmiaklakritz-ui125.png",
+            "sha256": "6f258bc6b2f04e28bc3cff2a77026aade3563391bbf9bb4979f82eb60d7af01a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 147
+        }
+      ],
+      "source_height": 1224,
+      "source_width": 1285
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-salmiaklakritz",
+  "visible": true
+}

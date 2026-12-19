@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Produktionsauftrag
+changes: Zeichnerische Überarbeitung für offenere Konturen und sichtbare Einzelschraffur; HG31-Ableitung der vollständigen Leinwand.
+source: Native generative Kontextzeichnung im Salmiaklakritz-Auftrag
+usage_basis: Eigene Auftragsgenerierung für Picross; generierte Ausgabe zur Nutzung im beauftragten Projekt. Keine fremden Vorlagen verwendet.
