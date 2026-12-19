@@ -1,4 +1,5 @@
 """P4-T01: inexpensive source/metadata guards, never build or install an MSI."""
+from contextlib import nullcontext
 import json
 from dataclasses import replace
 import subprocess
@@ -835,6 +836,62 @@ def source_request_by_environment(request):
     return bound
 
 
+class PGOrphanGitHub(MemoryGitHub):
+    """PG-PUB-STAU: adds asset deletion, draft PATCH without a tag, compare and bot authorship."""
+    BOT = 'github-actions[bot]'
+
+    def __init__(self):
+        from tools.app_products import PG
+        super().__init__(app=PG)
+        self.ancestors = set()
+        self.move_main = None  # (method, route prefix, count, new source)
+        self.lose = None  # (method, route prefix, applied)
+
+    def move(self, sha):
+        self.ancestors.add(self.source)
+        self.source = sha
+
+    def request(self, path, *, method='GET', value=None, raw=None, binary=False, upload=False):
+        route = urllib.parse.urlsplit(path.removeprefix(channel.PREFIX)).path
+        lost = self.lose and method == self.lose[0] and route.startswith(self.lose[1])
+        if lost:
+            applied, self.lose = self.lose[2], None
+            if not applied:
+                raise RuntimeError('synthetic lost mutation')
+        if route.startswith('/compare/'):
+            old, new = route.removeprefix('/compare/').split('...')
+            ahead = new == self.source and old in self.ancestors
+            return {'status': 'ahead' if ahead else 'diverged', 'ahead_by': 1, 'behind_by': 0 if ahead else 1,
+                    'merge_base_commit': {'sha': old if ahead else 'f' * 40}}
+        if method == 'DELETE' and route.startswith('/releases/assets/'):
+            self.writes.append((method, '/releases/assets'))
+            asset_id = int(route.rsplit('/', 1)[1])
+            for entry in self.entries:
+                entry['assets'] = [a for a in entry['assets'] if a['id'] != asset_id]
+            result = None
+        elif method == 'PATCH' and value.get('draft') is True:
+            # A draft PATCH never creates a git tag.
+            self.writes.append((method, route))
+            entry = next(r for r in self.entries if r['id'] == int(route.rsplit('/', 1)[1]))
+            entry.update(value)
+            result = json.loads(json.dumps(entry))
+        else:
+            result = super().request(path, method=method, value=value, raw=raw, binary=binary, upload=upload)
+        for entry in self.entries:
+            entry.setdefault('author', {'login': self.BOT})
+            for asset in entry['assets']:
+                asset.setdefault('uploader', {'login': self.BOT})
+        if self.move_main and method == self.move_main[0] and route.startswith(self.move_main[1]):
+            count = self.move_main[2] - 1
+            self.move_main = (*self.move_main[:2], count, self.move_main[3])
+            if count == 0:
+                self.move(self.move_main[3])
+                self.move_main = None
+        if lost:
+            raise RuntimeError('synthetic lost mutation response')
+        return result
+
+
 class AppReleaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='app-a-')
@@ -1164,7 +1221,7 @@ class AppReleaseTests(unittest.TestCase):
         self.trust, self.secret = test_identity(app=PG)
         plan, _ = self.candidate(app=PG)
         for scenario in ('lag', 'direct', 'assets', 'lost', 'utf8', 'utf8-corrupt', 'utf8-conflict',
-                         'missing', 'deadline', 'duplicate', 'foreign', 'body', 'bytes',
+                         'missing', 'deadline', 'duplicate', 'duplicate-variant', 'foreign', 'body', 'bytes',
                          'asset-id', 'partial', 'owner', 'main', 'attempt', 'publish-stuck'):
             with self.subTest(scenario=scenario), patch.object(update_verifier, 'production_trust',
                                                              return_value=self.trust):
@@ -1220,7 +1277,10 @@ class AppReleaseTests(unittest.TestCase):
                         if scenario in ('missing', 'deadline', 'owner', 'main', 'attempt'):
                             return []
                         if scenario == 'duplicate':
+                            # PG-PUB-STAU D1: identical repeated rows are merged.
                             return result * 2
+                        if scenario == 'duplicate-variant':
+                            return result + [dict(result[0], id=998)]
                         if scenario == 'foreign':
                             result[0]['id'] = 999
                         if scenario == 'body':
@@ -1240,9 +1300,9 @@ class AppReleaseTests(unittest.TestCase):
                         channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
                             channel.time, 'sleep', side_effect=sleep), patch.object(
                                 update_verifier, 'verify_candidate', wraps=update_verifier.verify_candidate) as verify:
-                    if scenario in ('lag', 'direct', 'assets', 'lost', 'utf8'):
+                    if scenario in ('lag', 'direct', 'assets', 'lost', 'utf8', 'duplicate'):
                         publish()
-                        self.assertEqual(delays, [1] * {'lag': 9, 'lost': 0, 'utf8': 0}.get(scenario, 1))
+                        self.assertEqual(delays, [1] * {'lag': 9, 'lost': 0, 'utf8': 0, 'duplicate': 0}.get(scenario, 1))
                         self.assertEqual(len(api.writes), 9)
                         self.assertFalse(api.entries[0]['draft'])
                         if scenario == 'utf8':
@@ -1269,6 +1329,8 @@ class AppReleaseTests(unittest.TestCase):
                             self.assertIn('upload view=release attempt=1 field=asset.id', str(error.exception))
                         if scenario == 'utf8-corrupt':
                             self.assertIn('digest mismatch', str(error.exception))
+                        if scenario == 'duplicate-variant':
+                            self.assertEqual('PG create view=catalog attempt=1 field=duplicate', str(error.exception))
                         if scenario == 'body':
                             self.assertIn('create view=catalog attempt=1 field=body', str(error.exception))
                             self.assertNotIn('PRIVATE', str(error.exception))
@@ -1284,6 +1346,231 @@ class AppReleaseTests(unittest.TestCase):
                     publish()
                     self.assertEqual(len(api.writes), 9)
                     self.assertFalse(api.entries[0]['draft'])
+
+    def pg_run(self, api, *, failure=None):
+        """One PG publisher run on the current synthetic main; returns its plan."""
+        from tools.app_products import PG
+        api.run['head_sha'] = api.source
+        plan, _ = self.candidate(app=PG)
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            if failure is None:
+                self.publish(api, self.root, plan, enabled=True, app=PG)
+            else:
+                with self.assertRaisesRegex(ValueError, failure):
+                    self.publish(api, self.root, plan, enabled=True, app=PG)
+        return plan
+
+    def pg_orphan(self, uploads):
+        """A real superseded own draft: main moves after `uploads` uploads (0: after create)."""
+        api = PGOrphanGitHub()
+        self.api = api
+        api.move_main = ('POST', '/releases/1/assets' if uploads else '/releases', uploads or 1, 'c' * 40)
+        failure = 'Source has been superseded' if uploads == 7 else 'upload view=ci attempt=1 field=main/push'
+        self.pg_run(api, failure=failure)
+        entry = api.entries[0]
+        self.assertEqual((entry['draft'], entry['target_commitish'], len(entry['assets'])), (True, 'a' * 40, uploads))
+        self.assertEqual(api.tags, {})
+        return api
+
+    def assert_pg_bound(self, api, source, writes):
+        from tools.app_products import PG
+        entry = api.entries[0]
+        self.assertEqual(api.writes, writes)
+        self.assertEqual([r['id'] for r in api.entries], [1])
+        self.assertFalse(entry['draft'])
+        self.assertEqual((entry['target_commitish'], api.tags), (source, {entry['tag_name']: source}))
+        self.assertIn('Source: ' + source, entry['body'])
+        self.assertEqual(len(entry['assets']), 7)
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            manifest = channel.release_files(api, entry, app=PG)
+        self.assertEqual(manifest['source_commit'], source)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_superseded_own_draft_is_adopted(self, _history):
+        # AC3/AC4: partial and empty orphans from a main/push abort are retargeted in place.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        for uploads in (4, 0):
+            with self.subTest(uploads=uploads):
+                api = self.pg_orphan(uploads)
+                before = list(api.writes)
+                self.pg_run(api)
+                self.assert_pg_bound(api, 'c' * 40, before + [('DELETE', '/releases/assets')] * uploads +
+                                     [('PATCH', '/releases/1')] + [('POST', '/releases/1/assets')] * 7 +
+                                     [('PATCH', '/releases/1')])
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_adoption_resumes_after_interrupted_deletion_or_retarget(self, _history):
+        # AC5: every intermediate adoption state is adoptable by the next run.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        tail = [('POST', '/releases/1/assets')] * 7 + [('PATCH', '/releases/1')]
+        for case in ('deletion', 'patch-applied', 'patch-lost'):
+            with self.subTest(case=case):
+                api = self.pg_orphan(4)
+                before = list(api.writes)
+                clock, delays = [0], []
+
+                def sleep(seconds):
+                    delays.append(seconds)
+                    clock[0] += seconds
+                with patch.object(channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                        channel.time, 'sleep', side_effect=sleep):
+                    if case == 'deletion':
+                        api.move_main = ('DELETE', '/releases/assets/', 2, 'd' * 40)
+                        self.pg_run(api, failure='adopt view=ci attempt=1 field=main/push')
+                        self.assertEqual((len(api.entries[0]['assets']), api.entries[0]['target_commitish']),
+                                         (2, 'a' * 40))
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'd' * 40, expected)
+                    elif case == 'patch-applied':
+                        api.lose = ('PATCH', '/releases/1', True)
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'c' * 40, expected)
+                        self.assertEqual(delays, [])
+                    else:
+                        api.lose = ('PATCH', '/releases/1', False)
+                        self.pg_run(api, failure='retarget view=catalog attempt=4 field=retarget')
+                        self.assertEqual(delays, [1, 2, 4])
+                        self.assertEqual((api.entries[0]['assets'], api.entries[0]['target_commitish']), ([], 'a' * 40))
+                        api.move('e' * 40)
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'e' * 40, expected)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_changed_or_foreign_draft_is_never_adopted(self, _history):
+        # AC6: any single D2 violation stops before the first write and changes nothing.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        manifest_name, signature_name = channel.MANIFEST, update_verifier.SIGNATURE
+        trust = channel.digest(payload.canonical(self.trust))
+
+        def asset(api, name):
+            return next(a for a in api.entries[0]['assets'] if a['name'] == name)
+
+        def replace_bytes(api, name, raw):
+            row = asset(api, name)
+            api.blobs[row['id']] = raw
+            row.update(size=len(raw), digest='sha256:' + channel.digest(raw))
+
+        def foreign_asset(api):
+            api.blobs[99] = b'x'
+            api.entries[0]['assets'].append({'id': 99, 'name': 'other.txt', 'state': 'uploaded', 'size': 1,
+                                             'digest': 'sha256:' + channel.digest(b'x'),
+                                             'uploader': {'login': PGOrphanGitHub.BOT}})
+
+        def rebind_manifest(api):
+            # Correct digest in the body, but the manifest names a different source.
+            row = asset(api, manifest_name)
+            manifest = json.loads(api.blobs[row['id']])
+            manifest['source_commit'] = 'f' * 40
+            raw = payload.canonical(manifest)
+            old = row['digest'].removeprefix('sha256:')
+            replace_bytes(api, manifest_name, raw)
+            api.entries[0]['body'] = api.entries[0]['body'].replace(old, channel.digest(raw))
+
+        cases = {
+            'author': (4, lambda api: api.entries[0].update(author={'login': 'someone'}), 'field=author'),
+            'uploader': (4, lambda api: api.entries[0]['assets'][0].update(uploader={'login': 'someone'}),
+                         'field=asset.uploader'),
+            'ancestor': (4, lambda api: api.ancestors.clear(), 'view=compare attempt=1 field=ancestor'),
+            'trust': (4, lambda api: api.entries[0].update(
+                body=api.entries[0]['body'].replace(trust, '0' * 64)), 'field=body'),
+            'body': (4, lambda api: api.entries[0].update(body=api.entries[0]['body'] + '\n'), 'field=body'),
+            'target': (4, lambda api: api.entries[0].update(target_commitish='f' * 40), 'field=target_commitish'),
+            'foreign-asset': (4, foreign_asset, 'field=asset.name'),
+            'manifest': (7, lambda api: replace_bytes(api, manifest_name, b'{}'), 'view=manifest attempt=1 field=sha256'),
+            'manifest-binding': (7, rebind_manifest, 'view=manifest attempt=1 field=binding'),
+            'signature': (7, lambda api: replace_bytes(api, signature_name, b'sig'),
+                          'view=signature attempt=1 field=sha256'),
+            'tag': (4, lambda api: api.tags.update({api.entries[0]['tag_name']: 'a' * 40}), 'Conflicting PG release tag'),
+            'reserved-tag': (4, None, 'field=reserved'),
+            'reserved-id': (4, None, 'field=id'),
+            'published': (4, lambda api: api.entries[0].update(published_at='2026-01-01T00:00:00Z'),
+                          'field=published_at'),
+        }
+        for case, (uploads, change, failure) in cases.items():
+            with self.subTest(case=case):
+                api = self.pg_orphan(uploads)
+                if change:
+                    change(api)
+                writes, entries = list(api.writes), json.loads(json.dumps(api.entries))
+                tag = api.entries[0]['tag_name']
+                guards = {'reserved-tag': patch.object(channel, 'PG_RESERVED_TAGS', frozenset({tag})),
+                          'reserved-id': patch.object(channel, 'PG_RESERVED_IDS', frozenset({1}))}
+                with guards.get(case, nullcontext()):
+                    self.pg_run(api, failure=failure)
+                self.assertEqual(api.writes, writes)
+                self.assertEqual(api.entries, entries)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_stale_catalog_page_after_create(self, _history):
+        # AC1/AC2: one shifted page is tolerated without extra writes; changed history still stops.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        plan, _ = self.candidate(app=PG)
+        scenarios = {'gap': ([], 9), 'shift': ([1], 9), 'gap4': ([1], 9), 'foreign': ('field=history', 1),
+                     'changed': ('field=history', 1), 'gone': ('field=history', 1),
+                     'variant': ('field=duplicate id', 1), 'tag-variant': ('field=duplicate', 1)}
+        for scenario, (expected, writes) in scenarios.items():
+            with self.subTest(scenario=scenario):
+                api = MemoryGitHub(app=PG)
+                api.entries = [{'id': i, 'tag_name': f'work-prod-{i}', 'assets': [], 'draft': False,
+                                'prerelease': True, 'body': str(i)} for i in range(1, 151)]
+                original = api.request
+                clock, delays, observations = [0], [], [0]
+
+                def sleep(seconds):
+                    delays.append(seconds)
+                    clock[0] += seconds
+
+                def request(path, **options):
+                    route = path.removeprefix(channel.PREFIX)
+                    if scenario == 'gone' and route == '/releases/120' and api.writes:
+                        return None
+                    result = original(path, **options)
+                    if not route.startswith('/releases?') or api.writes != [('POST', '/releases')]:
+                        return result
+                    first = route.endswith('&page=1')
+                    observations[0] += first
+                    if observations[0] != 1 and scenario in ('gap', 'shift', 'gap4'):
+                        return result
+                    ids = {r['id'] for r in result}
+                    # A full first page must stay full, or the reader stops paging early.
+                    if scenario in ('gap', 'gone'):
+                        return [r for r in result if r['id'] != 120]
+                    if scenario == 'gap4':
+                        return [r for r in result if r['id'] not in (110, 120, 130, 140)]
+                    if scenario == 'shift' and not first:
+                        # Stale first page: the boundary entry repeats and the new draft is missing.
+                        return [dict(api.entries[99])] + [r for r in result if r['id'] != 151]
+                    if scenario == 'foreign' and not first:
+                        return result + [{'id': 999, 'tag_name': 'work-prod-x', 'assets': []}]
+                    if scenario == 'changed' and 5 in ids:
+                        return [dict(r, body='changed') if r['id'] == 5 else r for r in result]
+                    if scenario == 'variant' and not first:
+                        return result + [dict(api.entries[4], body='other')]
+                    if scenario == 'tag-variant' and not first:
+                        return result + [dict(result[-1], id=998)]
+                    return result
+
+                with patch.object(api, 'request', side_effect=request), patch.object(
+                        update_verifier, 'production_trust', return_value=self.trust), patch.object(
+                            channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                                channel.time, 'sleep', side_effect=sleep):
+                    if isinstance(expected, list):
+                        self.publish(api, self.root, plan, enabled=True, app=PG)
+                        self.assertEqual(delays, expected)
+                        self.assertFalse(api.entries[-1]['draft'])
+                        self.assertEqual(len(api.entries), 151)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'PG create view=catalog attempt=1 ' + expected):
+                            self.publish(api, self.root, plan, enabled=True, app=PG)
+                        self.assertEqual(delays, [])
+                self.assertEqual(len(api.writes), writes)
 
     def test_pg_reserved_draft_and_bound_recovery(self):
         from tools.app_products import PG

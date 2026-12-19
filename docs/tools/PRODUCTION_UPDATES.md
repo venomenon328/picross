@@ -257,6 +257,8 @@ veröffentlicht. Fehler bleiben sichtbar im Lauf. Ein Re-Run übernimmt nur den
 gleichen Draft mit gleicher Quell-/Fingerprintbindung und identischen vorhandenen
 Bytes; fehlende Assets werden ergänzt. Abweichende Assets, fremde Tags/Drafts
 und zwischenzeitlich geänderte Releaseautorität stoppen ohne Ersetzen oder Löschen.
+Für PG gilt allein die eng begrenzte Ausnahme [PG-PUB-STAU](#pg-pub-stau): Sie
+löscht nur Assets eines eigenen, durch Main abgelösten Entwurfs.
 Mutierende API-Aufrufe werden nach unbekanntem Ausgang nicht blind wiederholt.
 Veröffentlichte Vorgänger bleiben erhalten. Die v1-Form von Manifest und Delivery bleibt Bauprovenienz; die zusätzliche
 v2-Signatur wird ausschließlich im Publisher erzeugt (Abschnitt 6).
@@ -334,6 +336,76 @@ and attempt, trust, authority, reservations, tags, candidate and catalog capacit
 before further writes. Confirm visibility and signed bytes before reporting
 success. Release only the confirmed own claim. Diagnose phase, read source,
 attempt and differing field without logging raw bodies, credentials or headers.
+
+### PG-PUB-STAU
+
+[Package decision](https://github.com/venomenon328/picross/issues/1295#issuecomment-7867381662).
+It applies only to `PGPublication`. PW, PE, `release_catalog.catalog`, the workflow,
+reservations, recovery variables and trust stay unchanged.
+
+**D1 · Stable catalog after own writes.** After the claim, every PG catalog
+observation is stabilized. This covers `read()`, the capacity check and the
+final authority check before visibility. That check reuses the stabilized rows
+of the `visibility` observation.
+- Rows with the same `id` and identical `pg_identity` are merged. The same `id`
+  with a different identity stops (`duplicate id`). The same tag under several
+  IDs also stops (`duplicate`).
+- Snapshot entries missing from the list are read directly by
+  `GET /releases/{id}`, at most three per observation (the page boundaries
+  under `PAGE_LIMIT`). An entry is accepted only if the direct read matches its
+  snapshot identity exactly. More missing entries count as lag and trigger a new
+  observation within the existing budget (4 observations, 1/2/4 s, 45 s).
+- An ID that is neither in the snapshot nor the own candidate, a changed
+  identity and a missing direct read stop with `field=history`.
+- Plan, gate and claim acquisition, before the first own write, keep the
+  unstabilized check.
+
+**D2 · Adopting a superseded own draft.** A draft of the planned tag whose
+`target_commitish` is not the own source counts as a superseded own draft only
+if every condition holds:
+1. Its tag is the planned tag, not in `PG_RESERVED_TAGS`, and its ID is not one
+   of the fixed reservation IDs. It is `draft=true`, `prerelease=false` and
+   `published_at=null`, with `name==tag_name`, and no git tag exists.
+2. Its body is exactly the PG APP-A `draft_body` form for this tag. `Source` is
+   a 40-hex commit S_old that differs from the own source and equals
+   `target_commitish`. `Trust` equals the planned `trust_sha256`. `Fingerprint`,
+   `Manifest` and `Signature` are 64-hex values.
+3. S_old is a real ancestor of the own main source:
+   `GET /compare/{S_old}...{source}` returns `status=ahead`, `behind_by=0`, a
+   positive `ahead_by` and merge base S_old.
+4. The draft's `author.login` and every asset's `uploader.login` are
+   `github-actions[bot]`.
+5. Asset names are unique, a subset of the expected upload names, and all
+   `state=uploaded`. A present `manifest.json` matches the body digest
+   `Manifest` byte for byte and binds S_old, the planned version and the tag. A
+   present signature file matches the body digest `Signature`.
+
+Any violation rejects the draft as before: no deletion, no patch. The catalog,
+direct and asset views must agree with the adopted draft before the first
+deletion.
+
+Adoption runs under the catalog lease, with `check_source()` before each write
+and a reconciliation after each:
+- Delete each present asset with `DELETE /releases/assets/{id}`, one at a time.
+  A deleted asset that is still visible may lag. Any other change stops.
+- Then `PATCH /releases/{id}` sets the own `target_commitish`, `body` and `name`
+  with `draft=true`. Only the exact pre-patch draft may lag after it.
+- The normal upload and publication path then continues with the same release
+  ID.
+
+Every intermediate state stays adoptable. A partly emptied draft with the old
+body still meets condition 5. A patched empty draft is an ordinary own resume,
+or, after a further main push, a superseded own draft again. The release itself
+is never deleted. Published releases, tags and reservations stay untouched.
+
+**D3 · Abort on `main/push` during upload.** The main check before each upload
+stays, because a superseded candidate must never become visible. The error stays
+`PG upload view=ci … field=main/push`, and the next run adopts the partial
+draft through D2.
+
+Gate: `release_channel.py` is a fingerprint input of PW, PE and PG. Coordinate
+the merge with running publishers, as for PG-060-B. Record the first real
+adoption or page shift after the merge in #1295; that record is not a merge gate.
 
 ### Historische Quellbindung bei REPO-SLIM-A
 

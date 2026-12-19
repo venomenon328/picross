@@ -2,6 +2,7 @@
 
 GET failures fail closed. Mutations are never blindly retried: the next run
 reconciles a bound draft and byte-identical assets without overwriting anything.
+Sole exception: PG adopts a superseded own draft (PG-PUB-STAU) by deleting only its assets.
 """
 import argparse
 from contextlib import contextmanager
@@ -755,10 +756,11 @@ def _candidate(build, planned, *, app=PW, target=None):
     return manifest, files
 
 
-def _fresh(api, planned, *, app=PW, target=None, public=False):
+def _fresh(api, planned, *, app=PW, target=None, public=False, rows=None):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
     if app == PG:
-        rows, _ = release_catalog.catalog(lambda path: api.request(PREFIX + '/' + path))
+        if rows is None:
+            rows, _ = release_catalog.catalog(lambda path: api.request(PREFIX + '/' + path))
         current = authority(api, app=PG, public=public, catalog=rows)
         drafts = [r for r in rows if r['tag_name'] == PG.prefix + planned['version']]
         require(len(drafts) <= 1, 'Duplicate PG candidate')
@@ -975,6 +977,16 @@ def pg_identity(row):
                                             'prerelease', 'published_at', 'body')] + [assets])
 
 
+# PG-PUB-STAU: every PG release and asset is written by the Actions bot.
+PG_WRITER = 'github-actions[bot]'
+PG_RESERVED_IDS = frozenset((PG_RESERVED[0], 487184982, 487247862))
+
+
+def pg_orphan_asset(asset):
+    return canonical([asset.get(k) for k in ('id', 'name', 'state', 'size', 'digest')] +
+                     [(asset.get('uploader') or {}).get('login')])
+
+
 class PGPublication:
     """One signed candidate under the catalog claim. Only reads may repeat."""
 
@@ -988,13 +1000,43 @@ class PGPublication:
         self.source = manifest['source_commit']
         self.fields = dict(tag_name=self.tag, name=self.tag, target_commitish=self.source,
                            prerelease=False, body=draft_body(PG, manifest, raw, signature, planned))
-        self.snapshot = sorted(pg_identity(r) for r in rows if r['tag_name'] != self.tag)
+        history = [r for r in rows if r['tag_name'] != self.tag]
+        self.snapshot = {r['id']: pg_identity(r) for r in history}
+        require(len(self.snapshot) == len(history), 'Ambiguous PG catalog snapshot')
         self.tags = {r['tag_name']: r['target_commitish'] for r in rows
                      if r['tag_name'].startswith('pg-') and not r['draft']}
         self.identity = None
         self.present = {}
+        self.rows = None
+        self.prior = None  # Exact pre-retarget draft identity; only it may lag after the PATCH.
+        self.orphan = None
         self.phase = 'resume'
         self.attempt = 1
+
+    def stable_catalog(self):
+        """D1: one release-list observation, tolerant to page shifts after own writes."""
+        rows, elapsed = release_catalog.catalog(lambda path: self.api.request(PREFIX + '/' + path))
+        by_id = {}
+        for row in rows:
+            identity = row.get('id')
+            self.check(type(identity) is int and identity > 0, 'catalog', 'id')
+            if identity in by_id:
+                # A row repeated across a page boundary is the same entry, never a variant.
+                self.check(pg_identity(by_id[identity]) == pg_identity(row), 'catalog', 'duplicate id')
+            else:
+                by_id[identity] = row
+        for identity, row in by_id.items():
+            expected = self.snapshot.get(identity)
+            self.check(expected == pg_identity(row) if expected else row['tag_name'] == self.tag,
+                       'catalog', 'history')
+        missing = [i for i in self.snapshot if i not in by_id]
+        if len(missing) > release_catalog.PAGE_LIMIT - 1:
+            return list(by_id.values()), elapsed, True
+        for identity in missing:
+            direct = self.api.request(PREFIX + f'/releases/{identity}')
+            self.check(direct is not None and pg_identity(direct) == self.snapshot[identity], 'catalog', 'history')
+            by_id[identity] = direct
+        return list(by_id.values()), elapsed, False
 
     def check(self, condition, view, field):
         require(condition, f'PG {self.phase} view={view} attempt={self.attempt} field={field}')
@@ -1030,20 +1072,20 @@ class PGPublication:
 
     def read(self, added):
         self.confirm()
-        rows, elapsed = release_catalog.catalog(lambda path: self.api.request(PREFIX + '/' + path))
+        rows, elapsed, shifted = self.stable_catalog()
         candidates = [r for r in rows if r['tag_name'] == self.tag]
         self.check(len(candidates) <= 1, 'catalog', 'duplicate')
-        self.check(sorted(pg_identity(r) for r in rows if r['tag_name'] != self.tag) == self.snapshot,
-                   'catalog', 'history')
-        lag = []
+        lag = [('catalog', 'history')] if shifted else []
         if candidates:
             self.check(self.identity is not None or self.phase == 'create', 'catalog', 'unexpected draft')
-            self.check(sum(r['id'] == candidates[0]['id'] for r in rows) == 1, 'catalog', 'duplicate id')
             entry = candidates[0]
-            if self.bind(entry, 'catalog'):
-                lag.append(('catalog', 'draft'))
-            if self.assets(entry['assets'], 'catalog', added):
-                lag.append(('catalog', 'asset.missing'))
+            if self.prior is not None and pg_identity(entry) == self.prior:
+                lag.append(('catalog', 'retarget'))
+            else:
+                if self.bind(entry, 'catalog'):
+                    lag.append(('catalog', 'draft'))
+                if self.assets(entry['assets'], 'catalog', added):
+                    lag.append(('catalog', 'asset.missing'))
         elif self.phase == 'create':
             lag.append(('catalog', 'release.missing'))
         else:
@@ -1057,10 +1099,13 @@ class PGPublication:
                 lag.append(('release', 'missing'))
             else:
                 self.check(direct is not None, 'release', 'missing')
-                if self.bind(direct, 'release'):
-                    lag.append(('release', 'draft'))
-                if self.assets(direct['assets'], 'release', added):
-                    lag.append(('release', 'asset.missing'))
+                if self.prior is not None and pg_identity(direct) == self.prior:
+                    lag.append(('release', 'retarget'))
+                else:
+                    if self.bind(direct, 'release'):
+                        lag.append(('release', 'draft'))
+                    if self.assets(direct['assets'], 'release', added):
+                        lag.append(('release', 'asset.missing'))
                 if candidates and not entry['draft'] and not direct['draft']:
                     self.check(entry['published_at'] == direct['published_at'], 'release', 'published_at')
             if direct is not None or self.phase != 'create':
@@ -1086,9 +1131,10 @@ class PGPublication:
         release_catalog.capacity(rows, elapsed, self.tag,
                                  len(self.uploads) - (len(entry['assets']) if candidates else 0), reserved_apps=0)
         self.confirm()
+        self.rows = rows
         return lag, direct, inventory
 
-    def reconcile(self, phase, added=None):
+    def reconcile(self, phase, added=None, observe=None):
         self.phase = phase
         deadline = time.monotonic() + 45
         for self.attempt, delay in enumerate((0, 1, 2, 4), 1):
@@ -1100,7 +1146,7 @@ class PGPublication:
             try:
                 if delay and phase != 'publish':
                     self.check_source()
-                lag, entry, inventory = self.read(added)
+                lag, entry, inventory = observe() if observe else self.read(added)
             finally:
                 self.api.pg_read_deadline = None
             self.check(time.monotonic() < deadline, 'clock', 'deadline')
@@ -1161,8 +1207,122 @@ class PGPublication:
         except (KeyError, TypeError, IndexError, UnicodeError, OSError, HTTPException, RuntimeError) as error:
             raise ValueError(f'PG {self.phase} view=api attempt={self.attempt} field={type(error).__name__}') from None
 
+    def orphan_fields(self, row, view):
+        """D2-1/2/4 for one view of a superseded own draft; returns the old source."""
+        tag = self.tag
+        for key, value in dict(tag_name=tag, name=tag, draft=True, prerelease=False, published_at=None).items():
+            self.check(key in row and row[key] == value and type(row[key]) is type(value), view, key)
+        self.check(tag not in PG_RESERVED_TAGS, view, 'reserved')
+        identity = row.get('id')
+        self.check(type(identity) is int and identity > 0 and identity not in PG_RESERVED_IDS and
+                   self.identity in (None, identity), view, 'id')
+        body = row.get('body')
+        match = re.fullmatch(
+            f'PG APP-A {re.escape(tag)}\nSource: ([0-9a-f]{{40}})\nFingerprint: [0-9a-f]{{64}}\n'
+            f'Manifest: ([0-9a-f]{{64}})\nTrust: {re.escape(self.planned["trust_sha256"])}\n'
+            'Signature: ([0-9a-f]{64})', body) if isinstance(body, str) else None
+        self.check(match is not None and match[1] != self.source, view, 'body')
+        self.check(row.get('target_commitish') == match[1], view, 'target_commitish')
+        self.check((row.get('author') or {}).get('login') == PG_WRITER, view, 'author')
+        if self.orphan is not None:
+            self.check(pg_identity(dict(row, assets=[])) == self.orphan['identity'], view, 'identity')
+        return match
+
+    def orphan_assets(self, rows, view, remaining, deleted):
+        """D2-5 for one view while own assets are removed; a deleted asset may still be visible."""
+        names, lag = set(), False
+        for asset in rows:
+            name = asset.get('name')
+            self.check(name not in names and name in self.uploads, view, 'asset.name')
+            names.add(name)
+            self.check(asset.get('state') == 'uploaded' and
+                       (asset.get('uploader') or {}).get('login') == PG_WRITER, view, 'asset.uploader')
+            if self.orphan is not None:
+                self.check(self.orphan['assets'].get(name) == pg_orphan_asset(asset), view, 'asset.identity')
+                lag |= name in deleted
+        self.check(remaining <= names, view, 'asset.inventory')
+        return lag
+
+    def orphan_read(self, remaining, deleted):
+        self.confirm()
+        rows, elapsed, shifted = self.stable_catalog()
+        lag = [('catalog', 'history')] if shifted else []
+        candidates = [r for r in rows if r['tag_name'] == self.tag]
+        self.check(len(candidates) == 1, 'catalog', 'duplicate' if candidates else 'release.missing')
+        direct = self.api.request(PREFIX + f'/releases/{self.identity}')
+        self.check(direct is not None, 'release', 'missing')
+        inventory = self.api.pages(f'/releases/{self.identity}/assets')
+        for view, row, assets in (('catalog', candidates[0], candidates[0]['assets']),
+                                  ('release', direct, direct['assets']), ('assets', None, inventory)):
+            if row is not None:
+                self.orphan_fields(row, view)
+            if self.orphan_assets(assets, view, remaining, deleted):
+                lag.append((view, 'asset.deleted'))
+        tags = pg_tags(self.api)
+        self.check(self.tag not in tags and self.api.request(PREFIX + '/git/ref/tags/' + self.tag) is None,
+                   'tag', 'unexpected')
+        self.check(tags == self.tags, 'tags', 'history')
+        release_catalog.capacity(rows, elapsed, self.tag, len(self.uploads), reserved_apps=0)
+        self.confirm()
+        self.rows = rows
+        return lag, direct, []
+
+    def adopt(self, draft):
+        """D2: take over a superseded own unpublished draft of the planned tag.
+
+        Only its own assets are deleted, one by one, then the draft is retargeted.
+        Every intermediate state stays adoptable by the next run; nothing else is deleted.
+        """
+        self.phase, self.attempt = 'adopt', 1
+        match = self.orphan_fields(draft, 'resume')
+        old = match[1]
+        self.identity = draft['id']
+        self.orphan_assets(draft['assets'], 'resume', set(), set())
+        self.orphan = {'identity': pg_identity(dict(draft, assets=[])),
+                       'assets': {a['name']: pg_orphan_asset(a) for a in draft['assets']}}
+        self.reconcile('adopt', observe=lambda: self.orphan_read(set(self.orphan['assets']), set()))
+        self.phase, self.attempt = 'adopt', 1
+        # D2-5: present originals still bind the old source, the planned version and this tag.
+        inventory = {a['name']: a for a in self.api.pages(f'/releases/{self.identity}/assets')}
+        self.orphan_assets(list(inventory.values()), 'assets', set(self.orphan['assets']), set())
+        self.check(set(inventory) == set(self.orphan['assets']), 'assets', 'asset.inventory')
+        if MANIFEST in inventory:
+            raw = self.api.asset(inventory[MANIFEST])
+            self.check(digest(raw) == match[2], 'manifest', 'sha256')
+            manifest = strict_json(raw)
+            self.check(isinstance(manifest, dict) and manifest.get('source_commit') == old and
+                       manifest.get('version') == self.planned['version'] and manifest.get('tag') == self.tag,
+                       'manifest', 'binding')
+        if update_verifier.SIGNATURE in inventory:
+            self.check(digest(self.api.asset(inventory[update_verifier.SIGNATURE])) == match[3],
+                       'signature', 'sha256')
+        # D2-3: the old source is a real ancestor of this main source.
+        compare = self.api.request(PREFIX + f'/compare/{old}...{self.source}?per_page=1')
+        self.check(isinstance(compare, dict) and compare.get('status') == 'ahead' and
+                   compare.get('behind_by') == 0 and type(compare.get('ahead_by')) is int and
+                   compare['ahead_by'] > 0 and (compare.get('merge_base_commit') or {}).get('sha') == old,
+                   'compare', 'ancestor')
+        remaining, deleted = set(inventory), set()
+        for name in sorted(inventory):
+            self.phase, self.attempt = 'adopt', 1
+            self.check_source()
+            try:
+                self.api.request(PREFIX + f'/releases/assets/{inventory[name]["id"]}', method='DELETE')
+            except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
+                pass  # Unknown outcome: only the reads below decide.
+            remaining.discard(name)
+            deleted.add(name)
+            self.reconcile('adopt', observe=lambda: self.orphan_read(set(remaining), set(deleted)))
+        self.prior = pg_identity(dict(draft, assets=[]))
+        self.write('retarget', f'/releases/{self.identity}', method='PATCH',
+                   value={'target_commitish': self.source, 'name': self.tag, 'body': self.fields['body'],
+                          'draft': True})
+        self.prior = None
+
     def publish(self, draft):
-        if draft:
+        if draft and draft.get('target_commitish') != self.source:
+            self.adopt(draft)
+        elif draft:
             self.bind(draft, 'resume')
             self.assets(draft['assets'], 'resume', resume=True)
         self.reconcile('resume')
@@ -1175,8 +1335,9 @@ class PGPublication:
                            method='POST', raw=raw, upload=True, added=name)
         self.check(release_files(self.api, self.api.request(PREFIX + path), app=PG) == self.manifest,
                    'draft', 'signed bytes')
-        _fresh(self.api, self.planned, app=PG)
         self.reconcile('visibility')
+        # D1: the final authority check reads the stabilized catalog of this observation.
+        _fresh(self.api, self.planned, app=PG, rows=self.rows)
         published = self.write('publish', path, method='PATCH', value={'draft': False, 'make_latest': 'true'})
         self.check(release_files(self.api, published, app=PG) == self.manifest, 'published', 'signed bytes')
         self.confirm()
